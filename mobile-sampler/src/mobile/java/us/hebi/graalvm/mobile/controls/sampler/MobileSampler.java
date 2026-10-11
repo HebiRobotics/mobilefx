@@ -74,6 +74,12 @@ public class MobileSampler extends Application {
         scene.getPreferences().colorSchemeProperty().addListener(obs -> log(scene));
         scene.getPreferences().reducedMotionProperty().addListener(obs -> log(scene));
         log(scene);
+
+        StallWatchdog.start();
+        var probe = System.getenv("SAMPLER_POPUP");
+        if (probe != null && !probe.isBlank()) {
+            PopupProbe.start(probe, pages, switches, root);
+        }
     }
 
     private static void log(Scene scene) {

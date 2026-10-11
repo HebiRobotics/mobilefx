@@ -9,6 +9,10 @@
 void mobile_jfx_safe_area(void *thread, double top, double right, double bottom, double left);
 void mobile_jfx_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
 
+// Glass's, which makes JavaFX read the screens again
+extern void *jEnv;
+void GlassScreenDidChangeScreenParameters(void *env);
+
 static void *fxThread;
 static UIEdgeInsets lastInsets;
 
@@ -41,6 +45,8 @@ static void sendSafeArea(BOOL always) {
     }
     lastInsets = insets;
     mobile_jfx_safe_area(fxThread, insets.top, insets.right, insets.bottom, insets.left);
+    // the visual bounds of the screens are the safe area
+    GlassScreenDidChangeScreenParameters(jEnv);
 }
 
 // The keyboard's overlap of the window from its bottom edge in points, the animation's seconds and its
@@ -88,6 +94,49 @@ static void watchSafeArea(void) {
     }
     glassSafeAreaChange = method_getImplementation(inherited);
     class_replaceMethod(controller, selector, (IMP) safeAreaInsetsDidChange, method_getTypeEncoding(inherited));
+}
+
+/* Rendering */
+
+// Since JDK-8377706 the renderer waits for the main thread in GlassViewGL's begin while it holds the render
+// lock, and the main thread is the FX thread, which takes that lock when a shown window resizes (a ChoiceBox
+// popup). Begin runs on the renderer's thread again, as before that change
+static IMP glassBegin;
+
+static void beginOnRenderer(id view, SEL _cmd) {
+    ((void (*)(id, SEL)) glassBegin)(view, @selector(_begin));
+}
+
+__attribute__((constructor)) static void beginWithoutMainThread(void) {
+    Class view = objc_getClass("GlassViewGL");
+    Method begin = class_getInstanceMethod(view, @selector(begin));
+    Method onMain = class_getInstanceMethod(view, @selector(_begin));
+    if (begin == NULL || onMain == NULL) {
+        return;
+    }
+    glassBegin = method_getImplementation(onMain);
+    class_replaceMethod(view, @selector(begin), (IMP) beginOnRenderer, method_getTypeEncoding(begin));
+}
+
+/* Screen */
+
+// Glass takes the screen's visual bounds from UIScreen's applicationFrame, whose height is NaN in an app with a
+// scene, and JavaFX then moves every popup to the top edge. The safe area in its place, which keeps popups
+// out of the status bar and the home indicator
+static IMP uiApplicationFrame;
+
+static CGRect applicationFrameOrBounds(UIScreen *screen, SEL _cmd) {
+    CGRect frame = ((CGRect (*)(id, SEL)) uiApplicationFrame)(screen, _cmd);
+    return frame.size.width > 0 && frame.size.height > 0 ? frame : UIEdgeInsetsInsetRect(screen.bounds, lastInsets);
+}
+
+__attribute__((constructor)) static void visualBoundsWithScene(void) {
+    Method frame = class_getInstanceMethod(UIScreen.class, @selector(applicationFrame));
+    if (frame == NULL) {
+        return;
+    }
+    uiApplicationFrame = method_getImplementation(frame);
+    class_replaceMethod(UIScreen.class, @selector(applicationFrame), (IMP) applicationFrameOrBounds, method_getTypeEncoding(frame));
 }
 
 /* Orientation */
