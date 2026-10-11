@@ -21,8 +21,65 @@ void androidJfx_requestGlassToRedraw(void);
 int to_jfx_touch_action(int state);
 extern JNIEnv *javaEnv; // the image's env of the thread that delivers the events
 
-// Entry point of MobileFx.java, whose header does not exist yet when this compiles
+// Entry points of MobileFx.java and MobileFxPlatform.java, whose header does not exist yet when this compiles
 void mobile_jfx_launch(void *thread, char *applicationClass);
+void mobile_jfx_safe_area(void *thread, double top, double right, double bottom, double left);
+void mobile_jfx_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
+void mobile_jfx_back(void *thread);
+
+static jclass activityClass; // FxActivity
+
+// Calls a static void method of FxActivity from a thread of the image, with or without the one boolean
+static void callActivity(const char *method, const char *signature, jboolean argument) {
+    int attached;
+    JNIEnv *env = mobile_platform_attach_dalvik(&attached);
+    if (env == NULL) {
+        return;
+    }
+    if (activityClass == NULL) {
+        activityClass = mobile_platform_load_dalvik_class("us.hebi.graalvm.mobile.platform.jfx.android.FxActivity");
+    }
+    jmethodID id = activityClass == NULL ? NULL : (*env)->GetStaticMethodID(env, activityClass, method, signature);
+    if (id != NULL) {
+        (*env)->CallStaticVoidMethod(env, activityClass, id, argument);
+    }
+    mobile_platform_detach_dalvik(env, attached);
+}
+
+// MobileFxPlatform in the image calls this directly. Dalvik finds the image's thread itself
+void mobile_jfx_observe(void *thread) {
+    callActivity("observeWindow", "()V", JNI_FALSE);
+}
+
+void mobile_jfx_hide_launch_screen(void) {
+    callActivity("hideLaunchScreen", "()V", JNI_FALSE);
+}
+
+void mobile_jfx_lock_landscape(int locked) {
+    callActivity("lockLandscape", "(Z)V", locked != 0);
+}
+
+void mobile_jfx_keep_screen_on(int on) {
+    callActivity("keepScreenOn", "(Z)V", on != 0);
+}
+
+void mobile_jfx_move_to_back(void) {
+    callActivity("moveToBack", "()V", JNI_FALSE);
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_jfx_android_FxActivity_nativeBack(JNIEnv *env, jclass type) {
+    mobile_jfx_back(mobile_platform_thread());
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_jfx_android_FxActivity_nativeSafeArea(
+        JNIEnv *env, jclass type, jdouble top, jdouble right, jdouble bottom, jdouble left) {
+    mobile_jfx_safe_area(mobile_platform_thread(), top, right, bottom, left);
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_jfx_android_FxActivity_nativeKeyboard(
+        JNIEnv *env, jclass type, jdouble height, jdouble seconds, jdouble x1, jdouble y1, jdouble x2, jdouble y2) {
+    mobile_jfx_keyboard(mobile_platform_thread(), height, seconds, x1, y1, x2, y2);
+}
 
 JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_jfx_android_FxActivity_nativeLaunch(
         JNIEnv *env, jclass type, jstring applicationClass) {

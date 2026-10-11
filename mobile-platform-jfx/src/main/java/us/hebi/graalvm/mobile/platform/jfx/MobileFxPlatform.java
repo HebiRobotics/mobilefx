@@ -1,0 +1,192 @@
+package us.hebi.graalvm.mobile.platform.jfx;
+
+import javafx.animation.Interpolator;
+import javafx.application.Platform;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.ReadOnlyIntegerProperty;
+import javafx.beans.property.ReadOnlyIntegerWrapper;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.geometry.Insets;
+import javafx.util.Duration;
+import org.graalvm.nativeimage.CurrentIsolate;
+import org.graalvm.nativeimage.IsolateThread;
+import org.graalvm.nativeimage.Platform.ANDROID;
+import org.graalvm.nativeimage.c.function.CEntryPoint;
+import org.graalvm.nativeimage.c.function.CFunction;
+import us.hebi.graalvm.mobile.platform.MobilePlatform;
+
+import java.util.function.BooleanSupplier;
+
+/**
+ * MobilePlatform's state as read-only properties that change on the FX thread, and the state of
+ * the window JavaFX renders into with what an app asks of it. Use it from the FX thread, the
+ * first use starts the reports of the host.
+ *
+ * @author Florian Enner
+ * @since 11 Oct 2026
+ */
+public final class MobileFxPlatform {
+
+    /**
+     * MobilePlatform.ACTIVE, INACTIVE or BACKGROUND
+     */
+    public static ReadOnlyIntegerProperty appStateProperty() {
+        return appState.getReadOnlyProperty();
+    }
+
+    /**
+     * Whether the system is set to its dark appearance
+     */
+    public static ReadOnlyBooleanProperty darkProperty() {
+        return dark.getReadOnlyProperty();
+    }
+
+    /**
+     * Whether the app's interface is turned sideways
+     */
+    public static ReadOnlyBooleanProperty landscapeProperty() {
+        return landscape.getReadOnlyProperty();
+    }
+
+    /**
+     * [scene px] what the system bars, a display cutout and the home indicator cover of the scene
+     * from its edges
+     */
+    public static ReadOnlyObjectProperty<Insets> safeAreaProperty() {
+        return safeArea.getReadOnlyProperty();
+    }
+
+    /**
+     * The software keyboard and how the system moves it there
+     *
+     * @param height   [scene px] the keyboard's overlap of the scene from its bottom edge, including
+     *                 the home indicator or navigation bar underneath, 0 while hidden
+     * @param duration the system's own animation, zero for a jump
+     * @param curve    the system's timing curve
+     */
+    public record Keyboard(double height, Duration duration, Interpolator curve) {
+
+        public static final Keyboard HIDDEN = new Keyboard(0, Duration.ZERO, Interpolator.LINEAR);
+
+    }
+
+    /**
+     * Changes when the keyboard starts to move, so the app can move along
+     */
+    public static ReadOnlyObjectProperty<Keyboard> keyboardProperty() {
+        return keyboard.getReadOnlyProperty();
+    }
+
+    /**
+     * @param handler called on the FX thread for Android's system back, true if the app went back
+     *                itself. Without one or on false the app goes to the background, as the system
+     *                does for a launcher's root activity since Android 12. iOS has no system back
+     */
+    public static void setBackHandler(BooleanSupplier handler) {
+        backHandler = handler;
+    }
+
+    /**
+     * Removes the cover that FxActivity keeps over the window from its start when its manifest
+     * entry has the meta-data us.hebi.graalvm.mobile.jfx.launchScreen, the window background of
+     * its theme. Call once the first scene shows. Nothing on iOS, whose launch screen stays below
+     * the scene.
+     */
+    public static void hideLaunchScreen() {
+        if (org.graalvm.nativeimage.Platform.includedIn(ANDROID.class)) {
+            hideLaunchScreenOfHost();
+        }
+    }
+
+    /**
+     * Keeps the app in landscape, left or right as the phone is held, until unlocked again
+     */
+    public static void setLandscapeLocked(boolean locked) {
+        lockLandscape(locked ? 1 : 0);
+    }
+
+    /**
+     * Keeps the screen from dimming and locking until turned off again
+     */
+    public static void setKeepScreenOn(boolean on) {
+        keepScreenOn(on ? 1 : 0);
+    }
+
+    @CEntryPoint(name = "mobile_jfx_safe_area")
+    static void safeArea(IsolateThread thread, double top, double right, double bottom, double left) {
+        Insets insets = new Insets(top, right, bottom, left);
+        Platform.runLater(() -> safeArea.set(insets));
+    }
+
+    // The curve as the control points of a cubic bezier
+    @CEntryPoint(name = "mobile_jfx_keyboard")
+    static void keyboard(IsolateThread thread, double height, double seconds, double x1, double y1, double x2, double y2) {
+        Keyboard moved = new Keyboard(height, Duration.seconds(seconds), Interpolator.SPLINE(x1, y1, x2, y2));
+        Platform.runLater(() -> keyboard.set(moved));
+    }
+
+    @CEntryPoint(name = "mobile_jfx_back")
+    static void back(IsolateThread thread) {
+        try {
+            Platform.runLater(() -> {
+                BooleanSupplier handler = backHandler;
+                if (handler == null || !handler.getAsBoolean()) {
+                    leave();
+                }
+            });
+        } catch (IllegalStateException toolkitNotStarted) {
+            leave();
+        }
+    }
+
+    private static void leave() {
+        if (org.graalvm.nativeimage.Platform.includedIn(ANDROID.class)) {
+            moveToBack();
+        }
+    }
+
+    // mobile_jfx.c
+    @CFunction("mobile_jfx_move_to_back")
+    private static native void moveToBack();
+
+    // mobile_jfx.c
+    @CFunction("mobile_jfx_hide_launch_screen")
+    private static native void hideLaunchScreenOfHost();
+
+    // mobile_jfx.c and mobile_jfx.m
+    @CFunction("mobile_jfx_lock_landscape")
+    private static native void lockLandscape(int locked);
+
+    // mobile_jfx.c and mobile_jfx.m
+    @CFunction("mobile_jfx_keep_screen_on")
+    private static native void keepScreenOn(int on);
+
+    // mobile_jfx.c and mobile_jfx.m: the host sends the safe area now and from then on what changes.
+    // On iOS the FX thread is the host's main thread, which the reports arrive on
+    @CFunction("mobile_jfx_observe")
+    private static native void observe(IsolateThread fxThread);
+
+    private static void readDisplay() {
+        dark.set(MobilePlatform.isDark());
+        landscape.set(MobilePlatform.isLandscape());
+    }
+
+    private MobileFxPlatform() {
+    }
+
+    private static final ReadOnlyIntegerWrapper appState = new ReadOnlyIntegerWrapper(MobilePlatform.getAppState());
+    private static final ReadOnlyBooleanWrapper dark = new ReadOnlyBooleanWrapper(MobilePlatform.isDark());
+    private static final ReadOnlyBooleanWrapper landscape = new ReadOnlyBooleanWrapper(MobilePlatform.isLandscape());
+    private static final ReadOnlyObjectWrapper<Insets> safeArea = new ReadOnlyObjectWrapper<>(Insets.EMPTY);
+    private static final ReadOnlyObjectWrapper<Keyboard> keyboard = new ReadOnlyObjectWrapper<>(Keyboard.HIDDEN);
+    private static volatile BooleanSupplier backHandler;
+
+    static {
+        MobilePlatform.addAppStateListener(state -> Platform.runLater(() -> appState.set(state)));
+        MobilePlatform.addDisplayListener(() -> Platform.runLater(MobileFxPlatform::readDisplay));
+        observe(CurrentIsolate.getCurrentThread());
+    }
+
+}

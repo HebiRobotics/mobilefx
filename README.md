@@ -71,7 +71,9 @@ Other hosts call `mobile_jfx_launch` with the class name after `mobile_platform_
 
 JavaFX for Android and iOS is not released. The poms refer to builds of the jfx fork and of jfx-static-feature that have to be installed into the local Maven repository first, under the `us.hebi.graalvm.jfx.spike` group.
 
-Text input, safe area insets, the back key, dark mode, a launch screen and rotation are not handled yet.
+`MobileFxPlatform` has what a JavaFX app binds to, as read-only properties that change on the FX thread: the app state, the dark appearance and the orientation from the base, the safe area insets and the software keyboard with the duration and curve the system moves it with. `HelloFx` pads its root with the safe area. On Android before 15 the insets are zero unless the activity draws under the system bars, which `FxActivity` does not ask for. `setBackHandler` takes Android's system back on the FX thread: the handler says whether the app went back itself, and otherwise the app goes to the background. `setLandscapeLocked` and `setKeepScreenOn` do what they say on both systems. On Android `FxActivity` covers the window with the window background of its theme until the application calls `hideLaunchScreen`, if its manifest entry sets the meta-data `us.hebi.graalvm.mobile.jfx.launchScreen`.
+
+Text input on Android and a stage that follows a rotation are not handled yet.
 
 ## iOS
 
