@@ -1,0 +1,43 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.scene.Group;
+import javafx.scene.Node;
+import javafx.scene.shape.SVGPath;
+
+/**
+ * Stroked 24x24 line icons from the concept's renderings. Stroke color, width and caps come from
+ * the stylesheet (.icon), so they follow the theme and the pressed state of their parent.
+ *
+ * @author Florian Enner
+ * @since 07 Oct 2026
+ */
+public enum Icons {
+
+    BACK("M15 5l-7 7 7 7"),
+    // Material's arrow_back, the back of the top bar on Android
+    ARROW_BACK("M20 12H5M12 5l-7 7 7 7"),
+    CHECK("M5 12.5l4.5 4.5L19 7.5"),
+    REFRESH("M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4");
+
+    Icons(String path) {
+        this.path = path;
+    }
+
+    /**
+     * A 24x24 node, the group keeps the empty margin of the view box in the layout bounds
+     */
+    public Node create() {
+        var shape = new SVGPath();
+        shape.setContent(path);
+        shape.getStyleClass().add("icon-shape");
+        var box = new SVGPath();
+        box.setContent("M0 0h24v24H0z");
+        box.getStyleClass().add("icon-box");
+        var icon = new Group(box, shape);
+        icon.getStyleClass().addAll("icon", "icon-" + name().toLowerCase());
+        return icon;
+    }
+
+    private final String path;
+
+}

@@ -1,0 +1,137 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
+import javafx.css.PseudoClass;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
+
+import java.util.function.BooleanSupplier;
+
+/**
+ * Pulling a list down past its top shows a refresh indicator, letting go past the threshold
+ * refreshes. The list and the indicator follow the finger at half its speed.
+ *
+ * @author Florian Enner
+ * @since 09 Oct 2026
+ */
+public class PullToRefresh implements Scrolling.Pull {
+
+    /**
+     * @param list    the content of the scroll pane that follows the finger
+     * @param refresh refreshes and returns true, or false when it cannot right now and the list springs back
+     */
+    public PullToRefresh(ScrollPane scroll, Node list, BooleanSupplier refresh) {
+        this(scroll, list, refresh, () -> false);
+    }
+
+    /**
+     * @param busy whether the refresh still runs, the indicator keeps turning until it is done
+     */
+    public PullToRefresh(ScrollPane scroll, Node list, BooleanSupplier refresh, BooleanSupplier busy) {
+        this.list = list;
+        this.refresh = refresh;
+        this.busy = busy;
+        Scrolling.install(scroll).onPullDown(this);
+        indicator.getStyleClass().add("pull-indicator");
+        indicator.setMouseTransparent(true);
+        indicator.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        indicator.setTranslateY(-INDICATOR_SIZE);
+        // hidden at rest, its shadow would show below the header
+        indicator.visibleProperty().bind(indicator.translateYProperty().greaterThan(-INDICATOR_SIZE));
+        StackPane.setAlignment(indicator, Pos.TOP_CENTER);
+        area = new StackPane(scroll, indicator);
+        area.getStyleClass().add("list-area");
+        var clip = new Rectangle();
+        clip.widthProperty().bind(area.widthProperty());
+        clip.heightProperty().bind(area.heightProperty());
+        area.setClip(clip);
+    }
+
+    /**
+     * The scroll pane with the indicator above it, in place of the scroll pane
+     */
+    public StackPane getArea() {
+        return area;
+    }
+
+    @Override
+    public void pulled(double pixels) {
+        motion.stop();
+        double offset = Math.min(MAX_PULL, pixels * PULL_RESISTANCE);
+        list.setTranslateY(offset);
+        indicator.setTranslateY(offset - INDICATOR_SIZE);
+        indicator.setRotate(offset * DEGREES_PER_PIXEL);
+        indicator.pseudoClassStateChanged(ARMED, offset >= REFRESH_PULL);
+    }
+
+    @Override
+    public void released(double pixels, double pixelsPerSecond) {
+        boolean armed = Math.min(MAX_PULL, pixels * PULL_RESISTANCE) >= REFRESH_PULL;
+        indicator.pseudoClassStateChanged(ARMED, false);
+        if (busy.getAsBoolean() || armed && refresh.getAsBoolean()) {
+            spin();
+        } else {
+            motion = new Timeline(new KeyFrame(SETTLE,
+                    new KeyValue(list.translateYProperty(), 0, Motion.ENTER),
+                    new KeyValue(indicator.translateYProperty(), -INDICATOR_SIZE, Motion.ENTER)));
+            motion.play();
+        }
+    }
+
+    /**
+     * Shows the indicator turning as after a pull, for a refresh that the page started itself
+     */
+    public void spin() {
+        // holds at the threshold while the indicator turns at least once, then everything slides back
+        motion.stop();
+        motion = new Timeline(
+                new KeyFrame(SETTLE, new KeyValue(list.translateYProperty(), REFRESH_PULL, Motion.ENTER),
+                        new KeyValue(indicator.translateYProperty(), REFRESH_PULL - INDICATOR_SIZE, Motion.ENTER)),
+                new KeyFrame(SETTLE.add(SPIN), new KeyValue(list.translateYProperty(), REFRESH_PULL),
+                        new KeyValue(indicator.translateYProperty(), REFRESH_PULL - INDICATOR_SIZE),
+                        new KeyValue(indicator.rotateProperty(), indicator.getRotate() + 360, Motion.ENTER)));
+        motion.setOnFinished(event -> turnOrReturn());
+        motion.play();
+    }
+
+    private void turnOrReturn() {
+        if (busy.getAsBoolean()) {
+            motion = new Timeline(new KeyFrame(SPIN,
+                    new KeyValue(indicator.rotateProperty(), indicator.getRotate() + 360, Motion.STANDARD)));
+            motion.setOnFinished(event -> turnOrReturn());
+        } else {
+            motion = new Timeline(new KeyFrame(SETTLE,
+                    new KeyValue(list.translateYProperty(), 0, Motion.EXIT),
+                    new KeyValue(indicator.translateYProperty(), -INDICATOR_SIZE, Motion.EXIT)));
+        }
+        motion.play();
+    }
+
+    private final Node list;
+    private final BooleanSupplier refresh;
+    private final BooleanSupplier busy;
+    private final StackPane indicator = new StackPane(Icons.REFRESH.create());
+    private final StackPane area;
+    private Timeline motion = new Timeline();
+
+    private static final PseudoClass ARMED = PseudoClass.getPseudoClass("armed");
+    // pulled distances in px after the resistance
+    private static final double PULL_RESISTANCE = 0.5;
+    private static final double REFRESH_PULL = 64;
+    private static final double MAX_PULL = 96;
+    // the size of .pull-indicator in _controls.scss
+    private static final double INDICATOR_SIZE = 40;
+    private static final double DEGREES_PER_PIXEL = 3;
+    private static final Duration SETTLE = Motion.MEDIUM;
+    private static final Duration SPIN = Duration.millis(500);
+    // from letting go past the threshold until the indicator is back, if the refresh is not busy longer
+    public static final Duration REFRESH_DURATION = SETTLE.add(SPIN).add(SETTLE);
+
+}

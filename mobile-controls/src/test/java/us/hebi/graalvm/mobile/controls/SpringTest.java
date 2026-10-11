@@ -1,0 +1,106 @@
+package us.hebi.graalvm.mobile.controls;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The closed form solutions against the springs UIKit was measured with, and that a retarget
+ * neither jumps nor loses speed
+ *
+ * @author Florian Enner
+ * @since 09 Oct 2026
+ */
+public class SpringTest {
+
+    @Test
+    public void settlesLikeUIKit() {
+        // 99 % of a unit step, as measured on iOS 27
+        assertEquals(0.315, crossing(new Spring(0.24, 1.12), 0.01), 0.005, "navigation push");
+        assertEquals(0.363, crossing(Motion.SHEET, 0.01), 0.003, "sheet");
+        assertEquals(0.316, crossing(Motion.SWITCH, 0.01), 0.003, "switch knob");
+        for (Spring spring : new Spring[]{Motion.PAGE, Motion.SHEET, Motion.SWITCH, Motion.EDGE_SWIPE}) {
+            double settle = spring.settleTime(-1, 0, 0.001);
+            assertTrue(settle > 0.3 && settle < 0.8, spring + " settles in " + settle + " s");
+            for (double t = settle; t < 3; t += 0.001) {
+                assertTrue(Math.abs(spring.displacement(-1, 0, t)) <= 0.001, spring + " stays settled at " + t);
+            }
+        }
+    }
+
+    @Test
+    public void noOvershootWhenDamped() {
+        for (Spring spring : new Spring[]{Motion.PAGE, Motion.SHEET, Motion.SWITCH, new Spring(0.5, 3)}) {
+            // from rest, and with a velocity away from the target
+            for (double v0 : new double[]{0, -5}) {
+                for (double t = 0; t < 3; t += 0.001) {
+                    assertTrue(spring.displacement(-1, v0, t) <= 1E-12, spring + " overshoots at " + t + " s, v0 " + v0);
+                }
+            }
+        }
+        double peak = 0;
+        for (double t = 0; t < 1; t += 0.001) {
+            peak = Math.max(peak, Motion.EDGE_SWIPE.displacement(-1, 0, t));
+        }
+        assertTrue(peak > 0.001 && peak < 0.02, "the edge swipe overshoots a little: " + peak);
+    }
+
+    @Test
+    public void velocityIsTheDerivative() {
+        for (Spring spring : new Spring[]{Motion.PAGE, Motion.SHEET, Motion.EDGE_SWIPE}) {
+            for (double t : new double[]{0, 0.01, 0.05, 0.1, 0.2, 0.4}) {
+                double h = 1E-6;
+                double slope = (spring.displacement(-300, 2000, t + h) - spring.displacement(-300, 2000, t - Math.min(t, h))) / (h + Math.min(t, h));
+                assertEquals(slope, spring.velocity(-300, 2000, t), Math.abs(slope) * 1E-4 + 1E-3, spring + " at " + t + " s");
+            }
+            assertEquals(-300, spring.displacement(-300, 2000, 0), 1E-9);
+            assertEquals(2000, spring.velocity(-300, 2000, 0), 1E-9);
+        }
+    }
+
+    @Test
+    public void retargetKeepsPositionAndVelocity() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            var shown = new double[1];
+            var spring = new SpringTransition(0.01, value -> shown[0] = value);
+            spring.set(0);
+            spring.animateTo(Motion.SHEET, 100);
+            double cycle = spring.getCycleDuration().toSeconds();
+            spring.interpolate(0.08 / cycle);
+            double x = spring.getValue(), v = spring.getVelocity();
+            assertEquals(x, shown[0]);
+            assertTrue(x > 10 && x < 90 && v > 100, "mid-flight: " + x + " at " + v + " px/s");
+
+            // back to the start, e.g. a dismiss while presenting
+            spring.animateTo(Motion.SHEET, 0);
+            spring.interpolate(0);
+            assertEquals(x, spring.getValue(), 1E-9);
+            assertEquals(v, spring.getVelocity(), 1E-9);
+            double dt = 0.001;
+            spring.interpolate(dt / spring.getCycleDuration().toSeconds());
+            assertEquals(x + v * dt, spring.getValue(), 0.05, "keeps moving on at first");
+
+            // a finger's velocity replaces it
+            spring.animateTo(Motion.SHEET, 0, -500);
+            spring.interpolate(0);
+            assertEquals(-500, spring.getVelocity(), 1E-9);
+
+            spring.interpolate(1);
+            assertEquals(0, shown[0]);
+            assertEquals(0, spring.getVelocity());
+            spring.stop();
+        });
+    }
+
+    // first time the unit step comes within the remainder of its target
+    private static double crossing(Spring spring, double remainder) {
+        for (double t = 0; t < 2; t += 0.0001) {
+            if (Math.abs(spring.displacement(-1, 0, t)) <= remainder) {
+                return t;
+            }
+        }
+        return Double.NaN;
+    }
+
+}

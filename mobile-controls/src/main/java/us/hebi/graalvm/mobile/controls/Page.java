@@ -1,0 +1,69 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+
+/**
+ * One screen: its own app bar plus content. The shell shows one page per tab at a time and keeps
+ * the pushed ones in a stack, so a page is built once and shown many times.
+ *
+ * @author Florian Enner
+ * @since 07 Oct 2026
+ */
+public abstract class Page {
+
+    protected Page(String title) {
+        topBar = new TopBar(title);
+    }
+
+    public TopBar getTopBar() {
+        return topBar;
+    }
+
+    public abstract Node getContent();
+
+    /**
+     * @return true if the page consumed back itself, e.g. to leave selection mode
+     */
+    public boolean onBack() {
+        return false;
+    }
+
+    /**
+     * @return true to hide the tab bar while the page shows, e.g. the controller
+     */
+    public boolean isFullScreen() {
+        return false;
+    }
+
+    public void onShow() {
+    }
+
+    public void onHide() {
+    }
+
+    /**
+     * The content of a single column page, centered at a readable width on tablets, where full width
+     * rows put the name and its value far apart. Goes into the page's ScrollPane.
+     */
+    protected static Region column(Region content) {
+        content.setMaxWidth(COLUMN_WIDTH);
+        var column = new StackPane(content);
+        column.setAlignment(Pos.TOP_CENTER);
+        return column;
+    }
+
+    /**
+     * Name for the harness and logs, e.g. 'devices' or 'module'
+     */
+    public String getName() {
+        return getClass().getSimpleName().replace("Page", "").toLowerCase();
+    }
+
+    private final TopBar topBar;
+
+    public static final double COLUMN_WIDTH = 720;
+
+}

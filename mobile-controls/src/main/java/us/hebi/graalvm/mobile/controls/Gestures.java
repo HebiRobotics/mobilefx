@@ -1,0 +1,161 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.animation.PauseTransition;
+import javafx.css.PseudoClass;
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
+import javafx.util.Duration;
+
+import java.util.Optional;
+import java.util.function.Consumer;
+
+/**
+ * Tap, long-press and swipe on mouse events, which is what JavaFX synthesizes from touch on the
+ * phones and what the harness robot produces on the desktop, so both run the same code. The :active
+ * state is set in the press handler itself, so it renders in the next pulse. Nested targets (the
+ * bulb inside a row) work because the innermost one claims the press and the outer ones see the
+ * same pick result and stay out of it.
+ *
+ * @author Florian Enner
+ * @since 07 Oct 2026
+ */
+public class Gestures {
+
+    public enum Swipe {LEFT, RIGHT, UP, DOWN}
+
+    /**
+     * Makes the node a touch target, which the harness 'targets' check holds to the minimum size
+     */
+    public static Gestures install(Node node) {
+        node.getStyleClass().add(TAPPABLE);
+        return new Gestures(node);
+    }
+
+    /**
+     * Swipes on an area that is not itself a button, e.g. the page between its buttons
+     */
+    public static Gestures area(Node node) {
+        return new Gestures(node);
+    }
+
+    public Gestures onTap(Runnable action) {
+        this.onTap = action;
+        return this;
+    }
+
+    public Gestures onLongPress(Runnable action) {
+        this.onLongPress = action;
+        return this;
+    }
+
+    public Gestures onSwipe(Consumer<Swipe> action) {
+        this.onSwipe = action;
+        return this;
+    }
+
+    private Gestures(Node node) {
+        this.node = node;
+        longPressTimer.setOnFinished(e -> {
+            if (pressed && onLongPress != null) {
+                longPressed = true;
+                setPressed(false);
+                onLongPress.run();
+            }
+        });
+        node.addEventHandler(MouseEvent.MOUSE_PRESSED, this::pressed);
+        node.addEventHandler(MouseEvent.MOUSE_DRAGGED, this::dragged);
+        node.addEventHandler(MouseEvent.MOUSE_RELEASED, this::released);
+    }
+
+    private void pressed(MouseEvent event) {
+        if (event.getButton() != MouseButton.PRIMARY || event.getPickResult() == claimed || node.isDisabled()) {
+            return;
+        }
+        claimed = event.getPickResult();
+        start = new Point2D(event.getSceneX(), event.getSceneY());
+        moved = false;
+        longPressed = false;
+        setPressed(true);
+        if (onLongPress != null) {
+            longPressTimer.playFromStart();
+        }
+    }
+
+    private void dragged(MouseEvent event) {
+        // no press of its own, e.g. one that a handler before this one consumed
+        if (start == null || !pressed && !moved) {
+            return;
+        }
+        if (start.distance(event.getSceneX(), event.getSceneY()) > TOUCH_SLOP) {
+            // a finger that moves is scrolling or swiping, not tapping
+            moved = true;
+            longPressTimer.stop();
+            setPressed(false);
+        }
+    }
+
+    private void released(MouseEvent event) {
+        if (start == null || event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
+        longPressTimer.stop();
+        boolean tapped = pressed && !moved && !longPressed;
+        setPressed(false);
+        var delta = new Point2D(event.getSceneX(), event.getSceneY()).subtract(start);
+        start = null;
+        claimed = null;
+        if (tapped && onTap != null && node.contains(node.sceneToLocal(event.getSceneX(), event.getSceneY()))) {
+            onTap.run();
+        } else if (moved && onSwipe != null) {
+            swipe(delta).ifPresent(onSwipe);
+        }
+    }
+
+    private static Optional<Swipe> swipe(Point2D delta) {
+        double dx = delta.getX(), dy = delta.getY();
+        if (Math.abs(dx) >= SWIPE_DISTANCE && Math.abs(dx) > 2 * Math.abs(dy)) {
+            return Optional.of(dx < 0 ? Swipe.LEFT : Swipe.RIGHT);
+        }
+        if (Math.abs(dy) >= SWIPE_DISTANCE && Math.abs(dy) > 2 * Math.abs(dx)) {
+            return Optional.of(dy < 0 ? Swipe.UP : Swipe.DOWN);
+        }
+        return Optional.empty();
+    }
+
+    private void setPressed(boolean value) {
+        pressed = value;
+        node.pseudoClassStateChanged(ACTIVE, value);
+    }
+
+    private final Node node;
+    private final PauseTransition longPressTimer = new PauseTransition(LONG_PRESS);
+    private Runnable onTap;
+    private Runnable onLongPress;
+    private Consumer<Swipe> onSwipe;
+    private Point2D start;
+    private boolean pressed;
+    private boolean moved;
+    private boolean longPressed;
+
+    // bubbling copies of one event share the pick result, so it identifies the press across nested targets
+    private static PickResult claimed;
+
+    /**
+     * Fired at the pressed node when another gesture takes the finger over, e.g. the edge swipe back,
+     * which keeps the drags and the release from then on
+     */
+    public static final EventType<Event> CANCELED = new EventType<>(Event.ANY, "GESTURE_CANCELED");
+    public static final String TAPPABLE = "tappable";
+    // not :pressed, which JavaFX sets on every node of the press chain, so the row lit up under its bulb
+    public static final PseudoClass ACTIVE = PseudoClass.getPseudoClass("active");
+    public static final Duration LONG_PRESS = Duration.millis(450);
+    // the platforms use about 8 dp before a touch counts as a drag
+    public static final double TOUCH_SLOP = 8;
+    private static final double SWIPE_DISTANCE = 48;
+
+}

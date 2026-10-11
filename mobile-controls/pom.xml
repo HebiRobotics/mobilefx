@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>us.hebi.graalvm</groupId>
+        <artifactId>graalvm-mobile-platform</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>mobile-controls</artifactId>
+    <name>mobile-controls</name>
+    <description>JavaFX controls, motion and themes that look and move like iOS and Android, also on the desktop JVM</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>${javafx.group}</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <classifier>${javafx.classifier}</classifier>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- the FX helper of the tests, which the sampler's snapshot test uses too -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.2</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>test-jar</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <!-- JavaFX from Maven Central on the JVM, a target profile keeps the parent's jfx fork -->
+        <profile>
+            <id>desktop</id>
+            <activation>
+                <activeByDefault>true</activeByDefault>
+            </activation>
+            <properties>
+                <javafx.group>org.openjfx</javafx.group>
+                <javafx.version>${openjfx.version}</javafx.version>
+                <javafx.classifier/>
+            </properties>
+        </profile>
+        <!-- activeByDefault counts per pom, so the target profiles have to exist here to turn desktop off -->
+        <profile>
+            <id>android</id>
+        </profile>
+        <profile>
+            <id>ios</id>
+        </profile>
+        <profile>
+            <id>ios-simulator</id>
+        </profile>
+    </profiles>
+
+</project>

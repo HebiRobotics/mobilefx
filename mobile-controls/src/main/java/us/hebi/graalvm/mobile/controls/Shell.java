@@ -1,0 +1,1052 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.animation.Animation;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.ReadOnlyIntegerProperty;
+import javafx.beans.property.ReadOnlyIntegerWrapper;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
+import javafx.css.PseudoClass;
+import javafx.event.Event;
+import javafx.event.EventHandler;
+import javafx.geometry.Insets;
+import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+
+/**
+ * Root of the app: bottom tabs for destinations, a page stack per tab, and an overlay for bottom
+ * sheets. A pushed page slides in from the right and back reverses it, a tab fades in, and
+ * sheets slide up over a fading scrim and can be dragged down, each as the platform moves its
+ * own (see {@link Motion}). The new page is current and takes input from the first pulse, the
+ * slide only moves it into place, and the next navigation finishes a running slide first. So
+ * there is no view lifecycle that a fast switch could interrupt (the Glisten NPE in
+ * View.onHidden on a detached scene).
+ *
+ * @author Florian Enner
+ * @since 07 Oct 2026
+ */
+public class Shell extends StackPane {
+
+    /**
+     * Material's window size classes, which also match the iPad's compact and regular widths
+     */
+    public enum WidthClass {COMPACT, MEDIUM, EXPANDED}
+
+    // NEXT and PREVIOUS replace a page by a sibling from the right or the left
+    private enum Move {NONE, FADE, FORWARD, BACK, NEXT, PREVIOUS}
+
+    public Shell() {
+        getStyleClass().add("shell");
+        frame.getStyleClass().add("frame");
+        pages.getStyleClass().add("pages");
+        frame.setCenter(pages);
+        tabBar.getStyleClass().add("tab-bar");
+        frame.setBottom(tabBar);
+        overlay.getStyleClass().add("overlay");
+        overlay.setVisible(false);
+        getChildren().addAll(frame, overlay);
+        // slides stay inside, e.g. out of the side insets of a phone in landscape
+        var pagesClip = new Rectangle();
+        pagesClip.widthProperty().bind(pages.widthProperty());
+        pagesClip.heightProperty().bind(pages.heightProperty());
+        pages.setClip(pagesClip);
+        pageDim.getStyleClass().add("page-dim");
+        pageDim.setMouseTransparent(true);
+        // Android has its own back gesture
+        if (!Motion.ANDROID) {
+            pages.addEventFilter(MouseEvent.MOUSE_PRESSED, this::edgePressed);
+            pages.addEventFilter(MouseEvent.MOUSE_DRAGGED, this::edgeDragged);
+            pages.addEventFilter(MouseEvent.MOUSE_RELEASED, this::edgeReleased);
+        }
+        compact.addListener((obs, old, value) -> {
+            pseudoClassStateChanged(COMPACT, value);
+            applyChrome();
+        });
+        compact.bind(heightProperty().lessThan(COMPACT_HEIGHT));
+        safeArea.addListener((obs, old, insets) -> applyChrome());
+        keyboard.addListener(obs -> applyKeyboard());
+        heightProperty().addListener(obs -> applyKeyboard());
+        widthProperty().addListener(obs -> widthClass.set(getWidth() >= EXPANDED_WIDTH ? WidthClass.EXPANDED
+                : getWidth() >= MEDIUM_WIDTH ? WidthClass.MEDIUM : WidthClass.COMPACT));
+        widthClass.addListener((obs, old, value) -> {
+            pseudoClassStateChanged(MEDIUM, value == WidthClass.MEDIUM);
+            pseudoClassStateChanged(EXPANDED, value == WidthClass.EXPANDED);
+        });
+        pseudoClassStateChanged(ANIMATED, true);
+        animated.addListener((obs, old, value) -> pseudoClassStateChanged(ANIMATED, value));
+
+        // Escape goes back, Android's system back comes through MobilePlatform's back handler. On the
+        // scene, since without a focus owner the key event targets the scene and never reaches the root.
+        sceneProperty().addListener((obs, previous, scene) -> {
+            if (previous != null) {
+                previous.removeEventFilter(KeyEvent.KEY_RELEASED, backKey);
+            }
+            if (scene != null) {
+                scene.addEventFilter(KeyEvent.KEY_RELEASED, backKey);
+            }
+        });
+    }
+
+    private void onKeyReleased(KeyEvent event) {
+        if (event.getCode() == KeyCode.ESCAPE) {
+            back();
+            event.consume();
+        } else if (event.getCode() == KeyCode.ENTER && event.getTarget() instanceof TextField) {
+            // return or done on the phone's keyboard, which the mobile skins hide only when the field loses the focus
+            requestFocus();
+        }
+    }
+
+    public void addTab(String name, Icons icon, Page root) {
+        var tab = new Tab(name, icon, root);
+        // tapping the tab that is already showing goes back to its root, as on both platforms
+        Gestures.install(tab.button).onTap(() -> {
+            if (tab == current) {
+                popToRoot();
+            } else {
+                select(tab);
+            }
+        });
+        tabs.add(tab);
+        tabBar.getChildren().add(tab.button);
+        HBox.setHgrow(tab.button, Priority.ALWAYS);
+        if (current == null) {
+            select(tab);
+        }
+    }
+
+    public void select(String name) {
+        select(tabs.stream()
+                .filter(tab -> tab.name.equalsIgnoreCase(name))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("no tab " + name)));
+    }
+
+    public void push(Page page) {
+        closeSheet();
+        page.getTopBar().setNavigation(backButton());
+        current.stack.push(page);
+        show(page, Move.FORWARD);
+    }
+
+    /**
+     * Swaps the top page for a sibling, e.g. the next module, which slides in from the side it comes from
+     *
+     * @param next true when it comes from the right
+     */
+    public void replace(Page page, boolean next) {
+        closeSheet();
+        page.getTopBar().setNavigation(backButton());
+        current.stack.pop();
+        current.stack.push(page);
+        show(page, next ? Move.NEXT : Move.PREVIOUS);
+    }
+
+    /**
+     * Closes a sheet, then lets the page handle it, then pops, then goes to the first tab
+     *
+     * @return false when there was nothing left to go back to
+     */
+    public boolean back() {
+        if (isSheetShowing()) {
+            closeSheet();
+            return true;
+        }
+        if (getCurrentPage().onBack()) {
+            return true;
+        }
+        if (current.stack.size() > 1) {
+            current.stack.pop();
+            show(current.stack.peek(), Move.BACK);
+            return true;
+        }
+        if (current != tabs.get(0)) {
+            select(tabs.get(0));
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Pops every tab to its root, e.g. after the device list was cleared
+     */
+    public void popToRoot() {
+        closeSheet();
+        var move = current.stack.size() > 1 ? Move.BACK : Move.NONE;
+        while (current.stack.size() > 1) {
+            current.stack.pop();
+        }
+        show(current.stack.peek(), move);
+    }
+
+    public void showSheet(Region content) {
+        showSheet(content, null);
+    }
+
+    /**
+     * @param onClose runs when the sheet goes away, also when another sheet replaces it
+     */
+    public void showSheet(Region content, Runnable onClose) {
+        finishSheetMotion();
+        sheetClosed();
+        var scrim = new Region();
+        scrim.getStyleClass().add("scrim");
+        Gestures.install(scrim).onTap(this::closeSheet);
+        // scrolls when taller than the screen, e.g. the action sheet on a phone in landscape
+        var scroll = new ScrollPane(content) {
+            @Override
+            protected double computePrefHeight(double width) {
+                // the skin asks the content without a width, which counts a wrapped message as one line
+                double contentWidth = Math.min(Shell.this.getWidth(), MAX_SHEET_WIDTH) - snappedLeftInset() - snappedRightInset();
+                return snappedTopInset() + content.prefHeight(contentWidth) + snappedBottomInset();
+            }
+
+            @Override
+            protected double computeMaxHeight(double width) {
+                // as tall as the sheet, a fixed maximum would stretch it and leave the sheet at its top
+                return Math.min(computePrefHeight(width), Shell.this.getHeight() * MAX_SHEET_HEIGHT);
+            }
+        };
+        scroll.getStyleClass().add("sheet-scroll");
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setMaxWidth(MAX_SHEET_WIDTH);
+        StackPane.setAlignment(scroll, Pos.BOTTOM_CENTER);
+        Scrolling.Pull pull = new Scrolling.Pull() {
+
+            @Override
+            public void pulled(double pixels) {
+                if (sheet != scroll) {
+                    return;
+                }
+                if (sheetMotion != null) {
+                    // caught on its way, the finger takes it from where it is
+                    sheetMotion.stop();
+                    sheetMotion = null;
+                    sheetMotionEnd = null;
+                    double down = Motion.ANDROID ? scroll.getTranslateY() : (1 - sheetProgress.getValue()) * sheetTravel(scroll);
+                    caught = Math.max(0, down - pixels);
+                }
+                if (pixels == 0 && caught > 0) {
+                    // the finger went back above where it caught the sheet and scrolls the content now
+                    double down = caught;
+                    caught = 0;
+                    settle(down, 0);
+                    return;
+                }
+                if (Motion.ANDROID) {
+                    scroll.setTranslateY(pixels + caught);
+                } else {
+                    sheetProgress.set(1 - (pixels + caught) / sheetTravel(scroll));
+                }
+            }
+
+            @Override
+            public void released(double pixels, double pixelsPerSecond) {
+                if (sheet != scroll) {
+                    return;
+                }
+                double down = pixels + caught;
+                caught = 0;
+                if (down > scroll.getHeight() * DISMISS_FRACTION || pixelsPerSecond > DISMISS_VELOCITY) {
+                    closeSheet(pixelsPerSecond);
+                } else {
+                    settle(down, pixelsPerSecond);
+                }
+            }
+
+            // back up to where it shows, also the fade of a sheet that was caught while it came up
+            private void settle(double down, double pixelsPerSecond) {
+                if (Motion.ANDROID) {
+                    var settle = Motion.settleDuration(down, pixelsPerSecond, getWidth(), getHeight());
+                    playSheetMotion(() -> {
+                        scrim.setOpacity(1);
+                        scroll.setOpacity(1);
+                        scroll.setTranslateY(0);
+                    }, new Timeline(new KeyFrame(settle, new KeyValue(scroll.translateYProperty(), 0, Motion.QUINTIC_OUT),
+                            new KeyValue(scroll.opacityProperty(), 1, Motion.QUINTIC_OUT),
+                            new KeyValue(scrim.opacityProperty(), 1, Motion.QUINTIC_OUT))));
+                } else {
+                    var progress = sheetProgress;
+                    springSheet(progress, 1, -pixelsPerSecond / sheetTravel(scroll), () -> progress.set(1));
+                }
+            }
+
+            // [px] the sheet was already down when a finger caught it on its way
+            double caught;
+
+        };
+        Scrolling.install(scroll).onPullDown(pull);
+        // a sheet with a list of its own fits the screen, only the list scrolls
+        if (content instanceof BottomSheet bottomSheet && bottomSheet.getScrollArea() != null) {
+            scroll.setFitToHeight(true);
+            Scrolling.install(bottomSheet.getScrollArea()).onPullDown(pull);
+        }
+
+        overlay.getChildren().setAll(scrim, scroll);
+        overlay.setMouseTransparent(false);
+        overlay.setVisible(true);
+        sheet = scroll;
+        sheetOnClose = onClose;
+        applyChrome();
+        navigations.set(navigations.get() + 1);
+
+        if (Motion.ANDROID) {
+            // the dialog's window comes up a little and fades in over its dim
+            scrim.setOpacity(0);
+            scroll.setOpacity(0);
+            scroll.setTranslateY(getHeight() * SHEET_OPEN_SLIDE);
+            playSheetMotion(() -> {
+                scrim.setOpacity(1);
+                scroll.setOpacity(1);
+                scroll.setTranslateY(0);
+            }, new Timeline(
+                    new KeyFrame(Motion.SHEET_OPEN, new KeyValue(scroll.translateYProperty(), 0, Motion.ENTER),
+                            new KeyValue(scroll.opacityProperty(), 1, Motion.ENTER)),
+                    new KeyFrame(Motion.SCRIM_IN, new KeyValue(scrim.opacityProperty(), 1))));
+        } else {
+            var progress = new SpringTransition(SHEET_PRECISION, value -> placeSheet(scroll, scrim, value));
+            sheetProgress = progress;
+            progress.set(0);
+            springSheet(progress, 1, 0, () -> progress.set(1));
+        }
+    }
+
+    public void closeSheet() {
+        closeSheet(Double.NaN);
+    }
+
+    /**
+     * @param fingerPixelsPerSecond downward at the release of a drag, NaN without one
+     */
+    private void closeSheet(double fingerPixelsPerSecond) {
+        if (sheet == null) {
+            return;
+        }
+        var closing = sheet;
+        sheet = null;
+        navigations.set(navigations.get() + 1);
+        // the page underneath takes taps while the sheet is on its way out
+        overlay.setMouseTransparent(true);
+        var scrim = overlay.getChildren().get(0);
+        if (sheetMotion != null) {
+            sheetMotion.stop();
+            sheetMotion = null;
+        }
+        boolean dragged = !Double.isNaN(fingerPixelsPerSecond);
+        if (!Motion.ANDROID) {
+            // from where it is with the speed it has, e.g. while still coming up
+            var progress = sheetProgress;
+            springSheet(progress, 0, dragged ? -fingerPixelsPerSecond / sheetTravel(closing) : progress.getVelocity(), this::removeOverlay);
+        } else if (dragged) {
+            // the sheet settles out of the screen while the dialog's dim fades
+            var settle = Motion.settleDuration(closing.getHeight() - closing.getTranslateY(), fingerPixelsPerSecond, getWidth(), getHeight());
+            playSheetMotion(this::removeOverlay, new Timeline(
+                    new KeyFrame(settle, new KeyValue(closing.translateYProperty(), closing.getHeight(), Motion.QUINTIC_OUT)),
+                    new KeyFrame(Motion.SCRIM_OUT, new KeyValue(scrim.opacityProperty(), 0))));
+        } else {
+            playSheetMotion(this::removeOverlay, new Timeline(
+                    new KeyFrame(Motion.SHEET_CLOSE, new KeyValue(closing.opacityProperty(), 0, Motion.SHEET_CLOSING),
+                            new KeyValue(closing.translateYProperty(), closing.getTranslateY() + getHeight() * SHEET_CLOSE_SLIDE, Motion.SHEET_CLOSING)),
+                    new KeyFrame(Motion.SCRIM_OUT, new KeyValue(scrim.opacityProperty(), 0))));
+        }
+        sheetClosed();
+    }
+
+    public boolean isSheetShowing() {
+        return sheet != null;
+    }
+
+    /**
+     * Hides the tab bar and the app bar of the current page, e.g. for a full screen plot. Comes back
+     * with the next navigation. A {@link Page#isFullScreen()} page never shows the tab bar.
+     */
+    public void setChromeVisible(boolean visible) {
+        if (chromeVisible == visible) {
+            return;
+        }
+        chromeVisible = visible;
+        applyChrome();
+    }
+
+    /**
+     * The edges covered by the status bar or notch and the home indicator in scene px, from the
+     * platform. Empty leaves the paddings to _controls.scss, whose :ios rules hold the iPhone 14 Pro values.
+     */
+    public ObjectProperty<Insets> safeAreaProperty() {
+        return safeArea;
+    }
+
+    /**
+     * Moves an open sheet and the bottom of the pages above the keyboard, in step with the system's
+     * own animation, and scrolls the focused field into view
+     *
+     * @param height [px] the keyboard's overlap of the shell from its bottom edge, 0 when it hides
+     */
+    public void setKeyboard(double height, Duration duration, Interpolator curve) {
+        if (keyboardMotion != null) {
+            keyboardMotion.stop();
+            keyboardMotion = null;
+        }
+        if (!animated.get() || duration.lessThanOrEqualTo(Duration.ZERO)) {
+            keyboard.set(height);
+            return;
+        }
+        keyboardMotion = new Timeline(new KeyFrame(duration, new KeyValue(keyboard, height, curve)));
+        keyboardMotion.setOnFinished(e -> finishKeyboardMotion());
+        keyboardMotion.play();
+    }
+
+    /**
+     * [px] how far the keyboard covers the shell right now, also during its animation
+     */
+    public double getKeyboard() {
+        return keyboard.get();
+    }
+
+    /**
+     * True for a phone in landscape, where the bars get slimmer
+     */
+    public ReadOnlyBooleanProperty compactProperty() {
+        return compact.getReadOnlyProperty();
+    }
+
+    /**
+     * COMPACT for phones, MEDIUM for small tablets in portrait, EXPANDED for tablets in landscape and
+     * large ones in portrait. Also :medium and :expanded for _controls.scss.
+     */
+    public ReadOnlyObjectProperty<WidthClass> widthClassProperty() {
+        return widthClass.getReadOnlyProperty();
+    }
+
+    /**
+     * False shows pages, sheets and taps without motion, the Animations setting. Also :animated for
+     * the transitions in _controls.scss.
+     */
+    public BooleanProperty animatedProperty() {
+        return animated;
+    }
+
+    /**
+     * Jumps every running slide and fade to its end, e.g. before the harness looks at the screen
+     */
+    public void finishTransitions() {
+        finishPageMotion();
+        finishSheetMotion();
+        finishKeyboardMotion();
+        for (Animation animation : List.copyOf(animations)) {
+            animation.jumpTo(animation.getTotalDuration());
+            animation.stop();
+        }
+        animations.clear();
+        if (animated.get()) {
+            // a style pass without the transitions sets their end values
+            pseudoClassStateChanged(ANIMATED, false);
+            applyCss();
+            pseudoClassStateChanged(ANIMATED, true);
+        }
+    }
+
+    /**
+     * Plays a small animation within a page, e.g. a row fading in, that finishTransitions can end.
+     * Also one that is already running, e.g. a spring, which leaves once it finishes or stops.
+     */
+    public void play(Animation animation) {
+        animations.add(animation);
+        animation.statusProperty().addListener(new ChangeListener<>() {
+            @Override
+            public void changed(ObservableValue<? extends Animation.Status> status, Animation.Status before, Animation.Status now) {
+                if (now == Animation.Status.STOPPED) {
+                    animations.remove(animation);
+                    status.removeListener(this);
+                }
+            }
+        });
+        animation.play();
+    }
+
+    /**
+     * The back button of a top bar, a chevron on iOS and Material's arrow on Android
+     */
+    public IconButton backButton() {
+        var icon = getPseudoClassStates().contains(ANDROID) ? Icons.ARROW_BACK : Icons.BACK;
+        return new IconButton(icon, this::back);
+    }
+
+    public Page getCurrentPage() {
+        return currentPage.get();
+    }
+
+    public ReadOnlyObjectProperty<Page> currentPageProperty() {
+        return currentPage.getReadOnlyProperty();
+    }
+
+    public String getCurrentTab() {
+        return current.name;
+    }
+
+    /**
+     * Counts every page or sheet change, which lets the harness tell when a tap navigated
+     */
+    public ReadOnlyIntegerProperty navigationsProperty() {
+        return navigations.getReadOnlyProperty();
+    }
+
+    private void select(Tab tab) {
+        closeSheet();
+        if (current != null) {
+            current.button.pseudoClassStateChanged(SELECTED, false);
+        }
+        current = tab;
+        tab.button.pseudoClassStateChanged(SELECTED, true);
+        show(tab.stack.peek(), Move.FADE);
+    }
+
+    private void show(Page page, Move move) {
+        var previous = currentPage.get();
+        if (previous == page) {
+            return;
+        }
+        cancelEdgeSwipe();
+        finishPageMotion();
+        leave(previous);
+
+        var view = createView(page);
+        var outgoing = shownView;
+        shownView = view;
+        double width = pages.getWidth();
+        if (move == Move.NONE || !animated.get() || outgoing == null || width <= 0) {
+            pages.getChildren().setAll(view);
+        } else if (move == Move.FADE && Motion.ANDROID) {
+            // fade through, the old tab only shows for a moment and takes no taps
+            outgoing.setMouseTransparent(true);
+            pages.getChildren().add(view);
+            view.setOpacity(0);
+            view.setScaleX(FADE_THROUGH_SCALE);
+            view.setScaleY(FADE_THROUGH_SCALE);
+            playPageMotion(view, new Timeline(
+                    new KeyFrame(Motion.FADE_THROUGH_OUT, new KeyValue(outgoing.opacityProperty(), 0, Motion.EXIT)),
+                    new KeyFrame(Motion.AXIS_FADE_IN_DELAY, new KeyValue(view.opacityProperty(), 0)),
+                    new KeyFrame(Motion.AXIS_FADE_IN_DELAY.add(Motion.FADE_THROUGH_IN), new KeyValue(view.opacityProperty(), 1, Motion.ENTER)),
+                    new KeyFrame(Motion.AXIS, new KeyValue(view.scaleXProperty(), 1, Motion.EMPHASIZED),
+                            new KeyValue(view.scaleYProperty(), 1, Motion.EMPHASIZED))));
+        } else if (move == Move.FADE) {
+            // only the new tab moves, so it takes taps right away
+            pages.getChildren().setAll(view);
+            view.setOpacity(0);
+            playPageMotion(view, new Timeline(new KeyFrame(Motion.MEDIUM, new KeyValue(view.opacityProperty(), 1, Motion.ENTER))));
+        } else if (Motion.ANDROID) {
+            // shared axis X, both pages move a little and the new one fades in over the old one
+            double side = move == Move.FORWARD || move == Move.NEXT ? AXIS_SLIDE : -AXIS_SLIDE;
+            outgoing.setMouseTransparent(true);
+            pages.getChildren().add(view);
+            view.setTranslateX(side);
+            view.setOpacity(0);
+            playPageMotion(view, new Timeline(
+                    new KeyFrame(Motion.AXIS_FADE_OUT, new KeyValue(outgoing.opacityProperty(), 0, Motion.EXIT)),
+                    new KeyFrame(Motion.AXIS_FADE_IN_DELAY, new KeyValue(view.opacityProperty(), 0)),
+                    new KeyFrame(Motion.AXIS_FADE_IN_DELAY.add(Motion.AXIS_FADE_IN), new KeyValue(view.opacityProperty(), 1, Motion.ENTER)),
+                    new KeyFrame(Motion.AXIS, new KeyValue(view.translateXProperty(), 0, Motion.EMPHASIZED),
+                            new KeyValue(outgoing.translateXProperty(), -side, Motion.EMPHASIZED))));
+        } else {
+            outgoing.setMouseTransparent(true);
+            slide(move, view, outgoing, 0);
+            // the page that moves on top covers the other one, which darkens under it
+            if (move == Move.BACK) {
+                pages.getChildren().addAll(0, List.of(view, pageDim));
+            } else if (move == Move.FORWARD) {
+                pages.getChildren().addAll(pageDim, view);
+            } else {
+                pages.getChildren().add(view);
+            }
+            springPages(move, view, outgoing, Motion.PAGE, 0, 0, true);
+        }
+        arrive(page);
+    }
+
+    private void leave(Page previous) {
+        if (previous != null) {
+            previous.onHide();
+            setBarVisible(previous.getTopBar(), true);
+            chromeVisible = true;
+        }
+    }
+
+    private void arrive(Page page) {
+        currentPage.set(page);
+        applyChrome();
+        navigations.set(navigations.get() + 1);
+        page.onShow();
+    }
+
+    private static VBox createView(Page page) {
+        var view = new VBox(page.getTopBar(), page.getContent());
+        view.getStyleClass().add("page");
+        VBox.setVgrow(page.getContent(), Priority.ALWAYS);
+        return view;
+    }
+
+    /* iOS edge swipe back, from the left edge and never over a control that follows a finger itself */
+
+    private void edgePressed(MouseEvent event) {
+        if (edgeUnder != null) {
+            // a swipe whose release never came, e.g. the app went to the background under the finger
+            settleEdgeSwipe();
+        }
+        edgeStart = null;
+        if (event.getButton() != MouseButton.PRIMARY || !animated.get() || current.stack.size() < 2 || isSheetShowing()
+                || pages.sceneToLocal(event.getSceneX(), event.getSceneY()).getX() > EDGE_WIDTH
+                || Drag.isWithin(event.getPickResult().getIntersectedNode())) {
+            return;
+        }
+        edgeStart = new Point2D(event.getSceneX(), event.getSceneY());
+    }
+
+    private void edgeDragged(MouseEvent event) {
+        if (edgeStart == null) {
+            return;
+        }
+        double x = event.getSceneX();
+        if (edgeUnder == null) {
+            if (edgeStart.distance(x, event.getSceneY()) <= Gestures.TOUCH_SLOP) {
+                return;
+            }
+            if (x - edgeStart.getX() <= Math.abs(event.getSceneY() - edgeStart.getY())) {
+                edgeStart = null;
+                return;
+            }
+            // not consumed, so a row or button under the finger sees it leave the touch slop and lets go,
+            // and a scroller or swipe row under it forgets the press before it would start to follow
+            Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
+            startEdgeSwipe(x);
+            return;
+        }
+        event.consume();
+        long now = System.nanoTime();
+        if (now > edgeNanos) {
+            edgeVelocity = (x - edgeX) / ((now - edgeNanos) * 1E-9);
+        }
+        edgeX = x;
+        edgeNanos = now;
+        // the page follows the finger from where the swipe started
+        slide(Move.BACK, edgeUnder, shownView, (x - edgeOrigin) / pages.getWidth());
+    }
+
+    private void startEdgeSwipe(double x) {
+        finishPageMotion();
+        var under = current.stack.stream().skip(1).findFirst().orElseThrow();
+        edgeUnder = createView(under);
+        edgeOrigin = x;
+        edgeX = x;
+        edgeNanos = System.nanoTime();
+        edgeVelocity = 0;
+        pages.getChildren().addAll(0, List.of(edgeUnder, pageDim));
+        slide(Move.BACK, edgeUnder, shownView, 0);
+    }
+
+    private void edgeReleased(MouseEvent event) {
+        if (edgeStart == null || event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
+        edgeStart = null;
+        if (edgeUnder == null) {
+            return;
+        }
+        event.consume();
+        settleEdgeSwipe();
+    }
+
+    private void settleEdgeSwipe() {
+        var under = edgeUnder;
+        edgeUnder = null;
+        double width = pages.getWidth();
+        double progress = shownView.getTranslateX() / width;
+        // a finger that stopped before it lifted has no speed left
+        boolean held = System.nanoTime() - edgeNanos > EDGE_HOLD_NANOS;
+        double velocity = held ? 0 : Math.max(-MAX_EDGE_VELOCITY, Math.min(MAX_EDGE_VELOCITY, edgeVelocity)) / width;
+        var outgoing = shownView;
+        // where the page would coast to, as UIKit decides it. A page that handles back itself stays.
+        if (progress + velocity * EDGE_PROJECTION_SECONDS <= 0.5 || getCurrentPage().onBack()) {
+            springPages(Move.BACK, under, outgoing, Motion.EDGE_SWIPE, progress, velocity, false);
+            return;
+        }
+        current.stack.pop();
+        leave(getCurrentPage());
+        shownView = under;
+        outgoing.setMouseTransparent(true);
+        springPages(Move.BACK, under, outgoing, Motion.EDGE_SWIPE, progress, velocity, true);
+        arrive(current.stack.peek());
+    }
+
+    // a navigation while a finger holds the pages, e.g. a removed device that pops everything
+    private void cancelEdgeSwipe() {
+        edgeStart = null;
+        if (edgeUnder != null) {
+            edgeUnder = null;
+            keepOnly(shownView);
+        }
+    }
+
+    // The only place that shows or hides the bars and pads them for the safe area. Inline styles beat
+    // the stylesheet, so these repeat the other paddings of the .top-bar, .tab-bar and .bottom-sheet
+    // rules in _controls.scss. A hidden bar's edge pads the frame instead.
+    private void applyChrome() {
+        var page = getCurrentPage();
+        if (page == null) {
+            return;
+        }
+        boolean tabBarVisible = chromeVisible && !page.isFullScreen();
+        setBarVisible(tabBar, tabBarVisible);
+        setBarVisible(page.getTopBar(), chromeVisible);
+
+        var insets = safeArea.get();
+        boolean none = insets == null || insets.equals(Insets.EMPTY);
+        frame.setPadding(none ? Insets.EMPTY : new Insets(
+                chromeVisible ? 0 : insets.getTop(), insets.getRight(),
+                tabBarVisible ? 0 : insets.getBottom(), insets.getLeft()));
+        tabBar.setStyle(none ? "" : compact.get()
+                ? padding(0, 0, Math.max(2, insets.getBottom()), 0)
+                : padding(4, 0, Math.max(8, insets.getBottom()), 0));
+        page.getTopBar().setStyle(none ? "" : padding(insets.getTop(), 4, 0, 4));
+        if (sheet != null) {
+            sheet.getContent().setStyle(none ? "" : padding(8, 0, Math.max(16, insets.getBottom()), 0));
+        }
+        applyKeyboard();
+    }
+
+    // Pads the pages from the bottom up to the keyboard and lifts a sheet a gap above it. The keyboard
+    // covers the tab bar, and the sheet's own padding for the home indicator sits behind it.
+    private void applyKeyboard() {
+        double height = keyboard.get();
+        if (height <= 0 && pages.getPadding().getBottom() == 0 && overlay.getPadding().getTop() == 0
+                && overlay.getPadding().getBottom() == 0) {
+            return;
+        }
+        // measured without the last lift, a taller keyboard's pushed the tab bar off the screen
+        pages.setPadding(Insets.EMPTY);
+        layout();
+        double belowPages = getHeight() - frame.getLayoutY() - pages.getBoundsInParent().getMaxY();
+        pages.setPadding(new Insets(0, 0, Math.max(0, height - belowPages), 0));
+        if (sheet != null) {
+            // the padding of a sheet that applyChrome styled a moment ago, the skin adds its content to the scene
+            sheet.applyCss();
+        }
+        double sheetPadding = sheet == null ? 0 : ((Region) sheet.getContent()).snappedBottomInset();
+        // a sheet squeezed between the keyboard and the status bar scrolls
+        double statusBar = height <= 0 || safeArea.get() == null ? 0 : safeArea.get().getTop();
+        overlay.setPadding(new Insets(statusBar, 0, height <= 0 ? 0 : Math.max(0, height - sheetPadding + KEYBOARD_GAP), 0));
+        layout();
+        revealFocusOwner();
+    }
+
+    // Scrolls the ScrollPane around the focused text field so the field shows with a gap below it
+    private void revealFocusOwner() {
+        var focused = getScene() == null ? null : getScene().getFocusOwner();
+        if (!(focused instanceof TextInputControl)) {
+            return;
+        }
+        ScrollPane scroll = null;
+        for (Node node = focused.getParent(); node != null && node != this; node = node.getParent()) {
+            if (node instanceof ScrollPane pane) {
+                scroll = pane;
+                break;
+            }
+        }
+        if (scroll == null || scroll.getContent() == null) {
+            return;
+        }
+        var content = scroll.getContent();
+        double viewport = scroll.getViewportBounds().getHeight();
+        double range = content.getLayoutBounds().getHeight() - viewport;
+        if (range <= 0) {
+            return;
+        }
+        var field = content.sceneToLocal(focused.localToScene(focused.getLayoutBounds()));
+        double top = scroll.getVvalue() * range;
+        if (field.getMaxY() + KEYBOARD_GAP > top + viewport) {
+            top = field.getMaxY() + KEYBOARD_GAP - viewport;
+        } else if (field.getMinY() < top) {
+            top = field.getMinY();
+        } else {
+            return;
+        }
+        scroll.setVvalue(Math.max(0, Math.min(1, top / range)));
+    }
+
+    private static void setBarVisible(Node bar, boolean visible) {
+        bar.setVisible(visible);
+        bar.setManaged(visible);
+    }
+
+    private static String padding(double top, double right, double bottom, double left) {
+        return "-fx-padding: " + top + "px " + right + "px " + bottom + "px " + left + "px;";
+    }
+
+    private void playPageMotion(Node view, Animation motion) {
+        pageMotionEnd = () -> keepOnly(view);
+        pageMotion = motion;
+        pageMotion.setOnFinished(e -> finishPageMotion());
+        pageMotion.play();
+    }
+
+    /**
+     * Moves the pages from the progress to the end of the move (1), or back to its start (0)
+     *
+     * @param velocity [progress/s] e.g. from the finger that let go
+     */
+    private void springPages(Move move, Node incoming, Node outgoing, Spring spring, double progress, double velocity, boolean complete) {
+        var motion = new SpringTransition(PAGE_PRECISION, value -> slide(move, incoming, outgoing, value));
+        motion.set(progress);
+        var kept = complete ? incoming : outgoing;
+        pageMotionEnd = () -> keepOnly(kept);
+        pageMotion = motion;
+        motion.setOnFinished(e -> finishPageMotion());
+        motion.animateTo(spring, complete ? 1 : 0, velocity);
+        if (motion.getStatus() == Animation.Status.STOPPED) {
+            finishPageMotion();
+        }
+    }
+
+    // 0 shows the outgoing page in place, 1 the incoming one
+    private void slide(Move move, Node incoming, Node outgoing, double progress) {
+        double width = pages.getWidth();
+        double p = Math.max(0, Math.min(1, progress));
+        switch (move) {
+            case FORWARD -> {
+                incoming.setTranslateX(width * (1 - p));
+                outgoing.setTranslateX(-width * PARALLAX * p);
+                pageDim.setOpacity(p);
+            }
+            case BACK -> {
+                incoming.setTranslateX(-width * PARALLAX * (1 - p));
+                outgoing.setTranslateX(width * p);
+                pageDim.setOpacity(1 - p);
+            }
+            case NEXT -> {
+                incoming.setTranslateX(width * (1 - p));
+                outgoing.setTranslateX(-width * p);
+            }
+            case PREVIOUS -> {
+                incoming.setTranslateX(-width * (1 - p));
+                outgoing.setTranslateX(width * p);
+            }
+            default -> throw new IllegalArgumentException("no slide for " + move);
+        }
+    }
+
+    private void keepOnly(Node view) {
+        // without taking the view out, which would end a press on it
+        pages.getChildren().removeIf(child -> child != view);
+        view.setTranslateX(0);
+        view.setOpacity(1);
+        view.setScaleX(1);
+        view.setScaleY(1);
+        view.setMouseTransparent(false);
+    }
+
+    private void finishPageMotion() {
+        if (pageMotion != null) {
+            var end = pageMotionEnd;
+            pageMotion.stop();
+            pageMotion = null;
+            pageMotionEnd = null;
+            end.run();
+        }
+    }
+
+    private void playSheetMotion(Runnable end, Animation motion) {
+        if (!animated.get()) {
+            end.run();
+            return;
+        }
+        sheetMotionEnd = end;
+        sheetMotion = motion;
+        sheetMotion.setOnFinished(e -> finishSheetMotion());
+        sheetMotion.play();
+    }
+
+    /**
+     * @param velocity [progress/s]
+     */
+    private void springSheet(SpringTransition progress, double target, double velocity, Runnable end) {
+        if (!animated.get()) {
+            end.run();
+            return;
+        }
+        sheetMotionEnd = end;
+        sheetMotion = progress;
+        progress.setOnFinished(e -> finishSheetMotion());
+        progress.animateTo(Motion.SHEET, target, velocity);
+        if (progress.getStatus() == Animation.Status.STOPPED) {
+            finishSheetMotion();
+        }
+    }
+
+    // 1 shows the sheet, 0 has it just below the screen, and the scrim follows it
+    private void placeSheet(Region sheet, Node scrim, double progress) {
+        sheet.setTranslateY((1 - progress) * sheetTravel(sheet));
+        scrim.setOpacity(Math.max(0, Math.min(1, progress)));
+    }
+
+    // the screen's height until the first layout
+    private double sheetTravel(Region sheet) {
+        return sheet.getHeight() > 0 ? sheet.getHeight() : getHeight();
+    }
+
+    private void finishSheetMotion() {
+        if (sheetMotion != null) {
+            var end = sheetMotionEnd;
+            sheetMotion.stop();
+            sheetMotion = null;
+            sheetMotionEnd = null;
+            end.run();
+        }
+    }
+
+    private void finishKeyboardMotion() {
+        if (keyboardMotion != null) {
+            keyboardMotion.jumpTo(keyboardMotion.getTotalDuration());
+            keyboardMotion.stop();
+            keyboardMotion = null;
+        }
+    }
+
+    private void sheetClosed() {
+        var onClose = sheetOnClose;
+        sheetOnClose = null;
+        if (onClose != null) {
+            onClose.run();
+        }
+    }
+
+    private void removeOverlay() {
+        overlay.setVisible(false);
+        overlay.setMouseTransparent(false);
+        overlay.getChildren().clear();
+    }
+
+    private static class Tab {
+
+        Tab(String name, Icons icon, Page root) {
+            this.name = name;
+            stack.push(root);
+            var pill = new StackPane(icon.create());
+            pill.getStyleClass().add("pill");
+            var label = new Label(name);
+            button = new VBox(pill, label);
+            button.getStyleClass().add("tab");
+            button.setId("tab-" + name.toLowerCase());
+        }
+
+        final String name;
+        final Deque<Page> stack = new ArrayDeque<>();
+        final VBox button;
+
+    }
+
+    private final BorderPane frame = new BorderPane();
+    private final StackPane pages = new StackPane();
+    private final HBox tabBar = new HBox();
+    private final StackPane overlay = new StackPane();
+    // darkens the page under a slide on iOS
+    private final Region pageDim = new Region();
+    private final List<Tab> tabs = new ArrayList<>();
+    private final List<Animation> animations = new ArrayList<>();
+    private final ReadOnlyObjectWrapper<Page> currentPage = new ReadOnlyObjectWrapper<>();
+    private final ReadOnlyIntegerWrapper navigations = new ReadOnlyIntegerWrapper();
+    private final ReadOnlyBooleanWrapper compact = new ReadOnlyBooleanWrapper();
+    private final ReadOnlyObjectWrapper<WidthClass> widthClass = new ReadOnlyObjectWrapper<>(WidthClass.COMPACT);
+    private final EventHandler<KeyEvent> backKey = this::onKeyReleased;
+    private final ObjectProperty<Insets> safeArea = new SimpleObjectProperty<>(Insets.EMPTY);
+    private final BooleanProperty animated = new SimpleBooleanProperty(true);
+    private final DoubleProperty keyboard = new SimpleDoubleProperty();
+    private Tab current;
+    private Node shownView;
+    private ScrollPane sheet;
+    private Runnable sheetOnClose;
+    private boolean chromeVisible = true;
+    private Animation pageMotion;
+    private Runnable pageMotionEnd;
+    private Point2D edgeStart;
+    // the page that an edge swipe uncovers, null while there is none
+    private VBox edgeUnder;
+    private double edgeOrigin;
+    private double edgeX;
+    private long edgeNanos;
+    private double edgeVelocity;
+    private Animation sheetMotion;
+    private SpringTransition sheetProgress;
+    private Runnable sheetMotionEnd;
+    private Timeline keyboardMotion;
+
+    private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
+    private static final PseudoClass ANDROID = PseudoClass.getPseudoClass("android");
+    private static final PseudoClass COMPACT = PseudoClass.getPseudoClass("compact");
+    private static final PseudoClass ANIMATED = PseudoClass.getPseudoClass("animated");
+    private static final PseudoClass MEDIUM = PseudoClass.getPseudoClass("medium");
+    private static final PseudoClass EXPANDED = PseudoClass.getPseudoClass("expanded");
+    // below this a phone is in landscape
+    private static final double COMPACT_HEIGHT = 520;
+    // in scene px, which are points on iOS and dp on Android
+    private static final double MEDIUM_WIDTH = 600;
+    private static final double EXPANDED_WIDTH = 840;
+    private static final double MAX_SHEET_HEIGHT = 0.92;
+    private static final double MAX_SHEET_WIDTH = 600;
+
+    // the page underneath moves 30 % of the way on iOS
+    private static final double PARALLAX = 0.30;
+    private static final double PAGE_PRECISION = 0.001;
+    // UIKit's edge swipe starts within about 20 pt of the edge and goes back when the page would coast past half
+    private static final double EDGE_WIDTH = 20;
+    private static final double EDGE_PROJECTION_SECONDS = 0.15;
+    private static final long EDGE_HOLD_NANOS = 100_000_000;
+    // [px/s] a faster flick would only shorten the spring to nothing
+    private static final double MAX_EDGE_VELOCITY = 5000;
+    // Material's shared axis moves the pages only 30 dp, and fade through grows the new tab from 92 %
+    private static final double AXIS_SLIDE = 30;
+    private static final double FADE_THROUGH_SCALE = 0.92;
+    private static final double SHEET_PRECISION = 0.001;
+    // Android's dialog window comes 15 % of the screen up and leaves 12 % down
+    private static final double SHEET_OPEN_SLIDE = 0.15;
+    private static final double SHEET_CLOSE_SLIDE = 0.12;
+    private static final double DISMISS_FRACTION = 0.25;
+    private static final double DISMISS_VELOCITY = 1000;
+    // between the keyboard and what sits on it, the sheet's buttons or the focused field
+    private static final double KEYBOARD_GAP = 16;
+
+}

@@ -1,0 +1,151 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.css.CssMetaData;
+import javafx.css.SimpleStyleableDoubleProperty;
+import javafx.css.StyleConverter;
+import javafx.css.Styleable;
+import javafx.css.StyleableDoubleProperty;
+import javafx.css.StyleableProperty;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.control.SkinBase;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Collections;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * A skin's own -m-* properties from a stylesheet, whether the skin came from setSkin or from
+ * -fx-skin (Control.getCssMetaData merges the skin's), and the motion of the base class
+ *
+ * @author Florian Enner
+ * @since 11 Oct 2026
+ */
+public class MotionSkinTest {
+
+    @Test
+    public void skinPropertyFromStylesheet() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            var label = new Label("x");
+            var skin = new LengthSkin(label);
+            label.setSkin(skin);
+            var scene = new Scene(new StackPane(label));
+            scene.getStylesheets().add(stylesheet(".label { -m-test-length: 42px; }"));
+            label.applyCss();
+            assertTrue(label.getCssMetaData().contains(LengthSkin.LENGTH), "the control lists the skin's property");
+            assertEquals(42, skin.length.get());
+        });
+    }
+
+    @Test
+    public void skinPropertyWithSkinFromCss() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            var label = new Label("x");
+            var scene = new Scene(new StackPane(label));
+            scene.getStylesheets().add(stylesheet(".label { -fx-skin: \"" + LengthSkin.class.getName() + "\"; -m-test-length: 42px; }"));
+            // the skin comes in the first CSS pass, which reapplies the CSS, so its property only in the next pass
+            label.applyCss();
+            var skin = assertInstanceOf(LengthSkin.class, label.getSkin());
+            assertTrue(label.getCssMetaData().contains(LengthSkin.LENGTH));
+            assertEquals(0, skin.length.get(), "the skin's default in the first pass");
+            label.applyCss();
+            assertEquals(42, skin.length.get());
+        });
+    }
+
+    @Test
+    public void valueJumpsWithoutAnimations() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            // outside of a shell Motion is off
+            var label = new Label("x");
+            var skin = new LengthSkin(label);
+            label.setSkin(skin);
+            new Scene(new StackPane(label));
+            skin.offset.animateTo(20);
+            assertFalse(skin.offset.isRunning());
+            assertEquals(20, skin.part.getTranslateX());
+        });
+    }
+
+    @Test
+    public void disposeStopsTheMotion() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            var label = new Label("x");
+            var skin = new LengthSkin(label);
+            label.setSkin(skin);
+            var shell = new Shell();
+            shell.addTab("Test", Icons.CHECK, new Page("Test") {
+                @Override
+                public Node getContent() {
+                    return label;
+                }
+            });
+            shell.animatedProperty().set(true);
+            new Scene(shell);
+            assertTrue(Motion.isOn(label));
+
+            skin.offset.animateTo(20);
+            assertTrue(skin.offset.isRunning());
+            label.setSkin(null);
+            assertFalse(skin.offset.isRunning(), "stopped with the skin");
+        });
+    }
+
+    private static String stylesheet(String css) {
+        return "data:text/css;base64," + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Created by CSS in skinPropertyWithSkinFromCss, which needs the public class and constructor
+     */
+    public static class LengthSkin extends MotionSkin<Label> {
+
+        public LengthSkin(Label label) {
+            super(label);
+            getChildren().add(part);
+        }
+
+        @Override
+        public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+            return CSS_META_DATA;
+        }
+
+        final Region part = new Region();
+        final Value offset = value(Motion.SWITCH, Motion.SWITCH_SLIDE, Motion.STANDARD, 0.05, part::setTranslateX);
+
+        static final CssMetaData<Label, Number> LENGTH = new CssMetaData<>("-m-test-length", StyleConverter.getSizeConverter(), 0d) {
+            @Override
+            public boolean isSettable(Label label) {
+                return label.getSkin() instanceof LengthSkin;
+            }
+
+            @Override
+            public StyleableProperty<Number> getStyleableProperty(Label label) {
+                return ((LengthSkin) label.getSkin()).length;
+            }
+        };
+        final StyleableDoubleProperty length = new SimpleStyleableDoubleProperty(LENGTH, this, "length");
+
+        private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+        static {
+            var list = new ArrayList<>(SkinBase.getClassCssMetaData());
+            list.add(LENGTH);
+            CSS_META_DATA = Collections.unmodifiableList(list);
+        }
+
+    }
+
+}

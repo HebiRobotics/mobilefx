@@ -1,0 +1,156 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.animation.AnimationTimer;
+import javafx.application.Platform;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
+
+import java.util.Locale;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
+/**
+ * Starts JavaFX on its headless platform (JavaFX 26+) once per JVM and runs work on the FX thread,
+ * the part of HEBI-Java's fx-harness that the tests here need
+ *
+ * @author Florian Enner
+ * @since 11 Oct 2026
+ */
+public class FxPlatform {
+
+    public static synchronized void startOrAttach() throws Exception {
+        if (started) {
+            return;
+        }
+        // the snapshots carry fonts and formatted numbers
+        Locale.setDefault(Locale.ENGLISH);
+        if (System.getProperty("glass.platform") == null) {
+            System.setProperty("glass.platform", "Headless");
+        }
+        var latch = new CountDownLatch(1);
+        try {
+            Platform.startup(latch::countDown);
+        } catch (IllegalStateException toolkitAlreadyRunning) {
+            Platform.runLater(latch::countDown);
+        }
+        if (!latch.await(FX_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)) {
+            throw new TimeoutException("the JavaFX toolkit did not start within " + FX_TIMEOUT_MILLIS + " ms");
+        }
+        runAndWait(() -> Platform.setImplicitExit(false));
+        started = true;
+    }
+
+    /**
+     * Shows the scene on the one stage of the JVM, CSS transitions run only on a showing node
+     */
+    public static Scene showScene(Callable<Scene> content, double width, double height) throws Exception {
+        startOrAttach();
+        return runAndWait(() -> {
+            if (stage == null) {
+                stage = new Stage();
+            }
+            var scene = content.call();
+            stage.setScene(scene);
+            stage.setWidth(width);
+            stage.setHeight(height);
+            stage.show();
+            return scene;
+        });
+    }
+
+    public static <T> T runAndWait(Callable<T> callable) {
+        if (Platform.isFxApplicationThread()) {
+            try {
+                return callable.call();
+            } catch (Exception e) {
+                throw unchecked(e);
+            }
+        }
+        var future = new CompletableFuture<T>();
+        Platform.runLater(() -> {
+            try {
+                future.complete(callable.call());
+            } catch (Throwable e) {
+                future.completeExceptionally(e);
+            }
+        });
+        try {
+            return future.get(FX_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
+        } catch (ExecutionException e) {
+            throw unchecked(e.getCause());
+        } catch (InterruptedException | TimeoutException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public static void runAndWait(Runnable runnable) {
+        runAndWait(() -> {
+            runnable.run();
+            return null;
+        });
+    }
+
+    /**
+     * Returns once the queued events have been handled and the pulses they caused have run
+     */
+    public static void waitForEvents() {
+        runAndWait(() -> {
+        });
+        var done = new CompletableFuture<Void>();
+        runAndWait(() -> new AnimationTimer() {
+
+            @Override
+            public void handle(long now) {
+                if (--remaining <= 0) {
+                    stop();
+                    done.complete(null);
+                }
+            }
+
+            private int remaining = PULSE_ROUNDS;
+
+        }.start());
+        try {
+            done.get(FX_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
+        } catch (ExecutionException | InterruptedException | TimeoutException e) {
+            throw new RuntimeException(e);
+        }
+        runAndWait(() -> {
+        });
+    }
+
+    /**
+     * Polls the condition on the calling thread, which must therefore not be the FX thread
+     */
+    public static void waitFor(long timeout, TimeUnit unit, Callable<Boolean> condition) throws Exception {
+        long deadline = System.nanoTime() + unit.toNanos(timeout);
+        while (!Boolean.TRUE.equals(condition.call())) {
+            if (System.nanoTime() > deadline) {
+                throw new TimeoutException("condition not met within " + timeout + " " + unit.toString().toLowerCase());
+            }
+            Thread.sleep(POLL_INTERVAL_MILLIS);
+        }
+    }
+
+    private static RuntimeException unchecked(Throwable error) {
+        if (error instanceof RuntimeException runtime) {
+            return runtime;
+        }
+        if (error instanceof Error fatal) {
+            throw fatal;
+        }
+        return new RuntimeException(error);
+    }
+
+    private static boolean started;
+    private static Stage stage;
+
+    private static final int PULSE_ROUNDS = 2;
+    private static final int POLL_INTERVAL_MILLIS = 50;
+    private static final int FX_TIMEOUT_MILLIS = 10_000;
+
+}

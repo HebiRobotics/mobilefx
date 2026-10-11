@@ -1,0 +1,179 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.animation.Interpolator;
+import javafx.scene.Node;
+import javafx.util.Duration;
+
+/**
+ * The durations and curves of every animation in the app. Pages, sheets and switches move like the
+ * platform's own as measured on iOS 27 and Android 13 (motion-reference.md in the notes): springs
+ * on iOS, Material 3's curves on Android. Smaller motions follow Material 3's motion tokens, things
+ * that enter decelerate, things that leave accelerate. The transitions in the themes use the same
+ * values. Everything runs only while the Animations setting is on.
+ *
+ * @author Florian Enner
+ * @since 08 Oct 2026
+ */
+public class Motion {
+
+    /**
+     * False when the Animations setting is off, or outside of a shell
+     */
+    public static boolean isOn(Node node) {
+        var scene = node.getScene();
+        return scene != null && scene.getRoot() instanceof Shell shell && shell.animatedProperty().get();
+    }
+
+    /**
+     * Material 3 on Android, otherwise iOS, also on the desktop unless {@link MobileOs#family} says otherwise
+     */
+    public static final boolean ANDROID = MobileOs.family() == MobileOs.ANDROID;
+
+    private Motion() {
+    }
+
+    // small state changes, e.g. the scroll bar showing up
+    public static final Duration SHORT = Duration.millis(100);
+    // fades, e.g. the tab switch, a released press and leaving sheets
+    public static final Duration MEDIUM = Duration.millis(200);
+    // slides across the screen, e.g. pages and entering sheets
+    public static final Duration LONG = Duration.millis(300);
+
+    // also Material 3's emphasizedDecelerate and emphasizedAccelerate
+    public static final Interpolator ENTER = Interpolator.SPLINE(0.05, 0.7, 0.1, 1);
+    public static final Interpolator EXIT = Interpolator.SPLINE(0.3, 0, 0.8, 0.15);
+    // moves within the screen, e.g. springing back after a drag
+    public static final Interpolator STANDARD = Interpolator.SPLINE(0.2, 0, 0, 1);
+
+    /* iOS, UIKit's springs */
+
+    // push and pop, both pages
+    public static final Spring PAGE = new Spring(0.24, 1.1);
+    // the page after an edge swipe let go of it, with the finger's velocity
+    public static final Spring EDGE_SWIPE = new Spring(0.30, 0.85);
+    // present, dismiss and the release of a drag
+    public static final Spring SHEET = new Spring(0.344, 1.0);
+    public static final Spring SWITCH = new Spring(0.30, 1.0);
+    // UIScrollView back to the edge after a pull or a fling past it, not measured, 99 % in 0.42 s
+    public static final Spring BOUNCE = new Spring(0.40, 1.0);
+
+    /* Android, Material 3 as Material Components 1.13 plays it */
+
+    // shared axis X: both pages slide, the old one fades out at once and the new one fades in after it
+    public static final Duration AXIS = Duration.millis(450);
+    public static final Duration AXIS_FADE_OUT = Duration.millis(75);
+    public static final Duration AXIS_FADE_IN_DELAY = Duration.millis(70);
+    public static final Duration AXIS_FADE_IN = Duration.millis(360);
+    // fade through between tabs, the new one also grows a little
+    public static final Duration FADE_THROUGH_OUT = Duration.millis(70);
+    public static final Duration FADE_THROUGH_IN = Duration.millis(365);
+    // BottomSheetDialog's window animations and its linear dim
+    public static final Duration SHEET_OPEN = Duration.millis(270);
+    public static final Duration SHEET_CLOSE = Duration.millis(200);
+    public static final Duration SCRIM_IN = Duration.millis(400);
+    public static final Duration SCRIM_OUT = Duration.millis(350);
+    public static final Interpolator SHEET_CLOSING = Interpolator.SPLINE(0.34, 0.10, 0.49, 0.34);
+    // MaterialSwitch's thumb
+    public static final Duration SWITCH_SLIDE = Duration.millis(250);
+    // EdgeEffect's stretch recedes with NATURAL_FREQUENCY 24.657 rad/s and DAMPING_RATIO 0.98 (AOSP, Android 12)
+    public static final Spring STRETCH = new Spring(2 * Math.PI / 24.657, 0.98);
+
+    /**
+     * Material 3's emphasized easing, which is a path of two cubic segments and has no SPLINE
+     */
+    public static final Interpolator EMPHASIZED = new Interpolator() {
+        @Override
+        protected double curve(double t) {
+            return t < EMPHASIZED_JOINT_X
+                    ? cubic(t, 0, 0, 0.05, 0, 0.133333, 0.06, EMPHASIZED_JOINT_X, 0.4)
+                    : cubic(t, EMPHASIZED_JOINT_X, 0.4, 0.208333, 0.82, 0.25, 1, 1, 1);
+        }
+
+        @Override
+        public String toString() {
+            return "Motion.EMPHASIZED";
+        }
+    };
+
+    /**
+     * Android's AccelerateDecelerateInterpolator, a half cosine
+     */
+    public static final Interpolator ACCELERATE_DECELERATE = new Interpolator() {
+        @Override
+        protected double curve(double t) {
+            return 0.5 - 0.5 * Math.cos(Math.PI * t);
+        }
+
+        @Override
+        public String toString() {
+            return "Motion.ACCELERATE_DECELERATE";
+        }
+    };
+
+    /**
+     * ViewDragHelper's settle curve, with which a dragged bottom sheet goes back or away
+     */
+    public static final Interpolator QUINTIC_OUT = new Interpolator() {
+        @Override
+        protected double curve(double t) {
+            double u = 1 - t;
+            return 1 - u * u * u * u * u;
+        }
+
+        @Override
+        public String toString() {
+            return "Motion.QUINTIC_OUT";
+        }
+    };
+
+    /**
+     * How long ViewDragHelper takes to settle a released view, from computeAxisDuration: longer for
+     * slower fingers and, without a fling, for longer ways.
+     *
+     * @param pixels          the way left to the rest position
+     * @param pixelsPerSecond the finger's speed at the release, either direction
+     * @param width           of the parent, which scales the way that a fling covers
+     * @param range           how far the view can move at most
+     */
+    public static Duration settleDuration(double pixels, double pixelsPerSecond, double width, double range) {
+        pixels = Math.abs(pixels);
+        if (pixels == 0) {
+            return Duration.ZERO;
+        }
+        double speed = Math.min(Math.abs(pixelsPerSecond), MAX_FLING_VELOCITY);
+        double millis;
+        if (speed >= MIN_FLING_VELOCITY) {
+            double half = width / 2;
+            double influence = Math.sin((Math.min(1, pixels / width) - 0.5) * 0.3 * Math.PI / 2);
+            millis = 4 * Math.round(1000 * (half + half * influence) / speed);
+        } else {
+            millis = (pixels / range + 1) * BASE_SETTLE_MILLIS;
+        }
+        return Duration.millis(Math.min(millis, MAX_SETTLE_MILLIS));
+    }
+
+    // y at x on the cubic from (x0, y0) to (x3, y3), whose x increases monotonically
+    private static double cubic(double x, double x0, double y0, double x1, double y1, double x2, double y2, double x3, double y3) {
+        double lo = 0, hi = 1, s = 0.5;
+        for (int i = 0; i < 40; i++) {
+            s = (lo + hi) / 2;
+            double u = 1 - s;
+            double xs = u * u * u * x0 + 3 * u * u * s * x1 + 3 * u * s * s * x2 + s * s * s * x3;
+            if (xs < x) {
+                lo = s;
+            } else {
+                hi = s;
+            }
+        }
+        double u = 1 - s;
+        return u * u * u * y0 + 3 * u * u * s * y1 + 3 * u * s * s * y2 + s * s * s * y3;
+    }
+
+    private static final double EMPHASIZED_JOINT_X = 0.166666;
+    // ViewDragHelper and ViewConfiguration, in dp
+    private static final double BASE_SETTLE_MILLIS = 256;
+    private static final double MAX_SETTLE_MILLIS = 600;
+    private static final double MIN_FLING_VELOCITY = 50;
+    private static final double MAX_FLING_VELOCITY = 8000;
+
+}
