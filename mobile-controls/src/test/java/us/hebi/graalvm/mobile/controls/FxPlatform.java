@@ -54,6 +54,8 @@ public class FxPlatform {
                 stage = new Stage();
             }
             var scene = content.call();
+            // a new scene in a hidden window like an app's first, a showing one would run CSS transitions into its theme
+            stage.hide();
             stage.setScene(scene);
             stage.setWidth(width);
             stage.setHeight(height);

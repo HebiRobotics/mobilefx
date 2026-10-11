@@ -1,0 +1,393 @@
+package us.hebi.graalvm.mobile.controls.sampler;
+
+import javafx.collections.FXCollections;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.DialogPane;
+import javafx.scene.control.Hyperlink;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.Pagination;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Slider;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.SplitMenuButton;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import us.hebi.graalvm.mobile.controls.Badge;
+import us.hebi.graalvm.mobile.controls.BottomSheet;
+import us.hebi.graalvm.mobile.controls.EmptyState;
+import us.hebi.graalvm.mobile.controls.FormField;
+import us.hebi.graalvm.mobile.controls.IconButton;
+import us.hebi.graalvm.mobile.controls.Icons;
+import us.hebi.graalvm.mobile.controls.ListRow;
+import us.hebi.graalvm.mobile.controls.Page;
+import us.hebi.graalvm.mobile.controls.PullToRefresh;
+import us.hebi.graalvm.mobile.controls.Shell;
+import us.hebi.graalvm.mobile.controls.SwipeRow;
+import us.hebi.graalvm.mobile.controls.Switch;
+import us.hebi.graalvm.mobile.controls.TextButton;
+import us.hebi.graalvm.mobile.controls.TopBar;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.function.Supplier;
+
+/**
+ * The pages of the sampler, each a column of controls at phone width. The snapshot test renders
+ * the same pages.
+ *
+ * @author Florian Enner
+ * @since 11 Oct 2026
+ */
+public class SamplerPages {
+
+    public static final class SamplerPage {
+
+        SamplerPage(String name, Supplier<Region> content) {
+            this.name = name;
+            this.content = content;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        /**
+         * A new node tree every time, so the sampler and the snapshots never share one
+         */
+        public Region create() {
+            return content.get();
+        }
+
+        @Override
+        public String toString() {
+            return name;
+        }
+
+        private final String name;
+        private final Supplier<Region> content;
+
+    }
+
+    public static List<SamplerPage> all() {
+        return List.of(
+                new SamplerPage("Buttons", SamplerPages::buttons),
+                new SamplerPage("Text input", SamplerPages::textInput),
+                new SamplerPage("Selection", SamplerPages::selection),
+                new SamplerPage("Values", SamplerPages::values),
+                new SamplerPage("Pickers", SamplerPages::pickers),
+                new SamplerPage("Lists", SamplerPages::lists),
+                new SamplerPage("Navigation", SamplerPages::navigation),
+                new SamplerPage("Overlays", SamplerPages::overlays),
+                new SamplerPage("Library rows", SamplerPages::libraryRows),
+                new SamplerPage("Library forms", SamplerPages::libraryForms),
+                new SamplerPage("Shell", SamplerPages::shell));
+    }
+
+    private static Region buttons() {
+        var defaultButton = new Button("Default");
+        defaultButton.setDefaultButton(true);
+        var accent = new Button("Accent");
+        accent.getStyleClass().add("accent");
+        var success = new Button("Success");
+        success.getStyleClass().add("success");
+        var danger = new Button("Danger");
+        danger.getStyleClass().add("danger");
+        var flat = new Button("Flat");
+        flat.getStyleClass().add("flat");
+        var disabled = new Button("Disabled");
+        disabled.setDisable(true);
+        var toggle = new ToggleButton("Toggle");
+        toggle.setSelected(true);
+        var menu = new MenuButton("Menu", null, new MenuItem("One"), new MenuItem("Two"));
+        var split = new SplitMenuButton(new MenuItem("One"), new MenuItem("Two"));
+        split.setText("Split");
+        return column(
+                section("Button"), flow(new Button("Button"), defaultButton, accent, success, danger, flat, disabled),
+                section("ToggleButton, MenuButton, SplitMenuButton"), flow(toggle, new ToggleButton("Off"), menu, split),
+                section("Hyperlink"), flow(new Hyperlink("A link"), visited(new Hyperlink("Visited"))));
+    }
+
+    private static Region textInput() {
+        var prompt = new TextField();
+        prompt.setPromptText("Prompt text");
+        var disabled = new TextField("Disabled");
+        disabled.setDisable(true);
+        var password = new PasswordField();
+        password.setText("secret");
+        var area = new TextArea("Several lines\nof text");
+        area.setPrefRowCount(3);
+        return column(
+                section("TextField"), new TextField("Text"), prompt, disabled,
+                section("PasswordField"), password,
+                section("TextArea"), area);
+    }
+
+    private static Region selection() {
+        var checked = new CheckBox("Checked");
+        checked.setSelected(true);
+        var indeterminate = new CheckBox("Indeterminate");
+        indeterminate.setAllowIndeterminate(true);
+        indeterminate.setIndeterminate(true);
+        var radios = new ToggleGroup();
+        var first = new RadioButton("First");
+        first.setToggleGroup(radios);
+        first.setSelected(true);
+        var second = new RadioButton("Second");
+        second.setToggleGroup(radios);
+        var toggles = new ToggleGroup();
+        var left = new ToggleButton("Left");
+        left.setToggleGroup(toggles);
+        left.setSelected(true);
+        var right = new ToggleButton("Right");
+        right.setToggleGroup(toggles);
+        var on = new Switch();
+        on.valueProperty().set(true);
+        return column(
+                section("CheckBox"), new CheckBox("Unchecked"), checked, indeterminate,
+                section("RadioButton"), first, second,
+                section("ToggleButton in a group"), flow(left, right),
+                section("Switch"), flow(new Switch(), on));
+    }
+
+    private static Region values() {
+        var slider = new Slider(0, 100, 40);
+        var ticks = new Slider(0, 100, 70);
+        ticks.setShowTickMarks(true);
+        ticks.setMajorTickUnit(25);
+        var bar = new ProgressBar(0.4);
+        bar.setMaxWidth(Double.MAX_VALUE);
+        var indeterminateBar = new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS);
+        indeterminateBar.setMaxWidth(Double.MAX_VALUE);
+        return column(
+                section("Slider"), slider, ticks,
+                section("ProgressBar"), bar, indeterminateBar,
+                section("ProgressIndicator"), flow(new ProgressIndicator(0.6), new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS)));
+    }
+
+    private static Region pickers() {
+        var combo = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry"));
+        combo.getSelectionModel().select(0);
+        var editable = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry"));
+        editable.setEditable(true);
+        editable.setPromptText("Editable");
+        var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three"));
+        choice.getSelectionModel().select(1);
+        var date = new DatePicker(LocalDate.of(2026, 10, 11));
+        return column(
+                section("ComboBox"), combo, editable,
+                section("ChoiceBox"), choice,
+                section("Spinner"), new Spinner<Integer>(0, 10, 3),
+                section("DatePicker"), date);
+    }
+
+    private static Region lists() {
+        var list = new ListView<>(FXCollections.observableArrayList("First", "Second", "Third", "Fourth", "Fifth"));
+        list.setPrefHeight(200);
+        list.getSelectionModel().select(1);
+        var lines = new VBox();
+        for (int i = 1; i <= 20; i++) {
+            lines.getChildren().add(new Label("Line " + i));
+        }
+        var scroll = new ScrollPane(lines);
+        scroll.setPrefHeight(160);
+        return column(section("ListView"), list, section("ScrollPane"), scroll);
+    }
+
+    private static Region navigation() {
+        var tabs = new TabPane(new Tab("First", new Label("The first tab")), new Tab("Second", new Label("The second tab")),
+                new Tab("Third"));
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        tabs.setPrefHeight(120);
+        var pages = new Pagination(5, 1);
+        pages.setPageFactory(index -> new Label("Page " + (index + 1)));
+        pages.setPrefHeight(120);
+        return column(section("TabPane"), tabs, section("Pagination"), pages);
+    }
+
+    private static Region overlays() {
+        var withTooltip = new Button("Hover for a tooltip");
+        withTooltip.setTooltip(new Tooltip("A tooltip"));
+        // the look of a tooltip and a dialog without their windows, so the snapshots show them
+        var tooltip = new Label("A tooltip");
+        tooltip.getStyleClass().add("tooltip");
+        var pane = new DialogPane();
+        pane.setHeaderText("A dialog");
+        pane.setContentText("Its content, with the buttons below.");
+        pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        var open = new Button("Open a dialog");
+        open.setOnAction(event -> {
+            var dialog = new Dialog<ButtonType>();
+            dialog.setTitle("Dialog");
+            dialog.setHeaderText("A dialog");
+            dialog.setContentText("Its content, with the buttons below.");
+            dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+            dialog.initOwner(open.getScene().getWindow());
+            dialog.show();
+        });
+        return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), open, pane);
+    }
+
+    private static Region libraryRows() {
+        var bar = new TopBar("TopBar");
+        bar.setNavigation(new IconButton(Icons.BACK, () -> {
+        }));
+        bar.setActions(new IconButton(Icons.CHECK, () -> {
+        }));
+        var contextual = new TopBar("2 selected");
+        contextual.setContextual(true);
+        var row = new ListRow();
+        row.getTitle().setText("ListRow");
+        row.getSubtitle().setText("A subtitle under the title");
+        row.getTrailing().getChildren().addAll(new Badge(Badge.Kind.OK, "OK"), new Badge(Badge.Kind.WARNING, "40 C"));
+        var selected = new ListRow();
+        selected.getTitle().setText("Selected");
+        selected.getSubtitle().setText("Error and boot badges");
+        selected.setSelected(true);
+        selected.getTrailing().getChildren().addAll(new Badge(Badge.Kind.ERROR, "ERR"), new Badge(Badge.Kind.BOOT, "BOOT"));
+        var setting = new ListRow(false);
+        setting.getTitle().setText("A setting");
+        setting.getSubtitle().setText("With a switch");
+        var on = new Switch();
+        on.valueProperty().set(true);
+        setting.getTrailing().getChildren().add(on);
+        var swipeContent = new ListRow();
+        swipeContent.getTitle().setText("SwipeRow");
+        swipeContent.getSubtitle().setText("Drag it to the left");
+        var swipe = new SwipeRow(swipeContent)
+                .action(Icons.REFRESH, "Again", "again", () -> {
+                })
+                .action(Icons.CHECK, "Delete", "delete", () -> {
+                });
+        var rows = new VBox();
+        for (int i = 1; i <= 8; i++) {
+            var item = new ListRow();
+            item.getTitle().setText("Pulled row " + i);
+            item.getSubtitle().setText("PullToRefresh above the list");
+            rows.getChildren().add(item);
+        }
+        var scroll = new ScrollPane(rows);
+        scroll.setFitToWidth(true);
+        scroll.setPrefHeight(180);
+        var pull = new PullToRefresh(scroll, rows, () -> true);
+        var content = new VBox(bar, contextual, row, selected, setting, swipe, pull.getArea());
+        content.getStyleClass().add("page");
+        return content;
+    }
+
+    private static Region libraryForms() {
+        var field = new FormField("Address", "10.0.0.");
+        field.setProblem("Not an IP address");
+        var buttons = new FlowPane(8, 8,
+                new TextButton("Neutral", () -> {
+                }),
+                new TextButton(Icons.CHECK, "Primary", () -> {
+                }).withStyle("primary"),
+                new TextButton("Danger", () -> {
+                }).withStyle("danger"),
+                new TextButton("Flat", () -> {
+                }).withStyle("flat"),
+                new IconButton(Icons.REFRESH, () -> {
+                }));
+        var sheet = new BottomSheet("BottomSheet")
+                .section("Actions")
+                .action(Icons.REFRESH, "Refresh", "a hint", () -> {
+                })
+                .action(Icons.CHECK, "Remove", null, () -> {
+                }).danger()
+                .choice("Chosen", true, () -> {
+                })
+                .choice("Not chosen", false, () -> {
+                });
+        var empty = new EmptyState(Icons.REFRESH, "EmptyState", "Nothing to show yet, pull to refresh.");
+        var content = new VBox(16, column(section("FormField"), new FormField("Name", "Arm"), field,
+                section("TextButton, IconButton"), buttons), sheet, empty);
+        content.getStyleClass().add("page");
+        return content;
+    }
+
+    private static Region shell() {
+        var shell = new Shell();
+        shell.addTab("First", Icons.CHECK, new SamplePage("First"));
+        shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
+        shell.setPrefSize(PHONE_WIDTH, 560);
+        shell.setMaxSize(PHONE_WIDTH, 560);
+        return new StackPane(shell);
+    }
+
+    private static class SamplePage extends Page {
+
+        SamplePage(String title) {
+            super(title);
+            var rows = new VBox();
+            for (int i = 1; i <= 4; i++) {
+                var row = new ListRow();
+                row.getTitle().setText(title + " " + i);
+                row.getSubtitle().setText("A row on a page of the shell");
+                rows.getChildren().add(row);
+            }
+            content = rows;
+        }
+
+        @Override
+        public Node getContent() {
+            return content;
+        }
+
+        private final Node content;
+
+    }
+
+    private static Region column(Node... nodes) {
+        var column = new VBox(8, nodes);
+        column.setPadding(new Insets(16));
+        column.getStyleClass().add("page");
+        return column;
+    }
+
+    private static Node flow(Node... nodes) {
+        return new FlowPane(8, 8, nodes);
+    }
+
+    private static Label section(String text) {
+        var label = new Label(text);
+        label.getStyleClass().addAll("text-caption", "text-muted");
+        label.setPadding(new Insets(8, 0, 0, 0));
+        return label;
+    }
+
+    private static Hyperlink visited(Hyperlink link) {
+        link.setVisited(true);
+        return link;
+    }
+
+    // iPhone 14 Pro in points
+    public static final double PHONE_WIDTH = 393;
+
+    private SamplerPages() {
+    }
+
+}

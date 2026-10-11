@@ -18,6 +18,15 @@ This is a try-out, not a release. Its purpose is to compare two ways of deliveri
 
 `example-jfx` is a JavaFX hello on `mobile-platform-jfx` and the first stub module. Its Android app has no code of its own.
 
+`mobile-controls` is a JavaFX library with the look and motion of both platforms, which also runs on the desktop JVM. `MobileTheme.install()` makes the iOS or Android stylesheet the user-agent stylesheet of the whole application, so plain JavaFX controls follow it without app code, and its appearance (system, light or dark) becomes each scene's colour scheme. On the phones an app passes `MobileFxPlatform.darkProperty()` to `MobileTheme.setSystemDark`, since glass reports no preferences there. Its own controls (shell with tabs, pages and sheets, top bar, rows, switch, pull to refresh, ...) and the motion engine come from Scope Mobile. `mobile-styles` holds the SCSS of the two stylesheets on top of AtlantaFX, and `mobile-sampler` shows every control in both themes:
+
+```
+mvn package -pl mobile-sampler -am
+java -jar mobile-sampler/target/mobile-sampler-1.0-SNAPSHOT.jar
+```
+
+These three modules build against JavaFX 27 from Maven Central unless a target profile is active. The iOS theme uses the system font, which is SF on an iPhone. For the same look on a desktop without SF, point `-Dmobile.sampler.fonts` or `MOBILE_SAMPLER_FONTS` at a directory with `SF-Pro-Text-Regular.otf` and `SF-Pro-Text-Semibold.otf` from Apple's fonts (developer.apple.com/fonts, not redistributable), and the sampler and its snapshots use them.
+
 Both stubs report the battery level and start a native thread that calls back into Java a few times, which covers the way from the image into the OS and back from a thread the image did not create.
 
 ## Android

@@ -21,6 +21,7 @@
         <module>example-jfx</module>
         <module>mobile-styles</module>
         <module>mobile-controls</module>
+        <module>mobile-sampler</module>
     </modules>
 
     <properties>

@@ -1,0 +1,208 @@
+package us.hebi.graalvm.mobile.controls.sampler;
+
+import javafx.application.Application;
+import javafx.application.ColorScheme;
+import javafx.css.CssParser;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.SnapshotParameters;
+import javafx.scene.control.Control;
+import javafx.scene.image.Image;
+import javafx.scene.image.PixelFormat;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import us.hebi.graalvm.mobile.controls.FxPlatform;
+import us.hebi.graalvm.mobile.controls.MobileOs;
+import us.hebi.graalvm.mobile.controls.MobileTheme;
+import us.hebi.graalvm.mobile.controls.MobileTheme.Appearance;
+
+import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Renders every sampler page in the four themes to target/snapshots/&lt;theme&gt;/&lt;page&gt;.png and a
+ * contact sheet per theme to target/snapshots/&lt;theme&gt;.png, for looking at. No pixel asserts
+ * yet, only that the stylesheets parse and resolve and that every control got its skin.
+ *
+ * @author Florian Enner
+ * @since 11 Oct 2026
+ */
+public class SamplerSnapshotTest {
+
+    @BeforeAll
+    public static void install() throws Exception {
+        System.setProperty("java.awt.headless", "true");
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(MobileTheme::install);
+        Logger.getLogger("javafx.css").addHandler(warnings);
+    }
+
+    @AfterAll
+    public static void reset() {
+        Logger.getLogger("javafx.css").removeHandler(warnings);
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.appearanceProperty().set(Appearance.SYSTEM);
+            MobileTheme.setPlatform(MobileOs.IOS);
+            Application.setUserAgentStylesheet(null);
+        });
+    }
+
+    @Test
+    public void snapshotEveryPageInEveryTheme() throws Exception {
+        var problems = new ArrayList<String>();
+        for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            for (var scheme : List.of(ColorScheme.LIGHT, ColorScheme.DARK)) {
+                String theme = platform.name().toLowerCase() + "-" + scheme.name().toLowerCase();
+                FxPlatform.runAndWait(() -> {
+                    CssParser.errorsProperty().clear();
+                    MobileTheme.setPlatform(platform);
+                    MobileTheme.appearanceProperty().set(scheme == ColorScheme.DARK ? Appearance.DARK : Appearance.LIGHT);
+                });
+                var images = new LinkedHashMap<String, BufferedImage>();
+                for (var page : SamplerPages.all()) {
+                    var content = FxPlatform.runAndWait(page::create);
+                    var root = new VBox(content);
+                    root.setPrefWidth(SamplerPages.PHONE_WIDTH);
+                    FxPlatform.showScene(() -> {
+                        var scene = new Scene(root);
+                        SamplerFonts.install(scene);
+                        return scene;
+                    }, SamplerPages.PHONE_WIDTH, STAGE_HEIGHT);
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(() -> {
+                        assertEquals(scheme, root.getScene().getPreferences().getColorScheme(), theme);
+                        unskinned(root).forEach(control -> problems.add(theme + "/" + page.getName() + ": no skin on " + control));
+                    });
+                    var image = toBufferedImage(FxPlatform.runAndWait(() -> snapshot(root, content)));
+                    images.put(page.getName(), image);
+                    write(image, DIRECTORY.resolve(theme).resolve(fileName(page.getName()) + ".png"));
+                }
+                write(contactSheet(theme, images), DIRECTORY.resolve(theme + ".png"));
+                FxPlatform.runAndWait(() -> CssParser.errorsProperty()
+                        .forEach(error -> problems.add(theme + ": " + error)));
+            }
+        }
+        System.out.println("Snapshots: " + DIRECTORY.toAbsolutePath());
+        warnings.messages.forEach(message -> problems.add("javafx.css: " + message));
+        assertEquals(List.of(), problems);
+    }
+
+    private static List<String> unskinned(Parent parent) {
+        var missing = new ArrayList<String>();
+        for (Node child : parent.getChildrenUnmodifiable()) {
+            if (child instanceof Control control && control.getSkin() == null) {
+                missing.add(control.getClass().getSimpleName() + control.getStyleClass());
+            }
+            if (child instanceof Parent nested) {
+                missing.addAll(unskinned(nested));
+            }
+        }
+        return missing;
+    }
+
+    private static Image snapshot(Region root, Region content) {
+        double height = Math.min(STAGE_HEIGHT, Math.ceil(content.getHeight()));
+        var params = new SnapshotParameters();
+        params.setViewport(new Rectangle2D(0, 0, SamplerPages.PHONE_WIDTH, height));
+        params.setFill(javafx.scene.paint.Color.TRANSPARENT);
+        return root.snapshot(params, null);
+    }
+
+    private static BufferedImage contactSheet(String theme, Map<String, BufferedImage> pages) {
+        int cellWidth = (int) SamplerPages.PHONE_WIDTH;
+        int cellHeight = pages.values().stream().mapToInt(BufferedImage::getHeight).max().orElse(0);
+        int rows = (pages.size() + COLUMNS - 1) / COLUMNS;
+        var sheet = new BufferedImage(COLUMNS * (cellWidth + GAP) + GAP, rows * (cellHeight + LABEL + GAP) + GAP + LABEL,
+                BufferedImage.TYPE_INT_RGB);
+        var graphics = sheet.createGraphics();
+        graphics.setColor(new Color(0x80, 0x80, 0x80));
+        graphics.fillRect(0, 0, sheet.getWidth(), sheet.getHeight());
+        graphics.setColor(Color.WHITE);
+        graphics.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 16));
+        graphics.drawString(theme, GAP, GAP + 12);
+        int i = 0;
+        for (var page : pages.entrySet()) {
+            int x = GAP + (i % COLUMNS) * (cellWidth + GAP);
+            int y = GAP + LABEL + (i / COLUMNS) * (cellHeight + LABEL + GAP);
+            graphics.drawString(page.getKey(), x, y + 14);
+            graphics.drawImage(page.getValue(), x, y + LABEL, null);
+            i++;
+        }
+        graphics.dispose();
+        return sheet;
+    }
+
+    /**
+     * javafx-swing is not a dependency here, so the ARGB pixels are copied by hand
+     */
+    private static BufferedImage toBufferedImage(Image image) {
+        int width = (int) image.getWidth();
+        int height = (int) image.getHeight();
+        var buffered = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        var row = new int[width];
+        var format = PixelFormat.getIntArgbInstance();
+        for (int y = 0; y < height; y++) {
+            image.getPixelReader().getPixels(0, y, width, 1, format, row, 0, width);
+            buffered.setRGB(0, y, width, 1, row, 0, width);
+        }
+        return buffered;
+    }
+
+    private static void write(BufferedImage image, Path file) throws IOException {
+        Files.createDirectories(file.getParent());
+        ImageIO.write(image, "png", file.toFile());
+    }
+
+    private static String fileName(String page) {
+        return page.toLowerCase().replace(' ', '-');
+    }
+
+    private static class Warnings extends Handler {
+
+        @Override
+        public void publish(LogRecord record) {
+            if (record.getLevel().intValue() >= Level.WARNING.intValue()) {
+                messages.add(record.getMessage());
+            }
+        }
+
+        @Override
+        public void flush() {
+        }
+
+        @Override
+        public void close() {
+        }
+
+        final List<String> messages = new ArrayList<>();
+
+    }
+
+    private static final Warnings warnings = new Warnings();
+    private static final Path DIRECTORY = Path.of("target", "snapshots");
+    private static final double STAGE_HEIGHT = 1200;
+    private static final int COLUMNS = 6;
+    private static final int GAP = 16;
+    private static final int LABEL = 22;
+
+}
