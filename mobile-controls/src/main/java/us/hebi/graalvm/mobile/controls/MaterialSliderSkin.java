@@ -1,0 +1,143 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.beans.InvalidationListener;
+import javafx.event.EventHandler;
+import javafx.geometry.Orientation;
+import javafx.scene.Node;
+import javafx.scene.control.Slider;
+import javafx.scene.control.skin.SliderSkin;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+
+import java.util.List;
+
+/**
+ * Slider's own skin as Material 3's slider: an active track (style class "active-track") up to the
+ * handle, a gap on each side of it, the inactive track ("inactive-track") after it with a stop dot
+ * ("stop") at its end. Slider's track stays as the invisible touch area and its thumb is the
+ * handle, so pressing, dragging and keys work as before. Like Material's the value jumps to a tap on
+ * the track, where SliderSkin would slide the thumb there in 200 ms.
+ *
+ * @author Florian Enner
+ * @since 11 Oct 2026
+ */
+@Reachable(condition = Slider.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
+public class MaterialSliderSkin extends SliderSkin {
+
+    public MaterialSliderSkin(Slider control) {
+        super(control);
+        active.getStyleClass().add("active-track");
+        inactive.getStyleClass().add("inactive-track");
+        stop.getStyleClass().add("stop");
+        for (Region part : List.of(active, inactive, stop)) {
+            part.setManaged(false);
+            part.setMouseTransparent(true);
+        }
+        track = part("track");
+        thumb = part("thumb");
+        addParts();
+        track.addEventFilter(MouseEvent.MOUSE_PRESSED, onTrackPress);
+        // SliderSkin moves the thumb without a layout pass when the value changes
+        thumb.layoutXProperty().addListener(onThumbMoved);
+        thumb.layoutYProperty().addListener(onThumbMoved);
+    }
+
+    @Override
+    public void dispose() {
+        track.removeEventFilter(MouseEvent.MOUSE_PRESSED, onTrackPress);
+        thumb.layoutXProperty().removeListener(onThumbMoved);
+        thumb.layoutYProperty().removeListener(onThumbMoved);
+        getChildren().removeAll(active, inactive, stop);
+        super.dispose();
+    }
+
+    @Override
+    protected void layoutChildren(double x, double y, double width, double height) {
+        super.layoutChildren(x, y, width, height);
+        addParts();
+        placeParts();
+    }
+
+    private void placeParts() {
+        boolean horizontal = getSkinnable().getOrientation() == Orientation.HORIZONTAL;
+        double size = horizontal ? height(active) : width(active);
+        double dot = width(stop);
+        // along the slider from its minimum, the left or the bottom end of the track
+        double trackStart = horizontal ? track.getLayoutX() : track.getLayoutY() + track.getHeight();
+        double trackLength = horizontal ? track.getWidth() : track.getHeight();
+        double handle = horizontal
+                ? thumb.getLayoutX() + thumb.getWidth() / 2 - trackStart
+                : trackStart - thumb.getLayoutY() - thumb.getHeight() / 2;
+        double half = (horizontal ? thumb.getWidth() : thumb.getHeight()) / 2 + GAP;
+        double activeEnd = Math.max(0, handle - half);
+        double inactiveStart = Math.min(trackLength, handle + half);
+        // across the slider, the middle of the track
+        double middle = horizontal ? track.getLayoutY() + track.getHeight() / 2 : track.getLayoutX() + track.getWidth() / 2;
+        place(active, horizontal, trackStart, 0, activeEnd, middle, size);
+        place(inactive, horizontal, trackStart, inactiveStart, trackLength, middle, size);
+        double stopAt = trackLength - size / 2;
+        place(stop, horizontal, trackStart, stopAt - dot / 2, stopAt + dot / 2, middle, dot);
+        stop.setVisible(trackLength - inactiveStart >= size);
+    }
+
+    // SliderBehavior.trackPress without the slide, a drag on the track stays with SliderSkin
+    private void pressTrack(MouseEvent event) {
+        var slider = getSkinnable();
+        boolean horizontal = slider.getOrientation() == Orientation.HORIZONTAL;
+        double position = horizontal ? event.getX() / track.getWidth() : 1 - event.getY() / track.getHeight();
+        slider.requestFocus();
+        slider.adjustValue(slider.getMin() + Math.clamp(position, 0, 1) * (slider.getMax() - slider.getMin()));
+        event.consume();
+    }
+
+    // a part from "from" to "to" along the slider, centred across it on "middle"
+    private void place(Region part, boolean horizontal, double trackStart, double from, double to, double middle, double size) {
+        part.setVisible(to > from);
+        if (horizontal) {
+            part.resizeRelocate(snapPositionX(trackStart + from), snapPositionY(middle - size / 2),
+                    snapSizeX(to - from), snapSizeY(size));
+        } else {
+            part.resizeRelocate(snapPositionX(middle - size / 2), snapPositionY(trackStart - to),
+                    snapSizeX(size), snapSizeY(to - from));
+        }
+    }
+
+    // SliderSkin replaces its children when the tick marks come or go, the parts go above its track
+    private void addParts() {
+        if (!getChildren().contains(active)) {
+            getChildren().addAll(getChildren().indexOf(track) + 1, List.of(active, inactive, stop));
+        }
+    }
+
+    private Region part(String styleClass) {
+        for (Node child : getChildren()) {
+            if (child instanceof Region region && region.getStyleClass().contains(styleClass)) {
+                return region;
+            }
+        }
+        throw new IllegalStateException("SliderSkin has no ." + styleClass);
+    }
+
+    // the themes size the parts with min and max, which a pref size alone ignores
+    private static double width(Region part) {
+        return Math.max(part.minWidth(-1), Math.min(part.prefWidth(-1), part.maxWidth(-1)));
+    }
+
+    private static double height(Region part) {
+        return Math.max(part.minHeight(-1), Math.min(part.prefHeight(-1), part.maxHeight(-1)));
+    }
+
+    private final Region track;
+    private final Region thumb;
+    private final Region active = new Region();
+    private final Region inactive = new Region();
+    private final Region stop = new Region();
+    private final EventHandler<MouseEvent> onTrackPress = this::pressTrack;
+    private final InvalidationListener onThumbMoved = obs -> placeParts();
+
+    // Material 3's 6 dp between the handle and either track
+    private static final double GAP = 6;
+
+}

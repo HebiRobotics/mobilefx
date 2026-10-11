@@ -140,6 +140,94 @@ $motion-medium: 200ms;
     }
   }
 
+  // Material 3's slider through MaterialSliderSkin: a 16 dp track in the primary up to a 4 x 44 dp handle
+  // that narrows to 2 dp while pressed, secondaryContainer after it with a 4 dp stop dot, the ends rounded
+  // 8 dp and 2 dp at the handle. Slider's own track is the touch area, without a radius, which SliderSkin
+  // would add to its length.
+  .slider {
+    -fx-skin: "us.hebi.graalvm.mobile.controls.MaterialSliderSkin";
+
+    > .track {
+      -fx-background-color: transparent;
+      -fx-background-radius: 0;
+    }
+
+    > .active-track, > .inactive-track {
+      -fx-min-width: 16px;
+      -fx-max-width: 16px;
+      -fx-min-height: 16px;
+      -fx-max-height: 16px;
+    }
+
+    > .active-track {
+      -fx-background-color: -m-accent;
+    }
+
+    > .inactive-track {
+      -fx-background-color: -m-tonal;
+    }
+
+    > .stop {
+      -fx-min-width: 4px;
+      -fx-max-width: 4px;
+      -fx-min-height: 4px;
+      -fx-max-height: 4px;
+      -fx-background-color: -m-accent;
+      -fx-background-radius: 2px;
+    }
+
+    > .thumb {
+      -fx-background-color: -m-accent;
+      -fx-background-insets: 0;
+      -fx-background-radius: 2px;
+      -fx-effect: null;
+    }
+  }
+
+  .slider:horizontal {
+    > .track {
+      -fx-padding: 8px 0;
+    }
+
+    > .thumb {
+      -fx-padding: 22px 2px;
+    }
+
+    &:pressed > .thumb {
+      -fx-padding: 22px 1px;
+    }
+
+    > .active-track {
+      -fx-background-radius: 8px 2px 2px 8px;
+    }
+
+    > .inactive-track {
+      -fx-background-radius: 2px 8px 8px 2px;
+    }
+  }
+
+  .slider:vertical {
+    > .track {
+      -fx-padding: 0 8px;
+    }
+
+    > .thumb {
+      -fx-padding: 2px 22px;
+    }
+
+    &:pressed > .thumb {
+      -fx-padding: 1px 22px;
+    }
+
+    > .active-track {
+      -fx-background-radius: 2px 2px 8px 8px;
+    }
+
+    > .inactive-track {
+      -fx-background-radius: 8px 8px 2px 2px;
+    }
+  }
+
   // a state layer while the menu is open, until the menu buttons get the ripple
   .menu-button:showing, .split-menu-button:showing {
     -fx-background-color: -color-button-bg, -m-pressed;

@@ -5555,6 +5555,71 @@ Text {
   -fx-fill: -color-button-fg;
 }
 
+.slider {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.MaterialSliderSkin";
+}
+.slider > .track {
+  -fx-background-color: transparent;
+  -fx-background-radius: 0;
+}
+.slider > .active-track, .slider > .inactive-track {
+  -fx-min-width: 16px;
+  -fx-max-width: 16px;
+  -fx-min-height: 16px;
+  -fx-max-height: 16px;
+}
+.slider > .active-track {
+  -fx-background-color: -m-accent;
+}
+.slider > .inactive-track {
+  -fx-background-color: -m-tonal;
+}
+.slider > .stop {
+  -fx-min-width: 4px;
+  -fx-max-width: 4px;
+  -fx-min-height: 4px;
+  -fx-max-height: 4px;
+  -fx-background-color: -m-accent;
+  -fx-background-radius: 2px;
+}
+.slider > .thumb {
+  -fx-background-color: -m-accent;
+  -fx-background-insets: 0;
+  -fx-background-radius: 2px;
+}
+
+.slider:horizontal > .track {
+  -fx-padding: 8px 0;
+}
+.slider:horizontal > .thumb {
+  -fx-padding: 22px 2px;
+}
+.slider:horizontal:pressed > .thumb {
+  -fx-padding: 22px 1px;
+}
+.slider:horizontal > .active-track {
+  -fx-background-radius: 8px 2px 2px 8px;
+}
+.slider:horizontal > .inactive-track {
+  -fx-background-radius: 2px 8px 8px 2px;
+}
+
+.slider:vertical > .track {
+  -fx-padding: 0 8px;
+}
+.slider:vertical > .thumb {
+  -fx-padding: 2px 22px;
+}
+.slider:vertical:pressed > .thumb {
+  -fx-padding: 1px 22px;
+}
+.slider:vertical > .active-track {
+  -fx-background-radius: 2px 2px 8px 8px;
+}
+.slider:vertical > .inactive-track {
+  -fx-background-radius: 8px 8px 2px 2px;
+}
+
 .menu-button:showing, .split-menu-button:showing {
   -fx-background-color: -color-button-bg, -m-pressed;
 }
