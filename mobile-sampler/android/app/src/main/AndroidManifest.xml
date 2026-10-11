@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:label="Mobile Sampler"
+        android:enableOnBackInvokedCallback="true">
+        <activity
+            android:name="us.hebi.graalvm.mobile.platform.jfx.android.FxActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+            android:exported="true">
+            <meta-data android:name="us.hebi.graalvm.mobile.jfx.application" android:value="us.hebi.graalvm.mobile.controls.sampler.MobileSampler" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

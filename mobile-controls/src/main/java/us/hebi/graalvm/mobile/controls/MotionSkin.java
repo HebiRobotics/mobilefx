@@ -40,7 +40,7 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
     }
 
     /**
-     * -m-motion, from the theme's root
+     * -m-motion, from the theme
      */
     protected Motion.Style getMotion() {
         return motion.get();

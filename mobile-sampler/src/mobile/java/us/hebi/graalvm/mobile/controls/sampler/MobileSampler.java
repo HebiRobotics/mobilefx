@@ -1,0 +1,124 @@
+package us.hebi.graalvm.mobile.controls.sampler;
+
+import javafx.application.Application;
+import javafx.css.CssMetaData;
+import javafx.css.CssParser;
+import javafx.css.Styleable;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.Control;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import us.hebi.graalvm.mobile.controls.MobileOs;
+import us.hebi.graalvm.mobile.controls.MobileTheme;
+import us.hebi.graalvm.mobile.controls.MobileTheme.Animations;
+import us.hebi.graalvm.mobile.controls.MobileTheme.Appearance;
+import us.hebi.graalvm.mobile.controls.Motion;
+import us.hebi.graalvm.mobile.platform.jfx.MobileFxPlatform;
+
+import java.util.Set;
+import java.util.TreeSet;
+
+/**
+ * The sampler on a phone: one page at a time below the switches, the system's dark mode and
+ * reduced motion from the platform library. At the start it logs the skin and the -m-motion of every
+ * control of every page in both themes, and the theme's CSS errors, then every change of the scene's
+ * colour scheme and reduced motion.
+ *
+ * @author Florian Enner
+ * @since 11 Oct 2026
+ */
+public class MobileSampler extends Application {
+
+    @Override
+    public void start(Stage stage) {
+        MobileTheme.setSystemDark(MobileFxPlatform.darkProperty());
+        MobileTheme.setSystemReducedMotion(MobileFxPlatform.reducedMotionProperty());
+        MobileTheme.install();
+
+        var page = new StackPane();
+        page.setAlignment(Pos.TOP_CENTER);
+        var scroll = new ScrollPane(page);
+        scroll.setFitToWidth(true);
+
+        var pages = new ChoiceBox<SamplerPages.SamplerPage>();
+        pages.getItems().setAll(SamplerPages.all());
+        pages.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) ->
+                page.getChildren().setAll(selected.create()));
+        var platform = Sampler.choice(new String[]{"iOS", "Android"}, MobileTheme.getPlatform() == MobileOs.IOS ? 0 : 1,
+                index -> MobileTheme.setPlatform(index == 0 ? MobileOs.IOS : MobileOs.ANDROID));
+        var appearance = Sampler.choice(new String[]{"System", "Light", "Dark"}, MobileTheme.appearanceProperty().get().ordinal(),
+                index -> MobileTheme.appearanceProperty().set(Appearance.values()[index]));
+        var animations = Sampler.choice(new String[]{"System", "On", "Off"}, MobileTheme.animationsProperty().get().ordinal(),
+                index -> MobileTheme.animationsProperty().set(Animations.values()[index]));
+        var switches = new FlowPane(8, 8, platform, appearance, animations);
+        var bar = new VBox(8, pages, switches);
+        bar.setStyle("-fx-padding: 8 12 8 12");
+
+        var root = new BorderPane(scroll, bar, null, null, null);
+        root.paddingProperty().bind(MobileFxPlatform.safeAreaProperty());
+        var scene = new Scene(root);
+        stage.setScene(scene);
+        stage.show();
+
+        check(page);
+        pages.getSelectionModel().select(0);
+
+        scene.getPreferences().colorSchemeProperty().addListener(obs -> log(scene));
+        scene.getPreferences().reducedMotionProperty().addListener(obs -> log(scene));
+        log(scene);
+    }
+
+    private static void log(Scene scene) {
+        System.out.println("sampler: colour scheme " + scene.getPreferences().getColorScheme()
+                + ", reduced motion " + scene.getPreferences().isReducedMotion()
+                + ", motion on " + Motion.isOn(scene.getRoot()));
+    }
+
+    // Every page in both themes, in the scene so that CSS creates the skins
+    private static void check(StackPane page) {
+        var initial = MobileTheme.getPlatform();
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            MobileTheme.setPlatform(platform);
+            Set<String> controls = new TreeSet<>();
+            for (SamplerPages.SamplerPage sample : SamplerPages.all()) {
+                page.getChildren().setAll(sample.create());
+                // the second pass styles the properties of the skins the first one created
+                page.applyCss();
+                page.applyCss();
+                collect(page, controls);
+            }
+            controls.forEach(control -> System.out.println("sampler " + platform + ": " + control));
+        }
+        CssParser.errorsProperty().forEach(error -> System.out.println("sampler css: " + error));
+        page.getChildren().clear();
+        MobileTheme.setPlatform(initial);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void collect(Parent parent, Set<String> controls) {
+        for (Node child : parent.getChildrenUnmodifiable()) {
+            if (child instanceof Control control) {
+                var line = control.getClass().getSimpleName() + control.getStyleClass() + " "
+                        + (control.getSkin() == null ? "NO SKIN" : control.getSkin().getClass().getSimpleName());
+                for (CssMetaData<? extends Styleable, ?> metaData : control.getCssMetaData()) {
+                    if (metaData.getProperty().equals("-m-motion")) {
+                        line += " -m-motion " + ((CssMetaData<Control, ?>) metaData).getStyleableProperty(control).getValue();
+                    }
+                }
+                controls.add(line);
+            }
+            if (child instanceof Parent nested) {
+                collect(nested, controls);
+            }
+        }
+    }
+
+}

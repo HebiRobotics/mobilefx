@@ -15,6 +15,17 @@
     <description>JavaFX controls, motion and themes that look and move like iOS and Android, also on the desktop JVM</description>
 
     <dependencies>
+        <!-- all three, the jfx fork's jars in the local repository have no dependencies of their own -->
+        <dependency>
+            <groupId>${javafx.group}</groupId>
+            <artifactId>javafx-base</artifactId>
+            <classifier>${javafx.classifier}</classifier>
+        </dependency>
+        <dependency>
+            <groupId>${javafx.group}</groupId>
+            <artifactId>javafx-graphics</artifactId>
+            <classifier>${javafx.classifier}</classifier>
+        </dependency>
         <dependency>
             <groupId>${javafx.group}</groupId>
             <artifactId>javafx-controls</artifactId>

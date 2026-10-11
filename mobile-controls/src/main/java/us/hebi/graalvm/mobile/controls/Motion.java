@@ -41,7 +41,7 @@ public class Motion {
     public static final boolean ANDROID = MobileOs.family() == MobileOs.ANDROID;
 
     /**
-     * The value of -m-motion, which the themes set on the root and every node inherits: UIKit's springs
+     * The value of -m-motion, which the themes set on every node: UIKit's springs
      * or Material 3's durations and curves for switches, pages, sheets, carets and the like
      */
     public enum Style {

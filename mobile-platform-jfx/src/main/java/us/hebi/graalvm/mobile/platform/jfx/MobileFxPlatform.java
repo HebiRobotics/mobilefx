@@ -45,6 +45,13 @@ public final class MobileFxPlatform {
     }
 
     /**
+     * Whether the system asks apps to leave out animations
+     */
+    public static ReadOnlyBooleanProperty reducedMotionProperty() {
+        return reducedMotion.getReadOnlyProperty();
+    }
+
+    /**
      * Whether the app's interface is turned sideways
      */
     public static ReadOnlyBooleanProperty landscapeProperty() {
@@ -179,6 +186,7 @@ public final class MobileFxPlatform {
 
     private static void readDisplay() {
         dark.set(MobilePlatform.isDark());
+        reducedMotion.set(MobilePlatform.isReducedMotion());
         landscape.set(MobilePlatform.isLandscape());
     }
 
@@ -187,6 +195,7 @@ public final class MobileFxPlatform {
 
     private static final ReadOnlyIntegerWrapper appState = new ReadOnlyIntegerWrapper(MobilePlatform.getAppState());
     private static final ReadOnlyBooleanWrapper dark = new ReadOnlyBooleanWrapper(MobilePlatform.isDark());
+    private static final ReadOnlyBooleanWrapper reducedMotion = new ReadOnlyBooleanWrapper(MobilePlatform.isReducedMotion());
     private static final ReadOnlyBooleanWrapper landscape = new ReadOnlyBooleanWrapper(MobilePlatform.isLandscape());
     private static final ReadOnlyObjectWrapper<Insets> safeArea = new ReadOnlyObjectWrapper<>(Insets.EMPTY);
     private static final ReadOnlyObjectWrapper<Keyboard> keyboard = new ReadOnlyObjectWrapper<>(Keyboard.HIDDEN);

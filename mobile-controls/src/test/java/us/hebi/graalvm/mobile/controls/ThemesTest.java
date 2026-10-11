@@ -9,8 +9,10 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -134,6 +136,23 @@ public class ThemesTest {
             logger.removeHandler(handler);
         }
         assertEquals(List.of(), warnings);
+    }
+
+    @Test
+    public void motionReachesSkinsInsideControls() throws Exception {
+        for (String name : THEMES) {
+            var url = ThemesTest.class.getResource(PATH + name).toExternalForm();
+            var toggle = new ToggleButton("switch");
+            toggle.getStyleClass().add("switch");
+            FxPlatform.showScene(() -> {
+                var created = new Scene(new VBox(new ScrollPane(new VBox(toggle))));
+                created.setUserAgentStylesheet(url);
+                return created;
+            }, 300, 200);
+            FxPlatform.waitForEvents();
+            var expected = name.equals("ios.css") ? Motion.Style.IOS : Motion.Style.ANDROID;
+            assertEquals(expected, FxPlatform.runAndWait(() -> ((MotionSkin<?>) toggle.getSkin()).getMotion()), name);
+        }
     }
 
     private static Color textFill(Labeled labeled) {

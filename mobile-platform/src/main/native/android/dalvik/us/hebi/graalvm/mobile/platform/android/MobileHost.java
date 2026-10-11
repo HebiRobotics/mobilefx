@@ -7,9 +7,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.database.ContentObserver;
 import android.hardware.display.DisplayManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.Display;
 
@@ -85,6 +89,14 @@ public final class MobileHost {
             public void onLowMemory() {
             }
         });
+        // Remove animations sets the scales to 0, which is no configuration change
+        app.getContentResolver().registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false,
+                new ContentObserver(new Handler(Looper.getMainLooper())) {
+                    @Override
+                    public void onChange(boolean selfChange) {
+                        sendDisplay(app.getResources().getConfiguration());
+                    }
+                });
         if (context instanceof Activity) {
             current = (Activity) context;
             nativeActivity(current);
@@ -224,7 +236,8 @@ public final class MobileHost {
         ((DisplayManager) app.getSystemService(Context.DISPLAY_SERVICE)).getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(metrics);
         nativeDisplay(metrics.widthPixels, metrics.heightPixels, metrics.density,
                 configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
-                (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
+                (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES,
+                Settings.Global.getFloat(app.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1) == 0);
     }
 
     private static void setCurrent(Activity activity) {
@@ -244,7 +257,8 @@ public final class MobileHost {
 
     private static native void nativeDevice(String kind, String model, String os, String version);
 
-    private static native void nativeDisplay(int widthPixels, int heightPixels, double density, boolean landscape, boolean dark);
+    private static native void nativeDisplay(int widthPixels, int heightPixels, double density, boolean landscape, boolean dark,
+                                             boolean reducedMotion);
 
     private MobileHost() {
     }

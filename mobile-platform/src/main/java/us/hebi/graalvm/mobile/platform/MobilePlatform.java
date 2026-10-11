@@ -132,8 +132,17 @@ public final class MobilePlatform {
     }
 
     /**
+     * Whether the system asks apps to leave out animations: Reduce Motion on iOS, Remove
+     * animations (animator duration scale 0) on Android
+     */
+    public static boolean isReducedMotion() {
+        return reducedMotion;
+    }
+
+    /**
      * @param listener called on the host's main thread after the screen size, the density, the
-     *                 orientation or the dark appearance changed, with the getters already updated
+     *                 orientation, the dark appearance or reduced motion changed, with the getters
+     *                 already updated
      */
     public static void addDisplayListener(Runnable listener) {
         displayListeners.add(listener);
@@ -190,14 +199,16 @@ public final class MobilePlatform {
     }
 
     @CEntryPoint(name = "mobile_platform_display")
-    static void display(IsolateThread thread, int widthPixels, int heightPixels, double density, int isLandscape, int isDark) {
+    static void display(IsolateThread thread, int widthPixels, int heightPixels, double density, int isLandscape, int isDark,
+                        int isReducedMotion) {
         boolean changed = widthPixels != screenWidth || heightPixels != screenHeight || density != screenDensity
-                || (isLandscape != 0) != landscape || (isDark != 0) != dark;
+                || (isLandscape != 0) != landscape || (isDark != 0) != dark || (isReducedMotion != 0) != reducedMotion;
         screenWidth = widthPixels;
         screenHeight = heightPixels;
         screenDensity = density;
         landscape = isLandscape != 0;
         dark = isDark != 0;
+        reducedMotion = isReducedMotion != 0;
         if (changed) {
             for (Runnable listener : displayListeners) {
                 listener.run();
@@ -246,6 +257,7 @@ public final class MobilePlatform {
     private static volatile double screenDensity;
     private static volatile boolean landscape;
     private static volatile boolean dark;
+    private static volatile boolean reducedMotion;
     private static final List<Runnable> displayListeners = new CopyOnWriteArrayList<>();
     private static final List<IntConsumer> appStateListeners = new CopyOnWriteArrayList<>();
     private static final Map<Long, CompletableFuture<Boolean>> permissionRequests = new ConcurrentHashMap<>();

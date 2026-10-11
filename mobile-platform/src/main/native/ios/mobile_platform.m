@@ -6,7 +6,8 @@
 
 // Entry points of the image, whose header does not exist yet when this compiles
 void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version);
-void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark);
+void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark,
+        int reducedMotion);
 
 // The isolate thread of the host's main thread, which everything below runs on
 static void *mainThread;
@@ -24,7 +25,8 @@ static void sendDisplay(void) {
     CGSize upright = screen.nativeBounds.size;
     mobile_platform_display(mainThread,
             (int) (landscape ? upright.height : upright.width), (int) (landscape ? upright.width : upright.height),
-            screen.nativeScale, landscape, traits.userInterfaceStyle == UIUserInterfaceStyleDark);
+            screen.nativeScale, landscape, traits.userInterfaceStyle == UIUserInterfaceStyleDark,
+            UIAccessibilityIsReduceMotionEnabled());
 }
 
 @interface MobilePlatformGeometryObserver : NSObject
@@ -88,6 +90,10 @@ void mobile_platform_observe(void *thread) {
         [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil
                                                          queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
             observeWindowScene();
+            sendDisplay();
+        }];
+        [NSNotificationCenter.defaultCenter addObserverForName:UIAccessibilityReduceMotionStatusDidChangeNotification object:nil
+                                                         queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
             sendDisplay();
         }];
     }

@@ -21,7 +21,8 @@ void mobile_platform_init(void *thread, char *tmp, char *files, char *cache, cha
 void mobile_platform_app_state(void *thread, int state);
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version);
-void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark);
+void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark,
+        int reducedMotion);
 
 static JavaVM *dalvikVM;
 static jobject context;
@@ -131,8 +132,9 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_n
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeDisplay(
-        JNIEnv *env, jclass type, jint widthPixels, jint heightPixels, jdouble density, jboolean landscape, jboolean dark) {
-    mobile_platform_display(mobile_platform_thread(), widthPixels, heightPixels, density, landscape, dark);
+        JNIEnv *env, jclass type, jint widthPixels, jint heightPixels, jdouble density, jboolean landscape, jboolean dark,
+        jboolean reducedMotion) {
+    mobile_platform_display(mobile_platform_thread(), widthPixels, heightPixels, density, landscape, dark, reducedMotion);
 }
 
 // MobilePlatform.requestPermissions in the image calls this directly. The return value is

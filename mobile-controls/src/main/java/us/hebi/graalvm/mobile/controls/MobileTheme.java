@@ -139,6 +139,7 @@ public final class MobileTheme {
     /**
      * The system's reduced motion for {@link Animations#SYSTEM} where JavaFX's platform preferences
      * do not have it, which the iOS and Android ports of glass do not report either
+     * (MobileFxPlatform.reducedMotionProperty() of mobile-platform-jfx)
      *
      * @param reduced null for JavaFX's own preferences, as on the desktop
      */

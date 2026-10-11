@@ -5520,7 +5520,7 @@ Text {
 }
 
 /*! @module:tooltip:end */
-.root {
+* {
   -m-motion: android;
 }
 

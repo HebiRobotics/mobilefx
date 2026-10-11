@@ -65,7 +65,7 @@ public class Sampler extends Application {
         stage.show();
     }
 
-    private static HBox choice(String[] names, int selected, Consumer<Integer> onSelect) {
+    static HBox choice(String[] names, int selected, Consumer<Integer> onSelect) {
         var group = new ToggleGroup();
         var box = new HBox();
         for (int i = 0; i < names.length; i++) {

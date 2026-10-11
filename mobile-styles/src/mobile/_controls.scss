@@ -15,8 +15,10 @@ $radius: if($ios, 10px, 20px);
 $motion-short: 100ms;
 $motion-medium: 200ms;
 
-// how the skins and the shell move, UIKit's springs or Material's curves, inherited by every node
-.root {
+// how the skins and the shell move, UIKit's springs or Material's curves. On every node: JavaFX
+// inherits only from the nearest styled ancestor, and every control is one, so a value on .root
+// never reaches the skins inside a scroll pane, a tab pane or the shell
+* {
   -m-motion: $platform;
 }
 
