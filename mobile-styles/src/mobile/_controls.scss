@@ -119,8 +119,7 @@ $motion-medium: 200ms;
     -fx-background-radius: 6px, 5px;
   }
 } @else {
-  // Material's buttons are pills 40 dp tall inside the 48 dp target, a state layer while pressed until
-  // the ripple skin
+  // Material's buttons are pills 40 dp tall inside the 48 dp target
   .button, .toggle-button, .toggle-button:selected, .toggle-button:selected:focused, .menu-button,
   .split-menu-button {
     -fx-background-insets: 4px 0;
@@ -128,7 +127,21 @@ $motion-medium: 200ms;
     -fx-padding: 0 24px;
   }
 
-  .button:armed, .menu-button:showing, .split-menu-button:showing {
+  // the touch ripple of RippleButtonSkin, Material 3's pressed state layer of 10 % in the label's colour
+  .button {
+    -fx-skin: "us.hebi.graalvm.mobile.controls.RippleButtonSkin";
+
+    > .ripple {
+      -fx-opacity: 0.1;
+
+      > .wave {
+        -fx-fill: -color-button-fg;
+      }
+    }
+  }
+
+  // a state layer while the menu is open, until the menu buttons get the ripple
+  .menu-button:showing, .split-menu-button:showing {
     -fx-background-color: -color-button-bg, -m-pressed;
   }
 

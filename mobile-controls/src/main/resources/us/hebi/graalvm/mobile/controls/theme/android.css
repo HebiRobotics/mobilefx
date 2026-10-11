@@ -5545,7 +5545,17 @@ Text {
   -fx-padding: 0 24px;
 }
 
-.button:armed, .menu-button:showing, .split-menu-button:showing {
+.button {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.RippleButtonSkin";
+}
+.button > .ripple {
+  -fx-opacity: 0.1;
+}
+.button > .ripple > .wave {
+  -fx-fill: -color-button-fg;
+}
+
+.menu-button:showing, .split-menu-button:showing {
   -fx-background-color: -color-button-bg, -m-pressed;
 }
 
