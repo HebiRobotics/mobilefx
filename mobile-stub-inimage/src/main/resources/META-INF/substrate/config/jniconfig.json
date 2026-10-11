@@ -1,0 +1,8 @@
+[
+  {
+    "name" : "us.hebi.graalvm.mobile.stub.inimage.InImageStub",
+    "methods" : [
+      {"name" : "onTick", "parameterTypes" : ["int", "java.lang.String"]}
+    ]
+  }
+]

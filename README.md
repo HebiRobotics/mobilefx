@@ -1,0 +1,110 @@
+# graalvm-mobile-platform
+
+An OS integration layer for Java code that GraalVM native-image builds into a shared library for Android and iOS. The library itself comes from graalvm-static-mobile, which supplies the JDK parts for both targets. This repository adds what an app needs next: a host that starts the library and tells it where it may write, and a way for optional modules to bring native code that talks to the operating system.
+
+This is a try-out, not a release. Its purpose is to compare two ways of delivering a module's native code, so it contains the same small service twice, and to show that a JavaFX app is one more module on the same base. The first example has run on a Galaxy S20, the iOS simulator and an iPhone 14 Pro.
+
+## What is in here
+
+`mobile-platform` is the base every module needs. Its Java part holds the directories the host hands over and the app state, and it contains ShimFeature, which links every archive under `native/<os>/` on the class path into the image, and AttachFeature, which reads what a jar carries under `META-INF/substrate` and writes the Android library an app depends on. Its Android part is the class `MobileHost`, whose `start` loads the library, creates the isolate and passes the app's directories. For iOS there is a Swift snippet in `mobile-platform/ios` that does the same.
+
+`mobile-stub-inimage` delivers its native code inside the image. Its C and Objective-C sources under `src/main/native` are compiled by Maven into an archive in the jar, and the app's library ends up containing them. Everything else it needs is in its jar in the layout of Gluon Attach, described below: the class with the Android API calls, a permission, a dependency, its JNI registration and an `Info.plist` entry.
+
+`mobile-stub-hostlib` delivers its native code as a library of its own. Gradle compiles it with the NDK on Android and Xcode compiles it as a Swift package on iOS, and the image loads it at run time with `System.load`.
+
+`example` is a hello app on top of all three. Its own JNI glue in `example/src/main/native/android` goes into the image the same way as the first module's natives.
+
+`mobile-platform-jfx` adds what a JavaFX app needs and a library without a user interface does not. Its Java part launches the `Application` and sets up glass for the phone, and it brings a feature that makes every `Application` subclass on the class path launchable by name. Its Android part is the class `FxActivity`, which owns the surface JavaFX renders into and forwards touches. The base modules stay free of JavaFX.
+
+`example-jfx` is a JavaFX hello on `mobile-platform-jfx` and the first stub module. Its Android app has no code of its own.
+
+Both stubs report the battery level and start a native thread that calls back into Java a few times, which covers the way from the image into the OS and back from a thread the image did not create.
+
+## Android
+
+The library builds on a Linux x86_64 host with Oracle GraalVM 25.4 and the Android NDK r29. `ANDROID_HOME` is an Android SDK with the platform `android-36`, whose `android.jar` the modules' Android classes compile against. Run Maven from the repository root:
+
+```
+export JAVA_HOME=/path/to/graalvm-25.4
+export ANDROID_NDK_HOME=/path/to/android-ndk-r29
+export ANDROID_HOME=/path/to/android-sdk
+mvn package -Pandroid -pl example -am
+```
+
+The result is `example/target/libhello.so` and next to it `example/target/hello.aar`, an ordinary Android library that contains the image, the Android classes of all modules on the class path and a manifest with their permissions and the name of the library. An app depends on that one file and on nothing else from this repository:
+
+```
+dependencies {
+    implementation(files("../../target/hello.aar"))
+}
+```
+
+The same library is laid out as a Maven repository in `example/target/repo` under the coordinates of the Maven module. Its pom lists the Android dependencies the modules ask for, so Gradle resolves them with the library, which a file dependency cannot do:
+
+```
+repositories { maven { url = uri("../target/repo") } }
+dependencies { implementation("us.hebi.graalvm:mobile-example:1.0-SNAPSHOT") }
+```
+
+`example/android` uses the repository and `example-jfx/android` the file. The app project, its manifest and its signing stay yours. `example/target/AndroidManifest.xml.sample` is a manifest with the launcher activity that fits the image, to copy once and edit from there. The activity calls `MobileHost.start(this)`, which finds the library name in the manifest of the library.
+
+Open `example/android` in Android Studio, or build it from the command line:
+
+```
+cd example/android
+./gradlew installDebug
+```
+
+The second stub is the one Gradle module left in that project. It needs CMake and the NDK there, because Gradle compiles its library.
+
+## JavaFX
+
+A JavaFX app depends on `mobile-platform-jfx` and writes a plain `Application` subclass, with no entry points and no registration. The Android host is a manifest entry: `FxActivity` reads the name of the `Application` subclass from a meta-data entry, starts the library and launches the application on a thread of its own. `example-jfx/android/app/src/main/AndroidManifest.xml` shows them.
+
+```
+mvn package -Pandroid -pl example-jfx -am
+cd example-jfx/android
+./gradlew installDebug
+```
+
+Other hosts call `mobile_jfx_launch` with the class name after `mobile_platform_init`. The call blocks for the lifetime of the application.
+
+JavaFX for Android and iOS is not released. The poms refer to builds of the jfx fork and of jfx-static-feature that have to be installed into the local Maven repository first, under the `us.hebi.graalvm.jfx.spike` group.
+
+Text input, safe area insets, the back key, dark mode, a launch screen and rotation are not handled yet.
+
+## iOS
+
+The library builds on an Apple Silicon Mac with Xcode and Oracle GraalVM 25.4. A script runs the device and simulator builds and wraps them into an XCFramework:
+
+```
+export JAVA_HOME=/path/to/graalvm-25.4/Contents/Home
+example/ios/build-xcframework.sh
+```
+
+Then open `example/ios/HelloHost.xcodeproj`, select your team under Signing & Capabilities and run it. The project embeds `example/target/Hello.xcframework` and the Swift package in `mobile-stub-hostlib/ios`.
+
+The Xcode project, its `Info.plist` and the signing stay yours. A module can ask for entries in the app's `Info.plist`, a usage description for example, with a `META-INF/substrate/ios/Partial-Info.plist` in its jar. The script collects what all modules on the class path ask for in `example/target/attach/ios/Info.plist.sample`, which you copy into your project once and edit from there, the wording of usage descriptions included. The example projects show an optional alternative, a Run Script build phase that calls `mobile-platform/ios/merge-info-plist.sh` and adds the keys that the project does not set itself on every build.
+
+## Native code in a module
+
+A module that wants its natives in the image puts them into `src/main/native/android`, `src/main/native/ios` or `src/main/native/common`. The target profiles of the parent pom run `natives.sh` for every module, which compiles those sources into `native/<os>/lib<name>.a` in the module's classes, with the artifact id as the name and dashes turned into underscores. An archive that defines `JNI_OnLoad_<name>` becomes a built-in JNI library that Java loads with `System.loadLibrary("<name>")`. On Android the functions in `mobile-platform/src/main/native/include/mobile_platform.h` lead from there to Dalvik and the application Context. The same header has `mobile_platform_thread`, which gives any thread its handle for calls to the image's entry points.
+
+## What else a module brings
+
+Beyond its native archive a module follows the jar layout of Gluon Attach and Substrate, so one Maven dependency delivers all of it and existing Attach jars are read the same way. AttachFeature handles these entries of every jar on the class path:
+
+- `META-INF/substrate/config/` with `reflectionconfig.json`, `jniconfig.json`, `resourceconfig.json`, `resourcebundles` and `initbuildtime`, each also with a target in the name such as `jniconfig-aarch64-android.json` or `jniconfig-arm64-ios.json`. They are registered with the image.
+- `META-INF/substrate/dalvik/precompiled/classes/` with the classes that run in Dalvik. A module keeps their sources in `src/main/native/android/dalvik`, and the android profile compiles them against `android.jar` at Java 8 level without lambdas. They go into the `classes.jar` of the generated library.
+- `META-INF/substrate/dalvik/android-permissions.txt` with one permission name per line, which become `uses-permission` entries of the generated library's manifest.
+- `META-INF/substrate/dalvik/android-dependencies.txt` with lines like `implementation 'group:artifact:version'`, which become the dependencies of the pom in `target/repo`.
+- Any `.aar` in the jar. One that has only classes and a manifest is merged into the generated library. Others are copied to `target/<name>.aar.libs`, and the app has to depend on them itself.
+- `META-INF/substrate/ios/Partial-Info.plist`, copied to `target/attach/ios/<jar>-Partial-Info.plist`.
+
+The convention has no place for an activity, a service or a provider of a module. Such a module ships an `.aar` with a manifest of its own.
+
+The base also defines the accessors that Attach's natives expect from Substrate's launcher, `substrateGetAndroidVM` and `substrateGetActivity` among them. That is not enough to run an Attach service yet. What is missing is listed in the try-out's notes.
+
+The base jar brings its own native-image arguments, so an app passes none for ShimFeature or AttachFeature. What stays in the parent pom's profiles is what a jar cannot know: the target platform, the compiler and where the unpacked archives go.
+
+The graalvm-static-mobile dependency is not released yet and has to be in the local Maven repository.

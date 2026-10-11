@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>us.hebi.graalvm</groupId>
+    <artifactId>graalvm-mobile-platform</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>graalvm-mobile-platform</name>
+    <description>OS integration for Java shared libraries on Android and iOS, built with mvn -Pandroid|ios|ios-simulator package -pl example -am</description>
+
+    <modules>
+        <module>mobile-platform</module>
+        <module>mobile-stub-inimage</module>
+        <module>mobile-stub-hostlib</module>
+        <module>example</module>
+        <module>mobile-platform-jfx</module>
+        <module>example-jfx</module>
+    </modules>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <graalvm.version>25.4.4.1.1</graalvm.version> <!-- the GraalVM that builds the image -->
+        <reachability.version>1.0.0-RC5</reachability.version>
+        <native.optimization>2</native.optimization> <!-- -Dnative.optimization=b for quick exploration builds -->
+        <skipNativeBuild>true</skipNativeBuild> <!-- a target profile turns it on -->
+        <maven.install.skip>true</maven.install.skip>
+        <maven.deploy.skip>true</maven.deploy.skip>
+        <android.ndk>${env.ANDROID_NDK_HOME}</android.ndk>
+        <android.api>26</android.api>
+        <android.jar>${env.ANDROID_HOME}/platforms/android-36/android.jar</android.jar> <!-- for a module's Dalvik classes -->
+        <!-- JavaFX for mobile is not released, scratch/toolchain/platform/install-fx.sh puts the jfx fork's builds into the local repository -->
+        <javafx.group>us.hebi.graalvm.jfx.spike</javafx.group>
+        <javafx.version>27-internal</javafx.version>
+        <javafx.classifier>android</javafx.classifier> <!-- the iOS profiles switch it -->
+        <jfx.static.feature.version>1.1-mobile-e0ecbd0</jfx.static.feature.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.graalvm.sdk</groupId>
+                <artifactId>nativeimage</artifactId>
+                <version>${graalvm.version}</version>
+                <scope>provided</scope>
+            </dependency>
+            <!-- ShimFeature, Maven Central has no svm for the 25.4 line, 25.0.4 is the newest -->
+            <dependency>
+                <groupId>org.graalvm.nativeimage</groupId>
+                <artifactId>svm</artifactId>
+                <version>25.0.4</version>
+                <scope>provided</scope>
+            </dependency>
+            <dependency>
+                <groupId>us.hebi.graalvm</groupId>
+                <artifactId>graalvm-static-mobile</artifactId>
+                <version>${graalvm.version}</version>
+                <scope>runtime</scope>
+            </dependency>
+            <dependency>
+                <groupId>us.hebi.graalvm</groupId>
+                <artifactId>reachability-annotations</artifactId>
+                <version>${reachability.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>us.hebi.graalvm</groupId>
+                <artifactId>mobile-platform</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>us.hebi.graalvm</groupId>
+                <artifactId>mobile-stub-inimage</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>us.hebi.graalvm</groupId>
+                <artifactId>mobile-stub-hostlib</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>us.hebi.graalvm</groupId>
+                <artifactId>mobile-platform-jfx</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${javafx.group}</groupId>
+                <artifactId>javafx-base</artifactId>
+                <version>${javafx.version}</version>
+                <classifier>${javafx.classifier}</classifier>
+            </dependency>
+            <dependency>
+                <groupId>${javafx.group}</groupId>
+                <artifactId>javafx-graphics</artifactId>
+                <version>${javafx.version}</version>
+                <classifier>${javafx.classifier}</classifier>
+            </dependency>
+            <dependency>
+                <groupId>${javafx.group}</groupId>
+                <artifactId>javafx-controls</artifactId>
+                <version>${javafx.version}</version>
+                <classifier>${javafx.classifier}</classifier>
+            </dependency>
+            <dependency>
+                <groupId>${javafx.group}</groupId>
+                <artifactId>jfx-static-libs</artifactId>
+                <version>${javafx.version}</version>
+                <classifier>${javafx.classifier}</classifier>
+                <scope>runtime</scope>
+            </dependency>
+            <dependency>
+                <groupId>${javafx.group}</groupId>
+                <artifactId>jfx-static-feature</artifactId>
+                <version>${jfx.static.feature.version}</version>
+                <scope>runtime</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>3.13.0</version>
+                    <configuration>
+                        <!-- @Reachable becomes the JNI registration of the methods native code calls back -->
+                        <annotationProcessorPaths>
+                            <path>
+                                <groupId>us.hebi.graalvm</groupId>
+                                <artifactId>reachability-processor</artifactId>
+                                <version>${reachability.version}</version>
+                            </path>
+                        </annotationProcessorPaths>
+                        <compilerArgs>
+                            <arg>-Aproject=${project.groupId}/${project.artifactId}</arg>
+                            <arg>-Areachability.outputFormat=1.0.0</arg>
+                        </compilerArgs>
+                    </configuration>
+                </plugin>
+                <!-- For the module that is the app, which adds its imageName -->
+                <plugin>
+                    <groupId>org.graalvm.buildtools</groupId>
+                    <artifactId>native-maven-plugin</artifactId>
+                    <version>1.0.0</version>
+                    <executions>
+                        <execution>
+                            <id>build-native</id>
+                            <phase>package</phase>
+                            <goals>
+                                <goal>compile-no-fork</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                    <configuration>
+                        <sharedLibrary>true</sharedLibrary>
+                        <buildArgs>
+                            <buildArg>-H:+UnlockExperimentalVMOptions</buildArg> <!-- CAPCacheDir and CCompilerOption, ahead of the jar's own unlock -->
+                            <buildArg>-O${native.optimization}</buildArg>
+                            <!-- AttachFeature lays the Android library out as a Maven repository under these -->
+                            <buildArg>-Dmobile.aar.coordinates=${project.groupId}:${project.artifactId}:${project.version}</buildArg>
+                            <!-- native-image runs in the project directory, this keeps the unpacked archives in target -->
+                            <buildArg>-H:CAPCacheDir=${project.build.directory}/graalvm-static-mobile/cap</buildArg>
+                            <buildArg>-H:CLibraryPath=${project.build.directory}/graalvm-static-mobile/lib</buildArg>
+                        </buildArgs>
+                        <metadataRepository>
+                            <enabled>false</enabled>
+                        </metadataRepository>
+                    </configuration>
+                </plugin>
+                <!-- Compiles a module's src/main/native into the archive its jar carries, a target profile runs it -->
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>exec-maven-plugin</artifactId>
+                    <version>3.6.4</version>
+                    <configuration>
+                        <executable>sh</executable>
+                        <environmentVariables>
+                            <ANDROID_NDK_HOME>${android.ndk}</ANDROID_NDK_HOME>
+                            <ANDROID_API>${android.api}</ANDROID_API>
+                            <ANDROID_JAR>${android.jar}</ANDROID_JAR>
+                            <JAVA_HOME>${java.home}</JAVA_HOME>
+                        </environmentVariables>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+
+    <profiles>
+        <!-- arm64-v8a, on a Linux host with the NDK in ANDROID_NDK_HOME -->
+        <profile>
+            <id>android</id>
+            <properties>
+                <skipNativeBuild>false</skipNativeBuild>
+            </properties>
+            <build>
+                <pluginManagement>
+                    <plugins>
+                        <plugin>
+                            <groupId>org.graalvm.buildtools</groupId>
+                            <artifactId>native-maven-plugin</artifactId>
+                            <configuration>
+                                <buildArgs combine.children="append">
+                                    <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$ANDROID_AARCH64</buildArg>
+                                    <buildArg>-H:CCompilerPath=${android.ndk}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android${android.api}-clang</buildArg>
+                                    <!-- FFM stubs follow the builder's calling convention, the JDK reads it before any feature runs -->
+                                    <buildArg>-J-Djdk.internal.foreign.CABI=LINUX_AARCH_64</buildArg>
+                                </buildArgs>
+                            </configuration>
+                        </plugin>
+                    </plugins>
+                </pluginManagement>
+                <plugins>
+                    <!-- An unset ANDROID_NDK_HOME would otherwise surface as native-image's toolchain error -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-enforcer-plugin</artifactId>
+                        <version>3.5.0</version>
+                        <executions>
+                            <execution>
+                                <id>android-ndk</id>
+                                <goals>
+                                    <goal>enforce</goal>
+                                </goals>
+                                <configuration>
+                                    <rules>
+                                        <requireFilesExist>
+                                            <files>
+                                                <file>${android.ndk}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android${android.api}-clang</file>
+                                            </files>
+                                            <message>No NDK clang for API ${android.api}: set ANDROID_NDK_HOME (or -Dandroid.ndk) to an NDK on a Linux x86_64 host</message>
+                                        </requireFilesExist>
+                                    </rules>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>natives</id>
+                                <phase>generate-resources</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <arguments>
+                                        <argument>${maven.multiModuleProjectDirectory}/natives.sh</argument>
+                                        <argument>android</argument>
+                                        <argument>${project.basedir}</argument>
+                                        <argument>${project.build.outputDirectory}</argument>
+                                        <argument>${project.artifactId}</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- iPhones, on an arm64 Mac with Xcode -->
+        <profile>
+            <id>ios</id>
+            <properties>
+                <skipNativeBuild>false</skipNativeBuild>
+                <javafx.classifier>ios</javafx.classifier>
+            </properties>
+            <build>
+                <pluginManagement>
+                    <plugins>
+                        <plugin>
+                            <groupId>org.graalvm.buildtools</groupId>
+                            <artifactId>native-maven-plugin</artifactId>
+                            <configuration>
+                                <buildArgs combine.children="append">
+                                    <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$IOS_AARCH64</buildArg>
+                                    <!-- iOS grants less address space than the default isolate reserves -->
+                                    <buildArg>-R:ReservedAddressSpaceSize=2g</buildArg>
+                                </buildArgs>
+                            </configuration>
+                        </plugin>
+                    </plugins>
+                </pluginManagement>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>natives</id>
+                                <phase>generate-resources</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <arguments>
+                                        <argument>${maven.multiModuleProjectDirectory}/natives.sh</argument>
+                                        <argument>ios</argument>
+                                        <argument>${project.basedir}</argument>
+                                        <argument>${project.build.outputDirectory}</argument>
+                                        <argument>${project.artifactId}</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- The arm64 simulator, on an arm64 Mac with Xcode -->
+        <profile>
+            <id>ios-simulator</id>
+            <properties>
+                <skipNativeBuild>false</skipNativeBuild>
+                <javafx.classifier>ios-simulator</javafx.classifier>
+            </properties>
+            <build>
+                <pluginManagement>
+                    <plugins>
+                        <plugin>
+                            <groupId>org.graalvm.buildtools</groupId>
+                            <artifactId>native-maven-plugin</artifactId>
+                            <configuration>
+                                <buildArgs combine.children="append">
+                                    <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$IOS_AARCH64</buildArg>
+                                    <buildArg>-H:CCompilerOption=--target=arm64-apple-ios15.0-simulator</buildArg>
+                                </buildArgs>
+                            </configuration>
+                        </plugin>
+                    </plugins>
+                </pluginManagement>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>natives</id>
+                                <phase>generate-resources</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <arguments>
+                                        <argument>${maven.multiModuleProjectDirectory}/natives.sh</argument>
+                                        <argument>ios-simulator</argument>
+                                        <argument>${project.basedir}</argument>
+                                        <argument>${project.build.outputDirectory}</argument>
+                                        <argument>${project.artifactId}</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+
+</project>

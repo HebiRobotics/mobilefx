@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>us.hebi.graalvm</groupId>
+        <artifactId>graalvm-mobile-platform</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>mobile-example-jfx</artifactId>
+    <name>mobile-example-jfx</name>
+    <description>The JavaFX hello on mobile-platform-jfx and the in-image stub module, hosted by the apps in android/ and ios/</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>us.hebi.graalvm</groupId>
+            <artifactId>mobile-platform-jfx</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>us.hebi.graalvm</groupId>
+            <artifactId>mobile-stub-inimage</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${javafx.group}</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <classifier>${javafx.classifier}</classifier>
+        </dependency>
+        <dependency>
+            <groupId>us.hebi.graalvm</groupId>
+            <artifactId>graalvm-static-mobile</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.graalvm.buildtools</groupId>
+                <artifactId>native-maven-plugin</artifactId>
+                <configuration>
+                    <imageName>libhellofx</imageName>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

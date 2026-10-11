@@ -1,0 +1,15 @@
+target/
+build/
+.gradle/
+.kotlin/
+.cxx/
+.idea/
+*.iml
+local.properties
+.DS_Store
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+# copied from JAVA_HOME by example/ios/build-xcframework.sh
+mobile-stub-hostlib/ios/Sources/mobile_stub_hostlib/jni/

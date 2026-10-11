@@ -1,0 +1,36 @@
+package us.hebi.graalvm.mobile.tryout;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.util.Log;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import us.hebi.graalvm.mobile.platform.android.MobileHost;
+import us.hebi.graalvm.mobile.stub.hostlib.android.DalvikHostLibStub;
+
+/**
+ * Shows what the Java code in libhello.so reports about itself and the phone.
+ *
+ * @author Florian Enner
+ * @since 10 Oct 2026
+ */
+public class MainActivity extends Activity {
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        long thread = MobileHost.start(this);
+        DalvikHostLibStub.start(this);
+        String text = NativeHello.hello(thread);
+        Log.i("hello", text);
+
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextSize(18);
+        view.setPadding(48, 96, 48, 48);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(view);
+        setContentView(scroll);
+    }
+
+}
