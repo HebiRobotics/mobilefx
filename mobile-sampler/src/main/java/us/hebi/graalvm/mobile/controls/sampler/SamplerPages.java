@@ -165,7 +165,7 @@ public class SamplerPages {
         var right = new ToggleButton("Right");
         right.setToggleGroup(toggles);
         var on = new Switch();
-        on.valueProperty().set(true);
+        on.setSelected(true);
         return column(
                 section("CheckBox"), new CheckBox("Unchecked"), checked, indeterminate,
                 section("RadioButton"), first, second,
@@ -272,7 +272,7 @@ public class SamplerPages {
         setting.getTitle().setText("A setting");
         setting.getSubtitle().setText("With a switch");
         var on = new Switch();
-        on.valueProperty().set(true);
+        on.setSelected(true);
         setting.getTrailing().getChildren().add(on);
         var swipeContent = new ListRow();
         swipeContent.getTitle().setText("SwipeRow");

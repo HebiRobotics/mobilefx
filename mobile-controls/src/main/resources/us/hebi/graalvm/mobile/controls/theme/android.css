@@ -5946,42 +5946,54 @@ Text {
   -fx-text-fill: -m-bad;
 }
 
-.switch {
+.toggle-button.switch {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.SwitchSkin";
+}
+.toggle-button.switch, .toggle-button.switch:hover, .toggle-button.switch:focused, .toggle-button.switch:armed, .toggle-button.switch:selected, .toggle-button.switch:selected:focused {
+  -fx-background-color: transparent;
+  -fx-background-insets: 0;
+  -fx-padding: 0;
+  -fx-opacity: 1;
+}
+.toggle-button.switch:disabled {
+  -fx-opacity: 0.4;
+}
+.toggle-button.switch > .track {
   -fx-min-width: 52px;
   -fx-max-width: 52px;
   -fx-min-height: 32px;
   -fx-max-height: 32px;
   -fx-padding: 2px;
   -fx-background-color: -m-line;
-  -fx-background-radius: 16px;
+  -fx-background-radius: 999px;
 }
-.switch .thumb {
+.toggle-button.switch > .track > .thumb {
   -fx-min-width: 28px;
   -fx-max-width: 28px;
   -fx-min-height: 28px;
   -fx-max-height: 28px;
   -fx-background-color: #ffffff;
-  -fx-background-radius: 14px;
+  -fx-background-radius: 999px;
   -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 3, 0, 0, 1);
 }
-.switch:on {
+.toggle-button.switch:selected > .track {
   -fx-background-color: -m-accent;
 }
 
-.switch {
+.toggle-button.switch > .track {
   -fx-background-color: -color-border-default, -m-track-off;
   -fx-background-insets: 0, 2px;
 }
-.switch .thumb {
+.toggle-button.switch > .track > .thumb {
   -fx-background-color: -color-border-default;
   -fx-effect: none;
   -fx-scale-x: 0.571;
   -fx-scale-y: 0.571;
 }
-.switch:on {
+.toggle-button.switch:selected > .track {
   -fx-background-color: -m-accent;
 }
-.switch:on .thumb {
+.toggle-button.switch:selected > .track > .thumb {
   -fx-background-color: -m-on-accent;
   -fx-scale-x: 0.857;
   -fx-scale-y: 0.857;
@@ -6107,7 +6119,7 @@ Text {
 .shell:animated .top-bar {
   transition: -fx-background-color 200ms ease-out;
 }
-.shell:animated .switch {
+.shell:animated .toggle-button.switch > .track {
   transition: -fx-background-color 250ms ease-in-out;
 }
 .shell:animated .icon-button:active, .shell:animated .tab-bar .tab:active .pill, .shell:animated .list-row:active, .shell:animated .bottom-sheet .action:active,

@@ -654,57 +654,76 @@ $motion-medium: 200ms;
   }
 }
 
-// track 52 wide with 2 px padding, so the 28 px thumb travels 20 px (Switch.TRAVEL)
-.switch {
-  -fx-min-width: 52px;
-  -fx-max-width: 52px;
-  -fx-min-height: 32px;
-  -fx-max-height: 32px;
-  -fx-padding: 2px;
-  -fx-background-color: -m-line;
-  -fx-background-radius: 16px;
+// A ToggleButton with the class switch, SwitchSkin draws the track in the middle of the touch target and
+// moves the thumb across the track's content width. UISwitch's classic 51 x 31 pt with a 27 pt knob, a
+// 52 x 32 dp MaterialSwitch.
+.toggle-button.switch {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.SwitchSkin";
 
-  .thumb {
-    -fx-min-width: 28px;
-    -fx-max-width: 28px;
-    -fx-min-height: 28px;
-    -fx-max-height: 28px;
-    -fx-background-color: #ffffff;
-    -fx-background-radius: 14px;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 3, 0, 0, 1);
+  &, &:hover, &:focused, &:armed, &:selected, &:selected:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-opacity: 1;
   }
 
-  &:on {
+  &:disabled {
+    -fx-opacity: 0.4;
+  }
+
+  > .track {
+    -fx-min-width: if($ios, 51px, 52px);
+    -fx-max-width: if($ios, 51px, 52px);
+    -fx-min-height: if($ios, 31px, 32px);
+    -fx-max-height: if($ios, 31px, 32px);
+    -fx-padding: 2px;
+    -fx-background-color: -m-line;
+    -fx-background-radius: 999px;
+
+    > .thumb {
+      -fx-min-width: if($ios, 27px, 28px);
+      -fx-max-width: if($ios, 27px, 28px);
+      -fx-min-height: if($ios, 27px, 28px);
+      -fx-max-height: if($ios, 27px, 28px);
+      -fx-background-color: #ffffff;
+      -fx-background-radius: 999px;
+      -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 3, 0, 0, 1);
+    }
+  }
+
+  &:selected > .track {
     -fx-background-color: -m-accent;
   }
 }
 
 @if $ios {
-  .switch {
+  .toggle-button.switch > .track {
     -fx-background-color: -m-switch-off;
+  }
 
-    &:on {
-      -fx-background-color: -m-accent;
-    }
+  .toggle-button.switch:selected > .track {
+    -fx-background-color: -m-accent;
   }
 } @else {
   // MaterialSwitch: an outlined track with a 16 dp thumb in the outline colour, filled with the primary
   // and a 24 dp thumb when on, both scaled from the 28 px thumb around the same centre
-  .switch {
-    -fx-background-color: -color-border-default, -m-track-off;
-    -fx-background-insets: 0, 2px;
+  .toggle-button.switch {
+    > .track {
+      -fx-background-color: -color-border-default, -m-track-off;
+      -fx-background-insets: 0, 2px;
 
-    .thumb {
-      -fx-background-color: -color-border-default;
-      -fx-effect: none;
-      -fx-scale-x: 0.571;
-      -fx-scale-y: 0.571;
+      > .thumb {
+        -fx-background-color: -color-border-default;
+        -fx-effect: none;
+        -fx-scale-x: 0.571;
+        -fx-scale-y: 0.571;
+      }
     }
 
-    &:on {
+    &:selected > .track {
       -fx-background-color: -m-accent;
 
-      .thumb {
+      > .thumb {
         -fx-background-color: -m-on-accent;
         -fx-scale-x: 0.857;
         -fx-scale-y: 0.857;
@@ -871,7 +890,7 @@ $motion-medium: 200ms;
     transition: -fx-background-color $motion-medium ease-out;
   }
 
-  .switch {
+  .toggle-button.switch > .track {
     // UIKit fades the track in about 190 ms, MaterialSwitch with its thumb
     transition: -fx-background-color if($ios, 190ms ease-out, 250ms ease-in-out);
   }
