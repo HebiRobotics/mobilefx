@@ -13,8 +13,6 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.Selection;
-import android.text.Spanned;
-import android.text.TextWatcher;
 import android.view.DisplayCutout;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
@@ -32,7 +30,11 @@ import android.view.WindowInsetsAnimation;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.inputmethod.BaseInputConnection;
+import android.view.inputmethod.CompletionInfo;
+import android.view.inputmethod.CorrectionInfo;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.ExtractedText;
+import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
 import android.window.OnBackInvokedCallback;
@@ -44,8 +46,8 @@ import java.util.List;
 
 /**
  * Hosts a JavaFX application of a native-image built library: one SurfaceView that glass renders
- * into and that forwards its touches and keys, the software keyboard for the node that takes
- * text, and the reports of the window that MobileFxPlatform in the image turns into properties.
+ * into and that forwards its touches and keys, the editor that the software keyboard works on for
+ * the node that takes text, and the reports of the window that MobileFxPlatform in the image turns into properties.
  * An app declares it in its manifest with the meta-data
  * {@value #APPLICATION} for the Application subclass and needs no code of its own. The library is
  * the one MobileHost finds, unless the activity names another in {@value #LIBRARY}. The window
@@ -226,23 +228,109 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         });
     }
 
-    // AndroidTextInput in the image, from its FX thread
-    static void showKeyboard(final boolean shown) {
+    // TextInput in the image, from its FX thread: a keyboard that starts on the state it sent before, or none
+    static void textInput(final int kind) {
         final FxActivity activity = instance;
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
+                textKind = kind;
                 InputMethodManager keyboards = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (shown) {
-                    activity.view.requestFocus();
-                    // another node has the focus, whose text is not the one typed so far
-                    keyboards.restartInput(activity.view);
-                    keyboards.showSoftInput(activity.view, 0);
-                } else {
+                if (kind == TEXT_NONE) {
                     keyboards.hideSoftInputFromWindow(activity.view.getWindowToken(), 0);
+                    return;
+                }
+                activity.view.requestFocus();
+                keyboards.restartInput(activity.view);
+                keyboards.showSoftInput(activity.view, 0);
+            }
+        });
+    }
+
+    // TextInput in the image, from its FX thread, when the user may have closed the keyboard
+    static void textShow() {
+        final FxActivity activity = instance;
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (textKind != TEXT_NONE) {
+                    activity.view.requestFocus();
+                    ((InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(activity.view, 0);
                 }
             }
         });
+    }
+
+    // TextInput in the image, from its FX thread: what the node has now, where nothing is composed. The
+    // keyboard starts over if that takes away its text or what it composes, and is told about a selection
+    // it did not make
+    static void textState(final int version, final String state, final int selectionStart, final int selectionEnd) {
+        final FxActivity activity = instance;
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                textVersion = version;
+                boolean kept = state.contentEquals(text) && BaseInputConnection.getComposingSpanStart(text) < 0;
+                if (!kept) {
+                    text.replace(0, text.length(), state);
+                    BaseInputConnection.removeComposingSpans(text);
+                }
+                Selection.setSelection(text, Math.min(selectionStart, text.length()), Math.min(selectionEnd, text.length()));
+                sentText = state;
+                sentSelectionStart = Selection.getSelectionStart(text);
+                sentSelectionEnd = Selection.getSelectionEnd(text);
+                sentComposingStart = BaseInputConnection.getComposingSpanStart(text);
+                sentComposingEnd = BaseInputConnection.getComposingSpanEnd(text);
+                if (textKind == TEXT_NONE) {
+                    return;
+                }
+                InputMethodManager keyboards = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (kept) {
+                    activity.tellKeyboard(keyboards);
+                } else {
+                    keyboards.restartInput(activity.view);
+                }
+            }
+        });
+    }
+
+    // The state the keyboard brought the editor to, for TextInput in the image to apply to the node
+    private void sendText() {
+        String state = text.toString();
+        int selectionStart = Selection.getSelectionStart(text);
+        int selectionEnd = Selection.getSelectionEnd(text);
+        int composingStart = BaseInputConnection.getComposingSpanStart(text);
+        int composingEnd = BaseInputConnection.getComposingSpanEnd(text);
+        if (state.equals(sentText) && selectionStart == sentSelectionStart && selectionEnd == sentSelectionEnd
+                && composingStart == sentComposingStart && composingEnd == sentComposingEnd) {
+            return;
+        }
+        sentText = state;
+        sentSelectionStart = selectionStart;
+        sentSelectionEnd = selectionEnd;
+        sentComposingStart = composingStart;
+        sentComposingEnd = composingEnd;
+        nativeTextEdited(textVersion, state, Math.min(selectionStart, selectionEnd), Math.max(selectionStart, selectionEnd),
+                Math.min(composingStart, composingEnd), Math.max(composingStart, composingEnd));
+        tellKeyboard((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE));
+    }
+
+    // What an editor owes the keyboard after every change, whoever made it
+    private void tellKeyboard(InputMethodManager keyboards) {
+        keyboards.updateSelection(view, sentSelectionStart, sentSelectionEnd, sentComposingStart, sentComposingEnd);
+        if (extracting) {
+            keyboards.updateExtractedText(view, extractedToken, extractedText());
+        }
+    }
+
+    private static ExtractedText extractedText() {
+        ExtractedText extracted = new ExtractedText();
+        extracted.text = text.toString();
+        extracted.partialStartOffset = -1;
+        extracted.partialEndOffset = -1;
+        extracted.selectionStart = Selection.getSelectionStart(text);
+        extracted.selectionEnd = Selection.getSelectionEnd(text);
+        return extracted;
     }
 
     // MobileFxPlatform in the image, from its FX thread, when a system back found the app at its root
@@ -444,108 +532,154 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
         @Override
         public InputConnection onCreateInputConnection(EditorInfo attributes) {
-            attributes.inputType = InputType.TYPE_CLASS_TEXT;
+            if (textKind == TEXT_NONE) {
+                return null;
+            }
+            extracting = false;
+            attributes.inputType = textKind == TEXT_PASSWORD
+                    ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD : InputType.TYPE_CLASS_TEXT;
             // no editor of the keyboard's own over the app in landscape
             attributes.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN;
-            typed = new TypedText(this);
-            return typed;
+            attributes.initialSelStart = Selection.getSelectionStart(text);
+            attributes.initialSelEnd = Selection.getSelectionEnd(text);
+            TextConnection connection = new TextConnection(this);
+            attributes.initialCapsMode = connection.getCursorCapsMode(attributes.inputType);
+            return connection;
         }
 
     }
 
     /**
-     * What the software keyboard typed since it last connected. It edits this text, with its
-     * predictions and corrections, and JavaFX gets every change as keys: backspaces for what went
-     * away from the end and the characters that came. That fits while JavaFX's caret is behind
-     * what was typed, so a touch or another key makes the keyboard start with an empty text again.
+     * The editor the software keyboard works on: the text, selection and composed text of the
+     * node that has the focus in JavaFX, as TextInput in the image sent them. The keyboard edits
+     * it with its predictions and corrections, and every state it leaves behind goes back to the
+     * image, at the end of a batch if the keyboard makes one.
      */
-    private final class TypedText extends BaseInputConnection implements TextWatcher {
+    private final class TextConnection extends BaseInputConnection {
 
-        TypedText(View view) {
+        TextConnection(View view) {
             super(view, true);
-            getEditable().setSpan(this, 0, 0, Spanned.SPAN_INCLUSIVE_INCLUSIVE);
         }
 
-        // JavaFX takes a new line as the key only
         @Override
-        public boolean commitText(CharSequence text, int newCursorPosition) {
-            if (text != null && "\n".contentEquals(text)) {
+        public Editable getEditable() {
+            return text;
+        }
+
+        // The whole text with the absolute place of the caret, which the keyboard can ask to be kept told of
+        @Override
+        public ExtractedText getExtractedText(ExtractedTextRequest request, int flags) {
+            if ((flags & GET_EXTRACTED_TEXT_MONITOR) != 0 && request != null) {
+                extracting = true;
+                extractedToken = request.token;
+            }
+            return extractedText();
+        }
+
+        @Override
+        public boolean beginBatchEdit() {
+            batches++;
+            return true;
+        }
+
+        @Override
+        public boolean endBatchEdit() {
+            if (batches > 0 && --batches == 0) {
+                sendText();
+            }
+            return batches > 0;
+        }
+
+        private boolean edited(boolean result) {
+            if (batches == 0) {
+                sendText();
+            }
+            return result;
+        }
+
+        // JavaFX takes a new line as the key, which is the action of a text field
+        @Override
+        public boolean commitText(CharSequence committed, int newCursorPosition) {
+            if (committed != null && "\n".contentEquals(committed)) {
                 sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
                 sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER));
                 return true;
             }
-            return super.commitText(text, newCursorPosition);
+            return edited(super.commitText(committed, newCursorPosition));
         }
 
-        // Keyboards delete this way instead of sending the key, also what was there before they connected
+        @Override
+        public boolean commitCompletion(CompletionInfo completion) {
+            return edited(super.commitCompletion(completion));
+        }
+
+        @Override
+        public boolean commitCorrection(CorrectionInfo correction) {
+            return edited(super.commitCorrection(correction));
+        }
+
+        @Override
+        public boolean setComposingText(CharSequence composing, int newCursorPosition) {
+            return edited(super.setComposingText(composing, newCursorPosition));
+        }
+
+        @Override
+        public boolean setComposingRegion(int start, int end) {
+            return edited(super.setComposingRegion(start, end));
+        }
+
+        @Override
+        public boolean finishComposingText() {
+            return edited(super.finishComposingText());
+        }
+
+        @Override
+        public boolean setSelection(int start, int end) {
+            return edited(super.setSelection(start, end));
+        }
+
+        // A node that does not tell its text has more before the caret than the editor knows of
         @Override
         public boolean deleteSurroundingText(int beforeLength, int afterLength) {
-            for (int i = Math.max(0, Selection.getSelectionStart(getEditable())); i < beforeLength; i++) {
-                sendBackspace();
+            for (int i = Math.max(0, Selection.getSelectionStart(text)); i < beforeLength; i++) {
+                nativeKey(KEY_PRESS, VK_BACKSPACE, NO_CHARS, 0);
+                nativeKey(KEY_RELEASE, VK_BACKSPACE, NO_CHARS, 0);
             }
-            return super.deleteSurroundingText(beforeLength, afterLength);
-        }
-
-        void deleteLast() {
-            Editable text = getEditable();
-            text.delete(text.length() - Character.charCount(Character.codePointBefore(text, text.length())), text.length());
+            return edited(super.deleteSurroundingText(beforeLength, afterLength));
         }
 
         @Override
-        public void beforeTextChanged(CharSequence text, int start, int count, int after) {
-            before = text.toString();
+        public boolean deleteSurroundingTextInCodePoints(int beforeLength, int afterLength) {
+            return edited(super.deleteSurroundingTextInCodePoints(beforeLength, afterLength));
         }
 
-        @Override
-        public void onTextChanged(CharSequence text, int start, int removed, int count) {
-            String now = text.toString();
-            int same = 0;
-            int shorter = Math.min(before.length(), now.length());
-            while (same < shorter && before.charAt(same) == now.charAt(same)) {
-                same++;
-            }
-            if (same > 0 && Character.isHighSurrogate(now.charAt(same - 1))) {
-                same--;
-            }
-            for (int i = before.codePointCount(same, before.length()); i > 0; i--) {
-                sendBackspace();
-            }
-            if (same < now.length()) {
-                nativeKey(KEY_TYPED, 0, now.substring(same).toCharArray(), 0);
-            }
-        }
-
-        @Override
-        public void afterTextChanged(Editable text) {
-        }
-
-        private void sendBackspace() {
-            nativeKey(KEY_PRESS, VK_BACKSPACE, NO_CHARS, 0);
-            nativeKey(KEY_RELEASE, VK_BACKSPACE, NO_CHARS, 0);
-        }
-
-        private String before = "";
+        private int batches;
 
     }
 
-    private void startOver() {
-        if (typed != null && typed.getEditable().length() > 0) {
-            typed = null;
-            ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE)).restartInput(view);
-        }
-    }
-
-    // A key of a hardware keyboard, or one that the software keyboard sends instead of editing its text
+    // A key of a hardware keyboard, or one that the software keyboard sends instead of editing the text.
+    // The software keyboard's backspace and characters are edits like its others. JavaFX gets the rest
+    // as keys, and the editor then gets from TextInput what they did to the node.
     private void sendKey(KeyEvent event) {
         boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
-        if (event.getKeyCode() == KeyEvent.KEYCODE_DEL && typed != null && typed.getEditable().length() > 0) {
-            if (down) {
-                typed.deleteLast();
+        int selectionStart = Selection.getSelectionStart(text);
+        int selectionEnd = Selection.getSelectionEnd(text);
+        int character = event.getUnicodeChar();
+        boolean typed = character >= ' ' && (character & KeyCharacterMap.COMBINING_ACCENT) == 0
+                && !event.isCtrlPressed() && !event.isAltPressed() && !event.isMetaPressed();
+        boolean software = textKind != TEXT_NONE && event.getDeviceId() == KeyCharacterMap.VIRTUAL_KEYBOARD;
+        if (software && selectionStart >= 0 && (typed || event.getKeyCode() == KeyEvent.KEYCODE_DEL && selectionEnd > 0)) {
+            if (down && typed) {
+                text.replace(Math.min(selectionStart, selectionEnd), Math.max(selectionStart, selectionEnd), new String(Character.toChars(character)));
+                sendText();
+            } else if (down && selectionStart != selectionEnd) {
+                text.delete(Math.min(selectionStart, selectionEnd), Math.max(selectionStart, selectionEnd));
+                sendText();
+            } else if (down) {
+                text.delete(selectionEnd - Character.charCount(Character.codePointBefore(text, selectionEnd)), selectionEnd);
+                sendText();
             }
             return;
-        }
-        if (down) {
-            startOver();
         }
 
         int key = glassKey(event.getKeyCode());
@@ -558,7 +692,6 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             nativeKey(KEY_RELEASE, key, NO_CHARS, modifiers);
         } else if (down) {
             nativeKey(KEY_PRESS, key, NO_CHARS, modifiers);
-            int character = event.getUnicodeChar();
             if (character > 0 && (character & KeyCharacterMap.COMBINING_ACCENT) == 0) {
                 nativeKey(KEY_TYPED, 0, Character.toChars(character), modifiers);
             }
@@ -607,9 +740,6 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     // Logical coordinates in whole dp
     private void sendTouch(MotionEvent event) {
         int actionCode = event.getActionMasked();
-        if (actionCode == MotionEvent.ACTION_DOWN) {
-            startOver();
-        }
         int count = event.getPointerCount();
         int[] actions = new int[count];
         int[] ids = new int[count];
@@ -637,6 +767,10 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     // Type, key and modifiers as in com.sun.glass.events.KeyEvent
     private static native void nativeKey(int type, int key, char[] chars, int modifiers);
 
+    // UTF-16, with the version of the state from the image that the edit was made on
+    private static native void nativeTextEdited(int basedOn, String text, int selectionStart, int selectionEnd,
+                                                int composingStart, int composingEnd);
+
     private static native void nativeSafeArea(double top, double right, double bottom, double left);
 
     private static native void nativeKeyboard(double height, double seconds, double x1, double y1, double x2, double y2);
@@ -648,9 +782,20 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private static View cover; // UI thread only
     private static boolean covered;
     private String application;
+
+    // UI thread only: the editor, the node's state it is based on and what the image knows of it
+    private static final Editable text = Editable.Factory.getInstance().newEditable("");
+    private static int textKind;
+    private static int textVersion;
+    private static String sentText = "";
+    private static int sentSelectionStart;
+    private static int sentSelectionEnd;
+    private static int sentComposingStart = -1;
+    private static int sentComposingEnd = -1;
+    private static boolean extracting; // the keyboard asked to be kept told of the whole text
+    private static int extractedToken;
     private float density;
     private FxView view;
-    private TypedText typed; // UI thread only
 
     // UI thread only
     private boolean observing;
@@ -663,6 +808,10 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private boolean portraitBeforeLock;
 
     private static final long REDRAW_AGAIN_MILLIS = 100;
+
+    // TextInput in the image
+    private static final int TEXT_NONE = 0;
+    private static final int TEXT_PASSWORD = 2;
 
     // com.sun.glass.events.KeyEvent
     private static final int KEY_PRESS = 111;

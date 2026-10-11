@@ -22,25 +22,32 @@ void androidJfx_requestGlassToRedraw(void);
 int to_jfx_touch_action(int state);
 extern JNIEnv *javaEnv; // the image's env of the thread that delivers the events
 
-// Entry points of MobileFx.java and MobileFxPlatform.java, whose header does not exist yet when this compiles
+// Entry points of MobileFx.java, MobileFxPlatform.java and TextInput.java, whose header does not exist yet
+// when this compiles
 void mobile_jfx_launch(void *thread, char *applicationClass);
 void mobile_jfx_safe_area(void *thread, double top, double right, double bottom, double left);
 void mobile_jfx_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
 void mobile_jfx_back(void *thread);
+void mobile_jfx_text_edited(void *thread, int basedOn, const jchar *chars, int length,
+                            int selectionStart, int selectionEnd, int composingStart, int composingEnd);
 
 static jclass activityClass; // FxActivity
 
-// Calls a static void method of FxActivity from a thread of the image, with or without the one boolean
-static void callActivity(const char *method, const char *signature, jboolean argument) {
+static jmethodID activityMethod(JNIEnv *env, const char *method, const char *signature) {
+    if (activityClass == NULL) {
+        activityClass = mobile_platform_load_dalvik_class("us.hebi.graalvm.mobile.platform.jfx.android.FxActivity");
+    }
+    return activityClass == NULL ? NULL : (*env)->GetStaticMethodID(env, activityClass, method, signature);
+}
+
+// Calls a static void method of FxActivity from a thread of the image, with or without the one boolean or int
+static void callActivity(const char *method, const char *signature, jint argument) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
     if (env == NULL) {
         return;
     }
-    if (activityClass == NULL) {
-        activityClass = mobile_platform_load_dalvik_class("us.hebi.graalvm.mobile.platform.jfx.android.FxActivity");
-    }
-    jmethodID id = activityClass == NULL ? NULL : (*env)->GetStaticMethodID(env, activityClass, method, signature);
+    jmethodID id = activityMethod(env, method, signature);
     if (id != NULL) {
         (*env)->CallStaticVoidMethod(env, activityClass, id, argument);
     }
@@ -65,9 +72,28 @@ void mobile_jfx_keep_screen_on(int on) {
     callActivity("keepScreenOn", "(Z)V", on != 0);
 }
 
-// AndroidTextInput in the image calls this directly
-void mobile_jfx_show_keyboard(int shown) {
-    callActivity("showKeyboard", "(Z)V", shown != 0);
+// TextInput in the image calls these directly, on the FX thread
+void mobile_jfx_text_input(int kind) {
+    callActivity("textInput", "(I)V", kind);
+}
+
+void mobile_jfx_text_show(void) {
+    callActivity("textShow", "()V", 0);
+}
+
+void mobile_jfx_text_state(int version, const jchar *chars, int length, int selectionStart, int selectionEnd) {
+    int attached;
+    JNIEnv *env = mobile_platform_attach_dalvik(&attached);
+    if (env == NULL) {
+        return;
+    }
+    jmethodID id = activityMethod(env, "textState", "(ILjava/lang/String;II)V");
+    jstring text = id == NULL ? NULL : (*env)->NewString(env, chars, length);
+    if (text != NULL) {
+        (*env)->CallStaticVoidMethod(env, activityClass, id, version, text, selectionStart, selectionEnd);
+        (*env)->DeleteLocalRef(env, text);
+    }
+    mobile_platform_detach_dalvik(env, attached);
 }
 
 void mobile_jfx_move_to_back(void) {
@@ -107,6 +133,15 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_jfx_android_FxActivi
 
 JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_jfx_android_FxActivity_nativeRedraw(JNIEnv *env, jclass type) {
     androidJfx_requestGlassToRedraw();
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_jfx_android_FxActivity_nativeTextEdited(
+        JNIEnv *env, jclass type, jint basedOn, jstring text, jint selectionStart, jint selectionEnd,
+        jint composingStart, jint composingEnd) {
+    const jchar *chars = (*env)->GetStringChars(env, text, NULL);
+    mobile_jfx_text_edited(mobile_platform_thread(), basedOn, chars, (*env)->GetStringLength(env, text),
+                           selectionStart, selectionEnd, composingStart, composingEnd);
+    (*env)->ReleaseStringChars(env, text, chars);
 }
 
 // Glass runs Java code of the image in these calls, on its own env of this thread

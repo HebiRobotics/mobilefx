@@ -23,7 +23,7 @@ public final class MobileFx {
         if (Platform.includedIn(Platform.ANDROID.class)) {
             setAndroidProperties();
             AndroidLaunchScreen.watch();
-            AndroidTextInput.watch();
+            TextInput.watch();
         } else if (Platform.includedIn(Platform.IOS.class)) {
             setIosProperties();
         }
