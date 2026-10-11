@@ -1,6 +1,5 @@
 /* generated from mobile-styles/src/ios.scss by the build, do not edit */
 .root {
-  -m-accent: #e96e38;
   -color-dark: #000000;
   -color-light: #ffffff;
   -color-base-0: #f2f2f7;
@@ -51,7 +50,7 @@
   -color-accent-7: derive(-m-accent, -25%);
   -color-accent-8: derive(-m-accent, -40%);
   -color-accent-9: derive(-m-accent, -55%);
-  -color-accent-fg: derive(-m-accent, -15%);
+  -color-accent-fg: -m-accent;
   -color-accent-emphasis: -m-accent;
   -color-accent-muted: derive(-m-accent, 55%);
   -color-accent-subtle: derive(-m-accent, 85%);
@@ -114,9 +113,9 @@
   -m-selected-neutral: -color-base-2;
   -m-success-focused: -color-success-5;
   -m-modal: rgba(0, 0, 0, 0.32);
-  -m-accent-ink: derive(-m-accent, -25%);
+  -m-accent-ink: -m-accent;
   -m-accent-soft: derive(-m-accent, 82%);
-  -m-primary: derive(-m-accent, -12%);
+  -m-primary: -m-accent;
   -m-on-accent: #ffffff;
   -m-ok: -color-success-fg;
   -m-warn: -color-warning-fg;
@@ -129,8 +128,11 @@
   -m-muted: -color-fg-muted;
   -m-line: -color-border-default;
   -m-pressed: rgba(0, 0, 0, 0.08);
+  -m-accent: #007aff;
   -m-boot: #007aff;
   -m-scrim: rgba(0, 0, 0, 0.2);
+  -m-fill: rgba(118, 118, 128, 0.12);
+  -m-switch-off: rgba(120, 120, 128, 0.16);
   -fx-background-color: -color-bg-default;
   -fx-font-family: "System";
   -fx-font-size: 17px;
@@ -181,7 +183,7 @@
     -color-danger-emphasis: #ff453a;
     -color-danger-muted: rgba(255, 69, 58, 0.4);
     -color-danger-subtle: rgba(255, 69, 58, 0.15);
-    -color-accent-fg: derive(-m-accent, 20%);
+    -color-accent-fg: -m-accent;
     -color-accent-emphasis: -m-accent;
     -color-accent-muted: derive(-m-accent, -45%);
     -color-accent-subtle: derive(-m-accent, -75%);
@@ -190,12 +192,13 @@
     -m-selected-neutral: -color-base-6;
     -m-success-focused: -color-success-6;
     -m-modal: rgba(255, 255, 255, 0.2);
-    -m-accent-ink: derive(-m-accent, 30%);
     -m-accent-soft: derive(-m-accent, -72%);
-    -m-primary: -m-accent;
     -m-pressed: rgba(255, 255, 255, 0.1);
     -m-button: -color-neutral-muted;
+    -m-accent: #0a84ff;
     -m-boot: #0a84ff;
+    -m-fill: rgba(118, 118, 128, 0.24);
+    -m-switch-off: rgba(120, 120, 128, 0.32);
     -m-scrim: rgba(0, 0, 0, 0.55);
   }
 }
@@ -540,16 +543,16 @@ Text {
 /*! @module:extras:end */
 /*! @module:button:start */
 .button {
-  -color-button-bg: -color-bg-subtle;
-  -color-button-fg: -color-fg-default;
-  -color-button-border: -color-border-default;
-  -color-button-bg-hover: -m-hover;
+  -color-button-bg: -m-fill;
+  -color-button-fg: -color-accent-fg;
+  -color-button-border: transparent;
+  -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
   -color-button-border-hover: -color-button-border;
   -color-button-bg-focused: -color-button-bg;
   -color-button-fg-focused: -color-button-fg;
-  -color-button-border-focused: -color-accent-emphasis;
-  -color-button-bg-pressed: -color-bg-subtle;
+  -color-button-border-focused: -color-button-border;
+  -color-button-bg-pressed: -color-button-bg;
   -color-button-fg-pressed: -color-button-fg;
   -color-button-border-pressed: transparent;
   -color-button-shadow: -color-shadow-default;
@@ -559,7 +562,6 @@ Text {
   -fx-graphic-text-gap: 6px;
   -fx-text-fill: -color-button-fg;
   -fx-alignment: CENTER;
-  -fx-effect: dropshadow(gaussian, -color-button-shadow, 3px, -2, 0, 1);
   -fx-padding: 10px 14px 10px 14px;
 }
 .button .font-icon, .button .ikonli-font-icon {
@@ -610,7 +612,7 @@ Text {
 .button:hover {
   -fx-background-color: -color-button-border-hover, -color-button-bg-hover;
   -fx-text-fill: -color-button-fg-hover;
-  -fx-opacity: 0.9;
+  -fx-opacity: 1;
 }
 .button:hover:focused {
   -fx-background-color: -color-button-border-focused, -color-button-bg-hover;
@@ -637,8 +639,8 @@ Text {
 }
 .button.button-outlined {
   -color-button-bg: -color-bg-default;
-  -color-button-fg: -color-fg-default;
-  -color-button-bg-hover: -m-hover;
+  -color-button-fg: -color-accent-fg;
+  -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
 }
 .button:default, .button.accent {
@@ -648,7 +650,7 @@ Text {
   -color-button-bg-hover: -color-accent-emphasis;
   -color-button-fg-hover: -color-fg-emphasis;
   -color-button-border-hover: -color-accent-emphasis;
-  -color-button-bg-focused: -color-accent-6;
+  -color-button-bg-focused: -color-accent-emphasis;
   -color-button-fg-focused: -color-fg-emphasis;
   -color-button-border-focused: -color-accent-emphasis;
   -color-button-bg-pressed: -color-accent-emphasis;
@@ -672,7 +674,7 @@ Text {
   -color-button-bg-hover: -color-success-emphasis;
   -color-button-fg-hover: -color-fg-emphasis;
   -color-button-border-hover: -color-success-emphasis;
-  -color-button-bg-focused: -m-success-focused;
+  -color-button-bg-focused: -color-success-emphasis;
   -color-button-fg-focused: -color-fg-emphasis;
   -color-button-border-focused: -color-success-emphasis;
   -color-button-bg-pressed: -color-success-emphasis;
@@ -696,7 +698,7 @@ Text {
   -color-button-bg-hover: -color-danger-emphasis;
   -color-button-fg-hover: -color-fg-emphasis;
   -color-button-border-hover: -color-danger-emphasis;
-  -color-button-bg-focused: -color-danger-6;
+  -color-button-bg-focused: -color-danger-emphasis;
   -color-button-fg-focused: -color-fg-emphasis;
   -color-button-border-focused: -color-danger-emphasis;
   -color-button-bg-pressed: -color-danger-emphasis;
@@ -715,11 +717,11 @@ Text {
 }
 .button.flat {
   -color-button-bg: transparent;
-  -color-button-fg: -color-fg-default;
+  -color-button-fg: -color-accent-fg;
   -color-button-border: transparent;
-  -color-button-bg-hover: -color-bg-subtle;
+  -color-button-bg-hover: transparent;
   -color-button-fg-hover: -color-button-fg;
-  -color-button-border-hover: -color-bg-subtle;
+  -color-button-border-hover: transparent;
   -color-button-bg-focused: -color-button-bg;
   -color-button-fg-focused: -color-button-fg;
   -color-button-border-focused: -color-button-bg;
@@ -843,9 +845,9 @@ Text {
   -fx-padding: 10px 14px 10px 14px;
 }
 .combo-box-base > .arrow-button > .arrow {
-  -fx-shape: "M7 10l5 5 5-5z";
+  -fx-shape: "M12 5.83L15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z";
   -fx-scale-shape: false;
-  -fx-background-color: -color-fg-muted;
+  -fx-background-color: -m-accent;
 }
 .combo-box-base > .text-field {
   -fx-background-insets: 0, 1px 0 1px 1px;
@@ -858,7 +860,7 @@ Text {
   -fx-background-color: -color-danger-fg;
 }
 .combo-box-base.alt-icon > .arrow-button > .arrow {
-  -fx-shape: "M12 5.83L15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z";
+  -fx-shape: "M7 10l5 5 5-5z";
   -fx-scale-shape: false;
 }
 
@@ -977,9 +979,9 @@ Text {
   -fx-text-fill: -color-fg-default;
 }
 .choice-box > .open-button > .arrow {
-  -fx-shape: "M7 10l5 5 5-5z";
+  -fx-shape: "M12 5.83L15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z";
   -fx-scale-shape: false;
-  -fx-background-color: -color-fg-muted;
+  -fx-background-color: -m-accent;
 }
 .choice-box:success > .label {
   -fx-text-fill: -color-success-fg;
@@ -997,7 +999,7 @@ Text {
   -fx-opacity: 1;
 }
 .choice-box.alt-icon > .open-button > .arrow {
-  -fx-shape: "M12 5.83L15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z";
+  -fx-shape: "M7 10l5 5 5-5z";
   -fx-scale-shape: false;
 }
 .choice-box.small {
@@ -3848,16 +3850,16 @@ Text {
 /*! @module:menu-button:start */
 .menu-button,
 .split-menu-button {
-  -color-button-bg: -color-bg-subtle;
-  -color-button-fg: -color-fg-default;
-  -color-button-border: -color-border-default;
-  -color-button-bg-hover: -m-hover;
+  -color-button-bg: -m-fill;
+  -color-button-fg: -color-accent-fg;
+  -color-button-border: transparent;
+  -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
   -color-button-border-hover: -color-button-border;
   -color-button-bg-focused: -color-button-bg;
   -color-button-fg-focused: -color-button-fg;
-  -color-button-border-focused: -color-accent-emphasis;
-  -color-button-bg-pressed: -color-bg-subtle;
+  -color-button-border-focused: -color-button-border;
+  -color-button-bg-pressed: -color-button-bg;
   -color-button-fg-pressed: -color-button-fg;
   -color-button-border-pressed: transparent;
   -color-button-shadow: -color-shadow-default;
@@ -3867,7 +3869,6 @@ Text {
   -fx-graphic-text-gap: 6px;
   -fx-text-fill: -color-button-fg;
   -fx-alignment: CENTER;
-  -fx-effect: dropshadow(gaussian, -color-button-shadow, 3px, -2, 0, 1);
   -fx-padding: 0;
   -fx-alignment: CENTER_LEFT;
 }
@@ -3963,7 +3964,7 @@ Text {
 .menu-button:hover,
 .split-menu-button:hover {
   -fx-background-color: -color-button-border-hover, -color-button-bg-hover;
-  -fx-opacity: 0.9;
+  -fx-opacity: 1;
 }
 .menu-button:hover > .label,
 .split-menu-button:hover > .label {
@@ -4018,8 +4019,8 @@ Text {
 .menu-button.button-outlined,
 .split-menu-button.button-outlined {
   -color-button-bg: -color-bg-default;
-  -color-button-fg: -color-fg-default;
-  -color-button-bg-hover: -m-hover;
+  -color-button-fg: -color-accent-fg;
+  -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
 }
 .menu-button.accent,
@@ -4030,7 +4031,7 @@ Text {
   -color-button-bg-hover: -color-accent-emphasis;
   -color-button-fg-hover: -color-fg-emphasis;
   -color-button-border-hover: -color-accent-emphasis;
-  -color-button-bg-focused: -color-accent-6;
+  -color-button-bg-focused: -color-accent-emphasis;
   -color-button-fg-focused: -color-fg-emphasis;
   -color-button-border-focused: -color-accent-emphasis;
   -color-button-bg-pressed: -color-accent-emphasis;
@@ -4057,7 +4058,7 @@ Text {
   -color-button-bg-hover: -color-success-emphasis;
   -color-button-fg-hover: -color-fg-emphasis;
   -color-button-border-hover: -color-success-emphasis;
-  -color-button-bg-focused: -m-success-focused;
+  -color-button-bg-focused: -color-success-emphasis;
   -color-button-fg-focused: -color-fg-emphasis;
   -color-button-border-focused: -color-success-emphasis;
   -color-button-bg-pressed: -color-success-emphasis;
@@ -4084,7 +4085,7 @@ Text {
   -color-button-bg-hover: -color-danger-emphasis;
   -color-button-fg-hover: -color-fg-emphasis;
   -color-button-border-hover: -color-danger-emphasis;
-  -color-button-bg-focused: -color-danger-6;
+  -color-button-bg-focused: -color-danger-emphasis;
   -color-button-fg-focused: -color-fg-emphasis;
   -color-button-border-focused: -color-danger-emphasis;
   -color-button-bg-pressed: -color-danger-emphasis;
@@ -4106,11 +4107,11 @@ Text {
 .menu-button.flat,
 .split-menu-button.flat {
   -color-button-bg: transparent;
-  -color-button-fg: -color-fg-default;
+  -color-button-fg: -color-accent-fg;
   -color-button-border: transparent;
-  -color-button-bg-hover: -color-bg-subtle;
+  -color-button-bg-hover: transparent;
   -color-button-fg-hover: -color-button-fg;
-  -color-button-border-hover: -color-bg-subtle;
+  -color-button-border-hover: transparent;
   -color-button-bg-focused: -color-button-bg;
   -color-button-fg-focused: -color-button-fg;
   -color-button-border-focused: -color-button-bg;
@@ -5329,16 +5330,16 @@ Text {
 /*! @module:titled-pane:end */
 /*! @module:toggle-button:start */
 .toggle-button {
-  -color-button-bg: -color-bg-subtle;
-  -color-button-fg: -color-fg-default;
-  -color-button-border: -color-border-default;
-  -color-button-bg-hover: -m-hover;
+  -color-button-bg: -m-fill;
+  -color-button-fg: -color-accent-fg;
+  -color-button-border: transparent;
+  -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
   -color-button-border-hover: -color-button-border;
   -color-button-bg-focused: -color-button-bg;
   -color-button-fg-focused: -color-button-fg;
-  -color-button-border-focused: -color-accent-emphasis;
-  -color-button-bg-pressed: -color-bg-subtle;
+  -color-button-border-focused: -color-button-border;
+  -color-button-bg-pressed: -color-button-bg;
   -color-button-fg-pressed: -color-button-fg;
   -color-button-border-pressed: transparent;
   -color-button-shadow: -color-shadow-default;
@@ -5348,7 +5349,6 @@ Text {
   -fx-graphic-text-gap: 6px;
   -fx-text-fill: -color-button-fg;
   -fx-alignment: CENTER;
-  -fx-effect: dropshadow(gaussian, -color-button-shadow, 3px, -2, 0, 1);
   -color-button-bg-selected: -color-accent-emphasis;
   -color-button-fg-selected: -color-fg-emphasis;
   -fx-padding: 10px 14px 10px 14px;
@@ -5410,16 +5410,13 @@ Text {
 .toggle-button:show-mnemonics:selected > .mnemonic-underline {
   -fx-stroke: -color-button-fg-selected;
 }
-.toggle-button.left-pill, .toggle-button.center-pill, .toggle-button.right-pill {
-  -fx-effect: dropshadow(gaussian, -color-button-shadow, 3px, -2, 0, 1);
-}
 .toggle-button.flat {
   -color-button-bg: transparent;
-  -color-button-fg: -color-fg-default;
+  -color-button-fg: -color-accent-fg;
   -color-button-border: transparent;
-  -color-button-bg-hover: -color-bg-subtle;
+  -color-button-bg-hover: transparent;
   -color-button-fg-hover: -color-button-fg;
-  -color-button-border-hover: -color-bg-subtle;
+  -color-button-border-hover: transparent;
   -color-button-bg-focused: -color-button-bg;
   -color-button-fg-focused: -color-button-fg;
   -color-button-border-focused: -color-button-bg;
@@ -5535,7 +5532,84 @@ Text {
 }
 
 .button, .toggle-button, .menu-button, .split-menu-button {
-  -fx-font-size: 15px;
+  -fx-font-size: 17px;
+}
+
+.button, .toggle-button, .toggle-button:selected, .toggle-button:selected:focused, .menu-button,
+.split-menu-button {
+  -fx-background-insets: 5px 0;
+  -fx-background-radius: 999px;
+  -fx-padding: 0 14px;
+}
+.button:armed, .button:showing, .toggle-button:armed, .toggle-button:showing, .toggle-button:selected:armed, .toggle-button:selected:showing, .toggle-button:selected:focused:armed, .toggle-button:selected:focused:showing, .menu-button:armed, .menu-button:showing,
+.split-menu-button:armed,
+.split-menu-button:showing {
+  -fx-opacity: 0.6;
+}
+
+.button.flat:hover {
+  -fx-underline: false;
+}
+
+.check-box, .radio-button {
+  -fx-label-padding: 0 0 0 10px;
+}
+
+.check-box > .box {
+  -fx-background-color: -color-base-3, -color-bg-default;
+  -fx-background-radius: 999px;
+  -fx-padding: 4px;
+}
+
+.check-box:indeterminate > .box, .check-box:selected > .box {
+  -fx-background-color: -m-accent;
+}
+
+.radio-button > .radio, .radio-button > .radio:hover, .radio-button:selected > .radio {
+  -fx-background-color: transparent;
+  -fx-padding: 2px;
+}
+.radio-button > .radio > .dot, .radio-button > .radio:hover > .dot, .radio-button:selected > .radio > .dot {
+  -fx-shape: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
+  -fx-scale-shape: true;
+  -fx-background-color: transparent;
+  -fx-background-insets: 0;
+  -fx-min-width: 16px;
+  -fx-max-width: 16px;
+  -fx-min-height: 13px;
+  -fx-max-height: 13px;
+}
+
+.radio-button:selected > .radio > .dot {
+  -fx-background-color: -m-accent;
+}
+
+.combo-box, .combo-box:focused, .combo-box:hover, .combo-box:showing, .choice-box, .choice-box:focused, .choice-box:hover, .choice-box:showing {
+  -fx-background-color: -m-fill;
+  -fx-background-insets: 5px 0;
+  -fx-background-radius: 999px;
+}
+.combo-box > .list-cell, .combo-box > .label, .choice-box > .list-cell, .choice-box > .label {
+  -fx-text-fill: -m-accent;
+}
+
+.combo-box:editable, .combo-box:editable:focused, .combo-box:editable:hover, .combo-box:editable:showing {
+  -fx-background-color: -color-border-default, -color-bg-default;
+  -fx-background-insets: 0, 1px;
+  -fx-background-radius: 6px, 5px;
+}
+
+.date-picker:focused, .spinner:focused {
+  -fx-background-color: -color-border-default, -color-bg-default;
+}
+
+.text-input {
+  -color-input-border-focused: -color-border-default;
+  -fx-background-radius: 6px, 5px;
+}
+
+.text-input:focused {
+  -fx-prompt-text-fill: -color-fg-subtle;
 }
 
 .label {
@@ -5690,7 +5764,7 @@ Text {
 }
 .text-button .label {
   -fx-font-weight: bold;
-  -fx-font-size: 15px;
+  -fx-font-size: 17px;
 }
 .text-button .icon {
   -fx-scale-x: 0.8;
@@ -5801,9 +5875,14 @@ Text {
   -fx-background-color: -m-pressed;
 }
 .list-row:selected {
-  -fx-background-color: -m-accent-soft;
+  -fx-background-color: -color-base-2;
 }
 
+@media (prefers-color-scheme: dark) {
+  .list-row:selected {
+    -fx-background-color: -color-base-7;
+  }
+}
 .badge {
   -fx-font-size: 12px;
   -fx-font-weight: bold;
@@ -5915,6 +5994,13 @@ Text {
   -fx-background-color: #ffffff;
   -fx-background-radius: 14px;
   -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 3, 0, 0, 1);
+}
+.switch:on {
+  -fx-background-color: -m-accent;
+}
+
+.switch {
+  -fx-background-color: -m-switch-off;
 }
 .switch:on {
   -fx-background-color: -m-accent;

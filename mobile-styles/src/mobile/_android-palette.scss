@@ -1,5 +1,4 @@
-// Material 3's baseline scheme (material-components 1.13) for AtlantaFX's tokens, with our accent
-// in place of the baseline's purple primary
+// Material 3's baseline scheme (material-components 1.13) for AtlantaFX's tokens
 @use "sass:map";
 @use "palette";
 
@@ -93,12 +92,20 @@ $dark: map.merge((
 ), palette.$accent-dark);
 
 $mobile-light: map.merge(palette.$mobile-light, (
+  accent: #6750a4, // primary
+  tonal: #e8def8, // secondaryContainer, under tonal buttons
+  on-tonal: #1d192b,
+  track-off: #e6e0e9, // surfaceContainerHighest, the switch's off track
   boot: #0b57d0,
   scrim: rgba(0, 0, 0, 0.32), // BottomSheetDialog's dim
 ));
 
 $mobile-dark: map.merge(palette.$mobile-dark, (
-  on-accent: #24130a, // onPrimary is dark in Material's dark scheme
+  accent: #d0bcff,
+  tonal: #4a4458,
+  on-tonal: #e8def8,
+  track-off: #36343b,
+  on-accent: #381e72, // onPrimary is dark in Material's dark scheme
   boot: #a8c7fa,
   scrim: rgba(0, 0, 0, 0.55),
 ));

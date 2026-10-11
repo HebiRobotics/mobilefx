@@ -2,10 +2,25 @@
 // of _palette.scss, so a single stylesheet serves light and dark.
 $platform: ios !default;
 
+$ios: $platform == ios;
+
+// UIButton's gray style with the tint as text on iOS, Material's filled tonal button on Android, filled
+// for default, success and danger, text only for flat. No border, focus ring or hover, a touch leaves
+// :hover on the last tapped button.
 @forward "components/button" as button-* with (
-  $color-bg-hover: -m-hover,
-  $color-success-bg-focused: -m-success-focused,
-  $use-shadow: $platform == ios
+  $color-bg: if($ios, -m-fill, -m-tonal),
+  $color-fg: if($ios, -color-accent-fg, -m-on-tonal),
+  $color-border: transparent,
+  $color-bg-hover: -color-button-bg,
+  $color-border-focused: -color-button-border,
+  $color-bg-pressed: -color-button-bg,
+  $color-accent-bg-focused: -color-accent-emphasis,
+  $color-success-bg-focused: -color-success-emphasis,
+  $color-danger-bg-focused: -color-danger-emphasis,
+  $color-flat-fg: -color-accent-fg,
+  $color-flat-bg-hover: transparent,
+  $opacity-hover: 1,
+  $use-shadow: false
 );
 
 @forward "components/checkbox" as checkbox-* with (
@@ -14,9 +29,12 @@ $platform: ios !default;
   $color-mark-indeterminate: -color-fg-emphasis
 );
 
+// UIKit's pull-down buttons mark the menu with chevron.up.chevron.down in the tint
 @forward "components/combo-box" as combo-box-* with (
+  $color-arrow-button-fg: if($ios, -m-accent, -color-fg-muted),
   $color-list-bg-hover: -m-hover-raised,
-  $color-list-bg-selected: -m-selected-neutral
+  $color-list-bg-selected: -m-selected-neutral,
+  $use-alt-icon: $ios
 );
 
 @forward "components/data" as data-* with (

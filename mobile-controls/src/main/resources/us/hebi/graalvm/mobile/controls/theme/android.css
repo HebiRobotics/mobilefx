@@ -1,6 +1,5 @@
 /* generated from mobile-styles/src/android.scss by the build, do not edit */
 .root {
-  -m-accent: #e96e38;
   -color-dark: #000000;
   -color-light: #ffffff;
   -color-base-0: #f5eff7;
@@ -51,7 +50,7 @@
   -color-accent-7: derive(-m-accent, -25%);
   -color-accent-8: derive(-m-accent, -40%);
   -color-accent-9: derive(-m-accent, -55%);
-  -color-accent-fg: derive(-m-accent, -15%);
+  -color-accent-fg: -m-accent;
   -color-accent-emphasis: -m-accent;
   -color-accent-muted: derive(-m-accent, 55%);
   -color-accent-subtle: derive(-m-accent, 85%);
@@ -114,9 +113,9 @@
   -m-selected-neutral: -color-base-2;
   -m-success-focused: -color-success-5;
   -m-modal: rgba(0, 0, 0, 0.32);
-  -m-accent-ink: derive(-m-accent, -25%);
+  -m-accent-ink: -m-accent;
   -m-accent-soft: derive(-m-accent, 82%);
-  -m-primary: derive(-m-accent, -12%);
+  -m-primary: -m-accent;
   -m-on-accent: #ffffff;
   -m-ok: -color-success-fg;
   -m-warn: -color-warning-fg;
@@ -129,6 +128,10 @@
   -m-muted: -color-fg-muted;
   -m-line: -color-border-default;
   -m-pressed: rgba(0, 0, 0, 0.08);
+  -m-accent: #6750a4;
+  -m-tonal: #e8def8;
+  -m-on-tonal: #1d192b;
+  -m-track-off: #e6e0e9;
   -m-boot: #0b57d0;
   -m-scrim: rgba(0, 0, 0, 0.32);
   -fx-background-color: -color-bg-default;
@@ -181,7 +184,7 @@
     -color-danger-emphasis: #f2b8b5;
     -color-danger-muted: #8c1d18;
     -color-danger-subtle: #601410;
-    -color-accent-fg: derive(-m-accent, 20%);
+    -color-accent-fg: -m-accent;
     -color-accent-emphasis: -m-accent;
     -color-accent-muted: derive(-m-accent, -45%);
     -color-accent-subtle: derive(-m-accent, -75%);
@@ -190,12 +193,14 @@
     -m-selected-neutral: -color-base-6;
     -m-success-focused: -color-success-6;
     -m-modal: rgba(255, 255, 255, 0.2);
-    -m-accent-ink: derive(-m-accent, 30%);
     -m-accent-soft: derive(-m-accent, -72%);
-    -m-primary: -m-accent;
     -m-pressed: rgba(255, 255, 255, 0.1);
     -m-button: -color-neutral-muted;
-    -m-on-accent: #24130a;
+    -m-accent: #d0bcff;
+    -m-tonal: #4a4458;
+    -m-on-tonal: #e8def8;
+    -m-track-off: #36343b;
+    -m-on-accent: #381e72;
     -m-boot: #a8c7fa;
     -m-scrim: rgba(0, 0, 0, 0.55);
   }
@@ -541,16 +546,16 @@ Text {
 /*! @module:extras:end */
 /*! @module:button:start */
 .button {
-  -color-button-bg: -color-bg-subtle;
-  -color-button-fg: -color-fg-default;
-  -color-button-border: -color-border-default;
-  -color-button-bg-hover: -m-hover;
+  -color-button-bg: -m-tonal;
+  -color-button-fg: -m-on-tonal;
+  -color-button-border: transparent;
+  -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
   -color-button-border-hover: -color-button-border;
   -color-button-bg-focused: -color-button-bg;
   -color-button-fg-focused: -color-button-fg;
-  -color-button-border-focused: -color-accent-emphasis;
-  -color-button-bg-pressed: -color-bg-subtle;
+  -color-button-border-focused: -color-button-border;
+  -color-button-bg-pressed: -color-button-bg;
   -color-button-fg-pressed: -color-button-fg;
   -color-button-border-pressed: transparent;
   -color-button-shadow: -color-shadow-default;
@@ -610,7 +615,7 @@ Text {
 .button:hover {
   -fx-background-color: -color-button-border-hover, -color-button-bg-hover;
   -fx-text-fill: -color-button-fg-hover;
-  -fx-opacity: 0.9;
+  -fx-opacity: 1;
 }
 .button:hover:focused {
   -fx-background-color: -color-button-border-focused, -color-button-bg-hover;
@@ -637,8 +642,8 @@ Text {
 }
 .button.button-outlined {
   -color-button-bg: -color-bg-default;
-  -color-button-fg: -color-fg-default;
-  -color-button-bg-hover: -m-hover;
+  -color-button-fg: -m-on-tonal;
+  -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
 }
 .button:default, .button.accent {
@@ -648,7 +653,7 @@ Text {
   -color-button-bg-hover: -color-accent-emphasis;
   -color-button-fg-hover: -color-fg-emphasis;
   -color-button-border-hover: -color-accent-emphasis;
-  -color-button-bg-focused: -color-accent-6;
+  -color-button-bg-focused: -color-accent-emphasis;
   -color-button-fg-focused: -color-fg-emphasis;
   -color-button-border-focused: -color-accent-emphasis;
   -color-button-bg-pressed: -color-accent-emphasis;
@@ -672,7 +677,7 @@ Text {
   -color-button-bg-hover: -color-success-emphasis;
   -color-button-fg-hover: -color-fg-emphasis;
   -color-button-border-hover: -color-success-emphasis;
-  -color-button-bg-focused: -m-success-focused;
+  -color-button-bg-focused: -color-success-emphasis;
   -color-button-fg-focused: -color-fg-emphasis;
   -color-button-border-focused: -color-success-emphasis;
   -color-button-bg-pressed: -color-success-emphasis;
@@ -696,7 +701,7 @@ Text {
   -color-button-bg-hover: -color-danger-emphasis;
   -color-button-fg-hover: -color-fg-emphasis;
   -color-button-border-hover: -color-danger-emphasis;
-  -color-button-bg-focused: -color-danger-6;
+  -color-button-bg-focused: -color-danger-emphasis;
   -color-button-fg-focused: -color-fg-emphasis;
   -color-button-border-focused: -color-danger-emphasis;
   -color-button-bg-pressed: -color-danger-emphasis;
@@ -715,11 +720,11 @@ Text {
 }
 .button.flat {
   -color-button-bg: transparent;
-  -color-button-fg: -color-fg-default;
+  -color-button-fg: -color-accent-fg;
   -color-button-border: transparent;
-  -color-button-bg-hover: -color-bg-subtle;
+  -color-button-bg-hover: transparent;
   -color-button-fg-hover: -color-button-fg;
-  -color-button-border-hover: -color-bg-subtle;
+  -color-button-border-hover: transparent;
   -color-button-bg-focused: -color-button-bg;
   -color-button-fg-focused: -color-button-fg;
   -color-button-border-focused: -color-button-bg;
@@ -3848,16 +3853,16 @@ Text {
 /*! @module:menu-button:start */
 .menu-button,
 .split-menu-button {
-  -color-button-bg: -color-bg-subtle;
-  -color-button-fg: -color-fg-default;
-  -color-button-border: -color-border-default;
-  -color-button-bg-hover: -m-hover;
+  -color-button-bg: -m-tonal;
+  -color-button-fg: -m-on-tonal;
+  -color-button-border: transparent;
+  -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
   -color-button-border-hover: -color-button-border;
   -color-button-bg-focused: -color-button-bg;
   -color-button-fg-focused: -color-button-fg;
-  -color-button-border-focused: -color-accent-emphasis;
-  -color-button-bg-pressed: -color-bg-subtle;
+  -color-button-border-focused: -color-button-border;
+  -color-button-bg-pressed: -color-button-bg;
   -color-button-fg-pressed: -color-button-fg;
   -color-button-border-pressed: transparent;
   -color-button-shadow: -color-shadow-default;
@@ -3962,7 +3967,7 @@ Text {
 .menu-button:hover,
 .split-menu-button:hover {
   -fx-background-color: -color-button-border-hover, -color-button-bg-hover;
-  -fx-opacity: 0.9;
+  -fx-opacity: 1;
 }
 .menu-button:hover > .label,
 .split-menu-button:hover > .label {
@@ -4017,8 +4022,8 @@ Text {
 .menu-button.button-outlined,
 .split-menu-button.button-outlined {
   -color-button-bg: -color-bg-default;
-  -color-button-fg: -color-fg-default;
-  -color-button-bg-hover: -m-hover;
+  -color-button-fg: -m-on-tonal;
+  -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
 }
 .menu-button.accent,
@@ -4029,7 +4034,7 @@ Text {
   -color-button-bg-hover: -color-accent-emphasis;
   -color-button-fg-hover: -color-fg-emphasis;
   -color-button-border-hover: -color-accent-emphasis;
-  -color-button-bg-focused: -color-accent-6;
+  -color-button-bg-focused: -color-accent-emphasis;
   -color-button-fg-focused: -color-fg-emphasis;
   -color-button-border-focused: -color-accent-emphasis;
   -color-button-bg-pressed: -color-accent-emphasis;
@@ -4056,7 +4061,7 @@ Text {
   -color-button-bg-hover: -color-success-emphasis;
   -color-button-fg-hover: -color-fg-emphasis;
   -color-button-border-hover: -color-success-emphasis;
-  -color-button-bg-focused: -m-success-focused;
+  -color-button-bg-focused: -color-success-emphasis;
   -color-button-fg-focused: -color-fg-emphasis;
   -color-button-border-focused: -color-success-emphasis;
   -color-button-bg-pressed: -color-success-emphasis;
@@ -4083,7 +4088,7 @@ Text {
   -color-button-bg-hover: -color-danger-emphasis;
   -color-button-fg-hover: -color-fg-emphasis;
   -color-button-border-hover: -color-danger-emphasis;
-  -color-button-bg-focused: -color-danger-6;
+  -color-button-bg-focused: -color-danger-emphasis;
   -color-button-fg-focused: -color-fg-emphasis;
   -color-button-border-focused: -color-danger-emphasis;
   -color-button-bg-pressed: -color-danger-emphasis;
@@ -4105,11 +4110,11 @@ Text {
 .menu-button.flat,
 .split-menu-button.flat {
   -color-button-bg: transparent;
-  -color-button-fg: -color-fg-default;
+  -color-button-fg: -color-accent-fg;
   -color-button-border: transparent;
-  -color-button-bg-hover: -color-bg-subtle;
+  -color-button-bg-hover: transparent;
   -color-button-fg-hover: -color-button-fg;
-  -color-button-border-hover: -color-bg-subtle;
+  -color-button-border-hover: transparent;
   -color-button-bg-focused: -color-button-bg;
   -color-button-fg-focused: -color-button-fg;
   -color-button-border-focused: -color-button-bg;
@@ -5328,16 +5333,16 @@ Text {
 /*! @module:titled-pane:end */
 /*! @module:toggle-button:start */
 .toggle-button {
-  -color-button-bg: -color-bg-subtle;
-  -color-button-fg: -color-fg-default;
-  -color-button-border: -color-border-default;
-  -color-button-bg-hover: -m-hover;
+  -color-button-bg: -m-tonal;
+  -color-button-fg: -m-on-tonal;
+  -color-button-border: transparent;
+  -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
   -color-button-border-hover: -color-button-border;
   -color-button-bg-focused: -color-button-bg;
   -color-button-fg-focused: -color-button-fg;
-  -color-button-border-focused: -color-accent-emphasis;
-  -color-button-bg-pressed: -color-bg-subtle;
+  -color-button-border-focused: -color-button-border;
+  -color-button-bg-pressed: -color-button-bg;
   -color-button-fg-pressed: -color-button-fg;
   -color-button-border-pressed: transparent;
   -color-button-shadow: -color-shadow-default;
@@ -5410,11 +5415,11 @@ Text {
 }
 .toggle-button.flat {
   -color-button-bg: transparent;
-  -color-button-fg: -color-fg-default;
+  -color-button-fg: -color-accent-fg;
   -color-button-border: transparent;
-  -color-button-bg-hover: -color-bg-subtle;
+  -color-button-bg-hover: transparent;
   -color-button-fg-hover: -color-button-fg;
-  -color-button-border-hover: -color-bg-subtle;
+  -color-button-border-hover: transparent;
   -color-button-bg-focused: -color-button-bg;
   -color-button-fg-focused: -color-button-fg;
   -color-button-border-focused: -color-button-bg;
@@ -5533,10 +5538,63 @@ Text {
   -fx-font-size: 14px;
 }
 
-.button, .toggle-button, .menu-button, .split-menu-button {
+.button, .toggle-button, .toggle-button:selected, .toggle-button:selected:focused, .menu-button,
+.split-menu-button {
+  -fx-background-insets: 4px 0;
   -fx-background-radius: 20px;
-  -fx-border-radius: 20px;
   -fx-padding: 0 24px;
+}
+
+.button:armed, .menu-button:showing, .split-menu-button:showing {
+  -fx-background-color: -color-button-bg, -m-pressed;
+}
+
+.button.flat {
+  -fx-padding: 0 12px;
+}
+
+.button.flat:hover {
+  -fx-underline: false;
+}
+
+.text-field, .password-field {
+  -fx-min-height: 56px;
+}
+
+.text-input:focused {
+  -fx-background-insets: 0, 2px;
+}
+
+.check-box > .box, .check-box > .box:hover {
+  -fx-background-color: -color-fg-muted, -color-bg-default;
+  -fx-background-insets: 0, 2px;
+  -fx-background-radius: 2px, 0;
+  -fx-padding: 3px;
+}
+
+.check-box:indeterminate > .box, .check-box:selected > .box {
+  -fx-background-color: -m-accent;
+}
+
+.radio-button > .radio, .radio-button > .radio:hover {
+  -fx-background-color: -color-fg-muted, -color-bg-default;
+  -fx-background-insets: 0, 2px;
+  -fx-padding: 4px;
+}
+.radio-button > .radio > .dot, .radio-button > .radio:hover > .dot {
+  -fx-background-color: transparent;
+}
+
+.radio-button:selected > .radio {
+  -fx-background-color: -m-accent, -color-bg-default;
+}
+.radio-button:selected > .radio > .dot {
+  -fx-background-color: -m-accent;
+  -fx-background-insets: 1px;
+}
+
+.text-input:focused {
+  -fx-prompt-text-fill: -color-fg-subtle;
 }
 
 .label {
@@ -5908,6 +5966,25 @@ Text {
 }
 .switch:on {
   -fx-background-color: -m-accent;
+}
+
+.switch {
+  -fx-background-color: -color-border-default, -m-track-off;
+  -fx-background-insets: 0, 2px;
+}
+.switch .thumb {
+  -fx-background-color: -color-border-default;
+  -fx-effect: none;
+  -fx-scale-x: 0.571;
+  -fx-scale-y: 0.571;
+}
+.switch:on {
+  -fx-background-color: -m-accent;
+}
+.switch:on .thumb {
+  -fx-background-color: -m-on-accent;
+  -fx-scale-x: 0.857;
+  -fx-scale-y: 0.857;
 }
 
 /* Bottom sheet */

@@ -7,6 +7,8 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.css.PseudoClass;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.Labeled;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.AfterAll;
@@ -42,8 +44,8 @@ public class MobileThemeTest {
 
     @Test
     public void appearanceSwitchesLive() throws Exception {
-        var button = new Button("plain");
-        var scene = FxPlatform.showScene(() -> new Scene(new StackPane(button)), 300, 200);
+        var label = new Label("plain");
+        var scene = FxPlatform.showScene(() -> new Scene(new StackPane(label)), 300, 200);
         FxPlatform.waitForEvents();
         assertEquals(FxPlatform.runAndWait(() -> Platform.getPreferences().getColorScheme()),
                 FxPlatform.runAndWait(() -> scene.getPreferences().getColorScheme()), "SYSTEM leaves it to the platform");
@@ -51,11 +53,11 @@ public class MobileThemeTest {
         FxPlatform.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
         FxPlatform.waitForEvents();
         assertEquals(ColorScheme.DARK, FxPlatform.runAndWait(() -> scene.getPreferences().getColorScheme()));
-        assertTrue(brightness(button) > 0.5, "light text in dark");
+        assertTrue(brightness(label) > 0.5, "light text in dark");
 
         FxPlatform.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT));
         FxPlatform.waitForEvents();
-        assertTrue(brightness(button) < 0.5, "dark text in light");
+        assertTrue(brightness(label) < 0.5, "dark text in light");
 
         // the phones, where glass has no preferences
         var systemDark = new SimpleBooleanProperty(true);
@@ -68,7 +70,7 @@ public class MobileThemeTest {
         FxPlatform.runAndWait(() -> systemDark.set(false));
         FxPlatform.waitForEvents();
         assertEquals(ColorScheme.LIGHT, FxPlatform.runAndWait(() -> scene.getPreferences().getColorScheme()));
-        assertTrue(brightness(button) < 0.5);
+        assertTrue(brightness(label) < 0.5);
         FxPlatform.runAndWait(() -> MobileTheme.setSystemDark(null));
     }
 
@@ -93,8 +95,8 @@ public class MobileThemeTest {
         assertThrows(IllegalArgumentException.class, () -> MobileTheme.setPlatform(MobileOs.DESKTOP));
     }
 
-    private static double brightness(Button button) {
-        return FxPlatform.runAndWait(() -> ((Color) button.getTextFill()).getBrightness());
+    private static double brightness(Labeled labeled) {
+        return FxPlatform.runAndWait(() -> ((Color) labeled.getTextFill()).getBrightness());
     }
 
 }

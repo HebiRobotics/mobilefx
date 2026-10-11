@@ -21,7 +21,6 @@ $font-family: "System" !default;
 }
 
 .root {
-  -m-accent: palette.$accent-default;
   @include tokens($light, palette.$mode-light, $mobile-light);
 
   // default props inherited by all nodes

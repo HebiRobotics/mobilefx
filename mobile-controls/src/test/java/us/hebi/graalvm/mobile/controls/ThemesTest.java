@@ -7,6 +7,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.Labeled;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
@@ -67,21 +68,21 @@ public class ThemesTest {
     public void colorSchemeRestylesLive() throws Exception {
         for (String name : THEMES) {
             var url = ThemesTest.class.getResource(PATH + name).toExternalForm();
-            var button = new Button("plain");
+            var label = new Label("plain");
             var scene = FxPlatform.showScene(() -> {
-                var root = new VBox(button);
+                var root = new VBox(label);
                 var created = new Scene(root);
                 created.setUserAgentStylesheet(url);
                 created.getPreferences().setColorScheme(ColorScheme.LIGHT);
                 return created;
             }, 300, 200);
             FxPlatform.waitForEvents();
-            var light = FxPlatform.runAndWait(() -> textFill(button));
+            var light = FxPlatform.runAndWait(() -> textFill(label));
             var lightRoot = FxPlatform.runAndWait(() -> rootFill(scene));
 
             FxPlatform.runAndWait(() -> scene.getPreferences().setColorScheme(ColorScheme.DARK));
             FxPlatform.waitForEvents();
-            var dark = FxPlatform.runAndWait(() -> textFill(button));
+            var dark = FxPlatform.runAndWait(() -> textFill(label));
             var darkRoot = FxPlatform.runAndWait(() -> rootFill(scene));
 
             assertTrue(brightness(light) < 0.5, name + " light text " + light);
@@ -135,8 +136,8 @@ public class ThemesTest {
         assertEquals(List.of(), warnings);
     }
 
-    private static Color textFill(Button button) {
-        return (Color) button.getTextFill();
+    private static Color textFill(Labeled labeled) {
+        return (Color) labeled.getTextFill();
     }
 
     private static Color rootFill(Scene scene) {

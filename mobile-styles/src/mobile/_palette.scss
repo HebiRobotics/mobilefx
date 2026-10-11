@@ -4,9 +4,6 @@
 @use "sass:color";
 @use "sass:map";
 
-// HEBI's Field Orange
-$accent-default: #e96e38;
-
 $accent-scale: (
   accent-0: derive(-m-accent, 80%),
   accent-1: derive(-m-accent, 60%),
@@ -21,14 +18,14 @@ $accent-scale: (
 );
 
 $accent-light: (
-  accent-fg: derive(-m-accent, -15%),
+  accent-fg: -m-accent,
   accent-emphasis: -m-accent,
   accent-muted: derive(-m-accent, 55%),
   accent-subtle: derive(-m-accent, 85%),
 );
 
 $accent-dark: (
-  accent-fg: derive(-m-accent, 20%),
+  accent-fg: -m-accent,
   accent-emphasis: -m-accent,
   accent-muted: derive(-m-accent, -45%),
   accent-subtle: derive(-m-accent, -75%),
@@ -73,9 +70,9 @@ $mode-dark: (
 
 // The tokens of the controls that came from Scope Mobile, on top of AtlantaFX's
 $mobile-light: (
-  accent-ink: derive(-m-accent, -25%),
+  accent-ink: -m-accent,
   accent-soft: derive(-m-accent, 82%),
-  primary: derive(-m-accent, -12%), // the fills under -m-on-accent text, darker than the accent
+  primary: -m-accent, // the fills under -m-on-accent text
   on-accent: #ffffff,
   ok: -color-success-fg,
   warn: -color-warning-fg,
@@ -91,9 +88,7 @@ $mobile-light: (
 );
 
 $mobile-dark: (
-  accent-ink: derive(-m-accent, 30%),
   accent-soft: derive(-m-accent, -72%),
-  primary: -m-accent,
   pressed: rgba(255, 255, 255, 0.10),
   // the inset colour is darker than a dark sheet
   button: -color-neutral-muted,

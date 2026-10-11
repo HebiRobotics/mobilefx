@@ -34,13 +34,157 @@ $motion-medium: 200ms;
   @include type(button);
 }
 
-@if not $ios {
-  // Material's buttons are pills
-  .button, .toggle-button, .menu-button, .split-menu-button {
+@if $ios {
+  // UIButton's capsule, 34 pt tall inside the 44 pt target, dimmed while pressed
+  .button, .toggle-button, .toggle-button:selected, .toggle-button:selected:focused, .menu-button,
+  .split-menu-button {
+    -fx-background-insets: 5px 0;
+    -fx-background-radius: 999px;
+    -fx-padding: 0 14px;
+
+    &:armed, &:showing {
+      -fx-opacity: 0.6;
+    }
+  }
+
+  .button.flat:hover {
+    -fx-underline: false;
+  }
+
+  // UIKit has no check box, a multi-select list's circle stands in: an empty grey ring, filled with the
+  // tint and a white mark when selected
+  .check-box, .radio-button {
+    -fx-label-padding: 0 0 0 10px;
+  }
+
+  .check-box > .box {
+    -fx-background-color: -color-base-3, -color-bg-default;
+    -fx-background-radius: 999px;
+    -fx-padding: 4px;
+  }
+
+  .check-box:indeterminate > .box, .check-box:selected > .box {
+    -fx-background-color: -m-accent;
+  }
+
+  // nor a radio button, a single choice is a checkmark in the tint beside the selected option
+  .radio-button > .radio, .radio-button > .radio:hover, .radio-button:selected > .radio {
+    -fx-background-color: transparent;
+    -fx-padding: 2px;
+
+    > .dot {
+      -fx-shape: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
+      -fx-scale-shape: true;
+      -fx-background-color: transparent;
+      -fx-background-insets: 0;
+      -fx-min-width: 16px;
+      -fx-max-width: 16px;
+      -fx-min-height: 13px;
+      -fx-max-height: 13px;
+    }
+  }
+
+  .radio-button:selected > .radio > .dot {
+    -fx-background-color: -m-accent;
+  }
+
+  // a pull-down button like the gray buttons, an editable one stays a text field
+  .combo-box, .choice-box {
+    &, &:focused, &:hover, &:showing {
+      -fx-background-color: -m-fill;
+      -fx-background-insets: 5px 0;
+      -fx-background-radius: 999px;
+    }
+
+    > .list-cell, > .label {
+      -fx-text-fill: -m-accent;
+    }
+  }
+
+  .combo-box:editable {
+    &, &:focused, &:hover, &:showing {
+      -fx-background-color: -color-border-default, -color-bg-default;
+      -fx-background-insets: 0, 1px;
+      -fx-background-radius: 6px, 5px;
+    }
+  }
+
+  .date-picker:focused, .spinner:focused {
+    -fx-background-color: -color-border-default, -color-bg-default;
+  }
+
+  // UITextField's rounded rect without a focus ring, the placeholder stays until the first character
+  .text-input {
+    -color-input-border-focused: -color-border-default;
+    -fx-background-radius: 6px, 5px;
+  }
+} @else {
+  // Material's buttons are pills 40 dp tall inside the 48 dp target, a state layer while pressed until
+  // the ripple skin
+  .button, .toggle-button, .toggle-button:selected, .toggle-button:selected:focused, .menu-button,
+  .split-menu-button {
+    -fx-background-insets: 4px 0;
     -fx-background-radius: $radius;
-    -fx-border-radius: $radius;
     -fx-padding: 0 24px;
   }
+
+  .button:armed, .menu-button:showing, .split-menu-button:showing {
+    -fx-background-color: -color-button-bg, -m-pressed;
+  }
+
+  .button.flat {
+    -fx-padding: 0 12px;
+  }
+
+  .button.flat:hover {
+    -fx-underline: false;
+  }
+
+  // the outlined text field, 56 dp tall with a 2 dp primary outline while focused
+  .text-field, .password-field {
+    -fx-min-height: 56px;
+  }
+
+  .text-input:focused {
+    -fx-background-insets: 0, 2px;
+  }
+
+  // an 18 dp box with a 2 dp outline, filled with the primary when checked
+  .check-box > .box, .check-box > .box:hover {
+    -fx-background-color: -color-fg-muted, -color-bg-default;
+    -fx-background-insets: 0, 2px;
+    -fx-background-radius: 2px, 0;
+    -fx-padding: 3px;
+  }
+
+  .check-box:indeterminate > .box, .check-box:selected > .box {
+    -fx-background-color: -m-accent;
+  }
+
+  // a 20 dp ring, in the primary with a 10 dp dot when selected
+  .radio-button > .radio, .radio-button > .radio:hover {
+    -fx-background-color: -color-fg-muted, -color-bg-default;
+    -fx-background-insets: 0, 2px;
+    -fx-padding: 4px;
+
+    > .dot {
+      -fx-background-color: transparent;
+    }
+  }
+
+  .radio-button:selected > .radio {
+    -fx-background-color: -m-accent, -color-bg-default;
+
+    > .dot {
+      -fx-background-color: -m-accent;
+      -fx-background-insets: 1px;
+    }
+  }
+}
+
+// UIKit keeps the placeholder until the first character, Material's hint without a label too
+.text-input:focused {
+  -fx-prompt-text-fill: -color-fg-subtle;
 }
 
 .label {
@@ -380,7 +524,15 @@ $motion-medium: 200ms;
   }
 
   &:selected {
-    -fx-background-color: -m-accent-soft;
+    -fx-background-color: if($ios, -color-base-2, -m-accent-soft); // systemGray4 on iOS
+  }
+}
+
+@if $ios {
+  @media (prefers-color-scheme: dark) {
+    .list-row:selected {
+      -fx-background-color: -color-base-7;
+    }
   }
 }
 
@@ -524,6 +676,40 @@ $motion-medium: 200ms;
 
   &:on {
     -fx-background-color: -m-accent;
+  }
+}
+
+@if $ios {
+  .switch {
+    -fx-background-color: -m-switch-off;
+
+    &:on {
+      -fx-background-color: -m-accent;
+    }
+  }
+} @else {
+  // MaterialSwitch: an outlined track with a 16 dp thumb in the outline colour, filled with the primary
+  // and a 24 dp thumb when on, both scaled from the 28 px thumb around the same centre
+  .switch {
+    -fx-background-color: -color-border-default, -m-track-off;
+    -fx-background-insets: 0, 2px;
+
+    .thumb {
+      -fx-background-color: -color-border-default;
+      -fx-effect: none;
+      -fx-scale-x: 0.571;
+      -fx-scale-y: 0.571;
+    }
+
+    &:on {
+      -fx-background-color: -m-accent;
+
+      .thumb {
+        -fx-background-color: -m-on-accent;
+        -fx-scale-x: 0.857;
+        -fx-scale-y: 0.857;
+      }
+    }
   }
 }
 
