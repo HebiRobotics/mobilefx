@@ -9,6 +9,7 @@ android {
 
     defaultConfig {
         minSdk = 26 // android.api in the Maven pom
+        consumerProguardFiles("consumer-rules.pro")
         ndk {
             abiFilters += "arm64-v8a"
         }

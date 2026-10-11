@@ -6,7 +6,7 @@ This is a try-out, not a release. Its purpose is to compare two ways of deliveri
 
 ## What is in here
 
-`mobile-platform` is the base every module needs. Its Java part holds the directories the host hands over and the app state, and it contains ShimFeature, which links every archive under `native/<os>/` on the class path into the image, and AttachFeature, which reads what a jar carries under `META-INF/substrate` and writes the Android library an app depends on. Its Android part is the class `MobileHost`, whose `start` loads the library, creates the isolate and passes the app's directories. For iOS there is a Swift snippet in `mobile-platform/ios` that does the same.
+`mobile-platform` is the base every module needs. Its Java part holds the directories the host hands over, the app state, and the device with its screen, orientation and dark appearance, and it contains ShimFeature, which links every archive under `native/<os>/` on the class path into the image, and AttachFeature, which reads what a jar carries under `META-INF/substrate` and writes the Android library an app depends on. Its Android part is the class `MobileHost`, whose `start` loads the library, creates the isolate and passes the app's directories. For iOS there is a Swift snippet in `mobile-platform/ios` that does the same.
 
 `mobile-stub-inimage` delivers its native code inside the image. Its C and Objective-C sources under `src/main/native` are compiled by Maven into an archive in the jar, and the app's library ends up containing them. Everything else it needs is in its jar in the layout of Gluon Attach, described below: the class with the Android API calls, a permission, a dependency, its JNI registration and an `Info.plist` entry.
 
@@ -31,7 +31,7 @@ export ANDROID_HOME=/path/to/android-sdk
 mvn package -Pandroid -pl example -am
 ```
 
-The result is `example/target/libhello.so` and next to it `example/target/hello.aar`, an ordinary Android library that contains the image, the Android classes of all modules on the class path and a manifest with their permissions and the name of the library. An app depends on that one file and on nothing else from this repository:
+The result is `example/target/libhello.so` and next to it `example/target/hello.aar`, an ordinary Android library that contains the image, the Android classes of all modules on the class path, a manifest with their permissions and the name of the library, and a `proguard.txt` that keeps those classes in a build with R8, since native code finds them by name. An app depends on that one file and on nothing else from this repository:
 
 ```
 dependencies {
@@ -48,7 +48,7 @@ dependencies { implementation("us.hebi.graalvm:mobile-example:1.0-SNAPSHOT") }
 
 `example/android` uses the repository and `example-jfx/android` the file. The app project, its manifest and its signing stay yours. `example/target/AndroidManifest.xml.sample` is a manifest with the launcher activity that fits the image, to copy once and edit from there. The activity calls `MobileHost.start(this)`, which finds the library name in the manifest of the library.
 
-Open `example/android` in Android Studio, or build it from the command line:
+Open `example/android` in Android Studio, or build it from the command line. The release build type of both examples runs R8 and signs with the debug key:
 
 ```
 cd example/android
@@ -98,8 +98,10 @@ Beyond its native archive a module follows the jar layout of Gluon Attach and Su
 - `META-INF/substrate/dalvik/precompiled/classes/` with the classes that run in Dalvik. A module keeps their sources in `src/main/native/android/dalvik`, and the android profile compiles them against `android.jar` at Java 8 level without lambdas. They go into the `classes.jar` of the generated library.
 - `META-INF/substrate/dalvik/android-permissions.txt` with one permission name per line, which become `uses-permission` entries of the generated library's manifest.
 - `META-INF/substrate/dalvik/android-dependencies.txt` with lines like `implementation 'group:artifact:version'`, which become the dependencies of the pom in `target/repo`.
-- Any `.aar` in the jar. One that has only classes and a manifest is merged into the generated library. Others are copied to `target/<name>.aar.libs`, and the app has to depend on them itself.
+- Any `.aar` in the jar. One that has only classes, a manifest and keep rules is merged into the generated library. Others are copied to `target/<name>.aar.libs`, and the app has to depend on them itself.
 - `META-INF/substrate/ios/Partial-Info.plist`, copied to `target/attach/ios/<jar>-Partial-Info.plist`.
+
+Permissions that Android grants at run time, location or the camera for example, are listed in `android-permissions.txt` like the others and asked for with `MobilePlatform.requestPermissions`. The base brings one activity for all of them, `RequestActivity`, which the manifest of the generated library declares. It has no window, so the system's question shows over whatever activity the app has in front, and the answer completes the future the call returned. The app's own activities need no code for it. The same activity runs an intent for a result, a document picker for example: a module's Android class calls `MobileHost.startForResult` with the intent and a listener. On iOS the call completes right away, because iOS asks when an API is first used and takes the wording from the `Info.plist`.
 
 The convention has no place for an activity, a service or a provider of a module. Such a module ships an `.aar` with a manifest of its own.
 

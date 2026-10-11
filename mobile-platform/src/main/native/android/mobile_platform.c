@@ -19,9 +19,13 @@ int graal_attach_thread(void *isolate, void **thread);
 int graal_detach_thread(void *thread);
 void mobile_platform_init(void *thread, char *tmp, char *files, char *cache, char *nativeLibDir);
 void mobile_platform_app_state(void *thread, int state);
+void mobile_platform_permission_result(void *thread, long long request, int granted);
+void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version);
+void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark);
 
 static JavaVM *dalvikVM;
 static jobject context;
+static jclass hostClass; // MobileHost
 
 // Attach compatibility: the natives of Gluon Attach modules link against these two globals by name
 jobject activity;
@@ -68,6 +72,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
 JNIEXPORT jlong JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeStart(
         JNIEnv *env, jclass type, jobject appContext, jstring tmp, jstring files, jstring cache, jstring nativeLibDir, jboolean logOutput) {
     context = (*env)->NewGlobalRef(env, appContext);
+    hostClass = (*env)->NewGlobalRef(env, type);
     if (logOutput) {
         redirectOutput();
     }
@@ -105,6 +110,52 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_n
         (*env)->DeleteGlobalRef(env, previous);
         (*env)->DeleteGlobalRef(env, previousClass);
     }
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativePermissionResult(
+        JNIEnv *env, jclass type, jlong request, jboolean granted) {
+    mobile_platform_permission_result(mobile_platform_thread(), request, granted);
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeDevice(
+        JNIEnv *env, jclass type, jstring kind, jstring model, jstring os, jstring version) {
+    const char *kindChars = (*env)->GetStringUTFChars(env, kind, NULL);
+    const char *modelChars = (*env)->GetStringUTFChars(env, model, NULL);
+    const char *osChars = (*env)->GetStringUTFChars(env, os, NULL);
+    const char *versionChars = (*env)->GetStringUTFChars(env, version, NULL);
+    mobile_platform_device(mobile_platform_thread(), (char *) kindChars, (char *) modelChars, (char *) osChars, (char *) versionChars);
+    (*env)->ReleaseStringUTFChars(env, kind, kindChars);
+    (*env)->ReleaseStringUTFChars(env, model, modelChars);
+    (*env)->ReleaseStringUTFChars(env, os, osChars);
+    (*env)->ReleaseStringUTFChars(env, version, versionChars);
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeDisplay(
+        JNIEnv *env, jclass type, jint widthPixels, jint heightPixels, jdouble density, jboolean landscape, jboolean dark) {
+    mobile_platform_display(mobile_platform_thread(), widthPixels, heightPixels, density, landscape, dark);
+}
+
+// MobilePlatform.requestPermissions in the image calls this directly. The return value is
+// MobileHost.requestPermissions', -1 also when Dalvik could not be reached
+int mobile_platform_request_permissions(char **names, int count, long long request) {
+    int attached;
+    JNIEnv *env = mobile_platform_attach_dalvik(&attached);
+    if (env == NULL) {
+        return -1;
+    }
+    int state = -1;
+    jobjectArray permissions = (*env)->NewObjectArray(env, count, (*env)->FindClass(env, "java/lang/String"), NULL);
+    for (int i = 0; i < count; i++) {
+        jstring name = (*env)->NewStringUTF(env, names[i]);
+        (*env)->SetObjectArrayElement(env, permissions, i, name);
+        (*env)->DeleteLocalRef(env, name);
+    }
+    jmethodID method = (*env)->GetStaticMethodID(env, hostClass, "requestPermissions", "([Ljava/lang/String;J)I");
+    if (method != NULL) {
+        state = (*env)->CallStaticIntMethod(env, hostClass, method, permissions, (jlong) request);
+    }
+    mobile_platform_detach_dalvik(env, attached);
+    return state;
 }
 
 /* For the other archives in the image */
@@ -190,7 +241,7 @@ jclass substrateGetActivityClass(void) {
     return activityClass;
 }
 
-// Substrate's PermissionRequestActivity has no counterpart in this host
+// Substrate's PermissionRequestActivity, whose methods RequestActivity does not have
 jclass substrateGetPermissionActivityClass(void) {
     return NULL;
 }

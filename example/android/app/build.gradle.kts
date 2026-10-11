@@ -17,6 +17,15 @@ android {
         }
     }
 
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // The debug key, so that the R8 build installs without a keystore. Replace it with yours
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
     // mobile-stub-hostlib's library has to be a file the image can load, AGP leaves libraries in the APK otherwise
     packaging {
         jniLibs {

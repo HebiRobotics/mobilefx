@@ -4,6 +4,7 @@ import org.graalvm.nativeimage.IsolateThread;
 import org.graalvm.nativeimage.UnmanagedMemory;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.type.CCharPointer;
+import us.hebi.graalvm.mobile.platform.MobilePlatform;
 import us.hebi.graalvm.mobile.stub.hostlib.HostLibStub;
 import us.hebi.graalvm.mobile.stub.inimage.InImageStub;
 
@@ -32,7 +33,11 @@ public final class Hello {
         sb.append("Hello from ").append(System.getProperty("java.vm.name"))
                 .append(' ').append(System.getProperty("java.vm.version"))
                 .append("\nos ").append(System.getProperty("os.name")).append(' ').append(System.getProperty("os.arch"))
-                .append("\nruntime ").append(Runtime.version()).append(", cpus ").append(Runtime.getRuntime().availableProcessors());
+                .append("\nruntime ").append(Runtime.version()).append(", cpus ").append(Runtime.getRuntime().availableProcessors())
+                .append("\ndevice ").append(MobilePlatform.getDeviceKind()).append(' ').append(MobilePlatform.getDeviceModel())
+                .append(", ").append(MobilePlatform.getOsName()).append(' ').append(MobilePlatform.getOsVersion())
+                .append("\nscreen ").append(screen());
+        MobilePlatform.addDisplayListener(() -> System.out.println("hello: screen " + screen()));
         try {
             sb.append("\nloopback ").append(InetAddress.getLoopbackAddress());
         } catch (Throwable t) {
@@ -70,6 +75,11 @@ public final class Hello {
             sb.append("\nhostlib failed: ").append(t);
         }
         return sb.toString();
+    }
+
+    private static String screen() {
+        return MobilePlatform.getScreenWidth() + "x" + MobilePlatform.getScreenHeight() + " px at " + MobilePlatform.getScreenDensity()
+                + (MobilePlatform.isLandscape() ? ", landscape" : ", portrait") + (MobilePlatform.isDark() ? ", dark" : ", light");
     }
 
     private static String zipRoundTrip() throws Exception {

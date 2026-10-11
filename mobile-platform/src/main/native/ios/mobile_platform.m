@@ -1,0 +1,94 @@
+// iOS host side of mobile-platform, linked into the image. It asks UIKit for the device and the
+// display itself, so the Swift host has nothing to add for them.
+
+#import <UIKit/UIKit.h>
+#include <sys/sysctl.h>
+
+// Entry points of the image, whose header does not exist yet when this compiles
+void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version);
+void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark);
+
+// The isolate thread of the host's main thread, which everything below runs on
+static void *mainThread;
+
+// The first window scene, a phone has one. Kept for good, since it is observed
+static UIWindowScene *windowScene;
+
+static void sendDisplay(void) {
+    UIScreen *screen = UIScreen.mainScreen;
+    BOOL landscape = windowScene != nil
+            ? UIInterfaceOrientationIsLandscape(windowScene.interfaceOrientation)
+            : screen.bounds.size.width > screen.bounds.size.height;
+    UITraitCollection *traits = windowScene != nil ? windowScene.traitCollection : screen.traitCollection;
+    // nativeBounds stays upright
+    CGSize upright = screen.nativeBounds.size;
+    mobile_platform_display(mainThread,
+            (int) (landscape ? upright.height : upright.width), (int) (landscape ? upright.width : upright.height),
+            screen.nativeScale, landscape, traits.userInterfaceStyle == UIUserInterfaceStyleDark);
+}
+
+@interface MobilePlatformGeometryObserver : NSObject
+@end
+
+@implementation MobilePlatformGeometryObserver
+
+- (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
+    sendDisplay();
+}
+
+@end
+
+static MobilePlatformGeometryObserver *geometryObserver;
+
+// A rotation and the appearance as they happen need the scene, which a host may connect after the start
+static void observeWindowScene(void) {
+    if (windowScene != nil) {
+        return;
+    }
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if ([scene isKindOfClass:UIWindowScene.class]) {
+            windowScene = (UIWindowScene *) scene;
+            break;
+        }
+    }
+    if (windowScene == nil) {
+        return;
+    }
+    if (@available(iOS 16.0, *)) {
+        geometryObserver = [MobilePlatformGeometryObserver new];
+        [windowScene addObserver:geometryObserver forKeyPath:@"effectiveGeometry" options:0 context:NULL];
+    }
+    if (@available(iOS 17.0, *)) {
+        [windowScene registerForTraitChanges:@[UITraitUserInterfaceStyle.class]
+                                 withHandler:^(id<UITraitEnvironment> environment, UITraitCollection *previous) {
+            sendDisplay();
+        }];
+    }
+}
+
+// MobilePlatform.init in the image calls this directly, on the host's main thread
+void mobile_platform_observe(void *thread) {
+    @autoreleasepool {
+        mainThread = thread;
+
+        // "iPhone", "iPhone15,2", "iOS", "26.0". The simulator's machine is the Mac's, "arm64"
+        char machine[64] = {0};
+        size_t size = sizeof(machine) - 1;
+        if (sysctlbyname("hw.machine", machine, &size, NULL, 0) != 0) {
+            machine[0] = 0;
+        }
+        UIDevice *device = UIDevice.currentDevice;
+        mobile_platform_device(thread, (char *) device.model.UTF8String, machine,
+                (char *) device.systemName.UTF8String, (char *) device.systemVersion.UTF8String);
+
+        observeWindowScene();
+        sendDisplay();
+
+        // Before iOS 16 and 17 the only moment that tells: a changed setting is seen when the app comes back
+        [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil
+                                                         queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+            observeWindowScene();
+            sendDisplay();
+        }];
+    }
+}

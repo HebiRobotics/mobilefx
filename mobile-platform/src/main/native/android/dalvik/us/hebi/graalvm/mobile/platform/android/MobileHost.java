@@ -2,12 +2,23 @@ package us.hebi.graalvm.mobile.platform.android;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.ComponentCallbacks;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.hardware.display.DisplayManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.util.DisplayMetrics;
+import android.view.Display;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
- * Starts a native-image built library in an Android app and keeps it informed about the app state.
+ * Starts a native-image built library in an Android app and keeps it informed about the app state
+ * and the display.
  * The android profile compiles it into the jar's META-INF/substrate/dalvik/precompiled/classes,
  * and AttachFeature puts it into the library it writes next to the image.
  *
@@ -58,10 +69,22 @@ public final class MobileHost {
             return thread;
         }
         System.loadLibrary(libraryName);
-        Context app = context.getApplicationContext();
+        app = context.getApplicationContext();
         thread = nativeStart(app, app.getCacheDir().getAbsolutePath(), app.getFilesDir().getAbsolutePath(),
                 app.getCacheDir().getAbsolutePath(), app.getApplicationInfo().nativeLibraryDir, logOutput);
         ((Application) app).registerActivityLifecycleCallbacks(new AppState());
+        nativeDevice("Android", Build.MODEL, "Android", Build.VERSION.RELEASE);
+        sendDisplay(app.getResources().getConfiguration());
+        app.registerComponentCallbacks(new ComponentCallbacks() {
+            @Override
+            public void onConfigurationChanged(Configuration configuration) {
+                sendDisplay(configuration);
+            }
+
+            @Override
+            public void onLowMemory() {
+            }
+        });
         if (context instanceof Activity) {
             current = (Activity) context;
             nativeActivity(current);
@@ -69,27 +92,112 @@ public final class MobileHost {
         return thread;
     }
 
-    // The ints of MobilePlatform in the image, and the Activity natives in the image reach the UI through
+    /**
+     * Receives what an activity that startForResult ran handed back
+     */
+    public interface ActivityResult {
+
+        /**
+         * Called on the main thread
+         *
+         * @param resultCode Activity.RESULT_OK or what else the activity set, RESULT_CANCELED also when none could run the intent
+         * @param data       what the activity returned, which may be nothing
+         */
+        void onResult(int resultCode, Intent data);
+
+    }
+
+    /**
+     * Runs an intent for a result, a document picker for example, for a module's Android classes,
+     * which have no activity that would get the result. Call after start, on any thread.
+     *
+     * @return false when the app has no activity in front, the listener is not called then
+     */
+    public static boolean startForResult(Intent intent, ActivityResult listener) {
+        Activity activity = current;
+        if (activity == null) {
+            return false;
+        }
+        long request;
+        synchronized (activityResults) {
+            request = ++lastActivityRequest;
+            activityResults.put(request, listener);
+        }
+        activity.startActivity(new Intent(activity, RequestActivity.class)
+                .putExtra(RequestActivity.INTENT, intent)
+                .putExtra(RequestActivity.REQUEST, request));
+        return true;
+    }
+
+    // A process that Android restarted under the other activity has nobody who waits
+    static void activityResult(long request, int resultCode, Intent data) {
+        ActivityResult listener;
+        synchronized (activityResults) {
+            listener = activityResults.remove(request);
+        }
+        if (listener != null) {
+            listener.onResult(resultCode, data);
+        }
+    }
+
+    // MobilePlatform.requestPermissions in the image, on any of its threads: 1 when all are granted, -1 when
+    // no activity could show the question, 0 when RequestActivity answers later
+    static int requestPermissions(String[] permissions, long request) {
+        boolean granted = true;
+        for (String permission : permissions) {
+            granted &= app.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
+        }
+        Activity activity = current;
+        if (granted || activity == null) {
+            return granted ? 1 : -1;
+        }
+        activity.startActivity(new Intent(activity, RequestActivity.class)
+                .putExtra(RequestActivity.PERMISSIONS, permissions)
+                .putExtra(RequestActivity.REQUEST, request));
+        return 0;
+    }
+
+    // A process that Android restarted under the question has no library yet and nobody who waits
+    static void permissionResult(long request, boolean granted) {
+        if (thread != 0) {
+            nativePermissionResult(request, granted);
+        }
+    }
+
+    // The ints of MobilePlatform in the image, and the Activity natives in the image reach the UI through.
+    // RequestActivity does not count: the app's activity stays the current one and is paused meanwhile
     private static final class AppState implements Application.ActivityLifecycleCallbacks {
 
         @Override
         public void onActivityResumed(Activity activity) {
+            if (activity instanceof RequestActivity) {
+                return;
+            }
             setCurrent(activity);
             nativeAppState(0);
         }
 
         @Override
         public void onActivityPaused(Activity activity) {
+            if (activity instanceof RequestActivity) {
+                return;
+            }
             nativeAppState(1);
         }
 
         @Override
         public void onActivityStopped(Activity activity) {
+            if (activity instanceof RequestActivity) {
+                return;
+            }
             nativeAppState(2);
         }
 
         @Override
         public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
+            if (activity instanceof RequestActivity) {
+                return;
+            }
             setCurrent(activity);
         }
 
@@ -110,6 +218,15 @@ public final class MobileHost {
 
     }
 
+    // The whole screen, which the application's own metrics leave the system bars out of on some versions
+    private static void sendDisplay(Configuration configuration) {
+        DisplayMetrics metrics = new DisplayMetrics();
+        ((DisplayManager) app.getSystemService(Context.DISPLAY_SERVICE)).getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(metrics);
+        nativeDisplay(metrics.widthPixels, metrics.heightPixels, metrics.density,
+                configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
+                (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
+    }
+
     private static void setCurrent(Activity activity) {
         if (activity != current) {
             current = activity;
@@ -123,10 +240,19 @@ public final class MobileHost {
 
     private static native void nativeActivity(Activity activity);
 
+    private static native void nativePermissionResult(long request, boolean granted);
+
+    private static native void nativeDevice(String kind, String model, String os, String version);
+
+    private static native void nativeDisplay(int widthPixels, int heightPixels, double density, boolean landscape, boolean dark);
+
     private MobileHost() {
     }
 
     private static long thread;
-    private static Activity current;
+    private static Context app;
+    private static volatile Activity current;
+    private static final Map<Long, ActivityResult> activityResults = new HashMap<>();
+    private static long lastActivityRequest; // guarded by activityResults
 
 }

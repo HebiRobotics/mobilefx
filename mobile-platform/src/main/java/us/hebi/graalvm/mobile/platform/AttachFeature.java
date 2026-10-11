@@ -46,6 +46,8 @@ import java.util.zip.ZipOutputStream;
  *                              AndroidManifest.xml, the permissions of all
  *                              dalvik/android-permissions.txt and of those .aar files, and the
  *                              library name as the application meta-data us.hebi.graalvm.mobile.library
+ *                              proguard.txt, a keep rule for each of those classes and the rules
+ *                              of those .aar files, which R8 applies to the app
  * &lt;name&gt;.aar.libs/             the .aar files that have more than classes and permissions,
  *                              which the app has to depend on itself
  * AndroidManifest.xml.sample    an app manifest to copy once and own from then on
@@ -67,6 +69,7 @@ public class AttachFeature implements Feature {
             "allDeclaredMethods", "allPublicMethods", "allDeclaredFields", "allPublicFields",
             "allDeclaredClasses", "allPublicClasses");
     private static final String FX_ACTIVITY = "us/hebi/graalvm/mobile/platform/jfx/android/FxActivity";
+    private static final String REQUEST_ACTIVITY = "us.hebi.graalvm.mobile.platform.android.RequestActivity";
     private static final Pattern USES_PERMISSION = Pattern.compile("<uses-permission\\s[^>]*android:name=\"([^\"]+)\"");
     private static final Pattern GRADLE_DEPENDENCY = Pattern.compile("(\\w+)\\s*\\(?\\s*['\"]([^:'\"]+):([^:'\"]+):([^:'\"]+)['\"]\\s*\\)?");
     private static final Map<String, Class<?>> PRIMITIVES = Map.of("boolean", boolean.class, "byte", byte.class,
@@ -138,14 +141,20 @@ public class AttachFeature implements Feature {
         // Attach's libraries all have the same namespace, which AGP refuses for two libraries of one app
         Set<String> permissions = new TreeSet<>(lines("dalvik/android-permissions.txt"));
         Map<String, byte[]> libraries = new TreeMap<>();
+        StringBuilder mergedRules = new StringBuilder();
         for (Map.Entry<String, byte[]> other : aars.entrySet()) {
             Map<String, byte[]> content = unzip(other.getValue());
             String otherManifest = new String(content.getOrDefault("AndroidManifest.xml", new byte[0]), StandardCharsets.UTF_8);
             boolean classesOnly = !otherManifest.contains("<application") && content.keySet().stream().allMatch(entry ->
-                    entry.equals("AndroidManifest.xml") || entry.equals("classes.jar") || entry.equals("R.txt") || entry.startsWith("META-INF/"));
+                    entry.equals("AndroidManifest.xml") || entry.equals("classes.jar") || entry.equals("R.txt")
+                            || entry.equals("proguard.txt") || entry.startsWith("META-INF/"));
             if (!classesOnly) {
                 libraries.put(other.getKey(), other.getValue());
                 continue;
+            }
+            if (content.containsKey("proguard.txt")) {
+                mergedRules.append("\n# ").append(other.getKey()).append('\n')
+                        .append(new String(content.get("proguard.txt"), StandardCharsets.UTF_8).strip()).append('\n');
             }
             unzip(content.getOrDefault("classes.jar", zip(Map.of()))).forEach((path, bytes) -> {
                 if (path.endsWith(".class") && classes.put(path, bytes) != null) {
@@ -166,11 +175,16 @@ public class AttachFeature implements Feature {
             manifest.append("    <uses-permission android:name=\"").append(permission).append("\" />\n");
         }
         manifest.append("    <application>\n        <meta-data android:name=\"us.hebi.graalvm.mobile.library\" android:value=\"")
-                .append(name).append("\" />\n    </application>\n</manifest>\n");
+                .append(name).append("\" />\n")
+                // No window of its own, the system's question or the activity it starts shows over the app's activity
+                .append("        <activity android:name=\"").append(REQUEST_ACTIVITY)
+                .append("\" android:theme=\"@android:style/Theme.Translucent.NoTitleBar\" android:exported=\"false\" />\n")
+                .append("    </application>\n</manifest>\n");
 
         Map<String, byte[]> library = new LinkedHashMap<>();
         library.put("AndroidManifest.xml", manifest.toString().getBytes(StandardCharsets.UTF_8));
         library.put("classes.jar", zip(classes));
+        library.put("proguard.txt", keepRules(classes.keySet()).append(mergedRules).toString().getBytes(StandardCharsets.UTF_8));
         library.put("jni/arm64-v8a/" + fileName, Files.readAllBytes(image));
         byte[] aar = zip(library);
         Files.write(image.resolveSibling(name + ".aar"), aar);
@@ -187,6 +201,18 @@ public class AttachFeature implements Feature {
         } else {
             System.out.println("AttachFeature: the app has to depend on " + libraries.keySet() + " in " + directory + " itself");
         }
+    }
+
+    // Native code finds these classes and their members by name, which R8 does not see
+    private static StringBuilder keepRules(Set<String> classFiles) {
+        StringBuilder rules = new StringBuilder();
+        for (String path : classFiles) {
+            if (path.endsWith(".class")) {
+                String name = path.substring(0, path.length() - ".class".length()).replace('/', '.');
+                rules.append("-keep class ").append(name).append(" { *; }\n");
+            }
+        }
+        return rules;
     }
 
     // The app's manifest is the app author's, this only shows what the launcher activity of this image looks like

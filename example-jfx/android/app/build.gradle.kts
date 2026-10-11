@@ -16,6 +16,15 @@ android {
             abiFilters += "arm64-v8a" // the only ABI graalvm-static-mobile builds
         }
     }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // The debug key, so that the R8 build installs without a keystore. Replace it with yours
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
 }
 
 dependencies {
