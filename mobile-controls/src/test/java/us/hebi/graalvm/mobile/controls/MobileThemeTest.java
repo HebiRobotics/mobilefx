@@ -37,6 +37,8 @@ public class MobileThemeTest {
         FxPlatform.runAndWait(() -> {
             MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
             MobileTheme.setSystemDark(null);
+            MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
+            MobileTheme.setSystemReducedMotion(null);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
         });
@@ -72,6 +74,37 @@ public class MobileThemeTest {
         assertEquals(ColorScheme.LIGHT, FxPlatform.runAndWait(() -> scene.getPreferences().getColorScheme()));
         assertTrue(brightness(label) < 0.5);
         FxPlatform.runAndWait(() -> MobileTheme.setSystemDark(null));
+    }
+
+    @Test
+    public void animationsBecomeReducedMotion() throws Exception {
+        var label = new Label("plain");
+        var scene = FxPlatform.showScene(() -> new Scene(new StackPane(label)), 300, 200);
+        FxPlatform.waitForEvents();
+        assertEquals(FxPlatform.runAndWait(() -> Platform.getPreferences().isReducedMotion()),
+                FxPlatform.runAndWait(() -> scene.getPreferences().isReducedMotion()), "SYSTEM leaves it to the platform");
+
+        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
+        FxPlatform.waitForEvents();
+        assertTrue(FxPlatform.runAndWait(() -> scene.getPreferences().isReducedMotion()));
+        assertFalse(FxPlatform.runAndWait(() -> Motion.isOn(label)));
+
+        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.ON));
+        FxPlatform.waitForEvents();
+        assertTrue(FxPlatform.runAndWait(() -> Motion.isOn(label)));
+
+        // the phones, where glass has no preferences
+        var systemReduced = new SimpleBooleanProperty(true);
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.setSystemReducedMotion(systemReduced);
+            MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
+        });
+        FxPlatform.waitForEvents();
+        assertFalse(FxPlatform.runAndWait(() -> Motion.isOn(label)));
+        FxPlatform.runAndWait(() -> systemReduced.set(false));
+        FxPlatform.waitForEvents();
+        assertTrue(FxPlatform.runAndWait(() -> Motion.isOn(label)));
+        FxPlatform.runAndWait(() -> MobileTheme.setSystemReducedMotion(null));
     }
 
     @Test

@@ -17,8 +17,8 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Android's buttons get the ripple, iOS's keep Button's skin. The ripple follows the Android 16 phone's timing
- * in a shell and is a plain press layer outside of one.
+ * Android's buttons get the ripple, iOS's keep Button's skin. The ripple follows the Android 16 phone's timing,
+ * with reduced motion it is a plain press layer.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -72,7 +72,7 @@ public class RippleButtonSkinTest {
     }
 
     @Test
-    public void tapInAShell() throws Exception {
+    public void tapWithMotion() throws Exception {
         var button = new Button("Button");
         var samples = new ArrayList<double[]>();
         var timer = new AnimationTimer() {
@@ -83,10 +83,9 @@ public class RippleButtonSkinTest {
             }
         };
         FxPlatform.showScene(() -> {
-            var shell = new Shell();
-            shell.getChildren().add(button);
-            var scene = new Scene(shell);
+            var scene = new Scene(new StackPane(button));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(false);
             return scene;
         }, 300, 200);
         FxPlatform.waitForEvents();
@@ -121,6 +120,7 @@ public class RippleButtonSkinTest {
     private static void layOut(StackPane root, MobileOs platform) {
         var scene = new Scene(root, 300, 200);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
         root.applyCss();
         root.applyCss();
         root.layout();

@@ -3,17 +3,21 @@ package us.hebi.graalvm.mobile.controls;
 import javafx.animation.Animation;
 import javafx.animation.Interpolator;
 import javafx.animation.Transition;
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
 import javafx.scene.control.Control;
 import javafx.scene.control.SkinBase;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.DoubleConsumer;
 
 /**
- * Base of the skins whose parts move like the platform's: a spring on iOS, a duration and curve on
- * Android, nothing while the Animations setting is off. CSS creates a skin named in -fx-skin by
+ * Base of the skins whose parts move like the platform's: a spring for -m-motion ios, a duration and
+ * curve for android, nothing while the scene prefers reduced motion. CSS creates a skin named in -fx-skin by
  * reflection, so each subclass carries @Reachable(condition = <its control>.class). On the skin
  * itself the default condition, the skin, is never reached.
  *
@@ -26,15 +30,31 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
         super(control);
     }
 
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
+    }
+
     /**
-     * False while the Animations setting is off, then values jump
+     * -m-motion, from the theme's root
+     */
+    protected Motion.Style getMotion() {
+        return motion.get();
+    }
+
+    /**
+     * False while the scene prefers reduced motion, then values jump
      */
     protected boolean isAnimated() {
         return Motion.isOn(getSkinnable());
     }
 
     /**
-     * A value that springs on iOS and follows the curve on Android, stopped when the skin goes
+     * A value that springs for -m-motion ios and follows the curve for android, stopped when the skin goes
      *
      * @param precision distance to the target that counts as there, in the units of the value
      * @param onValue   receives the value in every pulse
@@ -73,7 +93,7 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
         public void animateTo(double target) {
             if (!isAnimated()) {
                 set(target);
-            } else if (Motion.ANDROID) {
+            } else if (getMotion() == Motion.Style.ANDROID) {
                 from = value;
                 to = target;
                 easing.playFromStart();
@@ -119,5 +139,18 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
     }
 
     private final List<Value> values = new ArrayList<>();
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+
+    // the property is the skin's, which only the current skin of a control has
+    @SuppressWarnings("unchecked")
+    private static final CssMetaData<Control, Motion.Style> MOTION = Motion.styleMetaData(
+            control -> ((MotionSkin<Control>) control.getSkin()).motion);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(SkinBase.getClassCssMetaData());
+        list.add(MOTION);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
 
 }

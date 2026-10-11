@@ -1,0 +1,147 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.animation.Animation;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
+import javafx.beans.InvalidationListener;
+import javafx.beans.Observable;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.value.ObservableBooleanValue;
+import javafx.beans.value.ObservableValue;
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
+import javafx.css.StyleableProperty;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.paint.Paint;
+import javafx.scene.shape.Path;
+import javafx.util.Duration;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The caret of a text skin as the themes style it (style class "caret", fill and stroke in the
+ * tint), blinking by -m-motion: UIKit's 1 s cycle of 500 ms on, four steps down over 150 ms, 200 ms
+ * off and four steps up (motion-reference.md, round 2b), or Android's 500 ms on and off, back to on
+ * with every change. TextFieldSkin and TextAreaSkin keep the caret private and bind its colour to the
+ * text fill, it is the only path whose stroke they bind.
+ *
+ * @author Florian Enner
+ * @since 11 Oct 2026
+ */
+final class Caret {
+
+    /**
+     * The caret under the skin's nodes, or null while there is none yet: TextAreaSkin's comes with
+     * the skin of its scroll pane
+     */
+    static Caret find(TextInputControl control, List<Node> skinNodes, ObservableValue<Motion.Style> motion) {
+        Path path = findPath(skinNodes);
+        return path == null ? null : new Caret(control, path, motion);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Caret(TextInputControl control, Path path, ObservableValue<Motion.Style> motion) {
+        this.control = control;
+        this.path = path;
+        this.motion = motion;
+        path.fillProperty().unbind();
+        path.strokeProperty().unbind();
+        // the binding left the user origin, which a user-agent stylesheet does not override
+        ((StyleableProperty<Paint>) path.fillProperty()).applyStyle(null, path.getFill());
+        ((StyleableProperty<Paint>) path.strokeProperty()).applyStyle(null, path.getStroke());
+        path.getStyleClass().add("caret");
+        var displayed = displayCaret(control);
+        List<Observable> dependencies = new ArrayList<>(List.of(control.focusedProperty(), control.anchorProperty(),
+                control.caretPositionProperty(), control.disabledProperty(), control.editableProperty(), blink));
+        if (displayed != null) {
+            dependencies.add(displayed);
+        }
+        // TextInputControlSkin's conditions without its own blink
+        path.opacityProperty().bind(Bindings.createDoubleBinding(() -> control.isFocused()
+                && control.getCaretPosition() == control.getAnchor() && !control.isDisabled() && control.isEditable()
+                && (displayed == null || displayed.get()) ? blink.get() : 0, dependencies.toArray(Observable[]::new)));
+        cycle.setCycleCount(Animation.INDEFINITE);
+        motion.addListener(restart);
+        control.focusedProperty().addListener(restart);
+        control.caretPositionProperty().addListener(restart);
+        control.textProperty().addListener(restart);
+        restart();
+    }
+
+    void dispose() {
+        cycle.stop();
+        control.focusedProperty().removeListener(restart);
+        control.caretPositionProperty().removeListener(restart);
+        control.textProperty().removeListener(restart);
+        motion.removeListener(restart);
+        path.getStyleClass().remove("caret");
+    }
+
+    private void restart() {
+        cycle.stop();
+        cycle.getKeyFrames().setAll(motion.getValue() == Motion.Style.ANDROID ? ANDROID_BLINK : IOS_BLINK);
+        blink.set(1);
+        if (control.isFocused()) {
+            cycle.playFromStart();
+        } else {
+            cycle.stop();
+        }
+    }
+
+    // TextInputControlSkin's -fx-display-caret, through the CSS that the control merges from the skin
+    @SuppressWarnings("unchecked")
+    private static ObservableBooleanValue displayCaret(TextInputControl control) {
+        for (CssMetaData<? extends Styleable, ?> metaData : control.getCssMetaData()) {
+            if (metaData.getProperty().equals("-fx-display-caret")) {
+                var property = ((CssMetaData<TextInputControl, Boolean>) metaData).getStyleableProperty(control);
+                return property instanceof ObservableBooleanValue value ? value : null;
+            }
+        }
+        return null;
+    }
+
+    private static Path findPath(List<Node> nodes) {
+        for (Node node : nodes) {
+            if (node instanceof Path path && path.strokeProperty().isBound()) {
+                return path;
+            }
+            if (node instanceof Parent parent) {
+                var found = findPath(parent.getChildrenUnmodifiable());
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private final TextInputControl control;
+    private final Path path;
+    private final ObservableValue<Motion.Style> motion;
+    private final DoubleProperty blink = new SimpleDoubleProperty(1);
+    private final Timeline cycle = new Timeline();
+    private final InvalidationListener restart = obs -> restart();
+
+    private final List<KeyFrame> IOS_BLINK = iosBlink();
+    private final List<KeyFrame> ANDROID_BLINK = List.of(
+            new KeyFrame(Duration.millis(500), new KeyValue(blink, 0, Interpolator.DISCRETE)),
+            new KeyFrame(Duration.millis(1000), new KeyValue(blink, 1, Interpolator.DISCRETE)));
+
+    private List<KeyFrame> iosBlink() {
+        double on = 500, off = 200, step = 150.0 / 4;
+        var frames = new ArrayList<KeyFrame>();
+        for (int i = 0; i <= 4; i++) {
+            frames.add(new KeyFrame(Duration.millis(on + step * i), new KeyValue(blink, 1 - i / 4.0, Interpolator.DISCRETE)));
+            frames.add(new KeyFrame(Duration.millis(on + 4 * step + off + step * i), new KeyValue(blink, i / 4.0, Interpolator.DISCRETE)));
+        }
+        return frames;
+    }
+
+}

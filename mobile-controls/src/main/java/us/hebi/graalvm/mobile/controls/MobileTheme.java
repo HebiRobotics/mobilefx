@@ -12,6 +12,7 @@ import javafx.collections.ListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.scene.Scene;
 import javafx.stage.Window;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.Objects;
 
@@ -19,12 +20,14 @@ import java.util.Objects;
  * The look of the platform for every window of the app. The platform's stylesheet (ios.css or
  * android.css) is the user-agent stylesheet of the whole application, so plain JavaFX controls,
  * dialogs and popups get it without app code. The appearance becomes each scene's colour scheme,
- * which the dark tokens of the stylesheets follow, and the root of each scene gets :ios or :android
- * for the app's own stylesheets. Everything switches live, on the FX thread.
+ * which the dark tokens of the stylesheets follow, the animations its reduced motion preference,
+ * which {@link Motion#isOn} and the stylesheets' transitions follow, and the root of each scene gets
+ * :ios or :android for the app's own stylesheets. Everything switches live, on the FX thread.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
  */
+@Reachable(condition = Object.class, resources = {"theme/ios.css", "theme/android.css"})
 public final class MobileTheme {
 
     public enum Appearance {
@@ -34,6 +37,16 @@ public final class MobileTheme {
         SYSTEM,
         LIGHT,
         DARK
+    }
+
+    public enum Animations {
+        /**
+         * Follows the system's reduced motion, through JavaFX's platform preferences or the source
+         * given to {@link #setSystemReducedMotion}
+         */
+        SYSTEM,
+        ON,
+        OFF
     }
 
     /**
@@ -50,6 +63,7 @@ public final class MobileTheme {
             Window.getWindows().forEach(MobileTheme::follow);
         });
         appearance.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
+        animations.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
         Window.getWindows().addListener((ListChangeListener<Window>) change -> {
             while (change.next()) {
                 change.getAddedSubList().forEach(MobileTheme::follow);
@@ -104,11 +118,37 @@ public final class MobileTheme {
      */
     public static void setSystemDark(ObservableBooleanValue dark) {
         if (systemDark != null) {
-            systemDark.removeListener(systemDarkListener);
+            systemDark.removeListener(systemListener);
         }
         systemDark = dark;
         if (dark != null) {
-            dark.addListener(systemDarkListener);
+            dark.addListener(systemListener);
+        }
+        if (installed) {
+            Window.getWindows().forEach(MobileTheme::follow);
+        }
+    }
+
+    /**
+     * E.g. an app's Animations setting, OFF is the same as the system's reduced motion
+     */
+    public static ObjectProperty<Animations> animationsProperty() {
+        return animations;
+    }
+
+    /**
+     * The system's reduced motion for {@link Animations#SYSTEM} where JavaFX's platform preferences
+     * do not have it, which the iOS and Android ports of glass do not report either
+     *
+     * @param reduced null for JavaFX's own preferences, as on the desktop
+     */
+    public static void setSystemReducedMotion(ObservableBooleanValue reduced) {
+        if (systemReducedMotion != null) {
+            systemReducedMotion.removeListener(systemListener);
+        }
+        systemReducedMotion = reduced;
+        if (reduced != null) {
+            reduced.addListener(systemListener);
         }
         if (installed) {
             Window.getWindows().forEach(MobileTheme::follow);
@@ -132,6 +172,7 @@ public final class MobileTheme {
             scene.rootProperty().addListener(obs -> apply(scene));
         }
         scene.getPreferences().setColorScheme(colorScheme());
+        scene.getPreferences().setReducedMotion(reducedMotion());
         var root = scene.getRoot();
         if (root != null) {
             root.pseudoClassStateChanged(IOS, platform.get() == MobileOs.IOS);
@@ -148,6 +189,15 @@ public final class MobileTheme {
         };
     }
 
+    // null leaves the scene to the platform preferences
+    private static Boolean reducedMotion() {
+        return switch (animations.get()) {
+            case ON -> false;
+            case OFF -> true;
+            case SYSTEM -> systemReducedMotion == null ? null : systemReducedMotion.get();
+        };
+    }
+
     private MobileTheme() {
     }
 
@@ -159,8 +209,15 @@ public final class MobileTheme {
             super.set(Objects.requireNonNull(value));
         }
     };
+    private static final ObjectProperty<Animations> animations = new SimpleObjectProperty<>(Animations.SYSTEM) {
+        @Override
+        public void set(Animations value) {
+            super.set(Objects.requireNonNull(value));
+        }
+    };
     private static ObservableBooleanValue systemDark;
-    private static final InvalidationListener systemDarkListener = obs -> Window.getWindows().forEach(MobileTheme::follow);
+    private static ObservableBooleanValue systemReducedMotion;
+    private static final InvalidationListener systemListener = obs -> Window.getWindows().forEach(MobileTheme::follow);
 
     private static final PseudoClass IOS = PseudoClass.getPseudoClass("ios");
     private static final PseudoClass ANDROID = PseudoClass.getPseudoClass("android");

@@ -5520,6 +5520,10 @@ Text {
 }
 
 /*! @module:tooltip:end */
+.root {
+  -m-motion: android;
+}
+
 /* Stock controls */
 .button, .toggle-button, .menu-button, .split-menu-button, .combo-box-base, .choice-box,
 .text-field, .password-field, .spinner, .check-box, .radio-button, .hyperlink {
@@ -5669,6 +5673,39 @@ Text {
 }
 
 .text-input:focused {
+  -fx-prompt-text-fill: -color-fg-subtle;
+}
+
+.text-field, .password-field {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.MaterialTextFieldSkin";
+}
+
+.combo-box-base > .text-field, .spinner > .text-field {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.CaretTextFieldSkin";
+}
+
+.text-area {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.CaretTextAreaSkin";
+}
+
+.text-input .caret {
+  -fx-fill: -m-accent;
+  -fx-stroke: -m-accent;
+}
+
+.text-field, .text-field:focused, .password-field, .password-field:focused {
+  -fx-prompt-text-fill: transparent;
+}
+.text-field > .floating-label, .password-field > .floating-label {
+  -fx-text-fill: -color-fg-muted;
+  -fx-background-color: -color-input-bg;
+  -fx-padding: 0 4px;
+}
+.text-field:focused > .floating-label, .password-field:focused > .floating-label {
+  -fx-text-fill: -m-accent;
+}
+
+.combo-box-base > .text-field, .combo-box-base > .text-field:focused, .spinner > .text-field, .spinner > .text-field:focused {
   -fx-prompt-text-fill: -color-fg-subtle;
 }
 
@@ -6185,19 +6222,21 @@ Text {
 }
 
 /* Motion */
-.shell:animated .icon-button, .shell:animated .tab-bar .tab .pill, .shell:animated .list-row, .shell:animated .bottom-sheet .action {
-  transition: -fx-background-color 200ms ease-out;
-}
-.shell:animated .text-button {
-  transition: -fx-background-color 200ms ease-out, -fx-opacity 100ms;
-}
-.shell:animated .top-bar {
-  transition: -fx-background-color 200ms ease-out;
-}
-.shell:animated .toggle-button.switch > .track {
-  transition: -fx-background-color 250ms ease-in-out;
-}
-.shell:animated .icon-button:active, .shell:animated .tab-bar .tab:active .pill, .shell:animated .list-row:active, .shell:animated .bottom-sheet .action:active,
-.shell:animated .text-button:active {
-  transition: all 0ms;
+@media (prefers-reduced-motion: no-preference) {
+  .icon-button, .tab-bar .tab .pill, .list-row, .bottom-sheet .action {
+    transition: -fx-background-color 200ms ease-out;
+  }
+  .text-button {
+    transition: -fx-background-color 200ms ease-out, -fx-opacity 100ms;
+  }
+  .top-bar {
+    transition: -fx-background-color 200ms ease-out;
+  }
+  .toggle-button.switch > .track {
+    transition: -fx-background-color 250ms ease-in-out;
+  }
+  .icon-button:active, .tab-bar .tab:active .pill, .list-row:active, .bottom-sheet .action:active,
+  .text-button:active {
+    transition: all 0ms;
+  }
 }

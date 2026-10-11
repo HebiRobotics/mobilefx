@@ -134,6 +134,9 @@ public class SamplerPages {
     private static Region textInput() {
         var prompt = new TextField();
         prompt.setPromptText("Prompt text");
+        // with text, so Android's floating label sits on the outline
+        var labelled = new TextField("Ada Lovelace");
+        labelled.setPromptText("Name");
         var disabled = new TextField("Disabled");
         disabled.setDisable(true);
         var password = new PasswordField();
@@ -141,7 +144,7 @@ public class SamplerPages {
         var area = new TextArea("Several lines\nof text");
         area.setPrefRowCount(3);
         return column(
-                section("TextField"), new TextField("Text"), prompt, disabled,
+                section("TextField"), new TextField("Text"), prompt, labelled, disabled,
                 section("PasswordField"), password,
                 section("TextArea"), area);
     }

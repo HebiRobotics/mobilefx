@@ -5,7 +5,6 @@ import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
-import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
@@ -14,12 +13,14 @@ import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
-import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
+import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.Insets;
@@ -45,6 +46,7 @@ import javafx.util.Duration;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 
@@ -107,8 +109,6 @@ public class Shell extends StackPane {
             pseudoClassStateChanged(MEDIUM, value == WidthClass.MEDIUM);
             pseudoClassStateChanged(EXPANDED, value == WidthClass.EXPANDED);
         });
-        pseudoClassStateChanged(ANIMATED, true);
-        animated.addListener((obs, old, value) -> pseudoClassStateChanged(ANIMATED, value));
 
         // Escape goes back, Android's system back comes through MobilePlatform's back handler. On the
         // scene, since without a focus owner the key event targets the scene and never reaches the root.
@@ -224,6 +224,8 @@ public class Shell extends StackPane {
     public void showSheet(Region content, Runnable onClose) {
         finishSheetMotion();
         sheetClosed();
+        // for the sheet's whole life, so its drag and close match how it came up
+        sheetMaterial = isMaterial();
         var scrim = new Region();
         scrim.getStyleClass().add("scrim");
         Gestures.install(scrim).onTap(this::closeSheet);
@@ -259,7 +261,7 @@ public class Shell extends StackPane {
                     sheetMotion.stop();
                     sheetMotion = null;
                     sheetMotionEnd = null;
-                    double down = Motion.ANDROID ? scroll.getTranslateY() : (1 - sheetProgress.getValue()) * sheetTravel(scroll);
+                    double down = sheetMaterial ? scroll.getTranslateY() : (1 - sheetProgress.getValue()) * sheetTravel(scroll);
                     caught = Math.max(0, down - pixels);
                 }
                 if (pixels == 0 && caught > 0) {
@@ -269,7 +271,7 @@ public class Shell extends StackPane {
                     settle(down, 0);
                     return;
                 }
-                if (Motion.ANDROID) {
+                if (sheetMaterial) {
                     scroll.setTranslateY(pixels + caught);
                 } else {
                     sheetProgress.set(1 - (pixels + caught) / sheetTravel(scroll));
@@ -292,7 +294,7 @@ public class Shell extends StackPane {
 
             // back up to where it shows, also the fade of a sheet that was caught while it came up
             private void settle(double down, double pixelsPerSecond) {
-                if (Motion.ANDROID) {
+                if (sheetMaterial) {
                     var settle = Motion.settleDuration(down, pixelsPerSecond, getWidth(), getHeight());
                     playSheetMotion(() -> {
                         scrim.setOpacity(1);
@@ -326,7 +328,7 @@ public class Shell extends StackPane {
         applyChrome();
         navigations.set(navigations.get() + 1);
 
-        if (Motion.ANDROID) {
+        if (sheetMaterial) {
             // the dialog's window comes up a little and fades in over its dim
             scrim.setOpacity(0);
             scroll.setOpacity(0);
@@ -369,7 +371,7 @@ public class Shell extends StackPane {
             sheetMotion = null;
         }
         boolean dragged = !Double.isNaN(fingerPixelsPerSecond);
-        if (!Motion.ANDROID) {
+        if (!sheetMaterial) {
             // from where it is with the speed it has, e.g. while still coming up
             var progress = sheetProgress;
             springSheet(progress, 0, dragged ? -fingerPixelsPerSecond / sheetTravel(closing) : progress.getVelocity(), this::removeOverlay);
@@ -423,7 +425,7 @@ public class Shell extends StackPane {
             keyboardMotion.stop();
             keyboardMotion = null;
         }
-        if (!animated.get() || duration.lessThanOrEqualTo(Duration.ZERO)) {
+        if (!Motion.isOn(this) || duration.lessThanOrEqualTo(Duration.ZERO)) {
             keyboard.set(height);
             return;
         }
@@ -454,12 +456,18 @@ public class Shell extends StackPane {
         return widthClass.getReadOnlyProperty();
     }
 
-    /**
-     * False shows pages, sheets and taps without motion, the Animations setting. Also :animated for
-     * the transitions in _controls.scss.
-     */
-    public BooleanProperty animatedProperty() {
-        return animated;
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    // pages and sheets move by -m-motion, the edge swipe and the back key stay with the system
+    private boolean isMaterial() {
+        return motion.get() == Motion.Style.ANDROID;
     }
 
     /**
@@ -474,11 +482,13 @@ public class Shell extends StackPane {
             animation.stop();
         }
         animations.clear();
-        if (animated.get()) {
+        if (Motion.isOn(this)) {
             // a style pass without the transitions sets their end values
-            pseudoClassStateChanged(ANIMATED, false);
+            var reducedMotion = getScene().getPreferences().reducedMotionProperty();
+            Boolean preference = reducedMotion.get();
+            reducedMotion.set(true);
             applyCss();
-            pseudoClassStateChanged(ANIMATED, true);
+            reducedMotion.set(preference);
         }
     }
 
@@ -550,9 +560,9 @@ public class Shell extends StackPane {
         var outgoing = shownView;
         shownView = view;
         double width = pages.getWidth();
-        if (move == Move.NONE || !animated.get() || outgoing == null || width <= 0) {
+        if (move == Move.NONE || !Motion.isOn(this) || outgoing == null || width <= 0) {
             pages.getChildren().setAll(view);
-        } else if (move == Move.FADE && Motion.ANDROID) {
+        } else if (move == Move.FADE && isMaterial()) {
             // fade through, the old tab only shows for a moment and takes no taps
             outgoing.setMouseTransparent(true);
             pages.getChildren().add(view);
@@ -570,7 +580,7 @@ public class Shell extends StackPane {
             pages.getChildren().setAll(view);
             view.setOpacity(0);
             playPageMotion(view, new Timeline(new KeyFrame(Motion.MEDIUM, new KeyValue(view.opacityProperty(), 1, Motion.ENTER))));
-        } else if (Motion.ANDROID) {
+        } else if (isMaterial()) {
             // shared axis X, both pages move a little and the new one fades in over the old one
             double side = move == Move.FORWARD || move == Move.NEXT ? AXIS_SLIDE : -AXIS_SLIDE;
             outgoing.setMouseTransparent(true);
@@ -629,7 +639,7 @@ public class Shell extends StackPane {
             settleEdgeSwipe();
         }
         edgeStart = null;
-        if (event.getButton() != MouseButton.PRIMARY || !animated.get() || current.stack.size() < 2 || isSheetShowing()
+        if (event.getButton() != MouseButton.PRIMARY || !Motion.isOn(this) || current.stack.size() < 2 || isSheetShowing()
                 || pages.sceneToLocal(event.getSceneX(), event.getSceneY()).getX() > EDGE_WIDTH
                 || Drag.isWithin(event.getPickResult().getIntersectedNode())) {
             return;
@@ -890,7 +900,7 @@ public class Shell extends StackPane {
     }
 
     private void playSheetMotion(Runnable end, Animation motion) {
-        if (!animated.get()) {
+        if (!Motion.isOn(this)) {
             end.run();
             return;
         }
@@ -904,7 +914,7 @@ public class Shell extends StackPane {
      * @param velocity [progress/s]
      */
     private void springSheet(SpringTransition progress, double target, double velocity, Runnable end) {
-        if (!animated.get()) {
+        if (!Motion.isOn(this)) {
             end.run();
             return;
         }
@@ -993,12 +1003,13 @@ public class Shell extends StackPane {
     private final ReadOnlyObjectWrapper<WidthClass> widthClass = new ReadOnlyObjectWrapper<>(WidthClass.COMPACT);
     private final EventHandler<KeyEvent> backKey = this::onKeyReleased;
     private final ObjectProperty<Insets> safeArea = new SimpleObjectProperty<>(Insets.EMPTY);
-    private final BooleanProperty animated = new SimpleBooleanProperty(true);
     private final DoubleProperty keyboard = new SimpleDoubleProperty();
     private Tab current;
     private Node shownView;
     private ScrollPane sheet;
     private Runnable sheetOnClose;
+    private boolean sheetMaterial;
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private boolean chromeVisible = true;
     private Animation pageMotion;
     private Runnable pageMotionEnd;
@@ -1017,7 +1028,6 @@ public class Shell extends StackPane {
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
     private static final PseudoClass ANDROID = PseudoClass.getPseudoClass("android");
     private static final PseudoClass COMPACT = PseudoClass.getPseudoClass("compact");
-    private static final PseudoClass ANIMATED = PseudoClass.getPseudoClass("animated");
     private static final PseudoClass MEDIUM = PseudoClass.getPseudoClass("medium");
     private static final PseudoClass EXPANDED = PseudoClass.getPseudoClass("expanded");
     // below this a phone is in landscape
@@ -1048,5 +1058,14 @@ public class Shell extends StackPane {
     private static final double DISMISS_VELOCITY = 1000;
     // between the keyboard and what sits on it, the sheet's buttons or the focused field
     private static final double KEYBOARD_GAP = 16;
+
+    private static final CssMetaData<Shell, Motion.Style> MOTION = Motion.styleMetaData(shell -> shell.motion);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(StackPane.getClassCssMetaData());
+        list.add(MOTION);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
 
 }

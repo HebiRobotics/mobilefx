@@ -53,7 +53,11 @@ public class SamplerSnapshotTest {
     public static void install() throws Exception {
         System.setProperty("java.awt.headless", "true");
         FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(MobileTheme::install);
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.install();
+            // end states, not a transition caught mid-way
+            MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
+        });
         Logger.getLogger("javafx.css").addHandler(warnings);
     }
 
@@ -62,6 +66,7 @@ public class SamplerSnapshotTest {
         Logger.getLogger("javafx.css").removeHandler(warnings);
         FxPlatform.runAndWait(() -> {
             MobileTheme.appearanceProperty().set(Appearance.SYSTEM);
+            MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
         });

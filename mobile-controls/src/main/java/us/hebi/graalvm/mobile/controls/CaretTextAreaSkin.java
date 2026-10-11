@@ -1,0 +1,67 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.skin.TextAreaSkin;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * TextArea's own skin with the caret in the tint, blinking by -m-motion ({@link Caret})
+ *
+ * @author Florian Enner
+ * @since 11 Oct 2026
+ */
+@Reachable(condition = TextArea.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
+public class CaretTextAreaSkin extends TextAreaSkin {
+
+    public CaretTextAreaSkin(TextArea control) {
+        super(control);
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    // the caret is inside the scroll pane, which has its nodes once it has a skin
+    @Override
+    protected void layoutChildren(double x, double y, double width, double height) {
+        super.layoutChildren(x, y, width, height);
+        if (caret == null) {
+            caret = Caret.find(getSkinnable(), getChildren(), motion);
+        }
+    }
+
+    @Override
+    public void dispose() {
+        if (caret != null) {
+            caret.dispose();
+        }
+        super.dispose();
+    }
+
+    private Caret caret;
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+
+    private static final CssMetaData<TextArea, Motion.Style> MOTION = Motion.styleMetaData(
+            control -> ((CaretTextAreaSkin) control.getSkin()).motion);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(TextAreaSkin.getClassCssMetaData());
+        list.add(MOTION);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
+
+}

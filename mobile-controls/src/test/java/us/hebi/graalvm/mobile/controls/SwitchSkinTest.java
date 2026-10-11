@@ -52,7 +52,6 @@ public class SwitchSkinTest {
             assertEquals(0, thumb(off).getTranslateX());
             // 51 wide, 2 padding on each side, 27 thumb
             assertEquals(20, thumb(on).getTranslateX());
-            // outside of a shell the thumb jumps
             on.setSelected(false);
             assertEquals(0, thumb(on).getTranslateX());
         });
@@ -83,6 +82,8 @@ public class SwitchSkinTest {
         }
         var scene = new Scene(root, 300, 200);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        // the thumb jumps
+        scene.getPreferences().setReducedMotion(true);
         // the first pass creates the skin
         root.applyCss();
         root.applyCss();

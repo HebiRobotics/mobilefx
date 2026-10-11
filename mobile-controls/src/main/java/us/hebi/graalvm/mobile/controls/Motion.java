@@ -1,15 +1,23 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.animation.Interpolator;
+import javafx.css.CssMetaData;
+import javafx.css.SimpleStyleableObjectProperty;
+import javafx.css.StyleConverter;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
+import javafx.css.StyleableProperty;
 import javafx.scene.Node;
 import javafx.util.Duration;
+
+import java.util.function.Function;
 
 /**
  * The durations and curves of every animation in the app. Pages, sheets and switches move like the
  * platform's own as measured on iOS 27 and Android 13 (motion-reference.md in the notes): springs
- * on iOS, Material 3's curves on Android. Smaller motions follow Material 3's motion tokens, things
- * that enter decelerate, things that leave accelerate. The transitions in the themes use the same
- * values. Everything runs only while the Animations setting is on.
+ * for -m-motion ios, Material 3's curves for android. Smaller motions follow Material 3's motion
+ * tokens, things that enter decelerate, things that leave accelerate. The transitions in the themes
+ * use the same values. Everything runs only while the scene does not prefer reduced motion.
  *
  * @author Florian Enner
  * @since 08 Oct 2026
@@ -17,17 +25,57 @@ import javafx.util.Duration;
 public class Motion {
 
     /**
-     * False when the Animations setting is off, or outside of a shell
+     * False while the node's scene prefers reduced motion, from the system or {@link MobileTheme#animationsProperty()},
+     * or outside of a scene
      */
     public static boolean isOn(Node node) {
         var scene = node.getScene();
-        return scene != null && scene.getRoot() instanceof Shell shell && shell.animatedProperty().get();
+        return scene != null && !scene.getPreferences().isReducedMotion();
     }
 
     /**
-     * Material 3 on Android, otherwise iOS, also on the desktop unless {@link MobileOs#family} says otherwise
+     * The phone's system, whose habits scrolling, back gestures and swipe rows follow whatever the
+     * theme: Android, otherwise iOS, also on the desktop unless {@link MobileOs#family} says otherwise.
+     * The motion of the controls' look comes from -m-motion ({@link Style}).
      */
     public static final boolean ANDROID = MobileOs.family() == MobileOs.ANDROID;
+
+    /**
+     * The value of -m-motion, which the themes set on the root and every node inherits: UIKit's springs
+     * or Material 3's durations and curves for switches, pages, sheets, carets and the like
+     */
+    public enum Style {
+        IOS,
+        ANDROID
+    }
+
+    /**
+     * -m-motion for a styleable's CSS metadata, inherited, by default the phone's system
+     *
+     * @param property the styleable's own property, from {@link #styleProperty}
+     */
+    public static <S extends Styleable> CssMetaData<S, Style> styleMetaData(Function<S, StyleableObjectProperty<Style>> property) {
+        return new CssMetaData<>("-m-motion", StyleConverter.getEnumConverter(Style.class), DEFAULT_STYLE, true) {
+            @Override
+            public boolean isSettable(S styleable) {
+                return !property.apply(styleable).isBound();
+            }
+
+            @Override
+            public StyleableProperty<Style> getStyleableProperty(S styleable) {
+                return property.apply(styleable);
+            }
+        };
+    }
+
+    /**
+     * @param bean the styleable, or for a skin's property the skin
+     */
+    public static StyleableObjectProperty<Style> styleProperty(Object bean, CssMetaData<? extends Styleable, Style> metaData) {
+        return new SimpleStyleableObjectProperty<>(metaData, bean, "motion", DEFAULT_STYLE);
+    }
+
+    private static final Style DEFAULT_STYLE = ANDROID ? Style.ANDROID : Style.IOS;
 
     private Motion() {
     }

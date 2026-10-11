@@ -6,7 +6,6 @@ import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableDoubleProperty;
 import javafx.css.StyleableProperty;
-import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.SkinBase;
@@ -64,14 +63,54 @@ public class MotionSkinTest {
     }
 
     @Test
-    public void valueJumpsWithoutAnimations() throws Exception {
+    public void motionInheritedFromTheRoot() throws Exception {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
-            // outside of a shell Motion is off
             var label = new Label("x");
             var skin = new LengthSkin(label);
             label.setSkin(skin);
-            new Scene(new StackPane(label));
+            var root = new StackPane(new StackPane(label));
+            var scene = new Scene(root);
+            assertEquals(Motion.Style.IOS, skin.getMotion(), "the system's on the desktop");
+            scene.getStylesheets().add(stylesheet(".root { -m-motion: android; }"));
+            root.applyCss();
+            assertEquals(Motion.Style.ANDROID, skin.getMotion());
+        });
+    }
+
+    @Test
+    public void themesSetTheMotion() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var toggle = new Switch();
+                var shell = new Shell();
+                shell.getChildren().add(toggle);
+                var scene = new Scene(shell);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                shell.applyCss();
+                shell.applyCss();
+                var expected = platform == MobileOs.ANDROID ? Motion.Style.ANDROID : Motion.Style.IOS;
+                assertEquals(expected, ((SwitchSkin) toggle.getSkin()).getMotion(), platform.name());
+                assertEquals(expected, motion(shell), platform.name());
+            }
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Motion.Style motion(Shell shell) {
+        var metaData = shell.getCssMetaData().stream().filter(data -> data.getProperty().equals("-m-motion")).findFirst().orElseThrow();
+        return ((CssMetaData<Shell, Motion.Style>) metaData).getStyleableProperty(shell).getValue();
+    }
+
+    @Test
+    public void valueJumpsWithReducedMotion() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            var label = new Label("x");
+            var skin = new LengthSkin(label);
+            label.setSkin(skin);
+            new Scene(new StackPane(label)).getPreferences().setReducedMotion(true);
             skin.offset.animateTo(20);
             assertFalse(skin.offset.isRunning());
             assertEquals(20, skin.part.getTranslateX());
@@ -85,15 +124,8 @@ public class MotionSkinTest {
             var label = new Label("x");
             var skin = new LengthSkin(label);
             label.setSkin(skin);
-            var shell = new Shell();
-            shell.addTab("Test", Icons.CHECK, new Page("Test") {
-                @Override
-                public Node getContent() {
-                    return label;
-                }
-            });
-            shell.animatedProperty().set(true);
-            new Scene(shell);
+            var scene = new Scene(new StackPane(label));
+            scene.getPreferences().setReducedMotion(false);
             assertTrue(Motion.isOn(label));
 
             skin.offset.animateTo(20);
@@ -141,7 +173,7 @@ public class MotionSkinTest {
         private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
         static {
-            var list = new ArrayList<>(SkinBase.getClassCssMetaData());
+            var list = new ArrayList<>(MotionSkin.getClassCssMetaData());
             list.add(LENGTH);
             CSS_META_DATA = Collections.unmodifiableList(list);
         }

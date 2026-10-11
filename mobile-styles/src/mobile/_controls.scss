@@ -15,6 +15,11 @@ $radius: if($ios, 10px, 20px);
 $motion-short: 100ms;
 $motion-medium: 200ms;
 
+// how the skins and the shell move, UIKit's springs or Material's curves, inherited by every node
+.root {
+  -m-motion: $platform;
+}
+
 /* Stock controls */
 
 .button, .toggle-button, .menu-button, .split-menu-button, .combo-box-base, .choice-box,
@@ -392,6 +397,49 @@ $motion-medium: 200ms;
 // UIKit keeps the placeholder until the first character, Material's hint without a label too
 .text-input:focused {
   -fx-prompt-text-fill: -color-fg-subtle;
+}
+
+// the caret in the tint, on iOS with UIKit's blink, through the skins of Caret
+.text-field, .password-field {
+  -fx-skin: if($ios, "us.hebi.graalvm.mobile.controls.CaretTextFieldSkin", "us.hebi.graalvm.mobile.controls.MaterialTextFieldSkin");
+}
+
+.combo-box-base > .text-field, .spinner > .text-field {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.CaretTextFieldSkin";
+}
+
+.text-area {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.CaretTextAreaSkin";
+}
+
+.text-input .caret {
+  -fx-fill: -m-accent;
+  -fx-stroke: -m-accent;
+}
+
+@if not $ios {
+  // MaterialTextFieldSkin shows the prompt as the floating label, on the outline in the primary while focused
+  .text-field, .password-field {
+    &, &:focused {
+      -fx-prompt-text-fill: transparent;
+    }
+
+    > .floating-label {
+      -fx-text-fill: -color-fg-muted;
+      -fx-background-color: -color-input-bg;
+      -fx-padding: 0 4px;
+    }
+
+    &:focused > .floating-label {
+      -fx-text-fill: -m-accent;
+    }
+  }
+
+  .combo-box-base > .text-field, .spinner > .text-field {
+    &, &:focused {
+      -fx-prompt-text-fill: -color-fg-subtle;
+    }
+  }
 }
 
 .label {
@@ -1082,9 +1130,9 @@ $motion-medium: 200ms;
 
 /* Motion */
 
-// Only while the Animations setting is on. A press shows at once and fades after the release, so
-// a quick tap stays visible.
-.shell:animated {
+// Only while the scene does not prefer reduced motion (MobileTheme's animations). A press shows at
+// once and fades after the release, so a quick tap stays visible.
+@media (prefers-reduced-motion: no-preference) {
   .icon-button, .tab-bar .tab .pill, .list-row, .bottom-sheet .action {
     transition: -fx-background-color $motion-medium ease-out;
   }
