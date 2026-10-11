@@ -222,7 +222,7 @@ public class AttachFeature implements Feature {
                         <!-- JavaFX renders into this activity, the value is your javafx.application.Application subclass -->
                         <activity
                             android:name="%s"
-                            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+                            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
                             android:exported="true">
                             <meta-data android:name="us.hebi.graalvm.mobile.jfx.application" android:value="com.example.MainApplication" />
                 """.formatted(FX_ACTIVITY.replace('/', '.'))

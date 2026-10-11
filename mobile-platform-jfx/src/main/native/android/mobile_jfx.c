@@ -1,6 +1,6 @@
 // JNI side of FxActivity (this module's Gradle library), linked into the image's library: hands the
-// Activity's surface and touches to glass_monocle's Android bridge (nativeBridge.c) and runs the
-// JavaFX application on the launch thread.
+// Activity's surface, touches and keys to glass_monocle's Android bridge (nativeBridge.c) and runs
+// the JavaFX application on the launch thread.
 
 #include <jni.h>
 #include <android/log.h>
@@ -17,6 +17,7 @@
 void androidJfx_setNativeWindow(ANativeWindow *nativeWindow);
 void androidJfx_setDensity(float nativeDensity);
 void androidJfx_gotTouchEvent(int count, int *actions, int *ids, int *xs, int *ys, int primary);
+void androidJfx_gotKeyEvent(int action, int keyCode, jchar *chars, int count, int mods);
 void androidJfx_requestGlassToRedraw(void);
 int to_jfx_touch_action(int state);
 extern JNIEnv *javaEnv; // the image's env of the thread that delivers the events
@@ -51,6 +52,7 @@ void mobile_jfx_observe(void *thread) {
     callActivity("observeWindow", "()V", JNI_FALSE);
 }
 
+// AndroidLaunchScreen in the image calls this directly, on JavaFX's render thread
 void mobile_jfx_hide_launch_screen(void) {
     callActivity("hideLaunchScreen", "()V", JNI_FALSE);
 }
@@ -61,6 +63,11 @@ void mobile_jfx_lock_landscape(int locked) {
 
 void mobile_jfx_keep_screen_on(int on) {
     callActivity("keepScreenOn", "(Z)V", on != 0);
+}
+
+// AndroidTextInput in the image calls this directly
+void mobile_jfx_show_keyboard(int shown) {
+    callActivity("showKeyboard", "(Z)V", shown != 0);
 }
 
 void mobile_jfx_move_to_back(void) {
@@ -102,6 +109,24 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_jfx_android_FxActivi
     androidJfx_requestGlassToRedraw();
 }
 
+// Glass runs Java code of the image in these calls, on its own env of this thread
+static void describeException(const char *call) {
+    if (javaEnv != NULL && (*javaEnv)->ExceptionCheck(javaEnv)) {
+        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "exception in the %s call", call);
+        (*javaEnv)->ExceptionDescribe(javaEnv);
+        (*javaEnv)->ExceptionClear(javaEnv);
+    }
+}
+
+// Glass has nothing to send keys to before the first touch, which is an exception there
+JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_jfx_android_FxActivity_nativeKey(
+        JNIEnv *env, jclass type, jint action, jint key, jcharArray jchars, jint modifiers) {
+    jchar *chars = (*env)->GetCharArrayElements(env, jchars, NULL);
+    androidJfx_gotKeyEvent(action, key, chars, (*env)->GetArrayLength(env, jchars), modifiers);
+    describeException("key");
+    (*env)->ReleaseCharArrayElements(env, jchars, chars, JNI_ABORT);
+}
+
 // Monocle takes the points as the ones down and of primary only reads -1, for none, which the lift of the last
 // one sends (AndroidInputDeviceRegistry.gotTouchEventFromNative). Android still lists a finger in its own lift,
 // which is left out here, or Monocle would release it only with the next move of a finger that stays. Otherwise
@@ -129,11 +154,7 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_jfx_android_FxActivi
         down++;
     }
     androidJfx_gotTouchEvent(down == 0 ? count : down, actions, ids, xs, ys, down == 0 ? -1 : primary);
-    if (javaEnv != NULL && (*javaEnv)->ExceptionCheck(javaEnv)) {
-        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "exception in the touch call");
-        (*javaEnv)->ExceptionDescribe(javaEnv);
-        (*javaEnv)->ExceptionClear(javaEnv);
-    }
+    describeException("touch");
     (*env)->ReleaseIntArrayElements(env, jactions, actions, JNI_ABORT);
     (*env)->ReleaseIntArrayElements(env, jids, ids, JNI_ABORT);
     (*env)->ReleaseIntArrayElements(env, jxs, xs, JNI_ABORT);

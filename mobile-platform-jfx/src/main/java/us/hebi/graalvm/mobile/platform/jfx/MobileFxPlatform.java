@@ -89,18 +89,6 @@ public final class MobileFxPlatform {
     }
 
     /**
-     * Removes the cover that FxActivity keeps over the window from its start when its manifest
-     * entry has the meta-data us.hebi.graalvm.mobile.jfx.launchScreen, the window background of
-     * its theme. Call once the first scene shows. Nothing on iOS, whose launch screen stays below
-     * the scene.
-     */
-    public static void hideLaunchScreen() {
-        if (org.graalvm.nativeimage.Platform.includedIn(ANDROID.class)) {
-            hideLaunchScreenOfHost();
-        }
-    }
-
-    /**
      * Keeps the app in landscape, left or right as the phone is held, until unlocked again
      */
     public static void setLandscapeLocked(boolean locked) {
@@ -150,10 +138,6 @@ public final class MobileFxPlatform {
     // mobile_jfx.c
     @CFunction("mobile_jfx_move_to_back")
     private static native void moveToBack();
-
-    // mobile_jfx.c
-    @CFunction("mobile_jfx_hide_launch_screen")
-    private static native void hideLaunchScreenOfHost();
 
     // mobile_jfx.c and mobile_jfx.m
     @CFunction("mobile_jfx_lock_landscape")

@@ -20,8 +20,9 @@ import us.hebi.graalvm.mobile.stub.inimage.InImageStub;
 /**
  * A JavaFX scene in a library the host app loads: what the runtime says about itself, a value
  * that comes from the OS through a module, a button that proves touches arrive, one that asks
- * for a permission when it is pressed, and what MobileFxPlatform says about the window. Android's
- * back clears the tap count first and leaves the app once it is zero.
+ * for a permission when it is pressed, a text field for the keyboard, and what MobileFxPlatform
+ * says about the window. Android's back clears the tap count first and leaves the app once it is
+ * zero.
  *
  * @author Florian Enner
  * @since 10 Oct 2026
@@ -73,8 +74,10 @@ public class HelloFx extends Application {
 
         TextField field = new TextField();
         field.setPromptText("Brings up the keyboard");
+        field.textProperty().addListener((property, old, text) -> System.out.println("hellofx: text " + text));
+        field.setOnAction(event -> System.out.println("hellofx: entered " + field.getText()));
 
-        VBox root = new VBox(24, label, button, location, window, landscape, screenOn, field);
+        VBox root = new VBox(24, label, button, location, field, window, landscape, screenOn);
         root.paddingProperty().bind(Bindings.createObjectBinding(() -> {
             Insets safeArea = MobileFxPlatform.safeAreaProperty().get();
             return new Insets(safeArea.getTop() + 24, safeArea.getRight() + 24, safeArea.getBottom() + 24, safeArea.getLeft() + 24);
@@ -82,7 +85,6 @@ public class HelloFx extends Application {
         Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
         stage.setScene(new Scene(root, bounds.getWidth(), bounds.getHeight()));
         stage.show();
-        Platform.runLater(MobileFxPlatform::hideLaunchScreen);
         MobilePlatform.addAppStateListener(state -> System.out.println("hellofx: app state " + state));
     }
 
