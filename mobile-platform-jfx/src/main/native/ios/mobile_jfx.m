@@ -200,7 +200,14 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
 
 // TextInput.java
 #define TEXT_NONE 0
+#define TEXT_TEXT 1
 #define TEXT_PASSWORD 2
+#define TEXT_NUMBER 3
+#define TEXT_DECIMAL 4
+#define TEXT_SIGNED_DECIMAL 5
+#define TEXT_PHONE 6
+#define TEXT_EMAIL 7
+#define TEXT_URL 8
 #define KEY_ENTER 1
 #define KEY_BACKSPACE 2
 
@@ -479,12 +486,24 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
     return self.kind == TEXT_PASSWORD;
 }
 
+- (UIKeyboardType)keyboardType {
+    switch (self.kind) {
+        case TEXT_NUMBER: return UIKeyboardTypeNumberPad;
+        case TEXT_DECIMAL: return UIKeyboardTypeDecimalPad;
+        case TEXT_SIGNED_DECIMAL: return UIKeyboardTypeNumbersAndPunctuation;
+        case TEXT_PHONE: return UIKeyboardTypePhonePad;
+        case TEXT_EMAIL: return UIKeyboardTypeEmailAddress;
+        case TEXT_URL: return UIKeyboardTypeURL;
+        default: return UIKeyboardTypeDefault;
+    }
+}
+
 - (UITextAutocorrectionType)autocorrectionType {
-    return self.kind == TEXT_PASSWORD ? UITextAutocorrectionTypeNo : UITextAutocorrectionTypeDefault;
+    return self.kind == TEXT_TEXT ? UITextAutocorrectionTypeDefault : UITextAutocorrectionTypeNo;
 }
 
 - (UITextAutocapitalizationType)autocapitalizationType {
-    return self.kind == TEXT_PASSWORD ? UITextAutocapitalizationTypeNone : UITextAutocapitalizationTypeSentences;
+    return self.kind == TEXT_TEXT ? UITextAutocapitalizationTypeSentences : UITextAutocapitalizationTypeNone;
 }
 
 @end

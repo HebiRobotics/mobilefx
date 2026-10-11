@@ -294,6 +294,27 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         });
     }
 
+    private static int inputType(int kind) {
+        switch (kind) {
+            case TEXT_PASSWORD:
+                return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
+            case TEXT_NUMBER:
+                return InputType.TYPE_CLASS_NUMBER;
+            case TEXT_DECIMAL:
+                return InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
+            case TEXT_SIGNED_DECIMAL:
+                return InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED;
+            case TEXT_PHONE:
+                return InputType.TYPE_CLASS_PHONE;
+            case TEXT_EMAIL:
+                return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS;
+            case TEXT_URL:
+                return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI;
+            default:
+                return InputType.TYPE_CLASS_TEXT;
+        }
+    }
+
     // The state the keyboard brought the editor to, for TextInput in the image to apply to the node
     private void sendText() {
         String state = text.toString();
@@ -536,8 +557,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 return null;
             }
             extracting = false;
-            attributes.inputType = textKind == TEXT_PASSWORD
-                    ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD : InputType.TYPE_CLASS_TEXT;
+            attributes.inputType = inputType(textKind);
             // no editor of the keyboard's own over the app in landscape
             attributes.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN;
             attributes.initialSelStart = Selection.getSelectionStart(text);
@@ -682,6 +702,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             return;
         }
 
+        // what the keyboard edited in the same batch comes first, as its correction of the last word before Enter
+        sendText();
         int key = glassKey(event.getKeyCode());
         int state = event.getMetaState();
         int modifiers = ((state & KeyEvent.META_SHIFT_MASK) != 0 ? MODIFIER_SHIFT : 0)
@@ -809,9 +831,15 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     private static final long REDRAW_AGAIN_MILLIS = 100;
 
-    // TextInput in the image
+    // KeyboardType in the image, by its order
     private static final int TEXT_NONE = 0;
     private static final int TEXT_PASSWORD = 2;
+    private static final int TEXT_NUMBER = 3;
+    private static final int TEXT_DECIMAL = 4;
+    private static final int TEXT_SIGNED_DECIMAL = 5;
+    private static final int TEXT_PHONE = 6;
+    private static final int TEXT_EMAIL = 7;
+    private static final int TEXT_URL = 8;
 
     // com.sun.glass.events.KeyEvent
     private static final int KEY_PRESS = 111;

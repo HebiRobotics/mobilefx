@@ -62,6 +62,28 @@ final class TapTests: XCTestCase {
         attachScreenshot("entered")
     }
 
+    // The spinner below the field asks for the number pad, which has no return key
+    func testTypeIntoSpinner() {
+        let app = XCUIApplication()
+        app.launch()
+        sleep(5)
+
+        let environment = ProcessInfo.processInfo.environment
+        let x = Double(environment["SPINNER_X"] ?? "") ?? 0.2
+        let y = Double(environment["SPINNER_Y"] ?? "") ?? 0.39
+        app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap()
+        let keyboard = app.keyboards.firstMatch
+        let shown = keyboard.waitForExistence(timeout: 5)
+        attachScreenshot("digits")
+        XCTAssertTrue(shown, "no software keyboard")
+        guard shown else {
+            return
+        }
+        keyboard.keys["7"].tap()
+        sleep(1)
+        attachScreenshot("seven")
+    }
+
     private func attachScreenshot(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name

@@ -1,18 +1,13 @@
 package us.hebi.graalvm.mobile.platform.jfx;
 
-import com.sun.javafx.scene.input.ExtendedInputMethodRequests;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.event.Event;
 import javafx.geometry.Bounds;
-import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.input.InputMethodEvent;
-import javafx.scene.input.InputMethodHighlight;
-import javafx.scene.input.InputMethodTextRun;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
@@ -27,16 +22,14 @@ import org.graalvm.nativeimage.c.type.CDoublePointer;
 import org.graalvm.nativeimage.c.type.CShortPointer;
 import org.graalvm.word.PointerBase;
 
-import java.util.List;
-
 /**
  * Connects the system's software keyboard to the node that has the focus, the way a desktop
- * input method is, in place of the key by key input of JavaFX's own mobile ports: the keyboard's editor in the host holds a copy of the node's text, selection
- * and composed text, edits it with its predictions, corrections and compositions, and every
- * state it reaches is applied to the node as input method events. What changes in the node by
- * other means goes to the host's copy. A node takes part in full if its input method requests
- * are the extended ones of JavaFX's text controls and it tells its selection, any other node
- * with input method requests gets what is typed without the keyboard knowing the text around it.
+ * input method is, in place of the key by key input of JavaFX's own mobile ports: the keyboard's
+ * editor in the host holds a copy of the node's text, selection and composed text, edits it with
+ * its predictions, corrections and compositions, and every state it reaches is applied to the
+ * node's EditableText. What changes there by other means goes to the host's copy. The node's
+ * text is the one the app set for it, a text control's, or for any other node with input method
+ * requests what was typed into it.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -66,10 +59,12 @@ final class TextInput {
         // After the event that moved the focus, which is a touch that also puts the caret somewhere
         scene.focusOwnerProperty().addListener(observable -> Platform.runLater(() -> {
             Node owner = scene.getFocusOwner();
-            if (takesText(owner)) {
-                if (owner != node) {
-                    connect(owner);
-                }
+            if (owner != null && owner == node) {
+                return;
+            }
+            EditableText text = textOf(owner);
+            if (text != null) {
+                connect(owner, text);
             } else if (!(scene.getWindow() instanceof PopupWindow)) {
                 // a context menu over the text keeps the keyboard
                 disconnect();
@@ -78,90 +73,91 @@ final class TextInput {
         // a tap brings back a keyboard that the user closed
         scene.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
             if (node != null && node == scene.getFocusOwner()) {
-                if (!extended && !text.isEmpty()) {
-                    // the caret may be anywhere now
-                    text = "";
-                    send();
-                }
                 textShow();
             }
         });
-        // nothing tells that a node's text or selection changed, but both draw it again
-        scene.addPostLayoutPulseListener(() -> {
-            if (node != null && node.getScene() == scene && !checking && changedByOthers()) {
-                checking = true;
-                Platform.runLater(TextInput::takeFromNode);
-            }
-        });
     }
 
-    // What an input method can write into, unless it is a text control that is read-only
-    private static boolean takesText(Node node) {
-        return node != null && node.getInputMethodRequests() != null
-                && !Boolean.FALSE.equals(node.queryAccessibleAttribute(AccessibleAttribute.EDITABLE));
+    // Null for a node that takes no text, which a text control that is read-only does not either
+    private static EditableText textOf(Node owner) {
+        if (owner == null || typeOf(owner) == KeyboardType.NONE) {
+            return null;
+        }
+        if (owner.getProperties().get(EditableText.class) instanceof EditableText set) {
+            return set;
+        }
+        EditableText ofControl = ControlText.of(owner);
+        if (ofControl != null) {
+            return ofControl;
+        }
+        return owner.getInputMethodRequests() != null
+                && !Boolean.FALSE.equals(owner.queryAccessibleAttribute(AccessibleAttribute.EDITABLE)) ? new TypedText(owner) : null;
     }
 
-    private static void connect(Node owner) {
-        endComposition();
+    private static void connect(Node owner, EditableText text) {
+        release();
         node = owner;
-        extended = owner.getInputMethodRequests() instanceof ExtendedInputMethodRequests
-                && owner.queryAccessibleAttribute(AccessibleAttribute.SELECTION_START) instanceof Integer;
-        text = "";
+        editable = text;
+        editable.setOnChanged(TextInput::changed);
         read();
         send();
-        textInput(kind());
+        textInput(typeOf(node).ordinal());
     }
 
     private static void disconnect() {
         if (node != null) {
-            endComposition();
-            node = null;
-            textInput(NONE);
+            release();
+            textInput(KeyboardType.NONE.ordinal());
         }
     }
 
-    private static int kind() {
-        return node.getAccessibleRole() == AccessibleRole.PASSWORD_FIELD ? PASSWORD : TEXT;
+    private static void release() {
+        if (node != null) {
+            endComposition();
+            editable.setOnChanged(null);
+            node = null;
+            editable = null;
+        }
+    }
+
+    private static KeyboardType typeOf(Node owner) {
+        return owner.getProperties().get(KeyboardType.class) instanceof KeyboardType set ? set
+                : owner.getAccessibleRole() == AccessibleRole.PASSWORD_FIELD ? KeyboardType.PASSWORD : KeyboardType.TEXT;
     }
 
     /* The node's side */
 
-    // The node's text with the composed text in it, which its requests leave out
     private static void read() {
-        if (!extended) {
-            start = end = text.length();
-            return;
-        }
-        ExtendedInputMethodRequests requests = (ExtendedInputMethodRequests) node.getInputMethodRequests();
-        String committed = requests.getCommittedText(0, requests.getCommittedTextLength());
-        if (composed.isEmpty() || composedStart > committed.length()) {
+        String now = editable.getText();
+        text = now == null ? "" : now;
+        start = Math.max(0, Math.min(editable.getSelectionStart(), text.length()));
+        end = Math.max(start, Math.min(editable.getSelectionEnd(), text.length()));
+        if (!text.startsWith(composed, composedStart)) {
             composed = "";
-            text = committed;
-        } else {
-            text = committed.substring(0, composedStart) + composed + committed.substring(composedStart);
         }
-        start = (Integer) node.queryAccessibleAttribute(AccessibleAttribute.SELECTION_START);
-        end = (Integer) node.queryAccessibleAttribute(AccessibleAttribute.SELECTION_END);
+    }
+
+    // Looked at after the event that changed the node, which may change more
+    private static void changed() {
+        if (!applying && !checking) {
+            checking = true;
+            Platform.runLater(() -> {
+                checking = false;
+                if (node != null && changedByOthers()) {
+                    takeFromNode();
+                }
+            });
+        }
     }
 
     private static boolean changedByOthers() {
-        if (!extended) {
-            return false;
-        }
-        ExtendedInputMethodRequests requests = (ExtendedInputMethodRequests) node.getInputMethodRequests();
-        return requests == null
-                || requests.getCommittedTextLength() + composed.length() != text.length()
-                || !Integer.valueOf(start).equals(node.queryAccessibleAttribute(AccessibleAttribute.SELECTION_START))
-                || !Integer.valueOf(end).equals(node.queryAccessibleAttribute(AccessibleAttribute.SELECTION_END));
+        String now = editable.getText();
+        return !text.equals(now == null ? "" : now) || start != editable.getSelectionStart() || end != editable.getSelectionEnd();
     }
 
     // The keyboard starts over from what the node has now
     private static void takeFromNode() {
-        checking = false;
-        if (node == null) {
-            return;
-        }
-        if (!takesText(node) || node.getScene() == null) {
+        if (node.getScene() == null || textOf(node) == null) {
             disconnect();
             return;
         }
@@ -172,30 +168,40 @@ final class TextInput {
 
     // Composed text becomes text as it is, which puts the caret behind it
     private static void endComposition() {
-        if (node != null && !composed.isEmpty()) {
-            Object selectionStart = node.queryAccessibleAttribute(AccessibleAttribute.SELECTION_START);
-            Object selectionEnd = node.queryAccessibleAttribute(AccessibleAttribute.SELECTION_END);
-            fire(composed, "");
-            if (selectionStart instanceof Integer && selectionEnd instanceof Integer) {
-                select((Integer) selectionStart, (Integer) selectionEnd);
-            }
+        if (node == null || composed.isEmpty()) {
+            return;
         }
+        String now = editable.getText();
+        if (now != null && now.startsWith(composed, composedStart)) {
+            int selectionStart = editable.getSelectionStart();
+            int selectionEnd = editable.getSelectionEnd();
+            replace(composedStart, composedStart + composed.length(), composed, "");
+            select(selectionStart, selectionEnd);
+        }
+        composed = "";
     }
 
-    // The skin of a text control replaces the composed text it has, or else the selection, with the
-    // committed text followed by the composed text
-    private static void fire(String committed, String composing) {
-        List<InputMethodTextRun> runs = composing.isEmpty() ? List.of()
-                : List.of(new InputMethodTextRun(composing, InputMethodHighlight.UNSELECTED_RAW));
-        Event.fireEvent(node, new InputMethodEvent(node, node, InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, runs, committed, -1));
+    private static void replace(int from, int to, String committed, String composing) {
+        applying = true;
+        try {
+            editable.replace(from, to, committed, composing);
+        } finally {
+            applying = false;
+        }
         composed = composing;
+        composedStart = from + committed.length();
     }
 
     private static void select(int from, int to) {
-        node.executeAccessibleAction(AccessibleAction.SET_TEXT_SELECTION, from, to);
+        applying = true;
+        try {
+            editable.select(from, to);
+        } finally {
+            applying = false;
+        }
     }
 
-    private static void press(KeyCode key) {
+    static void press(Node node, KeyCode key) {
         Event.fireEvent(node, new KeyEvent(node, node, KeyEvent.KEY_PRESSED, "", "", key, false, false, false, false));
         Event.fireEvent(node, new KeyEvent(node, node, KeyEvent.KEY_RELEASED, "", "", key, false, false, false, false));
     }
@@ -208,21 +214,9 @@ final class TextInput {
         if (node == null || basedOn != version) {
             return;
         }
-        if (!extended) {
-            int same = samePrefix(text, target);
-            for (int i = text.codePointCount(same, text.length()); i > 0; i--) {
-                press(KeyCode.BACK_SPACE);
-            }
-            if (same < target.length()) {
-                fire(target.substring(same), "");
-            }
-            text = target;
-            return;
-        }
         read();
         apply(target, composingStart, composingEnd);
-        if (!Integer.valueOf(selectionStart).equals(node.queryAccessibleAttribute(AccessibleAttribute.SELECTION_START))
-                || !Integer.valueOf(selectionEnd).equals(node.queryAccessibleAttribute(AccessibleAttribute.SELECTION_END))) {
+        if (selectionStart != editable.getSelectionStart() || selectionEnd != editable.getSelectionEnd()) {
             select(selectionStart, selectionEnd);
         }
         read();
@@ -235,18 +229,17 @@ final class TextInput {
     private static void apply(String target, int composingStart, int composingEnd) {
         boolean composes = composingStart < composingEnd;
         if (!composed.isEmpty()) {
-            // The usual case, in one event: only the composed text changed, and what is composed now ends where it did
+            // The usual case, in one step: only the composed text changed, and what is composed now ends where it did
             int from = composedStart;
             int after = text.length() - from - composed.length();
             int to = target.length() - after;
             if (to >= from && target.regionMatches(0, text, 0, from) && target.regionMatches(to, text, text.length() - after, after)
                     && (!composes || composingStart >= from && composingEnd == to)) {
                 int composing = composes ? composingStart : to;
-                fire(target.substring(from, composing), target.substring(composing, to));
-                composedStart = composing;
+                replace(from, from + composed.length(), target.substring(from, composing), target.substring(composing, to));
                 return;
             }
-            fire(composed, "");
+            replace(from, from + composed.length(), composed, "");
         }
 
         int same = samePrefix(text, target);
@@ -254,21 +247,17 @@ final class TextInput {
         int oldEnd = text.length() - sameEnd;
         int newEnd = target.length() - sameEnd;
         if (same < oldEnd || same < newEnd) {
-            select(same, oldEnd);
             int composing = composes && composingStart >= same && composingEnd == newEnd ? composingStart : newEnd;
-            fire(target.substring(same, composing), target.substring(composing, newEnd));
-            composedStart = composing;
+            replace(same, oldEnd, target.substring(same, composing), target.substring(composing, newEnd));
         }
         // text that was there already becomes composed, as when the caret is put into a word
         if (composes && composed.isEmpty()) {
-            select(composingStart, composingEnd);
-            fire("", target.substring(composingStart, composingEnd));
-            composedStart = composingStart;
+            replace(composingStart, composingEnd, "", target.substring(composingStart, composingEnd));
         }
     }
 
     // Not into the middle of a surrogate pair
-    private static int samePrefix(String a, String b) {
+    static int samePrefix(String a, String b) {
         int length = Math.min(a.length(), b.length());
         int same = 0;
         while (same < length && a.charAt(same) == b.charAt(same)) {
@@ -309,7 +298,7 @@ final class TextInput {
     static void key(IsolateThread thread, int key) {
         Platform.runLater(() -> {
             if (node != null) {
-                press(key == ENTER ? KeyCode.ENTER : KeyCode.BACK_SPACE);
+                press(node, key == ENTER ? KeyCode.ENTER : KeyCode.BACK_SPACE);
             }
         });
     }
@@ -322,12 +311,7 @@ final class TextInput {
             if (node == null) {
                 return;
             }
-            Bounds area = null;
-            if (extended && from < text.length()
-                    && node.queryAccessibleAttribute(AccessibleAttribute.BOUNDS_FOR_RANGE, from, Math.max(from, to - 1)) instanceof Bounds[] parts
-                    && parts.length > 0) {
-                area = parts[0];
-            }
+            Bounds area = from < text.length() ? editable.getBounds(from, to) : null;
             if (area == null) {
                 area = node.localToScreen(node.getBoundsInLocal());
             }
@@ -342,9 +326,9 @@ final class TextInput {
         }
     }
 
-    // mobile_jfx.c and mobile_jfx.m: starts the keyboard of that kind on the state sent before, NONE hides it
+    // mobile_jfx.c and mobile_jfx.m: starts the keyboard of that KeyboardType on the state sent before, NONE hides it
     @CFunction("mobile_jfx_text_input")
-    private static native void textInput(int kind);
+    private static native void textInput(int type);
 
     // mobile_jfx.c and mobile_jfx.m: shows the keyboard again as it was
     @CFunction("mobile_jfx_text_show")
@@ -359,20 +343,18 @@ final class TextInput {
     private TextInput() {
     }
 
-    private static final int NONE = 0;
-    private static final int TEXT = 1;
-    private static final int PASSWORD = 2;
     private static final int ENTER = 1;
 
     // FX thread only
-    private static Node node; // the one the keyboard writes into
-    private static boolean extended;
+    private static Node node; // the one that has the focus
+    private static EditableText editable; // what the keyboard writes into
     private static String text = ""; // as the host has it
     private static int start;
     private static int end;
     private static String composed = ""; // what the node shows as composed text, at composedStart
     private static int composedStart;
     private static int version; // of the state the host has
+    private static boolean applying; // the keyboard's own changes
     private static boolean checking;
 
 }

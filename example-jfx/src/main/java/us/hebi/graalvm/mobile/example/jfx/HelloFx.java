@@ -9,19 +9,21 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import us.hebi.graalvm.mobile.platform.MobilePlatform;
+import us.hebi.graalvm.mobile.platform.jfx.KeyboardType;
 import us.hebi.graalvm.mobile.platform.jfx.MobileFxPlatform;
 import us.hebi.graalvm.mobile.stub.inimage.InImageStub;
 
 /**
  * A JavaFX scene in a library the host app loads: what the runtime says about itself, a value
  * that comes from the OS through a module, a button that proves touches arrive, one that asks
- * for a permission when it is pressed, a text field for the keyboard, and what MobileFxPlatform
- * says about the window. Android's back clears the tap count first and leaves the app once it is
+ * for a permission when it is pressed, a text field for the keyboard and a spinner for its
+ * digits, and what MobileFxPlatform says about the window. Android's back clears the tap count first and leaves the app once it is
  * zero.
  *
  * @author Florian Enner
@@ -77,7 +79,12 @@ public class HelloFx extends Application {
         field.textProperty().addListener((property, old, text) -> System.out.println("hellofx: text " + text));
         field.setOnAction(event -> System.out.println("hellofx: entered " + field.getText()));
 
-        VBox root = new VBox(24, label, button, location, field, window, landscape, screenOn);
+        Spinner<Integer> count = new Spinner<>(0, 100, 5);
+        count.setEditable(true);
+        MobileFxPlatform.setKeyboardType(count, KeyboardType.NUMBER);
+        count.valueProperty().addListener((property, old, value) -> System.out.println("hellofx: count " + value));
+
+        VBox root = new VBox(24, label, button, location, field, count, window, landscape, screenOn);
         root.paddingProperty().bind(Bindings.createObjectBinding(() -> {
             Insets safeArea = MobileFxPlatform.safeAreaProperty().get();
             return new Insets(safeArea.getTop() + 24, safeArea.getRight() + 24, safeArea.getBottom() + 24, safeArea.getLeft() + 24);

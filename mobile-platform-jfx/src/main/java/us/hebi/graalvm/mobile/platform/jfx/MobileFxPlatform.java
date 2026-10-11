@@ -9,6 +9,7 @@ import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.geometry.Insets;
+import javafx.scene.Node;
 import javafx.util.Duration;
 import org.graalvm.nativeimage.CurrentIsolate;
 import org.graalvm.nativeimage.IsolateThread;
@@ -100,6 +101,30 @@ public final class MobileFxPlatform {
      */
     public static void setKeepScreenOn(boolean on) {
         keepScreenOn(on ? 1 : 0);
+    }
+
+    /**
+     * The software keyboard a node gets from the next time it has the focus, null for the default:
+     * text, or the password keyboard for a password field
+     */
+    public static void setKeyboardType(Node node, KeyboardType type) {
+        if (type != null) {
+            node.getProperties().put(KeyboardType.class, type);
+        } else {
+            node.getProperties().remove(KeyboardType.class);
+        }
+    }
+
+    /**
+     * Lets the software keyboard edit a node that has its own text model while that node has the
+     * focus, null takes it away again. JavaFX's text controls need none
+     */
+    public static void setEditableText(Node node, EditableText text) {
+        if (text != null) {
+            node.getProperties().put(EditableText.class, text);
+        } else {
+            node.getProperties().remove(EditableText.class);
+        }
     }
 
     @CEntryPoint(name = "mobile_jfx_safe_area")
