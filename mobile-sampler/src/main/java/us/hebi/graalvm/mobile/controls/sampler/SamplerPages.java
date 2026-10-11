@@ -196,11 +196,13 @@ public class SamplerPages {
         editable.setPromptText("Editable");
         var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three"));
         choice.getSelectionModel().select(1);
+        var editableSpinner = new Spinner<Integer>(0, 10, 7);
+        editableSpinner.setEditable(true);
         var date = new DatePicker(LocalDate.of(2026, 10, 11));
         return column(
                 section("ComboBox"), combo, editable,
                 section("ChoiceBox"), choice,
-                section("Spinner"), new Spinner<Integer>(0, 10, 3),
+                section("Spinner"), new Spinner<Integer>(0, 10, 3), editableSpinner,
                 section("DatePicker"), date);
     }
 

@@ -109,8 +109,114 @@ $motion-medium: 200ms;
     }
   }
 
-  .date-picker:focused, .spinner:focused {
+  .date-picker:focused {
     -fx-background-color: -color-border-default, -color-bg-default;
+  }
+
+  // UIStepper through StepperSkin: minus and plus in the label colour on the gray fill, 94 x 32 pt with a
+  // separator, the value as plain text before it unless it can be typed
+  .spinner {
+    -fx-skin: "us.hebi.graalvm.mobile.controls.StepperSkin";
+
+    &, &:focused, &:contains-focus {
+      -fx-background-color: transparent;
+      -fx-border-color: transparent;
+    }
+
+    > .text-field {
+      &, &:focused, &:readonly, &:readonly:focused {
+        -fx-background-color: transparent;
+        -fx-padding: 0;
+      }
+    }
+
+    > .increment-arrow-button, > .decrement-arrow-button {
+      -fx-min-width: 47px;
+      -fx-max-width: 47px;
+      -fx-min-height: 32px;
+      -fx-max-height: 32px;
+      -fx-padding: 0;
+
+      &, &:hover {
+        -fx-background-color: -m-fill;
+        -fx-background-insets: 0;
+      }
+
+      // the fill twice, darker while pressed
+      &:pressed {
+        -fx-background-color: -m-fill, -m-fill;
+      }
+    }
+
+    > .decrement-arrow-button {
+      -fx-background-radius: 8px 0 0 8px;
+
+      > .decrement-arrow {
+        -fx-shape: "M0 0h14v2H0z";
+        -fx-scale-shape: true;
+        -fx-background-color: -m-fg;
+        -fx-padding: 1px 7px;
+      }
+    }
+
+    > .increment-arrow-button {
+      -fx-background-radius: 0 8px 8px 0;
+      -fx-border-color: -color-border-default;
+      -fx-border-width: 0 0 0 1px;
+      -fx-border-insets: 8px 0;
+
+      > .increment-arrow {
+        -fx-shape: "M6 0h2v6h6v2H8v6H6V8H0V6h6z";
+        -fx-scale-shape: true;
+        -fx-background-color: -m-fg;
+        -fx-padding: 7px;
+      }
+    }
+  }
+
+  .spinner:editable > .text-field {
+    &, &:focused {
+      -fx-background-color: -color-border-default, -color-bg-default;
+      -fx-background-insets: 0, 1px;
+      -fx-background-radius: 6px, 5px;
+      -fx-padding: 0 8px;
+    }
+  }
+
+  // UIPageControl: a row of 8 pt dots in the label colour, the current one solid, the others at
+  // tertiaryLabel's 30 %, without arrows or page numbers
+  .pagination {
+    -fx-arrows-visible: false;
+    -fx-page-information-visible: false;
+
+    > .pagination-control > .control-box {
+      -fx-spacing: 8px;
+      -fx-padding: 8px 0;
+
+      // PaginationSkin sets every button's min size to twice the left arrow's font size, so 8 px dots
+      > .left-arrow-button, > .right-arrow-button {
+        -fx-font-size: 4px;
+      }
+
+      > .number-button, > .bullet-button {
+        &, &:hover, &:focused, &:selected, &:selected:focused, &:armed {
+          -fx-content-display: graphic-only;
+          -fx-min-width: 8px;
+          -fx-max-width: 8px;
+          -fx-min-height: 8px;
+          -fx-max-height: 8px;
+          -fx-padding: 0;
+          -fx-background-color: -m-fg;
+          -fx-background-insets: 0;
+          -fx-background-radius: 999px;
+          -fx-opacity: 0.3;
+        }
+
+        &:selected, &:selected:focused {
+          -fx-opacity: 1;
+        }
+      }
+    }
   }
 
   // UITextField's rounded rect without a focus ring, the placeholder stays until the first character

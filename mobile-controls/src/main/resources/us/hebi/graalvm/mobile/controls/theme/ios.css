@@ -5599,8 +5599,89 @@ Text {
   -fx-background-radius: 6px, 5px;
 }
 
-.date-picker:focused, .spinner:focused {
+.date-picker:focused {
   -fx-background-color: -color-border-default, -color-bg-default;
+}
+
+.spinner {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.StepperSkin";
+}
+.spinner, .spinner:focused, .spinner:contains-focus {
+  -fx-background-color: transparent;
+  -fx-border-color: transparent;
+}
+.spinner > .text-field, .spinner > .text-field:focused, .spinner > .text-field:readonly, .spinner > .text-field:readonly:focused {
+  -fx-background-color: transparent;
+  -fx-padding: 0;
+}
+.spinner > .increment-arrow-button, .spinner > .decrement-arrow-button {
+  -fx-min-width: 47px;
+  -fx-max-width: 47px;
+  -fx-min-height: 32px;
+  -fx-max-height: 32px;
+  -fx-padding: 0;
+}
+.spinner > .increment-arrow-button, .spinner > .increment-arrow-button:hover, .spinner > .decrement-arrow-button, .spinner > .decrement-arrow-button:hover {
+  -fx-background-color: -m-fill;
+  -fx-background-insets: 0;
+}
+.spinner > .increment-arrow-button:pressed, .spinner > .decrement-arrow-button:pressed {
+  -fx-background-color: -m-fill, -m-fill;
+}
+.spinner > .decrement-arrow-button {
+  -fx-background-radius: 8px 0 0 8px;
+}
+.spinner > .decrement-arrow-button > .decrement-arrow {
+  -fx-shape: "M0 0h14v2H0z";
+  -fx-scale-shape: true;
+  -fx-background-color: -m-fg;
+  -fx-padding: 1px 7px;
+}
+.spinner > .increment-arrow-button {
+  -fx-background-radius: 0 8px 8px 0;
+  -fx-border-color: -color-border-default;
+  -fx-border-width: 0 0 0 1px;
+  -fx-border-insets: 8px 0;
+}
+.spinner > .increment-arrow-button > .increment-arrow {
+  -fx-shape: "M6 0h2v6h6v2H8v6H6V8H0V6h6z";
+  -fx-scale-shape: true;
+  -fx-background-color: -m-fg;
+  -fx-padding: 7px;
+}
+
+.spinner:editable > .text-field, .spinner:editable > .text-field:focused {
+  -fx-background-color: -color-border-default, -color-bg-default;
+  -fx-background-insets: 0, 1px;
+  -fx-background-radius: 6px, 5px;
+  -fx-padding: 0 8px;
+}
+
+.pagination {
+  -fx-arrows-visible: false;
+  -fx-page-information-visible: false;
+}
+.pagination > .pagination-control > .control-box {
+  -fx-spacing: 8px;
+  -fx-padding: 8px 0;
+}
+.pagination > .pagination-control > .control-box > .left-arrow-button, .pagination > .pagination-control > .control-box > .right-arrow-button {
+  -fx-font-size: 4px;
+}
+.pagination > .pagination-control > .control-box > .number-button, .pagination > .pagination-control > .control-box > .number-button:hover, .pagination > .pagination-control > .control-box > .number-button:focused, .pagination > .pagination-control > .control-box > .number-button:selected, .pagination > .pagination-control > .control-box > .number-button:selected:focused, .pagination > .pagination-control > .control-box > .number-button:armed, .pagination > .pagination-control > .control-box > .bullet-button, .pagination > .pagination-control > .control-box > .bullet-button:hover, .pagination > .pagination-control > .control-box > .bullet-button:focused, .pagination > .pagination-control > .control-box > .bullet-button:selected, .pagination > .pagination-control > .control-box > .bullet-button:selected:focused, .pagination > .pagination-control > .control-box > .bullet-button:armed {
+  -fx-content-display: graphic-only;
+  -fx-min-width: 8px;
+  -fx-max-width: 8px;
+  -fx-min-height: 8px;
+  -fx-max-height: 8px;
+  -fx-padding: 0;
+  -fx-background-color: -m-fg;
+  -fx-background-insets: 0;
+  -fx-background-radius: 999px;
+  -fx-opacity: 0.3;
+}
+.pagination > .pagination-control > .control-box > .number-button:selected, .pagination > .pagination-control > .control-box > .number-button:selected:focused, .pagination > .pagination-control > .control-box > .bullet-button:selected, .pagination > .pagination-control > .control-box > .bullet-button:selected:focused {
+  -fx-opacity: 1;
 }
 
 .text-input {
