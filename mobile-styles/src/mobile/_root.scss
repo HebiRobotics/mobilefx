@@ -1,0 +1,61 @@
+// AtlantaFX's general/_root.scss with the colour tokens from a light and a dark palette, light as the
+// default and dark under prefers-color-scheme, so one stylesheet follows the scene's colour scheme.
+// AtlantaFX compiles a theme per mode instead.
+@use "sass:map";
+@use "settings/config" as cfg;
+@use "palette";
+
+$light: () !default;
+$dark: () !default;
+$mobile-light: () !default;
+$mobile-dark: () !default;
+$font-family: "System" !default;
+
+@mixin tokens($colors, $modes, $mobile) {
+  @each $name, $value in $colors {
+    -color-#{$name}: $value;
+  }
+  @each $name, $value in map.merge($modes, $mobile) {
+    -m-#{$name}: $value;
+  }
+}
+
+.root {
+  -m-accent: palette.$accent-default;
+  @include tokens($light, palette.$mode-light, $mobile-light);
+
+  // default props inherited by all nodes
+  -fx-background-color: -color-bg-default;
+  -fx-font-family: $font-family;
+  -fx-font-size: cfg.$font-default;
+
+  // these are needed for Popup
+  -fx-background-radius: inherit;
+  -fx-background-insets: inherit;
+  -fx-padding: inherit;
+
+  // make popups transparent
+  &.popup {
+    -fx-background-color: transparent;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .root {
+    @include tokens($dark, palette.$mode-dark, $mobile-dark);
+  }
+}
+
+// font icons
+.ikonli-font-icon {
+  -fx-icon-color: -color-fg-default;
+  -fx-fill: -color-fg-default;
+  -fx-icon-size: cfg.$icon-size;
+}
+
+// Hide mnemonic stroke by default. It can only appear when user holds
+// Meta button, which adds ":show-mnemonics" pseudo-class to each control
+// that set mnemonicParsing = true.
+.mnemonic-underline {
+  -fx-stroke: transparent;
+}

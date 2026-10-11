@@ -1,0 +1,25 @@
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
+// Android: Material 3's baseline scheme and Roboto, 48 dp targets. Light by default, dark under
+// prefers-color-scheme, the accent is the one token -m-accent.
+@use "mobile/android-palette" as palette;
+
+@forward "settings/config" with (
+  $font-default: 16px,
+  $padding-x: 16px,
+  $padding-y: 10px,
+  $border-radius: 4px,
+  $checkbox-mark-size: 0.85em
+);
+
+@use "mobile/root" with (
+  $light: palette.$light,
+  $dark: palette.$dark,
+  $mobile-light: palette.$mobile-light,
+  $mobile-dark: palette.$mobile-dark,
+  $font-family: "Roboto"
+);
+@use "general/text";
+@use "general/extras";
+@use "mobile/atlantafx" with ($platform: android);
+@use "mobile/type" with ($platform: android);
+@use "mobile/controls" with ($platform: android);

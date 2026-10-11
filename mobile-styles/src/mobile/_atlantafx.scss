@@ -1,0 +1,76 @@
+// AtlantaFX's components, configured for a platform. Their $darkMode choices become the -m-* tokens
+// of _palette.scss, so a single stylesheet serves light and dark.
+$platform: ios !default;
+
+@forward "components/button" as button-* with (
+  $color-bg-hover: -m-hover,
+  $color-success-bg-focused: -m-success-focused,
+  $use-shadow: $platform == ios
+);
+
+@forward "components/checkbox" as checkbox-* with (
+  $color-box-indeterminate: -color-accent-emphasis,
+  $color-border-indeterminate: -color-accent-emphasis,
+  $color-mark-indeterminate: -color-fg-emphasis
+);
+
+@forward "components/combo-box" as combo-box-* with (
+  $color-list-bg-hover: -m-hover-raised,
+  $color-list-bg-selected: -m-selected-neutral
+);
+
+@forward "components/data" as data-* with (
+  $color-cell-bg-selected: -m-hover
+);
+
+@forward "components/html-editor" as html-editor-* with (
+  $color-button-bg-selected: -m-hover
+);
+
+@forward "components/menu" as menu-* with (
+  $color-menubar-bg-hover: -m-hover,
+  $color-menuitem-bg-hover: -m-hover-raised
+);
+
+@forward "components/modal-pane" as modal-pane-* with (
+  $color-modal-bg: -m-modal
+);
+
+@forward "components/sidebar" as sidebar-* with (
+  $color-sidebar-bg-hover: -m-hover-raised,
+  $color-sidebar-bg-focused: -m-hover-raised,
+  $color-sidebar-border-focused: -m-hover-raised,
+  $color-sidebar-bg-selected: -m-hover-raised,
+  $color-sidebar-bg-selected-within: -m-hover-raised
+);
+
+// UISlider's white knob with a shadow over a thin track, Material's knob in the primary colour
+@forward "components/slider" as slider-* with (
+  $color-thumb: if($platform == ios, #ffffff, -color-accent-emphasis),
+  $color-thumb-border: if($platform == ios, -color-border-muted, -color-accent-emphasis),
+  $color-thumb-large: if($platform == ios, #ffffff, -color-accent-emphasis),
+  $color-thumb-large-border: if($platform == ios, -color-border-muted, -color-accent-emphasis),
+  $thumb-size: if($platform == ios,
+    ("small-h": 9px, "small-w": 9px, "medium-h": 13px, "medium-w": 13px, "large-h": 13px, "large-w": 13px),
+    ("small-h": 7px, "small-w": 7px, "medium-h": 9px, "medium-w": 9px, "large-h": 11px, "large-w": 11px)),
+  $thumb-border-width: if($platform == ios, 0.5px, 0),
+  $thumb-effect: if($platform == ios, dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6px, 0, 0, 2), none)
+);
+
+@forward "components/spinner" as spinner-* with (
+  $color-button-hover: -m-selected-neutral
+);
+
+@forward "components/tab-line" as tab-line-* with (
+  $color-close-button-bg-hover: -m-hover-raised
+);
+
+@forward "components/tab-pane" as tab-pane-* with (
+  $color-lr-bg-selected: -m-hover-raised
+);
+
+@forward "components/toolbar" as toolbar-* with (
+  $color-bg-hover: -m-selected-neutral
+);
+
+@use "components";

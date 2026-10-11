@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>us.hebi.graalvm</groupId>
+        <artifactId>graalvm-mobile-platform</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>mobile-styles</artifactId>
+    <packaging>pom</packaging>
+    <name>mobile-styles</name>
+    <description>The SCSS of the iOS and Android themes, compiled into the CSS that mobile-controls carries</description>
+
+    <properties>
+        <scss.inputDir>${project.basedir}/src</scss.inputDir>
+        <!-- next to the Java code that loads it, committed like AtlantaFX's base and HEBI-Java's css -->
+        <css.outputDir>${project.basedir}/../mobile-controls/src/main/resources/us/hebi/graalvm/mobile/controls/theme</css.outputDir>
+    </properties>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>us.hebi.sass</groupId>
+                <artifactId>sass-cli-maven-plugin</artifactId>
+                <version>1.0.4</version> <!-- as in HEBI-Java -->
+                <configuration>
+                    <args>
+                        <arg>${scss.inputDir}/ios.scss:${css.outputDir}/ios.css</arg>
+                        <arg>${scss.inputDir}/android.scss:${css.outputDir}/android.css</arg>
+                        <arg>--load-path=${scss.inputDir}/atlantafx</arg>
+                        <arg>--no-source-map</arg>
+                        <!-- AtlantaFX's own deprecation warnings, ours still show -->
+                        <arg>--quiet-deps</arg>
+                    </args>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>sass-exec</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

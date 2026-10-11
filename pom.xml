@@ -19,6 +19,7 @@
         <module>example</module>
         <module>mobile-platform-jfx</module>
         <module>example-jfx</module>
+        <module>mobile-styles</module>
         <module>mobile-controls</module>
     </modules>
 

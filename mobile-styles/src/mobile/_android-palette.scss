@@ -1,0 +1,104 @@
+// Material 3's baseline scheme (material-components 1.13) for AtlantaFX's tokens, with our accent
+// in place of the baseline's purple primary
+@use "sass:map";
+@use "palette";
+
+$light: map.merge(map.merge(map.merge(map.merge((
+  dark: #000000,
+  light: #ffffff,
+  // the neutral tonal palette from tone 95 down to 10
+  base-0: #f5eff7,
+  base-1: #e6e0e9,
+  base-2: #cac5cd,
+  base-3: #aea9b1,
+  base-4: #938f96,
+  base-5: #79767d,
+  base-6: #605d64,
+  base-7: #48464c,
+  base-8: #322f35,
+  base-9: #1d1b20,
+
+  fg-default: #1d1b20, // onSurface
+  fg-muted: #49454f, // onSurfaceVariant
+  fg-subtle: #79747e, // outline
+  fg-emphasis: -m-on-accent,
+  bg-default: #fef7ff, // surface
+  bg-overlay: #f3edf7, // surfaceContainer, menus
+  bg-subtle: #f7f2fa, // surfaceContainerLow
+  bg-inset: #ece6f0, // surfaceContainerHigh
+  border-default: #79747e, // outline
+  border-muted: #cac4d0, // outlineVariant
+  border-subtle: #e6e0e9,
+  shadow-default: #cac4d0,
+  neutral-emphasis-plus: #322f35, // inverseSurface
+  neutral-emphasis: #605d64,
+  neutral-muted: #e6e0e9,
+  neutral-subtle: #f3edf7,
+
+  // Material has no success or warning roles, these are green and yellow tones 40 and 90
+  success-fg: #146c2e,
+  success-emphasis: #1e8e3e,
+  success-muted: #b7f1c3,
+  success-subtle: #e6f4ea,
+  warning-fg: #7d5700,
+  warning-emphasis: #f9a825,
+  warning-muted: #ffdf9e,
+  warning-subtle: #fff4e0,
+  danger-fg: #b3261e, // error
+  danger-emphasis: #b3261e,
+  danger-muted: #f9dedc, // errorContainer
+  danger-subtle: #fceeee,
+), palette.$accent-scale), palette.$accent-light), palette.$status-scale), palette.$charts);
+
+$dark: map.merge((
+  base-0: #f5eff7,
+  base-1: #e6e0e9,
+  base-2: #cac5cd,
+  base-3: #aea9b1,
+  base-4: #938f96,
+  base-5: #605d64,
+  base-6: #48464c,
+  base-7: #36343b,
+  base-8: #2b2930,
+  base-9: #211f26,
+
+  fg-default: #e6e0e9,
+  fg-muted: #cac4d0,
+  fg-subtle: #938f99,
+  bg-default: #141218,
+  bg-overlay: #211f26,
+  bg-subtle: #1d1b20,
+  bg-inset: #2b2930,
+  border-default: #938f99,
+  border-muted: #49454f,
+  border-subtle: #36343b,
+  shadow-default: #000000,
+  neutral-emphasis-plus: #e6e0e9,
+  neutral-emphasis: #938f99,
+  neutral-muted: #49454f,
+  neutral-subtle: #36343b,
+
+  success-fg: #6dd58c,
+  success-emphasis: #37be5f,
+  success-muted: rgba(109, 213, 140, 0.4),
+  success-subtle: #0f5223,
+  warning-fg: #f9bc4c,
+  warning-emphasis: #f9bc4c,
+  warning-muted: rgba(249, 188, 76, 0.4),
+  warning-subtle: #5c4200,
+  danger-fg: #f2b8b5,
+  danger-emphasis: #f2b8b5,
+  danger-muted: #8c1d18,
+  danger-subtle: #601410,
+), palette.$accent-dark);
+
+$mobile-light: map.merge(palette.$mobile-light, (
+  boot: #0b57d0,
+  scrim: rgba(0, 0, 0, 0.32), // BottomSheetDialog's dim
+));
+
+$mobile-dark: map.merge(palette.$mobile-dark, (
+  on-accent: #24130a, // onPrimary is dark in Material's dark scheme
+  boot: #a8c7fa,
+  scrim: rgba(0, 0, 0, 0.55),
+));

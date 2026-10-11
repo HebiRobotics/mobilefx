@@ -1,0 +1,45 @@
+// The type scales of the platforms by the role a text plays: iOS Dynamic Type at its default size
+// (Large) and Material 3 (sp as px), from Scope Mobile's _type.scss
+@use "sass:map";
+
+$platform: ios !default;
+
+$type-ios: (
+  body: 17px, // Body
+  value: 17px, // Body in the secondary color, beside a name
+  secondary: 15px, // Subheadline
+  label: 15px, // Subheadline, flat buttons and swipe actions
+  chip: 13px, // Footnote like a segmented control, three chips fit 360 px
+  button: 15px, // Subheadline, UIKit's small buttons
+  section: 13px, // Footnote, the headers of lists
+  small: 13px, // Footnote, field names and problems
+  caption: 12px, // Caption 1
+  badge: 12px, // Caption 1
+  tab: 10px, // the tab bar
+  title: 17px, // the navigation bar, semibold
+  display: 22px, // Title 2
+);
+
+$type-android: (
+  body: 16px, // Body Large
+  value: 14px, // Body Medium, the supporting text of a list item
+  secondary: 14px, // Body Medium
+  label: 14px, // Label Large
+  chip: 14px, // Label Large
+  button: 14px, // Label Large
+  section: 14px, // Title Small
+  small: 12px, // Body Small
+  caption: 12px, // Body Small
+  badge: 11px, // Label Small
+  tab: 12px, // Label Medium of the navigation bar
+  title: 22px, // Title Large of the top app bar, regular
+  display: 24px, // Headline Small
+);
+
+@function size($role) {
+  @return map.get(if($platform == android, $type-android, $type-ios), $role);
+}
+
+@mixin type($role) {
+  -fx-font-size: size($role);
+}

@@ -1,0 +1,698 @@
+// The mobile layer over AtlantaFX: touch sizes and shapes of the stock controls, the controls of
+// mobile-controls (from Scope Mobile's mobile.scss) and their transitions
+@use "type" as *;
+
+$platform: ios !default;
+
+$ios: $platform == ios;
+// the minimum touch target, 44 pt on iOS and 48 dp on Android
+$min-target: if($ios, 44px, 48px);
+$bar-height: if($ios, 44px, 64px);
+$row-height: 60px;
+$gutter: 16px;
+$radius: if($ios, 10px, 20px);
+// the durations of Motion.java
+$motion-short: 100ms;
+$motion-medium: 200ms;
+
+/* Stock controls */
+
+.button, .toggle-button, .menu-button, .split-menu-button, .combo-box-base, .choice-box,
+.text-field, .password-field, .spinner, .check-box, .radio-button, .hyperlink {
+  -fx-min-height: $min-target;
+}
+
+.slider:horizontal {
+  -fx-min-height: $min-target;
+}
+
+.slider:vertical {
+  -fx-min-width: $min-target;
+}
+
+.button, .toggle-button, .menu-button, .split-menu-button {
+  @include type(button);
+}
+
+@if not $ios {
+  // Material's buttons are pills
+  .button, .toggle-button, .menu-button, .split-menu-button {
+    -fx-background-radius: $radius;
+    -fx-border-radius: $radius;
+    -fx-padding: 0 24px;
+  }
+}
+
+.label {
+  -fx-text-fill: -m-fg;
+}
+
+/* Icons */
+
+.icon .icon-shape {
+  -fx-fill: transparent;
+  -fx-stroke: -m-fg;
+  -fx-stroke-width: 1.8;
+  -fx-stroke-line-cap: round;
+  -fx-stroke-line-join: round;
+}
+
+.icon .icon-box {
+  -fx-fill: transparent;
+  -fx-stroke: transparent;
+}
+
+/* Shell: page frame, tab bar, sheet overlay */
+
+.shell .frame {
+  -fx-background-color: -m-surface;
+}
+
+// opaque, so a page sliding over another covers it
+.page {
+  -fx-background-color: -m-surface;
+}
+
+@if $ios {
+  // The :ios rules hold the iPhone 14 Pro's safe area, Shell.applyChrome replaces them with the
+  // platform's insets and repeats the other values
+  .shell:ios .top-bar {
+    -fx-padding: 59px 4px 0 4px; // safeAreaInsets.top of the iPhone 14 Pro
+  }
+
+  .shell:ios .tab-bar {
+    -fx-padding: 4px 0 34px 0; // home indicator
+  }
+
+  .shell:ios .bottom-sheet {
+    -fx-padding: 8px 0 34px 0;
+  }
+}
+
+.tab-bar {
+  -fx-background-color: -m-surface;
+  -fx-border-color: -m-line transparent transparent transparent;
+  -fx-padding: 4px 0 8px 0;
+}
+
+.tab-bar .tab {
+  -fx-alignment: center;
+  -fx-spacing: 2px;
+  -fx-min-height: 60px;
+  -fx-min-width: 64px;
+  -fx-max-width: infinity;
+  -fx-padding: 6px 0 2px 0;
+
+  .pill {
+    -fx-padding: 4px 18px;
+    -fx-background-color: transparent;
+    -fx-background-radius: 999px;
+    -fx-max-width: 64px;
+  }
+
+  .label {
+    @include type(tab);
+    -fx-font-weight: bold;
+    -fx-text-fill: -m-muted;
+  }
+
+  &:selected {
+    .pill {
+      -fx-background-color: -m-accent-soft;
+    }
+
+    .icon-shape {
+      -fx-stroke: -m-accent-ink;
+    }
+
+    .label {
+      -fx-text-fill: -m-accent-ink;
+    }
+  }
+
+  &:active .pill {
+    -fx-background-color: -m-pressed;
+  }
+
+  .icon-shape {
+    -fx-stroke: -m-muted;
+  }
+}
+
+// short screens (phones in landscape) give the list more room
+.shell:compact {
+  .tab-bar .tab {
+    -fx-min-height: $min-target;
+    -fx-padding: 2px 0 0 0;
+    -fx-spacing: 0;
+
+    .pill {
+      -fx-padding: 2px 18px;
+    }
+  }
+
+  .tab-bar {
+    -fx-padding: 0 0 2px 0;
+  }
+
+  .top-bar .title {
+    -fx-min-height: $min-target;
+  }
+}
+
+.overlay .scrim {
+  -fx-background-color: -m-scrim;
+}
+
+// over the page underneath an iOS slide, Shell fades it with the slide
+.pages .page-dim {
+  -fx-background-color: rgba(0, 0, 0, 0.1);
+}
+
+/* App bar */
+
+.top-bar {
+  -fx-alignment: center-left;
+  -fx-padding: 0 4px;
+  -fx-background-color: -m-surface;
+
+  // a min height on the bar itself would replace its padding, which carries the safe area
+  .title {
+    -fx-min-height: $bar-height;
+    @include type(title);
+    -fx-padding: 0 8px;
+    @if $ios {
+      // UINavigationBar's title is semibold, JavaFX knows only regular and bold (PrismFontLoader).
+      // The center alignment makes TopBar center it on the bar.
+      -fx-font-weight: bold;
+      -fx-alignment: center;
+    } @else {
+      // Material's top app bar, the title at the start
+      -fx-font-weight: normal;
+      -fx-alignment: center-left;
+      -fx-padding: 0 0 0 12px;
+    }
+  }
+
+  &:contextual {
+    -fx-background-color: -m-primary;
+
+    > .title {
+      -fx-text-fill: -m-on-accent;
+    }
+
+    > .navigation, > .actions {
+      .icon-shape {
+        -fx-stroke: -m-on-accent;
+      }
+    }
+  }
+}
+
+/* Buttons */
+
+.icon-button {
+  -fx-min-width: $min-target;
+  -fx-min-height: $min-target;
+  -fx-max-width: $min-target;
+  -fx-max-height: $min-target;
+  -fx-background-color: transparent;
+  -fx-background-radius: 999px;
+
+  &:active {
+    -fx-background-color: -m-pressed;
+  }
+
+  &:disabled {
+    -fx-opacity: 0.4;
+  }
+}
+
+.text-button {
+  -fx-min-height: $min-target;
+  -fx-alignment: center;
+  -fx-spacing: 6px;
+  -fx-padding: 0 14px;
+  -fx-background-color: -m-button;
+  -fx-background-radius: $radius;
+
+  .label {
+    -fx-font-weight: bold;
+    @include type(button);
+  }
+
+  .icon {
+    -fx-scale-x: 0.8;
+    -fx-scale-y: 0.8;
+  }
+
+  &:active {
+    -fx-background-color: derive(-m-button, -10%);
+  }
+
+  &.primary {
+    -fx-background-color: -m-primary;
+
+    .label {
+      -fx-text-fill: -m-on-accent;
+    }
+
+    .icon-shape {
+      -fx-stroke: -m-on-accent;
+    }
+
+    &:active {
+      -fx-background-color: derive(-m-primary, -15%);
+    }
+  }
+
+  &.danger {
+    -fx-background-color: -m-bad;
+
+    .label {
+      -fx-text-fill: -m-on-accent;
+    }
+
+    &:active {
+      -fx-background-color: derive(-m-bad, -15%);
+    }
+  }
+
+  // text only, e.g. in a group header
+  &.flat {
+    -fx-background-color: transparent;
+    -fx-padding: 0 10px;
+
+    .label {
+      -fx-text-fill: -m-accent-ink;
+      @include type(label);
+    }
+
+    &:active {
+      -fx-background-color: -m-pressed;
+    }
+  }
+
+  &:disabled {
+    -fx-opacity: 0.4;
+  }
+}
+
+/* Lists */
+
+// a thin position indicator as on the phones, not a desktop scroll bar
+.sheet-scroll, .sheet-list {
+  .scroll-bar:vertical {
+    -fx-pref-width: 4px;
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+
+    .thumb {
+      -fx-background-color: -m-line;
+      -fx-background-radius: 2px;
+    }
+
+    .increment-button, .decrement-button {
+      -fx-pref-height: 0;
+      -fx-padding: 0;
+    }
+
+    .increment-arrow, .decrement-arrow {
+      -fx-shape: null;
+      -fx-padding: 0;
+    }
+  }
+}
+
+// slides in from above while the list is pulled down, see PullToRefresh
+.pull-indicator {
+  -fx-min-width: 40px;
+  -fx-min-height: 40px;
+  -fx-pref-width: 40px;
+  -fx-pref-height: 40px;
+  -fx-background-color: -m-surface;
+  -fx-background-radius: 20px;
+  -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6, 0, 0, 1);
+
+  .icon-shape {
+    -fx-stroke: -m-muted;
+  }
+
+  &:armed .icon-shape {
+    -fx-stroke: -m-accent;
+  }
+}
+
+.list-area {
+  -fx-background-color: -m-surface;
+}
+
+.list-row {
+  -fx-min-height: $row-height;
+  -fx-alignment: center-left;
+  -fx-spacing: 12px;
+  -fx-padding: 6px 4px 6px $gutter;
+  -fx-border-color: transparent transparent -m-line transparent;
+  -fx-background-color: -m-surface;
+
+  .text {
+    -fx-alignment: center-left;
+    -fx-spacing: 1px;
+  }
+
+  .title {
+    @include type(body);
+    -fx-font-weight: bold;
+  }
+
+  .subtitle {
+    @include type(secondary);
+    -fx-text-fill: -m-muted;
+  }
+
+  .trailing {
+    -fx-alignment: center-right;
+    -fx-spacing: 6px;
+  }
+
+  &:active {
+    -fx-background-color: -m-pressed;
+  }
+
+  &:selected {
+    -fx-background-color: -m-accent-soft;
+  }
+}
+
+.badge {
+  @include type(badge);
+  -fx-font-weight: bold;
+  // "monospace" resolves to Courier on iOS (Droid Sans Mono on Android)
+  -fx-font-family: if($ios, "Menlo", "monospace");
+  -fx-padding: 2px 6px;
+  -fx-background-radius: 4px;
+
+  &.ok {
+    -fx-text-fill: -m-ok;
+    -fx-background-color: derive(-m-ok, 85%);
+  }
+
+  &.warning {
+    -fx-text-fill: -m-warn;
+    -fx-background-color: derive(-m-warn, 85%);
+  }
+
+  &.error {
+    -fx-text-fill: -m-bad;
+    -fx-background-color: derive(-m-bad, 85%);
+  }
+
+  &.boot {
+    -fx-text-fill: -m-boot;
+    -fx-background-color: derive(-m-boot, 85%);
+  }
+
+  &.muted {
+    -fx-text-fill: -m-muted;
+    -fx-background-color: -m-sunk;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .badge {
+    &.ok {
+      -fx-background-color: derive(-m-ok, -70%);
+    }
+
+    &.warning {
+      -fx-background-color: derive(-m-warn, -70%);
+    }
+
+    &.error {
+      -fx-background-color: derive(-m-bad, -70%);
+    }
+
+    &.boot {
+      -fx-background-color: derive(-m-boot, -70%);
+    }
+  }
+}
+
+// behind a row that a finger drags to the left, e.g. Share and Delete
+.swipe-actions {
+  -fx-background-color: -m-sunk;
+}
+
+.swipe-action {
+  -fx-alignment: center;
+  -fx-spacing: 2px;
+  -fx-min-width: 76px;
+  -fx-background-color: -m-button;
+
+  .label {
+    @include type(label);
+    -fx-font-weight: bold;
+  }
+
+  &:active {
+    -fx-background-color: derive(-m-button, -10%);
+  }
+
+  &.delete {
+    -fx-background-color: -m-bad;
+
+    .label {
+      -fx-text-fill: -m-on-accent;
+    }
+
+    .icon-shape {
+      -fx-stroke: -m-on-accent;
+    }
+
+    &:active {
+      -fx-background-color: derive(-m-bad, -15%);
+    }
+  }
+}
+
+/* Forms */
+
+.form-field {
+  -fx-spacing: 6px;
+
+  .name {
+    @include type(small);
+    -fx-font-weight: bold;
+    -fx-text-fill: -m-muted;
+  }
+
+  .text-field {
+    -fx-pref-height: $min-target;
+    @include type(body);
+    -fx-padding: 0 12px;
+
+    &:invalid {
+      -fx-background-color: -m-bad, -color-bg-default;
+    }
+  }
+
+  .problem {
+    @include type(small);
+    -fx-text-fill: -m-bad;
+  }
+}
+
+// track 52 wide with 2 px padding, so the 28 px thumb travels 20 px (Switch.TRAVEL)
+.switch {
+  -fx-min-width: 52px;
+  -fx-max-width: 52px;
+  -fx-min-height: 32px;
+  -fx-max-height: 32px;
+  -fx-padding: 2px;
+  -fx-background-color: -m-line;
+  -fx-background-radius: 16px;
+
+  .thumb {
+    -fx-min-width: 28px;
+    -fx-max-width: 28px;
+    -fx-min-height: 28px;
+    -fx-max-height: 28px;
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 14px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 3, 0, 0, 1);
+  }
+
+  &:on {
+    -fx-background-color: -m-accent;
+  }
+}
+
+/* Bottom sheet */
+
+.bottom-sheet {
+  -fx-background-color: -m-surface;
+  -fx-background-radius: 18px 18px 0 0;
+  -fx-padding: 8px 0 16px 0;
+
+  .grab {
+    -fx-min-width: 36px;
+    -fx-max-width: 36px;
+    -fx-min-height: 4px;
+    -fx-max-height: 4px;
+    -fx-background-color: -m-line;
+    -fx-background-radius: 2px;
+  }
+
+  // like the bar's title
+  > .title {
+    @include type(title);
+    -fx-font-weight: if($ios, bold, normal);
+    -fx-padding: 8px 20px 4px 20px;
+  }
+
+  .section {
+    @include type(section);
+    -fx-font-weight: bold;
+    -fx-text-fill: -m-muted;
+    -fx-padding: 12px 20px 2px 20px;
+  }
+
+  .message {
+    -fx-padding: 4px 20px 12px 20px;
+    -fx-text-fill: -m-muted;
+  }
+
+  .buttons {
+    -fx-spacing: 10px;
+    -fx-padding: 4px 20px 0 20px;
+  }
+
+  .action {
+    -fx-min-height: 52px;
+    -fx-background-color: transparent;
+    -fx-alignment: center-left;
+    -fx-spacing: 14px;
+    -fx-padding: 0 20px;
+
+    .icon-shape {
+      -fx-stroke: -m-muted;
+    }
+
+    .hint {
+      @include type(secondary);
+      -fx-text-fill: -m-muted;
+    }
+
+    &:active {
+      -fx-background-color: -m-pressed;
+    }
+
+    // one of the values of a setting, the check marks the current one
+    &.choice .icon {
+      visibility: hidden;
+    }
+
+    &.choice:selected .icon {
+      visibility: visible;
+
+      .icon-shape {
+        -fx-stroke: -m-accent;
+      }
+    }
+
+    &.danger {
+      .label, .hint {
+        -fx-text-fill: -m-bad;
+      }
+
+      .icon-shape {
+        -fx-stroke: -m-bad;
+      }
+    }
+
+    // greyed out, the hint stays readable as it says why
+    &:disabled {
+      .icon, .label {
+        -fx-opacity: 0.4;
+      }
+
+      .hint {
+        -fx-opacity: 1;
+      }
+    }
+  }
+}
+
+.sheet-scroll, .sheet-list {
+  -fx-background-color: transparent;
+  -fx-background: transparent;
+  -fx-background-insets: 0;
+  -fx-padding: 0;
+
+  > .viewport {
+    -fx-background-color: transparent;
+  }
+}
+
+/* Empty state */
+
+.empty-state {
+  -fx-alignment: center;
+  -fx-spacing: 10px;
+  -fx-padding: 32px;
+  -fx-background-color: -m-surface;
+
+  .icon {
+    -fx-scale-x: 2;
+    -fx-scale-y: 2;
+    -fx-translate-y: -8px;
+  }
+
+  .icon-shape {
+    -fx-stroke: -m-muted;
+  }
+
+  .title {
+    @include type(display);
+    -fx-font-weight: bold;
+    -fx-padding: 16px 0 0 0;
+  }
+
+  .text {
+    -fx-text-fill: -m-muted;
+    -fx-text-alignment: center;
+  }
+
+  .text-button {
+    -fx-translate-y: 8px;
+  }
+}
+
+/* Motion */
+
+// Only while the Animations setting is on. A press shows at once and fades after the release, so
+// a quick tap stays visible.
+.shell:animated {
+  .icon-button, .tab-bar .tab .pill, .list-row, .bottom-sheet .action {
+    transition: -fx-background-color $motion-medium ease-out;
+  }
+
+  .text-button {
+    transition: -fx-background-color $motion-medium ease-out, -fx-opacity $motion-short;
+  }
+
+  .top-bar {
+    transition: -fx-background-color $motion-medium ease-out;
+  }
+
+  .switch {
+    // UIKit fades the track in about 190 ms, MaterialSwitch with its thumb
+    transition: -fx-background-color if($ios, 190ms ease-out, 250ms ease-in-out);
+  }
+
+  .icon-button:active, .tab-bar .tab:active .pill, .list-row:active, .bottom-sheet .action:active,
+  .text-button:active {
+    // "none" fails to parse in JavaFX 27
+    transition: all 0ms;
+  }
+}

@@ -1,0 +1,101 @@
+// iOS system colours (UIKit, iOS 18) for AtlantaFX's tokens, after its Cupertino themes
+@use "sass:map";
+@use "palette";
+
+$light: map.merge(map.merge(map.merge(map.merge((
+  dark: #000000,
+  light: #ffffff,
+  base-0: #f2f2f7, // systemGray6
+  base-1: #e5e5ea,
+  base-2: #d1d1d6,
+  base-3: #c7c7cc,
+  base-4: #aeaeb2,
+  base-5: #8e8e93, // systemGray
+  base-6: #636366,
+  base-7: #48484a,
+  base-8: #3a3a3c,
+  base-9: #2c2c2e,
+
+  fg-default: #000000, // label
+  fg-muted: #636366,
+  fg-subtle: #8a8a8e, // secondaryLabel on white
+  fg-emphasis: -m-on-accent,
+  bg-default: #ffffff, // secondarySystemGroupedBackground
+  bg-overlay: #ffffff,
+  bg-subtle: #f2f2f7, // systemGroupedBackground
+  bg-inset: #e9e9ee,
+  border-default: #c6c6c8, // opaqueSeparator
+  border-muted: #d1d1d6,
+  border-subtle: #e5e5ea,
+  shadow-default: #d1d1d6,
+  neutral-emphasis-plus: #48484a,
+  neutral-emphasis: #636366,
+  neutral-muted: #d4d4d8,
+  neutral-subtle: #f3f3f4,
+
+  // the accessible variants for text, systemGreen, systemOrange and systemRed to fill
+  success-fg: #248a3d,
+  success-emphasis: #34c759,
+  success-muted: #aee9bd,
+  success-subtle: #e6f8ea,
+  warning-fg: #c93400,
+  warning-emphasis: #ff9500,
+  warning-muted: #ffd599,
+  warning-subtle: #fff4e5,
+  danger-fg: #d70015,
+  danger-emphasis: #ff3b30,
+  danger-muted: #ffb1ac,
+  danger-subtle: #ffebea,
+), palette.$accent-scale), palette.$accent-light), palette.$status-scale), palette.$charts);
+
+$dark: map.merge((
+  base-0: #f2f2f7,
+  base-1: #e5e5ea,
+  base-2: #d1d1d6,
+  base-3: #aeaeb2,
+  base-4: #8e8e93,
+  base-5: #636366, // systemGray2
+  base-6: #48484a,
+  base-7: #3a3a3c,
+  base-8: #2c2c2e,
+  base-9: #1c1c1e, // systemGray6
+
+  fg-default: #ffffff,
+  fg-muted: #aeaeb2,
+  fg-subtle: #8e8e93,
+  bg-default: #1c1c1e, // secondarySystemGroupedBackground
+  bg-overlay: #2c2c2e,
+  bg-subtle: #000000, // systemGroupedBackground
+  bg-inset: #2c2c2e,
+  border-default: #48484a,
+  border-muted: #3a3a3c,
+  border-subtle: #2c2c2e,
+  shadow-default: #000000,
+  neutral-emphasis-plus: #aeaeb2,
+  neutral-emphasis: #8e8e93,
+  neutral-muted: rgba(99, 99, 102, 0.4),
+  neutral-subtle: rgba(99, 99, 102, 0.1),
+
+  success-fg: #30d158,
+  success-emphasis: #30d158,
+  success-muted: rgba(48, 209, 88, 0.4),
+  success-subtle: rgba(48, 209, 88, 0.15),
+  warning-fg: #ff9f0a,
+  warning-emphasis: #ff9f0a,
+  warning-muted: rgba(255, 159, 10, 0.4),
+  warning-subtle: rgba(255, 159, 10, 0.15),
+  danger-fg: #ff453a,
+  danger-emphasis: #ff453a,
+  danger-muted: rgba(255, 69, 58, 0.4),
+  danger-subtle: rgba(255, 69, 58, 0.15),
+), palette.$accent-dark);
+
+$mobile-light: map.merge(palette.$mobile-light, (
+  boot: #007aff, // systemBlue
+  scrim: rgba(0, 0, 0, 0.2), // UIKit's dim under a sheet
+));
+
+$mobile-dark: map.merge(palette.$mobile-dark, (
+  boot: #0a84ff,
+  scrim: rgba(0, 0, 0, 0.55),
+));
