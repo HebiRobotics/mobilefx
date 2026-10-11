@@ -81,7 +81,7 @@ void mobile_jfx_text_show(void) {
     callActivity("textShow", "()V", 0);
 }
 
-void mobile_jfx_text_state(int version, const jchar *chars, int length, int selectionStart, int selectionEnd) {
+void mobile_jfx_text_state(void *fxThread, int version, const jchar *chars, int length, int selectionStart, int selectionEnd) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
     if (env == NULL) {

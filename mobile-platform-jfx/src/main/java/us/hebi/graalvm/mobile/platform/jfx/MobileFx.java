@@ -26,6 +26,7 @@ public final class MobileFx {
             TextInput.watch();
         } else if (Platform.includedIn(Platform.IOS.class)) {
             setIosProperties();
+            TextInput.watch();
         }
         Application.launch(applicationClass);
     }

@@ -4,6 +4,7 @@ import com.sun.javafx.scene.input.ExtendedInputMethodRequests;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.event.Event;
+import javafx.geometry.Bounds;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -17,10 +18,12 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
+import org.graalvm.nativeimage.CurrentIsolate;
 import org.graalvm.nativeimage.IsolateThread;
 import org.graalvm.nativeimage.PinnedObject;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
+import org.graalvm.nativeimage.c.type.CDoublePointer;
 import org.graalvm.nativeimage.c.type.CShortPointer;
 import org.graalvm.word.PointerBase;
 
@@ -28,7 +31,7 @@ import java.util.List;
 
 /**
  * Connects the system's software keyboard to the node that has the focus, the way a desktop
- * input method is: the keyboard's editor in the host holds a copy of the node's text, selection
+ * input method is, in place of the key by key input of JavaFX's own mobile ports: the keyboard's editor in the host holds a copy of the node's text, selection
  * and composed text, edits it with its predictions, corrections and compositions, and every
  * state it reaches is applied to the node as input method events. What changes in the node by
  * other means goes to the host's copy. A node takes part in full if its input method requests
@@ -192,9 +195,9 @@ final class TextInput {
         node.executeAccessibleAction(AccessibleAction.SET_TEXT_SELECTION, from, to);
     }
 
-    private static void backspace() {
-        Event.fireEvent(node, new KeyEvent(node, node, KeyEvent.KEY_PRESSED, "", "", KeyCode.BACK_SPACE, false, false, false, false));
-        Event.fireEvent(node, new KeyEvent(node, node, KeyEvent.KEY_RELEASED, "", "", KeyCode.BACK_SPACE, false, false, false, false));
+    private static void press(KeyCode key) {
+        Event.fireEvent(node, new KeyEvent(node, node, KeyEvent.KEY_PRESSED, "", "", key, false, false, false, false));
+        Event.fireEvent(node, new KeyEvent(node, node, KeyEvent.KEY_RELEASED, "", "", key, false, false, false, false));
     }
 
     /* The keyboard's side */
@@ -208,7 +211,7 @@ final class TextInput {
         if (!extended) {
             int same = samePrefix(text, target);
             for (int i = text.codePointCount(same, text.length()); i > 0; i--) {
-                backspace();
+                press(KeyCode.BACK_SPACE);
             }
             if (same < target.length()) {
                 fire(target.substring(same), "");
@@ -286,16 +289,13 @@ final class TextInput {
     private static void send() {
         char[] chars = text.toCharArray();
         try (PinnedObject pinned = PinnedObject.create(chars)) {
-            textState(++version, pinned.addressOfArrayElement(0), chars.length, start, end);
+            textState(CurrentIsolate.getCurrentThread(), ++version, pinned.addressOfArrayElement(0), chars.length, start, end);
         }
     }
 
     @CEntryPoint(name = "mobile_jfx_text_edited")
     static void edited(IsolateThread thread, int basedOn, CShortPointer chars, int length,
                        int selectionStart, int selectionEnd, int composingStart, int composingEnd) {
-        if (!org.graalvm.nativeimage.Platform.includedIn(org.graalvm.nativeimage.Platform.ANDROID.class)) {
-            return;
-        }
         char[] copy = new char[length];
         for (int i = 0; i < length; i++) {
             copy[i] = (char) chars.read(i);
@@ -304,17 +304,57 @@ final class TextInput {
         Platform.runLater(() -> edited(basedOn, target, selectionStart, selectionEnd, composingStart, composingEnd));
     }
 
-    // mobile_jfx.c: starts the keyboard of that kind on the state sent before, NONE hides it
+    // What the keyboard does not edit the text with. Android's host sends these to glass as the keys they are
+    @CEntryPoint(name = "mobile_jfx_text_key")
+    static void key(IsolateThread thread, int key) {
+        Platform.runLater(() -> {
+            if (node != null) {
+                press(key == ENTER ? KeyCode.ENTER : KeyCode.BACK_SPACE);
+            }
+        });
+    }
+
+    // [scene px] x, y, width and height of where the node draws that part of its text, or of the node. On the FX
+    // thread, for iOS to put what it shows next to the text
+    @CEntryPoint(name = "mobile_jfx_text_bounds")
+    static void bounds(IsolateThread thread, int from, int to, CDoublePointer bounds) {
+        try {
+            if (node == null) {
+                return;
+            }
+            Bounds area = null;
+            if (extended && from < text.length()
+                    && node.queryAccessibleAttribute(AccessibleAttribute.BOUNDS_FOR_RANGE, from, Math.max(from, to - 1)) instanceof Bounds[] parts
+                    && parts.length > 0) {
+                area = parts[0];
+            }
+            if (area == null) {
+                area = node.localToScreen(node.getBoundsInLocal());
+            }
+            if (area != null) {
+                bounds.write(0, area.getMinX());
+                bounds.write(1, area.getMinY());
+                bounds.write(2, area.getWidth());
+                bounds.write(3, area.getHeight());
+            }
+        } catch (RuntimeException e) {
+            e.printStackTrace();
+        }
+    }
+
+    // mobile_jfx.c and mobile_jfx.m: starts the keyboard of that kind on the state sent before, NONE hides it
     @CFunction("mobile_jfx_text_input")
     private static native void textInput(int kind);
 
-    // mobile_jfx.c: shows the keyboard again as it was
+    // mobile_jfx.c and mobile_jfx.m: shows the keyboard again as it was
     @CFunction("mobile_jfx_text_show")
     private static native void textShow();
 
-    // mobile_jfx.c: UTF-16
+    // mobile_jfx.c and mobile_jfx.m: UTF-16. On iOS the FX thread is the host's main thread, which the
+    // keyboard's edits arrive on
     @CFunction("mobile_jfx_text_state")
-    private static native void textState(int version, PointerBase chars, int length, int selectionStart, int selectionEnd);
+    private static native void textState(IsolateThread fxThread, int version, PointerBase chars, int length,
+                                         int selectionStart, int selectionEnd);
 
     private TextInput() {
     }
@@ -322,6 +362,7 @@ final class TextInput {
     private static final int NONE = 0;
     private static final int TEXT = 1;
     private static final int PASSWORD = 2;
+    private static final int ENTER = 1;
 
     // FX thread only
     private static Node node; // the one the keyboard writes into

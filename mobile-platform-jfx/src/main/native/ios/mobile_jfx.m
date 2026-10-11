@@ -1,6 +1,6 @@
 // iOS window side of mobile-platform-jfx, linked into the image: reports the safe area and the
-// keyboard of the window glass created, locks it to landscape and keeps the screen on. Everything
-// runs on the main thread, which is the FX thread.
+// keyboard of the window glass created, locks it to landscape, keeps the screen on and is the editor
+// that the keyboard works on. Everything runs on the main thread, which is the FX thread.
 
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
@@ -188,4 +188,361 @@ void mobile_jfx_observe(void *thread) {
     }];
     watchSafeArea();
     sendSafeArea(YES);
+}
+
+/* Text input */
+
+// Entry points of TextInput.java
+void mobile_jfx_text_edited(void *thread, int basedOn, const unichar *chars, int length,
+                            int selectionStart, int selectionEnd, int composingStart, int composingEnd);
+void mobile_jfx_text_key(void *thread, int key);
+void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
+
+// TextInput.java
+#define TEXT_NONE 0
+#define TEXT_PASSWORD 2
+#define KEY_ENTER 1
+#define KEY_BACKSPACE 2
+
+@interface MobileFxTextPosition : UITextPosition
+@property (nonatomic) NSUInteger index;
+@end
+
+@implementation MobileFxTextPosition
++ (instancetype)at:(NSUInteger)index {
+    MobileFxTextPosition *position = [[MobileFxTextPosition alloc] init];
+    position.index = index;
+    return position;
+}
+@end
+
+@interface MobileFxTextRange : UITextRange
+@property (nonatomic) NSRange range;
+@end
+
+@implementation MobileFxTextRange
++ (instancetype)of:(NSRange)range {
+    MobileFxTextRange *textRange = [[MobileFxTextRange alloc] init];
+    textRange.range = range;
+    return textRange;
+}
+- (UITextPosition *)start {
+    return [MobileFxTextPosition at:self.range.location];
+}
+- (UITextPosition *)end {
+    return [MobileFxTextPosition at:NSMaxRange(self.range)];
+}
+- (BOOL)isEmpty {
+    return self.range.length == 0;
+}
+@end
+
+// The editor the software keyboard works on: the text, selection and marked text of the node that has the
+// focus in JavaFX, as TextInput in the image sent them. UIKit edits it with its corrections, predictions and
+// compositions, and every state it leaves behind goes back to the image. It has no size, JavaFX draws the text.
+@interface MobileFxTextInput : UIView <UITextInput>
+@property (nonatomic) int kind;
+@property (nonatomic) int version; // of the node's state from the image that the edits are made on
+@property (nonatomic) void *thread;
+- (void)take:(NSString *)state selection:(NSRange)selection;
+@end
+
+@implementation MobileFxTextInput {
+    NSMutableString *text;
+    NSRange selected;
+    NSRange marked; // NSNotFound without marked text
+    UITextInputStringTokenizer *wordsAndLines;
+}
+
+@synthesize inputDelegate;
+@synthesize markedTextStyle;
+
+- (instancetype)init {
+    self = [super initWithFrame:CGRectZero];
+    text = [NSMutableString string];
+    marked = NSMakeRange(NSNotFound, 0);
+    self.userInteractionEnabled = NO;
+    return self;
+}
+
+- (BOOL)canBecomeFirstResponder {
+    return self.kind != TEXT_NONE;
+}
+
+// What the node has now, where nothing is marked
+- (void)take:(NSString *)state selection:(NSRange)selection {
+    BOOL kept = [state isEqualToString:text] && marked.location == NSNotFound;
+    if (kept) {
+        [self.inputDelegate selectionWillChange:self];
+        selected = selection;
+        [self.inputDelegate selectionDidChange:self];
+        return;
+    }
+    [self.inputDelegate textWillChange:self];
+    [text setString:state];
+    selected = selection;
+    marked = NSMakeRange(NSNotFound, 0);
+    [self.inputDelegate textDidChange:self];
+}
+
+- (void)send {
+    NSUInteger length = text.length;
+    unichar *chars = malloc(sizeof(unichar) * MAX(length, 1));
+    [text getCharacters:chars range:NSMakeRange(0, length)];
+    BOOL marks = marked.location != NSNotFound;
+    mobile_jfx_text_edited(self.thread, self.version, chars, (int) length, (int) selected.location, (int) NSMaxRange(selected),
+            marks ? (int) marked.location : -1, marks ? (int) NSMaxRange(marked) : -1);
+    free(chars);
+}
+
+// Over the marked text if there is some, as typing does, or else over the selection
+- (void)replace:(NSRange)range with:(NSString *)replacement {
+    [text replaceCharactersInRange:range withString:replacement];
+    selected = NSMakeRange(range.location + replacement.length, 0);
+    marked = NSMakeRange(NSNotFound, 0);
+}
+
+- (NSRange)clamped:(NSRange)range {
+    NSUInteger from = MIN(range.location, text.length);
+    return NSMakeRange(from, MIN(range.length, text.length - from));
+}
+
+/* UIKeyInput */
+
+- (BOOL)hasText {
+    return text.length > 0;
+}
+
+// JavaFX takes a new line as the key, which is the action of a text field
+- (void)insertText:(NSString *)inserted {
+    if ([inserted isEqualToString:@"\n"]) {
+        mobile_jfx_text_key(self.thread, KEY_ENTER);
+        return;
+    }
+    [self replace:marked.location != NSNotFound ? marked : selected with:inserted];
+    [self send];
+}
+
+// A node that does not tell its text may have more before the caret than the editor knows of
+- (void)deleteBackward {
+    NSRange range = marked.location != NSNotFound ? marked : selected;
+    if (range.length == 0) {
+        if (range.location == 0) {
+            mobile_jfx_text_key(self.thread, KEY_BACKSPACE);
+            return;
+        }
+        range = [text rangeOfComposedCharacterSequenceAtIndex:range.location - 1];
+    }
+    [self replace:range with:@""];
+    [self send];
+}
+
+/* UITextInput: the text */
+
+- (NSString *)textInRange:(UITextRange *)range {
+    return [text substringWithRange:[self clamped:((MobileFxTextRange *) range).range]];
+}
+
+- (void)replaceRange:(UITextRange *)range withText:(NSString *)replacement {
+    [self replace:[self clamped:((MobileFxTextRange *) range).range] with:replacement];
+    [self send];
+}
+
+- (UITextRange *)selectedTextRange {
+    return [MobileFxTextRange of:selected];
+}
+
+- (void)setSelectedTextRange:(UITextRange *)range {
+    selected = [self clamped:((MobileFxTextRange *) range).range];
+    [self send];
+}
+
+- (UITextRange *)markedTextRange {
+    return marked.location == NSNotFound ? nil : [MobileFxTextRange of:marked];
+}
+
+- (void)setMarkedText:(NSString *)markedText selectedRange:(NSRange)selectedRange {
+    NSString *replacement = markedText == nil ? @"" : markedText;
+    NSRange range = marked.location != NSNotFound ? marked : selected;
+    [text replaceCharactersInRange:range withString:replacement];
+    marked = replacement.length == 0 ? NSMakeRange(NSNotFound, 0) : NSMakeRange(range.location, replacement.length);
+    selected = NSMakeRange(range.location + MIN(selectedRange.location, replacement.length), 0);
+    selected.length = MIN(selectedRange.length, range.location + replacement.length - selected.location);
+    [self send];
+}
+
+- (void)unmarkText {
+    if (marked.location != NSNotFound) {
+        marked = NSMakeRange(NSNotFound, 0);
+        [self send];
+    }
+}
+
+/* UITextInput: positions */
+
+- (UITextPosition *)beginningOfDocument {
+    return [MobileFxTextPosition at:0];
+}
+
+- (UITextPosition *)endOfDocument {
+    return [MobileFxTextPosition at:text.length];
+}
+
+- (UITextRange *)textRangeFromPosition:(UITextPosition *)fromPosition toPosition:(UITextPosition *)toPosition {
+    NSUInteger from = ((MobileFxTextPosition *) fromPosition).index;
+    NSUInteger to = ((MobileFxTextPosition *) toPosition).index;
+    return [MobileFxTextRange of:NSMakeRange(MIN(from, to), MAX(from, to) - MIN(from, to))];
+}
+
+- (UITextPosition *)positionFromPosition:(UITextPosition *)position offset:(NSInteger)offset {
+    NSInteger index = (NSInteger) ((MobileFxTextPosition *) position).index + offset;
+    return index < 0 || index > (NSInteger) text.length ? nil : [MobileFxTextPosition at:index];
+}
+
+// One line as far as the keyboard is concerned, up is back and down is forward
+- (UITextPosition *)positionFromPosition:(UITextPosition *)position inDirection:(UITextLayoutDirection)direction offset:(NSInteger)offset {
+    BOOL back = direction == UITextLayoutDirectionLeft || direction == UITextLayoutDirectionUp;
+    return [self positionFromPosition:position offset:back ? -offset : offset];
+}
+
+- (NSComparisonResult)comparePosition:(UITextPosition *)position toPosition:(UITextPosition *)other {
+    NSUInteger a = ((MobileFxTextPosition *) position).index;
+    NSUInteger b = ((MobileFxTextPosition *) other).index;
+    return a < b ? NSOrderedAscending : a > b ? NSOrderedDescending : NSOrderedSame;
+}
+
+- (NSInteger)offsetFromPosition:(UITextPosition *)from toPosition:(UITextPosition *)toPosition {
+    return (NSInteger) ((MobileFxTextPosition *) toPosition).index - (NSInteger) ((MobileFxTextPosition *) from).index;
+}
+
+- (id<UITextInputTokenizer>)tokenizer {
+    if (wordsAndLines == nil) {
+        wordsAndLines = [[UITextInputStringTokenizer alloc] initWithTextInput:self];
+    }
+    return wordsAndLines;
+}
+
+- (UITextPosition *)positionWithinRange:(UITextRange *)range farthestInDirection:(UITextLayoutDirection)direction {
+    BOOL back = direction == UITextLayoutDirectionLeft || direction == UITextLayoutDirectionUp;
+    return back ? range.start : range.end;
+}
+
+- (UITextRange *)characterRangeByExtendingPosition:(UITextPosition *)position inDirection:(UITextLayoutDirection)direction {
+    NSUInteger index = ((MobileFxTextPosition *) position).index;
+    BOOL back = direction == UITextLayoutDirectionLeft || direction == UITextLayoutDirectionUp;
+    return [MobileFxTextRange of:back ? NSMakeRange(0, index) : NSMakeRange(index, text.length - index)];
+}
+
+- (NSWritingDirection)baseWritingDirectionForPosition:(UITextPosition *)position inDirection:(UITextStorageDirection)direction {
+    return NSWritingDirectionNatural;
+}
+
+- (void)setBaseWritingDirection:(NSWritingDirection)writingDirection forRange:(UITextRange *)range {
+}
+
+/* UITextInput: where JavaFX draws the text, for what the system shows next to it */
+
+- (CGRect)boundsOf:(NSRange)range {
+    double bounds[4] = {0, 0, 0, 0};
+    mobile_jfx_text_bounds(self.thread, (int) range.location, (int) NSMaxRange(range), bounds);
+    return [self convertRect:CGRectMake(bounds[0], bounds[1], bounds[2], bounds[3]) fromView:nil];
+}
+
+- (CGRect)firstRectForRange:(UITextRange *)range {
+    return [self boundsOf:((MobileFxTextRange *) range).range];
+}
+
+- (CGRect)caretRectForPosition:(UITextPosition *)position {
+    return [self boundsOf:NSMakeRange(((MobileFxTextPosition *) position).index, 0)];
+}
+
+- (NSArray<UITextSelectionRect *> *)selectionRectsForRange:(UITextRange *)range {
+    return @[];
+}
+
+// Touches go to JavaFX, which puts the caret itself
+- (UITextPosition *)closestPositionToPoint:(CGPoint)point {
+    return [MobileFxTextPosition at:NSMaxRange(selected)];
+}
+
+- (UITextPosition *)closestPositionToPoint:(CGPoint)point withinRange:(UITextRange *)range {
+    return range.end;
+}
+
+- (UITextRange *)characterRangeAtPoint:(CGPoint)point {
+    return nil;
+}
+
+/* UITextInputTraits */
+
+- (BOOL)isSecureTextEntry {
+    return self.kind == TEXT_PASSWORD;
+}
+
+- (UITextAutocorrectionType)autocorrectionType {
+    return self.kind == TEXT_PASSWORD ? UITextAutocorrectionTypeNo : UITextAutocorrectionTypeDefault;
+}
+
+- (UITextAutocapitalizationType)autocapitalizationType {
+    return self.kind == TEXT_PASSWORD ? UITextAutocapitalizationTypeNone : UITextAutocapitalizationTypeSentences;
+}
+
+@end
+
+static MobileFxTextInput *textInput;
+
+static BOOL neverFirstResponder(id window, SEL _cmd) {
+    return NO;
+}
+
+// Glass makes its window the first responder for a text control, with a keyboard that only types ASCII into
+// it key by key. The editor is in its place
+static MobileFxTextInput *editor(void) {
+    if (textInput == nil) {
+        textInput = [[MobileFxTextInput alloc] init];
+        Class glass = objc_getClass("GlassWindow");
+        SEL selector = @selector(canBecomeFirstResponder);
+        Method inherited = class_getInstanceMethod(glass, selector);
+        if (inherited != NULL) {
+            class_replaceMethod(glass, selector, (IMP) neverFirstResponder, method_getTypeEncoding(inherited));
+        }
+    }
+    UIWindow *window = glassWindow();
+    if (textInput.window != window) {
+        [window addSubview:textInput];
+    }
+    return textInput;
+}
+
+// TextInput in the image calls these directly, on the FX thread, which is the main thread the keyboard's
+// calls arrive on
+void mobile_jfx_text_state(void *thread, int version, const unichar *chars, int length, int selectionStart, int selectionEnd) {
+    MobileFxTextInput *input = editor();
+    input.thread = thread;
+    input.version = version;
+    NSString *state = [NSString stringWithCharacters:chars length:length];
+    NSUInteger from = MIN(selectionStart, length);
+    [input take:state selection:NSMakeRange(from, MIN(selectionEnd, length) - from)];
+}
+
+void mobile_jfx_text_input(int kind) {
+    MobileFxTextInput *input = editor();
+    if (kind == TEXT_NONE) {
+        [input resignFirstResponder];
+        input.kind = kind;
+        return;
+    }
+    BOOL sameKeyboard = input.kind == kind;
+    input.kind = kind;
+    if (!input.isFirstResponder) {
+        [input becomeFirstResponder];
+    } else if (!sameKeyboard) {
+        [input reloadInputViews];
+    }
+}
+
+void mobile_jfx_text_show(void) {
+    if (textInput != nil && textInput.kind != TEXT_NONE && !textInput.isFirstResponder) {
+        [textInput becomeFirstResponder];
+    }
 }
