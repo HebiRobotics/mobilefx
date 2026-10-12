@@ -41,10 +41,12 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import us.hebi.graalvm.mobile.controls.ActionSheet;
 import us.hebi.graalvm.mobile.controls.Badge;
+import us.hebi.graalvm.mobile.controls.BottomAppBar;
 import us.hebi.graalvm.mobile.controls.BottomSheet;
 import us.hebi.graalvm.mobile.controls.Chip;
 import us.hebi.graalvm.mobile.controls.ColorGrid;
 import us.hebi.graalvm.mobile.controls.EmptyState;
+import us.hebi.graalvm.mobile.controls.FloatingActionButton;
 import us.hebi.graalvm.mobile.controls.FormField;
 import us.hebi.graalvm.mobile.controls.IconButton;
 import us.hebi.graalvm.mobile.controls.Icons;
@@ -124,7 +126,8 @@ public class SamplerPages {
                 new SamplerPage("Overlays", SamplerPages::overlays),
                 new SamplerPage("Library rows", SamplerPages::libraryRows),
                 new SamplerPage("Library forms", SamplerPages::libraryForms),
-                new SamplerPage("Shell", SamplerPages::shell));
+                new SamplerPage("Shell", SamplerPages::shell),
+                new SamplerPage("Bottom app bar", SamplerPages::bottomAppBar));
     }
 
     private static Region buttons() {
@@ -148,7 +151,13 @@ public class SamplerPages {
         return column(
                 section("Button"), flow(new Button("Button"), defaultButton, accent, success, danger, flat, disabled),
                 section("ToggleButton, MenuButton, SplitMenuButton"), flow(toggle, new ToggleButton("Off"), menu, split),
-                section("Hyperlink"), flow(new Hyperlink("A link"), visited(new Hyperlink("Visited"))));
+                section("Hyperlink"), flow(new Hyperlink("A link"), visited(new Hyperlink("Visited"))),
+                section("FloatingActionButton"),
+                flow(new FloatingActionButton(Icons.ADD, () -> {
+                }).withStyle("small"), new FloatingActionButton(Icons.ADD, () -> {
+                }), new FloatingActionButton(Icons.ADD, () -> {
+                }).withStyle("large"), new FloatingActionButton(Icons.ADD, "Record", () -> {
+                })));
     }
 
     private static Region textInput() {
@@ -424,9 +433,30 @@ public class SamplerPages {
         return content;
     }
 
+    // the first page's FAB is the last action of the top bar on iOS
     private static Region shell() {
+        var first = new SamplePage("First");
+        first.setFab(new FloatingActionButton(Icons.ADD, () -> {
+        }));
         var shell = new Shell();
-        shell.addTab("First", Icons.CHECK, new SamplePage("First"));
+        shell.addTab("First", Icons.CHECK, first);
+        shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
+        shell.setPrefSize(PHONE_WIDTH, 560);
+        shell.setMaxSize(PHONE_WIDTH, 560);
+        return new StackPane(shell);
+    }
+
+    // a toolbar on iOS, the FAB's action as its last button
+    private static Region bottomAppBar() {
+        var page = new SamplePage("Recordings");
+        page.setBottomBar(new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
+        }), new IconButton(Icons.REFRESH, () -> {
+        }), new IconButton(Icons.CHECK, () -> {
+        })));
+        page.setFab(new FloatingActionButton(Icons.ADD, () -> {
+        }));
+        var shell = new Shell();
+        shell.addTab("First", Icons.CHECK, page);
         shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
         shell.setPrefSize(PHONE_WIDTH, 560);
         shell.setMaxSize(PHONE_WIDTH, 560);

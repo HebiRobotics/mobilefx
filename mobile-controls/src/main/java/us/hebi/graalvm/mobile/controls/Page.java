@@ -24,6 +24,29 @@ public abstract class Page {
 
     public abstract Node getContent();
 
+    public FloatingActionButton getFab() {
+        return fab;
+    }
+
+    /**
+     * The page's main action, which the shell shows over the bottom right of the content or in the
+     * bottom bar on Android and in the top bar or the bottom bar on iOS. Set before the page shows.
+     */
+    public void setFab(FloatingActionButton fab) {
+        this.fab = fab;
+    }
+
+    public BottomAppBar getBottomBar() {
+        return bottomBar;
+    }
+
+    /**
+     * A bar of actions in place of the tab bar while the page shows. Set before the page shows.
+     */
+    public void setBottomBar(BottomAppBar bottomBar) {
+        this.bottomBar = bottomBar;
+    }
+
     /**
      * @return true if the page consumed back itself, e.g. to leave selection mode
      */
@@ -63,6 +86,8 @@ public abstract class Page {
     }
 
     private final TopBar topBar;
+    private FloatingActionButton fab;
+    private BottomAppBar bottomBar;
 
     public static final double COLUMN_WIDTH = 720;
 

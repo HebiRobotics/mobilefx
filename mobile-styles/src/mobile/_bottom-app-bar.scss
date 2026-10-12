@@ -1,0 +1,28 @@
+// BottomAppBar: Material 3's bottom app bar on Android, 80 dp on the surface container with the actions
+// at the start and the FAB at the end; UIKit's toolbar on iOS, 49 pt over a hairline. Shell pads the bar
+// for the safe area and repeats the iOS default below it, the row ("items") carries the height. The
+// colour is -color-bottom-app-bar-bg.
+$height: 80px !default;
+$padding: 0 16px 0 4px !default;
+$spacing: 0 !default;
+$border-width: 0 !default;
+// below the row on iOS without a safe area from the platform, the home indicator
+$bottom-inset: 0 !default;
+
+.bottom-app-bar {
+  -color-bottom-app-bar-bg: -color-bg-overlay;
+  -fx-background-color: -color-bottom-app-bar-bg;
+  -fx-border-color: -color-border-default transparent transparent transparent;
+  -fx-border-width: $border-width 0 0 0;
+
+  > .items {
+    -fx-alignment: center-left;
+    -fx-min-height: $height;
+    -fx-padding: $padding;
+    -fx-spacing: $spacing;
+  }
+}
+
+.shell:ios .bottom-app-bar {
+  -fx-padding: 0 0 $bottom-inset 0;
+}

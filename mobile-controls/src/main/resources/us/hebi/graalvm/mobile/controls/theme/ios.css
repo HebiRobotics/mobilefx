@@ -6710,6 +6710,77 @@ Text {
   visibility: hidden;
 }
 
+.button.fab {
+  -color-fab-bg: -color-accent-subtle;
+  -color-fab-fg: -color-accent-fg;
+  -color-button-bg: -color-fab-bg;
+  -color-button-fg: -color-fab-fg;
+  -color-button-border: -color-fab-bg;
+  -fx-min-width: 56px;
+  -fx-min-height: 56px;
+  -fx-pref-width: 56px;
+  -fx-pref-height: 56px;
+  -fx-padding: 0;
+  -fx-effect: dropshadow(gaussian, -color-shadow-default, 12, 0, 0, 4);
+}
+.button.fab, .button.fab:hover, .button.fab:focused, .button.fab:armed {
+  -fx-background-insets: 0;
+  -fx-background-radius: 16px;
+}
+.button.fab .icon-shape {
+  -fx-stroke: -color-fab-fg;
+}
+.button.fab.small {
+  -fx-min-width: 44px;
+  -fx-min-height: 44px;
+  -fx-pref-width: 44px;
+  -fx-pref-height: 44px;
+}
+.button.fab.small, .button.fab.small:hover, .button.fab.small:focused, .button.fab.small:armed {
+  -fx-background-insets: 2px;
+  -fx-background-radius: 12px;
+}
+.button.fab.large {
+  -fx-min-width: 96px;
+  -fx-min-height: 96px;
+  -fx-pref-width: 96px;
+  -fx-pref-height: 96px;
+}
+.button.fab.large, .button.fab.large:hover, .button.fab.large:focused, .button.fab.large:armed {
+  -fx-background-radius: 28px;
+}
+.button.fab.large .icon {
+  -fx-scale-x: 1.5;
+  -fx-scale-y: 1.5;
+}
+.button.fab.extended {
+  -fx-min-width: 80px;
+  -fx-pref-width: -1;
+  -fx-padding: 0 20px 0 16px;
+  -fx-graphic-text-gap: 12px;
+}
+
+.bottom-app-bar .button.fab {
+  -fx-effect: none;
+}
+
+.bottom-app-bar {
+  -color-bottom-app-bar-bg: -color-bg-overlay;
+  -fx-background-color: -color-bottom-app-bar-bg;
+  -fx-border-color: -color-border-default transparent transparent transparent;
+  -fx-border-width: 1px 0 0 0;
+}
+.bottom-app-bar > .items {
+  -fx-alignment: center-left;
+  -fx-min-height: 49px;
+  -fx-padding: 0 8px;
+  -fx-spacing: 0;
+}
+
+.shell:ios .bottom-app-bar {
+  -fx-padding: 0 0 34px 0;
+}
+
 .card {
   -fx-background-color: -color-card-bg;
   -fx-background-radius: 10px;

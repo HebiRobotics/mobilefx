@@ -125,6 +125,20 @@
   $ring-width: 2px
 );
 @use "mobile/date-time-picker";
+// Material 3's FAB, the regular one's 16 dp between the shape scale's medium and large, elevation level 3
+@use "mobile/fab" with (
+  $target: 48px,
+  $radius-small: shape.$radius-medium,
+  $radius: 16px,
+  $radius-large: shape.$radius-large,
+  $elevation: dropshadow(gaussian, -color-shadow-default, 12, 0, 0, 4)
+);
+@use "mobile/bottom-app-bar" with (
+  $height: 80px,
+  $padding: 0 16px 0 4px,
+  $border-width: 0,
+  $bottom-inset: 0
+);
 // Material 3's elevation level 1
 @use "mobile/card" with (
   $radius: shape.$radius-medium,

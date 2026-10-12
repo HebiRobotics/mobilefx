@@ -107,6 +107,8 @@ public class Shell extends StackPane {
         });
         compact.bind(heightProperty().lessThan(COMPACT_HEIGHT));
         safeArea.addListener((obs, old, insets) -> applyChrome());
+        // the FAB or its action in a bar, as the stylesheet's platform
+        motion.addListener(obs -> applyChrome());
         keyboard.addListener(obs -> applyKeyboard());
         heightProperty().addListener(obs -> applyKeyboard());
         widthProperty().addListener(obs -> widthClass.set(getWidth() >= EXPANDED_WIDTH ? WidthClass.EXPANDED
@@ -440,7 +442,7 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Hides the tab bar and the app bar of the current page, e.g. for a full screen plot. Comes back
+     * Hides the tab bar or bottom bar and the app bar of the current page, e.g. for a full screen plot. Comes back
      * with the next navigation. A {@link Page#isFullScreen()} page never shows the tab bar.
      */
     public void setChromeVisible(boolean visible) {
@@ -672,9 +674,21 @@ public class Shell extends StackPane {
     }
 
     private static VBox createView(Page page) {
-        var view = new VBox(page.getTopBar(), page.getContent());
+        var content = page.getContent();
+        var fab = page.getFab();
+        if (fab != null && page.getBottomBar() != null) {
+            page.getBottomBar().setFab(fab);
+        } else if (fab != null) {
+            StackPane.setAlignment(fab, Pos.BOTTOM_RIGHT);
+            StackPane.setMargin(fab, new Insets(FAB_MARGIN));
+            var area = new StackPane(content, fab);
+            area.setAlignment(Pos.TOP_LEFT);
+            content = area;
+            page.getTopBar().setFabAction(fab.toolbarButton());
+        }
+        var view = new VBox(page.getTopBar(), content);
         view.getStyleClass().add("page");
-        VBox.setVgrow(page.getContent(), Priority.ALWAYS);
+        VBox.setVgrow(content, Priority.ALWAYS);
         return view;
     }
 
@@ -781,24 +795,41 @@ public class Shell extends StackPane {
 
     // The only place that shows or hides the bars and pads them for the safe area. Inline styles beat
     // the stylesheet, so these repeat the other paddings of the .top-bar, .tab-bar, .bottom-sheet,
-    // .action-sheet and .snackbar rules. A hidden bar's edge pads the frame instead.
+    // .action-sheet and .snackbar rules. A hidden bar's edge pads the frame instead. Also shows a page's
+    // FAB on Android and its action in the top bar or the bottom bar on iOS, which has no FAB.
     private void applyChrome() {
         var page = getCurrentPage();
         if (page == null) {
             return;
         }
-        boolean tabBarVisible = chromeVisible && !page.isFullScreen();
-        setBarVisible(tabBar, tabBarVisible);
+        var bottomBar = page.getBottomBar();
+        Region bottom = bottomBar != null ? bottomBar : tabBar;
+        if (frame.getBottom() != bottom) {
+            frame.setBottom(bottom);
+        }
+        boolean bottomVisible = chromeVisible && (bottomBar != null || !page.isFullScreen());
+        setBarVisible(bottom, bottomVisible);
         setBarVisible(page.getTopBar(), chromeVisible);
+        boolean material = isMaterial();
+        if (page.getFab() != null) {
+            setBarVisible(page.getFab(), material);
+            setBarVisible(page.getFab().toolbarButton(), !material);
+        }
+        if (bottomBar != null) {
+            bottomBar.arrange(!material);
+        }
 
         var insets = safeArea.get();
         boolean none = insets == null || insets.equals(Insets.EMPTY);
         frame.setPadding(none ? Insets.EMPTY : new Insets(
                 chromeVisible ? 0 : insets.getTop(), insets.getRight(),
-                tabBarVisible ? 0 : insets.getBottom(), insets.getLeft()));
+                bottomVisible ? 0 : insets.getBottom(), insets.getLeft()));
         tabBar.setStyle(none ? "" : compact.get()
                 ? padding(0, 0, Math.max(2, insets.getBottom()), 0)
                 : padding(4, 0, Math.max(8, insets.getBottom()), 0));
+        if (bottomBar != null) {
+            bottomBar.setStyle(none ? "" : padding(0, 0, insets.getBottom(), 0));
+        }
         page.getTopBar().setStyle(none ? "" : padding(insets.getTop(), 4, 0, 4));
         if (sheet != null) {
             sheet.getContent().setStyle(none ? "" : padding(8, 0, Math.max(16, insets.getBottom()), 0));
@@ -811,15 +842,22 @@ public class Shell extends StackPane {
         applyKeyboard();
     }
 
-    // Under the status bar on iOS, above the tab bar or the gesture area on Android, also without a safe area
+    // Under the status bar on iOS, above the tab bar or the gesture area on Android and above a FAB as
+    // Material anchors it, also without a safe area
     void padSnackbar(Snackbar snackbar) {
         var insets = safeArea.get() == null ? Insets.EMPTY : safeArea.get();
         if (isMaterial()) {
             double below = insets.getBottom();
-            if (tabBar.isVisible()) {
+            var bottom = (Region) frame.getBottom();
+            if (bottom.isVisible()) {
                 // with the padding applyChrome may have set a moment ago
-                tabBar.applyCss();
-                below = tabBar.prefHeight(-1);
+                bottom.applyCss();
+                below = bottom.prefHeight(-1);
+            }
+            var page = getCurrentPage();
+            if (page != null && page.getFab() != null && page.getFab().isVisible() && page.getBottomBar() == null) {
+                page.getFab().applyCss();
+                below += FAB_MARGIN + page.getFab().prefHeight(-1);
             }
             snackbar.setStyle(padding(0, Math.max(16, insets.getRight()), below + 16, Math.max(16, insets.getLeft())));
         } else {
@@ -1174,6 +1212,8 @@ public class Shell extends StackPane {
     private static final double DISMISS_VELOCITY = 1000;
     // between the keyboard and what sits on it, the sheet's buttons or the focused field
     private static final double KEYBOARD_GAP = 16;
+    // Material's 16 dp between the FAB and the edges of the content
+    private static final double FAB_MARGIN = 16;
 
     private static final CssMetaData<Shell, Motion.Style> MOTION = Motion.styleMetaData(shell -> shell.motion);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;

@@ -1,0 +1,78 @@
+// FloatingActionButton, a Button with the class fab: Material 3's FAB, a rounded square in the primary
+// container with a level 3 shadow, the ripple of RippleButtonSkin on Android. The sizes small, large and
+// extended (icon and label) are style classes, the small one sits in the touch target. In a bottom app
+// bar it lies flat. The colours are -color-fab-bg and -color-fab-fg.
+$target: 48px !default;
+$size-small: 40px !default;
+$size: 56px !default;
+$size-large: 96px !default;
+$radius-small: 12px !default;
+$radius: 16px !default;
+$radius-large: 28px !default;
+$icon-scale-large: 1.5 !default;
+$extended-min-width: 80px !default;
+$extended-padding: 0 20px 0 16px !default;
+$extended-gap: 12px !default;
+$elevation: none !default;
+
+.button.fab {
+  -color-fab-bg: -color-accent-subtle;
+  -color-fab-fg: -color-accent-fg;
+  -color-button-bg: -color-fab-bg;
+  -color-button-fg: -color-fab-fg;
+  -color-button-border: -color-fab-bg;
+  -fx-min-width: $size;
+  -fx-min-height: $size;
+  -fx-pref-width: $size;
+  -fx-pref-height: $size;
+  -fx-padding: 0;
+  -fx-effect: $elevation;
+
+  &, &:hover, &:focused, &:armed {
+    -fx-background-insets: 0;
+    -fx-background-radius: $radius;
+  }
+
+  .icon-shape {
+    -fx-stroke: -color-fab-fg;
+  }
+
+  &.small {
+    -fx-min-width: $target;
+    -fx-min-height: $target;
+    -fx-pref-width: $target;
+    -fx-pref-height: $target;
+
+    &, &:hover, &:focused, &:armed {
+      -fx-background-insets: ($target - $size-small) * 0.5;
+      -fx-background-radius: $radius-small;
+    }
+  }
+
+  &.large {
+    -fx-min-width: $size-large;
+    -fx-min-height: $size-large;
+    -fx-pref-width: $size-large;
+    -fx-pref-height: $size-large;
+
+    &, &:hover, &:focused, &:armed {
+      -fx-background-radius: $radius-large;
+    }
+
+    .icon {
+      -fx-scale-x: $icon-scale-large;
+      -fx-scale-y: $icon-scale-large;
+    }
+  }
+
+  &.extended {
+    -fx-min-width: $extended-min-width;
+    -fx-pref-width: -1;
+    -fx-padding: $extended-padding;
+    -fx-graphic-text-gap: $extended-gap;
+  }
+}
+
+.bottom-app-bar .button.fab {
+  -fx-effect: none;
+}

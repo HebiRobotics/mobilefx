@@ -122,6 +122,21 @@
   $ring-width: 2px
 );
 @use "mobile/date-time-picker";
+// Material 3's FAB, iOS has none and Shell shows its action in a bar instead
+@use "mobile/fab" with (
+  $target: 44px,
+  $radius-small: 12px,
+  $radius: 16px,
+  $radius-large: 28px,
+  $elevation: dropshadow(gaussian, -color-shadow-default, 12, 0, 0, 4)
+);
+// UIToolbar
+@use "mobile/bottom-app-bar" with (
+  $height: 49px,
+  $padding: 0 8px,
+  $border-width: 1px,
+  $bottom-inset: 34px
+);
 @use "mobile/card" with (
   $radius: shape.$radius-medium,
   $padding: 16px,

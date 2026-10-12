@@ -48,7 +48,19 @@ public class TopBar extends HBox {
 
     public TopBar setActions(Node... buttons) {
         actions.getChildren().setAll(buttons);
+        if (fabAction != null) {
+            actions.getChildren().add(fabAction);
+        }
         return this;
+    }
+
+    // the page's FAB as the last action on iOS, from the shell
+    void setFabAction(Node button) {
+        actions.getChildren().remove(fabAction);
+        fabAction = button;
+        if (button != null) {
+            actions.getChildren().add(button);
+        }
     }
 
     public void setTitle(String text) {
@@ -100,6 +112,7 @@ public class TopBar extends HBox {
     private final StackPane navigation = new StackPane();
     private final Label title = new Label();
     private final HBox actions = new HBox();
+    private Node fabAction;
 
     private static final PseudoClass CONTEXTUAL = PseudoClass.getPseudoClass("contextual");
 

@@ -19,7 +19,8 @@ public enum Icons {
     CHECK("Done", "M5 12.5l4.5 4.5L19 7.5"),
     REFRESH("Refresh", "M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4"),
     SEARCH("Search", "M10.5 17.5a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM15.5 15.5L20 20"),
-    CLOSE("Close", "M7 7l10 10M17 7L7 17");
+    CLOSE("Close", "M7 7l10 10M17 7L7 17"),
+    ADD("Add", "M12 5v14M5 12h14");
 
     Icons(String text, String path) {
         this.text = text;
