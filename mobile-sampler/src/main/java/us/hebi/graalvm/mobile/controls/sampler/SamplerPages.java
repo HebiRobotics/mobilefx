@@ -46,6 +46,7 @@ import us.hebi.graalvm.mobile.controls.AssistChip;
 import us.hebi.graalvm.mobile.controls.Badge;
 import us.hebi.graalvm.mobile.controls.BottomAppBar;
 import us.hebi.graalvm.mobile.controls.BottomSheet;
+import us.hebi.graalvm.mobile.controls.CalendarView;
 import us.hebi.graalvm.mobile.controls.Carousel;
 import us.hebi.graalvm.mobile.controls.Chip;
 import us.hebi.graalvm.mobile.controls.ColorGrid;
@@ -139,6 +140,7 @@ public class SamplerPages {
                 new SamplerPage("Values", SamplerPages::values),
                 new SamplerPage("Pickers", SamplerPages::pickers),
                 new SamplerPage("Date and time", SamplerPages::dateAndTime),
+                new SamplerPage("Calendar", SamplerPages::calendar),
                 new SamplerPage("Cards", SamplerPages::cards),
                 new SamplerPage("Carousel", SamplerPages::carousels),
                 new SamplerPage("Open choice box", SamplerPages::openChoiceBox),
@@ -303,6 +305,18 @@ public class SamplerPages {
                 section("TimePicker, 24 hours in steps of 5 minutes"), clock24,
                 section("WheelDatePicker"), new WheelDatePicker(LocalDate.of(2026, 10, 12)),
                 section("WheelDatePicker, Mar 15 to Feb 10 next year"), range);
+    }
+
+    // the rest of date and time, which is as tall as the snapshots already, with the DatePicker's calendar open
+    private static Region calendar() {
+        var calendar = new CalendarView(LocalDate.of(2026, 10, 14));
+        calendar.setMin(LocalDate.of(2026, 10, 5));
+        calendar.setMax(LocalDate.of(2026, 11, 20));
+        var date = new DatePicker(LocalDate.of(2026, 10, 14));
+        date.setId(OPEN);
+        return column(
+                section("CalendarView, Oct 5 to Nov 20"), calendar,
+                section("DatePicker, its calendar"), date);
     }
 
     private static Region cards() {

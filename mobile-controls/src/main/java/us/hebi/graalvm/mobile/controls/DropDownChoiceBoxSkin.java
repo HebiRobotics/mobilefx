@@ -63,7 +63,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         menu.setAutoFix(true);
         content.setPrefHeight(Region.USE_COMPUTED_SIZE);
         double height = content.prefHeight(-1);
-        var area = area(box);
+        var area = area(getSkinnable(), box);
         double below = area.getMaxY() - box.getMaxY();
         double above = box.getMinY() - area.getMinY();
         boolean down = height <= below || height > above && below >= above;
@@ -96,12 +96,12 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         MenuDrag.scroll(menu, height / 2 - bounds.getCenterY());
     }
 
-    // The screen without what the system bars cover of the scene, Android's visual bounds include them
-    private Rectangle2D area(Bounds box) {
+    // The screen without what the system bars cover of the control's scene, Android's visual bounds include them
+    static Rectangle2D area(Node control, Bounds box) {
         var screens = Screen.getScreensForRectangle(box.getMinX(), box.getMinY(), box.getWidth(), box.getHeight());
         var screen = (screens.isEmpty() ? Screen.getPrimary() : screens.get(0)).getVisualBounds();
-        var safe = MobileTheme.getSafeArea(getSkinnable());
-        var scene = getSkinnable().getScene();
+        var safe = MobileTheme.getSafeArea(control);
+        var scene = control.getScene();
         if (safe.equals(Insets.EMPTY) || scene == null || scene.getWindow() == null) {
             return screen;
         }

@@ -1,9 +1,9 @@
-// TimePicker and WheelDatePicker, the same on both platforms: wheel pickers side by side under one band
-// as tall as their rows, like UIDatePicker's wheels, the band of each wheel hidden
+// TimePicker, WheelDatePicker and CalendarView's month and year, the same on both platforms: wheel pickers
+// side by side under one band as tall as their rows, like UIDatePicker's wheels, the band of each wheel hidden
 @use "shape";
 @use "wheel-picker";
 
-.time-picker, .wheel-date-picker {
+.time-picker, .wheel-date-picker, .calendar-view {
   -color-wheel-picker-selection: -color-neutral-muted;
 
   > .selection {

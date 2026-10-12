@@ -13,6 +13,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.DateCell;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -47,7 +48,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The stock popups as an installed theme shows them: a ChoiceBox's menu below the box or above it and
- * clear of the system bars, no CSS warnings inside the popups, no keyboard for a DatePicker's calendar,
+ * clear of the system bars, no CSS warnings inside the popups, a DatePicker's CalendarView that a pick closes
+ * and that opens without the keyboard,
  * the open motion only while the scene wants motion, a finger that scrolls a list or menu picks nothing,
  * and a menu taller than the screen that scrolls by a finger's drag and a held arrow and opens on the selected item
  *
@@ -374,6 +376,85 @@ public class PopupsTest {
     }
 
     @Test
+    public void datePickerShowsACalendarThatAPickCloses() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var date = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
+            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
+            FxPlatform.showScene(() -> new Scene(new VBox(date)), 393, 600);
+            FxPlatform.waitForEvents();
+            assertInstanceOf(CalendarDatePickerSkin.class, FxPlatform.runAndWait(date::getSkin), platform.name());
+            FxPlatform.runAndWait(date::show);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var calendar = (CalendarView) showingPopup().getScene().getRoot().lookup(".calendar-view");
+                assertNotNull(calendar, platform.name());
+                assertEquals(LocalDate.of(2026, 10, 12), calendar.getValue(), platform.name());
+                assertEquals(calendar.prefWidth(-1), calendar.getWidth(), 1, platform + " as wide as it wants");
+                click(calendar.lookup(".next"));
+                assertTrue(date.isShowing(), platform + " a chevron keeps it open");
+                click(CalendarViewTest.day(calendar, 20));
+                assertEquals(LocalDate.of(2026, 11, 20), date.getValue(), platform.name());
+                assertFalse(date.isShowing(), platform + " a pick closes it");
+            });
+            hidePopups();
+        }
+    }
+
+    @Test
+    public void datePickerCalendarStaysInTheSafeArea() throws Exception {
+        var safeArea = new Insets(24, 0, 48, 0);
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(safeArea));
+            // whose calendar of 344 px fits above a field at 400
+            MobileTheme.setPlatform(MobileOs.IOS);
+        });
+        try {
+            // below the field, above it, and on the roomier side without room on either
+            for (double spacer : new double[]{24, 400, 210}) {
+                var date = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
+                var space = FxPlatform.runAndWait(Region::new);
+                FxPlatform.runAndWait(() -> space.setMinHeight(spacer));
+                var scene = FxPlatform.showScene(() -> new Scene(new VBox(space, date)), 393, 600);
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(date::show);
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var box = date.localToScreen(date.getLayoutBounds());
+                    var calendar = showingPopup().getScene().getRoot().lookup(".calendar-view");
+                    var shown = calendar.localToScreen(calendar.getLayoutBounds());
+                    double bottom = scene.getWindow().getY() + scene.getY() + scene.getHeight() - safeArea.getBottom();
+                    if (spacer == 24) {
+                        assertEquals(box.getMaxY(), shown.getMinY(), 1, "below the field");
+                    } else if (spacer == 400) {
+                        assertEquals(box.getMinY(), shown.getMaxY(), 1, "above the field");
+                    } else {
+                        assertEquals(bottom, shown.getMaxY(), 1, "above the navigation bar");
+                        assertTrue(shown.getMinY() < box.getMaxY(), "over the field");
+                    }
+                });
+                hidePopups();
+            }
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(null));
+        }
+    }
+
+    @Test
+    public void datePickerWithDayCellsKeepsTheStockCalendar() throws Exception {
+        var date = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
+        FxPlatform.runAndWait(() -> date.setDayCellFactory(picker -> new DateCell()));
+        FxPlatform.showScene(() -> new Scene(new VBox(date)), 393, 600);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(date::show);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var root = showingPopup().getScene().getRoot();
+            assertNull(root.lookup(".calendar-view"));
+            assertNotNull(root.lookup(".date-picker-popup"));
+        });
+    }
+
+    @Test
     public void opensWithMotionUnlessReduced() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var combo = FxPlatform.runAndWait(() -> new ComboBox<String>());
@@ -627,6 +708,13 @@ public class PopupsTest {
                 .map(transform -> (Scale) transform)
                 .findFirst()
                 .orElse(null);
+    }
+
+    // with the click that a real press and release make, which the popup hides on unless it is consumed
+    private static void click(Node node) {
+        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED)) {
+            node.fireEvent(tap(type, node));
+        }
     }
 
     private static MouseEvent tap(EventType<MouseEvent> type, Node node) {

@@ -1,0 +1,112 @@
+// CalendarView, one set of rules for both platforms: UICalendarView and the inline UIDatePicker on iOS,
+// Material 3's date picker on Android. The month and year with a chevron on the leading side, the chevrons
+// to the months before and after on the trailing one, both in -color-calendar-nav, the days in round cells
+// with the selected one filled in the accent. Also the stock DatePicker's popup on the surface of the menus.
+@use "type" as *;
+@use "shape";
+@use "menu";
+
+// a day's touch target, the rows are this tall and the columns at least this wide
+$target: 44px !default;
+// the circle of a day inside its target
+$day-size: 40px !default;
+$header-height: 44px !default;
+$title-padding: 0 8px !default;
+$title-role: body !default;
+$title-font-weight: bold !default;
+$weekday-height: 20px !default;
+$weekday-role: section !default;
+$day-role: body !default;
+$selected-font-weight: bold !default;
+// the ring of today, 0 marks it by the colour of its number alone
+$today-border-width: 0 !default;
+$padding: 0 !default;
+$popup-padding: 8px !default;
+$nav-color: -color-accent-fg !default;
+// of the title's chevron, and while the month and year wheels show
+$chevron-rotate: 0 !default;
+$chevron-rotate-expanded: 90 !default;
+
+.calendar-view {
+  -color-calendar-nav: $nav-color;
+  -fx-padding: $padding;
+
+  > .title {
+    -fx-pref-height: $header-height;
+    -fx-padding: $title-padding;
+    -fx-graphic-text-gap: 4px;
+    -fx-text-fill: -color-fg-default;
+    -fx-font-weight: $title-font-weight;
+    @include type($title-role);
+
+    > .icon {
+      -fx-rotate: $chevron-rotate;
+    }
+
+    &:expanded > .icon {
+      -fx-rotate: $chevron-rotate-expanded;
+    }
+
+    &:active {
+      -fx-opacity: 0.6;
+    }
+  }
+
+  > .title .icon-shape, > .previous .icon-shape, > .next .icon-shape {
+    -fx-stroke: -color-calendar-nav;
+  }
+
+  > .weekday {
+    -fx-pref-height: $weekday-height;
+    -fx-alignment: center;
+    -fx-text-fill: -color-fg-subtle;
+    @include type($weekday-role);
+  }
+
+  > .pages > .month > .day {
+    -fx-pref-width: $target;
+    -fx-pref-height: $target;
+    -fx-alignment: center;
+    -fx-text-fill: -color-fg-default;
+    -fx-background-insets: ($target - $day-size) * 0.5;
+    -fx-background-radius: shape.$radius-full;
+    -fx-border-insets: ($target - $day-size) * 0.5;
+    -fx-border-radius: shape.$radius-full;
+    @include type($day-role);
+
+    &:active {
+      -fx-background-color: -color-bg-pressed;
+    }
+
+    &:today {
+      -fx-text-fill: -color-accent-fg;
+      -fx-border-color: -color-accent-fg;
+      -fx-border-width: $today-border-width;
+    }
+
+    &:keyboard-focus {
+      -fx-border-color: -color-accent-muted;
+      -fx-border-width: 2px;
+    }
+
+    &:selected {
+      -fx-background-color: -color-accent-emphasis;
+      -fx-text-fill: -color-fg-emphasis;
+      -fx-font-weight: $selected-font-weight;
+    }
+
+    &:disabled {
+      -fx-opacity: 0.38;
+    }
+  }
+}
+
+.combo-box-popup > .calendar-view {
+  @include menu.container();
+  -fx-padding: $popup-padding;
+}
+
+// the popup shows a CalendarView
+.date-picker {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.CalendarDatePickerSkin";
+}

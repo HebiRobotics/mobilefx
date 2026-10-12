@@ -147,6 +147,26 @@
   $ring-width: 2px
 );
 @use "mobile/date-time-picker";
+// UICalendarView and the inline UIDatePicker: the title in Headline with a tint chevron that turns down for
+// the wheels, the selected day bold, today in the tint, not measured
+@use "mobile/calendar" with (
+  $target: 44px,
+  $day-size: 40px,
+  $header-height: 44px,
+  $title-padding: 0 8px,
+  $title-role: body,
+  $title-font-weight: bold,
+  $weekday-height: 20px,
+  $weekday-role: section,
+  $day-role: body,
+  $selected-font-weight: bold,
+  $today-border-width: 0,
+  $padding: 0 8px,
+  $popup-padding: 8px,
+  $nav-color: -color-accent-fg,
+  $chevron-rotate: 0,
+  $chevron-rotate-expanded: 90
+);
 // Material 3's FAB, iOS has none and Shell shows its action in a bar instead
 @use "mobile/fab" with (
   $target: 44px,

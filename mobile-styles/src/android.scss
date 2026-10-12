@@ -154,6 +154,26 @@
   $ring-width: 2px
 );
 @use "mobile/date-time-picker";
+// Material 3's date picker: 40 dp days in 48 dp targets, today outlined, the month and year with a drop-down
+// arrow that turns up for the wheels, the arrows in onSurfaceVariant
+@use "mobile/calendar" with (
+  $target: 48px,
+  $day-size: 40px,
+  $header-height: 48px,
+  $title-padding: 0 12px,
+  $title-role: label,
+  $title-font-weight: normal,
+  $weekday-height: 48px,
+  $weekday-role: body,
+  $day-role: body,
+  $selected-font-weight: normal,
+  $today-border-width: 1px,
+  $padding: 0 12px,
+  $popup-padding: 8px,
+  $nav-color: -color-fg-muted,
+  $chevron-rotate: 90,
+  $chevron-rotate-expanded: 270
+);
 // Material 3's FAB, the regular one's 16 dp between the shape scale's medium and large, elevation level 3
 @use "mobile/fab" with (
   $target: 48px,

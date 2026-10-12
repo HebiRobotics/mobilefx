@@ -120,6 +120,8 @@ public class Motion {
     public static final Spring WHEEL = new Spring(0.40, 1.0);
     // a carousel onto its item after the release, with the finger's velocity, not measured
     public static final Spring CAROUSEL = new Spring(0.40, 1.0);
+    // a calendar onto the next month after a chevron or a swipe, on Android LONG with STANDARD, not measured
+    public static final Spring CALENDAR = new Spring(0.40, 1.0);
     // UIActivityIndicatorView's turn in eight steps, not measured
     public static final Duration ACTIVITY_TURN = Duration.millis(1000);
     // a segment across an indeterminate bar, which UIProgressView does not have

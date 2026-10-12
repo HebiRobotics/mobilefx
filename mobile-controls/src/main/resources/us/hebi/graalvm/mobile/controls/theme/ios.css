@@ -6873,16 +6873,92 @@ Text {
   -fx-border-insets: 2px, 0;
 }
 
-.time-picker, .wheel-date-picker {
+.time-picker, .wheel-date-picker, .calendar-view {
   -color-wheel-picker-selection: -color-neutral-muted;
 }
-.time-picker > .selection, .wheel-date-picker > .selection {
+.time-picker > .selection, .wheel-date-picker > .selection, .calendar-view > .selection {
   -fx-pref-height: 34px;
   -fx-background-color: -color-wheel-picker-selection;
   -fx-background-radius: 6px;
 }
-.time-picker > .wheel-picker > .selection, .wheel-date-picker > .wheel-picker > .selection {
+.time-picker > .wheel-picker > .selection, .wheel-date-picker > .wheel-picker > .selection, .calendar-view > .wheel-picker > .selection {
   visibility: hidden;
+}
+
+.calendar-view {
+  -color-calendar-nav: -color-accent-fg;
+  -fx-padding: 0 8px;
+}
+.calendar-view > .title {
+  -fx-pref-height: 44px;
+  -fx-padding: 0 8px;
+  -fx-graphic-text-gap: 4px;
+  -fx-text-fill: -color-fg-default;
+  -fx-font-weight: bold;
+  -fx-font-size: 17px;
+}
+.calendar-view > .title > .icon {
+  -fx-rotate: 0;
+}
+.calendar-view > .title:expanded > .icon {
+  -fx-rotate: 90;
+}
+.calendar-view > .title:active {
+  -fx-opacity: 0.6;
+}
+.calendar-view > .title .icon-shape, .calendar-view > .previous .icon-shape, .calendar-view > .next .icon-shape {
+  -fx-stroke: -color-calendar-nav;
+}
+.calendar-view > .weekday {
+  -fx-pref-height: 20px;
+  -fx-alignment: center;
+  -fx-text-fill: -color-fg-subtle;
+  -fx-font-size: 13px;
+}
+.calendar-view > .pages > .month > .day {
+  -fx-pref-width: 44px;
+  -fx-pref-height: 44px;
+  -fx-alignment: center;
+  -fx-text-fill: -color-fg-default;
+  -fx-background-insets: 2px;
+  -fx-background-radius: 999px;
+  -fx-border-insets: 2px;
+  -fx-border-radius: 999px;
+  -fx-font-size: 17px;
+}
+.calendar-view > .pages > .month > .day:active {
+  -fx-background-color: -color-bg-pressed;
+}
+.calendar-view > .pages > .month > .day:today {
+  -fx-text-fill: -color-accent-fg;
+  -fx-border-color: -color-accent-fg;
+  -fx-border-width: 0;
+}
+.calendar-view > .pages > .month > .day:keyboard-focus {
+  -fx-border-color: -color-accent-muted;
+  -fx-border-width: 2px;
+}
+.calendar-view > .pages > .month > .day:selected {
+  -fx-background-color: -color-accent-emphasis;
+  -fx-text-fill: -color-fg-emphasis;
+  -fx-font-weight: bold;
+}
+.calendar-view > .pages > .month > .day:disabled {
+  -fx-opacity: 0.38;
+}
+
+.combo-box-popup > .calendar-view {
+  -fx-background-color: -color-menu-bg;
+  -fx-background-insets: 0;
+  -fx-background-radius: 13px;
+  -fx-border-width: 0;
+  -fx-padding: 0 0;
+  -fx-effect: dropshadow(gaussian, -color-shadow-default, 32px, 0, 0, 8px);
+  -fx-padding: 8px;
+}
+
+.date-picker {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.CalendarDatePickerSkin";
 }
 
 .button.fab {
