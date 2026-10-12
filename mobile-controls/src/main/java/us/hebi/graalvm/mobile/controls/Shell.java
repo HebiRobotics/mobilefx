@@ -17,6 +17,7 @@ import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
+import javafx.collections.ListChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.Styleable;
@@ -42,6 +43,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
+import javafx.stage.PopupWindow;
+import javafx.stage.Window;
 import javafx.util.Duration;
 
 import java.util.ArrayDeque;
@@ -112,14 +115,42 @@ public class Shell extends StackPane {
 
         // Escape goes back, Android's system back comes through MobilePlatform's back handler. On the
         // scene, since without a focus owner the key event targets the scene and never reaches the root.
+        // A popup gets Escape before the scene, so a filter on each popup turns it into one back.
         sceneProperty().addListener((obs, previous, scene) -> {
             if (previous != null) {
                 previous.removeEventFilter(KeyEvent.KEY_RELEASED, backKey);
+                Window.getWindows().removeListener(popups);
+                Window.getWindows().forEach(window -> window.removeEventFilter(KeyEvent.ANY, popupKey));
             }
             if (scene != null) {
                 scene.addEventFilter(KeyEvent.KEY_RELEASED, backKey);
+                Window.getWindows().addListener(popups);
             }
         });
+    }
+
+    private void onWindowsChanged(ListChangeListener.Change<? extends Window> change) {
+        while (change.next()) {
+            for (Window window : change.getRemoved()) {
+                window.removeEventFilter(KeyEvent.ANY, popupKey);
+            }
+            for (Window window : change.getAddedSubList()) {
+                if (isOwnPopup(window)) {
+                    window.addEventFilter(KeyEvent.ANY, popupKey);
+                }
+            }
+        }
+    }
+
+    // Escape over a popup goes back like anywhere else, which hides the topmost popup
+    private void onPopupKey(KeyEvent event) {
+        if (event.getCode() != KeyCode.ESCAPE) {
+            return;
+        }
+        if (event.getEventType() == KeyEvent.KEY_RELEASED) {
+            back();
+        }
+        event.consume();
     }
 
     private void onKeyReleased(KeyEvent event) {
@@ -178,12 +209,16 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Cancels a {@link SceneDialog}, closes a sheet, then lets the page handle it, then pops, then goes
-     * to the first tab
+     * Hides the topmost popup of a stock control, e.g. a ComboBox's list or a ContextMenu, cancels a
+     * {@link SceneDialog}, closes a sheet, then lets the page handle it, then pops, then goes to the
+     * first tab. A {@link Snackbar} stays, as Android's takes no back.
      *
      * @return false when there was nothing left to go back to
      */
     public boolean back() {
+        if (hidePopup()) {
+            return true;
+        }
         for (Node child : getChildren()) {
             if (child instanceof SceneDialog dialog) {
                 dialog.cancel();
@@ -998,6 +1033,35 @@ public class Shell extends StackPane {
         overlay.getChildren().clear();
     }
 
+    // Hides it as its own Escape would, the onAutoHide is what tells a ComboBox or DatePicker that it closed.
+    // Windows lists them in the order they came up, a submenu after its menu.
+    private boolean hidePopup() {
+        var windows = Window.getWindows();
+        for (int i = windows.size() - 1; i >= 0; i--) {
+            if (windows.get(i) instanceof PopupWindow popup && isOwnPopup(popup)) {
+                popup.hide();
+                if (popup.getOnAutoHide() != null) {
+                    popup.getOnAutoHide().handle(new Event(popup, popup, Event.ANY));
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // one the user dismisses, a menu or a list but not a tooltip, over this shell's window
+    private boolean isOwnPopup(Window window) {
+        if (!(window instanceof PopupWindow popup) || !popup.isShowing() || !popup.isAutoHide() || !popup.isHideOnEscape()
+                || getScene() == null || getScene().getWindow() == null) {
+            return false;
+        }
+        Window owner = popup.getOwnerWindow();
+        while (owner instanceof PopupWindow parent) {
+            owner = parent.getOwnerWindow();
+        }
+        return owner == getScene().getWindow();
+    }
+
     private static class Tab {
 
         Tab(String name, Icons icon, Page root) {
@@ -1030,6 +1094,8 @@ public class Shell extends StackPane {
     private final ReadOnlyBooleanWrapper compact = new ReadOnlyBooleanWrapper();
     private final ReadOnlyObjectWrapper<WidthClass> widthClass = new ReadOnlyObjectWrapper<>(WidthClass.COMPACT);
     private final EventHandler<KeyEvent> backKey = this::onKeyReleased;
+    private final EventHandler<KeyEvent> popupKey = this::onPopupKey;
+    private final ListChangeListener<Window> popups = this::onWindowsChanged;
     private final ObjectProperty<Insets> safeArea = new SimpleObjectProperty<>(Insets.EMPTY);
     private final DoubleProperty keyboard = new SimpleDoubleProperty();
     private Tab current;

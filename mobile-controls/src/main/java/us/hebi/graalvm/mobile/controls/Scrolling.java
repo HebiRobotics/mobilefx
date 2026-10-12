@@ -4,25 +4,32 @@ import javafx.animation.Animation;
 import javafx.animation.AnimationTimer;
 import javafx.animation.FadeTransition;
 import javafx.animation.PauseTransition;
+import javafx.beans.InvalidationListener;
+import javafx.beans.value.ChangeListener;
+import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
+import javafx.scene.control.Control;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Skin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.Region;
 import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
 import javafx.util.Duration;
 
 /**
- * Finger scrolling for a ScrollPane on mouse drags, which is what JavaFX synthesizes from touch:
+ * Finger scrolling for a ScrollPane, or a ListView's cells through {@link ScrollingListViewSkin},
+ * on mouse drags, which is what JavaFX synthesizes from touch:
  * starts once a drag along the axis passes the touch slop, keeps going with the release velocity and
  * shows the scroll bar only while moving. Direct (touch) scroll events are dropped so they do not
  * scroll a second time, the mouse wheel still works. A press during a fling stops it and does not
- * count as a tap. A list of the same direction inside scrolls by itself, e.g. the one in a sheet.
+ * count as a tap. A list of the same direction inside scrolls by itself when it overflows, e.g. the
+ * one in a sheet, a shorter one leaves the drag to the outer one.
  * <p>
  * Past an edge the content goes on like the platform's: UIScrollView's rubber band and bounce on
  * iOS, also for a list shorter than the screen, and the stretch of Android 12's EdgeEffect, only
@@ -49,14 +56,35 @@ public class Scrolling {
     }
 
     public static Scrolling install(ScrollPane scroll) {
-        return new Scrolling(scroll, false);
+        return install(scroll, false);
     }
 
     /**
      * Sideways, e.g. a row of chips
      */
     public static Scrolling installHorizontal(ScrollPane scroll) {
-        return new Scrolling(scroll, true);
+        return install(scroll, true);
+    }
+
+    // one per pane, the theme's skin finds the one of a sheet or a pull to refresh
+    private static Scrolling install(ScrollPane scroll, boolean horizontal) {
+        var installed = installed(scroll, horizontal);
+        return installed != null ? installed : new Scrolling(scroll, horizontal, new PaneTarget(scroll, horizontal));
+    }
+
+    static Scrolling install(ScrollingVirtualFlow<?> flow) {
+        var installed = installed(flow, !flow.isVertical());
+        return installed != null ? installed : new Scrolling(flow, !flow.isVertical(), new FlowTarget(flow));
+    }
+
+    private static Scrolling installed(Region scroll, boolean horizontal) {
+        if (scroll.getProperties().get(Scrolling.class) instanceof Scrolling installed) {
+            if (installed.horizontal == horizontal) {
+                return installed;
+            }
+            installed.uninstall();
+        }
+        return null;
     }
 
     /**
@@ -95,47 +123,59 @@ public class Scrolling {
         scroll.setVvalue(Math.max(0, Math.min(range, top)) / range);
     }
 
-    private Scrolling(ScrollPane scroll, boolean horizontal) {
+    private Scrolling(Region scroll, boolean horizontal, Target target) {
         this.scroll = scroll;
         this.horizontal = horizontal;
+        this.target = target;
         scroll.getProperties().put(Scrolling.class, this);
-        scroll.skinProperty().addListener(obs -> {
-            var bar = bar();
-            if (bar != null) {
-                bar.setOpacity(0);
-            }
-        });
-        scroll.addEventFilter(MouseEvent.MOUSE_PRESSED, this::pressed);
-        scroll.addEventFilter(MouseEvent.MOUSE_DRAGGED, this::dragged);
-        scroll.addEventFilter(MouseEvent.MOUSE_RELEASED, this::released);
-        scroll.addEventFilter(Gestures.CANCELED, event -> canceled());
-        scroll.addEventFilter(ScrollEvent.ANY, event -> {
-            if (event.isDirect()) {
-                event.consume();
-            } else {
-                showBar();
-            }
-        });
+        if (scroll instanceof Control control) {
+            control.skinProperty().addListener(hideBarNow);
+        }
+        hideBarNow.invalidated(null);
+        scroll.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+        scroll.addEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
+        scroll.addEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
+        scroll.addEventFilter(Gestures.CANCELED, onCanceled);
+        scroll.addEventFilter(ScrollEvent.ANY, onScroll);
         hideBar.setOnFinished(e -> fade(bar(), 0, BAR_FADE_OUT));
-        // with INPUT_TOUCH, i.e. on the phones, the skin pans by itself and on past the edges, so the drags end at the content
-        scroll.contentProperty().addListener((obs, old, content) -> endDragsAt(old, content));
-        endDragsAt(null, scroll.getContent());
     }
 
-    private void endDragsAt(Node old, Node content) {
-        if (old != null) {
-            old.removeEventHandler(MouseEvent.MOUSE_DRAGGED, endDrag);
+    /**
+     * Leaves the drags to the node again, e.g. when the skin that installed it goes
+     */
+    void uninstall() {
+        if (scroll.getProperties().get(Scrolling.class) != this) {
+            return;
         }
-        if (content != null) {
-            content.addEventHandler(MouseEvent.MOUSE_DRAGGED, endDrag);
+        scroll.getProperties().remove(Scrolling.class);
+        fling.stop();
+        bounce.stop();
+        hideBar.stop();
+        barFade.stop();
+        if (overscrolled != null) {
+            overscrolled.getTransforms().removeAll(shift, stretch);
+            overscrolled = null;
         }
+        var bar = bar();
+        if (bar != null) {
+            bar.setOpacity(1);
+        }
+        if (scroll instanceof Control control) {
+            control.skinProperty().removeListener(hideBarNow);
+        }
+        scroll.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+        scroll.removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
+        scroll.removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
+        scroll.removeEventFilter(Gestures.CANCELED, onCanceled);
+        scroll.removeEventFilter(ScrollEvent.ANY, onScroll);
+        target.dispose();
     }
 
     private void pressed(MouseEvent event) {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
-        if (isInsideNested(event)) {
+        if (isInsideNested(event) || leavesDragToOuter()) {
             start = Double.NaN;
             return;
         }
@@ -204,8 +244,21 @@ public class Scrolling {
     private boolean isInsideNested(MouseEvent event) {
         for (var node = event.getTarget() instanceof Node target ? target : null; node != null && node != scroll; node = node.getParent()) {
             var own = node.getProperties().get(Scrolling.class);
-            if (own instanceof Scrolling nested && nested.horizontal == horizontal
+            if (own instanceof Scrolling nested && nested.horizontal == horizontal && nested.target.overflows()
                     || own instanceof Orientation axis && (axis == Orientation.HORIZONTAL) == horizontal) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // a nested one that cannot move passes the drag up, like a UIScrollView in a scrolling one
+    private boolean leavesDragToOuter() {
+        if (target.overflows()) {
+            return false;
+        }
+        for (var node = scroll.getParent(); node != null; node = node.getParent()) {
+            if (node.getProperties().get(Scrolling.class) instanceof Scrolling outer && outer.horizontal == horizontal) {
                 return true;
             }
         }
@@ -227,7 +280,7 @@ public class Scrolling {
      * @return false when the content could not move any further that way
      */
     private boolean scrollBy(double pixels, boolean finger) {
-        if (finger && pull != null && past == 0 && (pulled > 0 || (pixels < 0 && scroll.getVvalue() <= scroll.getVmin()))) {
+        if (finger && pull != null && past == 0 && (pulled > 0 || (pixels < 0 && target.atEdge(-1)))) {
             pulled = Math.max(0, pulled - pixels);
             pull.pulled(pulled);
             return true;
@@ -244,24 +297,15 @@ public class Scrolling {
             showOverscroll(0);
             pixels = next;
         }
-        double range = range();
-        var position = horizontal ? scroll.hvalueProperty() : scroll.vvalueProperty();
-        double min = horizontal ? scroll.getHmin() : scroll.getVmin();
-        double max = horizontal ? scroll.getHmax() : scroll.getVmax();
-        double before = position.get();
+        double before = target.position();
         // the pixels beyond the edge
-        double rest = pixels;
-        if (range > 0) {
-            double target = before + pixels / range * (max - min);
-            position.set(Math.max(min, Math.min(max, target)));
-            rest = (target - position.get()) / (max - min) * range;
-        }
+        double rest = target.move(pixels);
         if (finger && rest != 0 && bouncesAt(rest)) {
             past = rest;
             showOverscroll(Motion.ANDROID ? past : rubberBand(past, viewport()));
             return true;
         }
-        return position.get() != before;
+        return target.position() != before;
     }
 
     /**
@@ -272,14 +316,7 @@ public class Scrolling {
             return false;
         }
         // UIScrollView's alwaysBounceVertical, which lists set, but not where a pull owns the top
-        return range() > 0 || (!Motion.ANDROID && !horizontal && pull == null);
-    }
-
-    private boolean atEdge(double side) {
-        double position = horizontal ? scroll.getHvalue() : scroll.getVvalue();
-        return side > 0
-                ? position >= (horizontal ? scroll.getHmax() : scroll.getVmax())
-                : position <= (horizontal ? scroll.getHmin() : scroll.getVmin());
+        return target.overflows() || (!Motion.ANDROID && !horizontal && pull == null);
     }
 
     /**
@@ -349,7 +386,7 @@ public class Scrolling {
      */
     private void showOverscroll(double value) {
         overscroll = value;
-        var content = scroll.getContent();
+        var content = target.content();
         var transform = Motion.ANDROID ? stretch : shift;
         if (content != overscrolled) {
             if (overscrolled != null) {
@@ -362,9 +399,8 @@ public class Scrolling {
         }
         double dimension = viewport();
         if (Motion.ANDROID) {
-            double offset = horizontal ? scroll.getHvalue() * range() : getOffset(scroll);
             double scale = 1 + stretch(value, dimension);
-            double pivot = stretchPivot(value, offset, dimension);
+            double pivot = stretchPivot(value, target.offset(), dimension);
             if (horizontal) {
                 stretch.setX(scale);
                 stretch.setPivotX(pivot);
@@ -425,13 +461,8 @@ public class Scrolling {
         return pulled < 0 ? offset : offset + dimension;
     }
 
-    private double range() {
-        return horizontal ? widthRange(scroll) : range(scroll);
-    }
-
     private double viewport() {
-        var viewport = scroll.getViewportBounds();
-        return viewport == null ? 0 : horizontal ? viewport.getWidth() : viewport.getHeight();
+        return target.viewport();
     }
 
     private double along(MouseEvent event) {
@@ -479,11 +510,12 @@ public class Scrolling {
 
     // looked up once per skin, a lookup parses the selector and collects a set
     private ScrollBar bar() {
-        if (bar != null && bar.getParent() != null && scroll.getSkin() == barSkin) {
+        var skin = scroll instanceof Control control ? control.getSkin() : null;
+        if (bar != null && bar.getParent() != null && skin == barSkin) {
             return bar;
         }
         bar = null;
-        barSkin = scroll.getSkin();
+        barSkin = skin;
         for (Node node : scroll.lookupAll(".scroll-bar")) {
             var orientation = horizontal ? Orientation.HORIZONTAL : Orientation.VERTICAL;
             if (node instanceof ScrollBar candidate && candidate.getOrientation() == orientation && candidate.getParent() != null) {
@@ -552,7 +584,7 @@ public class Scrolling {
             double seconds = (now - last) * 1E-9;
             last = now;
             boolean moved = scroll.getScene() != null && scrollBy(velocity * seconds, false);
-            if (moved && atEdge(velocity) && bouncesAt(velocity)) {
+            if (moved && target.atEdge(velocity) && bouncesAt(velocity)) {
                 stop();
                 absorb(velocity);
                 return;
@@ -569,9 +601,188 @@ public class Scrolling {
 
     }
 
-    private final ScrollPane scroll;
+    /**
+     * What a finger moves, a ScrollPane's content or a VirtualFlow's cells
+     */
+    private interface Target {
+
+        // returns the pixels past an edge that it could not move
+        double move(double pixels);
+
+        // changes whenever it moved
+        double position();
+
+        boolean atEdge(double side);
+
+        boolean overflows();
+
+        double viewport();
+
+        // pixels it is scrolled, in the coordinates of content()
+        double offset();
+
+        // what goes past an edge
+        Node content();
+
+        void dispose();
+
+    }
+
+    private static class PaneTarget implements Target {
+
+        PaneTarget(ScrollPane scroll, boolean horizontal) {
+            this.scroll = scroll;
+            this.horizontal = horizontal;
+            // with INPUT_TOUCH, i.e. on the phones, the skin pans by itself and on past the edges, so the drags end at the content
+            scroll.contentProperty().addListener(contentChanged);
+            endDragsAt(null, scroll.getContent());
+        }
+
+        @Override
+        public double move(double pixels) {
+            double range = range();
+            if (range <= 0) {
+                return pixels;
+            }
+            var position = horizontal ? scroll.hvalueProperty() : scroll.vvalueProperty();
+            double min = horizontal ? scroll.getHmin() : scroll.getVmin();
+            double max = horizontal ? scroll.getHmax() : scroll.getVmax();
+            double target = position.get() + pixels / range * (max - min);
+            position.set(Math.max(min, Math.min(max, target)));
+            return (target - position.get()) / (max - min) * range;
+        }
+
+        @Override
+        public double position() {
+            return horizontal ? scroll.getHvalue() : scroll.getVvalue();
+        }
+
+        @Override
+        public boolean atEdge(double side) {
+            return side > 0
+                    ? position() >= (horizontal ? scroll.getHmax() : scroll.getVmax())
+                    : position() <= (horizontal ? scroll.getHmin() : scroll.getVmin());
+        }
+
+        @Override
+        public boolean overflows() {
+            return range() > 0;
+        }
+
+        @Override
+        public double viewport() {
+            var viewport = scroll.getViewportBounds();
+            return viewport == null ? 0 : horizontal ? viewport.getWidth() : viewport.getHeight();
+        }
+
+        @Override
+        public double offset() {
+            return horizontal ? scroll.getHvalue() * range() : getOffset(scroll);
+        }
+
+        @Override
+        public Node content() {
+            return scroll.getContent();
+        }
+
+        @Override
+        public void dispose() {
+            scroll.contentProperty().removeListener(contentChanged);
+            endDragsAt(scroll.getContent(), null);
+        }
+
+        private double range() {
+            return horizontal ? widthRange(scroll) : Scrolling.range(scroll);
+        }
+
+        private void endDragsAt(Node old, Node content) {
+            if (old != null) {
+                old.removeEventHandler(MouseEvent.MOUSE_DRAGGED, endDrag);
+            }
+            if (content != null) {
+                content.addEventHandler(MouseEvent.MOUSE_DRAGGED, endDrag);
+            }
+        }
+
+        private final ScrollPane scroll;
+        private final boolean horizontal;
+        private final EventHandler<MouseEvent> endDrag = MouseEvent::consume;
+        private final ChangeListener<Node> contentChanged = (obs, old, content) -> endDragsAt(old, content);
+
+    }
+
+    private static class FlowTarget implements Target {
+
+        FlowTarget(ScrollingVirtualFlow<?> flow) {
+            this.flow = flow;
+        }
+
+        // the pixels it moved come back rounded, a rest counts only at an edge
+        @Override
+        public double move(double pixels) {
+            double moved = flow.scrollPixels(pixels);
+            return atEdge(pixels) ? pixels - moved : 0;
+        }
+
+        @Override
+        public double position() {
+            return flow.getPosition();
+        }
+
+        @Override
+        public boolean atEdge(double side) {
+            return !overflows() || (side > 0 ? flow.getPosition() >= 1 : flow.getPosition() <= 0);
+        }
+
+        @Override
+        public boolean overflows() {
+            return flow.overflows();
+        }
+
+        @Override
+        public double viewport() {
+            return flow.getViewportLength();
+        }
+
+        // the cells sit in the viewport's coordinates
+        @Override
+        public double offset() {
+            return 0;
+        }
+
+        @Override
+        public Node content() {
+            return flow.getSheet();
+        }
+
+        @Override
+        public void dispose() {
+        }
+
+        private final ScrollingVirtualFlow<?> flow;
+
+    }
+
+    private final Region scroll;
     private final boolean horizontal;
-    private final EventHandler<MouseEvent> endDrag = MouseEvent::consume;
+    private final Target target;
+    private final EventHandler<MouseEvent> onPressed = this::pressed;
+    private final EventHandler<MouseEvent> onDragged = this::dragged;
+    private final EventHandler<MouseEvent> onReleased = this::released;
+    private final EventHandler<Event> onCanceled = event -> canceled();
+    private final EventHandler<ScrollEvent> onScroll = event -> {
+        if (event.isDirect()) {
+            event.consume();
+        } else {
+            showBar();
+        }
+    };
+    private final InvalidationListener hideBarNow = obs -> {
+        var bar = bar();
+        if (bar != null) {
+            bar.setOpacity(0);
+        }
+    };
     private final Fling fling = new Fling();
     private final SpringTransition bounce = new SpringTransition(BOUNCE_PRECISION, this::bounced);
     private final Translate shift = new Translate();

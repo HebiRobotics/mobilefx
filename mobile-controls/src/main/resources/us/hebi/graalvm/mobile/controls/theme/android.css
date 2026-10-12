@@ -5870,6 +5870,17 @@ Text {
 }
 
 /* Lists */
+.scroll-pane {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.ScrollingScrollPaneSkin";
+}
+
+.list-view {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.ScrollingListViewSkin";
+}
+.list-view .list-cell {
+  -fx-cell-size: 48px;
+}
+
 .sheet-scroll .scroll-bar:vertical, .sheet-list .scroll-bar:vertical {
   -fx-pref-width: 4px;
   -fx-background-color: transparent;

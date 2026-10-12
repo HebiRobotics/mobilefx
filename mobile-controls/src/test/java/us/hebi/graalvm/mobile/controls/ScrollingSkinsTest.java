@@ -1,0 +1,251 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.application.ColorScheme;
+import javafx.collections.FXCollections;
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Slider;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.skin.VirtualFlow;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.scene.transform.Translate;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * A stock ScrollPane and ListView scroll by the finger like a Shell page through the themes' skins,
+ * and a tap on a list cell selects it although the finger moved a little
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public class ScrollingSkinsTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @Test
+    public void scrollPaneScrollsByFinger() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var scroll = new ScrollPane(rows(40));
+                scroll.setPrefSize(300, 400);
+                layOut(platform, scroll);
+                assertInstanceOf(ScrollingScrollPaneSkin.class, scroll.getSkin(), platform.toString());
+                drag(scroll.getContent(), 300, 100);
+                assertTrue(Scrolling.getOffset(scroll) > 150, platform + " scrolled " + Scrolling.getOffset(scroll));
+            }
+        });
+    }
+
+    @Test
+    public void scrollPaneKeepsItsOwnScrolling() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var sheet = new ScrollPane(rows(40));
+            var installed = Scrolling.install(sheet);
+            var chips = new ScrollPane(new Region());
+            chips.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            var area = new TextArea("text");
+            layOut(MobileOs.IOS, sheet, chips, area);
+            assertSame(installed, Scrolling.install(sheet), "the sheet's, with its pull");
+            var own = chips.getProperties().get(Scrolling.class);
+            assertNotNull(own);
+            assertSame(own, Scrolling.installHorizontal(chips), "sideways without a vertical bar");
+            var inArea = (ScrollPane) area.lookup(".scroll-pane");
+            assertInstanceOf(ScrollingScrollPaneSkin.class, inArea.getSkin());
+            assertNull(inArea.getProperties().get(Scrolling.class), "a text area's drags select text");
+        });
+    }
+
+    @Test
+    public void listViewScrollsByFinger() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var list = list(100);
+                layOut(platform, list);
+                assertInstanceOf(ScrollingListViewSkin.class, list.getSkin(), platform.toString());
+                var flow = (VirtualFlow<?>) list.lookup(".virtual-flow");
+                assertFalse(flow.isPannable(), "the finger is Scrolling's");
+                drag(cell(list, 5), 300, 100);
+                assertTrue(flow.getPosition() > 0, platform + " at " + flow.getPosition());
+                assertEquals(-1, list.getSelectionModel().getSelectedIndex(), "a drag is no tap");
+                list.applyCss();
+                list.layout();
+                assertTrue(cell(list, 0) == null, platform + " the first row scrolled out");
+            }
+        });
+    }
+
+    @Test
+    public void shortListLeavesTheDragToThePage() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var list = list(3);
+                var scroll = new ScrollPane(new VBox(list, rows(20)));
+                scroll.setPrefSize(300, 400);
+                layOut(platform, scroll);
+                drag(cell(list, 1), 300, 100);
+                assertTrue(Scrolling.getOffset(scroll) > 150, platform + " scrolled " + Scrolling.getOffset(scroll));
+                assertTrue(list.lookup(".sheet").getTransforms().stream()
+                        .allMatch(transform -> transform instanceof Translate shift && shift.getY() == 0), platform + " the list stayed");
+            }
+        });
+    }
+
+    @Test
+    public void listViewBouncesPastTheTop() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var list = list(100);
+            layOut(MobileOs.IOS, list);
+            var sheet = list.lookup(".sheet");
+            var first = cell(list, 0);
+            fire(first, MouseEvent.MOUSE_PRESSED, 100);
+            for (double y = 110; y <= 200; y += 10) {
+                fire(first, MouseEvent.MOUSE_DRAGGED, y);
+            }
+            // pulled 100 px minus the slop, the content follows by the rubber band on the desktop's iOS physics
+            double shown = sheet.getTransforms().stream()
+                    .filter(Translate.class::isInstance)
+                    .mapToDouble(transform -> ((Translate) transform).getY())
+                    .sum();
+            assertTrue(shown > 0 && shown < 100 - Gestures.TOUCH_SLOP, "past the top by " + shown);
+            assertEquals(0, ((VirtualFlow<?>) list.lookup(".virtual-flow")).getPosition(), 0);
+            fire(first, MouseEvent.MOUSE_RELEASED, 200);
+        });
+    }
+
+    @Test
+    public void listCellsAreTouchTargets() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var list = list(10);
+                layOut(platform, list);
+                double minimum = platform == MobileOs.IOS ? 44 : 48;
+                assertEquals(minimum, cell(list, 0).getHeight(), 0.5, platform.toString());
+            }
+        });
+    }
+
+    @Test
+    public void tapSelectsDespiteJitter() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var list = list(10);
+            layOut(MobileOs.ANDROID, list);
+            var cell = cell(list, 2);
+            var center = cell.localToScene(cell.getWidth() / 2, cell.getHeight() / 2);
+            fire(cell, MouseEvent.MOUSE_PRESSED, center, 0);
+            fire(cell, MouseEvent.MOUSE_DRAGGED, center, 3);
+            fire(cell, MouseEvent.MOUSE_DRAGGED, center, -Gestures.TOUCH_SLOP);
+            fire(cell, MouseEvent.MOUSE_RELEASED, center, -Gestures.TOUCH_SLOP);
+            assertEquals(2, list.getSelectionModel().getSelectedIndex(), "a tap that moved within the slop");
+
+            cell = cell(list, 4);
+            center = cell.localToScene(cell.getWidth() / 2, cell.getHeight() / 2);
+            fire(cell, MouseEvent.MOUSE_PRESSED, center, 0);
+            fire(cell, MouseEvent.MOUSE_DRAGGED, center, 3);
+            fire(cell, MouseEvent.MOUSE_DRAGGED, center, Gestures.TOUCH_SLOP + 4);
+            fire(cell, MouseEvent.MOUSE_DRAGGED, center, 3);
+            fire(cell, MouseEvent.MOUSE_RELEASED, center, 3);
+            assertEquals(2, list.getSelectionModel().getSelectedIndex(), "a drag past the slop is no tap, even back");
+        });
+    }
+
+    @Test
+    public void sliderInACellGetsItsFirstDrag() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var list = list(3);
+            list.setCellFactory(view -> new ListCell<>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setGraphic(empty ? null : new Slider());
+                }
+            });
+            layOut(MobileOs.ANDROID, list);
+            var slider = (Slider) cell(list, 1).getGraphic();
+            var drags = new int[1];
+            slider.addEventFilter(MouseEvent.MOUSE_DRAGGED, event -> drags[0]++);
+            var center = slider.localToScene(slider.getWidth() / 2, slider.getHeight() / 2);
+            fire(slider, MouseEvent.MOUSE_PRESSED, center, 0);
+            fire(slider, MouseEvent.MOUSE_DRAGGED, center, 3);
+            fire(slider, MouseEvent.MOUSE_RELEASED, center, 3);
+            assertEquals(1, drags[0], "within the slop");
+        });
+    }
+
+    private static ListView<String> list(int rows) {
+        var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, rows).mapToObj(i -> "Row " + i).toList()));
+        list.setPrefSize(300, 400);
+        return list;
+    }
+
+    private static VBox rows(int count) {
+        var rows = new VBox();
+        for (int i = 0; i < count; i++) {
+            var row = new Region();
+            row.setPrefHeight(50);
+            rows.getChildren().add(row);
+        }
+        return rows;
+    }
+
+    private static ListCell<?> cell(ListView<?> list, int index) {
+        for (Node node : list.lookupAll(".list-cell")) {
+            if (node instanceof ListCell<?> cell && cell.getIndex() == index && cell.isVisible()
+                    && cell.getParent() != null && cell.getParent().getStyleClass().contains("sheet")) {
+                return cell;
+            }
+        }
+        return null;
+    }
+
+    private static void layOut(MobileOs platform, Parent... nodes) {
+        var root = new VBox(nodes);
+        var scene = new Scene(root, 300, 1200);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setColorScheme(ColorScheme.LIGHT);
+        scene.getPreferences().setReducedMotion(false);
+        root.applyCss();
+        root.layout();
+    }
+
+    // a finger from one scene height to the other, past the slop
+    private static void drag(Node target, double fromY, double toY) {
+        fire(target, MouseEvent.MOUSE_PRESSED, fromY);
+        double step = Math.signum(toY - fromY) * 10;
+        for (double y = fromY + step; Math.abs(y - fromY) <= Math.abs(toY - fromY); y += step) {
+            fire(target, MouseEvent.MOUSE_DRAGGED, y);
+        }
+        fire(target, MouseEvent.MOUSE_RELEASED, toY);
+    }
+
+    private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {
+        fire(target, type, new Point2D(150, sceneY), 0);
+    }
+
+    // synthesized, as JavaFX makes them from touch
+    private static void fire(Node target, EventType<MouseEvent> type, Point2D scene, double dy) {
+        double x = scene.getX(), y = scene.getY() + dy;
+        Event.fireEvent(target, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
+
+}

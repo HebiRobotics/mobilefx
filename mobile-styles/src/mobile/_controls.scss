@@ -701,6 +701,19 @@ $motion-medium: 200ms;
 
 /* Lists */
 
+// a finger scrolls them like a Shell page, see Scrolling
+.scroll-pane {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.ScrollingScrollPaneSkin";
+}
+
+.list-view {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.ScrollingListViewSkin";
+
+  .list-cell {
+    -fx-cell-size: $min-target;
+  }
+}
+
 // a thin position indicator as on the phones, not a desktop scroll bar
 .sheet-scroll, .sheet-list {
   .scroll-bar:vertical {
