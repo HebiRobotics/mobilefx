@@ -37,9 +37,9 @@ public final class MobileHost {
     /**
      * Starts the library that the app's manifest names in {@value #LIBRARY}
      */
-    public static long start(Context context) {
-        if (thread != 0) {
-            return thread;
+    public static void start(Context context) {
+        if (started) {
+            return;
         }
         Bundle metaData;
         try {
@@ -51,30 +51,30 @@ public final class MobileHost {
         if (library == null) {
             throw new IllegalStateException("The application has no meta-data " + LIBRARY + " in the manifest");
         }
-        return start(context, library);
+        start(context, library);
     }
 
     /**
      * Same as the three argument start with System.out and System.err in logcat
      */
-    public static long start(Context context, String libraryName) {
-        return start(context, libraryName, true);
+    public static void start(Context context, String libraryName) {
+        start(context, libraryName, true);
     }
 
     /**
      * Loads lib&lt;libraryName&gt;.so, creates its isolate and hands over the app's directories.
-     * Call on the main thread, later calls return the first result.
+     * Call on the main thread, later calls do nothing. Native code then calls into the library
+     * from any thread with mobile_platform_thread() of mobile_platform.h.
      *
      * @param logOutput sends the library's System.out and System.err to logcat, Android drops them otherwise
-     * @return the isolate thread of the main thread, which calls into the library pass back
      */
-    public static long start(Context context, String libraryName, boolean logOutput) {
-        if (thread != 0) {
-            return thread;
+    public static void start(Context context, String libraryName, boolean logOutput) {
+        if (started) {
+            return;
         }
         System.loadLibrary(libraryName);
         app = context.getApplicationContext();
-        thread = nativeStart(app, app.getCacheDir().getAbsolutePath(), app.getFilesDir().getAbsolutePath(),
+        started = nativeStart(app, app.getCacheDir().getAbsolutePath(), app.getFilesDir().getAbsolutePath(),
                 app.getCacheDir().getAbsolutePath(), app.getApplicationInfo().nativeLibraryDir, logOutput);
         ((Application) app).registerActivityLifecycleCallbacks(new AppState());
         nativeDevice("Android", Build.MODEL, "Android", Build.VERSION.RELEASE);
@@ -101,7 +101,6 @@ public final class MobileHost {
             current = (Activity) context;
             nativeActivity(current);
         }
-        return thread;
     }
 
     /**
@@ -171,7 +170,7 @@ public final class MobileHost {
 
     // A process that Android restarted under the question has no library yet and nobody who waits
     static void permissionResult(long request, boolean granted) {
-        if (thread != 0) {
+        if (started) {
             nativePermissionResult(request, granted);
         }
     }
@@ -247,7 +246,7 @@ public final class MobileHost {
         }
     }
 
-    private static native long nativeStart(Context context, String tmp, String files, String cache, String nativeLibDir, boolean logOutput);
+    private static native boolean nativeStart(Context context, String tmp, String files, String cache, String nativeLibDir, boolean logOutput);
 
     private static native void nativeAppState(int state);
 
@@ -263,7 +262,7 @@ public final class MobileHost {
     private MobileHost() {
     }
 
-    private static long thread;
+    private static boolean started;
     private static Context app;
     private static volatile Activity current;
     private static final Map<Long, ActivityResult> activityResults = new HashMap<>();

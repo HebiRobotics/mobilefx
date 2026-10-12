@@ -24,53 +24,32 @@ private let text: String = {
     return text
 }()
 
-// One isolate for the life of the app, created on the first call
-private let thread = startMobilePlatform()
+// One isolate for the life of the app, created on the main thread by the first call
+private let started = mobile_platform_start() != nil
 
+// Every thread calls with its own handle
 private func hello() -> String {
-    guard let thread else {
+    guard started else {
         return "the isolate did not start"
     }
+    let thread = mobile_platform_thread()
     guard let string = hello_string(thread) else {
         return "hello_string returned nothing"
     }
     defer { hello_free(thread, string) }
-    return String(cString: string)
+    return String(cString: string) + "\nhost threads \(callers())"
 }
 
-// mobile-platform/ios/MobileHost.swift
-private func startMobilePlatform() -> OpaquePointer? {
-    var thread: OpaquePointer?
-    var code = graal_create_isolate(nil, nil, &thread)
-    if code != 0 {
-        // iOS caps a process's virtual address space unless the app has the extended addressing entitlement
-        var params = graal_create_isolate_params_t()
-        params.version = 5
-        params.reserved_address_space_size = 2 << 30
-        code = graal_create_isolate(&params, nil, &thread)
-    }
-    guard code == 0, let thread else {
-        NSLog("graal_create_isolate failed with \(code)")
-        return nil
-    }
-
-    let tmp = strdup(NSTemporaryDirectory())
-    let files = strdup(NSSearchPathForDirectoriesInDomains(.libraryDirectory, .userDomainMask, true)[0])
-    let cache = strdup(NSSearchPathForDirectoriesInDomains(.cachesDirectory, .userDomainMask, true)[0])
-    let frameworks = strdup(Bundle.main.privateFrameworksPath ?? Bundle.main.bundlePath)
-    mobile_platform_init(thread, tmp, files, cache, frameworks)
-    [tmp, files, cache, frameworks].forEach { free($0) }
-
-    // The ints of MobilePlatform in the image, on the main thread that owns the isolate thread
-    let states: [(Notification.Name, Int32)] = [
-        (UIApplication.didBecomeActiveNotification, 0),
-        (UIApplication.willResignActiveNotification, 1),
-        (UIApplication.didEnterBackgroundNotification, 2),
-    ]
-    for (name, state) in states {
-        NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
-            mobile_platform_app_state(thread, state)
+// Four more threads call into the library, the count includes this one
+private func callers() -> Int32 {
+    let done = DispatchGroup()
+    for _ in 1...4 {
+        done.enter()
+        Thread.detachNewThread {
+            hello_callers(mobile_platform_thread())
+            done.leave()
         }
     }
-    return thread
+    done.wait()
+    return hello_callers(mobile_platform_thread())
 }

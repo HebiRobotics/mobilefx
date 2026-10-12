@@ -1,6 +1,7 @@
 package us.hebi.graalvm.mobile.platform;
 
 import com.oracle.svm.core.jdk.SystemPropertiesSupport;
+import org.graalvm.nativeimage.Isolate;
 import org.graalvm.nativeimage.IsolateThread;
 import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
@@ -20,8 +21,9 @@ import java.util.function.IntConsumer;
 
 /**
  * What the host app tells the image: where it may write, where its native libraries are, which
- * device and screen it runs on, and whether it is in the foreground. The host calls
- * mobile_platform_init right after it created the isolate, before any other Java code runs.
+ * device and screen it runs on, and whether it is in the foreground. The host's start
+ * (MobileHost.start on Android, mobile_platform_start on iOS) creates the isolate and calls
+ * mobile_platform_init before any other Java code runs.
  *
  * @author Florian Enner
  * @since 10 Oct 2026
@@ -174,6 +176,20 @@ public final class MobilePlatform {
         }
         return result;
     }
+
+    // The isolate functions under names of this library, the graal_ ones are the same in every image
+
+    @CEntryPoint(name = "mobile_platform_create_isolate", builtin = CEntryPoint.Builtin.CREATE_ISOLATE)
+    static native IsolateThread createIsolate();
+
+    @CEntryPoint(name = "mobile_platform_get_isolate", builtin = CEntryPoint.Builtin.GET_ISOLATE)
+    static native Isolate getIsolate(IsolateThread thread);
+
+    @CEntryPoint(name = "mobile_platform_attach_thread", builtin = CEntryPoint.Builtin.ATTACH_THREAD)
+    static native IsolateThread attachThread(Isolate isolate);
+
+    @CEntryPoint(name = "mobile_platform_detach_thread", builtin = CEntryPoint.Builtin.DETACH_THREAD)
+    static native int detachThread(IsolateThread thread);
 
     @CEntryPoint(name = "mobile_platform_init")
     static void init(IsolateThread thread, CCharPointer tmp, CCharPointer files, CCharPointer cache, CCharPointer nativeLibDir) {

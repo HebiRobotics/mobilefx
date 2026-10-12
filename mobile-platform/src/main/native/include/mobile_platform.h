@@ -1,9 +1,25 @@
-// What mobile-platform's native part offers to the other archives linked into the same image.
-// Android only so far: the image and Dalvik are two VMs in one process, and these are the way
-// from an image thread to Dalvik. Never use one VM's JNIEnv for the other.
+// What mobile-platform's native part offers to the host app and to the other archives linked into
+// the same image.
 #ifndef MOBILE_PLATFORM_H
 #define MOBILE_PLATFORM_H
 
+// As in the image's graal_isolate.h, the first argument of every entry point
+typedef struct __graal_isolatethread_t graal_isolatethread_t;
+
+// The calling thread's handle for calls to the image's entry points, on any thread and never kept
+// for another one. The first call on a thread attaches it to the isolate of the start, and it
+// detaches when the thread exits. NULL before the start or if it could not attach.
+graal_isolatethread_t *mobile_platform_thread(void);
+
+#ifdef __APPLE__
+// Creates the image's isolate and tells it the app's directories. An iOS host calls it once on its
+// main thread before anything else of the image, Android hosts call MobileHost.start. Returns the
+// main thread's handle, NULL if there is no isolate.
+graal_isolatethread_t *mobile_platform_start(void);
+#endif
+
+// Android only from here: the image and Dalvik are two VMs in one process, and these are the way
+// from an image thread to Dalvik. Never use one VM's JNIEnv for the other.
 #ifdef __ANDROID__
 #include <jni.h>
 
@@ -15,11 +31,6 @@ jobject mobile_platform_context(void);
 // The Activity that was created or resumed last, a global ref in Dalvik that is replaced when the
 // Activity changes. NULL while the app has none.
 jobject mobile_platform_activity(void);
-
-// The calling thread's graal_isolatethread_t* for calls to the image's entry points. The first call
-// on a thread attaches it to the one isolate MobileHost.start created, and it detaches when the
-// thread exits. NULL before the start or if it could not attach.
-void *mobile_platform_thread(void);
 
 // Dalvik's JNIEnv for the calling thread, NULL if it could not attach
 JNIEnv *mobile_platform_attach_dalvik(int *attached);

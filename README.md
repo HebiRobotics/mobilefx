@@ -6,7 +6,7 @@ This is a try-out, not a release. Its purpose is to compare two ways of deliveri
 
 ## What is in here
 
-`mobile-platform` is the base every module needs. Its Java part holds the directories the host hands over, the app state, and the device with its screen, orientation and dark appearance, and it contains ShimFeature, which links every archive under `native/<os>/` on the class path into the image, and AttachFeature, which reads what a jar carries under `META-INF/substrate` and writes the Android library an app depends on. Its Android part is the class `MobileHost`, whose `start` loads the library, creates the isolate and passes the app's directories. For iOS there is a Swift snippet in `mobile-platform/ios` that does the same.
+`mobile-platform` is the base every module needs. Its Java part holds the directories the host hands over, the app state, and the device with its screen, orientation and dark appearance, and it contains ShimFeature, which links every archive under `native/<os>/` on the class path into the image, and AttachFeature, which reads what a jar carries under `META-INF/substrate` and writes the Android library an app depends on. Its Android part is the class `MobileHost`, whose `start` loads the library, creates the isolate and passes the app's directories. An iOS host calls `mobile_platform_start()`, which does the same from inside the library.
 
 `mobile-stub-inimage` delivers its native code inside the image. Its C and Objective-C sources under `src/main/native` are compiled by Maven into an archive in the jar, and the app's library ends up containing them. Everything else it needs is in its jar in the layout of Gluon Attach, described below: the class with the Android API calls, a permission, a dependency, its JNI registration and an `Info.plist` entry.
 
@@ -76,7 +76,7 @@ cd example-jfx/android
 ./gradlew installDebug
 ```
 
-Other hosts call `mobile_jfx_launch` with the class name after `mobile_platform_init`. The call blocks for the lifetime of the application.
+Other hosts call `mobile_jfx_launch` with the class name after the start, on a thread of their own. The call blocks for the lifetime of the application.
 
 JavaFX for Android and iOS is not released. The poms refer to builds of the jfx fork and of jfx-static-feature that have to be installed into the local Maven repository first, under the `us.hebi.graalvm.jfx.spike` group.
 
@@ -96,6 +96,16 @@ example/ios/build-xcframework.sh
 Then open `example/ios/HelloHost.xcodeproj`, select your team under Signing & Capabilities and run it. The project embeds `example/target/Hello.xcframework` and the Swift package in `mobile-stub-hostlib/ios`.
 
 The Xcode project, its `Info.plist` and the signing stay yours. A module can ask for entries in the app's `Info.plist`, a usage description for example, with a `META-INF/substrate/ios/Partial-Info.plist` in its jar. The script collects what all modules on the class path ask for in `example/target/attach/ios/Info.plist.sample`, which you copy into your project once and edit from there, the wording of usage descriptions included. The example projects show an optional alternative, a Run Script build phase that calls `mobile-platform/ios/merge-info-plist.sh` and adds the keys that the project does not set itself on every build.
+
+## Calling the library
+
+The library has one isolate, which the start creates, and every entry point takes the calling thread's handle as its first argument. `mobile_platform_thread()` returns that handle on any thread. The first call on a thread attaches it, and it detaches when the thread exits. A handle belongs to its thread, so callers ask for it at each call instead of keeping it, which matters most in Swift, where a function may continue on another thread after an `await`.
+
+```
+let text = hello_string(mobile_platform_thread())
+```
+
+Swift gets the function from the framework's module, whose headers include `mobile_platform.h`. An Android app calls it from its JNI glue, as `example/src/main/native/android/hello_host.c` does. Both example apps call the library from four more threads and show how many it counted.
 
 ## Native code in a module
 

@@ -26,44 +26,17 @@ public enum MobileFxHost {
         }
         started = true
 
-        let createIsolate: CreateIsolate = symbol("graal_create_isolate")
-        var isolate: OpaquePointer?
-        var mainThread: OpaquePointer?
-        let code = createIsolate(nil, &isolate, &mainThread)
-        guard code == 0, let isolate, let mainThread else {
-            NSLog("MobileFxHost: graal_create_isolate failed with \(code)")
+        let startPlatform: IsolateThread = symbol("mobile_platform_start")
+        guard startPlatform() != nil else {
+            NSLog("MobileFxHost: mobile_platform_start failed")
             return
         }
 
-        let initPlatform: InitPlatform = symbol("mobile_platform_init")
-        let tmp = strdup(NSTemporaryDirectory())
-        let files = strdup(NSSearchPathForDirectoriesInDomains(.libraryDirectory, .userDomainMask, true)[0])
-        let cache = strdup(NSSearchPathForDirectoriesInDomains(.cachesDirectory, .userDomainMask, true)[0])
-        let frameworks = strdup(Bundle.main.privateFrameworksPath ?? Bundle.main.bundlePath)
-        initPlatform(mainThread, tmp, files, cache, frameworks)
-        [tmp, files, cache, frameworks].forEach { free($0) }
-
-        // The ints of MobilePlatform in the image, on the main thread that owns mainThread
-        let appState: AppState = symbol("mobile_platform_app_state")
-        let states: [(Notification.Name, Int32)] = [
-            (UIApplication.didBecomeActiveNotification, 0),
-            (UIApplication.willResignActiveNotification, 1),
-            (UIApplication.didEnterBackgroundNotification, 2),
-        ]
-        for (name, state) in states {
-            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
-                appState(mainThread, state)
-            }
-        }
-
         // Application.launch blocks until the application exits, and JavaFX runs its code on the main thread
-        let attachThread: AttachThread = symbol("graal_attach_thread")
+        let currentThread: IsolateThread = symbol("mobile_platform_thread")
         let launch: Launch = symbol("mobile_jfx_launch")
         let launcher = Thread {
-            var thread: OpaquePointer?
-            let code = attachThread(isolate, &thread)
-            guard code == 0, let thread else {
-                NSLog("MobileFxHost: graal_attach_thread failed with \(code)")
+            guard let thread = currentThread() else {
                 return
             }
             applicationClass.withCString { name in
@@ -84,10 +57,7 @@ public enum MobileFxHost {
         return unsafeBitCast(address, to: T.self)
     }
 
-    private typealias CreateIsolate = @convention(c) (UnsafeRawPointer?, UnsafeMutablePointer<OpaquePointer?>?, UnsafeMutablePointer<OpaquePointer?>?) -> Int32
-    private typealias AttachThread = @convention(c) (OpaquePointer?, UnsafeMutablePointer<OpaquePointer?>?) -> Int32
-    private typealias InitPlatform = @convention(c) (OpaquePointer?, UnsafeMutablePointer<CChar>?, UnsafeMutablePointer<CChar>?, UnsafeMutablePointer<CChar>?, UnsafeMutablePointer<CChar>?) -> Void
-    private typealias AppState = @convention(c) (OpaquePointer?, Int32) -> Void
+    private typealias IsolateThread = @convention(c) () -> OpaquePointer?
     private typealias Launch = @convention(c) (OpaquePointer?, UnsafeMutablePointer<CChar>?) -> Void
 
 }

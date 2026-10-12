@@ -19,9 +19,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        long thread = MobileHost.start(this);
+        MobileHost.start(this);
         DalvikHostLibStub.start(this);
-        String text = NativeHello.hello(thread);
+        String text = NativeHello.hello() + "\nhost threads " + callers();
         Log.i("hello", text);
 
         TextView view = new TextView(this);
@@ -31,6 +31,23 @@ public class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(view);
         setContentView(scroll);
+    }
+
+    // Four more threads call into the library, the count includes this one
+    private static int callers() {
+        Thread[] threads = new Thread[4];
+        for (int i = 0; i < threads.length; i++) {
+            threads[i] = new Thread(NativeHello::callers);
+            threads[i].start();
+        }
+        try {
+            for (Thread thread : threads) {
+                thread.join();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return NativeHello.callers();
     }
 
 }

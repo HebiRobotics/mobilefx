@@ -9,7 +9,7 @@ import org.graalvm.nativeimage.c.type.CTypeConversion;
 
 /**
  * Starts a JavaFX application in a library the host app loaded. The host calls mobile_jfx_launch
- * on a thread of its own after mobile_platform_init, with the name of the Application subclass.
+ * on a thread of its own after the start, with the name of the Application subclass.
  *
  * @author Florian Enner
  * @since 10 Oct 2026

@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <unistd.h>
 #include <android/log.h>
-#include "mobile_platform.h"
+#include "mobile_platform_isolate.h"
 
 // ELF's counterpart to a framework auto-link, lld adds -llog to the image's link
 #pragma comment(lib, "log")
@@ -14,10 +14,6 @@
 #define LOG_TAG "mobile-platform"
 
 // Entry points of the image, whose header does not exist yet when this compiles
-int graal_create_isolate(void *params, void **isolate, void **thread);
-int graal_attach_thread(void *isolate, void **thread);
-int graal_detach_thread(void *thread);
-void mobile_platform_init(void *thread, char *tmp, char *files, char *cache, char *nativeLibDir);
 void mobile_platform_app_state(void *thread, int state);
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version);
@@ -31,11 +27,6 @@ static jclass hostClass; // MobileHost
 // Attach compatibility: the natives of Gluon Attach modules link against these two globals by name
 jobject activity;
 jclass activityClass;
-
-// One isolate per process. Each thread that calls into it gets its handle on first use
-static void *isolate;
-static pthread_key_t attachedThread;
-static __thread void *isolateThread;
 
 // The image writes System.out/err to fds 1 and 2, which Android discards unless the host asks for them in logcat
 static int logPipe[2];
@@ -60,40 +51,28 @@ static void redirectOutput(void) {
     pthread_detach(thread);
 }
 
-static void detachThread(void *thread) {
-    graal_detach_thread(thread);
-}
-
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     dalvikVM = vm;
-    pthread_key_create(&attachedThread, detachThread);
     return JNI_VERSION_1_6;
 }
 
-JNIEXPORT jlong JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeStart(
+JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeStart(
         JNIEnv *env, jclass type, jobject appContext, jstring tmp, jstring files, jstring cache, jstring nativeLibDir, jboolean logOutput) {
     context = (*env)->NewGlobalRef(env, appContext);
     hostClass = (*env)->NewGlobalRef(env, type);
     if (logOutput) {
         redirectOutput();
     }
-    void *thread = NULL;
-    int code = graal_create_isolate(NULL, &isolate, &thread);
-    if (code != 0) {
-        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "graal_create_isolate failed with %d", code);
-        return 0;
-    }
-    isolateThread = thread;
     const char *tmpChars = (*env)->GetStringUTFChars(env, tmp, NULL);
     const char *filesChars = (*env)->GetStringUTFChars(env, files, NULL);
     const char *cacheChars = (*env)->GetStringUTFChars(env, cache, NULL);
     const char *nativeLibDirChars = (*env)->GetStringUTFChars(env, nativeLibDir, NULL);
-    mobile_platform_init(thread, (char *) tmpChars, (char *) filesChars, (char *) cacheChars, (char *) nativeLibDirChars);
+    void *thread = mobile_platform_start_isolate(tmpChars, filesChars, cacheChars, nativeLibDirChars);
     (*env)->ReleaseStringUTFChars(env, tmp, tmpChars);
     (*env)->ReleaseStringUTFChars(env, files, filesChars);
     (*env)->ReleaseStringUTFChars(env, cache, cacheChars);
     (*env)->ReleaseStringUTFChars(env, nativeLibDir, nativeLibDirChars);
-    return (jlong) thread;
+    return thread != NULL;
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeAppState(
@@ -172,19 +151,6 @@ jobject mobile_platform_context(void) {
 
 jobject mobile_platform_activity(void) {
     return activity;
-}
-
-void *mobile_platform_thread(void) {
-    if (isolateThread == NULL) {
-        void *thread = NULL;
-        if (isolate == NULL || graal_attach_thread(isolate, &thread) != 0) {
-            __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "could not attach to the image");
-            return NULL;
-        }
-        isolateThread = thread;
-        pthread_setspecific(attachedThread, thread);
-    }
-    return isolateThread;
 }
 
 JNIEnv *mobile_platform_attach_dalvik(int *attached) {

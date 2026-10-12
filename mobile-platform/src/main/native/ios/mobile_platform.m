@@ -1,16 +1,25 @@
-// iOS host side of mobile-platform, linked into the image. It asks UIKit for the device and the
-// display itself, so the Swift host has nothing to add for them.
+// iOS host side of mobile-platform, linked into the image. It asks UIKit for the directories, the
+// device, the display and the app state itself, so the host only calls mobile_platform_start.
 
 #import <UIKit/UIKit.h>
 #include <sys/sysctl.h>
+#include "mobile_platform_isolate.h"
 
 // Entry points of the image, whose header does not exist yet when this compiles
+void mobile_platform_app_state(void *thread, int state);
 void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version);
 void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark,
         int reducedMotion);
 
-// The isolate thread of the host's main thread, which everything below runs on
-static void *mainThread;
+graal_isolatethread_t *mobile_platform_start(void) {
+    @autoreleasepool {
+        NSString *files = NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES).firstObject;
+        NSString *cache = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject;
+        NSString *frameworks = NSBundle.mainBundle.privateFrameworksPath ?: NSBundle.mainBundle.bundlePath;
+        return mobile_platform_start_isolate(NSTemporaryDirectory().UTF8String, files.UTF8String, cache.UTF8String,
+                frameworks.UTF8String);
+    }
+}
 
 // The first window scene, a phone has one. Kept for good, since it is observed
 static UIWindowScene *windowScene;
@@ -23,7 +32,7 @@ static void sendDisplay(void) {
     UITraitCollection *traits = windowScene != nil ? windowScene.traitCollection : screen.traitCollection;
     // nativeBounds stays upright
     CGSize upright = screen.nativeBounds.size;
-    mobile_platform_display(mainThread,
+    mobile_platform_display(mobile_platform_thread(),
             (int) (landscape ? upright.height : upright.width), (int) (landscape ? upright.width : upright.height),
             screen.nativeScale, landscape, traits.userInterfaceStyle == UIUserInterfaceStyleDark,
             UIAccessibilityIsReduceMotionEnabled());
@@ -68,10 +77,20 @@ static void observeWindowScene(void) {
     }
 }
 
+static void observeAppState(NSNotificationName name, int state) {
+    [NSNotificationCenter.defaultCenter addObserverForName:name object:nil
+                                                     queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+        mobile_platform_app_state(mobile_platform_thread(), state);
+    }];
+}
+
 // MobilePlatform.init in the image calls this directly, on the host's main thread
 void mobile_platform_observe(void *thread) {
     @autoreleasepool {
-        mainThread = thread;
+        // The ints of MobilePlatform in the image
+        observeAppState(UIApplicationDidBecomeActiveNotification, 0);
+        observeAppState(UIApplicationWillResignActiveNotification, 1);
+        observeAppState(UIApplicationDidEnterBackgroundNotification, 2);
 
         // "iPhone", "iPhone15,2", "iOS", "26.0". The simulator's machine is the Mac's, "arm64"
         char machine[64] = {0};

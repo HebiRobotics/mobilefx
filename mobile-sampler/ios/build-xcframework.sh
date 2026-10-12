@@ -17,12 +17,13 @@ for SDK in iphoneos iphonesimulator; do
     mkdir -p "$F/Headers" "$F/Modules"
     cp $T/libsampler.dylib "$F/Sampler"
     install_name_tool -id @rpath/Sampler.framework/Sampler "$F/Sampler" 2>/dev/null
-    cp $T/graal_isolate.h "$F/Headers/"
+    cp $T/graal_isolate.h mobile-platform/src/main/native/include/mobile_platform.h "$F/Headers/"
     # A framework module resolves the sibling header only with quotes
     sed 's/#include <graal_isolate.h>/#include "graal_isolate.h"/' $T/libsampler.h > "$F/Headers/libsampler.h"
     cat > "$F/Modules/module.modulemap" <<MAP
 framework module Sampler {
     header "libsampler.h"
+    header "mobile_platform.h"
     export *
 }
 MAP

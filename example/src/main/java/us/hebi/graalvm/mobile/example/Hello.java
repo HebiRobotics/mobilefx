@@ -13,15 +13,18 @@ import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 
 /**
  * A shared library whose JDK parts each need a static library from graalvm-static-mobile: the
  * network, zip and NIO lines fail if one is missing. The lines after that go through both stub
- * modules into the OS and back. Hosts create the isolate and call mobile_platform_init first,
- * then Swift, dart:ffi or any C host calls the hello_* functions of the generated libhello.h, an
- * Android app its own JNI glue in src/main/native/android.
+ * modules into the OS and back. Hosts start the platform first (mobile_platform_start on iOS,
+ * MobileHost.start on Android), then Swift, dart:ffi or any C host calls the hello_* functions of
+ * the generated libhello.h, an Android app its own JNI glue in src/main/native/android. Every
+ * thread passes its own handle from mobile_platform_thread().
  *
  * @author Florian Enner
  * @since 10 Oct 2026
@@ -119,6 +122,16 @@ public final class Hello {
         UnmanagedMemory.free(string);
     }
 
+    /**
+     * @return how many threads of the host called this so far, the calling one included
+     */
+    @CEntryPoint(name = "hello_callers")
+    static int callers(IsolateThread thread) {
+        callers.add(Thread.currentThread());
+        return callers.size();
+    }
+
+    private static final Set<Thread> callers = ConcurrentHashMap.newKeySet();
     private static final int TICKS = 3;
     private static final int TICK_PERIOD_MS = 50;
     private static final int TICK_TIMEOUT_MS = 2000;

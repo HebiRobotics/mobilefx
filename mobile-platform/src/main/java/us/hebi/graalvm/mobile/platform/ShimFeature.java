@@ -35,8 +35,9 @@ import java.util.zip.ZipFile;
  * becomes part of the image. One with a JNI_OnLoad_&lt;name&gt; is a builtin JNI library: the image
  * calls its Java_* functions directly and System.loadLibrary finds its JNI_OnLoad_&lt;name&gt;. The
  * archives are linked whole, because the host calls into them as well (JNI functions of its own,
- * Objective-C classes), and their JNI symbols are exported. iOS simulator builds take the
- * archives from native/ios-simulator.
+ * Objective-C classes), and their JNI symbols are exported, as are the functions of
+ * mobile_platform.h that a host calls. iOS simulator builds take the archives from
+ * native/ios-simulator.
  * <p>
  * Activated with --features=us.hebi.graalvm.mobile.platform.ShimFeature, so Substrate builds of
  * the same jars do not see it.
@@ -114,12 +115,12 @@ public class ShimFeature implements Feature {
             options.add("-Wl,--whole-archive");
             archives.forEach(archive -> options.add(archive.toString()));
             options.add("-Wl,--no-whole-archive");
-            write(exports, "{\n  global:\n    JNI_OnLoad;\n    JNI_OnLoad_*;\n    Java_*;\n};\n");
+            write(exports, "{\n  global:\n    JNI_OnLoad;\n    JNI_OnLoad_*;\n    Java_*;\n    mobile_platform_thread;\n};\n");
             options.add("-Wl,--version-script," + exports);
         } else {
             archives.forEach(archive -> options.add("-Wl,-force_load," + archive));
             // ld64 fails on a listed name without a wildcard that no archive defines
-            write(exports, "_JNI_OnLoad*\n_Java_*\n");
+            write(exports, "_JNI_OnLoad*\n_Java_*\n_mobile_platform_start\n_mobile_platform_thread\n");
             options.add("-Wl,-exported_symbols_list," + exports);
         }
         ((BeforeImageWriteAccessImpl) access).registerLinkerInvocationTransformer(linkerInvocation -> {

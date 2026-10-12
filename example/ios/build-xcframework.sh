@@ -22,12 +22,13 @@ for SDK in iphoneos iphonesimulator; do
     mkdir -p "$F/Headers" "$F/Modules"
     cp $T/libhello.dylib "$F/Hello"
     install_name_tool -id @rpath/Hello.framework/Hello "$F/Hello" 2>/dev/null
-    cp $T/graal_isolate.h "$F/Headers/"
+    cp $T/graal_isolate.h mobile-platform/src/main/native/include/mobile_platform.h "$F/Headers/"
     # A framework module resolves the sibling header only with quotes
     sed 's/#include <graal_isolate.h>/#include "graal_isolate.h"/' $T/libhello.h > "$F/Headers/libhello.h"
     cat > "$F/Modules/module.modulemap" <<MAP
 framework module Hello {
     header "libhello.h"
+    header "mobile_platform.h"
     export *
 }
 MAP
