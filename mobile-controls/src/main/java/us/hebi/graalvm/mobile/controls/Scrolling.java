@@ -422,15 +422,11 @@ public class Scrolling {
             cache(value != 0 ? content : null);
             double scale = 1 + stretch(value, dimension);
             double pivot = stretchPivot(value, target.offset(), dimension);
-            // across too, a cached node drawn at a scale of its own along one axis lands off by the scale of its last repaint
-            stretch.setX(scale);
-            stretch.setY(scale);
-            var bounds = content != null ? content.getLayoutBounds() : null;
             if (horizontal) {
+                stretch.setX(scale);
                 stretch.setPivotX(pivot);
-                stretch.setPivotY(bounds != null ? bounds.getCenterY() : 0);
             } else {
-                stretch.setPivotX(bounds != null ? bounds.getCenterX() : 0);
+                stretch.setY(scale);
                 stretch.setPivotY(pivot);
             }
         } else if (horizontal) {
@@ -441,6 +437,7 @@ public class Scrolling {
     }
 
     // a stretch repaints the whole viewport at each scale (45-80 ms a frame on the S20), a cached one scales a texture
+    // JavaFX draws a cache under a Scale along one axis off by the scale of its last repaint, see jfx-static-feature's bugfixes.CacheFilterScale
     private void cache(Node content) {
         if (content == cached) {
             return;

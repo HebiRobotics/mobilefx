@@ -17,6 +17,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import us.hebi.graalvm.mobile.controls.KeyboardLift;
 import us.hebi.graalvm.mobile.controls.MobileOs;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
 import us.hebi.graalvm.mobile.controls.MobileTheme.Animations;
@@ -72,6 +73,15 @@ public class MobileSampler extends Application {
         stage.setScene(scene);
         stage.show();
         MobileFxPlatform.setBackHandler(() -> Sampler.back(area));
+        var lift = new KeyboardLift(scroll);
+        MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) -> {
+            lift.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve());
+            // a shell takes the keyboard's overlap of itself, it ends above the safe area here
+            if (area.lookup(".shell") instanceof Shell shell) {
+                double below = scene.getHeight() - shell.localToScene(shell.getLayoutBounds()).getMaxY();
+                shell.setKeyboard(Math.max(0, keyboard.height() - below), keyboard.duration(), keyboard.curve());
+            }
+        });
 
         check(page);
         pages.getSelectionModel().select(0);

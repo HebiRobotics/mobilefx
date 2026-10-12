@@ -91,6 +91,6 @@ final class TextMenu {
 
     // between the menu and the text or a handle, and from the edges of the scene
     private static final double GAP = 8;
-    private static final double MARGIN = 8;
+    static final double MARGIN = 8;
 
 }

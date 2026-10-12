@@ -126,7 +126,10 @@ final class TextTouch {
         wasFocused = control.isFocused();
         caretBefore = control.getCaretPosition();
         hadRange = control.getSelection().getLength() > 0;
-        longPress.playFromStart();
+        // a held mouse keeps the stock drag selection
+        if (event.isSynthesized()) {
+            longPress.playFromStart();
+        }
     }
 
     private void dragged(MouseEvent event) {
@@ -427,6 +430,7 @@ final class TextTouch {
     private void stop() {
         longPress.stop();
         edgeScroll.stop();
+        insertionTimeout.stop();
     }
 
     private final TextInputControl control;

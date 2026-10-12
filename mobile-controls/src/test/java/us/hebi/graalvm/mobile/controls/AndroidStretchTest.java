@@ -6,13 +6,10 @@ import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.image.PixelReader;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import javafx.scene.transform.Scale;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -25,10 +22,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Android's stretch on a large-title page as it is drawn, with the content cached while stretched:
- * a pull past either end grows the rows apart from the pulled edge, also after the content repaints
- * mid-pull (e.g. a ripple that fades), and they recede to rest without a jump. Runs in a JVM of its
- * own with -Dmobile.controls.platform=android, see the pom.
+ * Android's stretch on a large-title page, with the content cached while stretched: a pull past either
+ * end grows the rows apart from the pulled edge, along the scroll axis only, and they recede to rest
+ * without a jump. Runs in a JVM of its own with -Dmobile.controls.platform=android, see the pom.
+ * <p>
+ * The JVM's JavaFX draws a cache under a Scale along one axis off by the scale of its last repaint, only
+ * native images get jfx-static-feature's bugfixes.CacheFilterScale. So this checks the scene graph and
+ * not the pixels.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -79,8 +79,8 @@ public class AndroidStretchTest {
         assertRecedes(page, far, rest);
     }
 
-    private static StripedPage show() throws Exception {
-        var page = new StripedPage();
+    private static RowsPage show() throws Exception {
+        var page = new RowsPage();
         page.getTopBar().setTitleSize(TopBar.TitleSize.LARGE);
         var shell = new Shell();
         shell.addTab("First", Icons.CHECK, page);
@@ -94,26 +94,28 @@ public class AndroidStretchTest {
         return page;
     }
 
-    // drag steps from the row, the content repaints halfway, and every step is drawn where it is laid out
-    private static void pull(StripedPage page, Node row, double step) {
+    // drag steps from the row, stretched along the scroll axis only and cached while stretched
+    private static void pull(RowsPage page, Node row, double step) {
+        var content = page.scroll.getContent();
+        double right = rightX(row);
         double y = sceneY(row) + 10;
         FxPlatform.runAndWait(() -> fire(row, MouseEvent.MOUSE_PRESSED, y));
         for (int i = 1; i <= STEPS; i++) {
             double to = y + step * i;
             FxPlatform.runAndWait(() -> fire(row, MouseEvent.MOUSE_DRAGGED, to));
-            if (i == STEPS / 2) {
-                FxPlatform.runAndWait(() -> ((Region) page.scroll.getContent()).setBackground(Background.fill(Color.WHITE)));
-            }
             FxPlatform.waitForEvents();
-            assertEquals(0, FxPlatform.runAndWait(() -> drawnOff(page)), MAX_DRAWN_OFF, "drawn at drag step " + i);
+            assertEquals(FxPlatform.runAndWait(() -> isStretched(content)), FxPlatform.runAndWait(content::isCache),
+                    "cached while stretched at drag step " + i);
+            assertEquals(right, rightX(row), 0, "no sideways growth at drag step " + i);
         }
+        assertTrue(FxPlatform.runAndWait(() -> isStretched(content)), "stretched at the end of the pull");
         FxPlatform.runAndWait(() -> fire(row, MouseEvent.MOUSE_RELEASED, y + step * STEPS));
     }
 
-    // after the release the row goes back to rest a little each pulse, drawn where it is laid out
-    private static void assertRecedes(StripedPage page, Node row, double rest) throws Exception {
+    // after the release the row goes back to rest a little each pulse, without growing sideways
+    private static void assertRecedes(RowsPage page, Node row, double rest) throws Exception {
         var ys = new ArrayList<Double>();
-        var off = new ArrayList<Double>();
+        var rights = new ArrayList<Double>();
         var done = new CompletableFuture<Void>();
         var content = page.scroll.getContent();
         FxPlatform.runAndWait(() -> new AnimationTimer() {
@@ -121,9 +123,8 @@ public class AndroidStretchTest {
             @Override
             public void handle(long now) {
                 ys.add(row.localToScene(0, 0).getY());
-                off.add(drawnOff(page));
-                boolean stretched = content.getTransforms().stream().anyMatch(t -> t instanceof Scale scale && scale.getY() != 1);
-                if (!stretched || ys.size() == MAX_PULSES) {
+                rights.add(row.localToScene(row.getLayoutBounds().getWidth(), 0).getX());
+                if (!isStretched(content) || ys.size() == MAX_PULSES) {
                     stop();
                     done.complete(null);
                 }
@@ -136,55 +137,25 @@ public class AndroidStretchTest {
         for (int i = 1; i < ys.size(); i++) {
             double step = (ys.get(i) - ys.get(i - 1)) * direction;
             assertTrue(step > -0.5 && step < MAX_STEP, "a step of " + step + " px at pulse " + i + " of " + ys);
+            assertEquals(rights.getFirst(), rights.get(i), 0, "no sideways growth at pulse " + i);
         }
         assertEquals(rest, ys.getLast(), 0.5, "back at rest");
-        for (int i = 0; i < off.size(); i++) {
-            assertEquals(0, off.get(i), MAX_DRAWN_OFF, "drawn at pulse " + i);
-        }
         assertFalse(FxPlatform.runAndWait(content::isCache), "the cache goes with the stretch");
     }
 
-    /**
-     * The largest distance of a row's top as the content's own cache draws it from where the scene graph
-     * has it, over the rows in the viewport. The content node alone, the headless toolkit leaves the
-     * ScrollPane's viewport cache stale.
-     */
-    private static double drawnOff(StripedPage page) {
-        var content = page.scroll.getContent();
-        var parent = content.getParent();
-        var origin = content.getBoundsInParent();
-        PixelReader pixels = content.snapshot(null, null).getPixelReader();
-        var viewport = page.scroll.localToScene(page.scroll.getLayoutBounds());
-        double worst = 0;
-        for (Node row : page.rows.getChildren()) {
-            var top = row.localToScene(0, 0);
-            if (top.getY() < viewport.getMinY() || top.getY() > viewport.getMaxY()) {
-                continue;
-            }
-            double expected = parent.sceneToLocal(top).getY() - origin.getMinY();
-            double drawn = Double.NaN;
-            for (int d = 0; d < SEARCH && Double.isNaN(drawn); d++) {
-                for (int y : new int[]{(int) Math.round(expected) - d, (int) Math.round(expected) + d}) {
-                    if (y > 0 && y < origin.getHeight() && isDark(pixels.getColor(PROBE_X, y - 1)) != isDark(pixels.getColor(PROBE_X, y))) {
-                        drawn = y;
-                        break;
-                    }
-                }
-            }
-            worst = Math.max(worst, Double.isNaN(drawn) ? SEARCH : Math.abs(drawn - expected));
-        }
-        return worst;
-    }
-
-    private static boolean isDark(Color color) {
-        return color.getBrightness() < 0.5;
+    private static boolean isStretched(Node content) {
+        return content.getTransforms().stream().anyMatch(t -> t instanceof Scale scale && scale.getY() != 1);
     }
 
     private static double sceneY(Node node) {
         return FxPlatform.runAndWait(() -> node.localToScene(0, 0).getY());
     }
 
-    private static double bottomY(StripedPage page) {
+    private static double rightX(Node node) {
+        return FxPlatform.runAndWait(() -> node.localToScene(node.getLayoutBounds().getWidth(), 0).getX());
+    }
+
+    private static double bottomY(RowsPage page) {
         var last = (Region) page.rows.getChildren().getLast();
         return FxPlatform.runAndWait(() -> last.localToScene(0, last.getHeight()).getY());
     }
@@ -194,15 +165,13 @@ public class AndroidStretchTest {
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
-    // black and white rows, whose tops show as edges in a snapshot
-    private static class StripedPage extends Page {
+    private static class RowsPage extends Page {
 
-        StripedPage() {
+        RowsPage() {
             super("Modules");
             for (int i = 0; i < 40; i++) {
                 var row = new Region();
                 row.setPrefHeight(37);
-                row.setBackground(Background.fill(i % 2 == 0 ? Color.BLACK : Color.WHITE));
                 rows.getChildren().add(row);
             }
             scroll.setFitToWidth(true);
@@ -223,9 +192,5 @@ public class AndroidStretchTest {
     private static final int MAX_PULSES = 2000;
     // [px] between two pulses, a 60 Hz recede moves the rows a pixel or two
     private static final double MAX_STEP = 4;
-    // [px] the snapshot rounds to whole pixels
-    private static final double MAX_DRAWN_OFF = 2;
-    private static final int SEARCH = 60;
-    private static final int PROBE_X = 200;
 
 }

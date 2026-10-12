@@ -1,0 +1,129 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextInputControl;
+import javafx.util.Duration;
+
+/**
+ * The keyboard of a page that is not in a {@link Shell}, e.g. a form in the app's own ScrollPane: pads the
+ * scroll pane's bottom up to the keyboard, so its end scrolls above it, and scrolls the focused text field
+ * into view, as a shell does for its pages.
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public final class KeyboardLift {
+
+    public KeyboardLift(ScrollPane scroll) {
+        this.scroll = scroll;
+        keyboard.addListener(obs -> apply());
+    }
+
+    /**
+     * Moves the padding in step with the system's own animation
+     *
+     * @param height [px] the keyboard's overlap of the scene from its bottom edge, 0 when it hides
+     */
+    public void setKeyboard(double height, Duration duration, Interpolator curve) {
+        if (motion != null) {
+            motion.stop();
+            motion = null;
+        }
+        if (!Motion.isOn(scroll) || duration.lessThanOrEqualTo(Duration.ZERO)) {
+            keyboard.set(height);
+            return;
+        }
+        motion = new Timeline(new KeyFrame(duration, new KeyValue(keyboard, height, curve)));
+        motion.setOnFinished(e -> motion = null);
+        motion.play();
+    }
+
+    /**
+     * [px] how far the keyboard covers the scene right now, also during its animation
+     */
+    public double getKeyboard() {
+        return keyboard.get();
+    }
+
+    // The keyboard covers the scene below the scroll pane first, e.g. the safe area the app pads its root by
+    private void apply() {
+        double height = keyboard.get();
+        var scene = scroll.getScene();
+        if (lift == 0 && (height <= 0 || scene == null)) {
+            return;
+        }
+        double below = scene == null ? 0 : scene.getHeight() - scroll.localToScene(scroll.getLayoutBounds()).getMaxY();
+        var padding = scroll.getPadding();
+        double bottom = padding.getBottom() - lift;
+        lift = height <= 0 || scene == null ? 0 : Math.max(0, height - below);
+        scroll.setPadding(new Insets(padding.getTop(), padding.getRight(), bottom + lift, padding.getLeft()));
+        scroll.layout();
+        revealFocusOwner(scroll);
+    }
+
+    // Scrolls the ScrollPane around the focused text field inside the root so the field shows with a gap below
+    // it. Of a field taller than the room, e.g. a TextArea, it shows the caret, else the top.
+    static void revealFocusOwner(Parent root) {
+        var focused = root.getScene() == null ? null : root.getScene().getFocusOwner();
+        if (!(focused instanceof TextInputControl)) {
+            return;
+        }
+        ScrollPane scroll = null;
+        Node node = focused.getParent();
+        for (; node != null && node != root; node = node.getParent()) {
+            if (scroll == null && node instanceof ScrollPane pane) {
+                scroll = pane;
+            }
+        }
+        if (node == null) {
+            return;
+        }
+        if (scroll == null && root instanceof ScrollPane pane) {
+            scroll = pane;
+        }
+        if (scroll == null || scroll.getContent() == null) {
+            return;
+        }
+        var content = scroll.getContent();
+        double viewport = scroll.getViewportBounds().getHeight();
+        double range = content.getLayoutBounds().getHeight() - viewport;
+        if (range <= 0) {
+            return;
+        }
+        var field = content.sceneToLocal(focused.localToScene(focused.getLayoutBounds()));
+        double room = viewport - Shell.KEYBOARD_GAP;
+        if (field.getHeight() > room) {
+            // the caret of the mobile skins, see Caret
+            var caret = focused.lookup(".caret");
+            field = caret != null && caret.isVisible() && !caret.getLayoutBounds().isEmpty()
+                    ? content.sceneToLocal(caret.localToScene(caret.getLayoutBounds()))
+                    : new BoundingBox(field.getMinX(), field.getMinY(), field.getWidth(), Math.max(0, room));
+        }
+        double top = scroll.getVvalue() * range;
+        if (field.getMaxY() + Shell.KEYBOARD_GAP > top + viewport) {
+            top = field.getMaxY() + Shell.KEYBOARD_GAP - viewport;
+        } else if (field.getMinY() < top) {
+            top = field.getMinY();
+        } else {
+            return;
+        }
+        scroll.setVvalue(Math.max(0, Math.min(1, top / range)));
+    }
+
+    private final ScrollPane scroll;
+    private final DoubleProperty keyboard = new SimpleDoubleProperty();
+    private Timeline motion;
+    // [px] what apply added to the bottom padding
+    private double lift;
+
+}

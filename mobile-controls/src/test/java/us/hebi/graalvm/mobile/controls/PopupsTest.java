@@ -8,6 +8,7 @@ import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
 import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -57,10 +58,10 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The stock popups as an installed theme shows them: a ChoiceBox's menu below the box or above it and
- * clear of the system bars, no CSS warnings inside the popups, a DatePicker's CalendarView that a pick closes
- * and that opens without the keyboard as an editable ComboBox's list does, the finger's row lit in a list,
- * the open motion only while the scene wants motion, a finger that scrolls a list or menu picks nothing,
+ * The stock popups as an installed theme shows them: a ChoiceBox's menu and a ComboBox's list below the box
+ * or above it and clear of the system bars, the list on its selected item, no CSS warnings inside the popups,
+ * a DatePicker's CalendarView that a pick closes and that opens without the keyboard as an editable ComboBox's
+ * list does, the finger's row lit in a list, the open motion only while the scene wants motion, a finger that scrolls a list or menu picks nothing,
  * and a menu taller than the screen that scrolls by a finger's drag and a held arrow and opens on the selected item
  *
  * @author Florian Enner
@@ -451,6 +452,84 @@ public class PopupsTest {
     }
 
     @Test
+    public void comboBoxListStaysInTheSafeArea() throws Exception {
+        var safeArea = new Insets(24, 0, 48, 0);
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(safeArea));
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+        });
+        try {
+            // above the box with the more room, then below it, a list taller than either
+            for (double spacer : new double[]{500, 24}) {
+                var combo = FxPlatform.runAndWait(() -> {
+                    var created = new ComboBox<String>();
+                    created.getItems().addAll(IntStream.range(0, 40).mapToObj(i -> "Item " + i).toList());
+                    created.setVisibleRowCount(20);
+                    created.getSelectionModel().select(30);
+                    return created;
+                });
+                var space = FxPlatform.runAndWait(Region::new);
+                FxPlatform.runAndWait(() -> space.setMinHeight(spacer));
+                var scene = FxPlatform.showScene(() -> new Scene(new VBox(space, combo)), 393, 600);
+                FxPlatform.waitForEvents();
+                // at the bottom of the screen, which has no room below it there, as a phone's
+                FxPlatform.runAndWait(() -> {
+                    var window = scene.getWindow();
+                    window.setY(Screen.getPrimary().getVisualBounds().getMaxY() - window.getHeight());
+                });
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(combo::show);
+                // as an HBox that fills its height asks in its next layout, where the stock skin reconfigures the list
+                FxPlatform.runAndWait(() -> {
+                    combo.requestLayout();
+                    combo.maxHeight(-1);
+                });
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var box = combo.localToScreen(combo.getLayoutBounds());
+                    var list = popupList(combo);
+                    var shown = list.localToScreen(list.getLayoutBounds());
+                    double sceneY = scene.getWindow().getY() + scene.getY();
+                    if (spacer > 300) {
+                        assertEquals(sceneY + safeArea.getTop(), shown.getMinY(), 1, "below the status bar");
+                        assertEquals(box.getMinY(), shown.getMaxY(), 1, "above the box");
+                    } else {
+                        assertEquals(box.getMaxY(), shown.getMinY(), 1, "below the box");
+                        assertEquals(sceneY + scene.getHeight() - safeArea.getBottom(), shown.getMaxY(), 1, "above the navigation bar");
+                    }
+                    assertVisible(list, 30);
+                });
+                hidePopups();
+            }
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(null));
+        }
+    }
+
+    @Test
+    public void comboBoxListOpensOnTheSelectedItem() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var combo = comboBox(platform);
+            FxPlatform.runAndWait(() -> combo.getSelectionModel().select(20));
+            FxPlatform.runAndWait(combo::show);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> assertVisible(popupList(combo), 20));
+            hidePopups();
+        }
+    }
+
+    // the row of the index whole inside the list
+    private static void assertVisible(ListView<?> list, int index) {
+        var shown = list.localToScreen(list.getLayoutBounds());
+        var row = list.lookupAll(".list-cell").stream()
+                .filter(node -> node instanceof ListCell<?> cell && cell.getIndex() == index && cell.isVisible())
+                .map(node -> node.localToScreen(node.getLayoutBounds()))
+                .filter(bounds -> bounds != null && bounds.getMinY() >= shown.getMinY() - 1 && bounds.getMaxY() <= shown.getMaxY() + 1)
+                .findFirst();
+        assertTrue(row.isPresent(), "row " + index + " in the list");
+    }
+
+    @Test
     public void choiceBoxMenuDragPicksNothing() throws Exception {
         var choice = FxPlatform.runAndWait(() -> {
             var created = new ChoiceBox<String>();
@@ -832,6 +911,52 @@ public class PopupsTest {
                     }
                 });
                 hidePopups();
+            }
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(null));
+        }
+    }
+
+    @Test
+    public void datePickerCalendarKeepsAMarginFromTheScreenEdges() throws Exception {
+        var safeArea = new Insets(24, 0, 48, 0);
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(safeArea));
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+        });
+        try {
+            // a field at the right edge of the screen, whose calendar is wider than it, then one at the left edge
+            for (boolean right : new boolean[]{true, false}) {
+                var date = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
+                var column = FxPlatform.runAndWait(() -> new VBox(date));
+                FxPlatform.runAndWait(() -> column.setAlignment(right ? Pos.TOP_RIGHT : Pos.TOP_LEFT));
+                var scene = FxPlatform.showScene(() -> new Scene(column), 393, 600);
+                FxPlatform.waitForEvents();
+                var window = scene.getWindow();
+                var screen = Screen.getPrimary().getVisualBounds();
+                double windowX = FxPlatform.runAndWait(window::getX);
+                try {
+                    FxPlatform.runAndWait(() -> window.setX(right ? screen.getMaxX() - window.getWidth() : screen.getMinX()));
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(date::show);
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(() -> {
+                        var box = date.localToScreen(date.getLayoutBounds());
+                        var calendar = showingPopup().getScene().getRoot().lookup(".calendar-view");
+                        var shown = calendar.localToScreen(calendar.getLayoutBounds());
+                        if (right) {
+                            assertEquals(screen.getMaxX(), box.getMaxX(), 1, "a field at the right edge");
+                            assertEquals(screen.getMaxX() - TextMenu.MARGIN, shown.getMaxX(), 1, "the margin from the right edge");
+                        } else {
+                            assertEquals(screen.getMinX(), box.getMinX(), 1, "a field at the left edge");
+                            assertEquals(screen.getMinX() + TextMenu.MARGIN, shown.getMinX(), 1, "the margin from the left edge");
+                        }
+                    });
+                } finally {
+                    hidePopups();
+                    // where the other tests expect the one stage
+                    FxPlatform.runAndWait(() -> window.setX(windowX));
+                }
             }
         } finally {
             FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(null));

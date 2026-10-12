@@ -50,6 +50,7 @@ final class MenuDrag {
             drag.arrowTimer.stop();
             drag.activate(null);
             drag.overscroll.reset();
+            drag.enteredArrow = null;
         });
     }
 

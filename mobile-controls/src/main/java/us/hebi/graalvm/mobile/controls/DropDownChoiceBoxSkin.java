@@ -85,7 +85,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
             revealSelected(menu, content, height);
         }
         // the anchor is the menu's top left corner, inside the window's room for the shadow
-        menu.setAnchorX(Math.max(area.getMinX(), Math.min(box.getMinX(), area.getMaxX() - content.prefWidth(-1))));
+        menu.setAnchorX(Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(box.getMinX(), area.getMaxX() - TextMenu.MARGIN - content.prefWidth(-1))));
         menu.setAnchorY(down ? box.getMaxY() : box.getMinY() - height);
     }
 

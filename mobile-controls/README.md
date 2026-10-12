@@ -31,6 +31,14 @@ MobileFxPlatform.setBackHandler(shell::back);
 stage.setScene(new Scene(shell));
 ```
 
+A page that is not in a shell gets the same from a `KeyboardLift` on its `ScrollPane`, which pads the scroll pane's bottom up to the keyboard and scrolls the focused text field into view, or the caret of a text area taller than the room. Its `setKeyboard` takes the keyboard's overlap of the scene as `MobileFxPlatform` reports it.
+
+```java
+var lift = new KeyboardLift(scroll);
+MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) ->
+        lift.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve()));
+```
+
 ### Page
 
 One screen of the shell: a `TopBar` and the content that `getContent()` returns. A page is built once and shown many times, `onShow` and `onHide` say when. `setFab` gives it a main action and `setBottomBar` a bar of actions in place of the tab bar, both set before the page shows. `onBack` returns true when the page handled back itself, e.g. to leave a selection, and `isFullScreen` hides the tab bar. `Page.column` centres single column content at a readable width on tablets. Pages look the same on both platforms, their bars do not.

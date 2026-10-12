@@ -40,7 +40,7 @@
         <javafx.group>us.hebi.graalvm.jfx.spike</javafx.group>
         <javafx.version>27-internal</javafx.version>
         <javafx.classifier>android</javafx.classifier> <!-- the iOS profiles switch it -->
-        <jfx.static.feature.version>1.1-mobile-e0ecbd0</jfx.static.feature.version>
+        <jfx.static.feature.version>1.1-mobile-bugfixes1</jfx.static.feature.version> <!-- branch mobile with bugfixes.CacheFilterScale -->
         <!-- JavaFX from Maven Central for the modules that also run on the desktop JVM, the version HEBI-Java uses -->
         <openjfx.version>27</openjfx.version>
         <junit.version>6.1.3</junit.version>

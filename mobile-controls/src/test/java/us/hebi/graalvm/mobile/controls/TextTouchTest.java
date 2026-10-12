@@ -115,6 +115,21 @@ public class TextTouchTest {
     }
 
     @Test
+    public void heldMouseIsNoLongPress() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        show(MobileOs.ANDROID, field);
+        focus(field, 0);
+        Point2D point = at(field, 6);
+        FxPlatform.runAndWait(() -> Event.fireEvent(field, new MouseEvent(MouseEvent.MOUSE_PRESSED, point.getX(), point.getY(),
+                point.getX(), point.getY(), MouseButton.PRIMARY, 1, false, false, false, false, true, false, false,
+                false, false, false, new PickResult(field, point.getX(), point.getY()))));
+        Thread.sleep((long) Gestures.LONG_PRESS.toMillis() + 150);
+        FxPlatform.waitForEvents();
+        assertEquals(0, FxPlatform.runAndWait(() -> field.getSelection().getLength()));
+        assertTrue(menuItems().isEmpty());
+    }
+
+    @Test
     public void doubleTapSelectsTheWord() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));

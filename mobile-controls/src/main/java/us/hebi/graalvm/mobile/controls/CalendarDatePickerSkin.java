@@ -78,7 +78,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         boolean down = height <= below || height > above && below >= above;
         // a calendar taller than the room overlaps the field rather than the bars
         double top = Math.max(area.getMinY(), Math.min(down ? box.getMaxY() : box.getMinY() - height, area.getMaxY() - height));
-        double left = Math.max(area.getMinX(), Math.min(shown.getMinX(), area.getMaxX() - shown.getWidth()));
+        double left = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(shown.getMinX(), area.getMaxX() - TextMenu.MARGIN - shown.getWidth()));
         popup.setX(popup.getX() + left - shown.getMinX());
         popup.setY(popup.getY() + top - shown.getMinY());
     }

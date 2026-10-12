@@ -8,7 +8,10 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
+import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.stage.PopupWindow;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -16,7 +19,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * ComboBox's own skin whose list a finger can scroll and then pick from. The stock skin hides the
  * list on every release, so the end of a drag that scrolled it closed it. The row under a finger that
  * has not moved is {@link Gestures#ACTIVE}, as in {@link MenuDrag}, since a touch leaves :hover on the
- * row it lifted from.
+ * row it lifted from. The list drops like {@link DropDownChoiceBoxSkin}'s menu, clear of the system bars,
+ * and opens on the selected item.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -40,6 +44,65 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         getPopupContent().removeEventHandler(MouseEvent.MOUSE_RELEASED, onReleased);
         activate(null);
         super.dispose();
+    }
+
+    @Override
+    public void show() {
+        var list = (ListView<?>) getPopupContent();
+        // before its first show, the list is in the combo's own scene
+        if (list.getScene() != null && list.getScene().getWindow() instanceof PopupWindow popup && popup.isShowing()) {
+            return;
+        }
+        list.setPrefHeight(Region.USE_COMPUTED_SIZE);
+        super.show();
+        place(list);
+        revealSelected(list);
+    }
+
+    // Below the box where the list fits, else above where it fits, else on the side with more room and as tall
+    // as that room, as DropDownChoiceBoxSkin's menu. The stock skin only fixes it to the screen, whose visual
+    // bounds include the system bars on Android.
+    private void place(ListView<?> list) {
+        var box = getSkinnable().localToScreen(getSkinnable().getLayoutBounds());
+        var shown = list.localToScreen(list.getLayoutBounds());
+        if (box == null || shown == null || !(list.getScene().getWindow() instanceof PopupWindow popup)) {
+            return;
+        }
+        popup.setAutoFix(true);
+        var area = DropDownChoiceBoxSkin.area(getSkinnable(), box);
+        double height = shown.getHeight();
+        double below = area.getMaxY() - box.getMaxY();
+        double above = box.getMinY() - area.getMinY();
+        boolean down = height <= below || height > above && below >= above;
+        double room = Math.max(0, down ? below : above);
+        if (height > room) {
+            height = room;
+            list.setPrefHeight(height);
+            list.resize(list.getWidth(), height);
+            list.layout();
+            // the window keeps its height until the next pulse, where the stock fix would push it back over the bars
+            popup.setAutoFix(false);
+        }
+        double top = down ? box.getMaxY() : box.getMinY() - height;
+        double left = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(shown.getMinX(), area.getMaxX() - TextMenu.MARGIN - shown.getWidth()));
+        popup.setX(popup.getX() + left - shown.getMinX());
+        popup.setY(popup.getY() + top - shown.getMinY());
+    }
+
+    // The selected item in the middle of the list, as far as its rows go, as DropDownChoiceBoxSkin's menu. The
+    // stock skin leaves the list where it was, at the top on the first show.
+    private void revealSelected(ListView<?> list) {
+        var selection = ((ComboBox<?>) getSkinnable()).getSelectionModel();
+        int index = selection == null ? -1 : selection.getSelectedIndex();
+        if (index < 0 || !(list.lookup(".virtual-flow") instanceof VirtualFlow<?> flow)) {
+            return;
+        }
+        flow.scrollToTop(index);
+        flow.layout();
+        var cell = flow.getVisibleCell(index);
+        if (cell != null) {
+            flow.scrollPixels(-(flow.getHeight() - cell.getHeight()) / 2);
+        }
     }
 
     // a handler, so not a press that Scrolling's filter took to stop a fling

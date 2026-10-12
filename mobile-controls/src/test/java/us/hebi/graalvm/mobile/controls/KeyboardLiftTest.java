@@ -1,0 +1,188 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.Collections;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The keyboard keeps a focused field of a page in a plain ScrollPane above it, also the last one and a
+ * TextArea taller than the room by its caret, and its hiding restores the padding
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public class KeyboardLiftTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @Test
+    public void fieldLowOnTheScreenRises() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var fields = fields();
+                var scroll = page(platform, fields);
+                // a field the keyboard would cover, as the Name field on the sampler's Text input page
+                var field = fields.getChildren().stream()
+                        .filter(node -> bounds(node).getMaxY() > HEIGHT - KEYBOARD && bounds(node).getMaxY() < bounds(scroll).getMaxY())
+                        .findFirst().orElseThrow();
+                field.requestFocus();
+                var lift = new KeyboardLift(scroll);
+
+                lift.setKeyboard(KEYBOARD, Duration.millis(250), Motion.STANDARD);
+                layOut(scroll);
+                assertTrue(bounds(field).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard at " + bounds(field));
+                assertTrue(bounds(field).getMinY() >= bounds(scroll).getMinY(), platform + " still in the viewport");
+
+                lift.setKeyboard(0, Duration.millis(250), Motion.STANDARD);
+                layOut(scroll);
+                assertEquals(PADDING, scroll.getPadding(), platform + " restored");
+            });
+        }
+    }
+
+    @Test
+    public void lastFieldGetsRoom() {
+        FxPlatform.runAndWait(() -> {
+            var fields = fields();
+            var scroll = page(MobileOs.ANDROID, fields);
+            var last = fields.getChildren().get(fields.getChildren().size() - 1);
+            last.requestFocus();
+            var lift = new KeyboardLift(scroll);
+
+            lift.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+            layOut(scroll);
+            assertTrue(bounds(last).getMaxY() <= HEIGHT - KEYBOARD, "above the keyboard at " + bounds(last));
+            // the safe area below the page is under the keyboard first
+            assertEquals(PADDING.getBottom() + KEYBOARD - SAFE_BOTTOM, scroll.getPadding().getBottom(), 0.5);
+        });
+    }
+
+    @Test
+    public void tallTextAreaShowsItsCaret() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var fields = fields();
+                var area = new TextArea("First line\nSecond line");
+                area.setPrefRowCount(30);
+                fields.getChildren().add(14, area);
+                var scroll = page(platform, fields);
+                area.requestFocus();
+                area.positionCaret(0);
+                assertTrue(bounds(area).getMinY() > HEIGHT - KEYBOARD, "the keyboard would cover it");
+                var lift = new KeyboardLift(scroll);
+
+                lift.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                layOut(scroll);
+                var shown = bounds(area);
+                assertTrue(shown.getHeight() > HEIGHT - KEYBOARD, "taller than the room");
+                assertTrue(shown.getMinY() >= bounds(scroll).getMinY() - 0.5, platform + " top in the viewport at " + shown);
+                var caret = bounds(area.lookup(".caret"));
+                assertTrue(caret.getHeight() > 0 && caret.getMaxY() <= HEIGHT - KEYBOARD, platform + " caret above the keyboard at " + caret);
+            });
+        }
+    }
+
+    @Test
+    public void tallTextAreaShowsTheCaretLineFarDown() {
+        FxPlatform.runAndWait(() -> {
+            var fields = fields();
+            var area = new TextArea(String.join("\n", Collections.nCopies(20, "Line")));
+            area.setPrefRowCount(30);
+            fields.getChildren().add(14, area);
+            var scroll = page(MobileOs.ANDROID, fields);
+            area.requestFocus();
+            area.end();
+
+            new KeyboardLift(scroll).setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+            layOut(scroll);
+            var caret = bounds(area.lookup(".caret"));
+            assertTrue(caret.getMinY() >= bounds(scroll).getMinY(), "caret in the viewport at " + caret);
+            assertTrue(caret.getHeight() > 0 && caret.getMaxY() <= HEIGHT - KEYBOARD, "caret above the keyboard at " + caret);
+        });
+    }
+
+    @Test
+    public void shortTextAreaRises() {
+        FxPlatform.runAndWait(() -> {
+            var fields = fields();
+            var area = new TextArea("Several lines\nof text");
+            area.setPrefRowCount(3);
+            fields.getChildren().add(fields.getChildren().size() - 2, area);
+            var scroll = page(MobileOs.IOS, fields);
+            area.requestFocus();
+            var lift = new KeyboardLift(scroll);
+
+            lift.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+            layOut(scroll);
+            assertTrue(bounds(area).getMaxY() <= HEIGHT - KEYBOARD, "above the keyboard at " + bounds(area));
+        });
+    }
+
+    private static VBox fields() {
+        var fields = new VBox(8);
+        for (int i = 0; i < 20; i++) {
+            fields.getChildren().add(new TextField("Field " + i));
+        }
+        return fields;
+    }
+
+    // as the sampler's phone host: the root padded by the safe area, under reduced motion so the keyboard jumps
+    // on the test stage, where the focused text area shows its caret
+    private static ScrollPane page(MobileOs platform, VBox fields) {
+        var scroll = new ScrollPane(fields);
+        scroll.setFitToWidth(true);
+        scroll.setPadding(PADDING);
+        var top = new Region();
+        top.setPrefHeight(80);
+        var root = new BorderPane(scroll, top, null, null, null);
+        root.setPadding(new Insets(0, 0, SAFE_BOTTOM, 0));
+        try {
+            FxPlatform.showScene(() -> {
+                var scene = new Scene(root, WIDTH, HEIGHT);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getPreferences().setReducedMotion(true);
+                return scene;
+            }, WIDTH, HEIGHT);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+        layOut(scroll);
+        assertEquals(HEIGHT, scroll.getScene().getHeight());
+        assertTrue(fields.getHeight() > scroll.getViewportBounds().getHeight(), "scrolls");
+        return scroll;
+    }
+
+    private static void layOut(Node node) {
+        var root = node.getScene().getRoot();
+        root.applyCss();
+        root.layout();
+    }
+
+    private static Bounds bounds(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
+    private static final double WIDTH = 393;
+    private static final double HEIGHT = 700;
+    private static final double KEYBOARD = 300;
+    private static final double SAFE_BOTTOM = 34;
+    private static final Insets PADDING = new Insets(4);
+
+}

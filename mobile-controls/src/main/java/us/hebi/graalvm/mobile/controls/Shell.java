@@ -36,7 +36,6 @@ import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
-import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -971,41 +970,7 @@ public class Shell extends StackPane {
             }
         }
         layout();
-        revealFocusOwner();
-    }
-
-    // Scrolls the ScrollPane around the focused text field so the field shows with a gap below it
-    private void revealFocusOwner() {
-        var focused = getScene() == null ? null : getScene().getFocusOwner();
-        if (!(focused instanceof TextInputControl)) {
-            return;
-        }
-        ScrollPane scroll = null;
-        for (Node node = focused.getParent(); node != null && node != this; node = node.getParent()) {
-            if (node instanceof ScrollPane pane) {
-                scroll = pane;
-                break;
-            }
-        }
-        if (scroll == null || scroll.getContent() == null) {
-            return;
-        }
-        var content = scroll.getContent();
-        double viewport = scroll.getViewportBounds().getHeight();
-        double range = content.getLayoutBounds().getHeight() - viewport;
-        if (range <= 0) {
-            return;
-        }
-        var field = content.sceneToLocal(focused.localToScene(focused.getLayoutBounds()));
-        double top = scroll.getVvalue() * range;
-        if (field.getMaxY() + KEYBOARD_GAP > top + viewport) {
-            top = field.getMaxY() + KEYBOARD_GAP - viewport;
-        } else if (field.getMinY() < top) {
-            top = field.getMinY();
-        } else {
-            return;
-        }
-        scroll.setVvalue(Math.max(0, Math.min(1, top / range)));
+        KeyboardLift.revealFocusOwner(this);
     }
 
     private void playPageMotion(Node view, Animation motion) {
@@ -1280,7 +1245,7 @@ public class Shell extends StackPane {
     private static final double DISMISS_FRACTION = 0.25;
     private static final double DISMISS_VELOCITY = 1000;
     // between the keyboard and what sits on it, the sheet's buttons or the focused field
-    private static final double KEYBOARD_GAP = 16;
+    static final double KEYBOARD_GAP = 16;
 
     private static final CssMetaData<Shell, Motion.Style> MOTION = Motion.styleMetaData(shell -> shell.motion);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
