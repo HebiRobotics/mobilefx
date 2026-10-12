@@ -143,6 +143,8 @@ public class Motion {
     public static final Duration MENU_EXPAND = Duration.millis(250);
     // MaterialSwitch's thumb
     public static final Duration SWITCH_SLIDE = Duration.millis(250);
+    // TabLayout's indicator to the selected tab, with the emphasized curve, not measured
+    public static final Duration TAB_INDICATOR = Duration.millis(250);
     // Snackbar's fade in with a scale from 0.8, and its fade out
     public static final Duration SNACKBAR_IN = Duration.millis(150);
     public static final Duration SNACKBAR_OUT = Duration.millis(75);

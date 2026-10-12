@@ -1626,6 +1626,30 @@ Text {
 }
 
 /*! @module:html-editor:end */
+/*! @module:hyperlink:start */
+.hyperlink {
+  -color-link-fg: -color-accent-fg;
+  -color-link-fg-visited: -color-accent-fg;
+  -color-link-fg-armed: -color-accent-fg;
+  -fx-cursor: hand;
+  -fx-underline: true;
+  -fx-text-fill: -color-link-fg;
+}
+.hyperlink:visited {
+  -fx-text-fill: -color-link-fg-visited;
+}
+.hyperlink:armed {
+  -fx-text-fill: -color-link-fg-armed;
+  -fx-underline: false;
+}
+.hyperlink:disabled {
+  -fx-opacity: 0.4;
+}
+.hyperlink:show-mnemonics > .mnemonic-underline {
+  -fx-stroke: -fx-text-fill;
+}
+
+/*! @module:hyperlink:end */
 /*! @module:extras:start */
 /*! @module:button:start */
 /*! @module:menu:start */
@@ -2427,9 +2451,9 @@ Text {
 /*! @module:button:start */
 /*! @module:tab-pane:start */
 .tab-pane {
-  -color-tab-bg-selected: -color-bg-default;
-  -color-tab-fg-selected: -color-fg-default;
-  -color-tab-border-selected: -color-accent-emphasis;
+  -color-tab-bg-selected: transparent;
+  -color-tab-fg-selected: -color-accent;
+  -color-tab-border-selected: transparent;
 }
 .tab-pane > .tab-header-area {
   -fx-background-insets: 0;
@@ -2447,15 +2471,15 @@ Text {
 }
 .tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label {
   -fx-alignment: CENTER;
-  -fx-text-fill: -color-fg-default;
+  -fx-text-fill: -color-fg-muted;
   -fx-padding: 0.4em 0.4em 0.4em 0.4em;
 }
 .tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label > * {
-  -fx-fill: -color-fg-default;
-  -fx-icon-color: -color-fg-default;
+  -fx-fill: -color-fg-muted;
+  -fx-icon-color: -color-fg-muted;
 }
 .tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-close-button {
-  -fx-background-color: -color-fg-default;
+  -fx-background-color: -color-fg-muted;
   -fx-shape: "M 0,0 H1 L 4,3 7,0 H8 V1 L 5,4 8,7 V8 H7 L 4,5 1,8 H0 V7 L 3,4 0,1 Z";
   -fx-scale-shape: false;
 }
@@ -2465,7 +2489,7 @@ Text {
   -fx-scale-y: 1.1;
 }
 .tab-pane > .tab-header-area > .headers-region > .tab:hover {
-  -fx-background-color: -color-border-default, -color-bg-subtle;
+  -fx-background-color: transparent, transparent;
 }
 .tab-pane > .tab-header-area > .headers-region > .tab:top:selected, .tab-pane > .tab-header-area > .headers-region > .tab:bottom:selected {
   -fx-background-color: -color-tab-border-selected, -color-tab-bg-selected;
@@ -2525,7 +2549,7 @@ Text {
 .tab-pane > .tab-header-area > .control-buttons-tab > .container > .tab-down-button > .arrow {
   -fx-shape: "M7 10l5 5 5-5z";
   -fx-scale-shape: false;
-  -fx-background-color: -color-fg-default;
+  -fx-background-color: -color-fg-muted;
 }
 .tab-pane.dense > .tab-header-area > .headers-region > .tab {
   -fx-padding: 0.2em 0.3em 0.2em 0.3em;
@@ -3752,30 +3776,6 @@ Text {
 }
 
 /*! @module:dialog:end */
-/*! @module:hyperlink:start */
-.hyperlink {
-  -color-link-fg: -color-accent-fg;
-  -color-link-fg-visited: -color-fg-default;
-  -color-link-fg-armed: -color-fg-default;
-  -fx-cursor: hand;
-  -fx-underline: true;
-  -fx-text-fill: -color-link-fg;
-}
-.hyperlink:visited {
-  -fx-text-fill: -color-link-fg-visited;
-}
-.hyperlink:armed {
-  -fx-text-fill: -color-link-fg-armed;
-  -fx-underline: false;
-}
-.hyperlink:disabled {
-  -fx-opacity: 0.4;
-}
-.hyperlink:show-mnemonics > .mnemonic-underline {
-  -fx-stroke: -fx-text-fill;
-}
-
-/*! @module:hyperlink:end */
 /*! @module:label:start */
 .label {
   -fx-text-fill: -color-fg-default;
@@ -5530,11 +5530,24 @@ Text {
 .button {
   -fx-skin: "us.hebi.graalvm.mobile.controls.RippleButtonSkin";
 }
-.button > .ripple {
+
+.toggle-button {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.RippleToggleButtonSkin";
+}
+
+.button > .ripple, .toggle-button > .ripple {
   -fx-opacity: 0.1;
 }
-.button > .ripple > .wave {
+.button > .ripple > .wave, .toggle-button > .ripple > .wave {
   -fx-fill: -color-button-fg;
+}
+
+.toggle-button:selected > .ripple > .wave {
+  -fx-fill: -color-button-fg-selected;
+}
+
+.toggle-button.chip > .ripple, .segmented-control > .segment > .ripple, .pagination .toggle-button > .ripple {
+  visibility: hidden;
 }
 
 .slider {
@@ -5623,6 +5636,10 @@ Text {
 
 .button.flat:hover {
   -fx-underline: false;
+}
+
+.hyperlink:armed {
+  -fx-underline: true;
 }
 
 .text-field, .password-field {
@@ -6368,6 +6385,59 @@ Text {
 }
 .segmented-control > .indicator:last {
   -fx-background-radius: 0 999px 999px 0;
+}
+
+.tab-pane {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.IndicatorTabPaneSkin";
+  -mobile-tab-indicator: label;
+  -color-tab-track: transparent;
+  -color-tab-indicator: -color-accent;
+}
+.tab-pane > .tab-header-area {
+  -fx-padding: 0;
+}
+.tab-pane > .tab-header-area > .tab-header-background {
+  -fx-background-insets: 0, 0 0 1px 0;
+}
+.tab-pane > .tab-header-area > .track {
+  -fx-background-color: -color-tab-track;
+  -fx-background-radius: 0;
+}
+.tab-pane > .tab-header-area > .indicator {
+  -fx-background-color: -color-tab-indicator;
+  -fx-background-insets: 0;
+  -fx-background-radius: 3px 3px 0 0;
+  -fx-min-width: 24px;
+  -fx-pref-height: 3px;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab {
+  -fx-min-height: 48px;
+  -fx-pref-height: 48px;
+  -fx-padding: 0 16px;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label {
+  -fx-padding: 0;
+  -fx-font-size: 14px;
+}
+
+.tab-pane > .tab-header-area > .ripple {
+  -fx-opacity: 0.1;
+}
+.tab-pane > .tab-header-area > .ripple > .wave {
+  -fx-fill: -color-fg-default;
+}
+
+.tooltip {
+  -color-tooltip-bg: -color-neutral-emphasis-plus;
+  -color-tooltip-fg: -color-bg-default;
+  -fx-background-color: -color-tooltip-bg;
+  -fx-background-insets: 0;
+  -fx-background-radius: 4px;
+  -fx-text-fill: -color-tooltip-fg;
+  -fx-padding: 4px 8px;
+  -fx-opacity: 1;
+  -fx-effect: none;
+  -fx-font-size: 12px;
 }
 
 .search-field {

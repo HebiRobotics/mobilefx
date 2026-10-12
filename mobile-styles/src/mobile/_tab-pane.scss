@@ -1,0 +1,107 @@
+// TabPane through IndicatorTabPaneSkin, whose indicator slides to the selected tab. Material 3's primary
+// tabs on Android: 48 dp tall with the label centred, a 3 dp indicator in the accent under the selected
+// label, rounded on top and at least 24 dp wide, a divider under the row and a ripple on press. iOS has no
+// tab strip inside a page, the tabs look like its segmented control (the -color-segment-* values and the
+// sizes of _segmented-control.scss): a gray track with a raised indicator over the whole tab, a pressed
+// tab dims. The track and the indicator are -color-tab-track and -color-tab-indicator.
+@use "type" as *;
+@use "components/segmented-control" as segment;
+
+$platform: ios !default;
+
+$ios: $platform == ios;
+$height: 48px !default;
+$padding-x: 16px !default;
+// label for under the label's text, tab for over the whole tab
+$indicator: label !default;
+$indicator-height: 3px !default;
+$indicator-min-width: 24px !default;
+$indicator-radius: 3px 3px 0 0 !default;
+// between the track's edge and the indicator
+$inset: 0 !default;
+$radius: 0 !default;
+$divider: 1px !default;
+$header-padding: 0 !default;
+// iOS, as the segmented control's
+$indicator-shadow-radius: 8 !default;
+$indicator-shadow-offset-y: 3 !default;
+
+.tab-pane {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.IndicatorTabPaneSkin";
+  -mobile-tab-indicator: $indicator;
+  -color-tab-track: if($ios, segment.$color-bg, transparent);
+  -color-tab-indicator: if($ios, segment.$color-bg-selected, -color-accent);
+
+  > .tab-header-area {
+    -fx-padding: $header-padding;
+
+    > .tab-header-background {
+      -fx-background-insets: 0, 0 0 $divider 0;
+    }
+
+    > .track {
+      -fx-background-color: -color-tab-track;
+      -fx-background-radius: $radius;
+    }
+
+    > .indicator {
+      -fx-background-color: -color-tab-indicator;
+      -fx-background-insets: $inset;
+      -fx-background-radius: $indicator-radius;
+
+      @if $indicator == label {
+        -fx-min-width: $indicator-min-width;
+        -fx-pref-height: $indicator-height;
+      }
+    }
+
+    > .headers-region > .tab {
+      -fx-min-height: $height;
+      -fx-pref-height: $height;
+      -fx-padding: 0 $padding-x;
+
+      > .tab-container > .tab-label {
+        -fx-padding: 0;
+        @include type(if($ios, chip, label));
+      }
+    }
+  }
+}
+
+@if $ios {
+  .tab-pane > .tab-header-area {
+    > .indicator {
+      -fx-effect: dropshadow(gaussian, -color-shadow-default, $indicator-shadow-radius, 0, 0, $indicator-shadow-offset-y);
+    }
+
+    > .ripple {
+      visibility: hidden;
+    }
+
+    > .headers-region > .tab {
+      &:pressed {
+        -fx-background-color: -color-bg-pressed;
+        -fx-background-insets: $inset;
+        -fx-background-radius: $radius - $inset;
+      }
+
+      // UIKit dims only the others
+      &:selected:pressed {
+        -fx-background-color: transparent;
+      }
+
+      &:selected > .tab-container > .tab-label {
+        -fx-font-weight: bold;
+      }
+    }
+  }
+} @else {
+  // Material 3's pressed state layer of 10 % in the label's colour
+  .tab-pane > .tab-header-area > .ripple {
+    -fx-opacity: 0.1;
+
+    > .wave {
+      -fx-fill: -color-fg-default;
+    }
+  }
+}

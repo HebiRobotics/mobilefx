@@ -1625,6 +1625,30 @@ Text {
 }
 
 /*! @module:html-editor:end */
+/*! @module:hyperlink:start */
+.hyperlink {
+  -color-link-fg: -color-accent-fg;
+  -color-link-fg-visited: -color-accent-fg;
+  -color-link-fg-armed: -color-accent-fg;
+  -fx-cursor: hand;
+  -fx-underline: true;
+  -fx-text-fill: -color-link-fg;
+}
+.hyperlink:visited {
+  -fx-text-fill: -color-link-fg-visited;
+}
+.hyperlink:armed {
+  -fx-text-fill: -color-link-fg-armed;
+  -fx-underline: false;
+}
+.hyperlink:disabled {
+  -fx-opacity: 0.4;
+}
+.hyperlink:show-mnemonics > .mnemonic-underline {
+  -fx-stroke: -fx-text-fill;
+}
+
+/*! @module:hyperlink:end */
 /*! @module:extras:start */
 /*! @module:button:start */
 /*! @module:menu:start */
@@ -2426,9 +2450,9 @@ Text {
 /*! @module:button:start */
 /*! @module:tab-pane:start */
 .tab-pane {
-  -color-tab-bg-selected: -color-bg-default;
+  -color-tab-bg-selected: transparent;
   -color-tab-fg-selected: -color-fg-default;
-  -color-tab-border-selected: -color-accent-emphasis;
+  -color-tab-border-selected: transparent;
 }
 .tab-pane > .tab-header-area {
   -fx-background-insets: 0;
@@ -2464,7 +2488,7 @@ Text {
   -fx-scale-y: 1.1;
 }
 .tab-pane > .tab-header-area > .headers-region > .tab:hover {
-  -fx-background-color: -color-border-default, -color-bg-subtle;
+  -fx-background-color: transparent, transparent;
 }
 .tab-pane > .tab-header-area > .headers-region > .tab:top:selected, .tab-pane > .tab-header-area > .headers-region > .tab:bottom:selected {
   -fx-background-color: -color-tab-border-selected, -color-tab-bg-selected;
@@ -3751,30 +3775,6 @@ Text {
 }
 
 /*! @module:dialog:end */
-/*! @module:hyperlink:start */
-.hyperlink {
-  -color-link-fg: -color-accent-fg;
-  -color-link-fg-visited: -color-fg-default;
-  -color-link-fg-armed: -color-fg-default;
-  -fx-cursor: hand;
-  -fx-underline: true;
-  -fx-text-fill: -color-link-fg;
-}
-.hyperlink:visited {
-  -fx-text-fill: -color-link-fg-visited;
-}
-.hyperlink:armed {
-  -fx-text-fill: -color-link-fg-armed;
-  -fx-underline: false;
-}
-.hyperlink:disabled {
-  -fx-opacity: 0.4;
-}
-.hyperlink:show-mnemonics > .mnemonic-underline {
-  -fx-stroke: -fx-text-fill;
-}
-
-/*! @module:hyperlink:end */
 /*! @module:label:start */
 .label {
   -fx-text-fill: -color-fg-default;
@@ -5535,6 +5535,13 @@ Text {
   -fx-underline: false;
 }
 
+.hyperlink {
+  -fx-underline: false;
+}
+.hyperlink:armed {
+  -fx-opacity: 0.6;
+}
+
 .check-box, .radio-button {
   -fx-label-padding: 0 0 0 10px;
 }
@@ -6403,6 +6410,55 @@ Text {
     transition: -fx-opacity 200ms ease-out;
   }
 }
+.tab-pane {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.IndicatorTabPaneSkin";
+  -mobile-tab-indicator: tab;
+  -color-tab-track: -color-neutral-muted;
+  -color-tab-indicator: -color-bg-overlay;
+}
+.tab-pane > .tab-header-area {
+  -fx-padding: 0 0 8px 0;
+}
+.tab-pane > .tab-header-area > .tab-header-background {
+  -fx-background-insets: 0, 0 0 0 0;
+}
+.tab-pane > .tab-header-area > .track {
+  -fx-background-color: -color-tab-track;
+  -fx-background-radius: 10px;
+}
+.tab-pane > .tab-header-area > .indicator {
+  -fx-background-color: -color-tab-indicator;
+  -fx-background-insets: 2px;
+  -fx-background-radius: 8px;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab {
+  -fx-min-height: 32px;
+  -fx-pref-height: 32px;
+  -fx-padding: 0 12px;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label {
+  -fx-padding: 0;
+  -fx-font-size: 13px;
+}
+
+.tab-pane > .tab-header-area > .indicator {
+  -fx-effect: dropshadow(gaussian, -color-shadow-default, 8, 0, 0, 3);
+}
+.tab-pane > .tab-header-area > .ripple {
+  visibility: hidden;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab:pressed {
+  -fx-background-color: -color-bg-pressed;
+  -fx-background-insets: 2px;
+  -fx-background-radius: 8px;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab:selected:pressed {
+  -fx-background-color: transparent;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab:selected > .tab-container > .tab-label {
+  -fx-font-weight: bold;
+}
+
 .search-field {
   -color-search-field-bg: -color-bg-inset;
 }

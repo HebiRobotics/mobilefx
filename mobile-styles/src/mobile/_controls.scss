@@ -69,6 +69,15 @@ $value-indicator-padding-x: 16px !default;
     -fx-underline: false;
   }
 
+  // a link is text in the tint without an underline, dimmed while pressed like a button
+  .hyperlink {
+    -fx-underline: false;
+
+    &:armed {
+      -fx-opacity: 0.6;
+    }
+  }
+
   // UIKit has no check box, a multi-select list's circle stands in: an empty grey ring, filled with the
   // tint and a white mark when selected
   .check-box, .radio-button {
@@ -265,16 +274,34 @@ $value-indicator-padding-x: 16px !default;
     -fx-padding: 0 24px;
   }
 
-  // the touch ripple of RippleButtonSkin, Material 3's pressed state layer of 10 % in the label's colour
+  // the touch ripple of RippleButtonSkin and RippleToggleButtonSkin, Material 3's pressed state layer of
+  // 10 % in the label's colour
   .button {
     -fx-skin: "us.hebi.graalvm.mobile.controls.RippleButtonSkin";
+  }
 
+  .toggle-button {
+    -fx-skin: "us.hebi.graalvm.mobile.controls.RippleToggleButtonSkin";
+  }
+
+  .button, .toggle-button {
     > .ripple {
       -fx-opacity: 0.1;
 
       > .wave {
         -fx-fill: -color-button-fg;
       }
+    }
+  }
+
+  .toggle-button:selected > .ripple > .wave {
+    -fx-fill: -color-button-fg-selected;
+  }
+
+  // chips, segments and page numbers keep their own press look
+  .toggle-button.chip, .segmented-control > .segment, .pagination .toggle-button {
+    > .ripple {
+      visibility: hidden;
     }
   }
 
@@ -391,6 +418,11 @@ $value-indicator-padding-x: 16px !default;
 
   .button.flat:hover {
     -fx-underline: false;
+  }
+
+  // Material 3 has no link, an underlined text in the accent that keeps its underline while pressed
+  .hyperlink:armed {
+    -fx-underline: true;
   }
 
   // the outlined text field, 56 dp tall with a 2 dp primary outline while focused

@@ -45,6 +45,12 @@ $ios: $platform == ios;
   $color-button-bg-selected: -color-bg-hover
 );
 
+// a link has no visited colour and stays in the accent while pressed
+@forward "components/hyperlink" as hyperlink-* with (
+  $color-fg-visited: -color-accent-fg,
+  $color-fg-armed: -color-accent-fg
+);
+
 @forward "components/menu" as menu-* with (
   $color-menubar-bg-hover: -color-bg-hover,
   $color-menuitem-bg-hover: -color-bg-hover-raised
@@ -94,7 +100,15 @@ $ios: $platform == ios;
   $color-close-button-bg-hover: -color-bg-hover-raised
 );
 
+// Material 3's primary tabs with the selected label in the accent on Android, a segmented control on
+// iOS (_tab-pane.scss). No hover, the indicator of IndicatorTabPaneSkin marks the selected tab.
 @forward "components/tab-pane" as tab-pane-* with (
+  $color-fg: if($ios, -color-fg-default, -color-fg-muted),
+  $color-tb-bg-hover: transparent,
+  $color-tb-border-hover: transparent,
+  $color-tb-bg-selected: transparent,
+  $color-tb-border-selected: transparent,
+  $color-tb-fg-selected: if($ios, -color-fg-default, -color-accent),
   $color-lr-bg-selected: -color-bg-hover-raised
 );
 

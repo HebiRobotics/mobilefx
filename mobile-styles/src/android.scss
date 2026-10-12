@@ -27,7 +27,12 @@
 @use "general/extras";
 @use "mobile/atlantafx" with ($platform: android);
 @use "mobile/type" with ($platform: android);
-@use "mobile/controls" with ($platform: android);
+@use "mobile/controls" with (
+  $platform: android,
+  $value-indicator-width: 48px,
+  $value-indicator-height: 44px,
+  $value-indicator-padding-x: 16px
+);
 @use "mobile/menu" with (
   $platform: android,
   $radius: 4px,
@@ -51,6 +56,20 @@
   $separator-height: 40px,
   $separator-width: 1px,
   $padding-x: 12px
+);
+@use "mobile/tab-pane" with (
+  $platform: android,
+  $height: 48px,
+  $padding-x: 16px,
+  $indicator: label,
+  $indicator-height: 3px,
+  $indicator-min-width: 24px,
+  $indicator-radius: 3px 3px 0 0,
+  $divider: 1px
+);
+@use "mobile/tooltip" with (
+  $radius: 4px,
+  $padding: 4px 8px
 );
 @use "mobile/search-field" with (
   $platform: android,

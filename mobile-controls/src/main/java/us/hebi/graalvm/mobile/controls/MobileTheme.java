@@ -24,7 +24,8 @@ import java.util.Objects;
  * which the dark tokens of the stylesheets follow, the animations its reduced motion preference,
  * which {@link Motion#isOn} and the stylesheets' transitions follow, and the root of each scene gets
  * :ios or :android for the app's own stylesheets. The stock menus and lists open with the platform's
- * motion. Everything switches live, on the FX thread.
+ * motion, and on Android a long press shows a node's tooltip. Everything switches live, on the FX
+ * thread.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -178,6 +179,7 @@ public final class MobileTheme {
         if (!scene.getProperties().containsKey(MobileTheme.class)) {
             scene.getProperties().put(MobileTheme.class, Boolean.TRUE);
             scene.rootProperty().addListener(obs -> apply(scene));
+            TooltipPress.follow(scene);
         }
         scene.getPreferences().setColorScheme(colorScheme());
         scene.getPreferences().setReducedMotion(reducedMotion());

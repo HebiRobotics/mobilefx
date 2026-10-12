@@ -26,7 +26,10 @@
 @use "general/extras";
 @use "mobile/atlantafx" with ($platform: ios);
 @use "mobile/type" with ($platform: ios);
-@use "mobile/controls" with ($platform: ios);
+@use "mobile/controls" with (
+  $platform: ios,
+  $switch-thumb-held-width: 34px
+);
 @use "mobile/menu" with (
   $platform: ios,
   $radius: 13px,
@@ -50,6 +53,19 @@
   $separator-height: 16px,
   $separator-width: 1px,
   $padding-x: 12px
+);
+@use "mobile/tab-pane" with (
+  $platform: ios,
+  $height: 32px,
+  $padding-x: 12px,
+  $indicator: tab,
+  $indicator-radius: shape.$radius-medium - 2px,
+  $inset: 2px,
+  $radius: shape.$radius-medium,
+  $divider: 0,
+  $header-padding: 0 0 8px 0,
+  $indicator-shadow-radius: 8,
+  $indicator-shadow-offset-y: 3
 );
 @use "mobile/search-field" with (
   $platform: ios,

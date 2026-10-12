@@ -3,19 +3,24 @@ package us.hebi.graalvm.mobile.controls;
 import javafx.animation.Animation;
 import javafx.animation.Interpolator;
 import javafx.animation.Transition;
+import javafx.beans.InvalidationListener;
+import javafx.event.EventHandler;
 import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.control.ButtonBase;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 
+import java.util.List;
+
 /**
  * Android's touch ripple (style class "ripple", the circle "wave") as the Android 16 phone plays AOSP's
- * RippleAnimationSession: the circle spreads from the touch to the farthest corner in 240 ms, fades
- * in over 90 ms and out over 375 ms after the release, at the earliest 450 ms after the touch. Solid,
- * without the sparkle pattern of AOSP's shader. Clipped to the outer shape of the control's
- * background, the theme gives the colour and its strength.
+ * RippleAnimationSession, solid without the sparkle of AOSP's shader. Clipped to the outer shape of
+ * the control's background.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -35,6 +40,34 @@ final class Ripple extends Region {
                 exit();
             }
         });
+    }
+
+    /**
+     * Plays while the button is armed, from the touch point by a finger, from the middle by a key. For
+     * the button's skin, which places it with {@link #layoutIn} and stops it with {@link #unfollow}.
+     */
+    void follow(ButtonBase button) {
+        this.button = button;
+        // a filter, so the point is there before the behavior arms the button
+        button.addEventFilter(MouseEvent.MOUSE_PRESSED, onPress);
+        button.armedProperty().addListener(onArmed);
+    }
+
+    void unfollow() {
+        button.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPress);
+        button.armedProperty().removeListener(onArmed);
+    }
+
+    /**
+     * First among the skin's children, which LabeledSkinBase replaces when the graphic or the content
+     * display changes, over the whole button
+     */
+    void layoutIn(List<Node> children) {
+        if (children.isEmpty() || children.get(0) != this) {
+            children.remove(this);
+            children.add(0, this);
+        }
+        cover(button.getWidth(), button.getHeight(), button.getBackground());
     }
 
     /**
@@ -96,11 +129,32 @@ final class Ripple extends Region {
         exit.playFromStart();
     }
 
+    private void armedChanged() {
+        boolean animated = Motion.isOn(button);
+        if (button.isArmed()) {
+            double x = Double.isNaN(pressX) ? button.getWidth() / 2 : pressX;
+            double y = Double.isNaN(pressY) ? button.getHeight() / 2 : pressY;
+            press(x, y, animated);
+        } else {
+            release(animated);
+        }
+        pressX = Double.NaN;
+        pressY = Double.NaN;
+    }
+
     private final Circle wave = new Circle();
     private final Rectangle clip = new Rectangle();
     private double radius;
     private double fadeFrom;
     private boolean released = true;
+    private ButtonBase button;
+    private double pressX = Double.NaN;
+    private double pressY = Double.NaN;
+    private final EventHandler<MouseEvent> onPress = event -> {
+        pressX = event.getX();
+        pressY = event.getY();
+    };
+    private final InvalidationListener onArmed = obs -> armedChanged();
 
     private final Transition enter = new Transition() {
         {
