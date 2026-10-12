@@ -242,15 +242,21 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
     }
 
     private void handle(KeyEvent event) {
-        int direction = switch (event.getCode()) {
-            case LEFT, DOWN, KP_LEFT, KP_DOWN -> -1;
-            case RIGHT, UP, KP_RIGHT, KP_UP -> 1;
-            default -> 0;
-        };
-        if (direction != 0 && !getSkinnable().isDisabled()) {
-            focused.step(direction);
-            event.consume();
+        var slider = getSkinnable();
+        if (slider.isDisabled()) {
+            return;
         }
+        switch (event.getCode()) {
+            case LEFT, DOWN, KP_LEFT, KP_DOWN -> focused.step(-1);
+            case RIGHT, UP, KP_RIGHT, KP_UP -> focused.step(1);
+            // Slider's, the other thumb stops it on the way
+            case HOME -> focused.setValue(slider.getMin());
+            case END -> focused.setValue(slider.getMax());
+            default -> {
+                return;
+            }
+        }
+        event.consume();
     }
 
     @Override

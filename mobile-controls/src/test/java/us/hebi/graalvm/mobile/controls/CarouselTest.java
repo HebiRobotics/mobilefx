@@ -1,13 +1,17 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.event.Event;
+import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -25,7 +29,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Item widths on the keylines of a 393 px wide carousel with the theme's 186 px items, 56 px small
  * ones and 8 px between them (multi-browse: 186, 135, 56), the snap after a release, vertical drags
- * left to the page, a button in an item that a drag cancels, and jumps under reduced motion
+ * left to the page, a button in an item that a drag cancels, keys and a sideways wheel that step an item,
+ * and jumps under reduced motion
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -182,6 +187,44 @@ public class CarouselTest {
     }
 
     @Test
+    public void keysAndASidewaysWheelStepAnItem() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
+            layOut(MobileOs.ANDROID, carousel);
+            key(carousel, KeyCode.RIGHT);
+            key(carousel, KeyCode.RIGHT);
+            key(carousel, KeyCode.LEFT);
+            assertEquals(1, carousel.getIndex());
+            assertEquals(0, left(carousel, 1));
+            key(carousel, KeyCode.LEFT);
+            key(carousel, KeyCode.LEFT);
+            assertEquals(0, carousel.getIndex(), "stops at the start");
+
+            assertTrue(scroll(carousel, -40, 0, false), "sideways");
+            assertEquals(1, carousel.getIndex());
+            assertFalse(scroll(carousel, 0, -40, false), "a vertical wheel is the page's");
+            assertFalse(scroll(carousel, -40, 0, true), "a touch screen's scroll is a drag's");
+            assertEquals(1, carousel.getIndex());
+            assertTrue(scroll(carousel, 40, 0, false));
+            assertEquals(0, carousel.getIndex());
+        });
+    }
+
+    @Test
+    public void keysStepFromWhereItIsHeading() throws Exception {
+        var carousel = FxPlatform.runAndWait(() -> carousel(Carousel.Layout.MULTI_BROWSE));
+        FxPlatform.showScene(() -> scene(MobileOs.IOS, new StackPane(carousel)), 393, 400);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            key(carousel, KeyCode.RIGHT);
+            key(carousel, KeyCode.RIGHT);
+            assertEquals(0, carousel.getIndex(), "still moving");
+        });
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> carousel.getIndex() == 2));
+        FxPlatform.runAndWait(() -> assertEquals(0, left(carousel, 2), 0.5));
+    }
+
+    @Test
     public void verticalDragsGoToThePage() throws Exception {
         var carousel = FxPlatform.runAndWait(() -> carousel(Carousel.Layout.MULTI_BROWSE));
         var scroll = FxPlatform.runAndWait(() -> {
@@ -278,6 +321,23 @@ public class CarouselTest {
             }
         }
         return lefts;
+    }
+
+    private static void key(Carousel carousel, KeyCode code) {
+        carousel.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+    }
+
+    // whether the carousel took it
+    private static boolean scroll(Carousel carousel, double deltaX, double deltaY, boolean direct) {
+        var event = new ScrollEvent(ScrollEvent.SCROLL, 200, 50, 200, 50, false, false, false, false, direct, false,
+                deltaX, deltaY, deltaX, deltaY, ScrollEvent.HorizontalTextScrollUnits.NONE, 0,
+                ScrollEvent.VerticalTextScrollUnits.NONE, 0, 0, null);
+        var consumed = new boolean[]{true};
+        EventHandler<ScrollEvent> passed = up -> consumed[0] = false;
+        carousel.getParent().addEventHandler(ScrollEvent.SCROLL, passed);
+        Event.fireEvent(carousel, event);
+        carousel.getParent().removeEventHandler(ScrollEvent.SCROLL, passed);
+        return consumed[0];
     }
 
     private static void fire(Node target, EventType<MouseEvent> type, double sceneX, double sceneY) {

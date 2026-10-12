@@ -1,7 +1,12 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.event.Event;
+import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
@@ -11,7 +16,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Equal segments at the theme's height, the indicator under the selection, springing on iOS and
- * jumping on Android, and a selection that a tap cannot clear
+ * jumping on Android, a selection that a tap cannot clear, and on iOS a drag of the selected segment that
+ * takes the indicator along and selects where it lifts
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -105,6 +111,75 @@ public class SegmentedControlTest {
             assertNull(removed.getToggleGroup());
             assertFalse(removed.getStyleClass().contains("segment"));
         });
+    }
+
+    @Test
+    public void iosDragTakesTheIndicatorAlong() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new SegmentedControl("One", "Two", "Three");
+            control.select(0);
+            layOut(MobileOs.IOS, true, control);
+            var segments = control.getSegments();
+            var first = segments.get(0);
+            double y = middleY(first);
+            fire(first, MouseEvent.MOUSE_PRESSED, middleX(first), y);
+            fire(first, MouseEvent.MOUSE_DRAGGED, middleX(first) + 20, y + 2);
+            fire(first, MouseEvent.MOUSE_DRAGGED, middleX(segments.get(1)), y);
+            assertEquals(segments.get(1).getLayoutX(), indicator(control).getLayoutX(), "under the finger");
+            assertEquals(0, control.getSelectedIndex(), "until it lifts");
+            fire(first, MouseEvent.MOUSE_DRAGGED, middleX(segments.get(2)) + 400, y + 30);
+            assertEquals(segments.get(2).getLayoutX(), indicator(control).getLayoutX(), "the last one past the end");
+            fire(first, MouseEvent.MOUSE_RELEASED, middleX(segments.get(2)), y);
+            assertEquals(2, control.getSelectedIndex());
+            assertFalse(first.isArmed());
+
+            // back where it started selects nothing new
+            var last = segments.get(2);
+            fire(last, MouseEvent.MOUSE_PRESSED, middleX(last), y);
+            fire(last, MouseEvent.MOUSE_DRAGGED, middleX(segments.get(0)), y);
+            assertEquals(first.getLayoutX(), indicator(control).getLayoutX());
+            fire(last, MouseEvent.MOUSE_DRAGGED, middleX(last), y);
+            fire(last, MouseEvent.MOUSE_RELEASED, middleX(last), y);
+            assertEquals(2, control.getSelectedIndex());
+            assertEquals(last.getLayoutX(), indicator(control).getLayoutX());
+
+            // a vertical drag is the page's
+            fire(last, MouseEvent.MOUSE_PRESSED, middleX(last), y);
+            fire(last, MouseEvent.MOUSE_DRAGGED, middleX(last) - 5, y + 40);
+            fire(last, MouseEvent.MOUSE_DRAGGED, middleX(first), y + 40);
+            assertEquals(last.getLayoutX(), indicator(control).getLayoutX(), "vertical");
+            fire(last, MouseEvent.MOUSE_RELEASED, middleX(first), y + 40);
+            assertEquals(2, control.getSelectedIndex(), "vertical");
+        });
+    }
+
+    @Test
+    public void androidDragLeavesTheIndicator() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new SegmentedControl("One", "Two", "Three");
+            control.select(0);
+            layOut(MobileOs.ANDROID, true, control);
+            var first = control.getSegments().get(0);
+            double y = middleY(first);
+            fire(first, MouseEvent.MOUSE_PRESSED, middleX(first), y);
+            fire(first, MouseEvent.MOUSE_DRAGGED, middleX(control.getSegments().get(2)), y);
+            assertEquals(first.getLayoutX(), indicator(control).getLayoutX());
+            fire(first, MouseEvent.MOUSE_RELEASED, middleX(control.getSegments().get(2)), y);
+            assertNotEquals(2, control.getSelectedIndex());
+        });
+    }
+
+    private static double middleX(ToggleButton segment) {
+        return segment.localToScene(segment.getWidth() / 2, 0).getX();
+    }
+
+    private static double middleY(ToggleButton segment) {
+        return segment.localToScene(0, segment.getHeight() / 2).getY();
+    }
+
+    private static void fire(Node target, EventType<MouseEvent> type, double sceneX, double sceneY) {
+        Event.fireEvent(target, new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
     private static void layOut(MobileOs platform, boolean reducedMotion, Node node) {

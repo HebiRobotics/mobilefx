@@ -225,6 +225,24 @@ public class RangeSliderTest {
     }
 
     @Test
+    public void homeAndEndStopAtTheOtherThumb() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var slider = new RangeSlider(0, 100, 20, 70);
+            layOut(slider, MobileOs.ANDROID, true);
+            key(slider, KeyCode.END);
+            assertEquals(70, slider.getLow(), "low stops at high");
+            key(slider, KeyCode.HOME);
+            assertEquals(0, slider.getLow());
+            tap(slider, xOf(slider, 70));
+            key(slider, KeyCode.HOME);
+            assertEquals(0, slider.getHigh(), "high stops at low");
+            assertEquals(0, slider.getLow());
+            key(slider, KeyCode.END);
+            assertEquals(100, slider.getHigh());
+        });
+    }
+
+    @Test
     public void thumbsAreSliders() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);

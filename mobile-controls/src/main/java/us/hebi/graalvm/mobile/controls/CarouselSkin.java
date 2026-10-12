@@ -19,8 +19,10 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.ButtonBase;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
@@ -36,7 +38,8 @@ import java.util.function.DoubleUnaryOperator;
  * The items ("item") of a {@link Carousel} side by side, on keylines as Material Components'
  * CarouselLayoutManager places them: each as wide as a large one and masked to its keyline's width, so
  * the content is cut, not scaled. A release comes to rest on an item as CarouselSnapHelper does on Android
- * and a paged scroll view on iOS, uncontained items glide to a stop anywhere.
+ * and a paged scroll view on iOS, uncontained items glide to a stop anywhere. The arrow keys and a sideways
+ * scroll move it an item on.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -62,6 +65,8 @@ public class CarouselSkin extends MotionSkin<Carousel> {
         });
         control.addEventFilter(MouseEvent.ANY, onMouse);
         control.addEventFilter(Gestures.CANCELED, onCanceled);
+        control.addEventHandler(KeyEvent.KEY_PRESSED, onKey);
+        control.addEventHandler(ScrollEvent.SCROLL, onScroll);
         Drag.mark(control);
     }
 
@@ -80,6 +85,8 @@ public class CarouselSkin extends MotionSkin<Carousel> {
         glide.stop();
         getSkinnable().removeEventFilter(MouseEvent.ANY, onMouse);
         getSkinnable().removeEventFilter(Gestures.CANCELED, onCanceled);
+        getSkinnable().removeEventHandler(KeyEvent.KEY_PRESSED, onKey);
+        getSkinnable().removeEventHandler(ScrollEvent.SCROLL, onScroll);
         getSkinnable().setClip(null);
         getSkinnable().getProperties().remove(Scrolling.class);
         getSkinnable().getProperties().remove(Drag.class);
@@ -339,6 +346,34 @@ public class CarouselSkin extends MotionSkin<Carousel> {
         }
     }
 
+    private void handle(KeyEvent event) {
+        switch (event.getCode()) {
+            case LEFT, KP_LEFT -> step(-1);
+            case RIGHT, KP_RIGHT -> step(1);
+            default -> {
+                return;
+            }
+        }
+        event.consume();
+    }
+
+    // sideways only, e.g. a trackpad or Shift and the wheel, a vertical wheel scrolls the page around it
+    private void handle(ScrollEvent event) {
+        if (event.isDirect() || event.isInertia() || Math.abs(event.getDeltaX()) <= Math.abs(event.getDeltaY())) {
+            return;
+        }
+        step(event.getDeltaX() < 0 ? 1 : -1);
+        event.consume();
+    }
+
+    // an item on from where it is heading, coming to rest as after a swipe
+    private void step(int direction) {
+        if (items.isEmpty() || tracking) {
+            return;
+        }
+        moveTo(Math.round(isMoving() ? heading : position) + direction, 0);
+    }
+
     private void canceled() {
         pressX = Double.NaN;
         if (tracking) {
@@ -389,6 +424,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
             return;
         }
         double seconds = tau * Math.log(Math.abs(velocity * stride) / MIN_GLIDE_END);
+        heading = end;
         glide.play(seconds, t -> clamp(at + velocity * tau * (1 - Math.exp(-t / tau))), end);
     }
 
@@ -406,6 +442,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
             return;
         }
         double rest = clamp(target);
+        heading = rest;
         if (!isAnimated() || rest == position) {
             show(rest);
             select(rest);
@@ -548,6 +585,8 @@ public class CarouselSkin extends MotionSkin<Carousel> {
     private final Glide glide = new Glide();
     private final EventHandler<MouseEvent> onMouse = this::handle;
     private final EventHandler<Event> onCanceled = event -> canceled();
+    private final EventHandler<KeyEvent> onKey = this::handle;
+    private final EventHandler<ScrollEvent> onScroll = this::handle;
     private final StyleableDoubleProperty spacing = new SimpleStyleableDoubleProperty(SPACING, this, "spacing", DEFAULT_SPACING) {
         @Override
         protected void invalidated() {
@@ -562,6 +601,8 @@ public class CarouselSkin extends MotionSkin<Carousel> {
     };
     // in items from the first one at the start, past 0 or the end only while a finger pulls on iOS
     private double position;
+    // where a spring or glide comes to rest
+    private double heading;
     private double maxPosition;
     private double[] slots;
     private int focal;
