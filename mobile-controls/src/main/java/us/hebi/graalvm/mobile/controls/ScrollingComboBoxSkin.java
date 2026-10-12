@@ -103,8 +103,12 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
             var shown = list.localToScreen(list.getLayoutBounds());
             double top = down ? box.getMaxY() : box.getMinY() - height;
             double left = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(shown.getMinX(), area.getMaxX() - TextMenu.MARGIN - shown.getWidth()));
-            popup.setX(popup.getX() + left - shown.getMinX());
-            popup.setY(popup.getY() + top - shown.getMinY());
+            // both from where it was, setX also puts y back at the anchor, which a move inside the window's own
+            // updateWindow (the stock reconfigurePopup) leaves at the stock skin's spot
+            double x = popup.getX() + left - shown.getMinX();
+            double y = popup.getY() + top - shown.getMinY();
+            popup.setX(x);
+            popup.setY(y);
         } finally {
             placing = false;
         }

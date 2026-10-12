@@ -2,6 +2,7 @@ package us.hebi.graalvm.mobile.controls;
 
 import javafx.application.ColorScheme;
 import javafx.event.Event;
+import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
@@ -252,6 +253,30 @@ public class TextTouchTest {
     }
 
     @Test
+    public void handlesAndLongPressAreNoTap() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            show(platform, field);
+            FxPlatform.runAndWait(() -> {
+                field.requestFocus();
+                field.selectRange(4, 8);
+            });
+            FxPlatform.waitForEvents();
+            dragHandle(field, "end", at(field, 8), at(field, 12));
+            var handle = FxPlatform.runAndWait(() -> field.lookup(".text-handle.end").lookup(".target"));
+            assertFalse(clickReachesScene(handle, FxPlatform.runAndWait(() -> center(handle))), platform + " handle drag");
+            hidePopups();
+            longPress(field, 2);
+            release(field, at(field, 2));
+            assertFalse(clickReachesScene(field, at(field, 2)), platform + " long press");
+            hidePopups();
+            tap(field, at(field, 6));
+            assertTrue(clickReachesScene(field, at(field, 6)), platform + " tap");
+            hidePopups();
+        }
+    }
+
+    @Test
     public void iosTapOnTheCaretTogglesTheMenu() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
         show(MobileOs.IOS, field);
@@ -437,6 +462,22 @@ public class TextTouchTest {
             fire(target, MouseEvent.MOUSE_RELEASED, moved);
         });
         FxPlatform.waitForEvents();
+    }
+
+    // the click the scene makes of a press and release on the node, up to a filter on the scene like the
+    // keyboard bridge's, which brings the keyboard back
+    private static boolean clickReachesScene(Node target, Point2D scene) {
+        return FxPlatform.runAndWait(() -> {
+            var reached = new boolean[1];
+            EventHandler<MouseEvent> handler = event -> reached[0] = true;
+            target.getScene().addEventFilter(MouseEvent.MOUSE_CLICKED, handler);
+            try {
+                fire(target, MouseEvent.MOUSE_CLICKED, scene);
+            } finally {
+                target.getScene().removeEventFilter(MouseEvent.MOUSE_CLICKED, handler);
+            }
+            return reached[0];
+        });
     }
 
     // the menu's items, none while it is hidden

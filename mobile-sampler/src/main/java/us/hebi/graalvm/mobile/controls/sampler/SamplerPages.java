@@ -675,6 +675,11 @@ public class SamplerPages {
                 row.getSubtitle().setText("A row that scrolls under the title");
                 rows.getChildren().add(row);
             }
+            // under the keyboard until the shell lifts the page
+            var note = new TextField();
+            note.setPromptText("Note");
+            VBox.setMargin(note, new Insets(16));
+            rows.getChildren().add(note);
             scroll = new ScrollPane(rows);
             scroll.setFitToWidth(true);
             scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);

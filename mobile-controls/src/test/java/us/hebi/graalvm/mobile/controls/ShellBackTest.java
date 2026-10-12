@@ -6,12 +6,15 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.PopupWindow;
@@ -19,13 +22,14 @@ import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Back and Escape hide an open popup of a stock control before they pop the page, the innermost
- * first, close an action sheet before the page, and leave a snackbar alone
+ * first, leave a ComboBox or DatePicker that opens on the next tap, close an action sheet before the page, and leave a snackbar alone
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -57,6 +61,33 @@ public class ShellBackTest {
             check(shell, page, "MenuButton", menuButton::show, menuButton::isShowing, escape);
             check(shell, page, "DatePicker", date::show, date::isShowing, escape);
             check(shell, page, "ContextMenu", () -> menu.show(target, 10, 10), menu::isShowing, escape);
+        }
+    }
+
+    @Test
+    public void firstTapAfterBackOpens() throws Exception {
+        var combo = FxPlatform.runAndWait(() -> new ComboBox<String>());
+        var date = FxPlatform.runAndWait(() -> new DatePicker());
+        var page = FxPlatform.runAndWait(() -> page(new VBox(combo, date)));
+        var shell = show();
+        FxPlatform.runAndWait(() -> {
+            combo.getItems().addAll("One", "Two");
+            shell.push(page);
+        });
+        FxPlatform.waitForEvents();
+        for (ComboBoxBase<?> box : List.of(combo, date)) {
+            String name = box.getClass().getSimpleName();
+            FxPlatform.runAndWait(() -> tap(box));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertTrue(box.isShowing(), name + " a tap opens it");
+                assertTrue(shell.back());
+                assertFalse(box.isShowing(), name);
+                tap(box);
+                assertTrue(box.isShowing(), name + " the first tap after back");
+                box.hide();
+            });
+            FxPlatform.waitForEvents();
         }
     }
 
@@ -173,6 +204,18 @@ public class ShellBackTest {
             escape(shell.getScene());
         } else {
             assertTrue(shell.back());
+        }
+    }
+
+    // on the arrow as Android's glass synthesizes it, no exit after the finger lifts
+    private static void tap(ComboBoxBase<?> box) {
+        var arrow = box.lookup(".arrow-button");
+        var center = arrow.localToScene(arrow.getLayoutBounds().getCenterX(), arrow.getLayoutBounds().getCenterY());
+        for (var type : List.of(MouseEvent.MOUSE_ENTERED, MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+            boolean down = type == MouseEvent.MOUSE_PRESSED;
+            Event.fireEvent(arrow, new MouseEvent(type, center.getX(), center.getY(), center.getX(), center.getY(),
+                    type == MouseEvent.MOUSE_ENTERED ? MouseButton.NONE : MouseButton.PRIMARY, 1,
+                    false, false, false, false, down, false, false, true, false, false, null));
         }
     }
 

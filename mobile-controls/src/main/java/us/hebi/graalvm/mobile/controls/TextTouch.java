@@ -21,6 +21,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.TouchEvent;
 import javafx.scene.text.HitInfo;
+import javafx.stage.Window;
 import javafx.util.Duration;
 
 import java.text.BreakIterator;
@@ -74,6 +75,7 @@ final class TextTouch {
     void dispose() {
         stop();
         menu.hide();
+        stopTakingClick();
         control.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         control.removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         control.removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
@@ -103,6 +105,7 @@ final class TextTouch {
         }
         stop();
         liftedByTouch = false;
+        stopTakingClick();
         menuWasShowing = menu.isShowing();
         menu.hide();
         mode = Mode.NONE;
@@ -163,8 +166,10 @@ final class TextTouch {
         if (liftedByTouch) {
             liftedByTouch = false;
             event.consume();
+            takeClick();
         } else if (mode == Mode.LONG_PRESS || mode == Mode.HANDLE) {
             event.consume();
+            takeClick();
             lifted();
         }
     }
@@ -173,6 +178,28 @@ final class TextTouch {
         if (mode == Mode.LONG_PRESS || mode == Mode.HANDLE) {
             liftedByTouch = true;
             lifted();
+        }
+    }
+
+    // The click that the scene makes of the press and release is no tap, taken in the window before the scene's
+    // filters, such as the keyboard bridge's that brings back a keyboard the user hid
+    private void takeClick() {
+        Window window = control.getScene() == null ? null : control.getScene().getWindow();
+        if (window != null && clickWindow == null) {
+            clickWindow = window;
+            window.addEventFilter(MouseEvent.MOUSE_CLICKED, onClicked);
+        }
+    }
+
+    private void clicked(MouseEvent event) {
+        stopTakingClick();
+        event.consume();
+    }
+
+    private void stopTakingClick() {
+        if (clickWindow != null) {
+            clickWindow.removeEventFilter(MouseEvent.MOUSE_CLICKED, onClicked);
+            clickWindow = null;
         }
     }
 
@@ -458,6 +485,8 @@ final class TextTouch {
     private boolean menuWasShowing;
     // a gesture that ended with the touch, whose late mouse release the behaviour would take for a tap
     private boolean liftedByTouch;
+    // the one whose next click is taken
+    private Window clickWindow;
     private boolean canceling;
     private int wordStart;
     private int wordEnd;
@@ -471,6 +500,7 @@ final class TextTouch {
     private final EventHandler<MouseEvent> onDragged = this::dragged;
     private final EventHandler<MouseEvent> onReleased = this::released;
     private final EventHandler<MouseEvent> onTapped = this::tapped;
+    private final EventHandler<MouseEvent> onClicked = this::clicked;
     private final EventHandler<TouchEvent> onLifted = this::lifted;
     private final EventHandler<ContextMenuEvent> onMenuRequested = this::menuRequested;
     private final EventHandler<Event> onCanceled = event -> canceled();

@@ -36,18 +36,31 @@ final class MenuArrows {
         }
         content.getProperties().put(MenuArrows.class, Boolean.TRUE);
 
-        // the stock layout keeps resizing its own clip, which still keeps a keyboard's row clear of the arrows
+        // the stock layout keeps resizing its own clip, which still keeps a keyboard's row clear of the arrows. Rounded
+        // as the menu inside its padding, a rectangle let a row's separator at the bottom show past the corners.
         var clip = new Rectangle();
-        clip.setSmooth(false);
         clip.widthProperty().bind(stock.widthProperty());
         clip.heightProperty().bind(Bindings.createDoubleBinding(
                 () -> content.getHeight() - content.snappedTopInset() - content.snappedBottomInset(),
                 content.heightProperty(), content.insetsProperty()));
+        var arc = Bindings.createDoubleBinding(() -> 2 * innerRadius(content), content.backgroundProperty(), content.insetsProperty());
+        clip.arcWidthProperty().bind(arc);
+        clip.arcHeightProperty().bind(arc);
         row.getParent().setClip(clip);
 
         for (Node arrow : content.lookupAll(".scroll-arrow")) {
             arrow.pseudoClassStateChanged(arrow.lookup(".menu-up-arrow") != null ? TOP : BOTTOM, true);
         }
+    }
+
+    // as the theme's arrow fades, the menu's corner radius less its padding
+    private static double innerRadius(Region content) {
+        var background = content.getBackground();
+        if (background == null || background.getFills().isEmpty()) {
+            return 0;
+        }
+        double radius = background.getFills().get(0).getRadii().getBottomLeftHorizontalRadius();
+        return Math.max(0, radius - content.snappedBottomInset());
     }
 
     private static final PseudoClass TOP = PseudoClass.getPseudoClass("top");

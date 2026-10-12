@@ -83,6 +83,11 @@ static void createIsolate(const char *tmp, const char *files, const char *cache,
     void *created = NULL;
     graal_isolatethread_t *thread = NULL;
     int code = mobile_platform_create_isolate(&params, &created, &thread);
+    if (code == 801) {
+        // An iPhone grants less address space than the default isolate reserves
+        params.reserved_address_space_size = 2UL << 30;
+        code = mobile_platform_create_isolate(&params, &created, &thread);
+    }
     if (code != 0) {
         // 22 is a start parameter the image does not take, which it names on stderr
         LOG_ERROR("could not create the isolate, code %d", code);

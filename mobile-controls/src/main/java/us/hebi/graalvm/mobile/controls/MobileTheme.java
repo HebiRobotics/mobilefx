@@ -15,7 +15,9 @@ import javafx.event.Event;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.PopupControl;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -94,10 +96,17 @@ public final class MobileTheme {
                 return true;
             }
         }
-        // as its own Escape would, the onAutoHide is what tells a ComboBox or DatePicker that it closed.
-        // Windows lists them in the order they came up, a submenu after its menu.
+        // Windows lists them in the order they came up, a submenu after its menu
         for (int i = windows.size() - 1; i >= 0; i--) {
             if (windows.get(i) instanceof PopupWindow popup && isOwnPopup(popup, window)) {
+                // not through its onAutoHide, which takes the mouse that Android's tap left over the box for a
+                // press on it (JDK-8118434) and drops the next tap
+                if (popup instanceof PopupControl control && control.getSkin() != null
+                        && control.getSkin().getSkinnable() instanceof ComboBoxBase<?> box) {
+                    box.hide();
+                    return true;
+                }
+                // as its own Escape would
                 popup.hide();
                 if (popup.getOnAutoHide() != null) {
                     popup.getOnAutoHide().handle(new Event(popup, popup, Event.ANY));

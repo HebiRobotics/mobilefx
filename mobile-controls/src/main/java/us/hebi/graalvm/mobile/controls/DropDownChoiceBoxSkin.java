@@ -84,8 +84,10 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
             menu.setAutoFix(false);
             revealSelected(menu, content, height);
         }
-        // the anchor is the menu's top left corner, inside the window's room for the shadow
-        menu.setAnchorX(Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(box.getMinX(), area.getMaxX() - TextMenu.MARGIN - content.prefWidth(-1))));
+        // the anchor is the menu's top left corner, inside the window's room for the shadow. A menu of short
+        // items is as wide as the theme's min width.
+        double width = Math.max(content.minWidth(-1), content.prefWidth(-1));
+        menu.setAnchorX(Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(box.getMinX(), area.getMaxX() - TextMenu.MARGIN - width)));
         menu.setAnchorY(down ? box.getMaxY() : box.getMinY() - height);
     }
 
@@ -105,7 +107,8 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         MenuDrag.scroll(menu, height / 2 - bounds.getCenterY());
     }
 
-    // The screen without what the system bars cover of the control's scene, Android's visual bounds include them
+    // The screen without what the system bars and a landscape cutout cover of the control's scene, Android's
+    // visual bounds include them
     static Rectangle2D area(Node control, Bounds box) {
         var screens = Screen.getScreensForRectangle(box.getMinX(), box.getMinY(), box.getWidth(), box.getHeight());
         var screen = (screens.isEmpty() ? Screen.getPrimary() : screens.get(0)).getVisualBounds();
@@ -114,10 +117,13 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         if (safe.equals(Insets.EMPTY) || scene == null || scene.getWindow() == null) {
             return screen;
         }
+        double sceneX = scene.getWindow().getX() + scene.getX();
         double sceneY = scene.getWindow().getY() + scene.getY();
+        double left = Math.max(screen.getMinX(), sceneX + safe.getLeft());
+        double right = Math.min(screen.getMaxX(), sceneX + scene.getWidth() - safe.getRight());
         double top = Math.max(screen.getMinY(), sceneY + safe.getTop());
         double bottom = Math.min(screen.getMaxY(), sceneY + scene.getHeight() - safe.getBottom());
-        return new Rectangle2D(screen.getMinX(), top, screen.getWidth(), Math.max(0, bottom - top));
+        return new Rectangle2D(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
     }
 
     // the stock skin's, which keeps it private

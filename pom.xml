@@ -304,8 +304,6 @@
                             <configuration>
                                 <buildArgs combine.children="append">
                                     <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$IOS_AARCH64</buildArg>
-                                    <!-- iOS grants less address space than the default isolate reserves -->
-                                    <buildArg>-R:ReservedAddressSpaceSize=2g</buildArg>
                                 </buildArgs>
                             </configuration>
                         </plugin>

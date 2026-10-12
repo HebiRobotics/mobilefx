@@ -124,11 +124,13 @@ public class Shell extends StackPane {
         sceneProperty().addListener((obs, previous, scene) -> {
             if (previous != null) {
                 previous.removeEventFilter(KeyEvent.KEY_RELEASED, backKey);
+                previous.focusOwnerProperty().removeListener(focus);
                 Window.getWindows().removeListener(popups);
                 Window.getWindows().forEach(window -> window.removeEventFilter(KeyEvent.ANY, popupKey));
             }
             if (scene != null) {
                 scene.addEventFilter(KeyEvent.KEY_RELEASED, backKey);
+                scene.focusOwnerProperty().addListener(focus);
                 Window.getWindows().addListener(popups);
             }
         });
@@ -156,6 +158,13 @@ public class Shell extends StackPane {
             back();
         }
         event.consume();
+    }
+
+    // the next field under the keyboard while it is up
+    private void onFocusOwner() {
+        if (keyboard.get() > 0) {
+            KeyboardLift.revealFocusOwner(this);
+        }
     }
 
     private void onKeyReleased(KeyEvent event) {
@@ -1174,6 +1183,7 @@ public class Shell extends StackPane {
     private final EventHandler<KeyEvent> backKey = this::onKeyReleased;
     private final EventHandler<KeyEvent> popupKey = this::onPopupKey;
     private final ListChangeListener<Window> popups = this::onWindowsChanged;
+    private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
     private final ObjectProperty<Insets> safeArea = new SimpleObjectProperty<>();
     private final ObjectBinding<Insets> appliedSafeArea = Bindings.createObjectBinding(
             () -> safeArea.get() != null ? safeArea.get() : MobileTheme.systemSafeArea().get(), safeArea, MobileTheme.systemSafeArea());

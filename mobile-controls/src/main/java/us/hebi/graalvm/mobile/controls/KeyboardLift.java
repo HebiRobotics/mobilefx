@@ -6,6 +6,7 @@ import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -27,6 +28,24 @@ public final class KeyboardLift {
     public KeyboardLift(ScrollPane scroll) {
         this.scroll = scroll;
         keyboard.addListener(obs -> apply());
+        scroll.sceneProperty().addListener((obs, previous, scene) -> {
+            if (previous != null) {
+                previous.focusOwnerProperty().removeListener(focus);
+            }
+            if (scene != null) {
+                scene.focusOwnerProperty().addListener(focus);
+            }
+        });
+        if (scroll.getScene() != null) {
+            scroll.getScene().focusOwnerProperty().addListener(focus);
+        }
+    }
+
+    // the next field under the keyboard while it is up
+    private void onFocusOwner() {
+        if (keyboard.get() > 0) {
+            revealFocusOwner(scroll);
+        }
     }
 
     /**
@@ -131,6 +150,7 @@ public final class KeyboardLift {
 
     private final ScrollPane scroll;
     private final DoubleProperty keyboard = new SimpleDoubleProperty();
+    private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
     private Timeline motion;
     // [px] what apply added to the bottom padding
     private double lift;

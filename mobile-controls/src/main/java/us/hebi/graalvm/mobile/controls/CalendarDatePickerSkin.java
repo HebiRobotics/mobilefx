@@ -5,6 +5,7 @@ import javafx.scene.Node;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.skin.DatePickerSkin;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
 import javafx.stage.PopupWindow;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -54,6 +55,9 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
             var value = getSkinnable().getValue();
             calendar.setValue(value);
             calendar.setDisplayedMonth(value == null ? YearMonth.now() : YearMonth.from(value));
+            // as wide as it asks again, place() caps it to the screen
+            calendar.setMinWidth(Region.USE_COMPUTED_SIZE);
+            calendar.setPrefWidth(Region.USE_COMPUTED_SIZE);
         }
         // DatePickerSkin.show() clears the focus of its own calendar, so one stays built per picker, never seen
         super.getPopupContent();
@@ -72,6 +76,16 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
             return;
         }
         var area = DropDownChoiceBoxSkin.area(getSkinnable(), box);
+        // at most the screen's width within the margins, the days shrink. As the pref width, which the stock skin sizes the popup to.
+        double room = area.getWidth() - 2 * TextMenu.MARGIN;
+        if (calendar.prefWidth(-1) > room) {
+            calendar.setPrefWidth(room);
+            // the window's own fix to the screen goes by the size of its root
+            var root = calendar.getScene().getRoot();
+            root.autosize();
+            root.layout();
+            shown = calendar.localToScreen(calendar.getLayoutBounds());
+        }
         double height = shown.getHeight();
         double below = area.getMaxY() - box.getMaxY();
         double above = box.getMinY() - area.getMinY();
@@ -79,8 +93,11 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         // a calendar taller than the room overlaps the field rather than the bars
         double top = Math.max(area.getMinY(), Math.min(down ? box.getMaxY() : box.getMinY() - height, area.getMaxY() - height));
         double left = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(shown.getMinX(), area.getMaxX() - TextMenu.MARGIN - shown.getWidth()));
-        popup.setX(popup.getX() + left - shown.getMinX());
-        popup.setY(popup.getY() + top - shown.getMinY());
+        // both from where it was, as ScrollingComboBoxSkin's list
+        double x = popup.getX() + left - shown.getMinX();
+        double y = popup.getY() + top - shown.getMinY();
+        popup.setX(x);
+        popup.setY(y);
     }
 
     private CalendarView calendar;

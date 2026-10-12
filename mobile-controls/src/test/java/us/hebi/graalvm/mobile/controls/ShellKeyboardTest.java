@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The keyboard keeps a focused field in a side sheet, a popover's bubble and its compact sheet above it, the
+ * The keyboard keeps a focused field in a side sheet, also one focused while it is up, a popover's bubble and its compact sheet above it, the
  * side sheet at full height, and its hiding restores the layout
  *
  * @author Florian Enner
@@ -64,6 +64,37 @@ public class ShellKeyboardTest {
                 layOut(shell);
                 assertEquals(bodyHeight, body.getHeight(), platform + " restored");
                 assertEquals(HEIGHT, panel.getHeight());
+            });
+        }
+    }
+
+    @Test
+    public void nextFieldUnderTheKeyboardRises() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = shell(platform, PHONE_WIDTH);
+                var fields = new VBox(8);
+                for (int i = 0; i < 20; i++) {
+                    fields.getChildren().add(new TextField("Field " + i));
+                }
+                var scroll = new ScrollPane(fields);
+                scroll.setFitToWidth(true);
+                var side = new SideSheet("Filters", scroll);
+                side.show(shell);
+                layOut(shell);
+                fields.getChildren().get(0).requestFocus();
+                shell.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                layOut(shell);
+                // the next field of a form under the keyboard, below the body that ends above it
+                var next = fields.getChildren().stream()
+                        .filter(node -> bounds(node).getMinY() > bounds(scroll).getMaxY())
+                        .findFirst().orElseThrow();
+
+                next.requestFocus();
+                assertSame(next, shell.getScene().getFocusOwner());
+                layOut(shell);
+                assertTrue(bounds(next).getMaxY() + Shell.KEYBOARD_GAP <= HEIGHT - KEYBOARD + 0.5, platform + " above the keyboard at " + bounds(next));
+                assertTrue(bounds(next).getMinY() >= bounds(scroll).getMinY(), platform + " still in the viewport");
             });
         }
     }

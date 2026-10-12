@@ -19,9 +19,9 @@ import java.util.Collections;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The keyboard keeps a focused field of a page in a plain ScrollPane above it, also the last one and a
- * TextArea taller than the room by its caret, a field clear of it stays where it is, and its hiding restores the
- * padding and the scroll position
+ * The keyboard keeps a focused field of a page in a plain ScrollPane above it, also one focused while it is up,
+ * the last one and a TextArea taller than the room by its caret, a field clear of it stays where it is, and its
+ * hiding restores the padding and the scroll position
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -83,6 +83,34 @@ public class KeyboardLiftTest {
                 layOut(scroll);
                 assertEquals(offset, offset(scroll), 0.5, platform + " scrolled as before");
                 assertEquals(y, bounds(field).getMinY(), 0.5, platform + " unmoved after the keyboard");
+            });
+        }
+    }
+
+    @Test
+    public void nextFieldUnderTheKeyboardRises() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var fields = fields();
+                var scroll = page(platform, fields);
+                var first = fields.getChildren().get(0);
+                first.requestFocus();
+                var lift = new KeyboardLift(scroll);
+                lift.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                layOut(scroll);
+                // tapped while the keyboard is up, as the next field of a form
+                var next = fields.getChildren().stream()
+                        .filter(node -> bounds(node).getMaxY() > HEIGHT - KEYBOARD && bounds(node).getMaxY() < bounds(scroll).getMaxY())
+                        .findFirst().orElseThrow();
+
+                next.requestFocus();
+                layOut(scroll);
+                assertTrue(bounds(next).getMaxY() + Shell.KEYBOARD_GAP <= HEIGHT - KEYBOARD + 0.5, platform + " above the keyboard at " + bounds(next));
+                double y = bounds(next).getMinY();
+
+                lift.setKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                layOut(scroll);
+                assertEquals(y, bounds(next).getMinY(), 0.5, platform + " stays after the keyboard");
             });
         }
     }

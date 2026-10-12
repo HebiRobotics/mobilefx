@@ -77,7 +77,8 @@ public final class MobileHost {
     /**
      * Loads lib&lt;libraryName&gt;.so, creates its isolate and hands over the app's directories.
      * Call on the main thread, later calls do nothing. Native code then calls into the library
-     * from any thread with mobile_platform_thread() of mobile_platform.h.
+     * from any thread with mobile_platform_thread() of mobile_platform.h. Throws when the isolate
+     * does not start.
      *
      * @param logOutput sends the library's System.out and System.err to logcat, Android drops them otherwise
      */
@@ -90,8 +91,11 @@ public final class MobileHost {
         for (String param : startParams) {
             nativeAddStartParam(param);
         }
-        started = nativeStart(app, app.getCacheDir().getAbsolutePath(), app.getFilesDir().getAbsolutePath(),
-                app.getCacheDir().getAbsolutePath(), app.getApplicationInfo().nativeLibraryDir, logOutput);
+        if (!nativeStart(app, app.getCacheDir().getAbsolutePath(), app.getFilesDir().getAbsolutePath(),
+                app.getCacheDir().getAbsolutePath(), app.getApplicationInfo().nativeLibraryDir, logOutput)) {
+            throw new IllegalStateException("lib" + libraryName + ".so did not start, logcat has the reason under mobile-platform");
+        }
+        started = true;
         ((Application) app).registerActivityLifecycleCallbacks(new AppState());
         nativeDevice("Android", Build.MODEL, "Android", Build.VERSION.RELEASE);
         sendDisplay(app.getResources().getConfiguration());
