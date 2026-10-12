@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The navigation rail in place of the tab bar from the medium width on Android, the drawer opened by its
  * button and the edge swipe and closed by the scrim, back and a swipe, the side sheet that a navigation
- * closes, the order of back, the jump under reduced motion, and what a screen reader sees
+ * closes, the order of back, the jump under reduced motion and on finishTransitions, and what a screen reader sees
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -239,6 +239,47 @@ public class ShellNavigationTest {
                 preferences.setReducedMotion(true);
                 side.close();
                 assertFalse(shell.getChildren().contains(side), platform + " jumps");
+            });
+        }
+    }
+
+    @Test
+    public void finishTransitionsEndsTheSlides() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = shell(platform, 393, false);
+                var drawer = drawer(shell);
+                var panel = drawer.getPanel();
+                shell.openDrawer();
+                assertTrue(panel.getTranslateX() < 0, platform + " on its way in");
+                shell.finishTransitions();
+                assertEquals(0, panel.getTranslateX(), 1e-9, platform + " in place");
+                assertEquals(1, drawer.lookup(".scrim").getOpacity(), 1e-9, platform + " scrim");
+                drawer.close();
+                assertTrue(shell.getChildren().contains(drawer), platform + " on its way out");
+                shell.finishTransitions();
+                assertFalse(shell.getChildren().contains(drawer), platform + " gone");
+
+                var side = new SideSheet("Filters", new Label("Content"));
+                side.show(shell);
+                assertTrue(side.getPanel().getTranslateX() > 0, platform + " side sheet on its way in");
+                shell.finishTransitions();
+                assertEquals(0, side.getPanel().getTranslateX(), 1e-9, platform + " side sheet in place");
+                side.close();
+                shell.finishTransitions();
+                assertFalse(shell.getChildren().contains(side), platform + " side sheet gone");
+
+                // a popover's fade
+                shell.resize(840, 700);
+                shell.layout();
+                var popover = new Popover(new StackPane(new Label("Content")));
+                popover.show(shell, shell.getCurrentPage().getTopBar());
+                shell.finishTransitions();
+                assertEquals(1, popover.getOpacity(), 1e-9, platform + " popover shows");
+                popover.close();
+                assertTrue(shell.getChildren().contains(popover), platform + " popover fades out");
+                shell.finishTransitions();
+                assertFalse(shell.getChildren().contains(popover), platform + " popover gone");
             });
         }
     }

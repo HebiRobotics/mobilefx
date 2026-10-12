@@ -1,0 +1,407 @@
+# mobile-controls
+
+JavaFX controls that look and move like those of iOS and Android, on the phones and on the desktop JVM. An app calls `MobileTheme.install()` once at the start. It makes the iOS or the Android stylesheet the user-agent stylesheet of the whole application, so the stock JavaFX controls, dialogs and popups get the platform's look without app code, many of them through skins of this library that the stylesheets name. For what JavaFX has no control for, the library has its own: a shell with tabs and a page stack, sheets, pickers, rows and a few more. The stylesheets are compiled from `mobile-styles`, whose README describes the colour tokens and how to brand them.
+
+The platform is `MobileOs.family()`: the system on a phone, and on the desktop iOS unless `-Dmobile.controls.platform=android`. `MobileTheme.setPlatform` switches the stylesheet live, also on a phone, e.g. for a preview of the other platform. `MobileTheme.appearanceProperty()` (system, light or dark) becomes each scene's colour scheme, and `MobileTheme.animationsProperty()` (system, on or off) its reduced motion, which every animation of the library follows. With the system setting both follow the OS. On the phones glass reports neither, so an app hands over the properties of `MobileFxPlatform` from `mobile-platform-jfx`:
+
+```java
+MobileTheme.setSystemDark(MobileFxPlatform.darkProperty());
+MobileTheme.setSystemReducedMotion(MobileFxPlatform.reducedMotionProperty());
+MobileTheme.setSystemSafeArea(MobileFxPlatform.safeAreaProperty());
+MobileTheme.install();
+```
+
+The root of each scene carries `:ios` or `:android` for the app's own rules. The icons in the snippets are the `Icons` enum, line icons whose `create()` gives a 24x24 node in the theme's colours. `mobile-sampler` shows every control below in both themes, and its `SamplerPages` has more examples.
+
+## Navigation
+
+### Shell
+
+The root of an app: a stack of pages per tab, the tab bar at the bottom and a layer for sheets and other overlays above them. `push` shows a page, `replace` swaps the top page for a sibling, and `back()` closes the topmost popup, dialog, popover, side sheet or sheet before it pops a page or returns to the first tab. A tap on the tab that is already showing pops it to its root. On iOS a pushed page slides in from the right with UIKit's spring over the darkening page below, and a swipe from the left edge drags it back. On Android pages move with Material's shared axis transition, tabs change with fade through, and the system back comes from the app's back handler. From the medium width on (`widthClassProperty()`) Android shows the tabs on Material's navigation rail at the left, while iOS keeps its tab bar. The shell pads its bars for `safeAreaProperty()`, and `setKeyboard` lifts sheets and the bottom of the pages above the software keyboard in step with the system's animation.
+
+```java
+var shell = new Shell();
+shell.addTab("Devices", Icons.SEARCH, new DevicesPage());
+shell.addTab("Settings", Icons.CHECK, new SettingsPage());
+shell.safeAreaProperty().bind(MobileFxPlatform.safeAreaProperty());
+MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) ->
+        shell.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve()));
+MobileFxPlatform.setBackHandler(shell::back);
+stage.setScene(new Scene(shell));
+```
+
+### Page
+
+One screen of the shell: a `TopBar` and the content that `getContent()` returns. A page is built once and shown many times, `onShow` and `onHide` say when. `setFab` gives it a main action and `setBottomBar` a bar of actions in place of the tab bar, both set before the page shows. `onBack` returns true when the page handled back itself, e.g. to leave a selection, and `isFullScreen` hides the tab bar. `Page.column` centres single column content at a readable width on tablets. Pages look the same on both platforms, their bars do not.
+
+```java
+class DevicesPage extends Page {
+
+    DevicesPage() {
+        super("Devices");
+        getTopBar().setActions(new IconButton(Icons.REFRESH, this::refresh));
+        setFab(new FloatingActionButton(Icons.ADD, this::addDevice));
+    }
+
+    @Override
+    public Node getContent() {
+        return scroll;
+    }
+
+    private final VBox rows = new VBox();
+    private final ScrollPane scroll = new ScrollPane(rows);
+
+}
+```
+
+### TopBar
+
+The app bar of a page, with a navigation button, the title and action buttons. On iOS the title is centred and semibold like UINavigationBar's, on Android it sits at the start like Material's top app bar. The shell sets the back button of a pushed page, a chevron on iOS and Material's arrow on Android, and the menu button of the drawer. `setTitleSize(MEDIUM)` or `LARGE` puts a large title above the page's content that collapses into the bar's title while it scrolls: UINavigationBar's large title on iOS, which has one size, and Material 3's medium and large top app bars on Android. It needs a page whose content is a `ScrollPane`. `setContextual(true)` turns the bar into a selection bar in the accent colour, and `setDetail` puts a second bar into the same row for a list beside its detail.
+
+```java
+page.getTopBar().setTitleSize(TopBar.TitleSize.LARGE);
+var selection = new TopBar("2 selected");
+selection.setContextual(true);
+```
+
+### Tabs in a page
+
+A plain `TabPane` gets `IndicatorTabPaneSkin`, whose indicator slides to the selected tab. On Android these are Material 3's primary tabs, with the indicator under the label, a divider under the row and a ripple on press. iOS has no tabs inside a page, so they look like its segmented control, a gray track with a raised indicator over the whole tab. The CSS property `-mobile-tab-indicator` (`label` or `tab`) picks one of the two indicators independent of the platform.
+
+### NavigationDrawer
+
+Destinations beyond the tabs in a modal drawer from the start edge. `Shell.setDrawer` puts a menu button on the top bar of each tab's first page and opens the drawer on a swipe from the start edge there. A tap on an item selects it, closes the drawer and runs the item's action, and `setSelected` marks the current destination without running it. On Android it is Material 3's modal navigation drawer with the selected item on a pill. iOS has no drawer, so it gets the same one with the rows of the iPad's sidebar.
+
+```java
+var drawer = new NavigationDrawer("Robots")
+        .addItem("Devices", Icons.SEARCH, () -> shell.select("Devices"))
+        .addItem("Settings", Icons.CHECK, () -> shell.select("Settings"));
+drawer.setSelected(shell.getCurrentTab());
+shell.currentPageProperty().addListener(obs -> drawer.setSelected(shell.getCurrentTab()));
+shell.setDrawer(drawer);
+```
+
+### SideSheet
+
+A panel with a title and a close button that slides in from the end edge over a scrim, e.g. filters beside a list on a tablet. A tap on the scrim, back or a swipe towards its edge closes it, and the keyboard shortens its body. On Android it is Material 3's modal side sheet and moves with Material's curves. iOS has no side sheet and gets the same panel with the spring of its sheets.
+
+```java
+new SideSheet("Filters", filters).show(shell);
+```
+
+### BottomAppBar
+
+Up to four actions of a page at the bottom, in place of the tab bar while the page shows. On Android it is Material 3's bottom app bar, the actions at the start and the page's FAB at the end. On iOS it is a UIToolbar, the actions spread across the bar and the FAB's action as its last button.
+
+```java
+page.setBottomBar(new BottomAppBar(
+        new IconButton(Icons.SEARCH, this::search),
+        new IconButton(Icons.REFRESH, this::refresh)));
+```
+
+### FloatingActionButton
+
+The main action of a page, e.g. a new recording, as a `Button` with the style class `fab`. On Android it is Material 3's FAB with the ripple, over the bottom right of the content, at the end of a bottom app bar, or on top of the navigation rail from the medium width on. iOS has no FAB, so the shell shows the same action as the last button of the top bar, or of the toolbar when the page has a bottom bar. The style classes `small` and `large` pick the other sizes, and the constructor with a text makes the extended FAB with a label.
+
+```java
+page.setFab(new FloatingActionButton(Icons.ADD, this::record));
+var small = new FloatingActionButton(Icons.ADD, this::record).withStyle("small");
+var extended = new FloatingActionButton(Icons.ADD, "Record", this::record);
+```
+
+## Buttons and cards
+
+### Button and ToggleButton
+
+Plain `Button` and `ToggleButton` take the theme's touch size and shapes, and AtlantaFX's variants `accent`, `success`, `danger` and `flat` as style classes. On Android they get `RippleButtonSkin` and `RippleToggleButtonSkin`, which play Android's touch ripple from the touch point, on iOS a press dims them. `CheckBox`, `RadioButton`, `MenuButton`, `SplitMenuButton` and `Hyperlink` are themed the same way, a hyperlink on Android as an underlined text in the accent since Material 3 has no links.
+
+### TextButton and IconButton
+
+`TextButton` is a text with an optional leading icon, neutral by default, with the style classes `primary`, `danger` and `flat` as variants. `IconButton` is a 48x48 touch target around a 24x24 icon, for the bars and rows, and a screen reader says the icon's text. Both run their action on a tap and look the same on both platforms apart from the theme's colours and fonts.
+
+```java
+var save = new TextButton(Icons.CHECK, "Save", this::save).withStyle("primary");
+var refresh = new IconButton(Icons.REFRESH, this::refresh);
+```
+
+### Cards
+
+A card is any region with the style class `card`: Material 3's filled card on Android and a grouped surface on iOS, both with the medium radius. `outlined` puts it on the page colour with a border, `elevated` raises it with a shadow.
+
+```java
+var card = new VBox(heading, body);
+card.getStyleClass().addAll("card", "elevated");
+```
+
+## Overlays
+
+### BottomSheet
+
+A sheet over the bottom of the screen that `Shell.showSheet` brings up over a fading scrim and that a drag down or back closes. It holds grouped actions with an optional hint, choices with a check on the current one, a message with buttons, or a list in a `scrollArea` that scrolls below a fixed top. `danger()` marks the last action as destructive and `disabled()` greys it out. An action does not close the sheet by itself, the app calls `Shell.closeSheet`. On iOS the sheet moves with UIKit's spring, on Android with Material's curves.
+
+```java
+shell.showSheet(new BottomSheet("Arm")
+        .section("Actions")
+        .action(Icons.REFRESH, "Restart", "takes a few seconds", this::restart)
+        .action(Icons.CLOSE, "Remove", null, this::remove).danger());
+```
+
+### ActionSheet
+
+A choice among a few actions for what the user just did. On iOS it is UIAlertController's action sheet, the title, the message and the actions centred in the tint in one rounded group, with Cancel apart below it. On Android it is Material's modal bottom sheet with the actions as rows and no Cancel, the scrim, a drag or back dismiss it instead. A tapped action closes the sheet, then runs.
+
+```java
+new ActionSheet("Arm", "3 modules")
+        .action("Share", this::share)
+        .action("Delete", this::delete).destructive()
+        .show(shell);
+```
+
+### SceneDialog
+
+A `DialogPane` over a scrim inside the scene, instead of the window that `Dialog` and `Alert` open, so it moves like the platform's alert and stays within the app's bounds on the phones. On iOS it is UIAlertController's alert, 270 pt wide, which fades in while it shrinks from 120 %. On Android it is Material 3's basic dialog, which grows from 80 %, and a tap on the scrim cancels it as well. A button closes it with its `ButtonType`, back with the cancel button's type or null. `setCancelable(false)` leaves only the buttons. The stock `Dialog` and `Alert` still work and get the theme, in a window of their own.
+
+```java
+SceneDialog.message("Delete arm?", "Its modules stay connected.", ButtonType.OK, ButtonType.CANCEL)
+        .show(shell, result -> {
+            if (result == ButtonType.OK) {
+                delete();
+            }
+        });
+```
+
+### Popover
+
+Content in a bubble that points at the control that opened it, below it where it fits, then above or beside it. On iOS it is UIPopoverPresentationController's popover with its arrow, on Android, where Material 3 has none, a menu's surface without an arrow. At the compact width both show the content in a bottom sheet instead, as UIKit adapts a popover on a phone. A tap outside or back closes it.
+
+```java
+var popover = new Popover(filters);
+button.setOnAction(event -> popover.show(shell, button));
+```
+
+### Snackbar
+
+A short message about something that just happened, with at most one action, that goes away by itself after 4 s or the time given to `duration`. On Android it is Material's snackbar, a dark bar above the tab bar or the FAB that fades in while it grows. iOS has no snackbar, so it is a light banner like a notification that slides down from under the status bar. A swipe dismisses it, a new one on the same host replaces it, and back leaves it alone, as Android's does.
+
+```java
+new Snackbar("Arm deleted").action("Undo", this::restore).show(shell);
+```
+
+## Inputs
+
+### Text fields
+
+Plain `TextField`, `PasswordField` and `TextArea` get the caret in the accent with the platform's blink and the phones' handles at the ends of a selection. On iOS that is `CaretTextFieldSkin` and `CaretTextAreaSkin`, with UIKit's blink and lollipop handles. On Android a text field gets `MaterialTextFieldSkin`, Material 3's outlined field whose prompt text is the label that floats onto the outline once the field has focus or text, with Material's blink and teardrop handles. The software keyboard and its input come from `mobile-platform-jfx`.
+
+```java
+var name = new TextField("Ada Lovelace");
+name.setPromptText("Name");
+```
+
+### FormField
+
+A text field with its name above it and a problem below it, e.g. a malformed address. `setProblem` shows the message and marks the field `:invalid`, null clears it. `getText()` is the input without surrounding whitespace. The field takes the focus only on a tap, so a form does not open the keyboard when it shows.
+
+```java
+var address = new FormField("Address", "10.0.0.");
+address.setProblem("Not an IP address");
+```
+
+### SearchField
+
+A field for a search query with a magnifier in front and a clear button behind the text. On iOS it is UISearchBar's rounded field with a Cancel button beside it while it has the focus, which clears the text and gives up the focus. On Android it is Material 3's capsule search bar without Cancel. The app listens to the text, or to Enter through the editor's action.
+
+```java
+var search = new SearchField();
+search.textProperty().addListener((obs, old, text) -> filter(text));
+search.getEditor().setOnAction(event -> submit(search.getText()));
+```
+
+### Switch
+
+The on and off state of a setting, a `ToggleButton` with the style class `switch` that `SwitchSkin` draws as a track with a thumb. On iOS it is UISwitch at 51x31 pt, its thumb moves with a spring that a quick second tap turns around midway. On Android it is MaterialSwitch at 52x32 dp, which moves in 250 ms. The text does not show, the row around the switch says what it does. Any `ToggleButton` with the style class looks the same.
+
+```java
+var wifi = new Switch();
+wifi.setOnAction(event -> setWifi(wifi.isSelected()));
+```
+
+### Slider
+
+A plain `Slider`. On iOS it gets `CupertinoSliderSkin`, a UISlider where only the thumb moves the value, a tap on the track does nothing and a value set by code springs the thumb there. On Android it gets `MaterialSliderSkin`, Material 3's slider with the active track up to the handle, a gap on either side of it and a stop dot at the end. There a tap on the track jumps the value, and a slider that snaps to its ticks shows the value in a bubble over the pressed handle.
+
+### RangeSlider
+
+A range between a low and a high value with a thumb for each, e.g. a filter from 20 to 80 %. On Android it is Material 3's range slider, whose handles narrow while pressed, a tap jumps the nearer thumb there and a snapping slider shows the value over the pressed handle. iOS has no range slider and gets two UISlider thumbs on one track, which follow the finger from where it grabbed them. Low stays between min and high and high between low and max, so a value past the other stops there: raise high before low when both move up. `snapToTicks`, `majorTickUnit` and `blockIncrement` work as on `Slider`.
+
+```java
+var range = new RangeSlider(0, 100, 20, 70);
+range.lowProperty().addListener(obs -> filter(range.getLow(), range.getHigh()));
+```
+
+### Spinner
+
+A plain `Spinner`. On iOS it gets `StepperSkin`, a UIStepper with the value at the start and the minus and plus buttons side by side at the end, a button disabled while the value sits at its bound. On Android it keeps JavaFX's own spinner skin with the arrow buttons in the theme's touch size. An editable spinner types its value on both.
+
+### SegmentedControl
+
+A row of mutually exclusive choices of equal width. The segments are `ToggleButton`s in the control's `ToggleGroup`, which keeps one selected once one is. On iOS it is UISegmentedControl, a gray track whose raised indicator springs to the new selection. On Android it is Material 3's outlined segmented buttons, whose tonal indicator jumps as Material's does.
+
+```java
+var period = new SegmentedControl("Day", "Week", "Month");
+period.select(1);
+period.getToggleGroup().selectedToggleProperty().addListener(obs -> show(period.getSelectedIndex()));
+```
+
+### Chips
+
+`Chip` is a compact on and off filter, a `ToggleButton` with the style class `chip`: Material 3's filter chip on Android with a check in front while selected, a capsule on iOS, gray and in the tint while selected. `InputChip` is an entered value with a close button after the text, e.g. a recipient or a tag, Material 3's input chip on Android and a token like a mail recipient on iOS. `AssistChip` is a suggested action with an icon before the text, Material 3's outlined assist chip on Android and a plain capsule button on iOS. The last two are buttons with the style classes `chip` and `input` or `assist`.
+
+```java
+var grippers = new Chip("Grippers");
+grippers.setSelected(true);
+var tag = new InputChip("Arm", () -> removeTag("Arm"));
+var add = new AssistChip(Icons.ADD, "Add module", this::addModule);
+```
+
+## Pickers
+
+### WheelPicker
+
+One column of values on a wheel that a finger spins, which keeps going for the distance UIScrollView's deceleration would cover and then springs onto the nearest row. It looks like UIPickerView's on both platforms, since Android has no wheel of its own. The selection changes when the wheel comes to rest, a tap on a row turns to it, and a `StringConverter` gives the rows their text. Several side by side make a picker of their own.
+
+```java
+var hours = new WheelPicker<>(IntStream.range(0, 24).boxed().toList());
+hours.setSelectedIndex(9);
+hours.selectedIndexProperty().addListener(obs -> setHour(hours.getSelectedItem()));
+```
+
+### TimePicker
+
+A time of day on wheels for the hour, the minute and, on a 12 hour clock, AM or PM, under one band like UIDatePicker's wheels, on both platforms. The clock and the order of the wheels follow the format locale unless `setUse24Hour` says otherwise, and `setMinuteStep` gives the minute wheel steps that divide 60, up to 30. The value changes when a wheel comes to rest and has no seconds.
+
+```java
+var alarm = new TimePicker(LocalTime.of(21, 45));
+alarm.setUse24Hour(true);
+alarm.setMinuteStep(5);
+```
+
+### WheelDatePicker
+
+A date on wheels for the month, the day and the year, in the order of the format locale, like UIDatePicker's wheels on both platforms. It is the compact alternative to a calendar. The wheels list only the months and days between `min` and `max`, a day past the end of the month moves to its last day, and the value changes when a wheel comes to rest.
+
+```java
+var date = new WheelDatePicker(LocalDate.now());
+date.setMin(LocalDate.now().minusMonths(6));
+date.setMax(LocalDate.now());
+```
+
+### CalendarView
+
+A month of days to pick a date from, one implementation for both platforms in the look of UICalendarView and the inline UIDatePicker on iOS and of Material 3's date picker on Android. The chevrons and a sideways swipe change the month, which slides over, and a tap on the month and year shows wheels for both. Days outside `min` and `max` are disabled. The action runs when the user picks a day, also the one already picked.
+
+```java
+var calendar = new CalendarView(LocalDate.now());
+calendar.setMin(LocalDate.now());
+calendar.setOnAction(event -> book(calendar.getValue()));
+```
+
+### DatePicker
+
+A plain `DatePicker` gets `CalendarDatePickerSkin`, which shows a `CalendarView` in its popup instead of the stock calendar. The popup drops below the field where it fits, else above it, and stays clear of the system bars given to `MobileTheme.setSystemSafeArea`. A pick closes it. A date picker with a day cell factory or another chronology keeps the stock calendar, which knows them, and the calendar has no week numbers.
+
+### ColorGrid
+
+A colour picked from a grid of swatches like the grid of UIColorPickerViewController, on both platforms: a row of grays from white to black over the hues from dark to light, 12 per row. `SWATCHES` lists the colours row by row and `SWATCH_NAMES` what a screen reader says for each. A colour that is not a swatch shows no selection.
+
+```java
+var colour = new ColorGrid();
+colour.setValue(ColorGrid.SWATCHES.get(4 * ColorGrid.COLUMNS + 2));
+colour.valueProperty().addListener((obs, old, value) -> paint(value));
+```
+
+## Lists
+
+### ListRow
+
+A list row with an optional leading node, a title over a muted subtitle, trailing nodes such as badges or a switch, and an accessory at the end. The whole row is the touch target, unless `new ListRow(false)` leaves the taps to its buttons. `addLine` adds a third line, e.g. a progress bar. On iOS it is a UITableViewCell, with a gray highlight that fades after the release and a separator inset to the text. On Android it is Material 3's list item with the ripple and without dividers, unless the row or an ancestor has the style class `dividers`. The `DISCLOSURE` accessory is iOS's chevron of a row that opens a page and shows nothing on Android, `CHECKMARK` is a check in the accent and `DETAIL` an info button that runs `onDetail`.
+
+```java
+var row = new ListRow();
+row.getTitle().setText("Arm");
+row.getSubtitle().setText("3 modules");
+row.getTrailing().getChildren().add(new Badge(Badge.Kind.WARNING, "40 C"));
+row.setAccessory(ListRow.Accessory.DISCLOSURE);
+row.gestures().onTap(() -> shell.push(new ArmPage()));
+```
+
+### SwipeRow
+
+A row that a finger drags to the left to uncover actions behind it, like the mail lists of both platforms. Let go past half of the actions or with a flick and it stays open, otherwise it goes back, and a tap on the open row closes it. On iOS it settles with a spring that keeps the finger's speed, on Android in 200 ms on Material's standard curve. The style class of an action picks its colour, `delete` is red. `setSwipeEnabled(false)` closes the row and ignores drags, e.g. while the list selects.
+
+```java
+var swipe = new SwipeRow(row)
+        .action(Icons.REFRESH, "Again", "again", this::repeat)
+        .action(Icons.CLOSE, "Delete", "delete", this::delete);
+```
+
+### PullToRefresh
+
+Pulling a list down past its top shows a round refresh indicator, and letting go past the threshold refreshes. The list and the indicator follow the finger at half its speed, the same on both platforms. The refresh returns false when it cannot run right now, and the second constructor's `busy` keeps the indicator turning until a longer refresh is done. `getArea()` takes the place of the scroll pane in the layout, e.g. as what the page's `getContent()` returns, and `spin()` shows the indicator for a refresh that the page started itself.
+
+```java
+var scroll = new ScrollPane(rows);
+var pull = new PullToRefresh(scroll, rows, this::refresh);
+var content = pull.getArea();
+```
+
+### ScrollPane and ListView
+
+A plain `ScrollPane` gets `ScrollingScrollPaneSkin` and a plain `ListView` `ScrollingListViewSkin`, which a finger scrolls once a drag passes the touch slop, keep going with the speed of the release and show a thin scroll bar only while they move. A press during a fling stops it and is no tap, and a tap on a list cell selects it even when the finger moved a little. Past an edge iOS has UIScrollView's rubber band and bounce, also for content shorter than the pane, and Android the stretch of Android 12's edge effect, only when the content overflows. A list inside a list of the same direction scrolls by itself while it overflows, and a `TextArea` keeps its stock scrolling, since its drags select text.
+
+### Carousel
+
+A row of items, e.g. image cards, that a finger scrolls sideways, Material 3's carousel on both platforms. `MULTI_BROWSE` shows large items from the start, then a medium and a small one, which grow and shrink as they scroll, `HERO` one large item and a small one, and both come to rest on an item. `UNCONTAINED` items have the same width and come to rest anywhere. Each item is clipped to its shape, not scaled. iOS has no carousel of its own and gets this one with its radius and the paging of its scroll views. `indexProperty()` is the first large item and scrolls there when set.
+
+```java
+var carousel = new Carousel(cards);
+carousel.setLayout(Carousel.Layout.HERO);
+```
+
+## Feedback
+
+### Progress
+
+A plain `ProgressBar` and `ProgressIndicator`. On iOS they get `ProgressViewSkin`, a UIProgressView whose indeterminate state slides a third of the track across, and `ActivityIndicatorSkin`, UIActivityIndicatorView's eight spokes, with a ring that fills clockwise for a known progress. On Android they get `MaterialProgressBarSkin` and `MaterialProgressIndicatorSkin`, Material 3's linear and circular indicators with a gap, a track and a stop dot, indeterminate with the timing of Material Components. The indeterminate ones keep running under reduced motion, as on both systems.
+
+### Badge
+
+A short status label in a tinted box, e.g. a temperature warning in a row. `Badge.Kind` is `OK`, `WARNING`, `ERROR` or `MUTED`. It looks the same on both platforms, in the monospaced font of each.
+
+```java
+row.getTrailing().getChildren().add(new Badge(Badge.Kind.ERROR, "ERR"));
+```
+
+### EmptyState
+
+A centred icon, title and line of explanation for a screen with nothing to show yet, the same on both platforms.
+
+```java
+var empty = new EmptyState(Icons.REFRESH, "No devices", "Pull down to search again.");
+```
+
+### Tooltips
+
+A plain `Tooltip`. JavaFX shows tooltips only on a hover, so on Android the theme adds the touch trigger: a long press shows Material 3's plain tooltip in inverse colours above the node until 1.5 s after the finger lifts, and a button under the finger does not fire. iOS has no tooltips, a pointer's hover on the desktop keeps AtlantaFX's.
+
+### Ripple
+
+Android's touch ripple spreads from the touch point of a pressed button, toggle button, list row or tab of a `TabPane`, and from the middle on a key. It comes with the Android theme's skins and needs no app code. Under reduced motion it is a plain press layer. On iOS a press shows as a highlight instead.
+
+## Menus and popups
+
+`ChoiceBox`, `ComboBox`, `MenuButton`, `SplitMenuButton` and `ContextMenu` stay the stock controls. On iOS their menus look like UIMenu, with 44 pt rows, hairlines between them, a band between groups and a checkmark before the selected item, and open with UIMenu's spring from the control. On Android they are Material 3's menus, with 48 dp rows, a divider between groups and the selected item in a container colour, and open with Material's vertical expansion. On both a finger that moves in a menu scrolls it and picks nothing when it lifts. A `ChoiceBox` gets `DropDownChoiceBoxSkin`, whose menu drops below the box like a combo box's instead of lying over it, or opens above it without room below, and stays clear of the system bars. A `ComboBox` gets `ScrollingComboBoxSkin`, whose list a finger can scroll without closing it. An app without a shell closes the topmost of these popups on back with `Shell.hidePopup(window)`.
+
+## Building blocks
+
+The controls are built from public pieces that an app's own controls can use as well. `Gestures` gives a node tap, long press and swipe with the `:active` state, `Drag` follows one finger by its touch point, and `Scrolling` is the finger scrolling of the skins above. `Motion` has the durations, curves and springs of every animation and `Motion.isOn(node)` whether the node's scene allows motion. `Spring` and `SpringTransition` move a value with a damped spring that a new target redirects without a jump, and `MotionSkin` is the base of the skins that move by the platform.

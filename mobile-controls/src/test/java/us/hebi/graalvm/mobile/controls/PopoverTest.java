@@ -8,6 +8,7 @@ import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
@@ -19,8 +20,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The bubble goes below, above or beside its anchor with the arrow pointing at it (iOS only), a tap
- * outside, back, a screen reader's dismiss and a navigation close it, and at the compact width it is a
- * bottom sheet
+ * outside, back, a screen reader's dismiss and a navigation close it, at the compact width it is a
+ * bottom sheet, also when the width changes while it shows, and content taller than the room scrolls
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -90,6 +91,40 @@ public class PopoverTest {
             layOut(shell);
             assertEquals(Side.TOP, popover.getArrowSide());
             assertTrue(bounds(arrow).getMaxX() <= bounds(bubble).getMaxX() - 13, "beside the corner");
+        });
+    }
+
+    @Test
+    public void tallContentScrolls() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, TABLET_WIDTH);
+            var anchors = new StackPane();
+            anchors.setPickOnBounds(false);
+            shell.getChildren().add(anchors);
+            var anchor = anchor(anchors, 400, 80);
+            var content = content(240, 1200);
+            var popover = new Popover(content);
+            popover.show(shell, anchor);
+            layOut(shell);
+            var bubble = popover.getBubble();
+            var scroll = (ScrollPane) bubble.lookup(".popover-scroll");
+            assertEquals(700 - 8 - bounds(anchor).getMaxY() - 13, bubble.getHeight(), 0.5, "down to the margin");
+            assertEquals(bubble.getHeight(), scroll.getHeight(), 0.5);
+            assertEquals(1200, content.getHeight(), "its own height");
+            assertEquals(bounds(bubble).getMinY(), bounds(content).getMinY(), 0.5, "from the top");
+
+            scroll.setVvalue(1);
+            layOut(shell);
+            assertEquals(bounds(bubble).getMaxY(), bounds(content).getMaxY(), 0.5, "scrolled to its end");
+
+            // again from the top, and a short one as tall as its content
+            popover.show(shell, anchor);
+            layOut(shell);
+            assertEquals(bounds(bubble).getMinY(), bounds(content).getMinY(), 0.5);
+            var small = new Popover(content(240, 20));
+            small.show(shell, anchor);
+            layOut(shell);
+            assertEquals(20, small.getBubble().getHeight(), 0.5);
         });
     }
 
@@ -190,6 +225,45 @@ public class PopoverTest {
         });
     }
 
+    @Test
+    public void adaptsToAWidthChange() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, TABLET_WIDTH);
+            var content = content(240, 200);
+            var popover = new Popover(content);
+            var anchor = shell.lookup(".top-bar");
+            popover.show(shell, anchor);
+            layOut(shell);
+            assertTrue(shell.getChildren().contains(popover));
+
+            // e.g. a rotation or a window resize
+            resize(shell, 393);
+            assertTrue(popover.isShowing());
+            assertTrue(shell.isSheetShowing(), "in a sheet at the compact width");
+            assertFalse(shell.getChildren().contains(popover));
+            assertNull(popover.getArrowSide());
+            assertTrue(content.getParent().getStyleClass().contains("popover-sheet"));
+
+            resize(shell, TABLET_WIDTH);
+            assertTrue(popover.isShowing());
+            assertFalse(shell.isSheetShowing(), "the bubble again");
+            assertTrue(shell.getChildren().contains(popover));
+            assertSame(Side.TOP, popover.getArrowSide());
+            assertEquals(200, content.getHeight());
+
+            resize(shell, 700);
+            assertTrue(shell.getChildren().contains(popover), "medium keeps the bubble");
+
+            // a closed one stays closed
+            popover.close();
+            resize(shell, 393);
+            assertFalse(shell.isSheetShowing());
+            assertFalse(popover.isShowing());
+            resize(shell, TABLET_WIDTH);
+            assertFalse(shell.getChildren().contains(popover));
+        });
+    }
+
     private static Shell shell(MobileOs platform, double width) {
         var shell = new Shell();
         var content = new StackPane();
@@ -211,6 +285,11 @@ public class PopoverTest {
     private static void layOut(Shell shell) {
         shell.applyCss();
         shell.layout();
+    }
+
+    private static void resize(Shell shell, double width) {
+        shell.resize(width, 700);
+        layOut(shell);
     }
 
     private static Region content(double width, double height) {

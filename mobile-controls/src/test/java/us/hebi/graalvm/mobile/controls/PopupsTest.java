@@ -19,12 +19,16 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.SplitMenuButton;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.Paint;
+import javafx.scene.robot.Robot;
 import javafx.scene.transform.Scale;
 import javafx.stage.PopupWindow;
 import javafx.stage.Screen;
@@ -184,6 +188,137 @@ public class PopupsTest {
         FxPlatform.waitForEvents();
         assertEquals(closed, open, 1E-6, "open");
         assertEquals(closed, FxPlatform.runAndWait(choice::getWidth), 1E-6, "closed again");
+    }
+
+    @Test
+    public void choiceBoxArrowClearsALongLabel() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (double maxWidth : new double[]{Region.USE_COMPUTED_SIZE, 120}) {
+                var choice = FxPlatform.runAndWait(() -> {
+                    MobileTheme.setPlatform(platform);
+                    var created = new ChoiceBox<String>();
+                    created.getItems().addAll("Buttons", "Navigation drawer", "Medium title scrolled");
+                    created.getSelectionModel().select(0);
+                    created.setMaxWidth(maxWidth);
+                    return created;
+                });
+                FxPlatform.showScene(() -> new Scene(new VBox(choice)), 393, 600);
+                FxPlatform.waitForEvents();
+                for (int index : new int[]{1, 2}) {
+                    FxPlatform.runAndWait(() -> choice.getSelectionModel().select(index));
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(() -> {
+                        var what = platform + " " + choice.getValue() + " in " + choice.getWidth();
+                        var text = choice.lookup(".label > .text");
+                        var textEnd = choice.sceneToLocal(text.localToScene(text.getBoundsInLocal())).getMaxX();
+                        // the arrow's shape is not scaled to its region, it is drawn at its own size around the middle
+                        var arrow = (Region) choice.lookup(".open-button > .arrow");
+                        double arrowStart = choice.sceneToLocal(arrow.localToScene(arrow.getLayoutBounds())).getCenterX()
+                                - arrow.getShape().getLayoutBounds().getWidth() / 2;
+                        assertTrue(arrowStart > textEnd, what + ": the arrow from " + arrowStart + ", the text to " + textEnd);
+                        assertTrue(arrowStart < choice.getWidth(), what + " inside the box");
+                    });
+                }
+            }
+        }
+    }
+
+    @Test
+    public void menuOpensWithoutTheLastTouchsHighlight() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
+            var choice = choiceBox();
+            FxPlatform.showScene(() -> new Scene(new VBox(choice)), 393, 600);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(choice::show);
+            FxPlatform.waitForEvents();
+            var robot = FxPlatform.runAndWait(Robot::new);
+            FxPlatform.runAndWait(() -> {
+                var row = menuItem(choice, 3);
+                robot.mouseMove(row.localToScreen(row.getLayoutBounds().getCenterX(), row.getLayoutBounds().getCenterY()));
+                robot.mousePress(MouseButton.PRIMARY);
+            });
+            FxPlatform.waitForEvents();
+            var idle = FxPlatform.runAndWait(() -> fill(menuItem(choice, 0)));
+            var selected = FxPlatform.runAndWait(() -> fill(menuItem(choice, 1)));
+            var pressed = FxPlatform.runAndWait(() -> fill(menuItem(choice, 3)));
+            assertEquals(Color.TRANSPARENT, idle, platform.name());
+            assertNotEquals(idle, pressed, platform + " the finger's row");
+            FxPlatform.runAndWait(() -> robot.mouseRelease(MouseButton.PRIMARY));
+            FxPlatform.waitForEvents();
+            assertEquals("Four", FxPlatform.runAndWait(choice::getValue), platform.name());
+
+            // a touch leaves :pressed on the row it lifted from, and :hover on the row that opens under that point
+            FxPlatform.runAndWait(choice::show);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var row = menuItem(choice, 2);
+                robot.mouseMove(row.localToScreen(row.getLayoutBounds().getCenterX(), row.getLayoutBounds().getCenterY()));
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertTrue(menuItem(choice, 2).isHover(), platform + " hover");
+                for (int i = 0; i < 3; i++) {
+                    assertEquals(idle, fill(menuItem(choice, i)), platform + " row " + i + " reopened");
+                }
+                assertEquals(selected, fill(menuItem(choice, 3)), platform + " the selected row reopened");
+
+                // and a finger that moves scrolls instead of picking
+                var row = menuItem(choice, 2);
+                var center = row.localToScene(row.getLayoutBounds().getCenterX(), row.getLayoutBounds().getCenterY());
+                fire(row, MouseEvent.MOUSE_PRESSED, center, 0);
+                assertEquals(pressed, fill(row), platform + " pressed");
+                fire(row, MouseEvent.MOUSE_DRAGGED, center, -2 * Gestures.TOUCH_SLOP);
+                assertEquals(idle, fill(row), platform + " dragged");
+                fire(row, MouseEvent.MOUSE_RELEASED, center, -2 * Gestures.TOUCH_SLOP);
+                robot.mouseMove(0, 0);
+            });
+            hidePopups();
+        }
+    }
+
+    @Test
+    public void splitMenuButtonArrowClearsAfterItsMenu() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var split = FxPlatform.runAndWait(() -> {
+                MobileTheme.setPlatform(platform);
+                var created = new SplitMenuButton(new MenuItem("One"), new MenuItem("Two"));
+                created.setText("Split");
+                return created;
+            });
+            FxPlatform.showScene(() -> new Scene(new VBox(split)), 393, 600);
+            FxPlatform.waitForEvents();
+            var robot = FxPlatform.runAndWait(Robot::new);
+            var arrow = FxPlatform.runAndWait(() -> (Region) split.lookup(".arrow-button"));
+            for (String close : List.of("back", "pick")) {
+                var what = platform + " after " + close;
+                FxPlatform.runAndWait(() -> {
+                    robot.mouseMove(arrow.localToScreen(arrow.getLayoutBounds().getCenterX(), arrow.getLayoutBounds().getCenterY()));
+                    robot.mousePress(MouseButton.PRIMARY);
+                    robot.mouseRelease(MouseButton.PRIMARY);
+                });
+                FxPlatform.waitForEvents();
+                assertTrue(FxPlatform.runAndWait(split::isShowing), what + ": open");
+                FxPlatform.runAndWait(() -> {
+                    if (close.equals("back")) {
+                        split.hide();
+                    } else {
+                        tapOn(menuItem(split, 1));
+                    }
+                });
+                FxPlatform.waitForEvents();
+                // a touch leaves :hover where it opened the menu, the headless platform's menu window took it
+                FxPlatform.runAndWait(() -> robot.mouseMove(arrow.localToScreen(arrow.getLayoutBounds().getCenterX(), arrow.getLayoutBounds().getCenterY())));
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    assertFalse(split.isShowing(), what);
+                    assertTrue(split.isHover(), what + ": hover");
+                    assertEquals(Color.TRANSPARENT, fill(arrow), what);
+                    assertEquals(1, arrow.getOpacity(), 1E-6, what);
+                });
+            }
+            FxPlatform.runAndWait(() -> robot.mouseMove(0, 0));
+        }
     }
 
     @Test
@@ -681,6 +816,13 @@ public class PopupsTest {
         double x = scene.getX(), y = scene.getY() + dy;
         Event.fireEvent(target, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1,
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    // the row's or part's background, transparent without one
+    private static Paint fill(Node node) {
+        node.applyCss();
+        var background = ((Region) node).getBackground();
+        return background == null || background.getFills().isEmpty() ? Color.TRANSPARENT : background.getFills().get(0).getFill();
     }
 
     // the menu itself on the screen, without the shadow around it

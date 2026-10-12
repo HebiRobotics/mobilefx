@@ -5519,6 +5519,15 @@ Text {
   -fx-font-size: 17px;
 }
 
+.split-menu-button:hover > .arrow-button, .split-menu-button:focused:hover > .arrow-button, .split-menu-button:default:hover > .arrow-button, .split-menu-button.accent:hover > .arrow-button, .split-menu-button.success:hover > .arrow-button, .split-menu-button.danger:hover > .arrow-button {
+  -fx-background-color: transparent;
+  -fx-border-color: -color-button-fg;
+  -fx-opacity: 1;
+}
+.split-menu-button:hover > .arrow-button > .arrow, .split-menu-button:focused:hover > .arrow-button > .arrow, .split-menu-button:default:hover > .arrow-button > .arrow, .split-menu-button.accent:hover > .arrow-button > .arrow, .split-menu-button.success:hover > .arrow-button > .arrow, .split-menu-button.danger:hover > .arrow-button > .arrow {
+  -fx-background-color: -color-button-fg;
+}
+
 .date-picker {
   -fx-focus-traversable: false;
 }
@@ -5976,20 +5985,20 @@ Text {
   -fx-cell-size: 44px;
 }
 
-.sheet-scroll .scroll-bar:vertical, .sheet-list .scroll-bar:vertical {
+.sheet-scroll .scroll-bar:vertical, .sheet-list .scroll-bar:vertical, .popover-scroll .scroll-bar:vertical {
   -fx-pref-width: 4px;
   -fx-background-color: transparent;
   -fx-padding: 0;
 }
-.sheet-scroll .scroll-bar:vertical .thumb, .sheet-list .scroll-bar:vertical .thumb {
+.sheet-scroll .scroll-bar:vertical .thumb, .sheet-list .scroll-bar:vertical .thumb, .popover-scroll .scroll-bar:vertical .thumb {
   -fx-background-color: -color-border-default;
   -fx-background-radius: 2px;
 }
-.sheet-scroll .scroll-bar:vertical .increment-button, .sheet-scroll .scroll-bar:vertical .decrement-button, .sheet-list .scroll-bar:vertical .increment-button, .sheet-list .scroll-bar:vertical .decrement-button {
+.sheet-scroll .scroll-bar:vertical .increment-button, .sheet-scroll .scroll-bar:vertical .decrement-button, .sheet-list .scroll-bar:vertical .increment-button, .sheet-list .scroll-bar:vertical .decrement-button, .popover-scroll .scroll-bar:vertical .increment-button, .popover-scroll .scroll-bar:vertical .decrement-button {
   -fx-pref-height: 0;
   -fx-padding: 0;
 }
-.sheet-scroll .scroll-bar:vertical .increment-arrow, .sheet-scroll .scroll-bar:vertical .decrement-arrow, .sheet-list .scroll-bar:vertical .increment-arrow, .sheet-list .scroll-bar:vertical .decrement-arrow {
+.sheet-scroll .scroll-bar:vertical .increment-arrow, .sheet-scroll .scroll-bar:vertical .decrement-arrow, .sheet-list .scroll-bar:vertical .increment-arrow, .sheet-list .scroll-bar:vertical .decrement-arrow, .popover-scroll .scroll-bar:vertical .increment-arrow, .popover-scroll .scroll-bar:vertical .decrement-arrow {
   -fx-padding: 0;
 }
 
@@ -6386,10 +6395,10 @@ Text {
   -fx-padding: 0 16px;
   -fx-background-radius: 0;
 }
-.context-menu .menu-item, .context-menu .menu-item:focused {
+.context-menu .menu-item, .context-menu .menu-item:focused, .context-menu .menu-item:hover {
   -fx-background-color: transparent;
 }
-.context-menu .menu-item:hover {
+.context-menu .menu-item:active {
   -fx-background-color: -color-bg-pressed;
 }
 .context-menu .menu-item > .label, .context-menu .menu-item:focused > .label {
@@ -6401,7 +6410,7 @@ Text {
   -fx-padding: 0;
   -fx-border-width: 0;
 }
-.context-menu .separator-menu-item:hover {
+.context-menu .separator-menu-item:active {
   -fx-background-color: transparent;
 }
 .context-menu .separator:horizontal {
@@ -6456,6 +6465,9 @@ Text {
 
 .choice-box {
   -fx-skin: "us.hebi.graalvm.mobile.controls.DropDownChoiceBoxSkin";
+}
+.choice-box > .open-button {
+  -fx-padding: 0 0 0 28px;
 }
 
 .segmented-control {

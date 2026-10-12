@@ -4,6 +4,7 @@
 // groups and the selected item in a container colour. -color-menu-bg is the container, -color-menu-separator
 // the lines, -color-menu-selected the selected item's fill on Android. A ChoiceBox drops its menu below the box,
 // a ComboBox's list scrolls without closing.
+@use "settings/config" as cfg;
 @use "type" as *;
 @use "shape";
 
@@ -61,12 +62,13 @@ $shadow-offset-y: 8px !default;
     -fx-padding: 0 $row-padding-x;
     -fx-background-radius: 0;
 
-    // the finger's row, not the one a ChoiceBox focuses when it opens
-    &, &:focused {
+    // the finger's row (MenuDrag), not the one a ChoiceBox focuses when it opens nor the one a touch left
+    // :hover on
+    &, &:focused, &:hover {
       -fx-background-color: transparent;
     }
 
-    &:hover {
+    &:active {
       -fx-background-color: -color-bg-pressed;
     }
 
@@ -81,7 +83,7 @@ $shadow-offset-y: 8px !default;
     -fx-padding: 0;
     -fx-border-width: 0;
 
-    &:hover {
+    &:active {
       -fx-background-color: transparent;
     }
   }
@@ -106,7 +108,7 @@ $shadow-offset-y: 8px !default;
   }
 } @else {
   .context-menu .radio-menu-item {
-    &:checked, &:checked:focused, &:checked:hover {
+    &:checked, &:checked:focused, &:checked:hover, &:checked:active {
       -fx-background-color: -color-menu-selected;
     }
 
@@ -155,7 +157,12 @@ $shadow-offset-y: 8px !default;
   -fx-skin: "us.hebi.graalvm.mobile.controls.ScrollingComboBoxSkin";
 }
 
-// ChoiceBox's menu below the box, or above it without room
+// ChoiceBox's menu below the box, or above it without room. AtlantaFX's arrow has no size and draws its shape
+// around the box's end, the open button keeps the ComboBox's gap to the label.
 .choice-box {
   -fx-skin: "us.hebi.graalvm.mobile.controls.DropDownChoiceBoxSkin";
+
+  > .open-button {
+    -fx-padding: 0 0 0 (2 * cfg.$padding-x);
+  }
 }

@@ -159,6 +159,10 @@ public class Shell extends StackPane {
     }
 
     private void onKeyReleased(KeyEvent event) {
+        if (event.isConsumed()) {
+            // e.g. the Escape that hid a long-press tooltip in a filter before this one
+            return;
+        }
         if (event.getCode() == KeyCode.ESCAPE) {
             back();
             event.consume();
@@ -216,10 +220,10 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Hides the topmost popup of a stock control, e.g. a ComboBox's list or a ContextMenu, cancels a
-     * {@link SceneDialog} or keeps one that is not cancelable, closes a {@link Popover}, the drawer or a {@link SideSheet},
-     * then a sheet, then lets the page handle it, then pops, then goes to the first tab. A {@link Snackbar}
-     * stays, as Android's takes no back.
+     * Hides a tooltip that a long press showed, then the topmost popup of a stock control, e.g. a ComboBox's
+     * list or a ContextMenu, cancels a {@link SceneDialog} or keeps one that is not cancelable, closes a
+     * {@link Popover}, the drawer or a {@link SideSheet}, then a sheet, then lets the page handle it, then
+     * pops, then goes to the first tab. A {@link Snackbar} stays, as Android's takes no back.
      *
      * @return false when there was nothing left to go back to
      */
@@ -554,6 +558,13 @@ public class Shell extends StackPane {
         finishPageMotion();
         finishSheetMotion();
         finishKeyboardMotion();
+        for (Node child : List.copyOf(getChildren())) {
+            if (child instanceof SideSheet side) {
+                side.finishMotion();
+            } else if (child instanceof Popover popover) {
+                popover.finishMotion();
+            }
+        }
         for (Animation animation : List.copyOf(animations)) {
             animation.jumpTo(animation.getTotalDuration());
             animation.stop();
@@ -1141,15 +1152,21 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Hides the topmost popup of a stock control over the window as back does, e.g. for an app's back
-     * handler without a shell
+     * Hides a tooltip that a long press showed or the topmost popup of a stock control over the window as
+     * back does, e.g. for an app's back handler without a shell
      *
      * @return false when none was showing
      */
     public static boolean hidePopup(Window window) {
+        var windows = Window.getWindows();
+        // over the window or in one of its popups, a hover's tooltip stays out of it like on the desktop
+        for (int i = windows.size() - 1; i >= 0; i--) {
+            if (window != null && rootOwner(windows.get(i)) == window && TooltipPress.hide(windows.get(i).getScene())) {
+                return true;
+            }
+        }
         // as its own Escape would, the onAutoHide is what tells a ComboBox or DatePicker that it closed.
         // Windows lists them in the order they came up, a submenu after its menu.
-        var windows = Window.getWindows();
         for (int i = windows.size() - 1; i >= 0; i--) {
             if (windows.get(i) instanceof PopupWindow popup && isOwnPopup(popup, window)) {
                 popup.hide();
@@ -1168,11 +1185,15 @@ public class Shell extends StackPane {
                 || over == null) {
             return false;
         }
-        Window owner = popup.getOwnerWindow();
-        while (owner instanceof PopupWindow parent) {
-            owner = parent.getOwnerWindow();
+        return rootOwner(popup) == over;
+    }
+
+    // the window itself or the one that its popup and the popups of that popup belong to
+    private static Window rootOwner(Window window) {
+        while (window instanceof PopupWindow popup) {
+            window = popup.getOwnerWindow();
         }
-        return owner == over;
+        return window;
     }
 
     private static class Tab {

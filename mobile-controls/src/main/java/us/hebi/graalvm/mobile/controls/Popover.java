@@ -4,14 +4,17 @@ import javafx.animation.Animation;
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.beans.InvalidationListener;
+import javafx.beans.value.ChangeListener;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
 import javafx.geometry.Side;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Group;
 import javafx.scene.Node;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -23,8 +26,8 @@ import java.util.List;
  * Content in a bubble ("bubble") pointing at the control that opened it, inside the scene:
  * UIPopoverPresentationController's popover with its arrow ("arrow") on iOS, a menu's surface on Android,
  * and the shell's bottom sheet at the compact width, as UIKit adapts it on a phone. It goes below the
- * anchor where it fits, then above, then beside it, and the shell's keyboard pushes it up. A tap outside,
- * back or Escape through {@link Shell#back} closes it.
+ * anchor where it fits, then above, then beside it, and the shell's keyboard pushes it up. Content taller
+ * than the room scrolls ("popover-scroll"). A tap outside, back or Escape through {@link Shell#back} closes it.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -42,6 +45,10 @@ public class Popover extends StackPane implements Overlay {
         arrow.getStyleClass().add("arrow");
         arrow.setMouseTransparent(true);
         bubble.getStyleClass().add("bubble");
+        scroll.getStyleClass().add("popover-scroll");
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        bubble.getChildren().add(scroll);
         frame.getStyleClass().add("frame");
         // in the layer's coordinates, sized by layoutChildren
         frame.setAutoSizeChildren(false);
@@ -51,7 +58,7 @@ public class Popover extends StackPane implements Overlay {
 
     /**
      * Points it at the anchor, replacing another popover on the shell, or shows the content in a bottom
-     * sheet at the compact width
+     * sheet at the compact width, and moves it between the two when the width class changes while it shows
      */
     public void show(Shell shell, Node anchor) {
         for (var node : List.copyOf(shell.getChildren())) {
@@ -67,18 +74,25 @@ public class Popover extends StackPane implements Overlay {
         this.anchor = anchor;
         if (shell.widthClassProperty().get() == Shell.WidthClass.COMPACT) {
             arrowSide = null;
+            scroll.setContent(null);
             var sheet = new VBox(content);
             sheet.getStyleClass().addAll("bottom-sheet", "popover-sheet");
             // after the sheet it replaces, maybe its own, said that it closed
-            shell.showSheet(sheet, () -> inSheet = false);
+            shell.showSheet(sheet, () -> {
+                inSheet = false;
+                shell.widthClassProperty().removeListener(widthChanged);
+            });
             inSheet = true;
+            adaptToWidth();
             return;
         }
-        bubble.getChildren().setAll(content);
+        scroll.setContent(content);
+        scroll.setVvalue(0);
         // follows the anchor, e.g. the bar's layout or a rotation
         anchor.localToSceneTransformProperty().addListener(anchorMoved);
         anchor.layoutBoundsProperty().addListener(anchorMoved);
         shell.getChildren().add(this);
+        adaptToWidth();
         applyCss();
         // also when it was laid out at the same size for another anchor
         requestLayout();
@@ -235,10 +249,19 @@ public class Popover extends StackPane implements Overlay {
         return Math.max(min, Math.min(max, value));
     }
 
+    // while it shows, as UIKit adapts a presented popover when the size class changes, e.g. on a rotation
+    private void adaptToWidth() {
+        shell.widthClassProperty().removeListener(widthChanged);
+        shell.widthClassProperty().addListener(widthChanged);
+    }
+
     private void remove() {
         if (anchor != null) {
             anchor.localToSceneTransformProperty().removeListener(anchorMoved);
             anchor.layoutBoundsProperty().removeListener(anchorMoved);
+        }
+        if (shell != null) {
+            shell.widthClassProperty().removeListener(widthChanged);
         }
         stopMotion();
         closing = false;
@@ -254,6 +277,16 @@ public class Popover extends StackPane implements Overlay {
         fade.setToValue(to);
         fade.setInterpolator(Interpolator.LINEAR);
         return fade;
+    }
+
+    // jumps a running fade to its end, for Shell.finishTransitions
+    void finishMotion() {
+        if (current != null) {
+            stopMotion();
+            if (closing) {
+                remove();
+            }
+        }
     }
 
     private void playMotion(Animation animation) {
@@ -280,8 +313,28 @@ public class Popover extends StackPane implements Overlay {
     };
     private final Region arrow = new Region();
     private final StackPane bubble = new StackPane();
+    // a bubble shorter than its content scrolls, e.g. one the keyboard pushed against the top
+    private final ScrollPane scroll = new ScrollPane() {
+        @Override
+        public Orientation getContentBias() {
+            // as the content's, so the bubble asks for its height at its width, e.g. for a wrapped label
+            return getContent() == null ? null : getContent().getContentBias();
+        }
+
+        @Override
+        protected double computeMinHeight(double width) {
+            // the skin's minimum would keep a short bubble taller than its content
+            return snappedTopInset() + snappedBottomInset();
+        }
+    };
     private final Group frame = new Group(arrow, bubble);
     private final InvalidationListener anchorMoved = obs -> requestLayout();
+    // the bubble in place of the sheet and back, a move between medium and expanded keeps the bubble
+    private final ChangeListener<Shell.WidthClass> widthChanged = (obs, old, value) -> {
+        if ((old == Shell.WidthClass.COMPACT) != (value == Shell.WidthClass.COMPACT) && isShowing()) {
+            show(this.shell, this.anchor);
+        }
+    };
     private Shell shell;
     private Node anchor;
     private Side arrowSide;

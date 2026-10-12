@@ -15,8 +15,8 @@ import javafx.util.Duration;
 
 /**
  * Android's touch trigger for the stock tooltips, which JavaFX shows only on a hover: a long press
- * shows the node's tooltip above it until 1.5 s after the finger lifts, the next press or Escape. A
- * button under the finger then does not fire, as on Android.
+ * shows the node's tooltip above it until 1.5 s after the finger lifts, the next press, Escape or
+ * back through {@link Shell#back}. A button under the finger then does not fire, as on Android.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -28,10 +28,25 @@ final class TooltipPress {
      */
     static void follow(Scene scene) {
         var press = new TooltipPress();
+        scene.getProperties().put(TooltipPress.class, press);
         scene.addEventFilter(MouseEvent.MOUSE_PRESSED, press::pressed);
         scene.addEventFilter(MouseEvent.MOUSE_DRAGGED, press::dragged);
         scene.addEventFilter(MouseEvent.MOUSE_RELEASED, press::released);
-        scene.addEventFilter(KeyEvent.KEY_PRESSED, press::keyPressed);
+        // on the release, where the shell's Escape goes back, so one Escape takes one step
+        scene.addEventFilter(KeyEvent.KEY_RELEASED, press::keyReleased);
+    }
+
+    /**
+     * Hides the tooltip that a long press showed over the scene, e.g. for back
+     *
+     * @return false when none was showing
+     */
+    static boolean hide(Scene scene) {
+        if (scene != null && scene.getProperties().get(TooltipPress.class) instanceof TooltipPress press && press.shown != null) {
+            press.hide();
+            return true;
+        }
+        return false;
     }
 
     private TooltipPress() {
@@ -69,7 +84,7 @@ final class TooltipPress {
         }
     }
 
-    private void keyPressed(KeyEvent event) {
+    private void keyReleased(KeyEvent event) {
         if (event.getCode() == KeyCode.ESCAPE && shown != null) {
             hide();
             event.consume();

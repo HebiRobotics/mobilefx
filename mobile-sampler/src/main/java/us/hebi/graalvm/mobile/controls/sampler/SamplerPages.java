@@ -279,13 +279,16 @@ public class SamplerPages {
         var editable = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry"));
         editable.setEditable(true);
         editable.setPromptText("Editable");
+        // a list longer than its ten visible rows, to drag
+        var tall = new ComboBox<>(FXCollections.observableArrayList(IntStream.rangeClosed(1, 30).mapToObj(i -> "Item " + i).toList()));
+        tall.getSelectionModel().select(14);
         var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three"));
         choice.getSelectionModel().select(1);
         var editableSpinner = new Spinner<Integer>(0, 10, 7);
         editableSpinner.setEditable(true);
         var date = new DatePicker(LocalDate.of(2026, 10, 11));
         return column(
-                section("ComboBox"), combo, editable,
+                section("ComboBox"), combo, editable, tall,
                 section("ChoiceBox"), choice,
                 section("Spinner"), new Spinner<Integer>(0, 10, 3), new Spinner<Integer>(0, 10, 10), editableSpinner,
                 section("DatePicker"), date,

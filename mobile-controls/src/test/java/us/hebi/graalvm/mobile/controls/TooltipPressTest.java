@@ -1,6 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.application.Application;
+import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -11,6 +12,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
@@ -28,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * A long press shows a node's tooltip on Android, centred above it in Material 3's small text, the
  * button under the finger does not fire, and the tooltip goes 1.5 s after the release, on the next
- * press or on Escape. A tap fires as before, iOS shows no tooltip on a press.
+ * press, on Escape or back, which then keep the page. A tap fires as before, iOS shows no tooltip on a press.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -103,7 +105,47 @@ public class TooltipPressTest {
         longPress(button);
         FxPlatform.runAndWait(() -> {
             button.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false, false));
+            button.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ESCAPE, false, false, false, false));
             assertFalse(button.getTooltip().isShowing(), "Escape");
+        });
+    }
+
+    @Test
+    public void backHidesItBeforeThePage() throws Exception {
+        var button = button(new AtomicInteger());
+        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+        var shell = FxPlatform.runAndWait(Shell::new);
+        var detail = FxPlatform.runAndWait(() -> page(new VBox(button)));
+        FxPlatform.showScene(() -> {
+            shell.addTab("Root", Icons.CHECK, page(new StackPane()));
+            return new Scene(shell);
+        }, 393, 700);
+        FxPlatform.runAndWait(() -> shell.push(detail));
+        FxPlatform.waitForEvents();
+        for (boolean escape : new boolean[]{false, true}) {
+            String what = escape ? "Escape" : "back";
+            longPress(button);
+            FxPlatform.runAndWait(() -> {
+                if (escape) {
+                    var scene = shell.getScene();
+                    Event.fireEvent(scene, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false, false));
+                    Event.fireEvent(scene, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ESCAPE, false, false, false, false));
+                } else {
+                    assertTrue(shell.back());
+                }
+                assertFalse(button.getTooltip().isShowing(), what);
+                assertSame(detail, shell.getCurrentPage(), what + " keeps the page");
+            });
+        }
+        // the sampler's back without a shell
+        longPress(button);
+        FxPlatform.runAndWait(() -> {
+            var window = shell.getScene().getWindow();
+            assertTrue(Shell.hidePopup(window));
+            assertFalse(button.getTooltip().isShowing());
+            assertFalse(Shell.hidePopup(window), "nothing left");
+            assertTrue(shell.back());
+            assertNotSame(detail, shell.getCurrentPage(), "then pops");
         });
     }
 
@@ -160,6 +202,15 @@ public class TooltipPressTest {
         });
         FxPlatform.showScene(() -> new Scene(root), 393, 300);
         FxPlatform.waitForEvents();
+    }
+
+    private static Page page(Node content) {
+        return new Page("Page") {
+            @Override
+            public Node getContent() {
+                return content;
+            }
+        };
     }
 
     // in the middle of the node, as the event carries scene coordinates

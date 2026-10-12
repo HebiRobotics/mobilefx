@@ -52,6 +52,13 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         return leftInset + width + rightInset;
     }
 
+    // The label ends at the arrow, the stock skin lays it across the box under the arrow
+    @Override
+    protected void layoutChildren(double x, double y, double w, double h) {
+        super.layoutChildren(x, y, w, h);
+        Skins.part(this, "label").resize(Math.max(0, w - Skins.part(this, "open-button").prefWidth(-1)), h);
+    }
+
     // Below the box where the menu fits, else above where it fits, else on the side with more room and as
     // tall as that room, where it scrolls
     private void drop() {

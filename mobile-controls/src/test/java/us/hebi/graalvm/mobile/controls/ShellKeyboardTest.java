@@ -103,6 +103,10 @@ public class ShellKeyboardTest {
             layOut(shell);
             assertEquals(8, bounds(bubble).getMinY(), 0.5);
             assertEquals(HEIGHT - 600 - 8, bounds(bubble).getMaxY(), 0.5);
+            // shorter than its content, which scrolls the field into view
+            assertTrue(content.getHeight() > bubble.getHeight());
+            assertTrue(bounds(field).getMaxY() <= bounds(bubble).getMaxY() + 0.5, "the field shows at " + bounds(field));
+            assertTrue(bounds(field).getMinY() >= bounds(bubble).getMinY() - 0.5);
 
             shell.setKeyboard(0, Duration.millis(250), Motion.STANDARD);
             layOut(shell);

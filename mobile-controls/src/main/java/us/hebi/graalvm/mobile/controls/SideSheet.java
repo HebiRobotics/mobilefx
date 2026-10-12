@@ -210,6 +210,7 @@ public class SideSheet extends StackPane implements Overlay {
             end.run();
             return;
         }
+        motionTarget = target;
         if (motion.get() == Motion.Style.ANDROID) {
             Duration duration;
             Interpolator curve;
@@ -234,6 +235,17 @@ public class SideSheet extends StackPane implements Overlay {
             if (spring.getStatus() == Animation.Status.STOPPED) {
                 current = null;
                 end.run();
+            }
+        }
+    }
+
+    // jumps a running slide to where it goes, for Shell.finishTransitions
+    void finishMotion() {
+        if (current != null) {
+            stopMotion();
+            progress.set(motionTarget);
+            if (motionTarget == 0) {
+                remove();
             }
         }
     }
@@ -331,6 +343,7 @@ public class SideSheet extends StackPane implements Overlay {
     private final DoubleProperty progress = new SimpleDoubleProperty();
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private Animation current;
+    private double motionTarget;
     private boolean closing;
     private Point2D pressedAt;
     private boolean dragging;
