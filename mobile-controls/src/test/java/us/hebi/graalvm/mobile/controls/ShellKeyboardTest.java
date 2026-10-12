@@ -1,0 +1,172 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The keyboard keeps a focused field in a side sheet, a popover's bubble and its compact sheet above it, the
+ * side sheet at full height, and its hiding restores the layout
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public class ShellKeyboardTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @Test
+    public void sideSheetScrollsTheFieldAboveIt() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = shell(platform, PHONE_WIDTH);
+                var fields = new VBox(8);
+                for (int i = 0; i < 20; i++) {
+                    fields.getChildren().add(new TextField("Field " + i));
+                }
+                var scroll = new ScrollPane(fields);
+                scroll.setFitToWidth(true);
+                var side = new SideSheet("Filters", scroll);
+                side.show(shell);
+                layOut(shell);
+                var panel = side.getPanel();
+                var body = side.getBody();
+                double bodyHeight = body.getHeight();
+                // a field low on the screen, which the keyboard would cover
+                var field = fields.getChildren().stream()
+                        .filter(node -> bounds(node).getMaxY() > HEIGHT - KEYBOARD && bounds(node).getMaxY() < bounds(scroll).getMaxY())
+                        .findFirst().orElseThrow();
+                field.requestFocus();
+                assertSame(field, shell.getScene().getFocusOwner());
+
+                shell.setKeyboard(KEYBOARD, Duration.millis(250), Motion.STANDARD);
+                layOut(shell);
+                assertTrue(bounds(field).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard");
+                assertTrue(bounds(field).getMinY() >= bounds(scroll).getMinY(), platform + " still in the viewport");
+                assertEquals(HEIGHT, panel.getHeight(), platform + " full height");
+                assertTrue(bounds(body).getMaxY() <= HEIGHT - KEYBOARD + 0.5, platform + " body above it");
+
+                shell.setKeyboard(0, Duration.millis(250), Motion.STANDARD);
+                layOut(shell);
+                assertEquals(bodyHeight, body.getHeight(), platform + " restored");
+                assertEquals(HEIGHT, panel.getHeight());
+            });
+        }
+    }
+
+    @Test
+    public void bubbleMovesUpAndShrinks() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, TABLET_WIDTH);
+            var anchors = new StackPane();
+            anchors.setPickOnBounds(false);
+            shell.getChildren().add(anchors);
+            var anchor = new Region();
+            anchor.setManaged(false);
+            anchor.resizeRelocate(680, 60, 40, 40);
+            anchors.getChildren().add(anchor);
+            var spacer = new Region();
+            spacer.setPrefSize(240, 160);
+            var field = new TextField("Name");
+            var content = new VBox(spacer, field);
+            var popover = new Popover(content);
+            popover.show(shell, anchor);
+            layOut(shell);
+            var bubble = popover.getBubble();
+            var before = bounds(bubble);
+            assertEquals(bounds(anchor).getMaxY() + 13, before.getMinY(), 0.5, "under the anchor");
+            assertTrue(before.getMaxY() > HEIGHT - 450, "the keyboard would cover it");
+            field.requestFocus();
+
+            shell.setKeyboard(450, Duration.millis(250), Motion.STANDARD);
+            layOut(shell);
+            assertTrue(bounds(field).getMaxY() <= HEIGHT - 450, "above the keyboard");
+            assertEquals(before.getHeight(), bubble.getHeight(), 0.5, "moved, not shrunk");
+            assertFalse(popover.getArrow().isVisible(), "off its anchor");
+
+            // a keyboard over most of the screen leaves it between the margins
+            shell.setKeyboard(600, Duration.ZERO, Motion.STANDARD);
+            layOut(shell);
+            assertEquals(8, bounds(bubble).getMinY(), 0.5);
+            assertEquals(HEIGHT - 600 - 8, bounds(bubble).getMaxY(), 0.5);
+
+            shell.setKeyboard(0, Duration.millis(250), Motion.STANDARD);
+            layOut(shell);
+            assertEquals(before, bounds(bubble));
+            assertTrue(popover.getArrow().isVisible());
+        });
+    }
+
+    @Test
+    public void compactSheetRises() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, PHONE_WIDTH);
+            var field = new TextField("Name");
+            var content = new VBox(field);
+            content.setPadding(new Insets(16));
+            var popover = new Popover(content);
+            popover.show(shell, shell.lookup(".top-bar"));
+            layOut(shell);
+            assertTrue(shell.isSheetShowing());
+            var before = bounds(field);
+            assertTrue(before.getMaxY() > HEIGHT - KEYBOARD, "the keyboard would cover it");
+            field.requestFocus();
+
+            shell.setKeyboard(KEYBOARD, Duration.millis(250), Motion.STANDARD);
+            layOut(shell);
+            assertTrue(bounds(field).getMaxY() <= HEIGHT - KEYBOARD, "above the keyboard");
+
+            shell.setKeyboard(0, Duration.millis(250), Motion.STANDARD);
+            layOut(shell);
+            assertEquals(before, bounds(field));
+        });
+    }
+
+    // under reduced motion, so the keyboard jumps
+    private static Shell shell(MobileOs platform, double width) {
+        var shell = new Shell();
+        var content = new StackPane();
+        shell.addTab("First", Icons.CHECK, new Page("First") {
+            @Override
+            public Node getContent() {
+                return content;
+            }
+        });
+        var scene = new Scene(shell, width, HEIGHT);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        shell.applyCss();
+        shell.resize(width, HEIGHT);
+        shell.layout();
+        return shell;
+    }
+
+    private static void layOut(Shell shell) {
+        shell.applyCss();
+        shell.layout();
+    }
+
+    private static Bounds bounds(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
+    private static final double PHONE_WIDTH = 393;
+    private static final double TABLET_WIDTH = 840;
+    private static final double HEIGHT = 700;
+    private static final double KEYBOARD = 300;
+
+}

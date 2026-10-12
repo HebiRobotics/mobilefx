@@ -67,12 +67,12 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
 
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return leftInset + width(track) + rightInset;
+        return leftInset + Skins.width(track) + rightInset;
     }
 
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return topInset + height(track) + bottomInset;
+        return topInset + Skins.height(track) + bottomInset;
     }
 
     @Override
@@ -88,8 +88,8 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
     // the control's min height is the touch target, the track sits in its middle
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
-        double trackWidth = snapSizeX(width(track));
-        double trackHeight = snapSizeY(height(track));
+        double trackWidth = snapSizeX(Skins.width(track));
+        double trackHeight = snapSizeY(Skins.height(track));
         track.resizeRelocate(x, snapPositionY(y + (height - trackHeight) / 2), trackWidth, trackHeight);
         placeThumb(position.get());
     }
@@ -100,16 +100,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
     }
 
     private double travel() {
-        return Math.max(0, track.getWidth() - track.snappedLeftInset() - track.snappedRightInset() - width(thumb));
-    }
-
-    // the themes size the parts with min and max, which a pref size alone ignores
-    private static double width(Region part) {
-        return Math.max(part.minWidth(-1), Math.min(part.prefWidth(-1), part.maxWidth(-1)));
-    }
-
-    private static double height(Region part) {
-        return Math.max(part.minHeight(-1), Math.min(part.prefHeight(-1), part.maxHeight(-1)));
+        return Math.max(0, track.getWidth() - track.snappedLeftInset() - track.snappedRightInset() - Skins.width(thumb));
     }
 
     @Override

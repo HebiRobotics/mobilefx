@@ -41,7 +41,7 @@ public class ProgressViewSkin extends SkinBase<ProgressBar> {
 
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return topInset + height(track) + bottomInset;
+        return topInset + Skins.height(track) + bottomInset;
     }
 
     @Override
@@ -67,7 +67,7 @@ public class ProgressViewSkin extends SkinBase<ProgressBar> {
         var control = getSkinnable();
         double x = control.snappedLeftInset();
         double width = control.getWidth() - x - control.snappedRightInset();
-        double thickness = snapSizeY(height(track));
+        double thickness = snapSizeY(Skins.height(track));
         double y = snapPositionY(control.snappedTopInset()
                 + (control.getHeight() - control.snappedTopInset() - control.snappedBottomInset() - thickness) / 2);
         track.resizeRelocate(snapPositionX(x), y, snapSizeX(width), thickness);
@@ -83,11 +83,6 @@ public class ProgressViewSkin extends SkinBase<ProgressBar> {
         to = Math.min(width, to);
         bar.setVisible(to > from);
         bar.resizeRelocate(snapPositionX(x + from), y, snapSizeX(to - from), thickness);
-    }
-
-    // the themes size the parts with min and max, which a pref size alone ignores
-    private static double height(Region part) {
-        return Math.max(part.minHeight(-1), Math.min(part.prefHeight(-1), part.maxHeight(-1)));
     }
 
     private final Region track = new Region();

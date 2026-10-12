@@ -3,7 +3,6 @@ package us.hebi.graalvm.mobile.controls;
 import javafx.beans.InvalidationListener;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
-import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.scene.control.skin.SliderSkin;
@@ -41,8 +40,8 @@ public class MaterialSliderSkin extends SliderSkin {
             part.setManaged(false);
             part.setMouseTransparent(true);
         }
-        track = part("track");
-        thumb = part("thumb");
+        track = Skins.part(this, "track");
+        thumb = Skins.part(this, "thumb");
         addParts();
         track.addEventFilter(MouseEvent.MOUSE_PRESSED, onTrackPress);
         // SliderSkin moves the thumb without a layout pass when the value changes
@@ -74,8 +73,8 @@ public class MaterialSliderSkin extends SliderSkin {
 
     private void placeParts() {
         boolean horizontal = getSkinnable().getOrientation() == Orientation.HORIZONTAL;
-        double size = horizontal ? height(active) : width(active);
-        double dot = width(stop);
+        double size = horizontal ? Skins.height(active) : Skins.width(active);
+        double dot = Skins.width(stop);
         // along the slider from its minimum, the left or the bottom end of the track
         double trackStart = horizontal ? track.getLayoutX() : track.getLayoutY() + track.getHeight();
         double trackLength = horizontal ? track.getWidth() : track.getHeight();
@@ -155,24 +154,6 @@ public class MaterialSliderSkin extends SliderSkin {
             getChildren().addAll(getChildren().indexOf(track) + 1, List.of(active, inactive, stop));
             getChildren().add(bubble);
         }
-    }
-
-    private Region part(String styleClass) {
-        for (Node child : getChildren()) {
-            if (child instanceof Region region && region.getStyleClass().contains(styleClass)) {
-                return region;
-            }
-        }
-        throw new IllegalStateException("SliderSkin has no ." + styleClass);
-    }
-
-    // the themes size the parts with min and max, which a pref size alone ignores
-    private static double width(Region part) {
-        return Math.max(part.minWidth(-1), Math.min(part.prefWidth(-1), part.maxWidth(-1)));
-    }
-
-    private static double height(Region part) {
-        return Math.max(part.minHeight(-1), Math.min(part.prefHeight(-1), part.maxHeight(-1)));
     }
 
     private final Region track;

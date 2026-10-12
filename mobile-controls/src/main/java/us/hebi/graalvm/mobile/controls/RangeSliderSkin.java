@@ -102,8 +102,8 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
 
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        double thumbs = Math.max(height(lowThumb), height(highThumb));
-        return topInset + Math.max(thumbs, height(activeTrack)) + bottomInset;
+        double thumbs = Math.max(Skins.height(lowThumb), Skins.height(highThumb));
+        return topInset + Math.max(thumbs, Skins.height(activeTrack)) + bottomInset;
     }
 
     @Override
@@ -120,18 +120,18 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
     }
 
     private void placeParts() {
-        double size = height(activeTrack);
+        double size = Skins.height(activeTrack);
         double lowCentre = centre(lowThumb);
         double highCentre = centre(highThumb);
         // from a thumb's middle to the tracks beside it
-        double lowSpace = width(lowThumb) / 2 + trackGap.get();
-        double highSpace = width(highThumb) / 2 + trackGap.get();
+        double lowSpace = Skins.width(lowThumb) / 2 + trackGap.get();
+        double highSpace = Skins.width(highThumb) / 2 + trackGap.get();
         double lowEnd = lowCentre - lowSpace;
         double highStart = highCentre + highSpace;
         place(lowThumb.track, x, lowEnd, size);
         place(activeTrack, lowCentre + lowSpace, highCentre - highSpace, size);
         place(highThumb.track, highStart, x + width, size);
-        double dot = width(lowThumb.stop);
+        double dot = Skins.width(lowThumb.stop);
         place(lowThumb.stop, x + size / 2 - dot / 2, x + size / 2 + dot / 2, dot);
         place(highThumb.stop, x + width - size / 2 - dot / 2, x + width - size / 2 + dot / 2, dot);
         lowThumb.stop.setVisible(dot > 0 && lowEnd - x >= size);
@@ -159,7 +159,7 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
     }
 
     private double reach() {
-        return Math.max(width(lowThumb), width(highThumb)) / 2;
+        return Math.max(Skins.width(lowThumb), Skins.width(highThumb)) / 2;
     }
 
     private void jumpToValues() {
@@ -197,7 +197,7 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
         }
         getSkinnable().requestFocus();
         pressPosition = position;
-        if (lowCentre == highCentre && toLow <= width(lowThumb) / 2) {
+        if (lowCentre == highCentre && toLow <= Skins.width(lowThumb) / 2) {
             tied = true;
         } else if (toLow < toHigh || toLow == toHigh && position < lowCentre) {
             grab(lowThumb, position);
@@ -259,15 +259,6 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
             return focused;
         }
         return super.queryAccessibleAttribute(attribute, parameters);
-    }
-
-    // the themes size the parts with min and max, which a pref size alone ignores
-    private static double width(Region part) {
-        return Math.max(part.minWidth(-1), Math.min(part.prefWidth(-1), part.maxWidth(-1)));
-    }
-
-    private static double height(Region part) {
-        return Math.max(part.minHeight(-1), Math.min(part.prefHeight(-1), part.maxHeight(-1)));
     }
 
     private final class Thumb extends Region {
@@ -336,8 +327,8 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
         }
 
         void place(double centre) {
-            double thumbWidth = snapSizeX(width(this));
-            double thumbHeight = snapSizeY(height(this));
+            double thumbWidth = snapSizeX(Skins.width(this));
+            double thumbHeight = snapSizeY(Skins.height(this));
             resizeRelocate(snapPositionX(centre - thumbWidth / 2), snapPositionY(middle - thumbHeight / 2), thumbWidth, thumbHeight);
             placeBubble();
         }

@@ -45,7 +45,7 @@ public class MaterialProgressBarSkin extends SkinBase<ProgressBar> {
 
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return topInset + height(tracks[0]) + bottomInset;
+        return topInset + Skins.height(tracks[0]) + bottomInset;
     }
 
     @Override
@@ -71,7 +71,7 @@ public class MaterialProgressBarSkin extends SkinBase<ProgressBar> {
         var control = getSkinnable();
         double x = control.snappedLeftInset();
         double width = control.getWidth() - x - control.snappedRightInset();
-        double thickness = snapSizeY(height(tracks[0]));
+        double thickness = snapSizeY(Skins.height(tracks[0]));
         double y = snapPositionY(control.snappedTopInset()
                 + (control.getHeight() - control.snappedTopInset() - control.snappedBottomInset() - thickness) / 2);
         Arrays.fill(ends, 0);
@@ -103,7 +103,7 @@ public class MaterialProgressBarSkin extends SkinBase<ProgressBar> {
         while (track < tracks.length) {
             tracks[track++].setVisible(false);
         }
-        double dot = width(stop);
+        double dot = Skins.width(stop);
         place(stop, x + width - (thickness + dot) / 2, y + (thickness - dot) / 2, dot, dot);
         stop.setVisible(!indeterminate && rest >= thickness);
     }
@@ -125,15 +125,6 @@ public class MaterialProgressBarSkin extends SkinBase<ProgressBar> {
     private static double ease(double millis, double delay, double duration) {
         double fraction = Math.clamp((millis - delay) / duration, 0, 1);
         return Motion.FAST_OUT_SLOW_IN.interpolate(0.0, 1.0, fraction);
-    }
-
-    // the themes size the parts with min and max, which a pref size alone ignores
-    private static double width(Region part) {
-        return Math.max(part.minWidth(-1), Math.min(part.prefWidth(-1), part.maxWidth(-1)));
-    }
-
-    private static double height(Region part) {
-        return Math.max(part.minHeight(-1), Math.min(part.prefHeight(-1), part.maxHeight(-1)));
     }
 
     // the track between, before and after two bars

@@ -31,12 +31,13 @@ import java.util.List;
  * A panel ("panel") from a side of the host over a scrim, inside the scene: Material 3's modal side sheet
  * at the end edge with a title and a close button, and the base of the {@link NavigationDrawer} at the
  * start edge. It slides with Material's curves on Android and the sheet's spring on iOS, which has no side
- * sheet. A tap on the scrim, back through {@link Shell#back} or a swipe towards its edge closes it.
+ * sheet. A tap on the scrim, back through {@link Shell#back} or a swipe towards its edge closes it. The shell's
+ * keyboard shortens the body, so content in a ScrollPane scrolls the focused field above it.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
  */
-public class SideSheet extends StackPane {
+public class SideSheet extends StackPane implements Overlay {
 
     /**
      * A sheet at the end edge, e.g. filters beside a list on a tablet
@@ -76,6 +77,7 @@ public class SideSheet extends StackPane {
         settle(1, Double.NaN);
     }
 
+    @Override
     public void close() {
         if (getParent() == null || closing) {
             return;
@@ -87,6 +89,7 @@ public class SideSheet extends StackPane {
     /**
      * False once it closes, also while it slides out
      */
+    @Override
     public boolean isShowing() {
         return getParent() != null && !closing;
     }
@@ -118,6 +121,14 @@ public class SideSheet extends StackPane {
 
     boolean isStart() {
         return start;
+    }
+
+    // [px] the keyboard's overlap from the bottom, the body ends above it and the panel stays full height
+    void setKeyboard(double height) {
+        if (keyboard != height) {
+            keyboard = height;
+            panel.requestLayout();
+        }
     }
 
     // from the shell's edge swipe, which moves it on with dragTo and dragReleased
@@ -303,8 +314,19 @@ public class SideSheet extends StackPane {
 
     private final boolean start;
     private final Region scrim = new Region();
-    private final StackPane panel = new StackPane();
+    private final StackPane panel = new StackPane() {
+        @Override
+        protected void layoutChildren() {
+            super.layoutChildren();
+            // the keyboard covers the padding for the home indicator first
+            double covered = keyboard - snappedBottomInset();
+            if (covered > 0) {
+                body.resize(body.getWidth(), Math.max(0, body.getHeight() - covered));
+            }
+        }
+    };
     private final VBox body = new VBox();
+    private double keyboard;
     // 0 hidden, 1 showing
     private final DoubleProperty progress = new SimpleDoubleProperty();
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);

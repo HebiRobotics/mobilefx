@@ -3,7 +3,6 @@ package us.hebi.graalvm.mobile.controls;
 import javafx.beans.InvalidationListener;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
-import javafx.scene.Node;
 import javafx.scene.control.Slider;
 import javafx.scene.control.skin.SliderSkin;
 import javafx.scene.input.MouseEvent;
@@ -24,8 +23,8 @@ public class CupertinoSliderSkin extends SliderSkin {
 
     public CupertinoSliderSkin(Slider control) {
         super(control);
-        track = part("track");
-        thumb = part("thumb");
+        track = Skins.part(this, "track");
+        thumb = Skins.part(this, "thumb");
         track.addEventFilter(MouseEvent.ANY, onTrackMouse);
         // SliderSkin moves the thumb without a layout pass when the value changes
         thumb.layoutXProperty().addListener(onThumbMoved);
@@ -105,15 +104,6 @@ public class CupertinoSliderSkin extends SliderSkin {
 
     private boolean horizontal() {
         return getSkinnable().getOrientation() == Orientation.HORIZONTAL;
-    }
-
-    private Region part(String styleClass) {
-        for (Node child : getChildren()) {
-            if (child instanceof Region region && region.getStyleClass().contains(styleClass)) {
-                return region;
-            }
-        }
-        throw new IllegalStateException("SliderSkin has no ." + styleClass);
     }
 
     private final Region track;

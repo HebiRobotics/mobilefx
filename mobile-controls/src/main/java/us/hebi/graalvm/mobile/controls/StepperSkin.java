@@ -3,7 +3,6 @@ package us.hebi.graalvm.mobile.controls;
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
 import javafx.css.PseudoClass;
-import javafx.scene.Node;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.skin.SpinnerSkin;
@@ -27,8 +26,8 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
 
     public StepperSkin(Spinner<T> control) {
         super(control);
-        increment = part("increment-arrow-button");
-        decrement = part("decrement-arrow-button");
+        increment = Skins.part(this, "increment-arrow-button");
+        decrement = Skins.part(this, "decrement-arrow-button");
         control.pseudoClassStateChanged(EDITABLE, control.isEditable());
         registerChangeListener(control.editableProperty(), obs -> control.pseudoClassStateChanged(EDITABLE, control.isEditable()));
         watch(control.getValueFactory());
@@ -51,20 +50,20 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
 
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return leftInset + getSkinnable().getEditor().prefWidth(-1) + GAP + width(decrement) + width(increment) + rightInset;
+        return leftInset + getSkinnable().getEditor().prefWidth(-1) + GAP + Skins.width(decrement) + Skins.width(increment) + rightInset;
     }
 
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        double buttons = Math.max(height(decrement), height(increment));
+        double buttons = Math.max(Skins.height(decrement), Skins.height(increment));
         return topInset + Math.max(getSkinnable().getEditor().prefHeight(-1), buttons) + bottomInset;
     }
 
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
-        double decrementWidth = snapSizeX(width(decrement));
-        double incrementWidth = snapSizeX(width(increment));
-        double buttonHeight = snapSizeY(Math.max(height(decrement), height(increment)));
+        double decrementWidth = snapSizeX(Skins.width(decrement));
+        double incrementWidth = snapSizeX(Skins.width(increment));
+        double buttonHeight = snapSizeY(Math.max(Skins.height(decrement), Skins.height(increment)));
         double buttonY = snapPositionY(y + (height - buttonHeight) / 2);
         double buttonsX = x + width - decrementWidth - incrementWidth;
         getSkinnable().getEditor().resizeRelocate(x, y, Math.max(0, buttonsX - GAP - x), height);
@@ -111,24 +110,6 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
             }
             default -> false;
         };
-    }
-
-    private Region part(String styleClass) {
-        for (Node child : getChildren()) {
-            if (child instanceof Region region && region.getStyleClass().contains(styleClass)) {
-                return region;
-            }
-        }
-        throw new IllegalStateException("SpinnerSkin has no ." + styleClass);
-    }
-
-    // the themes size the parts with min and max, which a pref size alone ignores
-    private static double width(Region part) {
-        return Math.max(part.minWidth(-1), Math.min(part.prefWidth(-1), part.maxWidth(-1)));
-    }
-
-    private static double height(Region part) {
-        return Math.max(part.minHeight(-1), Math.min(part.prefHeight(-1), part.maxHeight(-1)));
     }
 
     private final Region increment;

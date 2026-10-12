@@ -23,13 +23,13 @@ import java.util.List;
  * Content in a bubble ("bubble") pointing at the control that opened it, inside the scene:
  * UIPopoverPresentationController's popover with its arrow ("arrow") on iOS, a menu's surface on Android,
  * and the shell's bottom sheet at the compact width, as UIKit adapts it on a phone. It goes below the
- * anchor where it fits, then above, then beside it. A tap outside, back or Escape through {@link Shell#back}
- * closes it.
+ * anchor where it fits, then above, then beside it, and the shell's keyboard pushes it up. A tap outside,
+ * back or Escape through {@link Shell#back} closes it.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
  */
-public class Popover extends StackPane {
+public class Popover extends StackPane implements Overlay {
 
     public Popover(Region content) {
         this.content = content;
@@ -89,6 +89,7 @@ public class Popover extends StackPane {
         }
     }
 
+    @Override
     public void close() {
         if (inSheet) {
             inSheet = false;
@@ -114,6 +115,7 @@ public class Popover extends StackPane {
     /**
      * False once it closes, also while it fades out
      */
+    @Override
     public boolean isShowing() {
         return inSheet || getParent() != null && !closing;
     }
@@ -176,8 +178,18 @@ public class Popover extends StackPane {
                 y = clamp(at.getCenterY() - height / 2, top, bottom - height);
             }
         }
+        // the keyboard pushes it up off its anchor to the margin above it, and shortens it once it reaches the top
+        double keyboard = shell == null ? 0 : shell.getKeyboard();
+        double clear = Math.min(bottom, getHeight() - snappedBottomInset() - keyboard);
+        boolean lifted = keyboard > 0 && y + height > clear;
+        if (lifted) {
+            y = Math.max(top, clear - height);
+            height = Math.max(0, clear - y);
+        }
         height = snapSizeY(height);
         bubble.resizeRelocate(snapPositionX(x), snapPositionY(y), width, height);
+        // off its anchor above or below the arrow would point at nothing, beside it still points sideways
+        arrow.setVisible(!lifted || arrowSide == Side.LEFT || arrowSide == Side.RIGHT);
 
         // the arrow's base overlaps the bubble by a pixel, so no seam shows between them
         double corner = cornerRadius() + arrowWidth / 2;

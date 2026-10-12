@@ -39,8 +39,6 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -81,20 +79,11 @@ public class Shell extends StackPane {
 
     public Shell() {
         getStyleClass().add("shell");
-        frame.getStyleClass().add("frame");
         pages.getStyleClass().add("pages");
-        frame.setCenter(pages);
-        tabBar.getStyleClass().add("tab-bar");
-        frame.setBottom(tabBar);
-        rail.getStyleClass().add("rail");
-        railFab.getStyleClass().add("fab-slot");
-        railItems.getStyleClass().add("items");
-        rail.getChildren().addAll(railFab, railItems);
-        setBarVisible(rail, false);
-        frame.setLeft(rail);
+        chrome = new Chrome(this, pages);
         overlay.getStyleClass().add("overlay");
         overlay.setVisible(false);
-        getChildren().addAll(frame, overlay);
+        getChildren().addAll(chrome.getFrame(), overlay);
         // slides stay inside, e.g. out of the side insets of a phone in landscape
         var pagesClip = new Rectangle();
         pagesClip.widthProperty().bind(pages.widthProperty());
@@ -190,8 +179,7 @@ public class Shell extends StackPane {
             }
         });
         tabs.add(tab);
-        (railShown ? railItems : tabBar).getChildren().add(tab.button);
-        HBox.setHgrow(tab.button, Priority.ALWAYS);
+        chrome.addTab(tab.button);
         if (drawer != null) {
             root.getTopBar().setNavigation(menuButton());
         }
@@ -245,21 +233,11 @@ public class Shell extends StackPane {
                 return true;
             }
         }
-        for (Node child : getChildren()) {
-            if (child instanceof Popover popover && popover.isShowing()) {
-                popover.close();
+        for (Overlay overlay : overlays()) {
+            if (overlay.isShowing()) {
+                overlay.close();
                 return true;
             }
-        }
-        for (Node child : getChildren()) {
-            if (child instanceof SideSheet side && side.isShowing()) {
-                side.close();
-                return true;
-            }
-        }
-        if (isSheetShowing()) {
-            closeSheet();
-            return true;
         }
         if (getCurrentPage().onBack()) {
             return true;
@@ -498,10 +476,10 @@ public class Shell extends StackPane {
      * with the next navigation. A {@link Page#isFullScreen()} page never shows the tab bar.
      */
     public void setChromeVisible(boolean visible) {
-        if (chromeVisible == visible) {
+        if (chrome.isVisible() == visible) {
             return;
         }
-        chromeVisible = visible;
+        chrome.setVisible(visible);
         applyChrome();
     }
 
@@ -514,8 +492,8 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Moves an open sheet and the bottom of the pages above the keyboard, in step with the system's
-     * own animation, and scrolls the focused field into view
+     * Moves an open sheet, side sheet or popover and the bottom of the pages above the keyboard, in step
+     * with the system's own animation, and scrolls the focused field into view
      *
      * @param height [px] the keyboard's overlap of the shell from its bottom edge, 0 when it hides
      */
@@ -565,7 +543,7 @@ public class Shell extends StackPane {
     }
 
     // pages and sheets move by -mobile-motion, the edge swipe and the back key stay with the system
-    private boolean isMaterial() {
+    boolean isMaterial() {
         return motion.get() == Motion.Style.ANDROID;
     }
 
@@ -716,21 +694,34 @@ public class Shell extends StackPane {
 
     // a navigation takes the popover, side sheet or sheet of the page it leaves with it
     private void closeOverlays() {
-        for (Node child : List.copyOf(getChildren())) {
+        for (Overlay overlay : overlays()) {
+            overlay.close();
+        }
+    }
+
+    // In the order back closes them: a popover, a side sheet or the drawer, then the sheet. A dialog is none,
+    // it stays through a navigation and takes the back also while it closes or when it is not cancelable.
+    private List<Overlay> overlays() {
+        var overlays = new ArrayList<Overlay>();
+        for (Node child : getChildren()) {
             if (child instanceof Popover popover) {
-                popover.close();
-            } else if (child instanceof SideSheet side) {
-                side.close();
+                overlays.add(popover);
             }
         }
-        closeSheet();
+        for (Node child : getChildren()) {
+            if (child instanceof SideSheet side) {
+                overlays.add(side);
+            }
+        }
+        overlays.add(sheetOverlay);
+        return overlays;
     }
 
     private void leave(Page previous) {
         if (previous != null) {
             previous.onHide();
-            setBarVisible(previous.getTopBar(), true);
-            chromeVisible = true;
+            Chrome.setBarVisible(previous.getTopBar(), true);
+            chrome.setVisible(true);
         }
     }
 
@@ -751,7 +742,7 @@ public class Shell extends StackPane {
             page.getBottomBar().setFab(fab);
         } else if (fab != null) {
             StackPane.setAlignment(fab, Pos.BOTTOM_RIGHT);
-            StackPane.setMargin(fab, new Insets(FAB_MARGIN));
+            StackPane.setMargin(fab, new Insets(Chrome.FAB_MARGIN));
             var area = new StackPane(content, fab);
             area.setAlignment(Pos.TOP_LEFT);
             content = area;
@@ -913,102 +904,27 @@ public class Shell extends StackPane {
         }
     }
 
-    // The only place that shows or hides the bars and pads them for the safe area. Inline styles beat
-    // the stylesheet, so these repeat the other paddings of the .top-bar, .tab-bar, .bottom-sheet,
-    // .action-sheet and .snackbar rules. A hidden bar's edge pads the frame instead. Also shows or
-    // hides the FAB or its twin.
     private void applyChrome() {
         var page = getCurrentPage();
         if (page == null) {
             return;
         }
-        var bottomBar = page.getBottomBar();
-        Region bottom = bottomBar != null ? bottomBar : tabBar;
-        if (frame.getBottom() != bottom) {
-            frame.setBottom(bottom);
-        }
-        boolean material = isMaterial();
-        // the tabs on Material's navigation rail from the medium width on, iOS keeps the tab bar as UITabBar does
-        boolean showRail = material && widthClass.get() != WidthClass.COMPACT;
-        if (showRail != railShown) {
-            railShown = showRail;
-            (showRail ? railItems : tabBar).getChildren().setAll(tabs.stream().map(tab -> (Node) tab.button).toList());
-        }
-        boolean bottomVisible = chromeVisible && (bottomBar != null || !showRail && !page.isFullScreen());
-        setBarVisible(bottom, bottomVisible);
-        setBarVisible(rail, chromeVisible && showRail && !page.isFullScreen());
-        setBarVisible(page.getTopBar(), chromeVisible);
-        // the FAB on top of the rail, as a twin without the label
-        boolean fabInRail = showRail && page.getFab() != null && bottomBar == null;
-        if (page.getFab() != null) {
-            setBarVisible(page.getFab(), chromeVisible && material && !fabInRail);
-            setBarVisible(page.getFab().toolbarButton(), !material);
-        }
-        railFab.getChildren().setAll(fabInRail ? List.of(page.getFab().railButton()) : List.of());
-        setBarVisible(railFab, fabInRail);
-        if (bottomBar != null) {
-            bottomBar.arrange(!material);
-        }
-
-        var insets = safeArea.get();
-        boolean none = insets == null || insets.equals(Insets.EMPTY);
-        frame.setPadding(none ? Insets.EMPTY : new Insets(
-                chromeVisible ? 0 : insets.getTop(), insets.getRight(),
-                bottomVisible ? 0 : insets.getBottom(), insets.getLeft()));
-        tabBar.setStyle(none ? "" : compact.get()
-                ? padding(0, 0, Math.max(2, insets.getBottom()), 0)
-                : padding(4, 0, Math.max(8, insets.getBottom()), 0));
-        if (bottomBar != null) {
-            bottomBar.setStyle(none ? "" : padding(0, 0, insets.getBottom(), 0));
-        }
-        page.getTopBar().setStyle(none ? "" : padding(insets.getTop(), 4, 0, 4));
-        rail.setStyle(none ? "" : padding(insets.getTop(), 0, 0, 0));
-        if (sheet != null) {
-            sheet.getContent().setStyle(none ? "" : padding(8, 0, Math.max(16, insets.getBottom()), 0));
-        }
-        for (Node child : getChildren()) {
-            if (child instanceof Snackbar snackbar) {
-                padSnackbar(snackbar);
-            } else if (child instanceof SideSheet side) {
-                padSideSheet(side);
-            }
-        }
+        chrome.apply(page, sheet);
         applyKeyboard();
     }
 
-    // The panel reaches under the status bar and the bottom edge's bars, its body stays out of them and
-    // out of a cutout on the panel's side
     void padSideSheet(SideSheet side) {
-        var insets = safeArea.get();
-        side.getPanel().setStyle(insets == null || insets.equals(Insets.EMPTY) ? "" : padding(insets.getTop(),
-                side.isStart() ? 0 : insets.getRight(), insets.getBottom(), side.isStart() ? insets.getLeft() : 0));
+        chrome.padSideSheet(side);
+        side.setKeyboard(keyboard.get());
     }
 
-    // Under the status bar on iOS, above the tab bar or the gesture area on Android and above a FAB as
-    // Material anchors it, also without a safe area
     void padSnackbar(Snackbar snackbar) {
-        var insets = safeArea.get() == null ? Insets.EMPTY : safeArea.get();
-        if (isMaterial()) {
-            double below = insets.getBottom();
-            var bottom = (Region) frame.getBottom();
-            if (bottom.isVisible()) {
-                // with the padding applyChrome may have set a moment ago
-                bottom.applyCss();
-                below = bottom.prefHeight(-1);
-            }
-            var page = getCurrentPage();
-            if (page != null && page.getFab() != null && page.getFab().isVisible() && page.getBottomBar() == null) {
-                page.getFab().applyCss();
-                below += FAB_MARGIN + page.getFab().prefHeight(-1);
-            }
-            snackbar.setStyle(padding(0, Math.max(16, insets.getRight()), below + 16, Math.max(16, insets.getLeft())));
-        } else {
-            snackbar.setStyle(padding(Math.max(8, insets.getTop()), Math.max(8, insets.getRight()), 8, Math.max(8, insets.getLeft())));
-        }
+        chrome.padSnackbar(snackbar);
     }
 
     // Pads the pages from the bottom up to the keyboard and lifts a sheet a gap above it. The keyboard
-    // covers the tab bar, and the sheet's own padding for the home indicator sits behind it.
+    // covers the tab bar, and the sheet's own padding for the home indicator sits behind it. A side sheet's
+    // body ends above it and a popover's bubble moves up.
     private void applyKeyboard() {
         double height = keyboard.get();
         if (height <= 0 && pages.getPadding().getBottom() == 0 && overlay.getPadding().getTop() == 0
@@ -1018,7 +934,7 @@ public class Shell extends StackPane {
         // measured without the last lift, a taller keyboard's pushed the tab bar off the screen
         pages.setPadding(Insets.EMPTY);
         layout();
-        double belowPages = getHeight() - frame.getLayoutY() - pages.getBoundsInParent().getMaxY();
+        double belowPages = getHeight() - chrome.getFrame().getLayoutY() - pages.getBoundsInParent().getMaxY();
         pages.setPadding(new Insets(0, 0, Math.max(0, height - belowPages), 0));
         if (sheet != null) {
             // the padding of a sheet that applyChrome styled a moment ago, the skin adds its content to the scene
@@ -1028,6 +944,13 @@ public class Shell extends StackPane {
         // a sheet squeezed between the keyboard and the status bar scrolls
         double statusBar = height <= 0 || safeArea.get() == null ? 0 : safeArea.get().getTop();
         overlay.setPadding(new Insets(statusBar, 0, height <= 0 ? 0 : Math.max(0, height - sheetPadding + KEYBOARD_GAP), 0));
+        for (Node child : getChildren()) {
+            if (child instanceof SideSheet side) {
+                side.setKeyboard(height);
+            } else if (child instanceof Popover popover) {
+                popover.requestLayout();
+            }
+        }
         layout();
         revealFocusOwner();
     }
@@ -1064,15 +987,6 @@ public class Shell extends StackPane {
             return;
         }
         scroll.setVvalue(Math.max(0, Math.min(1, top / range)));
-    }
-
-    private static void setBarVisible(Node bar, boolean visible) {
-        bar.setVisible(visible);
-        bar.setManaged(visible);
-    }
-
-    private static String padding(double top, double right, double bottom, double left) {
-        return "-fx-padding: " + top + "px " + right + "px " + bottom + "px " + left + "px;";
     }
 
     private void playPageMotion(Node view, Animation motion) {
@@ -1297,13 +1211,8 @@ public class Shell extends StackPane {
 
     }
 
-    private final BorderPane frame = new BorderPane();
     private final StackPane pages = new StackPane();
-    private final HBox tabBar = new HBox();
-    // takes the tab buttons from the tab bar while it shows
-    private final VBox rail = new VBox();
-    private final StackPane railFab = new StackPane();
-    private final VBox railItems = new VBox();
+    private final Chrome chrome;
     private final StackPane overlay = new StackPane();
     // darkens the page under a slide on iOS
     private final Region pageDim = new Region();
@@ -1321,11 +1230,20 @@ public class Shell extends StackPane {
     private Tab current;
     private Node shownView;
     private ScrollPane sheet;
+    private final Overlay sheetOverlay = new Overlay() {
+        @Override
+        public boolean isShowing() {
+            return isSheetShowing();
+        }
+
+        @Override
+        public void close() {
+            closeSheet();
+        }
+    };
     private Runnable sheetOnClose;
     private boolean sheetMaterial;
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
-    private boolean chromeVisible = true;
-    private boolean railShown;
     private NavigationDrawer drawer;
     private Point2D drawerStart;
     private boolean drawerSwiping;
@@ -1377,8 +1295,6 @@ public class Shell extends StackPane {
     private static final double DISMISS_VELOCITY = 1000;
     // between the keyboard and what sits on it, the sheet's buttons or the focused field
     private static final double KEYBOARD_GAP = 16;
-    // Material's 16 dp between the FAB and the edges of the content
-    private static final double FAB_MARGIN = 16;
 
     private static final CssMetaData<Shell, Motion.Style> MOTION = Motion.styleMetaData(shell -> shell.motion);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;

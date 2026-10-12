@@ -121,8 +121,8 @@ public class ActivityIndicatorSkin extends SkinBase<ProgressIndicator> {
     private void placeSpokes(double centerX, double centerY, double radius, int head) {
         for (int i = 0; i < spokes.length; i++) {
             var spoke = spokes[i];
-            double spokeWidth = width(spoke);
-            double spokeLength = height(spoke);
+            double spokeWidth = Skins.width(spoke);
+            double spokeLength = Skins.height(spoke);
             double angle = 360.0 * i / spokes.length;
             double distance = radius - spokeLength / 2;
             double middleX = centerX + distance * Math.sin(Math.toRadians(angle));
@@ -142,15 +142,6 @@ public class ActivityIndicatorSkin extends SkinBase<ProgressIndicator> {
         arc.setRadiusY(radius);
         arc.setStartAngle(90);
         arc.setLength(-degrees);
-    }
-
-    // the themes size the parts with min and max, which a pref size alone ignores
-    private static double width(Region part) {
-        return Math.max(part.minWidth(-1), Math.min(part.prefWidth(-1), part.maxWidth(-1)));
-    }
-
-    private static double height(Region part) {
-        return Math.max(part.minHeight(-1), Math.min(part.prefHeight(-1), part.maxHeight(-1)));
     }
 
     private final Arc track = new Arc();
