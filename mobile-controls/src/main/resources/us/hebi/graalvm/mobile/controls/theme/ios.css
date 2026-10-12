@@ -5532,6 +5532,24 @@ Text {
   -fx-focus-traversable: false;
 }
 
+.combo-box-base > .text-field {
+  -fx-background-color: transparent;
+}
+
+.spinner {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.StepperSkin";
+}
+.spinner > .increment-arrow-button, .spinner > .decrement-arrow-button {
+  -fx-min-width: 47px;
+  -fx-max-width: 47px;
+  -fx-min-height: 32px;
+  -fx-max-height: 32px;
+  -fx-padding: 0;
+  -fx-border-color: transparent;
+  -fx-border-width: 6px 0;
+  -fx-border-insets: -6px 0;
+}
+
 .button, .toggle-button, .toggle-button:selected, .toggle-button:selected:focused, .menu-button,
 .split-menu-button {
   -fx-background-insets: 5px 0;
@@ -5611,22 +5629,12 @@ Text {
   -fx-skin: "us.hebi.graalvm.mobile.controls.CupertinoSliderSkin";
 }
 
-.spinner {
-  -fx-skin: "us.hebi.graalvm.mobile.controls.StepperSkin";
-}
-.spinner, .spinner:focused, .spinner:contains-focus {
+.spinner, .spinner:focused, .spinner:contains-focus, .spinner:focused:contains-focus {
   -fx-background-color: transparent;
   -fx-border-color: transparent;
 }
 .spinner > .text-field, .spinner > .text-field:focused, .spinner > .text-field:readonly, .spinner > .text-field:readonly:focused {
   -fx-background-color: transparent;
-  -fx-padding: 0;
-}
-.spinner > .increment-arrow-button, .spinner > .decrement-arrow-button {
-  -fx-min-width: 47px;
-  -fx-max-width: 47px;
-  -fx-min-height: 32px;
-  -fx-max-height: 32px;
   -fx-padding: 0;
 }
 .spinner > .increment-arrow-button, .spinner > .increment-arrow-button:hover, .spinner > .decrement-arrow-button, .spinner > .decrement-arrow-button:hover {
@@ -5653,9 +5661,9 @@ Text {
 }
 .spinner > .increment-arrow-button {
   -fx-background-radius: 0 8px 8px 0;
-  -fx-border-color: -color-border-default;
-  -fx-border-width: 0 0 0 1px;
-  -fx-border-insets: 8px 0;
+  -fx-border-color: transparent, -color-border-default;
+  -fx-border-width: 6px 0, 0 0 0 1px;
+  -fx-border-insets: -6px 0, 8px 0;
 }
 .spinner > .increment-arrow-button > .increment-arrow {
   -fx-shape: "M6 0h2v6h6v2H8v6H6V8H0V6h6z";

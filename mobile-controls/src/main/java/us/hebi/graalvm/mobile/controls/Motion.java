@@ -118,6 +118,9 @@ public class Motion {
     public static final Spring MENU = new Spring(0.40, 0.85);
     // a wheel picker onto its row, not measured
     public static final Spring WHEEL = new Spring(0.40, 1.0);
+    // a flicked wheel picker: UIScrollView's time constant and end speed [px/s], measured on a UITableView, assumed
+    // for UIPickerView, whose wheels are not measured yet
+    public static final Fling WHEEL_DECAY = Fling.decay(0.4995, 10);
     // a carousel onto its item after the release, with the finger's velocity, not measured
     public static final Spring CAROUSEL = new Spring(0.40, 1.0);
     // a calendar onto the next month after a chevron or a swipe, on Android LONG with STANDARD, not measured
@@ -165,6 +168,9 @@ public class Motion {
     public static final Interpolator FAST_OUT_SLOW_IN = Interpolator.SPLINE(0.4, 0, 0.2, 1);
     // EdgeEffect's stretch recedes with NATURAL_FREQUENCY 24.657 rad/s and DAMPING_RATIO 0.98 (AOSP, Android 12)
     public static final Spring STRETCH = new Spring(2 * Math.PI / 24.657, 0.98);
+    // a flicked NumberPicker: Scroller's fling with ViewConfiguration's scroll friction, at most an eighth of its
+    // 8000 dp/s (SELECTOR_MAX_FLING_VELOCITY_ADJUSTMENT), from AOSP's source, not measured
+    public static final Fling WHEEL_SPLINE = Fling.spline(0.015, 8000 / 8.0);
 
     /**
      * Material 3's emphasized easing, which is a path of two cubic segments and has no SPLINE

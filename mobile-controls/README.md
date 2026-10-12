@@ -250,7 +250,7 @@ range.lowProperty().addListener(obs -> filter(range.getLow(), range.getHigh()));
 
 ### Spinner
 
-A plain `Spinner`. On iOS it gets `StepperSkin`, a UIStepper with the value at the start and the minus and plus buttons side by side at the end, a button disabled while the value sits at its bound. On Android it keeps JavaFX's own spinner skin with the arrow buttons in the theme's touch size. An editable spinner types its value on both.
+A plain `Spinner`. It gets `StepperSkin` with the value at the start and both buttons side by side at the end, a button disabled while the value sits at its bound. On iOS that is a UIStepper with minus and plus. Material 3 has no stepper, so on Android it stays an outlined field with its arrow buttons, each a 48 dp target. An editable spinner types its value on both.
 
 ### SegmentedControl
 

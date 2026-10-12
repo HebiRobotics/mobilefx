@@ -1,20 +1,24 @@
 package us.hebi.graalvm.mobile.controls;
 
+import com.sun.javafx.scene.SceneHelper;
 import javafx.scene.Scene;
 import javafx.collections.FXCollections;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
-import javafx.scene.control.skin.SpinnerSkin;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * iOS's spinners are steppers with both buttons at the end, disabled at a bound, Android's keep
- * Spinner's skin
+ * Spinners have both buttons at the end, disabled at a bound and taken by the minimum target: iOS's are
+ * steppers, Android's keep the outlined field
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -27,15 +31,62 @@ public class StepperSkinTest {
     }
 
     @Test
-    public void onlyIos() throws Exception {
+    public void bothPlatforms() throws Exception {
         FxPlatform.runAndWait(() -> {
-            var ios = new Spinner<Integer>(0, 10, 3);
-            layOut(ios, MobileOs.IOS);
-            assertInstanceOf(StepperSkin.class, ios.getSkin());
-            var android = new Spinner<Integer>(0, 10, 3);
-            layOut(android, MobileOs.ANDROID);
-            assertEquals(SpinnerSkin.class, android.getSkin().getClass());
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var spinner = new Spinner<Integer>(0, 10, 3);
+                layOut(spinner, platform);
+                assertInstanceOf(StepperSkin.class, spinner.getSkin(), platform.name());
+            }
         });
+    }
+
+    @Test
+    public void androidButtonsInsideTheField() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var spinner = new Spinner<Integer>(0, 10, 3);
+            layOut(spinner, MobileOs.ANDROID);
+            var decrement = (Region) spinner.lookup(".decrement-arrow-button");
+            var increment = (Region) spinner.lookup(".increment-arrow-button");
+            assertEquals(48, spinner.getHeight(), "the field's height as with stacked arrows");
+            assertEquals(48, decrement.getWidth());
+            assertEquals(decrement.getLayoutX() + 48, increment.getLayoutX(), "side by side");
+            assertEquals(spinner.getWidth() - spinner.snappedRightInset(), increment.getLayoutX() + 48, "at the end");
+            assertEquals(decrement.getLayoutY(), increment.getLayoutY());
+            assertEquals(spinner.getHeight() - spinner.snappedTopInset() - spinner.snappedBottomInset(), increment.getHeight(), "as tall as the field's inside");
+            spinner.getValueFactory().setValue(10);
+            assertTrue(increment.isDisabled(), "at the bound");
+        });
+    }
+
+    // the buttons are smaller than a finger's target, which reaches over their top and bottom edges
+    @Test
+    public void buttonsAreTakenByTheMinimumTarget() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            double min = platform == MobileOs.IOS ? 44 : 48;
+            FxPlatform.runAndWait(() -> {
+                var spinner = new Spinner<Integer>(0, 10, 3);
+                var scene = layOut(spinner, platform);
+                for (String name : List.of(".decrement-arrow-button", ".increment-arrow-button")) {
+                    var button = (Region) spinner.lookup(name);
+                    var target = button.localToScene(button.getBoundsInLocal());
+                    assertTrue(target.getWidth() >= min, platform + name + " is " + target.getWidth() + " wide");
+                    assertEquals(min, target.getHeight(), platform + name + " target");
+                    assertTrue(button.getHeight() < min, platform + name + " itself is " + button.getHeight() + " tall");
+                    var field = spinner.localToScene(spinner.getLayoutBounds());
+                    assertTrue(target.getMinY() >= field.getMinY() && target.getMaxY() <= field.getMaxY(), platform + name + " inside the spinner");
+                }
+                // a press on the padding above the plus
+                var increment = (Region) spinner.lookup(".increment-arrow-button");
+                var target = increment.localToScene(increment.getBoundsInLocal());
+                double x = target.getCenterX(), y = target.getMinY() + 0.5;
+                SceneHelper.processMouseEvent(scene, new MouseEvent(MouseEvent.MOUSE_PRESSED, x, y, x, y, MouseButton.PRIMARY, 1,
+                        false, false, false, false, true, false, false, true, false, false, null));
+                SceneHelper.processMouseEvent(scene, new MouseEvent(MouseEvent.MOUSE_RELEASED, x, y, x, y, MouseButton.PRIMARY, 1,
+                        false, false, false, false, false, false, false, true, false, false, null));
+                assertEquals(4, spinner.getValue(), platform + " incremented by a press on the target's edge");
+            });
+        }
     }
 
     @Test
@@ -132,13 +183,14 @@ public class StepperSkinTest {
         });
     }
 
-    private static void layOut(Spinner<?> spinner, MobileOs platform) {
+    private static Scene layOut(Spinner<?> spinner, MobileOs platform) {
         var root = new StackPane(spinner);
         var scene = new Scene(root, 300, 200);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         root.applyCss();
         root.applyCss();
         root.layout();
+        return scene;
     }
 
 }

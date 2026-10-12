@@ -14,9 +14,10 @@ import java.util.List;
 
 /**
  * Spinner's own skin laid out as a UIStepper: the value at the start, the decrement and increment
- * buttons side by side at the end, sized by the theme. Pressing, holding and keys work as in
- * SpinnerSkin. A button is disabled while the value sits at its bound and does not wrap around, for
- * the value factories with a known range. The spinner gets :editable while its value can be typed.
+ * buttons side by side at the end, sized by the theme, on Android too, where stacked arrows leave
+ * no room for two 48 dp targets. Pressing, holding and keys work as in SpinnerSkin. A button is
+ * disabled while the value sits at its bound and does not wrap around, for the value factories
+ * with a known range. The spinner gets :editable while its value can be typed.
  *
  * @author Florian Enner
  * @since 11 Oct 2026

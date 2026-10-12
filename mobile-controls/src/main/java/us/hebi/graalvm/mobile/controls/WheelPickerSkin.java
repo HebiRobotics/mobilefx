@@ -1,6 +1,8 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.animation.Animation;
+import javafx.animation.Interpolator;
+import javafx.animation.Transition;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
@@ -11,17 +13,21 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.LongSupplier;
 
 /**
  * The rows ("item") of a {@link WheelPicker} on a wheel, which shrink and fade away from the middle,
  * over a band ("selection") that marks the row at rest. A drag moves the wheel with the finger, a
- * release keeps going for the distance UIScrollView's deceleration would cover and springs onto the
- * nearest row, a tap on a row turns to it. The rows are as tall as the theme makes an item.
+ * flick goes on like the platform's fling ({@link Motion#WHEEL_DECAY} for -mobile-motion ios,
+ * {@link Motion#WHEEL_SPLINE} for android) and comes to rest on the row nearest to its end, a lift
+ * at rest springs onto the nearest row and a tap on a row turns to it. The rows are as tall as the
+ * theme makes an item.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -53,6 +59,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
 
     @Override
     public void dispose() {
+        spin.stop();
         offset.stop();
         getSkinnable().removeEventHandler(MouseEvent.ANY, onMouse);
         getSkinnable().removeEventHandler(ScrollEvent.SCROLL, onScroll);
@@ -132,6 +139,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
             select(rows.isEmpty() ? -1 : (int) clamp(index));
         }
         target = Math.max(0, control.getSelectedIndex());
+        spin.stop();
         offset.set(target);
         control.requestLayout();
     }
@@ -141,35 +149,30 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
             return;
         }
         if (event.getEventType() == MouseEvent.MOUSE_PRESSED) {
+            // a press catches a spinning wheel where it is
+            caught = spin.getStatus() == Animation.Status.RUNNING;
+            spin.stop();
             offset.set(offset.getValue());
-            pressY = lastY = event.getY();
+            pressY = event.getY();
             pressOffset = offset.getValue();
-            lastNanos = System.nanoTime();
-            velocity = 0;
+            finger.press(nanoTime.getAsLong(), pressY);
             dragged = false;
         } else if (event.getEventType() == MouseEvent.MOUSE_DRAGGED) {
             if (Math.abs(event.getY() - pressY) > Gestures.TOUCH_SLOP) {
                 dragged = true;
             }
-            long now = System.nanoTime();
-            double seconds = (now - lastNanos) / 1e9;
-            if (seconds > 0) {
-                // rows per second, smoothed over the last few events
-                double sample = -(event.getY() - lastY) / rowHeight() / seconds;
-                velocity = 0.6 * sample + 0.4 * velocity;
-            }
-            lastY = event.getY();
-            lastNanos = now;
+            finger.add(nanoTime.getAsLong(), event.getY());
             offset.set(clamp(pressOffset - (event.getY() - pressY) / rowHeight()));
         } else if (event.getEventType() == MouseEvent.MOUSE_RELEASED) {
-            if (!dragged) {
+            if (dragged) {
+                finger.add(nanoTime.getAsLong(), event.getY());
+                release(-finger.get() / rowHeight());
+            } else if (caught) {
+                settle(Math.round(offset.getValue()), 0);
+            } else {
                 // a tap turns the tapped row into the middle
                 double row = offset.getValue() + (event.getY() - centerY) / rowHeight();
                 settle(Math.round(row), 0);
-            } else {
-                double still = (System.nanoTime() - lastNanos) / 1e9;
-                double release = still > STILL_SECONDS ? 0 : velocity;
-                settle(Math.round(offset.getValue() + release * DECELERATION_SECONDS), release);
             }
         }
     }
@@ -192,12 +195,32 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         event.consume();
     }
 
+    /**
+     * Lets go of the wheel, which goes on as far as the platform's fling and comes to rest on the row
+     * nearest to that. One that would not leave its row springs onto it, as after a lift at rest.
+     *
+     * @param velocity [rows/s] of the wheel under the finger, positive toward the last row
+     */
+    private void release(double velocity) {
+        double rowHeight = rowHeight();
+        double from = offset.getValue();
+        var fling = getMotion() == Motion.Style.ANDROID ? Motion.WHEEL_SPLINE : Motion.WHEEL_DECAY;
+        double rest = Math.round(from + fling.distance(velocity * rowHeight) / rowHeight);
+        if (!isAnimated() || rest == Math.round(from)) {
+            settle(rest, velocity);
+            return;
+        }
+        target = (int) clamp(rest);
+        spin.play(fling, from, rest - from, rowHeight);
+    }
+
     // springs onto the row and selects it once there
     private void settle(double row, double velocity) {
         turnTo((int) clamp(row), velocity, true);
     }
 
     private void turnTo(int row, double velocity, boolean selectAtRest) {
+        spin.stop();
         target = row;
         offset.setOnFinished(selectAtRest ? event -> select(row) : null);
         if (isAnimated()) {
@@ -221,21 +244,66 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         return Math.max(0, Math.min(rows.size() - 1, row));
     }
 
+    /**
+     * Takes the wheel along the curve of a fling onto the row it ends on and selects that row there,
+     * or the first or last one where the way goes past it
+     */
+    final class Spin extends Transition {
+
+        Spin() {
+            setInterpolator(Interpolator.LINEAR);
+        }
+
+        /**
+         * @param way rows from the offset to the row, which may lie past the ends
+         */
+        void play(Fling fling, double from, double way, double rowHeight) {
+            this.fling = fling;
+            this.from = from;
+            this.rowHeight = rowHeight;
+            pixels = way * rowHeight;
+            setCycleDuration(Duration.seconds(fling.seconds(pixels)));
+            playFromStart();
+        }
+
+        @Override
+        protected void interpolate(double fraction) {
+            double at = from + fling.position(pixels, fraction * getCycleDuration().toSeconds()) / rowHeight;
+            if (fraction < 1 && at == clamp(at)) {
+                offset.set(at);
+                return;
+            }
+            stop();
+            offset.set(target);
+            select(target);
+        }
+
+        private Fling fling;
+        private double from;
+        private double pixels;
+        private double rowHeight;
+
+    }
+
     private final Region selection = new Region();
     private final List<Label> rows = new ArrayList<>();
-    private final SpringTransition offset = new SpringTransition(PRECISION, this::placeRows);
+    // package-private for the tests, which play both by hand
+    final SpringTransition offset = new SpringTransition(PRECISION, this::placeRows);
+    final Spin spin = new Spin();
+    private final DragVelocity finger = new DragVelocity();
     private final EventHandler<MouseEvent> onMouse = this::handle;
     private final EventHandler<ScrollEvent> onScroll = this::handle;
     private final EventHandler<KeyEvent> onKey = this::handle;
+    // System.nanoTime, a test's own clock in its place
+    LongSupplier nanoTime = System::nanoTime;
     private boolean settling;
     // the row the wheel is on or on its way to
     private int target;
     private boolean dragged;
+    // whether the press stopped a spinning wheel, which is then no tap on a row
+    private boolean caught;
     private double pressY;
     private double pressOffset;
-    private double lastY;
-    private long lastNanos;
-    private double velocity;
     private double x;
     private double width;
     private double centerY;
@@ -243,10 +311,6 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     // rows above and below the middle that show, and the angle between two rows on the wheel
     private static final int VISIBLE_ROWS = 7;
     private static final double ROW_ANGLE = Math.PI / 9;
-    // UIScrollView's deceleration time constant, measured on iOS (motion-reference.md), a fling travels v * tau
-    private static final double DECELERATION_SECONDS = 0.4995;
-    // a finger that held still this long before lifting lets go without velocity
-    private static final double STILL_SECONDS = 0.1;
     // of the offset in rows
     private static final double PRECISION = 0.002;
 

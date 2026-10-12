@@ -33,7 +33,10 @@
   $selection-opacity: 0.2,
   $handle-stem-width: 2px,
   $handle-knob-size: 10px,
-  $handle-point-radius: 5px
+  $handle-point-radius: 5px,
+  // UIStepper's halves
+  $spinner-button-width: 47px,
+  $spinner-button-height: 32px
 );
 // UITableViewCell, its height with a subtitle not measured
 @use "mobile/list-row" with (

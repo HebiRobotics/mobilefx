@@ -1,5 +1,7 @@
 // The mobile layer over AtlantaFX: touch sizes and shapes of the stock controls, the controls of
 // mobile-controls (from Scope Mobile's mobile.scss) and their transitions
+@use "sass:math";
+@use "settings/config" as cfg;
 @use "type" as *;
 
 $platform: ios !default;
@@ -24,6 +26,10 @@ $handle-stem-width: 2px !default;
 $handle-knob-size: 10px !default;
 // the knob's corner on the end of the selection, square for Material's teardrop
 $handle-point-radius: 5px !default;
+// an arrow button of a spinner, which a finger takes by the minimum target's height around it
+$spinner-button-width: 47px !default;
+$spinner-button-height: 32px !default;
+$spinner-target-padding: math.div($min-target - $spinner-button-height, 2);
 // Material 3's navigation rail, which Shell shows on Android from the medium width on
 $rail-width: 80px !default;
 $rail-item-height: 56px !default;
@@ -78,6 +84,28 @@ $rail-item-gap: 4px !default;
 // a tap on the calendar or list button opens it without the keyboard, a tap on the text still types
 .date-picker, .combo-box:editable {
   -fx-focus-traversable: false;
+}
+
+// ComboBox and DatePicker draw the field around their editor, which has no fill or outline of its own in it
+.combo-box-base > .text-field {
+  -fx-background-color: transparent;
+}
+
+// Spinner through StepperSkin: the value, then both arrow buttons side by side
+.spinner {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.StepperSkin";
+
+  > .increment-arrow-button, > .decrement-arrow-button {
+    -fx-min-width: $spinner-button-width;
+    -fx-max-width: $spinner-button-width;
+    -fx-min-height: $spinner-button-height;
+    -fx-max-height: $spinner-button-height;
+    -fx-padding: 0;
+    // the target above and below the button
+    -fx-border-color: transparent;
+    -fx-border-width: $spinner-target-padding 0;
+    -fx-border-insets: -$spinner-target-padding 0;
+  }
 }
 
 @if $ios {
@@ -173,12 +201,10 @@ $rail-item-gap: 4px !default;
     -fx-skin: "us.hebi.graalvm.mobile.controls.CupertinoSliderSkin";
   }
 
-  // UIStepper through StepperSkin: minus and plus in the label colour on the gray fill, 94 x 32 pt with a
-  // separator, the value as plain text before it unless it can be typed, dimmed at a bound
+  // UIStepper: minus and plus in the label colour on the gray fill, 94 x 32 pt with a separator, the value as
+  // plain text before it unless it can be typed, dimmed at a bound, without a focus ring
   .spinner {
-    -fx-skin: "us.hebi.graalvm.mobile.controls.StepperSkin";
-
-    &, &:focused, &:contains-focus {
+    &, &:focused, &:contains-focus, &:focused:contains-focus {
       -fx-background-color: transparent;
       -fx-border-color: transparent;
     }
@@ -191,12 +217,6 @@ $rail-item-gap: 4px !default;
     }
 
     > .increment-arrow-button, > .decrement-arrow-button {
-      -fx-min-width: 47px;
-      -fx-max-width: 47px;
-      -fx-min-height: 32px;
-      -fx-max-height: 32px;
-      -fx-padding: 0;
-
       &, &:hover {
         -fx-background-color: -color-neutral-muted;
         -fx-background-insets: 0;
@@ -228,11 +248,12 @@ $rail-item-gap: 4px !default;
       }
     }
 
+    // the separator after the target's border
     > .increment-arrow-button {
       -fx-background-radius: 0 8px 8px 0;
-      -fx-border-color: -color-border-default;
-      -fx-border-width: 0 0 0 1px;
-      -fx-border-insets: 8px 0;
+      -fx-border-color: transparent, -color-border-default;
+      -fx-border-width: $spinner-target-padding 0, 0 0 0 1px;
+      -fx-border-insets: -$spinner-target-padding 0, 8px 0;
 
       > .increment-arrow {
         -fx-shape: "M6 0h2v6h6v2H8v6H6V8H0V6h6z";
@@ -457,13 +478,51 @@ $rail-item-gap: 4px !default;
     -fx-underline: true;
   }
 
-  // the outlined text field, 56 dp tall with a 2 dp primary outline while focused
+  // the outlined text field, 56 dp tall with a 2 dp primary outline while focused, which a ComboBox, DatePicker
+  // or Spinner has around its editor and buttons
   .text-field, .password-field {
     -fx-min-height: 56px;
   }
 
-  .text-input:focused {
+  .text-input:focused, .combo-box:editable:focused, .date-picker:focused {
     -fx-background-insets: 0, 2px;
+  }
+
+  // Material 3 has no stepper: both arrow buttons as minimum targets at the end of the outlined field, clear
+  // of its outline while focused
+  .spinner {
+    &:focused {
+      -fx-background-color: -color-accent-emphasis, -color-bg-default;
+      -fx-background-insets: 0, 2px;
+    }
+
+    > .text-field {
+      &, &:readonly, &:readonly:focused {
+        -fx-background-color: transparent;
+      }
+    }
+
+    > .decrement-arrow-button {
+      -fx-background-insets: 0;
+      -fx-background-radius: 0;
+    }
+
+    > .increment-arrow-button {
+      -fx-background-radius: 0 cfg.$border-radius cfg.$border-radius 0;
+    }
+
+    &:focused > .decrement-arrow-button {
+      -fx-background-insets: 1px 0;
+    }
+
+    &:focused > .increment-arrow-button {
+      -fx-background-insets: 1px 1px 1px 0;
+    }
+
+    // StepperSkin disables the button at its bound, the glyph at Material's 38 % of disabled content
+    > .increment-arrow-button:disabled > .increment-arrow, > .decrement-arrow-button:disabled > .decrement-arrow {
+      -fx-opacity: 0.38;
+    }
   }
 
   // an 18 dp box with a 2 dp outline, filled with the primary when checked

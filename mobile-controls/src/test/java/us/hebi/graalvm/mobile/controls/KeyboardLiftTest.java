@@ -4,7 +4,10 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Control;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
@@ -191,6 +194,31 @@ public class KeyboardLiftTest {
             layOut(scroll);
             assertTrue(bounds(area).getMaxY() <= HEIGHT - KEYBOARD, "above the keyboard at " + bounds(area));
         });
+    }
+
+    @Test
+    public void editableComboBoxAndSpinnerRise() {
+        for (boolean spinner : new boolean[]{false, true}) {
+            FxPlatform.runAndWait(() -> {
+                var fields = fields();
+                Control owner = spinner ? new Spinner<Integer>(0, 10, 7) : new ComboBox<String>();
+                if (owner instanceof Spinner<?> stepper) {
+                    stepper.setEditable(true);
+                } else {
+                    ((ComboBox<?>) owner).setEditable(true);
+                }
+                fields.getChildren().add(14, owner);
+                var scroll = page(MobileOs.IOS, fields);
+                assertTrue(bounds(owner).getMaxY() > HEIGHT - KEYBOARD, "the keyboard would cover it");
+                // the control takes the focus for its editor
+                owner.requestFocus();
+                var lift = new KeyboardLift(scroll);
+
+                lift.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                layOut(scroll);
+                assertTrue(bounds(owner).getMaxY() <= HEIGHT - KEYBOARD, owner.getClass().getSimpleName() + " above the keyboard at " + bounds(owner));
+            });
+        }
     }
 
     private static VBox fields() {

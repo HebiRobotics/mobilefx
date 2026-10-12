@@ -1,6 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.application.ColorScheme;
+import javafx.collections.FXCollections;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
@@ -9,9 +10,12 @@ import javafx.geometry.Point2D;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Control;
 import javafx.scene.control.IndexRange;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
@@ -414,6 +418,55 @@ public class TextTouchTest {
         assertEquals(new IndexRange(0, 16), FxPlatform.runAndWait(area::getSelection));
     }
 
+    // ComboBox and Spinner keep the focus and lend it to their editor, which is a text field like any other
+    @Test
+    public void editorsOfComboBoxAndSpinner() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (boolean spinner : new boolean[]{false, true}) {
+                String name = platform + (spinner ? " Spinner" : " ComboBox");
+                Control owner = FxPlatform.runAndWait(() -> spinner ? editableSpinner() : editableComboBox());
+                TextField editor = FxPlatform.runAndWait(() -> owner instanceof Spinner<?> stepper ? stepper.getEditor()
+                        : ((ComboBox<?>) owner).getEditor());
+                var scene = show(platform, FxPlatform.runAndWait(() -> new TextField("other")), owner);
+                tap(editor, at(editor, 9));
+                assertSame(owner, FxPlatform.runAndWait(scene::getFocusOwner), name + " has the focus");
+                assertEquals(new IndexRange(9, 9), FxPlatform.runAndWait(editor::getSelection), name + " caret");
+                tap(editor, at(editor, 9));
+                assertEquals(new IndexRange(4, 12), FxPlatform.runAndWait(editor::getSelection), name + " double tap");
+                assertEquals(platform == MobileOs.IOS ? List.of("Cut", "Copy", "Paste") : List.of("Cut", "Copy", "Paste", "Select all"),
+                        menuItems(), name);
+                dragHandle(editor, "start", at(editor, 4), at(editor, 0));
+                assertEquals(new IndexRange(0, 12), FxPlatform.runAndWait(editor::getSelection), name + " start handle");
+                dragHandle(editor, "end", at(editor, 12), at(editor, 3));
+                assertEquals(new IndexRange(0, 3), FxPlatform.runAndWait(editor::getSelection), name + " end handle");
+                tapItem("Cut");
+                assertEquals(" Lovelace", FxPlatform.runAndWait(() -> editor.getText()), name + " cut");
+                longPress(editor, 5);
+                release(editor, at(editor, 5));
+                assertEquals(platform == MobileOs.IOS ? new IndexRange(5, 5) : new IndexRange(1, 9),
+                        FxPlatform.runAndWait(editor::getSelection), name + " long press");
+                assertFalse(menuItems().isEmpty(), name + " the menu on the lift");
+                if (owner instanceof ComboBox<?> combo) {
+                    assertFalse(FxPlatform.runAndWait(combo::isShowing), name + " keeps its list closed");
+                }
+                hidePopups();
+            }
+        }
+    }
+
+    private static ComboBox<String> editableComboBox() {
+        var combo = new ComboBox<>(FXCollections.observableArrayList("Ada Lovelace", "Grace Hopper"));
+        combo.setEditable(true);
+        combo.setValue("Ada Lovelace");
+        return combo;
+    }
+
+    private static Spinner<String> editableSpinner() {
+        var spinner = new Spinner<String>(FXCollections.observableArrayList("Ada Lovelace", "Grace Hopper"));
+        spinner.setEditable(true);
+        return spinner;
+    }
+
     private static void focus(TextInputControl control, int caret) {
         FxPlatform.runAndWait(() -> {
             control.requestFocus();
@@ -563,7 +616,7 @@ public class TextTouchTest {
         Clipboard.getSystemClipboard().setContent(content);
     }
 
-    private static Scene show(MobileOs platform, TextInputControl... controls) throws Exception {
+    private static Scene show(MobileOs platform, Node... controls) throws Exception {
         var root = FxPlatform.runAndWait(() -> new VBox(16, controls));
         var scene = FxPlatform.showScene(() -> {
             var created = new Scene(root, 300, 400);

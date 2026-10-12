@@ -36,7 +36,10 @@
   $selection-opacity: 0.4,
   $handle-stem-width: 0,
   $handle-knob-size: 22px,
-  $handle-point-radius: 0
+  $handle-point-radius: 0,
+  // Material 3 has no stepper: two minimum targets inside the 1 dp outline of the 48 dp field
+  $spinner-button-width: 48px,
+  $spinner-button-height: 46px
 );
 // Material 3's one-, two- and three-line list items
 @use "mobile/list-row" with (

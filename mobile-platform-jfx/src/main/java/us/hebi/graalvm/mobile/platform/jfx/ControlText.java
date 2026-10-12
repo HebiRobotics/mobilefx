@@ -2,6 +2,7 @@ package us.hebi.graalvm.mobile.platform.jfx;
 
 import javafx.beans.value.ChangeListener;
 import javafx.event.Event;
+import javafx.event.EventHandler;
 import javafx.geometry.Bounds;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
@@ -58,13 +59,19 @@ final class ControlText implements EditableText {
         control.selectRange(start, end);
     }
 
-    // The skin replaces the composed text it has, or else the selection
+    // The skin replaces the composed text it has, or else the selection. The event ends at the control: a
+    // ComboBox or DatePicker hands what bubbles up from its editor to the editor a second time (JDK-8096136)
     @Override
     public void replace(int start, int end, String committed, String composed) {
         control.selectRange(start, end);
         List<InputMethodTextRun> runs = composed.isEmpty() ? List.of()
                 : List.of(new InputMethodTextRun(composed, InputMethodHighlight.UNSELECTED_RAW));
-        Event.fireEvent(control, new InputMethodEvent(control, control, InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, runs, committed, -1));
+        control.addEventHandler(InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, consume);
+        try {
+            Event.fireEvent(control, new InputMethodEvent(control, control, InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, runs, committed, -1));
+        } finally {
+            control.removeEventHandler(InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, consume);
+        }
     }
 
     @Override
@@ -90,5 +97,6 @@ final class ControlText implements EditableText {
     private final TextInputControl control;
     private Runnable listener;
     private final ChangeListener<Object> changed = (property, old, now) -> listener.run();
+    private final EventHandler<InputMethodEvent> consume = Event::consume;
 
 }

@@ -11,7 +11,9 @@ import javafx.geometry.BoundingBox;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.TextInputControl;
 import javafx.util.Duration;
 
@@ -103,7 +105,7 @@ public final class KeyboardLift {
     // it. Of a field taller than the room, e.g. a TextArea, it shows the caret, else the top.
     static void revealFocusOwner(Parent root) {
         var focused = root.getScene() == null ? null : root.getScene().getFocusOwner();
-        if (!(focused instanceof TextInputControl)) {
+        if (!takesText(focused)) {
             return;
         }
         ScrollPane scroll = null;
@@ -146,6 +148,13 @@ public final class KeyboardLift {
             return;
         }
         scroll.setVvalue(Math.max(0, Math.min(1, top / range)));
+    }
+
+    // a text control, or one that keeps the focus for its editor
+    private static boolean takesText(Node focused) {
+        return focused instanceof TextInputControl
+                || focused instanceof ComboBoxBase<?> box && box.isEditable()
+                || focused instanceof Spinner<?> spinner && spinner.isEditable();
     }
 
     private final ScrollPane scroll;
