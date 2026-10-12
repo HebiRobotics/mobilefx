@@ -11,6 +11,7 @@ import javafx.beans.value.ObservableBooleanValue;
 import javafx.collections.ListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.scene.Scene;
+import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -22,7 +23,8 @@ import java.util.Objects;
  * dialogs and popups get it without app code. The appearance becomes each scene's colour scheme,
  * which the dark tokens of the stylesheets follow, the animations its reduced motion preference,
  * which {@link Motion#isOn} and the stylesheets' transitions follow, and the root of each scene gets
- * :ios or :android for the app's own stylesheets. Everything switches live, on the FX thread.
+ * :ios or :android for the app's own stylesheets. The stock menus and lists open with the platform's
+ * motion. Everything switches live, on the FX thread.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -73,7 +75,9 @@ public final class MobileTheme {
     }
 
     /**
-     * The stylesheet of a platform, e.g. for Scene.setUserAgentStylesheet without {@link #install}
+     * The stylesheet of a platform, e.g. for Scene.setUserAgentStylesheet without {@link #install}. The
+     * popup of a ComboBox or DatePicker then takes its first CSS pass with the application's stylesheet,
+     * Modena, whose lookups fail and log warnings, as JavaFX copies the scene's only when it shows.
      */
     public static String getStylesheet(MobileOs platform) {
         String name = switch (platform) {
@@ -160,6 +164,9 @@ public final class MobileTheme {
         if (!window.getProperties().containsKey(MobileTheme.class)) {
             window.getProperties().put(MobileTheme.class, Boolean.TRUE);
             window.sceneProperty().addListener((obs, old, scene) -> apply(scene));
+            if (window instanceof PopupWindow popup) {
+                PopupMotion.follow(popup);
+            }
         }
         apply(window.getScene());
     }

@@ -47,6 +47,11 @@ $value-indicator-padding-x: 16px !default;
   @include type(button);
 }
 
+// a tap on the calendar button opens the calendar without the keyboard, a tap on the text still types
+.date-picker {
+  -fx-focus-traversable: false;
+}
+
 @if $ios {
   // UIButton's capsule, 34 pt tall inside the 44 pt target, dimmed while pressed
   .button, .toggle-button, .toggle-button:selected, .toggle-button:selected:focused, .menu-button,

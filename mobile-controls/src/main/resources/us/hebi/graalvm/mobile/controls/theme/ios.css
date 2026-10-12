@@ -5515,6 +5515,10 @@ Text {
   -fx-font-size: 17px;
 }
 
+.date-picker {
+  -fx-focus-traversable: false;
+}
+
 .button, .toggle-button, .toggle-button:selected, .toggle-button:selected:focused, .menu-button,
 .split-menu-button {
   -fx-background-insets: 5px 0;
@@ -6248,6 +6252,99 @@ Text {
     transition: all 0ms;
   }
 }
+.context-menu, .combo-box-popup {
+  -color-menu-bg: -color-bg-overlay;
+  -color-menu-separator: -color-border-muted;
+  -color-menu-selected: -color-neutral-muted;
+}
+
+.context-menu {
+  -fx-background-color: -color-menu-bg;
+  -fx-background-insets: 0;
+  -fx-background-radius: 13px;
+  -fx-border-width: 0;
+  -fx-padding: 0 0;
+  -fx-effect: dropshadow(gaussian, -color-shadow-default, 32px, 0, 0, 8px);
+  -fx-font-size: 17px;
+  -fx-min-width: 250px;
+  -fx-max-width: 300px;
+}
+.context-menu .menu-item {
+  -fx-border-color: -color-menu-separator transparent transparent transparent;
+  -fx-border-width: 0.5px 0 0 0;
+  -fx-border-insets: -0.5px 0 0 0;
+  -fx-pref-height: 44px;
+  -fx-padding: 0 16px;
+  -fx-background-radius: 0;
+}
+.context-menu .menu-item, .context-menu .menu-item:focused {
+  -fx-background-color: transparent;
+}
+.context-menu .menu-item:hover {
+  -fx-background-color: -color-bg-pressed;
+}
+.context-menu .menu-item > .label, .context-menu .menu-item:focused > .label {
+  -fx-text-fill: -color-fg-default;
+  -fx-padding: 0;
+}
+.context-menu .separator-menu-item {
+  -fx-pref-height: -1;
+  -fx-padding: 0;
+  -fx-border-width: 0;
+}
+.context-menu .separator-menu-item:hover {
+  -fx-background-color: transparent;
+}
+.context-menu .separator:horizontal {
+  -fx-padding: 0 0;
+}
+.context-menu .separator:horizontal .line {
+  -fx-border-color: -color-menu-separator transparent transparent transparent;
+  -fx-border-width: 8px 0 0 0;
+  -fx-border-insets: 0;
+}
+
+.radio-menu-item:checked > .left-container > .radio,
+.check-menu-item:checked > .left-container > .check,
+.radio-menu-item:focused:checked > .left-container > .radio,
+.check-menu-item:focused:checked > .left-container > .check {
+  -fx-background-color: -color-fg-default;
+}
+
+.combo-box-popup > .list-view {
+  -fx-background-color: -color-menu-bg;
+  -fx-background-insets: 0;
+  -fx-background-radius: 13px;
+  -fx-border-width: 0;
+  -fx-padding: 0 0;
+  -fx-effect: dropshadow(gaussian, -color-shadow-default, 32px, 0, 0, 8px);
+}
+.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell {
+  -fx-font-size: 17px;
+  -fx-cell-size: 44px;
+  -fx-padding: 0 16px;
+  -fx-background-radius: 0;
+  -fx-background-color: transparent;
+  -fx-text-fill: -color-fg-default;
+}
+.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled {
+  -fx-border-color: -color-menu-separator transparent transparent transparent;
+  -fx-border-width: 0.5px 0 0 0;
+  -fx-border-insets: -0.5px 0 0 0;
+}
+.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:hover {
+  -fx-background-color: -color-bg-pressed;
+  -fx-text-fill: -color-fg-default;
+}
+.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected:hover {
+  -fx-background-color: transparent;
+  -fx-text-fill: -color-accent-fg;
+}
+
+.choice-box {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.DropDownChoiceBoxSkin";
+}
+
 .segmented-control {
   -color-segment-separator: -color-border-muted;
   -fx-background-color: -color-segment-bg;

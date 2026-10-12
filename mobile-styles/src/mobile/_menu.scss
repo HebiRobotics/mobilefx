@@ -1,0 +1,155 @@
+// The stock menus and lists that drop from a control: ContextMenu (also MenuButton's and ChoiceBox's) and
+// ComboBox's list. UIMenu on iOS, 44 pt rows with hairlines between them, a band between groups and a
+// checkmark on the left of the selected item; Material 3's menu on Android, 48 dp rows, a divider between
+// groups and the selected item in a container colour. -color-menu-bg is the container, -color-menu-separator
+// the lines, -color-menu-selected the selected item's fill on Android. A ChoiceBox drops its menu below the box.
+@use "type" as *;
+@use "shape";
+
+$platform: ios !default;
+
+$ios: $platform == ios;
+$radius: shape.$radius-medium !default;
+$min-width: 112px !default;
+$max-width: 280px !default;
+$padding-y: 0 !default;
+$row-height: 44px !default;
+$row-padding-x: 16px !default;
+// between two rows, 0 for none
+$row-separator: 0.5px !default;
+// a SeparatorMenuItem: the space around the line and its width
+$group-padding: 0 !default;
+$group-separator: 8px !default;
+$shadow-radius: 32px !default;
+$shadow-offset-y: 8px !default;
+
+.context-menu, .combo-box-popup {
+  -color-menu-bg: -color-bg-overlay;
+  -color-menu-separator: -color-border-muted;
+  -color-menu-selected: -color-neutral-muted;
+}
+
+@mixin container() {
+  -fx-background-color: -color-menu-bg;
+  -fx-background-insets: 0;
+  -fx-background-radius: $radius;
+  -fx-border-width: 0;
+  -fx-padding: $padding-y 0;
+  -fx-effect: dropshadow(gaussian, -color-shadow-default, $shadow-radius, 0, 0, $shadow-offset-y);
+}
+
+// A hairline above every row but the first, whose line the clip of the rows cuts off
+@mixin row-separator() {
+  @if $row-separator > 0 {
+    -fx-border-color: -color-menu-separator transparent transparent transparent;
+    -fx-border-width: $row-separator 0 0 0;
+    -fx-border-insets: (-$row-separator) 0 0 0;
+  }
+}
+
+.context-menu {
+  @include container();
+  @include type(body);
+  -fx-min-width: $min-width;
+  -fx-max-width: $max-width;
+
+  .menu-item {
+    @include row-separator();
+    // the menu lays its rows out at their preferred height
+    -fx-pref-height: $row-height;
+    -fx-padding: 0 $row-padding-x;
+    -fx-background-radius: 0;
+
+    // the finger's row, not the one a ChoiceBox focuses when it opens
+    &, &:focused {
+      -fx-background-color: transparent;
+    }
+
+    &:hover {
+      -fx-background-color: -color-bg-pressed;
+    }
+
+    > .label, &:focused > .label {
+      -fx-text-fill: -color-fg-default;
+      -fx-padding: 0;
+    }
+  }
+
+  .separator-menu-item {
+    -fx-pref-height: -1;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+
+    &:hover {
+      -fx-background-color: transparent;
+    }
+  }
+
+  .separator:horizontal {
+    -fx-padding: $group-padding 0;
+
+    .line {
+      -fx-border-color: -color-menu-separator transparent transparent transparent;
+      -fx-border-width: $group-separator 0 0 0;
+      -fx-border-insets: 0;
+    }
+  }
+}
+
+@if $ios {
+  .radio-menu-item:checked > .left-container > .radio,
+  .check-menu-item:checked > .left-container > .check,
+  .radio-menu-item:focused:checked > .left-container > .radio,
+  .check-menu-item:focused:checked > .left-container > .check {
+    -fx-background-color: -color-fg-default;
+  }
+} @else {
+  .context-menu .radio-menu-item {
+    &:checked, &:checked:focused, &:checked:hover {
+      -fx-background-color: -color-menu-selected;
+    }
+
+    > .left-container {
+      -fx-padding: 0;
+
+      > .radio {
+        -fx-background-color: transparent;
+        -fx-min-width: 0;
+        -fx-max-width: 0;
+      }
+    }
+  }
+}
+
+.combo-box-popup > .list-view {
+  @include container();
+
+  > .virtual-flow > .clipped-container > .sheet > .list-cell {
+    @include type(body);
+    -fx-cell-size: $row-height;
+    -fx-padding: 0 $row-padding-x;
+    -fx-background-radius: 0;
+    -fx-background-color: transparent;
+    -fx-text-fill: -color-fg-default;
+
+    &:filled {
+      @include row-separator();
+    }
+
+    &:filled:hover {
+      -fx-background-color: -color-bg-pressed;
+      -fx-text-fill: -color-fg-default;
+    }
+
+    // ListCell has no place for UIMenu's checkmark, the tint marks the selected row on iOS instead
+    &:filled:selected, &:filled:selected:hover {
+      -fx-background-color: if($ios, transparent, -color-menu-selected);
+      -fx-text-fill: if($ios, -color-accent-fg, -color-fg-default);
+    }
+  }
+}
+
+// ChoiceBox's menu below the box, or above it without room
+.choice-box {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.DropDownChoiceBoxSkin";
+}

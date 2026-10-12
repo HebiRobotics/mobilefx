@@ -114,6 +114,8 @@ public class Motion {
     public static final Spring BANNER = new Spring(0.40, 0.85);
     // an alert fades in while it shrinks from 1.2, not measured
     public static final Duration ALERT_IN = Duration.millis(300);
+    // UIMenu grows from its button while it fades in, not measured
+    public static final Spring MENU = new Spring(0.40, 0.85);
     // a wheel picker onto its row, not measured
     public static final Spring WHEEL = new Spring(0.40, 1.0);
     // UIActivityIndicatorView's turn in eight steps, not measured
@@ -137,6 +139,8 @@ public class Motion {
     public static final Duration SCRIM_IN = Duration.millis(400);
     public static final Duration SCRIM_OUT = Duration.millis(350);
     public static final Interpolator SHEET_CLOSING = Interpolator.SPLINE(0.34, 0.10, 0.49, 0.34);
+    // a menu expands from its edge at the control while it fades in, not measured
+    public static final Duration MENU_EXPAND = Duration.millis(250);
     // MaterialSwitch's thumb
     public static final Duration SWITCH_SLIDE = Duration.millis(250);
     // Snackbar's fade in with a scale from 0.8, and its fade out

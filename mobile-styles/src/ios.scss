@@ -27,6 +27,20 @@
 @use "mobile/atlantafx" with ($platform: ios);
 @use "mobile/type" with ($platform: ios);
 @use "mobile/controls" with ($platform: ios);
+@use "mobile/menu" with (
+  $platform: ios,
+  $radius: 13px,
+  $min-width: 250px,
+  $max-width: 300px,
+  $padding-y: 0,
+  $row-height: 44px,
+  $row-padding-x: 16px,
+  $row-separator: 0.5px,
+  $group-padding: 0,
+  $group-separator: 8px,
+  $shadow-radius: 32px,
+  $shadow-offset-y: 8px
+);
 @use "mobile/segmented-control" with (
   $platform: ios,
   $height: 32px,

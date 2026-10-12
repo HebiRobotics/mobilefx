@@ -23,6 +23,7 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Slider;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SplitMenuButton;
@@ -110,6 +111,9 @@ public class SamplerPages {
                 new SamplerPage("Selection", SamplerPages::selection),
                 new SamplerPage("Values", SamplerPages::values),
                 new SamplerPage("Pickers", SamplerPages::pickers),
+                new SamplerPage("Open choice box", SamplerPages::openChoiceBox),
+                new SamplerPage("Open menu button", SamplerPages::openMenuButton),
+                new SamplerPage("Open combo box", SamplerPages::openComboBox),
                 new SamplerPage("Lists", SamplerPages::lists),
                 new SamplerPage("Navigation", SamplerPages::navigation),
                 new SamplerPage("Overlays", SamplerPages::overlays),
@@ -230,6 +234,30 @@ public class SamplerPages {
                 section("DatePicker"), date,
                 section("WheelPicker"), wheels(),
                 section("ColorGrid"), colors());
+    }
+
+    // The snapshots show the popup of the node with the id open, which the sampler leaves to a tap
+    private static Region openChoiceBox() {
+        var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three", "Four"));
+        choice.getSelectionModel().select(1);
+        choice.setId(OPEN);
+        return column(section("ChoiceBox, the second item selected"), choice);
+    }
+
+    private static Region openMenuButton() {
+        var disabled = new MenuItem("Disabled");
+        disabled.setDisable(true);
+        var menu = new MenuButton("Menu", null, new MenuItem("Copy"), new MenuItem("Duplicate"),
+                new SeparatorMenuItem(), new MenuItem("Rename"), disabled);
+        menu.setId(OPEN);
+        return column(section("MenuButton with a separator"), menu);
+    }
+
+    private static Region openComboBox() {
+        var combo = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry", "Date"));
+        combo.getSelectionModel().select(2);
+        combo.setId(OPEN);
+        return column(section("ComboBox, the third item selected"), combo);
     }
 
     private static Region lists() {
@@ -450,6 +478,11 @@ public class SamplerPages {
 
     // iPhone 14 Pro in points
     public static final double PHONE_WIDTH = 393;
+
+    /**
+     * The id of the control whose popup the snapshot test opens
+     */
+    public static final String OPEN = "open";
 
     private SamplerPages() {
     }

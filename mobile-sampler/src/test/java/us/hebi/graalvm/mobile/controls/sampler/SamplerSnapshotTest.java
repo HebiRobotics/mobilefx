@@ -8,11 +8,16 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.Control;
+import javafx.scene.control.MenuButton;
 import javafx.scene.image.Image;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.stage.PopupWindow;
+import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -41,8 +46,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Renders every sampler page in the four themes to target/snapshots/&lt;theme&gt;/&lt;page&gt;.png and a
- * contact sheet per theme to target/snapshots/&lt;theme&gt;.png, for looking at. No pixel asserts
- * yet, only that the stylesheets parse and resolve and that every control got its skin.
+ * contact sheet per theme to target/snapshots/&lt;theme&gt;.png, for looking at, with the popup of a
+ * page's {@link SamplerPages#OPEN} control drawn in. No pixel asserts yet, only that the stylesheets
+ * parse and resolve and that every control got its skin.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -101,7 +107,9 @@ public class SamplerSnapshotTest {
                         assertEquals(scheme, root.getScene().getPreferences().getColorScheme(), theme);
                         unskinned(root).forEach(control -> problems.add(theme + "/" + page.getName() + ": no skin on " + control));
                     });
-                    var image = toBufferedImage(FxPlatform.runAndWait(() -> snapshot(root, content)));
+                    FxPlatform.runAndWait(() -> open(content.lookup("#" + SamplerPages.OPEN)));
+                    FxPlatform.waitForEvents();
+                    var image = FxPlatform.runAndWait(() -> withPopups(root, content));
                     images.put(page.getName(), image);
                     write(image, DIRECTORY.resolve(theme).resolve(fileName(page.getName()) + ".png"));
                 }
@@ -128,8 +136,47 @@ public class SamplerSnapshotTest {
         return missing;
     }
 
-    private static Image snapshot(Region root, Region content) {
-        double height = Math.min(STAGE_HEIGHT, Math.ceil(content.getHeight()));
+    private static void open(Node node) {
+        if (node instanceof ComboBoxBase<?> box) {
+            box.show();
+        } else if (node instanceof ChoiceBox<?> box) {
+            box.show();
+        } else if (node instanceof MenuButton button) {
+            button.show();
+        } else if (node != null) {
+            throw new IllegalArgumentException("cannot open " + node);
+        }
+    }
+
+    // The page with the popup windows that show over it drawn in, which a snapshot of the scene leaves out, then hidden
+    private static BufferedImage withPopups(Region root, Region content) {
+        var popups = Window.getWindows().stream()
+                .filter(window -> window instanceof PopupWindow && window.isShowing())
+                .map(window -> (PopupWindow) window)
+                .toList();
+        var origin = root.localToScreen(0, 0);
+        double bottom = content.getHeight();
+        for (var popup : popups) {
+            bottom = Math.max(bottom, popup.getY() + popup.getScene().getRoot().getBoundsInParent().getMaxY() - origin.getY());
+        }
+        var image = toBufferedImage(snapshot(root, bottom));
+        var graphics = image.createGraphics();
+        for (var popup : popups) {
+            var popupRoot = popup.getScene().getRoot();
+            var params = new SnapshotParameters();
+            params.setFill(javafx.scene.paint.Color.TRANSPARENT);
+            var bounds = popupRoot.getBoundsInParent();
+            graphics.drawImage(toBufferedImage(popupRoot.snapshot(params, null)),
+                    (int) Math.round(popup.getX() + bounds.getMinX() - origin.getX()),
+                    (int) Math.round(popup.getY() + bounds.getMinY() - origin.getY()), null);
+            popup.hide();
+        }
+        graphics.dispose();
+        return image;
+    }
+
+    private static Image snapshot(Region root, double contentHeight) {
+        double height = Math.min(STAGE_HEIGHT, Math.ceil(contentHeight));
         var params = new SnapshotParameters();
         params.setViewport(new Rectangle2D(0, 0, SamplerPages.PHONE_WIDTH, height));
         params.setFill(javafx.scene.paint.Color.TRANSPARENT);

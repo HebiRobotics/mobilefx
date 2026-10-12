@@ -28,6 +28,20 @@
 @use "mobile/atlantafx" with ($platform: android);
 @use "mobile/type" with ($platform: android);
 @use "mobile/controls" with ($platform: android);
+@use "mobile/menu" with (
+  $platform: android,
+  $radius: 4px,
+  $min-width: 112px,
+  $max-width: 280px,
+  $padding-y: 8px,
+  $row-height: 48px,
+  $row-padding-x: 12px,
+  $row-separator: 0,
+  $group-padding: 8px,
+  $group-separator: 1px,
+  $shadow-radius: 8px,
+  $shadow-offset-y: 2px
+);
 @use "mobile/segmented-control" with (
   $platform: android,
   $height: 40px,
