@@ -1,7 +1,6 @@
 package us.hebi.graalvm.mobile.platform;
 
 import com.oracle.svm.core.jdk.SystemPropertiesSupport;
-import org.graalvm.nativeimage.Isolate;
 import org.graalvm.nativeimage.IsolateThread;
 import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
@@ -177,20 +176,6 @@ public final class MobilePlatform {
         return result;
     }
 
-    // The isolate functions under names of this library, the graal_ ones are the same in every image
-
-    @CEntryPoint(name = "mobile_platform_create_isolate", builtin = CEntryPoint.Builtin.CREATE_ISOLATE)
-    static native IsolateThread createIsolate();
-
-    @CEntryPoint(name = "mobile_platform_get_isolate", builtin = CEntryPoint.Builtin.GET_ISOLATE)
-    static native Isolate getIsolate(IsolateThread thread);
-
-    @CEntryPoint(name = "mobile_platform_attach_thread", builtin = CEntryPoint.Builtin.ATTACH_THREAD)
-    static native IsolateThread attachThread(Isolate isolate);
-
-    @CEntryPoint(name = "mobile_platform_detach_thread", builtin = CEntryPoint.Builtin.DETACH_THREAD)
-    static native int detachThread(IsolateThread thread);
-
     @CEntryPoint(name = "mobile_platform_init")
     static void init(IsolateThread thread, CCharPointer tmp, CCharPointer files, CCharPointer cache, CCharPointer nativeLibDir) {
         tmpDirectory = Path.of(CTypeConversion.toJavaString(tmp));
@@ -252,9 +237,9 @@ public final class MobilePlatform {
     @CFunction("mobile_platform_request_permissions")
     private static native int requestPermissions(CCharPointerPointer names, int count, long request);
 
-    // mobile_platform.m: reports the device and the display on the calling main thread, the display again when it changes
+    // mobile_platform.m: reports the device and the display on the main thread, the display again when it changes
     @CFunction("mobile_platform_observe")
-    private static native void observe(IsolateThread mainThread);
+    private static native void observe(IsolateThread thread);
 
     private MobilePlatform() {
     }

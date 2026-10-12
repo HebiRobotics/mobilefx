@@ -20,7 +20,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The keyboard keeps a focused field of a page in a plain ScrollPane above it, also the last one and a
- * TextArea taller than the room by its caret, and its hiding restores the padding
+ * TextArea taller than the room by its caret, a field clear of it stays where it is, and its hiding restores the
+ * padding and the scroll position
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -53,6 +54,35 @@ public class KeyboardLiftTest {
                 lift.setKeyboard(0, Duration.millis(250), Motion.STANDARD);
                 layOut(scroll);
                 assertEquals(PADDING, scroll.getPadding(), platform + " restored");
+            });
+        }
+    }
+
+    @Test
+    public void fieldClearOfTheKeyboardStays() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var fields = fields();
+                var scroll = page(platform, fields);
+                scroll.setVvalue(0.5);
+                layOut(scroll);
+                // a field the keyboard leaves clear on a page scrolled partway, as the Name field on the phones
+                var field = fields.getChildren().stream()
+                        .filter(node -> bounds(node).getMinY() >= bounds(scroll).getMinY() && bounds(node).getMaxY() + Shell.KEYBOARD_GAP < HEIGHT - KEYBOARD)
+                        .findFirst().orElseThrow();
+                field.requestFocus();
+                double y = bounds(field).getMinY();
+                double offset = offset(scroll);
+                var lift = new KeyboardLift(scroll);
+
+                lift.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                layOut(scroll);
+                assertEquals(y, bounds(field).getMinY(), 0.5, platform + " unmoved with the keyboard");
+
+                lift.setKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                layOut(scroll);
+                assertEquals(offset, offset(scroll), 0.5, platform + " scrolled as before");
+                assertEquals(y, bounds(field).getMinY(), 0.5, platform + " unmoved after the keyboard");
             });
         }
     }
@@ -173,6 +203,11 @@ public class KeyboardLiftTest {
         var root = node.getScene().getRoot();
         root.applyCss();
         root.layout();
+    }
+
+    // [px] how far the content is scrolled
+    private static double offset(ScrollPane scroll) {
+        return scroll.getVvalue() * (scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight());
     }
 
     private static Bounds bounds(Node node) {

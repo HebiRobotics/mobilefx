@@ -33,6 +33,7 @@ import javafx.scene.input.TouchPoint;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Paint;
 import javafx.scene.robot.Robot;
 import javafx.scene.shape.Rectangle;
@@ -62,7 +63,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * or above it and clear of the system bars, the list on its selected item, no CSS warnings inside the popups,
  * a DatePicker's CalendarView that a pick closes and that opens without the keyboard as an editable ComboBox's
  * list does, the finger's row lit in a list, the open motion only while the scene wants motion, a finger that scrolls a list or menu picks nothing,
- * and a menu taller than the screen that scrolls by a finger's drag and a held arrow and opens on the selected item
+ * and a menu taller than the screen that scrolls by a finger's drag and a held arrow, opens on the selected item and shows its rows under the arrows
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -507,6 +508,58 @@ public class PopupsTest {
     }
 
     @Test
+    public void comboBoxListStaysInTheSafeAreaSizedLate() throws Exception {
+        var safeArea = new Insets(24, 0, 48, 0);
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(safeArea));
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+            MobileTheme.animationsProperty().set(MobileTheme.Animations.ON);
+        });
+        try {
+            var combo = FxPlatform.runAndWait(() -> {
+                var created = new ComboBox<String>();
+                created.getItems().addAll(IntStream.range(0, 40).mapToObj(i -> "Item " + i).toList());
+                created.setVisibleRowCount(5);
+                created.getSelectionModel().select(30);
+                return created;
+            });
+            var space = FxPlatform.runAndWait(Region::new);
+            FxPlatform.runAndWait(() -> space.setMinHeight(200));
+            var scene = FxPlatform.showScene(() -> new Scene(new VBox(space, combo)), 393, 600);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var window = scene.getWindow();
+                window.setY(Screen.getPrimary().getVisualBounds().getMaxY() - window.getHeight());
+            });
+            FxPlatform.waitForEvents();
+            // the list gets its full height only after the show, as on the phones, and the stock skin
+            // reconfigures it at the box's next layout
+            FxPlatform.runAndWait(() -> {
+                combo.show();
+                combo.setVisibleRowCount(20);
+                combo.requestLayout();
+            });
+            var root = FxPlatform.runAndWait(() -> showingPopup().getScene().getRoot());
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> scale(root) == null));
+            FxPlatform.runAndWait(combo::requestLayout);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var box = combo.localToScreen(combo.getLayoutBounds());
+                var list = popupList(combo);
+                var shown = list.localToScreen(list.getLayoutBounds());
+                double sceneY = scene.getWindow().getY() + scene.getY();
+                assertEquals(box.getMaxY(), shown.getMinY(), 1, "below the box");
+                assertEquals(sceneY + scene.getHeight() - safeArea.getBottom(), shown.getMaxY(), 1, "above the navigation bar");
+            });
+        } finally {
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.setSystemSafeArea(null);
+                MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
+            });
+        }
+    }
+
+    @Test
     public void comboBoxListOpensOnTheSelectedItem() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var combo = comboBox(platform);
@@ -693,6 +746,36 @@ public class PopupsTest {
             assertFalse(FxPlatform.runAndWait(item::isCache), "not cached at rest");
         } finally {
             FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
+        }
+    }
+
+    // The rows run under both arrows to the menu's edge and show through their fade, the stock menu cut the row at
+    // an arrow off at the arrow's inner edge
+    @Test
+    public void menuRowsShowUnderTheScrollArrows() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var choice = tallChoiceBox(20);
+            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
+            FxPlatform.showScene(() -> new Scene(new VBox(choice)), 393, 600);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(choice::show);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var box = menuItem(choice, 0).getParent();
+                var rows = box.localToScene(box.getClip().getBoundsInLocal());
+                for (String direction : List.of("menu-up-arrow", "menu-down-arrow")) {
+                    var what = platform.name() + " " + direction;
+                    var arrow = (Region) scrollArrow(choice, direction);
+                    var bounds = arrow.localToScene(arrow.getLayoutBounds());
+                    assertTrue(rows.getMinY() <= bounds.getMinY() && rows.getMaxY() >= bounds.getMaxY(), what + " over the rows " + rows + " " + bounds);
+
+                    var fade = assertInstanceOf(LinearGradient.class, fill(arrow), what);
+                    boolean down = direction.equals("menu-down-arrow");
+                    assertEquals(down, fade.getEndY() < fade.getStartY(), what + " from the menu's edge");
+                    assertEquals(0, fade.getStops().getLast().getColor().getOpacity(), what + " clear toward the rows");
+                }
+            });
+            hidePopups();
         }
     }
 

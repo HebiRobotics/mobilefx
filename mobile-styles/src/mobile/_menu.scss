@@ -78,6 +78,19 @@ $shadow-offset-y: 8px !default;
     }
   }
 
+  // over the rows (MenuArrows), which fade out toward the menu's edge and hide behind the arrow
+  > .scroll-arrow {
+    &:top, &:top:hover {
+      -fx-background-color: linear-gradient(to bottom, -color-menu-bg 65%, transparent);
+      -fx-background-radius: max(0, $radius - $padding-y) max(0, $radius - $padding-y) 0 0;
+    }
+
+    &:bottom, &:bottom:hover {
+      -fx-background-color: linear-gradient(to top, -color-menu-bg 65%, transparent);
+      -fx-background-radius: 0 0 max(0, $radius - $padding-y) max(0, $radius - $padding-y);
+    }
+  }
+
   .separator-menu-item {
     -fx-pref-height: -1;
     -fx-padding: 0;

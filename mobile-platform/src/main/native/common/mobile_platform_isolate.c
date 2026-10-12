@@ -3,6 +3,8 @@
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
 #include "mobile_platform_isolate.h"
 
 #ifdef __ANDROID__
@@ -13,11 +15,26 @@
 #define LOG_ERROR(...) os_log_error(OS_LOG_DEFAULT, "mobile-platform: " __VA_ARGS__)
 #endif
 
-// Entry points of MobilePlatform.java, whose header does not exist yet when this compiles
-graal_isolatethread_t *mobile_platform_create_isolate(void);
-void *mobile_platform_get_isolate(graal_isolatethread_t *thread);
-graal_isolatethread_t *mobile_platform_attach_thread(void *isolate);
+// The image's graal_isolate.h does not exist yet when this compiles. Its functions carry this
+// library's prefix (-H:APIFunctionPrefix in native-image.properties), the graal_ ones are the same
+// in every image. The struct is graal_create_isolate_params_t up to version 4
+typedef struct {
+    int version;
+    unsigned long reserved_address_space_size;
+    const char *auxiliary_image_path;
+    unsigned long auxiliary_image_reserved_space_size;
+    int argc;
+    char **argv;
+    int pkey;
+    char ignore_unrecognized_args;
+    char _reserved_4;
+} create_isolate_params_t;
+
+int mobile_platform_create_isolate(create_isolate_params_t *params, void **isolate, graal_isolatethread_t **thread);
+int mobile_platform_attach_thread(void *isolate, graal_isolatethread_t **thread);
 int mobile_platform_detach_thread(graal_isolatethread_t *thread);
+
+// Entry point of MobilePlatform.java
 void mobile_platform_init(graal_isolatethread_t *thread, char *tmp, char *files, char *cache, char *nativeLibDir);
 
 // One isolate per process. Each thread that calls into it gets its handle on first use and gives it
@@ -26,33 +43,80 @@ static _Atomic(void *) isolate;
 static pthread_key_t attachedThread;
 static __thread graal_isolatethread_t *isolateThread;
 
+// Held while the isolate is created, so a second thread waits for the first one's start
+static pthread_mutex_t startLock = PTHREAD_MUTEX_INITIALIZER;
+static int startFailed;
+
+// argv of the isolate, [0] is the place of the program name
+static char **startParams;
+static int startParamCount;
+
 static void detachThread(void *thread) {
     mobile_platform_detach_thread(thread);
 }
 
-graal_isolatethread_t *mobile_platform_start_isolate(const char *tmp, const char *files, const char *cache, const char *nativeLibDir) {
-    if (atomic_load(&isolate) != NULL) {
-        return mobile_platform_thread();
+void mobile_platform_add_start_param(const char *param) {
+    // The image fails on an unknown -X or -XX: option, but drops anything else without a word
+    if (strncmp(param, "-D", 2) != 0 && strncmp(param, "-X", 2) != 0) {
+        LOG_ERROR("dropped a start parameter that is neither -D, -X nor -XX:");
+        return;
     }
-    graal_isolatethread_t *thread = mobile_platform_create_isolate();
-    if (thread == NULL) {
-        LOG_ERROR("could not create the isolate");
-        return NULL;
+    pthread_mutex_lock(&startLock);
+    if (atomic_load(&isolate) != NULL || startFailed) {
+        LOG_ERROR("dropped a start parameter that came after the start");
+    } else {
+        startParams = realloc(startParams, (startParamCount + 2) * sizeof(char *));
+        startParams[0] = NULL;
+        startParams[++startParamCount] = strdup(param);
+    }
+    pthread_mutex_unlock(&startLock);
+}
+
+// Called with the lock held
+static void createIsolate(const char *tmp, const char *files, const char *cache, const char *nativeLibDir) {
+    create_isolate_params_t params = {0};
+    params.version = 4;
+    if (startParamCount > 0) {
+        params.argc = startParamCount + 1;
+        params.argv = startParams;
+    }
+    void *created = NULL;
+    graal_isolatethread_t *thread = NULL;
+    int code = mobile_platform_create_isolate(&params, &created, &thread);
+    if (code != 0) {
+        // 22 is a start parameter the image does not take, which it names on stderr
+        LOG_ERROR("could not create the isolate, code %d", code);
+        startFailed = 1;
+        return;
     }
     pthread_key_create(&attachedThread, detachThread);
     pthread_setspecific(attachedThread, thread);
     isolateThread = thread;
     mobile_platform_init(thread, (char *) tmp, (char *) files, (char *) cache, (char *) nativeLibDir);
     // Other threads get in from here on, once the image knows its directories
-    atomic_store(&isolate, mobile_platform_get_isolate(thread));
-    return thread;
+    atomic_store(&isolate, created);
+}
+
+graal_isolatethread_t *mobile_platform_start_isolate(const char *tmp, const char *files, const char *cache, const char *nativeLibDir) {
+    pthread_mutex_lock(&startLock);
+    if (atomic_load(&isolate) == NULL && !startFailed) {
+        createIsolate(tmp, files, cache, nativeLibDir);
+    }
+    pthread_mutex_unlock(&startLock);
+    return atomic_load(&isolate) == NULL ? NULL : mobile_platform_thread();
 }
 
 graal_isolatethread_t *mobile_platform_thread(void) {
     if (isolateThread == NULL) {
+#ifdef __APPLE__
+        // Android cannot start by itself, the directories come from the Context of MobileHost.start
+        if (atomic_load(&isolate) == NULL) {
+            return mobile_platform_start();
+        }
+#endif
         void *started = atomic_load(&isolate);
-        graal_isolatethread_t *thread = started == NULL ? NULL : mobile_platform_attach_thread(started);
-        if (thread == NULL) {
+        graal_isolatethread_t *thread = NULL;
+        if (started == NULL || mobile_platform_attach_thread(started, &thread) != 0) {
             LOG_ERROR("could not attach to the image");
             return NULL;
         }

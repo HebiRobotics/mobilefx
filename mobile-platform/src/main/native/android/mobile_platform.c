@@ -56,6 +56,13 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     return JNI_VERSION_1_6;
 }
 
+JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeAddStartParam(
+        JNIEnv *env, jclass type, jstring param) {
+    const char *paramChars = (*env)->GetStringUTFChars(env, param, NULL);
+    mobile_platform_add_start_param(paramChars);
+    (*env)->ReleaseStringUTFChars(env, param, paramChars);
+}
+
 JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeStart(
         JNIEnv *env, jclass type, jobject appContext, jstring tmp, jstring files, jstring cache, jstring nativeLibDir, jboolean logOutput) {
     context = (*env)->NewGlobalRef(env, appContext);

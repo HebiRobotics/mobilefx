@@ -1,10 +1,13 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.animation.Animation;
+import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -17,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The curves past an edge: UIScrollView's rubber band and its inverse, Android 12's stretch, and
- * the springs that bring either back
+ * the springs that bring either back, and the press that a scroll cancels
  *
  * @author Florian Enner
  * @since 09 Oct 2026
@@ -127,6 +130,82 @@ public class ScrollingTest {
     private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {
         Event.fireEvent(target, new MouseEvent(type, 150, sceneY, 150, sceneY, MouseButton.PRIMARY, 1,
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    @Test
+    public void scrollCancelsThePress() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            int[] taps = new int[1];
+            int[] fired = new int[1];
+            var row = new ListRow();
+            row.getTitle().setText("Row");
+            row.gestures().onTap(() -> taps[0]++);
+            var button = new Button("Button");
+            button.setOnAction(event -> fired[0]++);
+            var buttonRow = new ListRow(false);
+            buttonRow.getTitle().setText("Button row");
+            buttonRow.getTrailing().getChildren().add(button);
+            var rows = new VBox(row, buttonRow);
+            for (int i = 0; i < 40; i++) {
+                rows.getChildren().add(new ListRow());
+            }
+            var scroll = new ScrollPane(rows);
+            scroll.setFitToWidth(true);
+            var scene = new Scene(scroll, 300, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(false);
+            Scrolling.install(scroll);
+            scroll.applyCss();
+            scroll.applyCss();
+            scroll.layout();
+
+            // the row's own press and a button's in a row, from its text
+            for (var target : new Node[]{row.getTitle(), button}) {
+                var pressable = target == button ? button : row;
+                double y = centerY(target);
+                fire(target, MouseEvent.MOUSE_PRESSED, y);
+                fire(target, MouseEvent.MOUSE_DRAGGED, y - Gestures.TOUCH_SLOP / 2);
+                assertTrue(isPressed(pressable), pressable + " pressed within the slop");
+                assertTrue(isRippling(pressable), pressable + " ripples within the slop");
+                for (double to = y - 10; to >= y - 60; to -= 10) {
+                    fire(target, MouseEvent.MOUSE_DRAGGED, to);
+                }
+                assertTrue(Scrolling.getOffset(scroll) > 0, "scrolled");
+                assertFalse(isPressed(pressable), pressable + " pressed while scrolling");
+                assertFalse(isRippling(pressable), pressable + " ripples while scrolling");
+                fire(target, MouseEvent.MOUSE_RELEASED, y - 60);
+                // the drags came all at once, a press catches the fling they started
+                fire(rows, MouseEvent.MOUSE_PRESSED, y);
+                fire(rows, MouseEvent.MOUSE_RELEASED, y);
+                scroll.setVvalue(0);
+                scroll.layout();
+            }
+            assertEquals(0, taps[0], "row taps after a scroll");
+            assertEquals(0, fired[0], "button actions after a scroll");
+
+            // a tap in place still shows the press and acts
+            for (var target : new Node[]{row.getTitle(), button}) {
+                var pressable = target == button ? button : row;
+                double y = centerY(target);
+                fire(target, MouseEvent.MOUSE_PRESSED, y);
+                assertTrue(isPressed(pressable), pressable + " pressed by a tap");
+                fire(target, MouseEvent.MOUSE_RELEASED, y);            }
+            assertEquals(1, taps[0], "row taps");
+            assertEquals(1, fired[0], "button actions");
+        });
+    }
+
+    private static double centerY(Node node) {
+        return node.localToScene(0, node.getLayoutBounds().getHeight() / 2).getY();
+    }
+
+    private static boolean isPressed(Node node) {
+        return node instanceof ButtonBase button ? button.isArmed() : node.getPseudoClassStates().contains(Gestures.ACTIVE);
+    }
+
+    private static boolean isRippling(Node node) {
+        return node.lookup(".ripple").getPseudoClassStates().contains(PseudoClass.getPseudoClass("showing"));
     }
 
     @Test

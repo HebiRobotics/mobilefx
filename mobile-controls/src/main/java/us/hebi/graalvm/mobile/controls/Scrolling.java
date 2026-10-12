@@ -8,9 +8,11 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.value.ChangeListener;
 import javafx.event.Event;
 import javafx.event.EventHandler;
+import javafx.event.EventTarget;
 import javafx.geometry.Orientation;
 import javafx.scene.CacheHint;
 import javafx.scene.Node;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Control;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
@@ -29,8 +31,9 @@ import javafx.util.Duration;
  * starts once a drag along the axis passes the touch slop, keeps going with the release velocity and
  * shows the scroll bar only while moving. Direct (touch) scroll events are dropped so they do not
  * scroll a second time, the mouse wheel still works. A press during a fling stops it and does not
- * count as a tap. A list of the same direction inside scrolls by itself when it overflows, e.g. the
- * one in a sheet, a shorter one leaves the drag to the outer one.
+ * count as a tap, a pressed row or button lets go once the drag scrolls ({@link Gestures#CANCELED}).
+ * A list of the same direction inside scrolls by itself when it overflows, e.g. the one in a sheet, a
+ * shorter one leaves the drag to the outer one.
  * <p>
  * Past an edge the content goes on like the platform's: UIScrollView's rubber band and bounce on
  * iOS, also for a list shorter than the screen, and the stretch of Android 12's EdgeEffect, only
@@ -222,6 +225,7 @@ public class Scrolling {
             scrolled = true;
             lastY = y;
             showBar();
+            cancelPress(event.getTarget());
         }
         scrollBy(lastY - y, true);
         lastY = y;
@@ -285,7 +289,27 @@ public class Scrolling {
         return false;
     }
 
+    // The row or button under the finger lets go of the press, like a cell once UIScrollView or an Android
+    // scroller takes the touch. A stock button knows no CANCELED and moves along under the finger, so it would
+    // stay armed and fire at the release.
+    private void cancelPress(EventTarget target) {
+        for (var node = target instanceof Node n ? n : null; node != null && node != scroll; node = node.getParent()) {
+            if (node instanceof ButtonBase button) {
+                button.disarm();
+            }
+        }
+        canceling = true;
+        try {
+            Event.fireEvent(target, new Event(Gestures.CANCELED));
+        } finally {
+            canceling = false;
+        }
+    }
+
     private void canceled() {
+        if (canceling) {
+            return;
+        }
         start = Double.NaN;
         settleOverscroll(0);
         if (dragging) {
@@ -849,6 +873,7 @@ public class Scrolling {
     private Node cached;
     private boolean dragging;
     private boolean scrolled;
+    private boolean canceling;
 
     private static final long VELOCITY_WINDOW_NANOS = 100_000_000;
     // drag events within the window, a 120 Hz screen delivers about 12

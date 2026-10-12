@@ -115,12 +115,12 @@ public class ShimFeature implements Feature {
             options.add("-Wl,--whole-archive");
             archives.forEach(archive -> options.add(archive.toString()));
             options.add("-Wl,--no-whole-archive");
-            write(exports, "{\n  global:\n    JNI_OnLoad;\n    JNI_OnLoad_*;\n    Java_*;\n    mobile_platform_thread;\n};\n");
+            write(exports, "{\n  global:\n    JNI_OnLoad;\n    JNI_OnLoad_*;\n    Java_*;\n    mobile_platform_thread;\n    mobile_platform_add_start_param;\n};\n");
             options.add("-Wl,--version-script," + exports);
         } else {
             archives.forEach(archive -> options.add("-Wl,-force_load," + archive));
             // ld64 fails on a listed name without a wildcard that no archive defines
-            write(exports, "_JNI_OnLoad*\n_Java_*\n_mobile_platform_start\n_mobile_platform_thread\n");
+            write(exports, "_JNI_OnLoad*\n_Java_*\n_mobile_platform_start\n_mobile_platform_thread\n_mobile_platform_add_start_param\n");
             options.add("-Wl,-exported_symbols_list," + exports);
         }
         ((BeforeImageWriteAccessImpl) access).registerLinkerInvocationTransformer(linkerInvocation -> {

@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        MobileHost.addStartParam("-Dhello.host=" + getClass().getSimpleName());
         MobileHost.start(this);
         DalvikHostLibStub.start(this);
         String text = NativeHello.hello() + "\nhost threads " + callers();

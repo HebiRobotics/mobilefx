@@ -5,6 +5,7 @@ import javafx.animation.Interpolator;
 import javafx.animation.Transition;
 import javafx.beans.InvalidationListener;
 import javafx.css.PseudoClass;
+import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -54,11 +55,13 @@ final class Ripple extends Region {
         // a filter, so the point is there before the behavior arms the button
         button.addEventFilter(MouseEvent.MOUSE_PRESSED, onPress);
         button.armedProperty().addListener(onArmed);
+        button.addEventHandler(Gestures.CANCELED, onCanceled);
     }
 
     void unfollow() {
         button.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPress);
         button.armedProperty().removeListener(onArmed);
+        button.removeEventHandler(Gestures.CANCELED, onCanceled);
     }
 
     /**
@@ -129,6 +132,13 @@ final class Ripple extends Region {
         }
     }
 
+    /**
+     * Gone at once when another gesture takes the finger, e.g. a scroll, instead of finishing the enter first
+     */
+    void cancel() {
+        release(false);
+    }
+
     private void exit() {
         fadeFrom = wave.getOpacity();
         exit.playFromStart();
@@ -160,6 +170,7 @@ final class Ripple extends Region {
         pressY = event.getY();
     };
     private final InvalidationListener onArmed = obs -> armedChanged();
+    private final EventHandler<Event> onCanceled = event -> cancel();
 
     private final Transition enter = new Transition() {
         {

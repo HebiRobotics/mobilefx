@@ -4,8 +4,9 @@
 
 #include "mobile_platform.h"
 
-// Creates the isolate on the calling thread and hands the app's directories to mobile_platform_init.
-// Returns that thread's handle, NULL if there is no isolate. A second call only returns the handle.
+// Creates the isolate on the calling thread with the start parameters and hands the app's directories
+// to mobile_platform_init. Returns that thread's handle, NULL if there is no isolate. A second call
+// only returns the handle.
 graal_isolatethread_t *mobile_platform_start_isolate(const char *tmp, const char *files, const char *cache, const char *nativeLibDir);
 
 #endif

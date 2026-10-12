@@ -106,6 +106,7 @@ public class Gestures {
         node.addEventHandler(MouseEvent.MOUSE_PRESSED, this::pressed);
         node.addEventHandler(MouseEvent.MOUSE_DRAGGED, this::dragged);
         node.addEventHandler(MouseEvent.MOUSE_RELEASED, this::released);
+        node.addEventHandler(CANCELED, event -> canceled());
     }
 
     private void pressed(MouseEvent event) {
@@ -152,6 +153,17 @@ public class Gestures {
         }
     }
 
+    // another gesture took the finger, e.g. a scroll, so neither the drags nor the release act on it
+    private void canceled() {
+        if (start == null) {
+            return;
+        }
+        longPressTimer.stop();
+        setPressed(false);
+        start = null;
+        claimed = null;
+    }
+
     private static Optional<Swipe> swipe(Point2D delta) {
         double dx = delta.getX(), dy = delta.getY();
         if (Math.abs(dx) >= SWIPE_DISTANCE && Math.abs(dx) > 2 * Math.abs(dy)) {
@@ -182,8 +194,8 @@ public class Gestures {
     private static PickResult claimed;
 
     /**
-     * Fired at the pressed node when another gesture takes the finger over, e.g. the edge swipe back,
-     * which keeps the drags and the release from then on
+     * Fired at the pressed node when another gesture takes the finger over, e.g. the edge swipe back
+     * or a scroll, which keeps the drags and the release from then on
      */
     public static final EventType<Event> CANCELED = new EventType<>(Event.ANY, "GESTURE_CANCELED");
     public static final String TAPPABLE = "tappable";

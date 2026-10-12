@@ -107,6 +107,15 @@ let text = hello_string(mobile_platform_thread())
 
 Swift gets the function from the framework's module, whose headers include `mobile_platform.h`. An Android app calls it from its JNI glue, as `example/src/main/native/android/hello_host.c` does. Both example apps call the library from four more threads and show how many it counted.
 
+On iOS the first `mobile_platform_thread()` starts the isolate if `mobile_platform_start()` has not run. A start from another thread than the main one does not wait for it, so the device and the display arrive once the main thread is free. Android has no such start, because the directories come from the Context that `MobileHost.start` takes.
+
+A host passes start parameters in Java command line form before the start, one per call, with `mobile_platform_add_start_param` or `MobileHost.addStartParam` on Android. System properties, `-Xmx` and `-XX:` options are taken, and the start fails on an option the image does not know.
+
+```
+mobile_platform_add_start_param("-Xmx256m")
+mobile_platform_add_start_param("-Dhello.host=HelloApp")
+```
+
 ## Native code in a module
 
 A module that wants its natives in the image puts them into `src/main/native/android`, `src/main/native/ios` or `src/main/native/common`. The target profiles of the parent pom run `natives.sh` for every module, which compiles those sources into `native/<os>/lib<name>.a` in the module's classes, with the artifact id as the name and dashes turned into underscores. An archive that defines `JNI_OnLoad_<name>` becomes a built-in JNI library that Java loads with `System.loadLibrary("<name>")`. On Android the functions in `mobile-platform/src/main/native/include/mobile_platform.h` lead from there to Dalvik and the application Context. The same header has `mobile_platform_thread`, which gives any thread its handle for calls to the image's entry points.

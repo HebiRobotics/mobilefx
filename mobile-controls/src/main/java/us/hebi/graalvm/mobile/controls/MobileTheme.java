@@ -234,6 +234,7 @@ public final class MobileTheme {
             }
             if (window instanceof ContextMenu menu) {
                 MenuDrag.follow(menu);
+                MenuArrows.follow(menu);
             }
         }
         apply(window.getScene());

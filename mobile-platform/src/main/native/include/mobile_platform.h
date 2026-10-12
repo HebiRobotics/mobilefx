@@ -7,14 +7,20 @@
 typedef struct __graal_isolatethread_t graal_isolatethread_t;
 
 // The calling thread's handle for calls to the image's entry points, on any thread and never kept
-// for another one. The first call on a thread attaches it to the isolate of the start, and it
-// detaches when the thread exits. NULL before the start or if it could not attach.
+// for another one. The first call on a thread attaches it to the isolate, and it detaches when the
+// thread exits. On iOS the first call of all starts the isolate. NULL if there is no isolate or the
+// thread could not attach.
 graal_isolatethread_t *mobile_platform_thread(void);
 
+// A start parameter in Java command line form, "-Dname=value", "-Xmx256m" or "-XX:Name=value", one
+// per call and only before the isolate exists. One the image does not know fails the start.
+void mobile_platform_add_start_param(const char *param);
+
 #ifdef __APPLE__
-// Creates the image's isolate and tells it the app's directories. An iOS host calls it once on its
-// main thread before anything else of the image, Android hosts call MobileHost.start. Returns the
-// main thread's handle, NULL if there is no isolate.
+// Creates the image's isolate and tells it the app's directories, which the first
+// mobile_platform_thread() does as well. Android hosts call MobileHost.start. On the main thread the
+// image knows the device and the display when this returns, from any other thread once the main
+// thread gets to it. Returns the calling thread's handle, NULL if there is no isolate.
 graal_isolatethread_t *mobile_platform_start(void);
 #endif
 

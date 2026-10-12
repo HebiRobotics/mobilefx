@@ -25,7 +25,10 @@ private let text: String = {
 }()
 
 // One isolate for the life of the app, created on the main thread by the first call
-private let started = mobile_platform_start() != nil
+private let started: Bool = {
+    mobile_platform_add_start_param("-Dhello.host=HelloApp")
+    return mobile_platform_start() != nil
+}()
 
 // Every thread calls with its own handle
 private func hello() -> String {

@@ -186,7 +186,7 @@ final class MenuOverscroll {
         return (Rectangle) box().getClip();
     }
 
-    // the menu's height that shows rows, without its arrows
+    // the menu's height that shows rows
     private double viewport() {
         var box = box();
         return box == null ? 0 : clip().getHeight();

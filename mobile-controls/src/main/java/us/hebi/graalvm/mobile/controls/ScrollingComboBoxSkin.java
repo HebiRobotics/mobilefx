@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.beans.InvalidationListener;
 import javafx.event.EventHandler;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
@@ -42,6 +43,11 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         getPopupContent().removeEventHandler(MouseEvent.MOUSE_PRESSED, onPressed);
         getPopupContent().removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         getPopupContent().removeEventHandler(MouseEvent.MOUSE_RELEASED, onReleased);
+        if (placed != null) {
+            placed.xProperty().removeListener(onMoved);
+            placed.yProperty().removeListener(onMoved);
+            ((Region) getPopupContent()).heightProperty().removeListener(onMoved);
+        }
         activate(null);
         super.dispose();
     }
@@ -53,8 +59,15 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         if (list.getScene() != null && list.getScene().getWindow() instanceof PopupWindow popup && popup.isShowing()) {
             return;
         }
-        list.setPrefHeight(Region.USE_COMPUTED_SIZE);
         super.show();
+        if (list.getScene().getWindow() instanceof PopupWindow popup && popup != placed) {
+            // the stock skin moves the list again at the box's next layout (reconfigurePopup), and on the phones
+            // the list gets its full height only after the show
+            placed = popup;
+            popup.xProperty().addListener(onMoved);
+            popup.yProperty().addListener(onMoved);
+            list.heightProperty().addListener(onMoved);
+        }
         place(list);
         revealSelected(list);
     }
@@ -64,29 +77,44 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     // bounds include the system bars on Android.
     private void place(ListView<?> list) {
         var box = getSkinnable().localToScreen(getSkinnable().getLayoutBounds());
-        var shown = list.localToScreen(list.getLayoutBounds());
-        if (box == null || shown == null || !(list.getScene().getWindow() instanceof PopupWindow popup)) {
+        if (box == null || !(list.getScene().getWindow() instanceof PopupWindow popup)) {
             return;
         }
-        popup.setAutoFix(true);
-        var area = DropDownChoiceBoxSkin.area(getSkinnable(), box);
-        double height = shown.getHeight();
-        double below = area.getMaxY() - box.getMaxY();
-        double above = box.getMinY() - area.getMinY();
-        boolean down = height <= below || height > above && below >= above;
-        double room = Math.max(0, down ? below : above);
-        if (height > room) {
-            height = room;
-            list.setPrefHeight(height);
+        placing = true;
+        try {
+            // the stock fix knows only the screen, which includes the system bars on Android
+            popup.setAutoFix(false);
+            // the stock reconfigurePopup fixes the min height to the pref height of a list it found shorter
+            list.setMinHeight(Region.USE_COMPUTED_SIZE);
+            list.setPrefHeight(Region.USE_COMPUTED_SIZE);
+            double height = snapSizeY(Math.min(list.prefHeight(-1), list.maxHeight(-1)));
+            var area = DropDownChoiceBoxSkin.area(getSkinnable(), box);
+            double below = area.getMaxY() - box.getMaxY();
+            double above = box.getMinY() - area.getMinY();
+            boolean down = height <= below || height > above && below >= above;
+            double room = Math.max(0, down ? below : above);
+            if (height > room) {
+                height = room;
+                list.setMinHeight(height);
+                list.setPrefHeight(height);
+            }
             list.resize(list.getWidth(), height);
             list.layout();
-            // the window keeps its height until the next pulse, where the stock fix would push it back over the bars
-            popup.setAutoFix(false);
+            var shown = list.localToScreen(list.getLayoutBounds());
+            double top = down ? box.getMaxY() : box.getMinY() - height;
+            double left = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(shown.getMinX(), area.getMaxX() - TextMenu.MARGIN - shown.getWidth()));
+            popup.setX(popup.getX() + left - shown.getMinX());
+            popup.setY(popup.getY() + top - shown.getMinY());
+        } finally {
+            placing = false;
         }
-        double top = down ? box.getMaxY() : box.getMinY() - height;
-        double left = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(shown.getMinX(), area.getMaxX() - TextMenu.MARGIN - shown.getWidth()));
-        popup.setX(popup.getX() + left - shown.getMinX());
-        popup.setY(popup.getY() + top - shown.getMinY());
+    }
+
+    // after the stock skin or a late size moved the list
+    private void placeAgain() {
+        if (!placing && placed != null && placed.isShowing()) {
+            place((ListView<?>) getPopupContent());
+        }
     }
 
     // The selected item in the middle of the list, as far as its rows go, as DropDownChoiceBoxSkin's menu. The
@@ -161,6 +189,9 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     private final EventHandler<MouseEvent> onPressed = this::pressed;
     private final EventHandler<MouseEvent> onDragged = this::dragged;
     private final EventHandler<MouseEvent> onReleased = this::released;
+    private final InvalidationListener onMoved = observable -> placeAgain();
+    private PopupWindow placed;
+    private boolean placing;
     private Point2D start;
     private Node activeCell;
 

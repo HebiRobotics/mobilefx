@@ -66,9 +66,18 @@ public final class KeyboardLift {
         var padding = scroll.getPadding();
         double bottom = padding.getBottom() - lift;
         lift = height <= 0 || scene == null ? 0 : Math.max(0, height - below);
+        // the vvalue is a fraction of the range, which the padding changes, so the content would move
+        double offset = scroll.getVvalue() * range(scroll);
         scroll.setPadding(new Insets(padding.getTop(), padding.getRight(), bottom + lift, padding.getLeft()));
         scroll.layout();
+        double range = range(scroll);
+        scroll.setVvalue(range <= 0 ? 0 : Math.min(1, offset / range));
         revealFocusOwner(scroll);
+    }
+
+    // [px] how far the content scrolls
+    private static double range(ScrollPane scroll) {
+        return scroll.getContent() == null ? 0 : Math.max(0, scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight());
     }
 
     // Scrolls the ScrollPane around the focused text field inside the root so the field shows with a gap below

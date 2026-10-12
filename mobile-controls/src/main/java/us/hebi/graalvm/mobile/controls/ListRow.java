@@ -78,6 +78,7 @@ public class ListRow extends HBox {
                     ripple.release(Motion.isOn(this));
                 }
             });
+            addEventHandler(Gestures.CANCELED, event -> ripple.cancel());
         }
     }
 

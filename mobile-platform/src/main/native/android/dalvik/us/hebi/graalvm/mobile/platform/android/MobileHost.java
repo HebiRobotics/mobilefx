@@ -17,7 +17,9 @@ import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.Display;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -55,6 +57,17 @@ public final class MobileHost {
     }
 
     /**
+     * Adds a start parameter in Java command line form, "-Dname=value", "-Xmx256m" or
+     * "-XX:Name=value". Call before start, one the library does not know fails the start.
+     */
+    public static void addStartParam(String param) {
+        if (app != null) {
+            throw new IllegalStateException("The library has started, " + param + " comes too late");
+        }
+        startParams.add(param);
+    }
+
+    /**
      * Same as the three argument start with System.out and System.err in logcat
      */
     public static void start(Context context, String libraryName) {
@@ -74,6 +87,9 @@ public final class MobileHost {
         }
         System.loadLibrary(libraryName);
         app = context.getApplicationContext();
+        for (String param : startParams) {
+            nativeAddStartParam(param);
+        }
         started = nativeStart(app, app.getCacheDir().getAbsolutePath(), app.getFilesDir().getAbsolutePath(),
                 app.getCacheDir().getAbsolutePath(), app.getApplicationInfo().nativeLibraryDir, logOutput);
         ((Application) app).registerActivityLifecycleCallbacks(new AppState());
@@ -246,6 +262,8 @@ public final class MobileHost {
         }
     }
 
+    private static native void nativeAddStartParam(String param);
+
     private static native boolean nativeStart(Context context, String tmp, String files, String cache, String nativeLibDir, boolean logOutput);
 
     private static native void nativeAppState(int state);
@@ -264,6 +282,7 @@ public final class MobileHost {
 
     private static boolean started;
     private static Context app;
+    private static final List<String> startParams = new ArrayList<>();
     private static volatile Activity current;
     private static final Map<Long, ActivityResult> activityResults = new HashMap<>();
     private static long lastActivityRequest; // guarded by activityResults

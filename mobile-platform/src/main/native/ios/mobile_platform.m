@@ -84,8 +84,15 @@ static void observeAppState(NSNotificationName name, int state) {
     }];
 }
 
-// MobilePlatform.init in the image calls this directly, on the host's main thread
+// MobilePlatform.init in the image calls this directly, on the thread that started the isolate
 void mobile_platform_observe(void *thread) {
+    if (!NSThread.isMainThread) {
+        // UIKit is asked on the main thread. Not waited for, it may be waiting for this thread
+        dispatch_async(dispatch_get_main_queue(), ^{
+            mobile_platform_observe(mobile_platform_thread());
+        });
+        return;
+    }
     @autoreleasepool {
         // The ints of MobilePlatform in the image
         observeAppState(UIApplicationDidBecomeActiveNotification, 0);

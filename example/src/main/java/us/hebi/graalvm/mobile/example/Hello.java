@@ -39,7 +39,8 @@ public final class Hello {
                 .append("\nruntime ").append(Runtime.version()).append(", cpus ").append(Runtime.getRuntime().availableProcessors())
                 .append("\ndevice ").append(MobilePlatform.getDeviceKind()).append(' ').append(MobilePlatform.getDeviceModel())
                 .append(", ").append(MobilePlatform.getOsName()).append(' ').append(MobilePlatform.getOsVersion())
-                .append("\nscreen ").append(screen());
+                .append("\nscreen ").append(screen())
+                .append("\nhost ").append(System.getProperty("hello.host"));
         MobilePlatform.addDisplayListener(() -> System.out.println("hello: screen " + screen()));
         try {
             sb.append("\nloopback ").append(InetAddress.getLoopbackAddress());
