@@ -7,21 +7,16 @@
 
 $light: () !default;
 $dark: () !default;
-$mobile-light: () !default;
-$mobile-dark: () !default;
 $font-family: "System" !default;
 
-@mixin tokens($colors, $modes, $mobile) {
-  @each $name, $value in $colors {
+@mixin tokens($colors, $modes) {
+  @each $name, $value in map.merge($colors, $modes) {
     -color-#{$name}: $value;
-  }
-  @each $name, $value in map.merge($modes, $mobile) {
-    -m-#{$name}: $value;
   }
 }
 
 .root {
-  @include tokens($light, palette.$mode-light, $mobile-light);
+  @include tokens($light, palette.$mode-light);
 
   // default props inherited by all nodes
   -fx-background-color: -color-bg-default;
@@ -41,7 +36,7 @@ $font-family: "System" !default;
 
 @media (prefers-color-scheme: dark) {
   .root {
-    @include tokens($dark, palette.$mode-dark, $mobile-dark);
+    @include tokens($dark, palette.$mode-dark);
   }
 }
 

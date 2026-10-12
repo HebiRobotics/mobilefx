@@ -5,6 +5,9 @@
 $light: map.merge(map.merge(map.merge(map.merge((
   dark: #000000,
   light: #ffffff,
+  accent: #007aff, // systemBlue, the default tint
+  scrim: rgba(0, 0, 0, 0.2), // UIKit's dim under a sheet
+  switch-track: rgba(120, 120, 128, 0.16), // secondarySystemFill, UISwitch's off track
   base-0: #f2f2f7, // systemGray6
   base-1: #e5e5ea,
   base-2: #d1d1d6,
@@ -19,7 +22,7 @@ $light: map.merge(map.merge(map.merge(map.merge((
   fg-default: #000000, // label
   fg-muted: #636366,
   fg-subtle: #8a8a8e, // secondaryLabel on white
-  fg-emphasis: -m-on-accent,
+  fg-emphasis: #ffffff,
   bg-default: #ffffff, // secondarySystemGroupedBackground
   bg-overlay: #ffffff,
   bg-subtle: #f2f2f7, // systemGroupedBackground
@@ -30,7 +33,7 @@ $light: map.merge(map.merge(map.merge(map.merge((
   shadow-default: #d1d1d6,
   neutral-emphasis-plus: #48484a,
   neutral-emphasis: #636366,
-  neutral-muted: #d4d4d8,
+  neutral-muted: rgba(118, 118, 128, 0.12), // tertiarySystemFill, under gray buttons
   neutral-subtle: #f3f3f4,
 
   // the accessible variants for text, systemGreen, systemOrange and systemRed to fill
@@ -49,6 +52,9 @@ $light: map.merge(map.merge(map.merge(map.merge((
 ), palette.$accent-scale), palette.$accent-light), palette.$status-scale), palette.$charts);
 
 $dark: map.merge((
+  accent: #0a84ff,
+  scrim: rgba(0, 0, 0, 0.55),
+  switch-track: rgba(120, 120, 128, 0.32),
   base-0: #f2f2f7,
   base-1: #e5e5ea,
   base-2: #d1d1d6,
@@ -73,7 +79,7 @@ $dark: map.merge((
   shadow-default: #000000,
   neutral-emphasis-plus: #aeaeb2,
   neutral-emphasis: #8e8e93,
-  neutral-muted: rgba(99, 99, 102, 0.4),
+  neutral-muted: rgba(118, 118, 128, 0.24),
   neutral-subtle: rgba(99, 99, 102, 0.1),
 
   success-fg: #30d158,
@@ -89,19 +95,3 @@ $dark: map.merge((
   danger-muted: rgba(255, 69, 58, 0.4),
   danger-subtle: rgba(255, 69, 58, 0.15),
 ), palette.$accent-dark);
-
-$mobile-light: map.merge(palette.$mobile-light, (
-  accent: #007aff, // systemBlue, the default tint
-  boot: #007aff, // systemBlue
-  scrim: rgba(0, 0, 0, 0.2), // UIKit's dim under a sheet
-  fill: rgba(118, 118, 128, 0.12), // tertiarySystemFill, under gray buttons
-  switch-off: rgba(120, 120, 128, 0.16), // secondarySystemFill, UISwitch's off track
-));
-
-$mobile-dark: map.merge(palette.$mobile-dark, (
-  accent: #0a84ff,
-  boot: #0a84ff,
-  fill: rgba(118, 118, 128, 0.24),
-  switch-off: rgba(120, 120, 128, 0.32),
-  scrim: rgba(0, 0, 0, 0.55),
-));

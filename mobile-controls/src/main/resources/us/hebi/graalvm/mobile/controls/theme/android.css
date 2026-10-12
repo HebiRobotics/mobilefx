@@ -2,6 +2,9 @@
 .root {
   -color-dark: #000000;
   -color-light: #ffffff;
+  -color-accent: #6750a4;
+  -color-scrim: rgba(0, 0, 0, 0.32);
+  -color-switch-track: #e6e0e9;
   -color-base-0: #f5eff7;
   -color-base-1: #e6e0e9;
   -color-base-2: #cac5cd;
@@ -15,7 +18,7 @@
   -color-fg-default: #1d1b20;
   -color-fg-muted: #49454f;
   -color-fg-subtle: #79747e;
-  -color-fg-emphasis: -m-on-accent;
+  -color-fg-emphasis: #ffffff;
   -color-bg-default: #fef7ff;
   -color-bg-overlay: #f3edf7;
   -color-bg-subtle: #f7f2fa;
@@ -26,7 +29,7 @@
   -color-shadow-default: #cac4d0;
   -color-neutral-emphasis-plus: #322f35;
   -color-neutral-emphasis: #605d64;
-  -color-neutral-muted: #e6e0e9;
+  -color-neutral-muted: #e8def8;
   -color-neutral-subtle: #f3edf7;
   -color-success-fg: #146c2e;
   -color-success-emphasis: #1e8e3e;
@@ -40,20 +43,20 @@
   -color-danger-emphasis: #b3261e;
   -color-danger-muted: #f9dedc;
   -color-danger-subtle: #fceeee;
-  -color-accent-0: derive(-m-accent, 80%);
-  -color-accent-1: derive(-m-accent, 60%);
-  -color-accent-2: derive(-m-accent, 40%);
-  -color-accent-3: derive(-m-accent, 25%);
-  -color-accent-4: derive(-m-accent, 12%);
-  -color-accent-5: -m-accent;
-  -color-accent-6: derive(-m-accent, -12%);
-  -color-accent-7: derive(-m-accent, -25%);
-  -color-accent-8: derive(-m-accent, -40%);
-  -color-accent-9: derive(-m-accent, -55%);
-  -color-accent-fg: -m-accent;
-  -color-accent-emphasis: -m-accent;
-  -color-accent-muted: derive(-m-accent, 55%);
-  -color-accent-subtle: derive(-m-accent, 85%);
+  -color-accent-0: derive(-color-accent, 80%);
+  -color-accent-1: derive(-color-accent, 60%);
+  -color-accent-2: derive(-color-accent, 40%);
+  -color-accent-3: derive(-color-accent, 25%);
+  -color-accent-4: derive(-color-accent, 12%);
+  -color-accent-5: -color-accent;
+  -color-accent-6: derive(-color-accent, -12%);
+  -color-accent-7: derive(-color-accent, -25%);
+  -color-accent-8: derive(-color-accent, -40%);
+  -color-accent-9: derive(-color-accent, -55%);
+  -color-accent-fg: -color-accent;
+  -color-accent-emphasis: -color-accent;
+  -color-accent-muted: derive(-color-accent, 55%);
+  -color-accent-subtle: derive(-color-accent, 85%);
   -color-success-0: #c7f0cd;
   -color-success-1: #a5e7af;
   -color-success-2: #83de91;
@@ -108,32 +111,10 @@
   -color-chart-8: #888888;
   -color-chart-8-alpha70: rgba(136, 136, 136, 0.7);
   -color-chart-8-alpha20: rgba(136, 136, 136, 0.2);
-  -m-hover: -color-base-1;
-  -m-hover-raised: -color-base-1;
-  -m-selected-neutral: -color-base-2;
-  -m-success-focused: -color-success-5;
-  -m-modal: rgba(0, 0, 0, 0.32);
-  -m-accent-ink: -m-accent;
-  -m-accent-soft: derive(-m-accent, 82%);
-  -m-primary: -m-accent;
-  -m-on-accent: #ffffff;
-  -m-ok: -color-success-fg;
-  -m-warn: -color-warning-fg;
-  -m-bad: -color-danger-fg;
-  -m-bg: -color-bg-subtle;
-  -m-surface: -color-bg-default;
-  -m-sunk: -color-bg-inset;
-  -m-button: -color-bg-inset;
-  -m-fg: -color-fg-default;
-  -m-muted: -color-fg-muted;
-  -m-line: -color-border-default;
-  -m-pressed: rgba(0, 0, 0, 0.08);
-  -m-accent: #6750a4;
-  -m-tonal: #e8def8;
-  -m-on-tonal: #1d192b;
-  -m-track-off: #e6e0e9;
-  -m-boot: #0b57d0;
-  -m-scrim: rgba(0, 0, 0, 0.32);
+  -color-bg-hover: -color-base-1;
+  -color-bg-hover-raised: -color-base-1;
+  -color-bg-selected: -color-base-2;
+  -color-bg-pressed: rgba(0, 0, 0, 0.08);
   -fx-background-color: -color-bg-default;
   -fx-font-family: "Roboto";
   -fx-font-size: 16px;
@@ -147,6 +128,9 @@
 
 @media (prefers-color-scheme: dark) {
   .root {
+    -color-accent: #d0bcff;
+    -color-scrim: rgba(0, 0, 0, 0.55);
+    -color-switch-track: #36343b;
     -color-base-0: #f5eff7;
     -color-base-1: #e6e0e9;
     -color-base-2: #cac5cd;
@@ -160,6 +144,7 @@
     -color-fg-default: #e6e0e9;
     -color-fg-muted: #cac4d0;
     -color-fg-subtle: #938f99;
+    -color-fg-emphasis: #381e72;
     -color-bg-default: #141218;
     -color-bg-overlay: #211f26;
     -color-bg-subtle: #1d1b20;
@@ -170,7 +155,7 @@
     -color-shadow-default: #000000;
     -color-neutral-emphasis-plus: #e6e0e9;
     -color-neutral-emphasis: #938f99;
-    -color-neutral-muted: #49454f;
+    -color-neutral-muted: #4a4458;
     -color-neutral-subtle: #36343b;
     -color-success-fg: #6dd58c;
     -color-success-emphasis: #37be5f;
@@ -184,25 +169,14 @@
     -color-danger-emphasis: #f2b8b5;
     -color-danger-muted: #8c1d18;
     -color-danger-subtle: #601410;
-    -color-accent-fg: -m-accent;
-    -color-accent-emphasis: -m-accent;
-    -color-accent-muted: derive(-m-accent, -45%);
-    -color-accent-subtle: derive(-m-accent, -75%);
-    -m-hover: -color-base-6;
-    -m-hover-raised: -color-base-7;
-    -m-selected-neutral: -color-base-6;
-    -m-success-focused: -color-success-6;
-    -m-modal: rgba(255, 255, 255, 0.2);
-    -m-accent-soft: derive(-m-accent, -72%);
-    -m-pressed: rgba(255, 255, 255, 0.1);
-    -m-button: -color-neutral-muted;
-    -m-accent: #d0bcff;
-    -m-tonal: #4a4458;
-    -m-on-tonal: #e8def8;
-    -m-track-off: #36343b;
-    -m-on-accent: #381e72;
-    -m-boot: #a8c7fa;
-    -m-scrim: rgba(0, 0, 0, 0.55);
+    -color-accent-fg: -color-accent;
+    -color-accent-emphasis: -color-accent;
+    -color-accent-muted: derive(-color-accent, -45%);
+    -color-accent-subtle: derive(-color-accent, -75%);
+    -color-bg-hover: -color-base-6;
+    -color-bg-hover-raised: -color-base-7;
+    -color-bg-selected: -color-base-6;
+    -color-bg-pressed: rgba(255, 255, 255, 0.1);
   }
 }
 .ikonli-font-icon {
@@ -546,8 +520,8 @@ Text {
 /*! @module:extras:end */
 /*! @module:button:start */
 .button {
-  -color-button-bg: -m-tonal;
-  -color-button-fg: -m-on-tonal;
+  -color-button-bg: -color-neutral-muted;
+  -color-button-fg: -color-fg-default;
   -color-button-border: transparent;
   -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
@@ -642,7 +616,7 @@ Text {
 }
 .button.button-outlined {
   -color-button-bg: -color-bg-default;
-  -color-button-fg: -m-on-tonal;
+  -color-button-fg: -color-fg-default;
   -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
 }
@@ -917,7 +891,7 @@ Text {
   -fx-fill: -color-fg-default;
 }
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:hover {
-  -fx-background-color: -m-hover-raised;
+  -fx-background-color: -color-bg-hover-raised;
   -fx-text-fill: -color-fg-default;
 }
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:hover .font-icon, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:hover .ikonli-font-icon {
@@ -925,7 +899,7 @@ Text {
   -fx-fill: -color-fg-default;
 }
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected:hover {
-  -fx-background-color: -m-selected-neutral;
+  -fx-background-color: -color-bg-selected;
   -fx-text-fill: -color-fg-default;
 }
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected .font-icon, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected .ikonli-font-icon, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected:hover .font-icon, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected:hover .ikonli-font-icon {
@@ -1086,9 +1060,9 @@ Text {
 .list-view {
   -color-cell-bg: -color-bg-default;
   -color-cell-fg: -color-fg-default;
-  -color-cell-bg-selected: -m-hover;
+  -color-cell-bg-selected: -color-bg-hover;
   -color-cell-fg-selected: -color-fg-default;
-  -color-cell-bg-selected-focused: -m-hover;
+  -color-cell-bg-selected-focused: -color-bg-hover;
   -color-cell-fg-selected-focused: -color-fg-default;
   -color-cell-bg-odd: -color-bg-subtle;
   -color-cell-border: -color-border-default;
@@ -1134,9 +1108,9 @@ Text {
 .table-view {
   -color-cell-bg: -color-bg-default;
   -color-cell-fg: -color-fg-default;
-  -color-cell-bg-selected: -m-hover;
+  -color-cell-bg-selected: -color-bg-hover;
   -color-cell-fg-selected: -color-fg-default;
-  -color-cell-bg-selected-focused: -m-hover;
+  -color-cell-bg-selected-focused: -color-bg-hover;
   -color-cell-fg-selected-focused: -color-fg-default;
   -color-cell-bg-odd: -color-bg-subtle;
   -color-cell-border: -color-border-default;
@@ -1295,9 +1269,9 @@ Text {
 .tree-view {
   -color-cell-bg: -color-bg-default;
   -color-cell-fg: -color-fg-default;
-  -color-cell-bg-selected: -m-hover;
+  -color-cell-bg-selected: -color-bg-hover;
   -color-cell-fg-selected: -color-fg-default;
-  -color-cell-bg-selected-focused: -m-hover;
+  -color-cell-bg-selected-focused: -color-bg-hover;
   -color-cell-fg-selected-focused: -color-fg-default;
   -color-cell-bg-odd: -color-bg-subtle;
   -color-cell-border: -color-border-default;
@@ -1361,9 +1335,9 @@ Text {
 .tree-table-view {
   -color-cell-bg: -color-bg-default;
   -color-cell-fg: -color-fg-default;
-  -color-cell-bg-selected: -m-hover;
+  -color-cell-bg-selected: -color-bg-hover;
   -color-cell-fg-selected: -color-fg-default;
-  -color-cell-bg-selected-focused: -m-hover;
+  -color-cell-bg-selected-focused: -color-bg-hover;
   -color-cell-fg-selected-focused: -color-fg-default;
   -color-cell-bg-odd: -color-bg-subtle;
   -color-cell-border: -color-border-default;
@@ -1541,7 +1515,7 @@ Text {
   -fx-background-insets: 0;
 }
 .html-editor .toggle-button {
-  -color-button-bg-selected: -m-hover;
+  -color-button-bg-selected: -color-bg-hover;
   -color-button-border-focused: transparent;
 }
 
@@ -1683,7 +1657,7 @@ Text {
   -fx-background-color: transparent;
 }
 .menu-bar > .container > .menu-button:hover, .menu-bar > .container > .menu-button:focused, .menu-bar > .container > .menu-button:showing {
-  -fx-background-color: -m-hover, -m-hover;
+  -fx-background-color: -color-bg-hover, -color-bg-hover;
 }
 
 .menu {
@@ -1728,7 +1702,7 @@ Text {
   -fx-padding: 0 0 0 0.5em;
 }
 .menu-item:focused {
-  -fx-background-color: -m-hover-raised, -m-hover-raised;
+  -fx-background-color: -color-bg-hover-raised, -color-bg-hover-raised;
 }
 .menu-item:focused > .label {
   -fx-text-fill: -color-fg-default;
@@ -1790,7 +1764,7 @@ Text {
   -fx-background-color: transparent;
 }
 .context-menu > .scroll-arrow:hover {
-  -fx-background-color: -m-hover-raised;
+  -fx-background-color: -color-bg-hover-raised;
   -fx-text-fill: -color-fg-default;
 }
 .context-menu .separator:horizontal {
@@ -1812,7 +1786,7 @@ Text {
 /*! @module:button:start */
 /*! @module:modal-pane:start */
 .modal-pane {
-  -color-modal-pane-overlay: -m-modal;
+  -color-modal-pane-overlay: -color-scrim;
 }
 .modal-pane > .scroll-pane > .viewport > * > .scrollable-content {
   -fx-background-color: -color-modal-pane-overlay;
@@ -1858,16 +1832,16 @@ Text {
   -color-sidebar-fg-section: -color-fg-muted;
   -color-sidebar-fg-icon: -color-fg-muted;
   -color-sidebar-border: -color-border-default;
-  -color-sidebar-bg-hover: -m-hover-raised;
+  -color-sidebar-bg-hover: -color-bg-hover-raised;
   -color-sidebar-fg-hover: -color-fg-default;
   -color-sidebar-fg-icon-hover: -color-fg-muted;
-  -color-sidebar-bg-focused: -m-hover-raised;
+  -color-sidebar-bg-focused: -color-bg-hover-raised;
   -color-sidebar-fg-focused: -color-fg-default;
-  -color-sidebar-border-focused: -m-hover-raised;
-  -color-sidebar-bg-selected: -m-hover-raised;
+  -color-sidebar-border-focused: -color-bg-hover-raised;
+  -color-sidebar-bg-selected: -color-bg-hover-raised;
   -color-sidebar-fg-selected: -color-fg-default;
   -color-sidebar-border-selected: -color-accent-emphasis;
-  -color-sidebar-bg-selected-within: -m-hover-raised;
+  -color-sidebar-bg-selected-within: -color-bg-hover-raised;
   -color-sidebar-fg-selected-within: -color-fg-default;
   -color-sidebar-border-selected-within: transparent;
   -fx-background-insets: 0 0 0 0, 0 1 0 0;
@@ -2096,7 +2070,7 @@ Text {
   -fx-padding: 10px;
 }
 .spinner > .increment-arrow-button:hover {
-  -fx-background-color: -m-selected-neutral;
+  -fx-background-color: -color-bg-selected;
 }
 .spinner > .increment-arrow-button > .increment-arrow {
   -fx-background-color: -color-fg-default;
@@ -2112,7 +2086,7 @@ Text {
   -fx-padding: 10px;
 }
 .spinner > .decrement-arrow-button:hover {
-  -fx-background-color: -m-selected-neutral;
+  -fx-background-color: -color-bg-selected;
 }
 .spinner > .decrement-arrow-button > .decrement-arrow {
   -fx-background-color: -color-fg-default;
@@ -2258,7 +2232,7 @@ Text {
   -fx-scale-shape: false;
 }
 .tab-line > .root-container > .tabs > .tab > .tab-box > .close-button:hover {
-  -fx-background-color: -m-hover-raised;
+  -fx-background-color: -color-bg-hover-raised;
 }
 .tab-line > .root-container > .tabs > .tab > .tab-box > .close-button:hover > .graphic {
   -fx-background-color: -color-fg-default;
@@ -2606,7 +2580,7 @@ Text {
 .tool-bar > .container > .menu-button,
 .tool-bar > .container > .split-menu-button {
   -color-button-bg: -color-bg-subtle;
-  -color-button-bg-hover: -m-selected-neutral;
+  -color-button-bg-hover: -color-bg-selected;
   -color-button-border-hover: -color-border-default;
   -color-button-border-focused: -color-border-default;
   -fx-background-insets: 0;
@@ -2627,7 +2601,7 @@ Text {
   -color-button-bg: -color-bg-subtle;
   -color-button-bg-hover: -color-bg-subtle;
   -color-button-border-hover: -color-bg-subtle;
-  -color-button-bg-selected: -m-selected-neutral;
+  -color-button-bg-selected: -color-bg-selected;
   -color-button-fg-selected: -color-fg-default;
   -fx-background-insets: 0;
   -fx-effect: none;
@@ -2654,7 +2628,7 @@ Text {
   -fx-cursor: default;
 }
 .tool-bar > .container .breadcrumbs > .hyperlink:hover {
-  -fx-background-color: -m-selected-neutral;
+  -fx-background-color: -color-bg-selected;
   -fx-background-radius: 4px, 3px;
 }
 .tool-bar > .tool-bar-overflow-button {
@@ -3853,8 +3827,8 @@ Text {
 /*! @module:menu-button:start */
 .menu-button,
 .split-menu-button {
-  -color-button-bg: -m-tonal;
-  -color-button-fg: -m-on-tonal;
+  -color-button-bg: -color-neutral-muted;
+  -color-button-fg: -color-fg-default;
   -color-button-border: transparent;
   -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
@@ -4022,7 +3996,7 @@ Text {
 .menu-button.button-outlined,
 .split-menu-button.button-outlined {
   -color-button-bg: -color-bg-default;
-  -color-button-fg: -m-on-tonal;
+  -color-button-fg: -color-fg-default;
   -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
 }
@@ -5333,8 +5307,8 @@ Text {
 /*! @module:titled-pane:end */
 /*! @module:toggle-button:start */
 .toggle-button {
-  -color-button-bg: -m-tonal;
-  -color-button-fg: -m-on-tonal;
+  -color-button-bg: -color-neutral-muted;
+  -color-button-fg: -color-fg-default;
   -color-button-border: transparent;
   -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
@@ -5521,7 +5495,7 @@ Text {
 
 /*! @module:tooltip:end */
 * {
-  -m-motion: android;
+  -mobile-motion: android;
 }
 
 /* Stock controls */
@@ -5573,21 +5547,21 @@ Text {
   -fx-max-height: 16px;
 }
 .slider > .active-track {
-  -fx-background-color: -m-accent;
+  -fx-background-color: -color-accent;
 }
 .slider > .inactive-track {
-  -fx-background-color: -m-tonal;
+  -fx-background-color: -color-neutral-muted;
 }
 .slider > .stop {
   -fx-min-width: 4px;
   -fx-max-width: 4px;
   -fx-min-height: 4px;
   -fx-max-height: 4px;
-  -fx-background-color: -m-accent;
+  -fx-background-color: -color-accent;
   -fx-background-radius: 2px;
 }
 .slider > .thumb {
-  -fx-background-color: -m-accent;
+  -fx-background-color: -color-accent;
   -fx-background-insets: 0;
   -fx-background-radius: 2px;
 }
@@ -5625,7 +5599,7 @@ Text {
 }
 
 .menu-button:showing, .split-menu-button:showing {
-  -fx-background-color: -color-button-bg, -m-pressed;
+  -fx-background-color: -color-button-bg, -color-bg-pressed;
 }
 
 .button.flat {
@@ -5652,7 +5626,7 @@ Text {
 }
 
 .check-box:indeterminate > .box, .check-box:selected > .box {
-  -fx-background-color: -m-accent;
+  -fx-background-color: -color-accent;
 }
 
 .radio-button > .radio, .radio-button > .radio:hover {
@@ -5665,10 +5639,10 @@ Text {
 }
 
 .radio-button:selected > .radio {
-  -fx-background-color: -m-accent, -color-bg-default;
+  -fx-background-color: -color-accent, -color-bg-default;
 }
 .radio-button:selected > .radio > .dot {
-  -fx-background-color: -m-accent;
+  -fx-background-color: -color-accent;
   -fx-background-insets: 1px;
 }
 
@@ -5689,8 +5663,8 @@ Text {
 }
 
 .text-input .caret {
-  -fx-fill: -m-accent;
-  -fx-stroke: -m-accent;
+  -fx-fill: -color-accent;
+  -fx-stroke: -color-accent;
 }
 
 .text-field, .text-field:focused, .password-field, .password-field:focused {
@@ -5702,7 +5676,7 @@ Text {
   -fx-padding: 0 4px;
 }
 .text-field:focused > .floating-label, .password-field:focused > .floating-label {
-  -fx-text-fill: -m-accent;
+  -fx-text-fill: -color-accent;
 }
 
 .combo-box-base > .text-field, .combo-box-base > .text-field:focused, .spinner > .text-field, .spinner > .text-field:focused {
@@ -5710,13 +5684,13 @@ Text {
 }
 
 .label {
-  -fx-text-fill: -m-fg;
+  -fx-text-fill: -color-fg-default;
 }
 
 /* Icons */
 .icon .icon-shape {
   -fx-fill: transparent;
-  -fx-stroke: -m-fg;
+  -fx-stroke: -color-fg-default;
   -fx-stroke-width: 1.8;
   -fx-stroke-line-cap: round;
   -fx-stroke-line-join: round;
@@ -5729,16 +5703,16 @@ Text {
 
 /* Shell: page frame, tab bar, sheet overlay */
 .shell .frame {
-  -fx-background-color: -m-surface;
+  -fx-background-color: -color-bg-default;
 }
 
 .page {
-  -fx-background-color: -m-surface;
+  -fx-background-color: -color-bg-default;
 }
 
 .tab-bar {
-  -fx-background-color: -m-surface;
-  -fx-border-color: -m-line transparent transparent transparent;
+  -fx-background-color: -color-bg-default;
+  -fx-border-color: -color-border-default transparent transparent transparent;
   -fx-padding: 4px 0 8px 0;
 }
 
@@ -5759,22 +5733,22 @@ Text {
 .tab-bar .tab .label {
   -fx-font-size: 12px;
   -fx-font-weight: bold;
-  -fx-text-fill: -m-muted;
+  -fx-text-fill: -color-fg-muted;
 }
 .tab-bar .tab:selected .pill {
-  -fx-background-color: -m-accent-soft;
+  -fx-background-color: -color-accent-subtle;
 }
 .tab-bar .tab:selected .icon-shape {
-  -fx-stroke: -m-accent-ink;
+  -fx-stroke: -color-accent-fg;
 }
 .tab-bar .tab:selected .label {
-  -fx-text-fill: -m-accent-ink;
+  -fx-text-fill: -color-accent-fg;
 }
 .tab-bar .tab:active .pill {
-  -fx-background-color: -m-pressed;
+  -fx-background-color: -color-bg-pressed;
 }
 .tab-bar .tab .icon-shape {
-  -fx-stroke: -m-muted;
+  -fx-stroke: -color-fg-muted;
 }
 
 .shell:compact .tab-bar .tab {
@@ -5793,7 +5767,7 @@ Text {
 }
 
 .overlay .scrim {
-  -fx-background-color: -m-scrim;
+  -fx-background-color: -color-scrim;
 }
 
 .pages .page-dim {
@@ -5804,7 +5778,7 @@ Text {
 .top-bar {
   -fx-alignment: center-left;
   -fx-padding: 0 4px;
-  -fx-background-color: -m-surface;
+  -fx-background-color: -color-bg-default;
 }
 .top-bar .title {
   -fx-min-height: 64px;
@@ -5815,13 +5789,13 @@ Text {
   -fx-padding: 0 0 0 12px;
 }
 .top-bar:contextual {
-  -fx-background-color: -m-primary;
+  -fx-background-color: -color-accent-emphasis;
 }
 .top-bar:contextual > .title {
-  -fx-text-fill: -m-on-accent;
+  -fx-text-fill: -color-fg-emphasis;
 }
 .top-bar:contextual > .navigation .icon-shape, .top-bar:contextual > .actions .icon-shape {
-  -fx-stroke: -m-on-accent;
+  -fx-stroke: -color-fg-emphasis;
 }
 
 /* Buttons */
@@ -5834,7 +5808,7 @@ Text {
   -fx-background-radius: 999px;
 }
 .icon-button:active {
-  -fx-background-color: -m-pressed;
+  -fx-background-color: -color-bg-pressed;
 }
 .icon-button:disabled {
   -fx-opacity: 0.4;
@@ -5845,7 +5819,7 @@ Text {
   -fx-alignment: center;
   -fx-spacing: 6px;
   -fx-padding: 0 14px;
-  -fx-background-color: -m-button;
+  -fx-background-color: -color-neutral-muted;
   -fx-background-radius: 20px;
 }
 .text-button .label {
@@ -5857,39 +5831,39 @@ Text {
   -fx-scale-y: 0.8;
 }
 .text-button:active {
-  -fx-background-color: derive(-m-button, -10%);
+  -fx-background-color: derive(-color-neutral-muted, -10%);
 }
 .text-button.primary {
-  -fx-background-color: -m-primary;
+  -fx-background-color: -color-accent-emphasis;
 }
 .text-button.primary .label {
-  -fx-text-fill: -m-on-accent;
+  -fx-text-fill: -color-fg-emphasis;
 }
 .text-button.primary .icon-shape {
-  -fx-stroke: -m-on-accent;
+  -fx-stroke: -color-fg-emphasis;
 }
 .text-button.primary:active {
-  -fx-background-color: derive(-m-primary, -15%);
+  -fx-background-color: derive(-color-accent-emphasis, -15%);
 }
 .text-button.danger {
-  -fx-background-color: -m-bad;
+  -fx-background-color: -color-danger-fg;
 }
 .text-button.danger .label {
-  -fx-text-fill: -m-on-accent;
+  -fx-text-fill: -color-fg-emphasis;
 }
 .text-button.danger:active {
-  -fx-background-color: derive(-m-bad, -15%);
+  -fx-background-color: derive(-color-danger-fg, -15%);
 }
 .text-button.flat {
   -fx-background-color: transparent;
   -fx-padding: 0 10px;
 }
 .text-button.flat .label {
-  -fx-text-fill: -m-accent-ink;
+  -fx-text-fill: -color-accent-fg;
   -fx-font-size: 14px;
 }
 .text-button.flat:active {
-  -fx-background-color: -m-pressed;
+  -fx-background-color: -color-bg-pressed;
 }
 .text-button:disabled {
   -fx-opacity: 0.4;
@@ -5902,7 +5876,7 @@ Text {
   -fx-padding: 0;
 }
 .sheet-scroll .scroll-bar:vertical .thumb, .sheet-list .scroll-bar:vertical .thumb {
-  -fx-background-color: -m-line;
+  -fx-background-color: -color-border-default;
   -fx-background-radius: 2px;
 }
 .sheet-scroll .scroll-bar:vertical .increment-button, .sheet-scroll .scroll-bar:vertical .decrement-button, .sheet-list .scroll-bar:vertical .increment-button, .sheet-list .scroll-bar:vertical .decrement-button {
@@ -5918,19 +5892,19 @@ Text {
   -fx-min-height: 40px;
   -fx-pref-width: 40px;
   -fx-pref-height: 40px;
-  -fx-background-color: -m-surface;
+  -fx-background-color: -color-bg-default;
   -fx-background-radius: 20px;
   -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6, 0, 0, 1);
 }
 .pull-indicator .icon-shape {
-  -fx-stroke: -m-muted;
+  -fx-stroke: -color-fg-muted;
 }
 .pull-indicator:armed .icon-shape {
-  -fx-stroke: -m-accent;
+  -fx-stroke: -color-accent;
 }
 
 .list-area {
-  -fx-background-color: -m-surface;
+  -fx-background-color: -color-bg-default;
 }
 
 .list-row {
@@ -5938,8 +5912,8 @@ Text {
   -fx-alignment: center-left;
   -fx-spacing: 12px;
   -fx-padding: 6px 4px 6px 16px;
-  -fx-border-color: transparent transparent -m-line transparent;
-  -fx-background-color: -m-surface;
+  -fx-border-color: transparent transparent -color-border-default transparent;
+  -fx-background-color: -color-bg-default;
 }
 .list-row .text {
   -fx-alignment: center-left;
@@ -5951,17 +5925,17 @@ Text {
 }
 .list-row .subtitle {
   -fx-font-size: 14px;
-  -fx-text-fill: -m-muted;
+  -fx-text-fill: -color-fg-muted;
 }
 .list-row .trailing {
   -fx-alignment: center-right;
   -fx-spacing: 6px;
 }
 .list-row:active {
-  -fx-background-color: -m-pressed;
+  -fx-background-color: -color-bg-pressed;
 }
 .list-row:selected {
-  -fx-background-color: -m-accent-soft;
+  -fx-background-color: -color-accent-subtle;
 }
 
 .badge {
@@ -5972,68 +5946,61 @@ Text {
   -fx-background-radius: 4px;
 }
 .badge.ok {
-  -fx-text-fill: -m-ok;
-  -fx-background-color: derive(-m-ok, 85%);
+  -fx-text-fill: -color-success-fg;
+  -fx-background-color: derive(-color-success-fg, 85%);
 }
 .badge.warning {
-  -fx-text-fill: -m-warn;
-  -fx-background-color: derive(-m-warn, 85%);
+  -fx-text-fill: -color-warning-fg;
+  -fx-background-color: derive(-color-warning-fg, 85%);
 }
 .badge.error {
-  -fx-text-fill: -m-bad;
-  -fx-background-color: derive(-m-bad, 85%);
-}
-.badge.boot {
-  -fx-text-fill: -m-boot;
-  -fx-background-color: derive(-m-boot, 85%);
+  -fx-text-fill: -color-danger-fg;
+  -fx-background-color: derive(-color-danger-fg, 85%);
 }
 .badge.muted {
-  -fx-text-fill: -m-muted;
-  -fx-background-color: -m-sunk;
+  -fx-text-fill: -color-fg-muted;
+  -fx-background-color: -color-bg-inset;
 }
 
 @media (prefers-color-scheme: dark) {
   .badge.ok {
-    -fx-background-color: derive(-m-ok, -70%);
+    -fx-background-color: derive(-color-success-fg, -70%);
   }
   .badge.warning {
-    -fx-background-color: derive(-m-warn, -70%);
+    -fx-background-color: derive(-color-warning-fg, -70%);
   }
   .badge.error {
-    -fx-background-color: derive(-m-bad, -70%);
-  }
-  .badge.boot {
-    -fx-background-color: derive(-m-boot, -70%);
+    -fx-background-color: derive(-color-danger-fg, -70%);
   }
 }
 .swipe-actions {
-  -fx-background-color: -m-sunk;
+  -fx-background-color: -color-bg-inset;
 }
 
 .swipe-action {
   -fx-alignment: center;
   -fx-spacing: 2px;
   -fx-min-width: 76px;
-  -fx-background-color: -m-button;
+  -fx-background-color: -color-neutral-muted;
 }
 .swipe-action .label {
   -fx-font-size: 14px;
   -fx-font-weight: bold;
 }
 .swipe-action:active {
-  -fx-background-color: derive(-m-button, -10%);
+  -fx-background-color: derive(-color-neutral-muted, -10%);
 }
 .swipe-action.delete {
-  -fx-background-color: -m-bad;
+  -fx-background-color: -color-danger-fg;
 }
 .swipe-action.delete .label {
-  -fx-text-fill: -m-on-accent;
+  -fx-text-fill: -color-fg-emphasis;
 }
 .swipe-action.delete .icon-shape {
-  -fx-stroke: -m-on-accent;
+  -fx-stroke: -color-fg-emphasis;
 }
 .swipe-action.delete:active {
-  -fx-background-color: derive(-m-bad, -15%);
+  -fx-background-color: derive(-color-danger-fg, -15%);
 }
 
 /* Forms */
@@ -6043,7 +6010,7 @@ Text {
 .form-field .name {
   -fx-font-size: 12px;
   -fx-font-weight: bold;
-  -fx-text-fill: -m-muted;
+  -fx-text-fill: -color-fg-muted;
 }
 .form-field .text-field {
   -fx-pref-height: 48px;
@@ -6051,11 +6018,11 @@ Text {
   -fx-padding: 0 12px;
 }
 .form-field .text-field:invalid {
-  -fx-background-color: -m-bad, -color-bg-default;
+  -fx-background-color: -color-danger-fg, -color-bg-default;
 }
 .form-field .problem {
   -fx-font-size: 12px;
-  -fx-text-fill: -m-bad;
+  -fx-text-fill: -color-danger-fg;
 }
 
 .toggle-button.switch {
@@ -6076,7 +6043,7 @@ Text {
   -fx-min-height: 32px;
   -fx-max-height: 32px;
   -fx-padding: 2px;
-  -fx-background-color: -m-line;
+  -fx-background-color: -color-border-default;
   -fx-background-radius: 999px;
 }
 .toggle-button.switch > .track > .thumb {
@@ -6089,11 +6056,11 @@ Text {
   -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 3, 0, 0, 1);
 }
 .toggle-button.switch:selected > .track {
-  -fx-background-color: -m-accent;
+  -fx-background-color: -color-accent;
 }
 
 .toggle-button.switch > .track {
-  -fx-background-color: -color-border-default, -m-track-off;
+  -fx-background-color: -color-border-default, -color-switch-track;
   -fx-background-insets: 0, 2px;
 }
 .toggle-button.switch > .track > .thumb {
@@ -6103,17 +6070,17 @@ Text {
   -fx-scale-y: 0.571;
 }
 .toggle-button.switch:selected > .track {
-  -fx-background-color: -m-accent;
+  -fx-background-color: -color-accent;
 }
 .toggle-button.switch:selected > .track > .thumb {
-  -fx-background-color: -m-on-accent;
+  -fx-background-color: -color-fg-emphasis;
   -fx-scale-x: 0.857;
   -fx-scale-y: 0.857;
 }
 
 /* Bottom sheet */
 .bottom-sheet {
-  -fx-background-color: -m-surface;
+  -fx-background-color: -color-bg-default;
   -fx-background-radius: 18px 18px 0 0;
   -fx-padding: 8px 0 16px 0;
 }
@@ -6122,7 +6089,7 @@ Text {
   -fx-max-width: 36px;
   -fx-min-height: 4px;
   -fx-max-height: 4px;
-  -fx-background-color: -m-line;
+  -fx-background-color: -color-border-default;
   -fx-background-radius: 2px;
 }
 .bottom-sheet > .title {
@@ -6133,12 +6100,12 @@ Text {
 .bottom-sheet .section {
   -fx-font-size: 14px;
   -fx-font-weight: bold;
-  -fx-text-fill: -m-muted;
+  -fx-text-fill: -color-fg-muted;
   -fx-padding: 12px 20px 2px 20px;
 }
 .bottom-sheet .message {
   -fx-padding: 4px 20px 12px 20px;
-  -fx-text-fill: -m-muted;
+  -fx-text-fill: -color-fg-muted;
 }
 .bottom-sheet .buttons {
   -fx-spacing: 10px;
@@ -6152,14 +6119,14 @@ Text {
   -fx-padding: 0 20px;
 }
 .bottom-sheet .action .icon-shape {
-  -fx-stroke: -m-muted;
+  -fx-stroke: -color-fg-muted;
 }
 .bottom-sheet .action .hint {
   -fx-font-size: 14px;
-  -fx-text-fill: -m-muted;
+  -fx-text-fill: -color-fg-muted;
 }
 .bottom-sheet .action:active {
-  -fx-background-color: -m-pressed;
+  -fx-background-color: -color-bg-pressed;
 }
 .bottom-sheet .action.choice .icon {
   visibility: hidden;
@@ -6168,13 +6135,13 @@ Text {
   visibility: visible;
 }
 .bottom-sheet .action.choice:selected .icon .icon-shape {
-  -fx-stroke: -m-accent;
+  -fx-stroke: -color-accent;
 }
 .bottom-sheet .action.danger .label, .bottom-sheet .action.danger .hint {
-  -fx-text-fill: -m-bad;
+  -fx-text-fill: -color-danger-fg;
 }
 .bottom-sheet .action.danger .icon-shape {
-  -fx-stroke: -m-bad;
+  -fx-stroke: -color-danger-fg;
 }
 .bottom-sheet .action:disabled .icon, .bottom-sheet .action:disabled .label {
   -fx-opacity: 0.4;
@@ -6198,7 +6165,7 @@ Text {
   -fx-alignment: center;
   -fx-spacing: 10px;
   -fx-padding: 32px;
-  -fx-background-color: -m-surface;
+  -fx-background-color: -color-bg-default;
 }
 .empty-state .icon {
   -fx-scale-x: 2;
@@ -6206,7 +6173,7 @@ Text {
   -fx-translate-y: -8px;
 }
 .empty-state .icon-shape {
-  -fx-stroke: -m-muted;
+  -fx-stroke: -color-fg-muted;
 }
 .empty-state .title {
   -fx-font-size: 24px;
@@ -6214,7 +6181,7 @@ Text {
   -fx-padding: 16px 0 0 0;
 }
 .empty-state .text {
-  -fx-text-fill: -m-muted;
+  -fx-text-fill: -color-fg-muted;
   -fx-text-alignment: center;
 }
 .empty-state .text-button {

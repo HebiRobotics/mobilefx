@@ -27,7 +27,7 @@ import java.util.List;
 
 /**
  * The caret of a text skin as the themes style it (style class "caret", fill and stroke in the
- * tint), blinking by -m-motion: UIKit's 1 s cycle of 500 ms on, four steps down over 150 ms, 200 ms
+ * tint), blinking by -mobile-motion: UIKit's 1 s cycle of 500 ms on, four steps down over 150 ms, 200 ms
  * off and four steps up (motion-reference.md, round 2b), or Android's 500 ms on and off, back to on
  * with every change. TextFieldSkin and TextAreaSkin keep the caret private and bind its colour to the
  * text fill, it is the only path whose stroke they bind.

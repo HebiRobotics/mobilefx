@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * TextField's own skin with the caret in the tint, blinking by -m-motion ({@link Caret}).
+ * TextField's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret}).
  * PasswordField uses it too.
  *
  * @author Florian Enner

@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.function.DoubleConsumer;
 
 /**
- * Base of the skins whose parts move like the platform's: a spring for -m-motion ios, a duration and
+ * Base of the skins whose parts move like the platform's: a spring for -mobile-motion ios, a duration and
  * curve for android, nothing while the scene prefers reduced motion. CSS creates a skin named in -fx-skin by
  * reflection, so each subclass carries @Reachable(condition = <its control>.class). On the skin
  * itself the default condition, the skin, is never reached.
@@ -40,7 +40,7 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
     }
 
     /**
-     * -m-motion, from the theme
+     * -mobile-motion, from the theme
      */
     protected Motion.Style getMotion() {
         return motion.get();
@@ -54,7 +54,7 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
     }
 
     /**
-     * A value that springs for -m-motion ios and follows the curve for android, stopped when the skin goes
+     * A value that springs for -mobile-motion ios and follows the curve for android, stopped when the skin goes
      *
      * @param precision distance to the target that counts as there, in the units of the value
      * @param onValue   receives the value in every pulse

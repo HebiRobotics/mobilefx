@@ -22,7 +22,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A skin's own -m-* properties from a stylesheet, whether the skin came from setSkin or from
+ * A skin's own -mobile-* properties from a stylesheet, whether the skin came from setSkin or from
  * -fx-skin (Control.getCssMetaData merges the skin's), and the motion of the base class
  *
  * @author Florian Enner
@@ -38,7 +38,7 @@ public class MotionSkinTest {
             var skin = new LengthSkin(label);
             label.setSkin(skin);
             var scene = new Scene(new StackPane(label));
-            scene.getStylesheets().add(stylesheet(".label { -m-test-length: 42px; }"));
+            scene.getStylesheets().add(stylesheet(".label { -mobile-test-length: 42px; }"));
             label.applyCss();
             assertTrue(label.getCssMetaData().contains(LengthSkin.LENGTH), "the control lists the skin's property");
             assertEquals(42, skin.length.get());
@@ -51,7 +51,7 @@ public class MotionSkinTest {
         FxPlatform.runAndWait(() -> {
             var label = new Label("x");
             var scene = new Scene(new StackPane(label));
-            scene.getStylesheets().add(stylesheet(".label { -fx-skin: \"" + LengthSkin.class.getName() + "\"; -m-test-length: 42px; }"));
+            scene.getStylesheets().add(stylesheet(".label { -fx-skin: \"" + LengthSkin.class.getName() + "\"; -mobile-test-length: 42px; }"));
             // the skin comes in the first CSS pass, which reapplies the CSS, so its property only in the next pass
             label.applyCss();
             var skin = assertInstanceOf(LengthSkin.class, label.getSkin());
@@ -72,7 +72,7 @@ public class MotionSkinTest {
             var root = new StackPane(new StackPane(label));
             var scene = new Scene(root);
             assertEquals(Motion.Style.IOS, skin.getMotion(), "the system's on the desktop");
-            scene.getStylesheets().add(stylesheet(".root { -m-motion: android; }"));
+            scene.getStylesheets().add(stylesheet(".root { -mobile-motion: android; }"));
             root.applyCss();
             assertEquals(Motion.Style.ANDROID, skin.getMotion());
         });
@@ -99,7 +99,7 @@ public class MotionSkinTest {
 
     @SuppressWarnings("unchecked")
     private static Motion.Style motion(Shell shell) {
-        var metaData = shell.getCssMetaData().stream().filter(data -> data.getProperty().equals("-m-motion")).findFirst().orElseThrow();
+        var metaData = shell.getCssMetaData().stream().filter(data -> data.getProperty().equals("-mobile-motion")).findFirst().orElseThrow();
         return ((CssMetaData<Shell, Motion.Style>) metaData).getStyleableProperty(shell).getValue();
     }
 
@@ -157,7 +157,7 @@ public class MotionSkinTest {
         final Region part = new Region();
         final Value offset = value(Motion.SWITCH, Motion.SWITCH_SLIDE, Motion.STANDARD, 0.05, part::setTranslateX);
 
-        static final CssMetaData<Label, Number> LENGTH = new CssMetaData<>("-m-test-length", StyleConverter.getSizeConverter(), 0d) {
+        static final CssMetaData<Label, Number> LENGTH = new CssMetaData<>("-mobile-test-length", StyleConverter.getSizeConverter(), 0d) {
             @Override
             public boolean isSettable(Label label) {
                 return label.getSkin() instanceof LengthSkin;

@@ -5,6 +5,9 @@
 $light: map.merge(map.merge(map.merge(map.merge((
   dark: #000000,
   light: #ffffff,
+  accent: #6750a4, // primary
+  scrim: rgba(0, 0, 0, 0.32), // BottomSheetDialog's dim
+  switch-track: #e6e0e9, // surfaceContainerHighest, the switch's off track
   // the neutral tonal palette from tone 95 down to 10
   base-0: #f5eff7,
   base-1: #e6e0e9,
@@ -20,7 +23,7 @@ $light: map.merge(map.merge(map.merge(map.merge((
   fg-default: #1d1b20, // onSurface
   fg-muted: #49454f, // onSurfaceVariant
   fg-subtle: #79747e, // outline
-  fg-emphasis: -m-on-accent,
+  fg-emphasis: #ffffff,
   bg-default: #fef7ff, // surface
   bg-overlay: #f3edf7, // surfaceContainer, menus
   bg-subtle: #f7f2fa, // surfaceContainerLow
@@ -31,7 +34,7 @@ $light: map.merge(map.merge(map.merge(map.merge((
   shadow-default: #cac4d0,
   neutral-emphasis-plus: #322f35, // inverseSurface
   neutral-emphasis: #605d64,
-  neutral-muted: #e6e0e9,
+  neutral-muted: #e8def8, // secondaryContainer, under tonal buttons
   neutral-subtle: #f3edf7,
 
   // Material has no success or warning roles, these are green and yellow tones 40 and 90
@@ -50,6 +53,9 @@ $light: map.merge(map.merge(map.merge(map.merge((
 ), palette.$accent-scale), palette.$accent-light), palette.$status-scale), palette.$charts);
 
 $dark: map.merge((
+  accent: #d0bcff,
+  scrim: rgba(0, 0, 0, 0.55),
+  switch-track: #36343b,
   base-0: #f5eff7,
   base-1: #e6e0e9,
   base-2: #cac5cd,
@@ -64,6 +70,7 @@ $dark: map.merge((
   fg-default: #e6e0e9,
   fg-muted: #cac4d0,
   fg-subtle: #938f99,
+  fg-emphasis: #381e72, // onPrimary is dark in Material's dark scheme
   bg-default: #141218,
   bg-overlay: #211f26,
   bg-subtle: #1d1b20,
@@ -74,7 +81,7 @@ $dark: map.merge((
   shadow-default: #000000,
   neutral-emphasis-plus: #e6e0e9,
   neutral-emphasis: #938f99,
-  neutral-muted: #49454f,
+  neutral-muted: #4a4458,
   neutral-subtle: #36343b,
 
   success-fg: #6dd58c,
@@ -90,22 +97,3 @@ $dark: map.merge((
   danger-muted: #8c1d18,
   danger-subtle: #601410,
 ), palette.$accent-dark);
-
-$mobile-light: map.merge(palette.$mobile-light, (
-  accent: #6750a4, // primary
-  tonal: #e8def8, // secondaryContainer, under tonal buttons
-  on-tonal: #1d192b,
-  track-off: #e6e0e9, // surfaceContainerHighest, the switch's off track
-  boot: #0b57d0,
-  scrim: rgba(0, 0, 0, 0.32), // BottomSheetDialog's dim
-));
-
-$mobile-dark: map.merge(palette.$mobile-dark, (
-  accent: #d0bcff,
-  tonal: #4a4458,
-  on-tonal: #e8def8,
-  track-off: #36343b,
-  on-accent: #381e72, // onPrimary is dark in Material's dark scheme
-  boot: #a8c7fa,
-  scrim: rgba(0, 0, 0, 0.55),
-));

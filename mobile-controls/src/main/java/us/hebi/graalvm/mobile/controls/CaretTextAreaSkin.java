@@ -13,7 +13,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * TextArea's own skin with the caret in the tint, blinking by -m-motion ({@link Caret})
+ * TextArea's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret})
  *
  * @author Florian Enner
  * @since 11 Oct 2026

@@ -15,7 +15,7 @@ import java.util.function.Function;
 /**
  * The durations and curves of every animation in the app. Pages, sheets and switches move like the
  * platform's own as measured on iOS 27 and Android 13 (motion-reference.md in the notes): springs
- * for -m-motion ios, Material 3's curves for android. Smaller motions follow Material 3's motion
+ * for -mobile-motion ios, Material 3's curves for android. Smaller motions follow Material 3's motion
  * tokens, things that enter decelerate, things that leave accelerate. The transitions in the themes
  * use the same values. Everything runs only while the scene does not prefer reduced motion.
  *
@@ -36,12 +36,12 @@ public class Motion {
     /**
      * The phone's system, whose habits scrolling, back gestures and swipe rows follow whatever the
      * theme: Android, otherwise iOS, also on the desktop unless {@link MobileOs#family} says otherwise.
-     * The motion of the controls' look comes from -m-motion ({@link Style}).
+     * The motion of the controls' look comes from -mobile-motion ({@link Style}).
      */
     public static final boolean ANDROID = MobileOs.family() == MobileOs.ANDROID;
 
     /**
-     * The value of -m-motion, which the themes set on every node: UIKit's springs
+     * The value of -mobile-motion, which the themes set on every node: UIKit's springs
      * or Material 3's durations and curves for switches, pages, sheets, carets and the like
      */
     public enum Style {
@@ -50,12 +50,12 @@ public class Motion {
     }
 
     /**
-     * -m-motion for a styleable's CSS metadata, inherited, by default the phone's system
+     * -mobile-motion for a styleable's CSS metadata, inherited, by default the phone's system
      *
      * @param property the styleable's own property, from {@link #styleProperty}
      */
     public static <S extends Styleable> CssMetaData<S, Style> styleMetaData(Function<S, StyleableObjectProperty<Style>> property) {
-        return new CssMetaData<>("-m-motion", StyleConverter.getEnumConverter(Style.class), DEFAULT_STYLE, true) {
+        return new CssMetaData<>("-mobile-motion", StyleConverter.getEnumConverter(Style.class), DEFAULT_STYLE, true) {
             @Override
             public boolean isSettable(S styleable) {
                 return !property.apply(styleable).isBound();

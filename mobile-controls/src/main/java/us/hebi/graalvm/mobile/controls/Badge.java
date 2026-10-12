@@ -10,7 +10,7 @@ import javafx.scene.control.Label;
  */
 public class Badge extends Label {
 
-    public enum Kind {OK, WARNING, ERROR, BOOT, MUTED}
+    public enum Kind {OK, WARNING, ERROR, MUTED}
 
     public Badge(Kind kind, String text) {
         super(text);

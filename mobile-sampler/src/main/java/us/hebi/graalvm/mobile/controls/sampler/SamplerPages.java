@@ -270,9 +270,9 @@ public class SamplerPages {
         row.getTrailing().getChildren().addAll(new Badge(Badge.Kind.OK, "OK"), new Badge(Badge.Kind.WARNING, "40 C"));
         var selected = new ListRow();
         selected.getTitle().setText("Selected");
-        selected.getSubtitle().setText("Error and boot badges");
+        selected.getSubtitle().setText("Error and muted badges");
         selected.setSelected(true);
-        selected.getTrailing().getChildren().addAll(new Badge(Badge.Kind.ERROR, "ERR"), new Badge(Badge.Kind.BOOT, "BOOT"));
+        selected.getTrailing().getChildren().addAll(new Badge(Badge.Kind.ERROR, "ERR"), new Badge(Badge.Kind.MUTED, "OFF"));
         var setting = new ListRow(false);
         setting.getTitle().setText("A setting");
         setting.getSubtitle().setText("With a switch");

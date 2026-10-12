@@ -1,4 +1,4 @@
-// AtlantaFX's components, configured for a platform. Their $darkMode choices become the -m-* tokens
+// AtlantaFX's components, configured for a platform. Their $darkMode choices become the mode tokens
 // of _palette.scss, so a single stylesheet serves light and dark.
 $platform: ios !default;
 
@@ -8,8 +8,8 @@ $ios: $platform == ios;
 // for default, success and danger, text only for flat. No border, focus ring or hover, a touch leaves
 // :hover on the last tapped button.
 @forward "components/button" as button-* with (
-  $color-bg: if($ios, -m-fill, -m-tonal),
-  $color-fg: if($ios, -color-accent-fg, -m-on-tonal),
+  $color-bg: -color-neutral-muted,
+  $color-fg: if($ios, -color-accent-fg, -color-fg-default),
   $color-border: transparent,
   $color-bg-hover: -color-button-bg,
   $color-border-focused: -color-button-border,
@@ -31,35 +31,35 @@ $ios: $platform == ios;
 
 // UIKit's pull-down buttons mark the menu with chevron.up.chevron.down in the tint
 @forward "components/combo-box" as combo-box-* with (
-  $color-arrow-button-fg: if($ios, -m-accent, -color-fg-muted),
-  $color-list-bg-hover: -m-hover-raised,
-  $color-list-bg-selected: -m-selected-neutral,
+  $color-arrow-button-fg: if($ios, -color-accent, -color-fg-muted),
+  $color-list-bg-hover: -color-bg-hover-raised,
+  $color-list-bg-selected: -color-bg-selected,
   $use-alt-icon: $ios
 );
 
 @forward "components/data" as data-* with (
-  $color-cell-bg-selected: -m-hover
+  $color-cell-bg-selected: -color-bg-hover
 );
 
 @forward "components/html-editor" as html-editor-* with (
-  $color-button-bg-selected: -m-hover
+  $color-button-bg-selected: -color-bg-hover
 );
 
 @forward "components/menu" as menu-* with (
-  $color-menubar-bg-hover: -m-hover,
-  $color-menuitem-bg-hover: -m-hover-raised
+  $color-menubar-bg-hover: -color-bg-hover,
+  $color-menuitem-bg-hover: -color-bg-hover-raised
 );
 
 @forward "components/modal-pane" as modal-pane-* with (
-  $color-modal-bg: -m-modal
+  $color-modal-bg: -color-scrim
 );
 
 @forward "components/sidebar" as sidebar-* with (
-  $color-sidebar-bg-hover: -m-hover-raised,
-  $color-sidebar-bg-focused: -m-hover-raised,
-  $color-sidebar-border-focused: -m-hover-raised,
-  $color-sidebar-bg-selected: -m-hover-raised,
-  $color-sidebar-bg-selected-within: -m-hover-raised
+  $color-sidebar-bg-hover: -color-bg-hover-raised,
+  $color-sidebar-bg-focused: -color-bg-hover-raised,
+  $color-sidebar-border-focused: -color-bg-hover-raised,
+  $color-sidebar-bg-selected: -color-bg-hover-raised,
+  $color-sidebar-bg-selected-within: -color-bg-hover-raised
 );
 
 // UISlider's white knob with a shadow over a thin track, Material's knob in the primary colour
@@ -76,19 +76,19 @@ $ios: $platform == ios;
 );
 
 @forward "components/spinner" as spinner-* with (
-  $color-button-hover: -m-selected-neutral
+  $color-button-hover: -color-bg-selected
 );
 
 @forward "components/tab-line" as tab-line-* with (
-  $color-close-button-bg-hover: -m-hover-raised
+  $color-close-button-bg-hover: -color-bg-hover-raised
 );
 
 @forward "components/tab-pane" as tab-pane-* with (
-  $color-lr-bg-selected: -m-hover-raised
+  $color-lr-bg-selected: -color-bg-hover-raised
 );
 
 @forward "components/toolbar" as toolbar-* with (
-  $color-bg-hover: -m-selected-neutral
+  $color-bg-hover: -color-bg-selected
 );
 
 @use "components";

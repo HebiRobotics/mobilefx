@@ -1,6 +1,6 @@
 /* generated from mobile-styles/src/ios.scss by the build, do not edit */
 // iOS: UIKit's system colours and SF (JavaFX's System font), 44 pt targets. Light by default, dark under
-// prefers-color-scheme, the accent is the one token -m-accent.
+// prefers-color-scheme, the accent is the one token -color-accent.
 @use "mobile/ios-palette" as palette;
 
 @forward "settings/config" with (
@@ -14,8 +14,6 @@
 @use "mobile/root" with (
   $light: palette.$light,
   $dark: palette.$dark,
-  $mobile-light: palette.$mobile-light,
-  $mobile-dark: palette.$mobile-dark,
   $font-family: "System"
 );
 @use "general/text";

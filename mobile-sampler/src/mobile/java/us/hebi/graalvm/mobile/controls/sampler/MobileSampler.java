@@ -28,7 +28,7 @@ import java.util.TreeSet;
 
 /**
  * The sampler on a phone: one page at a time below the switches, the system's dark mode and
- * reduced motion from the platform library. At the start it logs the skin and the -m-motion of every
+ * reduced motion from the platform library. At the start it logs the skin and the -mobile-motion of every
  * control of every page in both themes, and the theme's CSS errors, then every change of the scene's
  * colour scheme and reduced motion.
  *
@@ -115,8 +115,8 @@ public class MobileSampler extends Application {
                 var line = control.getClass().getSimpleName() + control.getStyleClass() + " "
                         + (control.getSkin() == null ? "NO SKIN" : control.getSkin().getClass().getSimpleName());
                 for (CssMetaData<? extends Styleable, ?> metaData : control.getCssMetaData()) {
-                    if (metaData.getProperty().equals("-m-motion")) {
-                        line += " -m-motion " + ((CssMetaData<Control, ?>) metaData).getStyleableProperty(control).getValue();
+                    if (metaData.getProperty().equals("-mobile-motion")) {
+                        line += " -mobile-motion " + ((CssMetaData<Control, ?>) metaData).getStyleableProperty(control).getValue();
                     }
                 }
                 controls.add(line);

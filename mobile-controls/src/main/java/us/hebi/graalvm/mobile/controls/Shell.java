@@ -465,7 +465,7 @@ public class Shell extends StackPane {
         return CSS_META_DATA;
     }
 
-    // pages and sheets move by -m-motion, the edge swipe and the back key stay with the system
+    // pages and sheets move by -mobile-motion, the edge swipe and the back key stay with the system
     private boolean isMaterial() {
         return motion.get() == Motion.Style.ANDROID;
     }

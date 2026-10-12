@@ -19,7 +19,7 @@ $motion-medium: 200ms;
 // inherits only from the nearest styled ancestor, and every control is one, so a value on .root
 // never reaches the skins inside a scroll pane, a tab pane or the shell
 * {
-  -m-motion: $platform;
+  -mobile-motion: $platform;
 }
 
 /* Stock controls */
@@ -71,7 +71,7 @@ $motion-medium: 200ms;
   }
 
   .check-box:indeterminate > .box, .check-box:selected > .box {
-    -fx-background-color: -m-accent;
+    -fx-background-color: -color-accent;
   }
 
   // nor a radio button, a single choice is a checkmark in the tint beside the selected option
@@ -92,19 +92,19 @@ $motion-medium: 200ms;
   }
 
   .radio-button:selected > .radio > .dot {
-    -fx-background-color: -m-accent;
+    -fx-background-color: -color-accent;
   }
 
   // a pull-down button like the gray buttons, an editable one stays a text field
   .combo-box, .choice-box {
     &, &:focused, &:hover, &:showing {
-      -fx-background-color: -m-fill;
+      -fx-background-color: -color-neutral-muted;
       -fx-background-insets: 5px 0;
       -fx-background-radius: 999px;
     }
 
     > .list-cell, > .label {
-      -fx-text-fill: -m-accent;
+      -fx-text-fill: -color-accent;
     }
   }
 
@@ -145,13 +145,13 @@ $motion-medium: 200ms;
       -fx-padding: 0;
 
       &, &:hover {
-        -fx-background-color: -m-fill;
+        -fx-background-color: -color-neutral-muted;
         -fx-background-insets: 0;
       }
 
       // the fill twice, darker while pressed
       &:pressed {
-        -fx-background-color: -m-fill, -m-fill;
+        -fx-background-color: -color-neutral-muted, -color-neutral-muted;
       }
     }
 
@@ -161,7 +161,7 @@ $motion-medium: 200ms;
       > .decrement-arrow {
         -fx-shape: "M0 0h14v2H0z";
         -fx-scale-shape: true;
-        -fx-background-color: -m-fg;
+        -fx-background-color: -color-fg-default;
         -fx-padding: 1px 7px;
       }
     }
@@ -175,7 +175,7 @@ $motion-medium: 200ms;
       > .increment-arrow {
         -fx-shape: "M6 0h2v6h6v2H8v6H6V8H0V6h6z";
         -fx-scale-shape: true;
-        -fx-background-color: -m-fg;
+        -fx-background-color: -color-fg-default;
         -fx-padding: 7px;
       }
     }
@@ -213,7 +213,7 @@ $motion-medium: 200ms;
           -fx-min-height: 8px;
           -fx-max-height: 8px;
           -fx-padding: 0;
-          -fx-background-color: -m-fg;
+          -fx-background-color: -color-fg-default;
           -fx-background-insets: 0;
           -fx-background-radius: 999px;
           -fx-opacity: 0.3;
@@ -273,11 +273,11 @@ $motion-medium: 200ms;
     }
 
     > .active-track {
-      -fx-background-color: -m-accent;
+      -fx-background-color: -color-accent;
     }
 
     > .inactive-track {
-      -fx-background-color: -m-tonal;
+      -fx-background-color: -color-neutral-muted;
     }
 
     > .stop {
@@ -285,12 +285,12 @@ $motion-medium: 200ms;
       -fx-max-width: 4px;
       -fx-min-height: 4px;
       -fx-max-height: 4px;
-      -fx-background-color: -m-accent;
+      -fx-background-color: -color-accent;
       -fx-background-radius: 2px;
     }
 
     > .thumb {
-      -fx-background-color: -m-accent;
+      -fx-background-color: -color-accent;
       -fx-background-insets: 0;
       -fx-background-radius: 2px;
       -fx-effect: null;
@@ -343,7 +343,7 @@ $motion-medium: 200ms;
 
   // a state layer while the menu is open, until the menu buttons get the ripple
   .menu-button:showing, .split-menu-button:showing {
-    -fx-background-color: -color-button-bg, -m-pressed;
+    -fx-background-color: -color-button-bg, -color-bg-pressed;
   }
 
   .button.flat {
@@ -372,7 +372,7 @@ $motion-medium: 200ms;
   }
 
   .check-box:indeterminate > .box, .check-box:selected > .box {
-    -fx-background-color: -m-accent;
+    -fx-background-color: -color-accent;
   }
 
   // a 20 dp ring, in the primary with a 10 dp dot when selected
@@ -387,10 +387,10 @@ $motion-medium: 200ms;
   }
 
   .radio-button:selected > .radio {
-    -fx-background-color: -m-accent, -color-bg-default;
+    -fx-background-color: -color-accent, -color-bg-default;
 
     > .dot {
-      -fx-background-color: -m-accent;
+      -fx-background-color: -color-accent;
       -fx-background-insets: 1px;
     }
   }
@@ -415,8 +415,8 @@ $motion-medium: 200ms;
 }
 
 .text-input .caret {
-  -fx-fill: -m-accent;
-  -fx-stroke: -m-accent;
+  -fx-fill: -color-accent;
+  -fx-stroke: -color-accent;
 }
 
 @if not $ios {
@@ -433,7 +433,7 @@ $motion-medium: 200ms;
     }
 
     &:focused > .floating-label {
-      -fx-text-fill: -m-accent;
+      -fx-text-fill: -color-accent;
     }
   }
 
@@ -445,14 +445,14 @@ $motion-medium: 200ms;
 }
 
 .label {
-  -fx-text-fill: -m-fg;
+  -fx-text-fill: -color-fg-default;
 }
 
 /* Icons */
 
 .icon .icon-shape {
   -fx-fill: transparent;
-  -fx-stroke: -m-fg;
+  -fx-stroke: -color-fg-default;
   -fx-stroke-width: 1.8;
   -fx-stroke-line-cap: round;
   -fx-stroke-line-join: round;
@@ -466,12 +466,12 @@ $motion-medium: 200ms;
 /* Shell: page frame, tab bar, sheet overlay */
 
 .shell .frame {
-  -fx-background-color: -m-surface;
+  -fx-background-color: -color-bg-default;
 }
 
 // opaque, so a page sliding over another covers it
 .page {
-  -fx-background-color: -m-surface;
+  -fx-background-color: -color-bg-default;
 }
 
 @if $ios {
@@ -491,8 +491,8 @@ $motion-medium: 200ms;
 }
 
 .tab-bar {
-  -fx-background-color: -m-surface;
-  -fx-border-color: -m-line transparent transparent transparent;
+  -fx-background-color: -color-bg-default;
+  -fx-border-color: -color-border-default transparent transparent transparent;
   -fx-padding: 4px 0 8px 0;
 }
 
@@ -514,29 +514,29 @@ $motion-medium: 200ms;
   .label {
     @include type(tab);
     -fx-font-weight: bold;
-    -fx-text-fill: -m-muted;
+    -fx-text-fill: -color-fg-muted;
   }
 
   &:selected {
     .pill {
-      -fx-background-color: -m-accent-soft;
+      -fx-background-color: -color-accent-subtle;
     }
 
     .icon-shape {
-      -fx-stroke: -m-accent-ink;
+      -fx-stroke: -color-accent-fg;
     }
 
     .label {
-      -fx-text-fill: -m-accent-ink;
+      -fx-text-fill: -color-accent-fg;
     }
   }
 
   &:active .pill {
-    -fx-background-color: -m-pressed;
+    -fx-background-color: -color-bg-pressed;
   }
 
   .icon-shape {
-    -fx-stroke: -m-muted;
+    -fx-stroke: -color-fg-muted;
   }
 }
 
@@ -562,7 +562,7 @@ $motion-medium: 200ms;
 }
 
 .overlay .scrim {
-  -fx-background-color: -m-scrim;
+  -fx-background-color: -color-scrim;
 }
 
 // over the page underneath an iOS slide, Shell fades it with the slide
@@ -575,7 +575,7 @@ $motion-medium: 200ms;
 .top-bar {
   -fx-alignment: center-left;
   -fx-padding: 0 4px;
-  -fx-background-color: -m-surface;
+  -fx-background-color: -color-bg-default;
 
   // a min height on the bar itself would replace its padding, which carries the safe area
   .title {
@@ -596,15 +596,15 @@ $motion-medium: 200ms;
   }
 
   &:contextual {
-    -fx-background-color: -m-primary;
+    -fx-background-color: -color-accent-emphasis;
 
     > .title {
-      -fx-text-fill: -m-on-accent;
+      -fx-text-fill: -color-fg-emphasis;
     }
 
     > .navigation, > .actions {
       .icon-shape {
-        -fx-stroke: -m-on-accent;
+        -fx-stroke: -color-fg-emphasis;
       }
     }
   }
@@ -621,7 +621,7 @@ $motion-medium: 200ms;
   -fx-background-radius: 999px;
 
   &:active {
-    -fx-background-color: -m-pressed;
+    -fx-background-color: -color-bg-pressed;
   }
 
   &:disabled {
@@ -634,7 +634,7 @@ $motion-medium: 200ms;
   -fx-alignment: center;
   -fx-spacing: 6px;
   -fx-padding: 0 14px;
-  -fx-background-color: -m-button;
+  -fx-background-color: -color-neutral-muted;
   -fx-background-radius: $radius;
 
   .label {
@@ -648,34 +648,34 @@ $motion-medium: 200ms;
   }
 
   &:active {
-    -fx-background-color: derive(-m-button, -10%);
+    -fx-background-color: derive(-color-neutral-muted, -10%);
   }
 
   &.primary {
-    -fx-background-color: -m-primary;
+    -fx-background-color: -color-accent-emphasis;
 
     .label {
-      -fx-text-fill: -m-on-accent;
+      -fx-text-fill: -color-fg-emphasis;
     }
 
     .icon-shape {
-      -fx-stroke: -m-on-accent;
+      -fx-stroke: -color-fg-emphasis;
     }
 
     &:active {
-      -fx-background-color: derive(-m-primary, -15%);
+      -fx-background-color: derive(-color-accent-emphasis, -15%);
     }
   }
 
   &.danger {
-    -fx-background-color: -m-bad;
+    -fx-background-color: -color-danger-fg;
 
     .label {
-      -fx-text-fill: -m-on-accent;
+      -fx-text-fill: -color-fg-emphasis;
     }
 
     &:active {
-      -fx-background-color: derive(-m-bad, -15%);
+      -fx-background-color: derive(-color-danger-fg, -15%);
     }
   }
 
@@ -685,12 +685,12 @@ $motion-medium: 200ms;
     -fx-padding: 0 10px;
 
     .label {
-      -fx-text-fill: -m-accent-ink;
+      -fx-text-fill: -color-accent-fg;
       @include type(label);
     }
 
     &:active {
-      -fx-background-color: -m-pressed;
+      -fx-background-color: -color-bg-pressed;
     }
   }
 
@@ -709,7 +709,7 @@ $motion-medium: 200ms;
     -fx-padding: 0;
 
     .thumb {
-      -fx-background-color: -m-line;
+      -fx-background-color: -color-border-default;
       -fx-background-radius: 2px;
     }
 
@@ -731,21 +731,21 @@ $motion-medium: 200ms;
   -fx-min-height: 40px;
   -fx-pref-width: 40px;
   -fx-pref-height: 40px;
-  -fx-background-color: -m-surface;
+  -fx-background-color: -color-bg-default;
   -fx-background-radius: 20px;
   -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6, 0, 0, 1);
 
   .icon-shape {
-    -fx-stroke: -m-muted;
+    -fx-stroke: -color-fg-muted;
   }
 
   &:armed .icon-shape {
-    -fx-stroke: -m-accent;
+    -fx-stroke: -color-accent;
   }
 }
 
 .list-area {
-  -fx-background-color: -m-surface;
+  -fx-background-color: -color-bg-default;
 }
 
 .list-row {
@@ -753,8 +753,8 @@ $motion-medium: 200ms;
   -fx-alignment: center-left;
   -fx-spacing: 12px;
   -fx-padding: 6px 4px 6px $gutter;
-  -fx-border-color: transparent transparent -m-line transparent;
-  -fx-background-color: -m-surface;
+  -fx-border-color: transparent transparent -color-border-default transparent;
+  -fx-background-color: -color-bg-default;
 
   .text {
     -fx-alignment: center-left;
@@ -768,7 +768,7 @@ $motion-medium: 200ms;
 
   .subtitle {
     @include type(secondary);
-    -fx-text-fill: -m-muted;
+    -fx-text-fill: -color-fg-muted;
   }
 
   .trailing {
@@ -777,11 +777,11 @@ $motion-medium: 200ms;
   }
 
   &:active {
-    -fx-background-color: -m-pressed;
+    -fx-background-color: -color-bg-pressed;
   }
 
   &:selected {
-    -fx-background-color: if($ios, -color-base-2, -m-accent-soft); // systemGray4 on iOS
+    -fx-background-color: if($ios, -color-base-2, -color-accent-subtle); // systemGray4 on iOS
   }
 }
 
@@ -802,61 +802,52 @@ $motion-medium: 200ms;
   -fx-background-radius: 4px;
 
   &.ok {
-    -fx-text-fill: -m-ok;
-    -fx-background-color: derive(-m-ok, 85%);
+    -fx-text-fill: -color-success-fg;
+    -fx-background-color: derive(-color-success-fg, 85%);
   }
 
   &.warning {
-    -fx-text-fill: -m-warn;
-    -fx-background-color: derive(-m-warn, 85%);
+    -fx-text-fill: -color-warning-fg;
+    -fx-background-color: derive(-color-warning-fg, 85%);
   }
 
   &.error {
-    -fx-text-fill: -m-bad;
-    -fx-background-color: derive(-m-bad, 85%);
-  }
-
-  &.boot {
-    -fx-text-fill: -m-boot;
-    -fx-background-color: derive(-m-boot, 85%);
+    -fx-text-fill: -color-danger-fg;
+    -fx-background-color: derive(-color-danger-fg, 85%);
   }
 
   &.muted {
-    -fx-text-fill: -m-muted;
-    -fx-background-color: -m-sunk;
+    -fx-text-fill: -color-fg-muted;
+    -fx-background-color: -color-bg-inset;
   }
 }
 
 @media (prefers-color-scheme: dark) {
   .badge {
     &.ok {
-      -fx-background-color: derive(-m-ok, -70%);
+      -fx-background-color: derive(-color-success-fg, -70%);
     }
 
     &.warning {
-      -fx-background-color: derive(-m-warn, -70%);
+      -fx-background-color: derive(-color-warning-fg, -70%);
     }
 
     &.error {
-      -fx-background-color: derive(-m-bad, -70%);
-    }
-
-    &.boot {
-      -fx-background-color: derive(-m-boot, -70%);
+      -fx-background-color: derive(-color-danger-fg, -70%);
     }
   }
 }
 
 // behind a row that a finger drags to the left, e.g. Share and Delete
 .swipe-actions {
-  -fx-background-color: -m-sunk;
+  -fx-background-color: -color-bg-inset;
 }
 
 .swipe-action {
   -fx-alignment: center;
   -fx-spacing: 2px;
   -fx-min-width: 76px;
-  -fx-background-color: -m-button;
+  -fx-background-color: -color-neutral-muted;
 
   .label {
     @include type(label);
@@ -864,22 +855,22 @@ $motion-medium: 200ms;
   }
 
   &:active {
-    -fx-background-color: derive(-m-button, -10%);
+    -fx-background-color: derive(-color-neutral-muted, -10%);
   }
 
   &.delete {
-    -fx-background-color: -m-bad;
+    -fx-background-color: -color-danger-fg;
 
     .label {
-      -fx-text-fill: -m-on-accent;
+      -fx-text-fill: -color-fg-emphasis;
     }
 
     .icon-shape {
-      -fx-stroke: -m-on-accent;
+      -fx-stroke: -color-fg-emphasis;
     }
 
     &:active {
-      -fx-background-color: derive(-m-bad, -15%);
+      -fx-background-color: derive(-color-danger-fg, -15%);
     }
   }
 }
@@ -892,7 +883,7 @@ $motion-medium: 200ms;
   .name {
     @include type(small);
     -fx-font-weight: bold;
-    -fx-text-fill: -m-muted;
+    -fx-text-fill: -color-fg-muted;
   }
 
   .text-field {
@@ -901,13 +892,13 @@ $motion-medium: 200ms;
     -fx-padding: 0 12px;
 
     &:invalid {
-      -fx-background-color: -m-bad, -color-bg-default;
+      -fx-background-color: -color-danger-fg, -color-bg-default;
     }
   }
 
   .problem {
     @include type(small);
-    -fx-text-fill: -m-bad;
+    -fx-text-fill: -color-danger-fg;
   }
 }
 
@@ -934,7 +925,7 @@ $motion-medium: 200ms;
     -fx-min-height: if($ios, 31px, 32px);
     -fx-max-height: if($ios, 31px, 32px);
     -fx-padding: 2px;
-    -fx-background-color: -m-line;
+    -fx-background-color: -color-border-default;
     -fx-background-radius: 999px;
 
     > .thumb {
@@ -949,24 +940,24 @@ $motion-medium: 200ms;
   }
 
   &:selected > .track {
-    -fx-background-color: -m-accent;
+    -fx-background-color: -color-accent;
   }
 }
 
 @if $ios {
   .toggle-button.switch > .track {
-    -fx-background-color: -m-switch-off;
+    -fx-background-color: -color-switch-track;
   }
 
   .toggle-button.switch:selected > .track {
-    -fx-background-color: -m-accent;
+    -fx-background-color: -color-accent;
   }
 } @else {
   // MaterialSwitch: an outlined track with a 16 dp thumb in the outline colour, filled with the primary
   // and a 24 dp thumb when on, both scaled from the 28 px thumb around the same centre
   .toggle-button.switch {
     > .track {
-      -fx-background-color: -color-border-default, -m-track-off;
+      -fx-background-color: -color-border-default, -color-switch-track;
       -fx-background-insets: 0, 2px;
 
       > .thumb {
@@ -978,10 +969,10 @@ $motion-medium: 200ms;
     }
 
     &:selected > .track {
-      -fx-background-color: -m-accent;
+      -fx-background-color: -color-accent;
 
       > .thumb {
-        -fx-background-color: -m-on-accent;
+        -fx-background-color: -color-fg-emphasis;
         -fx-scale-x: 0.857;
         -fx-scale-y: 0.857;
       }
@@ -992,7 +983,7 @@ $motion-medium: 200ms;
 /* Bottom sheet */
 
 .bottom-sheet {
-  -fx-background-color: -m-surface;
+  -fx-background-color: -color-bg-default;
   -fx-background-radius: 18px 18px 0 0;
   -fx-padding: 8px 0 16px 0;
 
@@ -1001,7 +992,7 @@ $motion-medium: 200ms;
     -fx-max-width: 36px;
     -fx-min-height: 4px;
     -fx-max-height: 4px;
-    -fx-background-color: -m-line;
+    -fx-background-color: -color-border-default;
     -fx-background-radius: 2px;
   }
 
@@ -1015,13 +1006,13 @@ $motion-medium: 200ms;
   .section {
     @include type(section);
     -fx-font-weight: bold;
-    -fx-text-fill: -m-muted;
+    -fx-text-fill: -color-fg-muted;
     -fx-padding: 12px 20px 2px 20px;
   }
 
   .message {
     -fx-padding: 4px 20px 12px 20px;
-    -fx-text-fill: -m-muted;
+    -fx-text-fill: -color-fg-muted;
   }
 
   .buttons {
@@ -1037,16 +1028,16 @@ $motion-medium: 200ms;
     -fx-padding: 0 20px;
 
     .icon-shape {
-      -fx-stroke: -m-muted;
+      -fx-stroke: -color-fg-muted;
     }
 
     .hint {
       @include type(secondary);
-      -fx-text-fill: -m-muted;
+      -fx-text-fill: -color-fg-muted;
     }
 
     &:active {
-      -fx-background-color: -m-pressed;
+      -fx-background-color: -color-bg-pressed;
     }
 
     // one of the values of a setting, the check marks the current one
@@ -1058,17 +1049,17 @@ $motion-medium: 200ms;
       visibility: visible;
 
       .icon-shape {
-        -fx-stroke: -m-accent;
+        -fx-stroke: -color-accent;
       }
     }
 
     &.danger {
       .label, .hint {
-        -fx-text-fill: -m-bad;
+        -fx-text-fill: -color-danger-fg;
       }
 
       .icon-shape {
-        -fx-stroke: -m-bad;
+        -fx-stroke: -color-danger-fg;
       }
     }
 
@@ -1102,7 +1093,7 @@ $motion-medium: 200ms;
   -fx-alignment: center;
   -fx-spacing: 10px;
   -fx-padding: 32px;
-  -fx-background-color: -m-surface;
+  -fx-background-color: -color-bg-default;
 
   .icon {
     -fx-scale-x: 2;
@@ -1111,7 +1102,7 @@ $motion-medium: 200ms;
   }
 
   .icon-shape {
-    -fx-stroke: -m-muted;
+    -fx-stroke: -color-fg-muted;
   }
 
   .title {
@@ -1121,7 +1112,7 @@ $motion-medium: 200ms;
   }
 
   .text {
-    -fx-text-fill: -m-muted;
+    -fx-text-fill: -color-fg-muted;
     -fx-text-alignment: center;
   }
 
