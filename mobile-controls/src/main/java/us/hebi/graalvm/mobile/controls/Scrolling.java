@@ -254,7 +254,15 @@ public class Scrolling {
     }
 
     private boolean isInsideNested(MouseEvent event) {
-        for (var node = event.getTarget() instanceof Node target ? target : null; node != null && node != scroll; node = node.getParent()) {
+        return isClaimed(event.getTarget() instanceof Node target ? target : null, scroll, horizontal);
+    }
+
+    /**
+     * Whether a drag along the axis that starts on the node belongs to it or a parent below the given one,
+     * a list that scrolls that way or a node left alone, e.g. for a swipe between tabs
+     */
+    static boolean isClaimed(Node start, Node below, boolean horizontal) {
+        for (var node = start; node != null && node != below; node = node.getParent()) {
             var own = node.getProperties().get(Scrolling.class);
             if (own instanceof Scrolling nested && nested.horizontal == horizontal && nested.target.overflows()
                     || own instanceof Orientation axis && (axis == Orientation.HORIZONTAL) == horizontal) {

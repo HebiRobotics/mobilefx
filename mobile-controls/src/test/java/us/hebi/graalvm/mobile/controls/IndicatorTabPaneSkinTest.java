@@ -1,11 +1,15 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.animation.AnimationTimer;
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.Orientation;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -13,19 +17,23 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The indicator under the selected label on Android, at least 24 px wide, over the whole tab on iOS on
  * the track behind the tabs, sliding with the emphasized curve or springing, jumping under reduced
- * motion, and the ripple of a pressed tab on Android
+ * motion, the ripple of a pressed tab on Android, and on Android a sideways swipe on the content to the
+ * next or previous tab that the indicator follows, which leaves vertical drags and controls that follow a
+ * finger alone
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -152,6 +160,118 @@ public class IndicatorTabPaneSkinTest {
                 assertEquals(1, tabs.getSelectionModel().getSelectedIndex(), platform.name());
             });
         }
+    }
+
+    @Test
+    public void androidSwipeGoesToTheNeighbour() throws Exception {
+        var tabs = tabPane();
+        show(MobileOs.ANDROID, true, tabs);
+        var content = FxPlatform.runAndWait(() -> content(tabs));
+        FxPlatform.runAndWait(() -> {
+            double first = indicator(tabs).getLayoutX();
+            double second = labelText(tabs, 1).getCenterX() - indicator(tabs).getWidth() / 2;
+            fire(content, MouseEvent.MOUSE_PRESSED, 300, 200);
+            fire(content, MouseEvent.MOUSE_DRAGGED, 290, 201);
+            fire(content, MouseEvent.MOUSE_DRAGGED, 200, 202);
+            double between = indicator(tabs).getLayoutX();
+            assertTrue(between > first + 1 && between < second - 1, first + " < " + between + " < " + second);
+            fire(content, MouseEvent.MOUSE_DRAGGED, 60, 202);
+            assertEquals(0, tabs.getSelectionModel().getSelectedIndex(), "until it lifts");
+        });
+        // held still, so it goes to the nearer one
+        Thread.sleep(150);
+        FxPlatform.runAndWait(() -> {
+            fire(content, MouseEvent.MOUSE_RELEASED, 60, 202);
+            assertEquals(1, tabs.getSelectionModel().getSelectedIndex());
+        });
+        FxPlatform.waitForEvents();
+        var second = FxPlatform.runAndWait(() -> content(tabs));
+        FxPlatform.runAndWait(() -> {
+            assertEquals(labelText(tabs, 1).getCenterX(), indicator(tabs).getLayoutX() + indicator(tabs).getWidth() / 2, 1);
+            // a short flick goes on that way
+            fire(second, MouseEvent.MOUSE_PRESSED, 300, 200);
+            fire(second, MouseEvent.MOUSE_DRAGGED, 290, 200);
+            fire(second, MouseEvent.MOUSE_DRAGGED, 240, 200);
+            fire(second, MouseEvent.MOUSE_RELEASED, 240, 200);
+            assertEquals(2, tabs.getSelectionModel().getSelectedIndex(), "flicked");
+        });
+        FxPlatform.waitForEvents();
+        var third = FxPlatform.runAndWait(() -> content(tabs));
+        FxPlatform.runAndWait(() -> {
+            // past the last one there is none
+            fire(third, MouseEvent.MOUSE_PRESSED, 300, 200);
+            fire(third, MouseEvent.MOUSE_DRAGGED, 290, 200);
+            fire(third, MouseEvent.MOUSE_DRAGGED, 50, 200);
+            fire(third, MouseEvent.MOUSE_RELEASED, 50, 200);
+            assertEquals(2, tabs.getSelectionModel().getSelectedIndex(), "the last one");
+            // a short way back held still stays
+            fire(third, MouseEvent.MOUSE_PRESSED, 100, 200);
+            fire(third, MouseEvent.MOUSE_DRAGGED, 110, 200);
+            fire(third, MouseEvent.MOUSE_DRAGGED, 150, 200);
+        });
+        Thread.sleep(150);
+        FxPlatform.runAndWait(() -> {
+            fire(third, MouseEvent.MOUSE_RELEASED, 150, 200);
+            assertEquals(2, tabs.getSelectionModel().getSelectedIndex(), "short of halfway");
+            assertEquals(labelText(tabs, 2).getCenterX(), indicator(tabs).getLayoutX() + indicator(tabs).getWidth() / 2, 1, "back");
+        });
+    }
+
+    @Test
+    public void swipeLeavesOthersAlone() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var taps = new AtomicInteger();
+            var tabs = tabPane();
+            var button = FxPlatform.runAndWait(() -> {
+                var created = new Button("Tap");
+                created.setOnAction(event -> taps.incrementAndGet());
+                var slider = new Region();
+                slider.setPrefSize(300, 40);
+                Drag.mark(slider);
+                var wheel = new Region();
+                wheel.setPrefSize(300, 40);
+                Scrolling.leaveAlone(wheel, Orientation.HORIZONTAL);
+                tabs.getTabs().get(0).setContent(new VBox(created, slider, wheel));
+                return created;
+            });
+            show(platform, true, tabs);
+            FxPlatform.runAndWait(() -> {
+                var box = (VBox) tabs.getTabs().get(0).getContent();
+                for (Node node : box.getChildren()) {
+                    var at = node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
+                    fire(node, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
+                    fire(node, MouseEvent.MOUSE_DRAGGED, at.getX() - 20, at.getY());
+                    fire(node, MouseEvent.MOUSE_DRAGGED, at.getX() - 150, at.getY());
+                    fire(node, MouseEvent.MOUSE_RELEASED, at.getX() - 150, at.getY());
+                    int expected = platform == MobileOs.ANDROID && node == button ? 1 : 0;
+                    assertEquals(expected, tabs.getSelectionModel().getSelectedIndex(), platform + " " + node);
+                    tabs.getSelectionModel().select(0);
+                }
+                if (platform == MobileOs.ANDROID) {
+                    assertEquals(0, taps.get(), "a swipe over a button taps nothing");
+                    assertFalse(button.isArmed());
+                }
+
+                // a vertical drag is the content's
+                var at = button.localToScene(button.getWidth() / 2, button.getHeight() / 2);
+                fire(button, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
+                fire(button, MouseEvent.MOUSE_DRAGGED, at.getX() - 5, at.getY() + 20);
+                fire(button, MouseEvent.MOUSE_DRAGGED, at.getX() - 150, at.getY() + 20);
+                fire(button, MouseEvent.MOUSE_RELEASED, at.getX() - 150, at.getY() + 20);
+                assertEquals(0, tabs.getSelectionModel().getSelectedIndex(), platform + " vertical");
+            });
+        }
+    }
+
+    // the selected tab's content area
+    private static Node content(TabPane tabs) {
+        return tabs.lookupAll(".tab-content-area").stream().filter(Node::isVisible).findFirst().orElseThrow();
+    }
+
+    // synthesized, as JavaFX makes them from touch
+    private static void fire(Node target, EventType<MouseEvent> type, double sceneX, double sceneY) {
+        Event.fireEvent(target, new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
     // [millis, layoutX] in every pulse after selecting the tab, from the last at the start to the first at the end

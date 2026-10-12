@@ -8,14 +8,18 @@ import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
 import javafx.css.StyleableProperty;
+import javafx.event.Event;
 import javafx.event.EventHandler;
+import javafx.event.EventTarget;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.skin.TabPaneSkin;
+import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -32,7 +36,9 @@ import java.util.Objects;
 /**
  * TabPane's own skin with an indicator ("indicator") that slides to the selected tab over a track
  * ("track") behind the tabs: under the label for -mobile-tab-indicator label as Material 3's primary
- * tabs, over the whole tab for tab as UISegmentedControl. A press plays the ripple ("ripple").
+ * tabs, over the whole tab for tab as UISegmentedControl. A press plays the ripple ("ripple"). On Android
+ * a sideways swipe on the content goes on to the next or previous tab as with ViewPager2, the indicator
+ * follows the finger and the content changes once it lifts. iOS has no such swipe between segments.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -63,6 +69,8 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         headers.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         headers.addEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
         registerListChangeListener(headers.getChildrenUnmodifiable(), change -> labels.clear());
+        control.addEventFilter(MouseEvent.ANY, onSwipe);
+        control.addEventFilter(Gestures.CANCELED, onCanceled);
         target = selectedIndex();
         position = Math.max(0, target);
         follow(control.getScene());
@@ -85,6 +93,8 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         easing.stop();
         headers.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         headers.removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
+        getSkinnable().removeEventFilter(MouseEvent.ANY, onSwipe);
+        getSkinnable().removeEventFilter(Gestures.CANCELED, onCanceled);
         headerArea.getChildren().removeAll(track, ripple, indicator);
         super.dispose();
     }
@@ -241,6 +251,130 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         ripple.release(Motion.isOn(getSkinnable()));
     }
 
+    /* Android's swipe between tabs on the content, never over a control that follows a finger itself */
+
+    private void swipe(MouseEvent event) {
+        var type = event.getEventType();
+        if (type == MouseEvent.MOUSE_PRESSED) {
+            swipePressed(event);
+        } else if (type == MouseEvent.MOUSE_DRAGGED) {
+            swipeDragged(event);
+        } else if (type == MouseEvent.MOUSE_RELEASED) {
+            swipeReleased(event);
+        }
+    }
+
+    private void swipePressed(MouseEvent event) {
+        pressX = Double.NaN;
+        swiping = false;
+        Node node = event.getTarget() instanceof Node target ? target : null;
+        if (event.getButton() != MouseButton.PRIMARY || motion.get() != Motion.Style.ANDROID || selectedIndex() < 0
+                || getSkinnable().getTabs().size() < 2 || isInHeaderArea(node) || Drag.isWithin(node)
+                || Scrolling.isClaimed(node, getSkinnable(), true)) {
+            return;
+        }
+        pressX = lastX = event.getSceneX();
+        pressY = event.getSceneY();
+        lastNanos = System.nanoTime();
+        velocity = 0;
+    }
+
+    private void swipeDragged(MouseEvent event) {
+        if (Double.isNaN(pressX)) {
+            return;
+        }
+        double sceneX = event.getSceneX();
+        if (!swiping) {
+            double dx = Math.abs(sceneX - pressX);
+            double dy = Math.abs(event.getSceneY() - pressY);
+            if (Math.max(dx, dy) <= Gestures.TOUCH_SLOP) {
+                return;
+            }
+            if (dx <= dy) {
+                // the content's, which scrolls
+                pressX = Double.NaN;
+                return;
+            }
+            // The pressed node and a scroller around it forget the press, as for the carousel. This drag goes on to
+            // them, the next ones and the release are the swipe's.
+            Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
+            disarm(event.getTarget());
+            swiping = true;
+            pressX = lastX = sceneX;
+            spring.stop();
+            easing.stop();
+            swipeFrom = selectedIndex();
+        } else {
+            event.consume();
+        }
+        long now = System.nanoTime();
+        double seconds = (now - lastNanos) / 1e9;
+        if (seconds > 0) {
+            // pixels per second, smoothed over the last few events
+            velocity = SAMPLE_WEIGHT * (sceneX - lastX) / seconds + (1 - SAMPLE_WEIGHT) * velocity;
+        }
+        lastX = sceneX;
+        lastNanos = now;
+        double next = swipeFrom - (sceneX - pressX) / Math.max(1, getSkinnable().getWidth());
+        // a neighbour at most, as a pager
+        double neighbours = Math.max(swipeFrom - 1, Math.min(swipeFrom + 1, next));
+        moveTo(Math.max(0, Math.min(getSkinnable().getTabs().size() - 1, neighbours)));
+    }
+
+    // PagerSnapHelper's: a fling goes on that way, otherwise to the nearer tab
+    private void swipeReleased(MouseEvent event) {
+        if (Double.isNaN(pressX)) {
+            return;
+        }
+        pressX = Double.NaN;
+        if (!swiping) {
+            return;
+        }
+        swiping = false;
+        event.consume();
+        disarm(event.getTarget());
+        double still = (System.nanoTime() - lastNanos) / 1e9;
+        double release = still > STILL_SECONDS ? 0 : velocity;
+        int index;
+        if (Math.abs(release) > MIN_FLING) {
+            index = (int) (release < 0 ? Math.ceil(position) : Math.floor(position));
+        } else {
+            index = (int) Math.round(position);
+        }
+        tapped = false;
+        if (index != selectedIndex()) {
+            getSkinnable().getSelectionModel().select(index);
+        } else {
+            slideTo(index);
+        }
+    }
+
+    private void swipeCanceled() {
+        pressX = Double.NaN;
+        if (swiping) {
+            swiping = false;
+            slideTo(selectedIndex());
+        }
+    }
+
+    private boolean isInHeaderArea(Node node) {
+        for (; node != null && node != getSkinnable(); node = node.getParent()) {
+            if (node == headerArea) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // a stock button in the content knows no CANCELED and would fire at a release over it
+    private void disarm(EventTarget target) {
+        for (var node = target instanceof Node n ? n : null; node != null && node != getSkinnable(); node = node.getParent()) {
+            if (node instanceof ButtonBase button) {
+                button.disarm();
+            }
+        }
+    }
+
     private static Node part(List<Node> nodes, String styleClass) {
         return nodes.stream()
                 .filter(node -> node.getStyleClass().contains(styleClass))
@@ -267,6 +401,16 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     private final Runnable onLayout = this::laidOut;
     private final EventHandler<MouseEvent> onPressed = this::pressed;
     private final EventHandler<MouseEvent> onReleased = this::released;
+    private final EventHandler<MouseEvent> onSwipe = this::swipe;
+    private final EventHandler<Event> onCanceled = event -> swipeCanceled();
+    private double pressX = Double.NaN;
+    private double pressY;
+    private double lastX;
+    private long lastNanos;
+    // [px/s] of the finger, positive to the right
+    private double velocity;
+    private boolean swiping;
+    private int swipeFrom;
     private final SpringTransition spring = new SpringTransition(PRECISION, this::moveTo);
 
     private final Transition easing = new Transition() {
@@ -286,6 +430,11 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
 
     // of the index, about 0.1 px of a 100 px tab
     private static final double PRECISION = 0.001;
+    // [px/s] RecyclerView's minimum fling velocity, 50 dp/s
+    private static final double MIN_FLING = 50;
+    // as CarouselSkin: the newest drag event's part of the velocity, and a finger held still this long lets go without one
+    private static final double SAMPLE_WEIGHT = 0.6;
+    private static final double STILL_SECONDS = 0.1;
     private static final Span DEFAULT_SPAN = Motion.ANDROID ? Span.LABEL : Span.TAB;
 
     private static final CssMetaData<TabPane, Motion.Style> MOTION = Motion.styleMetaData(
