@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import com.sun.javafx.scene.SceneHelper;
 import javafx.application.Application;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.Event;
@@ -7,6 +8,7 @@ import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
+import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -23,12 +25,16 @@ import javafx.scene.control.SplitMenuButton;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.input.TouchEvent;
+import javafx.scene.input.TouchPoint;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.scene.robot.Robot;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.transform.Scale;
 import javafx.stage.PopupWindow;
 import javafx.stage.Screen;
@@ -53,7 +59,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The stock popups as an installed theme shows them: a ChoiceBox's menu below the box or above it and
  * clear of the system bars, no CSS warnings inside the popups, a DatePicker's CalendarView that a pick closes
- * and that opens without the keyboard,
+ * and that opens without the keyboard as an editable ComboBox's list does, the finger's row lit in a list,
  * the open motion only while the scene wants motion, a finger that scrolls a list or menu picks nothing,
  * and a menu taller than the screen that scrolls by a finger's drag and a held arrow and opens on the selected item
  *
@@ -393,6 +399,40 @@ public class PopupsTest {
     }
 
     @Test
+    public void comboBoxRowLitUnderTheFingerOnly() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var combo = comboBox(platform);
+            FxPlatform.runAndWait(combo::show);
+            FxPlatform.waitForEvents();
+            // a touch leaves :hover on the row it lifted from
+            var robot = FxPlatform.runAndWait(Robot::new);
+            FxPlatform.runAndWait(() -> {
+                var row = cell(popupList(combo), 6);
+                robot.mouseMove(row.localToScreen(row.getLayoutBounds().getCenterX(), row.getLayoutBounds().getCenterY()));
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var list = popupList(combo);
+                var idle = fill(cell(list, 4));
+                assertEquals(Color.TRANSPARENT, idle, platform.name());
+                var hovered = cell(list, 6);
+                assertTrue(hovered.isHover(), platform + " hover");
+                assertEquals(idle, fill(hovered), platform + " hovered");
+
+                var row = cell(list, 5);
+                var center = row.localToScene(row.getLayoutBounds().getCenterX(), row.getLayoutBounds().getCenterY());
+                fire(row, MouseEvent.MOUSE_PRESSED, center, 0);
+                assertNotEquals(idle, fill(row), platform + " pressed");
+                fire(row, MouseEvent.MOUSE_DRAGGED, center, -2 * Gestures.TOUCH_SLOP);
+                assertEquals(idle, fill(row), platform + " dragged");
+                fire(row, MouseEvent.MOUSE_RELEASED, center, -2 * Gestures.TOUCH_SLOP);
+                robot.mouseMove(0, 0);
+            });
+            hidePopups();
+        }
+    }
+
+    @Test
     public void comboBoxTapPicksAndCloses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var combo = comboBox(platform);
@@ -474,6 +514,196 @@ public class PopupsTest {
         assertScrolls(button, button::show);
     }
 
+    // A tap on an arrow steps it once, a drag that lifts on one leaves it, and a drag after them still scrolls, with
+    // the events a phone's glass makes for a touch. The stock arrow scrolls from MOUSE_ENTERED to MOUSE_EXITED. A
+    // finger held on an arrow scrolls until it lifts, on iOS as a right press without a release.
+    @Test
+    public void touchOnAScrollArrowStopsAtTheLift() throws Exception {
+        for (boolean ios : new boolean[]{false, true}) {
+            var what = ios ? "iOS" : "Android";
+            var choice = tallChoiceBox(20);
+            FxPlatform.showScene(() -> new Scene(new VBox(choice)), 393, 600);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(choice::show);
+            FxPlatform.waitForEvents();
+            var item = FxPlatform.runAndWait(() -> menuItem(choice, 20));
+            var arrow = FxPlatform.runAndWait(() -> scrollArrow(choice, "menu-down-arrow"));
+            var scene = FxPlatform.runAndWait(arrow::getScene);
+            var onArrow = FxPlatform.runAndWait(() -> sceneCenter(arrow));
+
+            double opened = FxPlatform.runAndWait(() -> sceneY(item));
+            touch(scene, ios, onArrow, onArrow);
+            assertEquals(opened - 12, assertStill(item, what + " after a tap on the arrow"), 1E-6, what + " one step");
+
+            touch(scene, ios, FxPlatform.runAndWait(() -> sceneCenter(menuItem(choice, 22))), onArrow);
+            assertStill(item, what + " after a drag that lifted on the arrow");
+
+            double before = FxPlatform.runAndWait(() -> sceneY(item));
+            var onItem = FxPlatform.runAndWait(() -> sceneCenter(item));
+            touch(scene, ios, onItem, onItem.add(0, -DRAG));
+            FxPlatform.waitForEvents();
+            assertEquals(before - (DRAG - 10), FxPlatform.runAndWait(() -> sceneY(item)), 1, what + " followed the drag");
+
+            double held = FxPlatform.runAndWait(() -> sceneY(item));
+            hold(scene, ios, arrow, onArrow);
+            double lifted = assertStill(item, what + " after a held arrow");
+            assertTrue(lifted < held - 12, what + " scrolled while held");
+            assertTrue(FxPlatform.runAndWait(arrow::isVisible), what + " stopped before the end");
+            hidePopups();
+        }
+    }
+
+    // A finger past the start moves the rows by the rubber band on iOS, which the desktop follows, and they spring
+    // back at the lift. Under reduced motion they stay at the edge.
+    @Test
+    public void menuRubberBandsPastItsEnd() throws Exception {
+        var choice = tallChoiceBox(0);
+        FxPlatform.showScene(() -> new Scene(new VBox(choice)), 393, 600);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(choice::show);
+        FxPlatform.waitForEvents();
+        var item = FxPlatform.runAndWait(() -> menuItem(choice, 3));
+        double rest = FxPlatform.runAndWait(() -> sceneY(item));
+        double viewport = FxPlatform.runAndWait(() -> ((Rectangle) item.getParent().getClip()).getHeight());
+        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.ON));
+        try {
+            var center = FxPlatform.runAndWait(() -> dragDown(item));
+            assertEquals(rest + Scrolling.rubberBand(DRAG - 10, viewport), FxPlatform.runAndWait(() -> sceneY(item)), 1E-3,
+                    "the rubber band's offset for the finger past the start");
+            FxPlatform.runAndWait(() -> fire(item, MouseEvent.MOUSE_RELEASED, center, DRAG));
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> item.getTransforms().isEmpty()));
+            assertEquals(rest, FxPlatform.runAndWait(() -> sceneY(item)), 1E-6, "sprung back");
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
+        }
+        var center = FxPlatform.runAndWait(() -> dragDown(item));
+        assertEquals(rest, FxPlatform.runAndWait(() -> sceneY(item)), 1E-6, "at the edge under reduced motion");
+        FxPlatform.runAndWait(() -> fire(item, MouseEvent.MOUSE_RELEASED, center, DRAG));
+    }
+
+    // Android's stretch past the end keeps the pulled bottom edge and scales the rows away from it, cached, and
+    // recedes at the lift
+    @Test
+    public void menuStretchesPastItsEndOnAndroid() throws Exception {
+        var choice = tallChoiceBox(39);
+        FxPlatform.showScene(() -> new Scene(new VBox(choice)), 393, 600);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(choice::show);
+        FxPlatform.waitForEvents();
+        var item = FxPlatform.runAndWait(() -> menuItem(choice, 36));
+        double rest = FxPlatform.runAndWait(() -> sceneY(item));
+        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.ON));
+        try {
+            FxPlatform.runAndWait(() -> {
+                var overscroll = new MenuOverscroll((ContextMenu) item.getScene().getWindow(), true);
+                overscroll.pressed();
+                overscroll.scrollBy(DRAG);
+                var box = item.getParent();
+                var clip = (Rectangle) box.getClip();
+                double scale = 1 + Scrolling.stretch(DRAG, clip.getHeight());
+                double center = item.getLayoutY() + item.getLayoutBounds().getCenterY();
+                double bottom = clip.getY() + clip.getHeight();
+                assertEquals(box.localToScene(0, bottom - (bottom - center) * scale).getY(), sceneY(item), 1E-3,
+                        "stretched away from the bottom");
+                assertTrue(item.isCache(), "cached while stretched");
+                overscroll.released();
+                return null;
+            });
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> item.getTransforms().isEmpty()));
+            assertEquals(rest, FxPlatform.runAndWait(() -> sceneY(item)), 1E-6, "receded");
+            assertFalse(FxPlatform.runAndWait(item::isCache), "not cached at rest");
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
+        }
+    }
+
+    // a finger from the middle of the node down past the slop, still down
+    private static Point2D dragDown(Node node) {
+        var center = node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
+        fire(node, MouseEvent.MOUSE_PRESSED, center, 0);
+        for (double dy = 10; dy <= DRAG; dy += 10) {
+            fire(node, MouseEvent.MOUSE_DRAGGED, center, dy);
+        }
+        return center;
+    }
+
+    // A finger through the scene in steps of 10 px, as the glass makes it: Android's moves the pointer to the press
+    // (and enters the window only at the first touch in it) and leaves it at the lift, iOS's enters the window at the
+    // press and exits it after the lift
+    private static void touch(Scene scene, boolean ios, Point2D from, Point2D to) {
+        FxPlatform.runAndWait(() -> {
+            glass(scene, ios ? MouseEvent.MOUSE_ENTERED : MouseEvent.MOUSE_MOVED, from);
+            glass(scene, MouseEvent.MOUSE_PRESSED, from);
+            int steps = (int) Math.ceil(from.distance(to) / 10);
+            for (int i = 1; i <= steps; i++) {
+                glass(scene, MouseEvent.MOUSE_DRAGGED, from.add(to.subtract(from).multiply(i / (double) steps)));
+            }
+            glass(scene, MouseEvent.MOUSE_RELEASED, to);
+            if (ios) {
+                glass(scene, MouseEvent.MOUSE_EXITED, to);
+            }
+            return null;
+        });
+    }
+
+    // a finger held still past iOS's long press, whose glass then presses the right button and sends no release
+    private static void hold(Scene scene, boolean ios, Node target, Point2D at) throws Exception {
+        FxPlatform.runAndWait(() -> {
+            glass(scene, ios ? MouseEvent.MOUSE_ENTERED : MouseEvent.MOUSE_MOVED, at);
+            glass(scene, MouseEvent.MOUSE_PRESSED, at);
+            return null;
+        });
+        Thread.sleep(300);
+        if (ios) {
+            FxPlatform.runAndWait(() -> {
+                glass(scene, MouseEvent.MOUSE_ENTERED, at);
+                glass(scene, MouseEvent.MOUSE_PRESSED, MouseButton.SECONDARY, at);
+                return null;
+            });
+            Thread.sleep(100);
+        }
+        FxPlatform.runAndWait(() -> {
+            var window = scene.getWindow();
+            var point = new TouchPoint(1, TouchPoint.State.RELEASED, at.getX(), at.getY(), window.getX() + scene.getX() + at.getX(),
+                    window.getY() + scene.getY() + at.getY(), target, new PickResult(target, at.getX(), at.getY()));
+            Event.fireEvent(target, new TouchEvent(TouchEvent.TOUCH_RELEASED, point, List.of(point), 1, false, false, false, false));
+            if (!ios) {
+                glass(scene, MouseEvent.MOUSE_RELEASED, at);
+            }
+            return null;
+        });
+    }
+
+    // picked by the scene, which makes the enter and exit events of the nodes, synthesized as from a touch
+    private static void glass(Scene scene, EventType<MouseEvent> type, Point2D at) {
+        glass(scene, type, MouseButton.PRIMARY, at);
+    }
+
+    private static void glass(Scene scene, EventType<MouseEvent> type, MouseButton pressed, Point2D at) {
+        boolean button = type == MouseEvent.MOUSE_PRESSED || type == MouseEvent.MOUSE_DRAGGED || type == MouseEvent.MOUSE_RELEASED;
+        boolean down = button && type != MouseEvent.MOUSE_RELEASED;
+        double screenX = scene.getWindow().getX() + scene.getX() + at.getX();
+        double screenY = scene.getWindow().getY() + scene.getY() + at.getY();
+        SceneHelper.processMouseEvent(scene, new MouseEvent(type, at.getX(), at.getY(), screenX, screenY,
+                button ? pressed : MouseButton.NONE, 1, false, false, false, false,
+                down && pressed == MouseButton.PRIMARY, false, down && pressed == MouseButton.SECONDARY, true,
+                pressed == MouseButton.SECONDARY && type == MouseEvent.MOUSE_PRESSED, false, null));
+    }
+
+    // where the rows came to rest and stay
+    private static double assertStill(Node item, String what) throws Exception {
+        FxPlatform.waitForEvents();
+        double lifted = FxPlatform.runAndWait(() -> sceneY(item));
+        Thread.sleep(300);
+        FxPlatform.waitForEvents();
+        assertEquals(lifted, FxPlatform.runAndWait(() -> sceneY(item)), 1E-6, what);
+        return lifted;
+    }
+
+    private static Point2D sceneCenter(Node node) {
+        return node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
+    }
+
     @Test
     public void choiceBoxMenuOpensOnTheSelectedItem() throws Exception {
         var choice = tallChoiceBox(20);
@@ -508,6 +738,40 @@ public class PopupsTest {
             assertSame(other, scene.getFocusOwner());
         });
         hidePopups();
+    }
+
+    @Test
+    public void editableComboBoxOpensWithoutTheKeyboard() throws Exception {
+        var combo = FxPlatform.runAndWait(() -> {
+            var created = new ComboBox<String>();
+            created.getItems().addAll("Apple", "Banana", "Cherry");
+            created.setEditable(true);
+            return created;
+        });
+        var fixed = FxPlatform.runAndWait(() -> new ComboBox<String>());
+        var other = FxPlatform.runAndWait(() -> new Button("Other"));
+        var scene = FxPlatform.showScene(() -> new Scene(new VBox(other, combo, fixed)), 393, 600);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertTrue(fixed.isFocusTraversable(), "a ComboBox without an editor");
+            other.requestFocus();
+            var arrow = combo.lookup(".arrow-button");
+            arrow.fireEvent(tap(MouseEvent.MOUSE_PRESSED, arrow));
+            arrow.fireEvent(tap(MouseEvent.MOUSE_RELEASED, arrow));
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertTrue(combo.isShowing());
+            assertFalse(combo.getEditor().isFocused(), "the editor, which would raise the keyboard");
+            assertSame(other, scene.getFocusOwner());
+        });
+        hidePopups();
+        FxPlatform.runAndWait(() -> {
+            var editor = combo.getEditor();
+            editor.fireEvent(tap(MouseEvent.MOUSE_PRESSED, editor));
+            editor.fireEvent(tap(MouseEvent.MOUSE_RELEASED, editor));
+            assertTrue(editor.isFocused(), "a tap on the text types");
+        });
     }
 
     @Test
@@ -615,6 +879,7 @@ public class PopupsTest {
                 var popupRoot = showingPopup().getScene().getRoot();
                 assertNull(scale(popupRoot), platform + " reduced motion");
                 assertEquals(1, popupRoot.getOpacity(), 1E-6, platform + " reduced motion");
+                assertFalse(popupRoot.isCache(), platform + " reduced motion");
                 combo.hide();
             });
         }
@@ -667,11 +932,15 @@ public class PopupsTest {
             assertEquals(scaleX, scale.getX(), 1E-6, what);
             assertEquals(scaleY, scale.getY(), 1E-6, what);
             assertEquals(0, popupRoot.getOpacity(), 1E-6, what);
+            assertTrue(popupRoot.isCache(), what + " cached while it opens");
+            assertEquals(CacheHint.SCALE, popupRoot.getCacheHint(), what);
             return popupRoot;
         });
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> scale(root) == null));
         FxPlatform.runAndWait(() -> {
             assertEquals(1, root.getOpacity(), 1E-6, what);
+            assertFalse(root.isCache(), what + " not cached at rest");
+            assertEquals(CacheHint.DEFAULT, root.getCacheHint(), what);
             hide.run();
         });
     }
@@ -702,11 +971,11 @@ public class PopupsTest {
         var arrow = FxPlatform.runAndWait(() -> scrollArrow(owner, "menu-down-arrow"));
         var center = FxPlatform.runAndWait(() -> arrow.localToScene(arrow.getLayoutBounds().getCenterX(), arrow.getLayoutBounds().getCenterY()));
         FxPlatform.runAndWait(() -> fire(arrow, MouseEvent.MOUSE_PRESSED, center, 0));
-        Thread.sleep(300);
+        // scrolled while held, three of its steps
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> sceneY(item) < dragged - 3 * 12));
         FxPlatform.runAndWait(() -> fire(arrow, MouseEvent.MOUSE_RELEASED, center, 0));
         FxPlatform.waitForEvents();
         double held = FxPlatform.runAndWait(() -> sceneY(item));
-        assertTrue(held < dragged - 3 * 12, owner + " scrolled while held: " + (dragged - held));
         Thread.sleep(200);
         FxPlatform.waitForEvents();
         assertEquals(held, FxPlatform.runAndWait(() -> sceneY(item)), 1E-6, owner + " stopped at the lift");

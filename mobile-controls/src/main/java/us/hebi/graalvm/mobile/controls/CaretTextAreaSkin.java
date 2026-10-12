@@ -13,8 +13,9 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * TextArea's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret}), and the
- * phones' handles at the ends of a selection ({@link SelectionHandles})
+ * TextArea's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret}), the
+ * phones' handles at the ends of a selection ({@link SelectionHandles}) and their touch editing with the
+ * edit menu ({@link TextTouch})
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -44,6 +45,9 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         }
         if (handles == null) {
             handles = SelectionHandles.find(getSkinnable(), getChildren(), motion);
+            if (handles != null) {
+                touch = new TextTouch(getSkinnable(), handles, this::getIndex, motion);
+            }
         } else {
             handles.layout();
         }
@@ -51,6 +55,9 @@ public class CaretTextAreaSkin extends TextAreaSkin {
 
     @Override
     public void dispose() {
+        if (touch != null) {
+            touch.dispose();
+        }
         if (handles != null) {
             handles.dispose();
         }
@@ -62,6 +69,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
 
     private Caret caret;
     private SelectionHandles handles;
+    private TextTouch touch;
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
 
     private static final CssMetaData<TextArea, Motion.Style> MOTION = Motion.styleMetaData(

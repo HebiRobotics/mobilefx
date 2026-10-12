@@ -4,6 +4,7 @@ import javafx.animation.Animation;
 import javafx.animation.Transition;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
+import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.ContextMenu;
@@ -62,6 +63,9 @@ final class PopupMotion {
             animation = spring;
         }
         show(popup, root, scale, material ? MATERIAL_FROM : IOS_FROM, 0, !material);
+        // a scaled menu repaints every row and its shadow each frame (~15 ms for 26 rows on the S20), a cached one scales a texture
+        root.setCacheHint(CacheHint.SCALE);
+        root.setCache(true);
         animation.setOnFinished(event -> stop(popup));
         popup.getProperties().put(PopupMotion.class, animation);
         animation.play();
@@ -102,6 +106,8 @@ final class PopupMotion {
             root.getTransforms().remove(scale);
         }
         root.setOpacity(1);
+        root.setCache(false);
+        root.setCacheHint(CacheHint.DEFAULT);
     }
 
     private PopupMotion() {

@@ -60,6 +60,17 @@
   $shadow-radius: 32px,
   $shadow-offset-y: 8px
 );
+// UIEditMenuInteraction's bar, not measured
+@use "mobile/text-menu" with (
+  $platform: ios,
+  $height: 38px,
+  $radius: shape.$radius-medium,
+  $padding-x: 14px,
+  $hairline: 0.5px,
+  $role: secondary,
+  $shadow-radius: 16px,
+  $shadow-offset-y: 4px
+);
 @use "mobile/segmented-control" with (
   $platform: ios,
   $height: 32px,

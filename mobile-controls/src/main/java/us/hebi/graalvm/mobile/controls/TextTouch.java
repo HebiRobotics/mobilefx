@@ -1,0 +1,484 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.PauseTransition;
+import javafx.animation.Timeline;
+import javafx.application.Platform;
+import javafx.beans.InvalidationListener;
+import javafx.beans.value.ObservableValue;
+import javafx.event.Event;
+import javafx.event.EventHandler;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
+import javafx.scene.control.IndexRange;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ContextMenuEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.TouchEvent;
+import javafx.scene.text.HitInfo;
+import javafx.util.Duration;
+
+import java.text.BreakIterator;
+import java.util.LinkedHashMap;
+import java.util.Objects;
+import java.util.function.BiFunction;
+
+/**
+ * The phones' touch editing over the stock behaviour of a text skin, which places the caret on a tap: a
+ * long press moves the caret under the finger on iOS and selects the word there on Android, a double tap
+ * selects the word, the {@link SelectionHandles} drag the ends of a selection and Android's insertion
+ * handle, shown for a few seconds after a tap, the caret. The {@link TextMenu} comes up when the finger
+ * lifts, on iOS also for a tap on the caret, and goes on typing, scrolling, a tap elsewhere and the focus
+ * loss. Dragged past the edge of the text, it scrolls. iOS's glass turns a long press into a right press
+ * and leaves out the release, so the touch's release ends a gesture too.
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+final class TextTouch {
+
+    /**
+     * @param hit the skin's getIndex, in the control's coordinates
+     */
+    TextTouch(TextInputControl control, SelectionHandles handles, BiFunction<Double, Double, HitInfo> hit,
+              ObservableValue<Motion.Style> motion) {
+        this.control = control;
+        this.handles = handles;
+        this.hit = hit;
+        this.motion = motion;
+        longPress.setOnFinished(event -> longPressed());
+        insertionTimeout.setOnFinished(event -> handles.setInsertionShown(false));
+        edgeScroll.setCycleCount(Animation.INDEFINITE);
+        control.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+        control.addEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
+        control.addEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
+        control.addEventHandler(MouseEvent.MOUSE_RELEASED, onTapped);
+        control.addEventFilter(TouchEvent.TOUCH_RELEASED, onLifted);
+        control.addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, onMenuRequested);
+        control.addEventFilter(Gestures.CANCELED, onCanceled);
+        control.textProperty().addListener(edited);
+        control.selectionProperty().addListener(edited);
+        control.focusedProperty().addListener(focused);
+        control.localToSceneTransformProperty().addListener(scrolled);
+        if (control instanceof TextArea area) {
+            area.scrollTopProperty().addListener(scrolled);
+            area.scrollLeftProperty().addListener(scrolled);
+        }
+    }
+
+    void dispose() {
+        stop();
+        menu.hide();
+        control.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+        control.removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
+        control.removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
+        control.removeEventHandler(MouseEvent.MOUSE_RELEASED, onTapped);
+        control.removeEventFilter(TouchEvent.TOUCH_RELEASED, onLifted);
+        control.removeEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, onMenuRequested);
+        control.removeEventFilter(Gestures.CANCELED, onCanceled);
+        control.textProperty().removeListener(edited);
+        control.selectionProperty().removeListener(edited);
+        control.focusedProperty().removeListener(focused);
+        control.localToSceneTransformProperty().removeListener(scrolled);
+        if (control instanceof TextArea area) {
+            area.scrollTopProperty().removeListener(scrolled);
+            area.scrollLeftProperty().removeListener(scrolled);
+        }
+    }
+
+    private enum Mode {NONE, PRESSED, LONG_PRESS, HANDLE}
+
+    private void pressed(MouseEvent event) {
+        if (event.getButton() != MouseButton.PRIMARY) {
+            // iOS's right press of a long press, which the behaviour would take for a click
+            if (mode != Mode.NONE) {
+                event.consume();
+            }
+            return;
+        }
+        stop();
+        liftedByTouch = false;
+        menuWasShowing = menu.isShowing();
+        menu.hide();
+        mode = Mode.NONE;
+        if (control.isDisabled()) {
+            return;
+        }
+        start = new Point2D(event.getSceneX(), event.getSceneY());
+        pressTarget = event.getTarget() instanceof Node node ? node : control;
+        finger = new Point2D(event.getX(), event.getY());
+        moved = false;
+        dragged = control.isFocused() ? handles.handleAt(event.getPickResult().getIntersectedNode(), finger) : null;
+        if (dragged != null) {
+            mode = Mode.HANDLE;
+            grab = handles.point(dragged).subtract(finger);
+            insertionTimeout.stop();
+            event.consume();
+            cancelOthers();
+            return;
+        }
+        mode = Mode.PRESSED;
+        wasFocused = control.isFocused();
+        caretBefore = control.getCaretPosition();
+        hadRange = control.getSelection().getLength() > 0;
+        longPress.playFromStart();
+    }
+
+    private void dragged(MouseEvent event) {
+        if (mode == Mode.NONE) {
+            return;
+        }
+        finger = new Point2D(event.getX(), event.getY());
+        boolean beyondSlop = start.distance(event.getSceneX(), event.getSceneY()) > Gestures.TOUCH_SLOP;
+        if (mode == Mode.PRESSED) {
+            // scrolling or the behaviour's own drag
+            if (beyondSlop) {
+                longPress.stop();
+                mode = Mode.NONE;
+            }
+            return;
+        }
+        event.consume();
+        if (beyondSlop && !moved) {
+            moved = true;
+            menu.hide();
+        }
+        if (moved) {
+            follow();
+        }
+    }
+
+    private void released(MouseEvent event) {
+        if (event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
+        if (liftedByTouch) {
+            liftedByTouch = false;
+            event.consume();
+        } else if (mode == Mode.LONG_PRESS || mode == Mode.HANDLE) {
+            event.consume();
+            lifted();
+        }
+    }
+
+    private void lifted(TouchEvent event) {
+        if (mode == Mode.LONG_PRESS || mode == Mode.HANDLE) {
+            liftedByTouch = true;
+            lifted();
+        }
+    }
+
+    // after the behaviour placed the caret, which it does on the release with INPUT_TOUCH
+    private void tapped(MouseEvent event) {
+        if (mode != Mode.PRESSED || event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
+        stop();
+        mode = Mode.NONE;
+        long now = System.nanoTime();
+        // the scene's own count, within Monocle's 500 ms and 20 px, or a finger's second tap that missed those
+        boolean doubleTap = event.getClickCount() == 2
+                || lastTap != null && now - lastTapNanos < DOUBLE_TAP_NANOS && lastTap.distance(start) < DOUBLE_TAP_SLOP;
+        lastTap = doubleTap ? null : start;
+        lastTapNanos = now;
+        if (!control.isFocused()) {
+            return;
+        }
+        if (doubleTap && control.getLength() > 0) {
+            selectWord(index(finger));
+            showMenu();
+        } else if (isMaterial()) {
+            showInsertion(control.getLength() > 0 && control.getSelection().getLength() == 0);
+        } else if (wasFocused && !hadRange && !menuWasShowing && control.getCaretPosition() == caretBefore) {
+            // a tap on the caret
+            showMenu();
+        }
+    }
+
+    private void longPressed() {
+        if (mode != Mode.PRESSED || control.isDisabled()) {
+            return;
+        }
+        mode = Mode.LONG_PRESS;
+        cancelOthers();
+        if (!control.isFocused()) {
+            control.requestFocus();
+        }
+        showInsertion(false);
+        int index = index(finger);
+        if (!isMaterial()) {
+            control.positionCaret(index);
+        } else if (control.getLength() > 0) {
+            selectWord(index);
+            wordStart = control.getSelection().getStart();
+            wordEnd = control.getSelection().getEnd();
+            showMenu();
+        } else {
+            wordStart = wordEnd = 0;
+            showMenu();
+        }
+    }
+
+    // the finger's lift, a handle that it only tapped toggles the menu, Android's insertion handle shows it only then
+    private void lifted() {
+        var was = mode;
+        stop();
+        mode = Mode.NONE;
+        if (was == Mode.HANDLE && dragged == SelectionHandles.Kind.INSERTION) {
+            insertionTimeout.playFromStart();
+            if (!moved && !menuWasShowing) {
+                showMenu();
+            }
+        } else if (was == Mode.LONG_PRESS || moved || !menuWasShowing) {
+            showMenu();
+        }
+    }
+
+    // the long press's caret or word, or the dragged handle, under the finger and on past the edge
+    private void follow() {
+        Point2D at = mode == Mode.HANDLE ? finger.add(grab) : finger;
+        int index = index(at);
+        var selection = control.getSelection();
+        if (mode == Mode.LONG_PRESS && !isMaterial() || mode == Mode.HANDLE && dragged == SelectionHandles.Kind.INSERTION) {
+            control.positionCaret(index);
+        } else if (mode == Mode.LONG_PRESS) {
+            if (control.getLength() > 0) {
+                control.selectRange(index < wordStart ? wordEnd : wordStart, index < wordStart ? index : Math.max(index, wordEnd));
+            }
+        } else if (dragged == SelectionHandles.Kind.START) {
+            // the caret on the moving end, which the skin keeps in view
+            control.selectRange(selection.getEnd(), Math.min(index, selection.getEnd() - 1));
+        } else {
+            control.selectRange(selection.getStart(), Math.max(index, selection.getStart() + 1));
+        }
+        if (isOutside(at)) {
+            edgeScroll.play();
+        } else {
+            edgeScroll.stop();
+        }
+    }
+
+    private void showMenu() {
+        if (!control.isFocused() || control.getScene() == null) {
+            return;
+        }
+        boolean material = isMaterial();
+        boolean range = control.getSelection().getLength() > 0;
+        // the platforms offer neither for a password
+        boolean secret = control instanceof PasswordField;
+        boolean editable = control.isEditable();
+        // iOS's glass reads the pasteboard's items to tell, which asks the user to allow the paste, so iOS
+        // offers it like UIKit does when the pasteboard has strings, which glass cannot ask for
+        boolean paste = editable && (!material || Clipboard.getSystemClipboard().hasString());
+        var items = new LinkedHashMap<String, Runnable>();
+        if (range) {
+            if (editable && !secret) {
+                items.put("Cut", control::cut);
+            }
+            if (!secret) {
+                items.put("Copy", this::copy);
+            }
+            if (paste) {
+                items.put("Paste", control::paste);
+            }
+            if (material && control.getSelection().getLength() < control.getLength()) {
+                items.put("Select all", this::selectAll);
+            }
+        } else if (material) {
+            if (paste) {
+                items.put("Paste", control::paste);
+            }
+            if (control.getLength() > 0) {
+                items.put("Select all", this::selectAll);
+            }
+        } else {
+            if (control.getLength() > 0) {
+                items.put("Select", () -> {
+                    selectWord(control.getCaretPosition());
+                    showMenu();
+                });
+                items.put("Select All", this::selectAll);
+            }
+            if (paste) {
+                items.put("Paste", control::paste);
+            }
+        }
+        var anchor = handles.anchor();
+        var local = anchor != null ? anchor : control.getLayoutBounds();
+        menu.show(control, control.localToScreen(local), items, !material);
+        menuSelection = control.getSelection();
+        shownText = control.getText();
+    }
+
+    // Android leaves the caret at the end of what it copied, iOS keeps the selection
+    private void copy() {
+        control.copy();
+        if (isMaterial()) {
+            control.positionCaret(control.getSelection().getEnd());
+        }
+    }
+
+    private void selectAll() {
+        control.selectAll();
+        showMenu();
+    }
+
+    // the word at the index, or the one that ends there
+    private void selectWord(int index) {
+        String text = control.getText();
+        if (text == null || text.isEmpty()) {
+            return;
+        }
+        int at = Math.max(0, Math.min(index, text.length()));
+        if (at > 0 && (at == text.length() || !Character.isLetterOrDigit(text.charAt(at))) && Character.isLetterOrDigit(text.charAt(at - 1))) {
+            at--;
+        }
+        at = Math.min(at, text.length() - 1);
+        var words = BreakIterator.getWordInstance();
+        words.setText(text);
+        int end = words.following(at);
+        int begin = words.preceding(end);
+        control.selectRange(begin, end == BreakIterator.DONE ? text.length() : end);
+    }
+
+    private void showInsertion(boolean shown) {
+        handles.setInsertionShown(shown);
+        if (shown) {
+            shownText = control.getText();
+            insertionTimeout.playFromStart();
+        } else {
+            insertionTimeout.stop();
+        }
+    }
+
+    // a scroller or the edge swipe under the finger lets go of it
+    private void cancelOthers() {
+        canceling = true;
+        try {
+            Event.fireEvent(pressTarget, new Event(Gestures.CANCELED));
+        } finally {
+            canceling = false;
+        }
+    }
+
+    // the stock menu of a right press, and of iOS's long press, is this one
+    private void menuRequested(ContextMenuEvent event) {
+        event.consume();
+        if (mode == Mode.NONE) {
+            showMenu();
+        }
+    }
+
+    // Looked at after the event: the keyboard's composition of the word at the caret replaces it with itself
+    private void edited() {
+        if (!checking) {
+            checking = true;
+            Platform.runLater(() -> {
+                checking = false;
+                boolean typed = !Objects.equals(control.getText(), shownText);
+                if (typed || mode == Mode.NONE && !control.getSelection().equals(menuSelection)) {
+                    menu.hide();
+                }
+                if (typed || control.getSelection().getLength() > 0) {
+                    showInsertion(false);
+                }
+            });
+        }
+    }
+
+    private void focused() {
+        if (!control.isFocused()) {
+            stop();
+            mode = Mode.NONE;
+            menu.hide();
+            showInsertion(false);
+        }
+    }
+
+    // another gesture took the finger, e.g. the edge swipe back
+    private void canceled() {
+        if (!canceling) {
+            stop();
+            mode = Mode.NONE;
+        }
+    }
+
+    // past the edge of the text: a field's sides, also the top and bottom of an area
+    private boolean isOutside(Point2D local) {
+        return local.getX() < control.snappedLeftInset() || local.getX() > control.getWidth() - control.snappedRightInset()
+                || control instanceof TextArea && (local.getY() < control.snappedTopInset()
+                || local.getY() > control.getHeight() - control.snappedBottomInset());
+    }
+
+    private int index(Point2D local) {
+        int index = hit.apply(local.getX(), local.getY()).getInsertionIndex();
+        return Math.max(0, Math.min(index, control.getLength()));
+    }
+
+    private boolean isMaterial() {
+        return motion.getValue() == Motion.Style.ANDROID;
+    }
+
+    private void stop() {
+        longPress.stop();
+        edgeScroll.stop();
+    }
+
+    private final TextInputControl control;
+    private final SelectionHandles handles;
+    private final BiFunction<Double, Double, HitInfo> hit;
+    private final ObservableValue<Motion.Style> motion;
+    private final TextMenu menu = new TextMenu();
+    private final PauseTransition longPress = new PauseTransition(Gestures.LONG_PRESS);
+    private final PauseTransition insertionTimeout = new PauseTransition(INSERTION_SHOWN);
+    // the text moved under a finger that holds still past the edge, so the same place is further on
+    private final Timeline edgeScroll = new Timeline(new KeyFrame(EDGE_SCROLL_STEP, event -> follow()));
+
+    private Mode mode = Mode.NONE;
+    private SelectionHandles.Kind dragged;
+    // [scene px] where the finger went down
+    private Point2D start;
+    private Node pressTarget;
+    // [control px] the finger now, and from it to the line's middle at the handle's end
+    private Point2D finger;
+    private Point2D grab;
+    private boolean moved;
+    private boolean wasFocused;
+    private int caretBefore;
+    private boolean hadRange;
+    private boolean menuWasShowing;
+    // a gesture that ended with the touch, whose late mouse release the behaviour would take for a tap
+    private boolean liftedByTouch;
+    private boolean canceling;
+    private int wordStart;
+    private int wordEnd;
+    private Point2D lastTap;
+    private long lastTapNanos;
+    private IndexRange menuSelection;
+    private String shownText;
+    private boolean checking;
+
+    private final EventHandler<MouseEvent> onPressed = this::pressed;
+    private final EventHandler<MouseEvent> onDragged = this::dragged;
+    private final EventHandler<MouseEvent> onReleased = this::released;
+    private final EventHandler<MouseEvent> onTapped = this::tapped;
+    private final EventHandler<TouchEvent> onLifted = this::lifted;
+    private final EventHandler<ContextMenuEvent> onMenuRequested = this::menuRequested;
+    private final EventHandler<Event> onCanceled = event -> canceled();
+    private final InvalidationListener edited = obs -> edited();
+    private final InvalidationListener focused = obs -> focused();
+    private final InvalidationListener scrolled = obs -> menu.hide();
+
+    // Android's Editor hides its insertion handle after 4 s
+    private static final Duration INSERTION_SHOWN = Duration.seconds(4);
+    private static final Duration EDGE_SCROLL_STEP = Duration.millis(50);
+    // Android's double tap timeout, about UIKit's
+    private static final long DOUBLE_TAP_NANOS = 300_000_000L;
+    private static final double DOUBLE_TAP_SLOP = 32;
+
+}

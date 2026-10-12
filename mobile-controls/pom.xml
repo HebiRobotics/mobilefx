@@ -59,6 +59,30 @@
                     </execution>
                 </executions>
             </plugin>
+            <!-- Motion.ANDROID is fixed per JVM, Android's motion is tested in a JVM of its own -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>**/AndroidStretchTest.java</exclude>
+                    </excludes>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>android-motion</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <test>AndroidStretchTest</test>
+                            <systemPropertyVariables>
+                                <mobile.controls.platform>android</mobile.controls.platform>
+                            </systemPropertyVariables>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 

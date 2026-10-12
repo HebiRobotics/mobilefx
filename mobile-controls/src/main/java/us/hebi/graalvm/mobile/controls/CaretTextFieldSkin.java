@@ -15,9 +15,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * TextField's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret}), and
- * the phones' handles at the ends of a selection ({@link SelectionHandles}). PasswordField uses it too,
- * with the phones' dot.
+ * TextField's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret}), the
+ * phones' handles at the ends of a selection ({@link SelectionHandles}) and their touch editing with the
+ * edit menu ({@link TextTouch}). PasswordField uses it too, with the phones' dot.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -29,6 +29,7 @@ public class CaretTextFieldSkin extends TextFieldSkin {
         super(control);
         caret = Objects.requireNonNull(Caret.find(control, getChildren(), motion), "TextFieldSkin has no caret path");
         handles = Objects.requireNonNull(SelectionHandles.find(control, getChildren(), motion), "TextFieldSkin has no text");
+        touch = new TextTouch(control, handles, this::getIndex, motion);
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -55,6 +56,7 @@ public class CaretTextFieldSkin extends TextFieldSkin {
 
     @Override
     public void dispose() {
+        touch.dispose();
         handles.dispose();
         caret.dispose();
         super.dispose();
@@ -62,6 +64,7 @@ public class CaretTextFieldSkin extends TextFieldSkin {
 
     private final Caret caret;
     private final SelectionHandles handles;
+    private final TextTouch touch;
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
 
     private static final String DOT = "\u2022";

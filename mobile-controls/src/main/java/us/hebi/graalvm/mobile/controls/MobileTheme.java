@@ -11,6 +11,7 @@ import javafx.beans.value.ObservableBooleanValue;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.ListChangeListener;
 import javafx.css.PseudoClass;
+import javafx.event.Event;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -77,6 +78,34 @@ public final class MobileTheme {
             }
         });
         Window.getWindows().forEach(MobileTheme::follow);
+    }
+
+    /**
+     * Hides a tooltip that a long press showed or the topmost popup of a stock control over the window as
+     * back does, e.g. for an app's back handler without a shell
+     *
+     * @return false when none was showing
+     */
+    public static boolean hidePopup(Window window) {
+        var windows = Window.getWindows();
+        // over the window or in one of its popups, a hover's tooltip stays out of it like on the desktop
+        for (int i = windows.size() - 1; i >= 0; i--) {
+            if (window != null && rootOwner(windows.get(i)) == window && TooltipPress.hide(windows.get(i).getScene())) {
+                return true;
+            }
+        }
+        // as its own Escape would, the onAutoHide is what tells a ComboBox or DatePicker that it closed.
+        // Windows lists them in the order they came up, a submenu after its menu.
+        for (int i = windows.size() - 1; i >= 0; i--) {
+            if (windows.get(i) instanceof PopupWindow popup && isOwnPopup(popup, window)) {
+                popup.hide();
+                if (popup.getOnAutoHide() != null) {
+                    popup.getOnAutoHide().handle(new Event(popup, popup, Event.ANY));
+                }
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -166,14 +195,23 @@ public final class MobileTheme {
     }
 
     /**
-     * The edges of the scene the system bars and a cutout cover, for the stock popups outside a {@link Shell},
-     * e.g. a ChoiceBox's menu. Android's screen bounds include the bars
+     * The edges of the scene the system bars and a cutout cover, for a {@link Shell} without its own and the
+     * stock popups, e.g. a ChoiceBox's menu. Android's screen bounds include the bars
      * (MobileFxPlatform.safeAreaProperty() of mobile-platform-jfx).
      *
      * @param safeArea [scene px] null for none, as on the desktop
      */
     public static void setSystemSafeArea(ObservableValue<Insets> safeArea) {
-        systemSafeArea = safeArea;
+        systemSafeArea.unbind();
+        if (safeArea == null) {
+            systemSafeArea.set(null);
+        } else {
+            systemSafeArea.bind(safeArea);
+        }
+    }
+
+    static ReadOnlyObjectProperty<Insets> systemSafeArea() {
+        return systemSafeArea;
     }
 
     // the node's shell's, else the system's
@@ -184,7 +222,7 @@ public final class MobileTheme {
                 return shell.safeAreaProperty().get();
             }
         }
-        return systemSafeArea == null || systemSafeArea.getValue() == null ? Insets.EMPTY : systemSafeArea.getValue();
+        return systemSafeArea.get() == null ? Insets.EMPTY : systemSafeArea.get();
     }
 
     private static void follow(Window window) {
@@ -237,6 +275,23 @@ public final class MobileTheme {
         };
     }
 
+    // one the user dismisses, a menu or a list but not a tooltip, over the window
+    static boolean isOwnPopup(Window window, Window over) {
+        if (!(window instanceof PopupWindow popup) || !popup.isShowing() || !popup.isAutoHide() || !popup.isHideOnEscape()
+                || over == null) {
+            return false;
+        }
+        return rootOwner(popup) == over;
+    }
+
+    // the window itself or the one that its popup and the popups of that popup belong to
+    private static Window rootOwner(Window window) {
+        while (window instanceof PopupWindow popup) {
+            window = popup.getOwnerWindow();
+        }
+        return window;
+    }
+
     private MobileTheme() {
     }
 
@@ -256,7 +311,7 @@ public final class MobileTheme {
     };
     private static ObservableBooleanValue systemDark;
     private static ObservableBooleanValue systemReducedMotion;
-    private static ObservableValue<Insets> systemSafeArea;
+    private static final ObjectProperty<Insets> systemSafeArea = new SimpleObjectProperty<>();
     private static final InvalidationListener systemListener = obs -> Window.getWindows().forEach(MobileTheme::follow);
 
     private static final PseudoClass IOS = PseudoClass.getPseudoClass("ios");

@@ -55,7 +55,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
             calendar.setValue(value);
             calendar.setDisplayedMonth(value == null ? YearMonth.now() : YearMonth.from(value));
         }
-        // the stock skin clears the focus of its own calendar after showing the popup, which must exist for that
+        // DatePickerSkin.show() clears the focus of its own calendar, so one stays built per picker, never seen
         super.getPopupContent();
         super.show();
         if (getPopupContent() == calendar) {

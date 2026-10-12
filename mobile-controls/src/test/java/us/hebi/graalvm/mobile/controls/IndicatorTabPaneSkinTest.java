@@ -167,6 +167,9 @@ public class IndicatorTabPaneSkinTest {
         var tabs = tabPane();
         show(MobileOs.ANDROID, true, tabs);
         var content = FxPlatform.runAndWait(() -> content(tabs));
+        // a frame between the events, unless held still
+        long[] nanos = {0};
+        FxPlatform.runAndWait(() -> ((IndicatorTabPaneSkin) tabs.getSkin()).nanoTime = () -> nanos[0] += FRAME_NANOS);
         FxPlatform.runAndWait(() -> {
             double first = indicator(tabs).getLayoutX();
             double second = labelText(tabs, 1).getCenterX() - indicator(tabs).getWidth() / 2;
@@ -177,10 +180,8 @@ public class IndicatorTabPaneSkinTest {
             assertTrue(between > first + 1 && between < second - 1, first + " < " + between + " < " + second);
             fire(content, MouseEvent.MOUSE_DRAGGED, 60, 202);
             assertEquals(0, tabs.getSelectionModel().getSelectedIndex(), "until it lifts");
-        });
-        // held still, so it goes to the nearer one
-        Thread.sleep(150);
-        FxPlatform.runAndWait(() -> {
+            // held still, so it goes to the nearer one
+            nanos[0] += STILL_NANOS;
             fire(content, MouseEvent.MOUSE_RELEASED, 60, 202);
             assertEquals(1, tabs.getSelectionModel().getSelectedIndex());
         });
@@ -208,9 +209,7 @@ public class IndicatorTabPaneSkinTest {
             fire(third, MouseEvent.MOUSE_PRESSED, 100, 200);
             fire(third, MouseEvent.MOUSE_DRAGGED, 110, 200);
             fire(third, MouseEvent.MOUSE_DRAGGED, 150, 200);
-        });
-        Thread.sleep(150);
-        FxPlatform.runAndWait(() -> {
+            nanos[0] += STILL_NANOS;
             fire(third, MouseEvent.MOUSE_RELEASED, 150, 200);
             assertEquals(2, tabs.getSelectionModel().getSelectedIndex(), "short of halfway");
             assertEquals(labelText(tabs, 2).getCenterX(), indicator(tabs).getLayoutX() + indicator(tabs).getWidth() / 2, 1, "back");
@@ -364,5 +363,9 @@ public class IndicatorTabPaneSkinTest {
         return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
                 false, false, false, false, true, false, false, true, false, false, null);
     }
+
+    private static final long FRAME_NANOS = 16_000_000;
+    // past the skin's 100 ms
+    private static final long STILL_NANOS = 150_000_000;
 
 }

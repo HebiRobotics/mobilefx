@@ -5,6 +5,8 @@ import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.ObjectBinding;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
@@ -44,7 +46,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
-import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 import javafx.util.Duration;
 
@@ -105,7 +106,7 @@ public class Shell extends StackPane {
             applyChrome();
         });
         compact.bind(heightProperty().lessThan(COMPACT_HEIGHT));
-        safeArea.addListener((obs, old, insets) -> applyChrome());
+        appliedSafeArea.addListener((obs, old, insets) -> applyChrome());
         // the FAB or its action in a bar, as the stylesheet's platform
         motion.addListener(obs -> applyChrome());
         keyboard.addListener(obs -> applyKeyboard());
@@ -490,9 +491,15 @@ public class Shell extends StackPane {
     /**
      * The edges covered by the status bar or notch and the home indicator in scene px, from the
      * platform. Empty leaves the paddings to _controls.scss, whose :ios rules hold the iPhone 14 Pro values.
+     * Null, the default, takes the system's ({@link MobileTheme#setSystemSafeArea}).
      */
     public ObjectProperty<Insets> safeAreaProperty() {
         return safeArea;
+    }
+
+    // the app's, else the system's, null for none
+    Insets getAppliedSafeArea() {
+        return appliedSafeArea.get();
     }
 
     /**
@@ -953,7 +960,8 @@ public class Shell extends StackPane {
         }
         double sheetPadding = sheet == null ? 0 : ((Region) sheet.getContent()).snappedBottomInset();
         // a sheet squeezed between the keyboard and the status bar scrolls
-        double statusBar = height <= 0 || safeArea.get() == null ? 0 : safeArea.get().getTop();
+        var safe = getAppliedSafeArea();
+        double statusBar = height <= 0 || safe == null ? 0 : safe.getTop();
         overlay.setPadding(new Insets(statusBar, 0, height <= 0 ? 0 : Math.max(0, height - sheetPadding + KEYBOARD_GAP), 0));
         for (Node child : getChildren()) {
             if (child instanceof SideSheet side) {
@@ -1144,56 +1152,11 @@ public class Shell extends StackPane {
     }
 
     private boolean hidePopup() {
-        return getScene() != null && hidePopup(getScene().getWindow());
+        return getScene() != null && MobileTheme.hidePopup(getScene().getWindow());
     }
 
     private boolean isOwnPopup(Window window) {
-        return getScene() != null && isOwnPopup(window, getScene().getWindow());
-    }
-
-    /**
-     * Hides a tooltip that a long press showed or the topmost popup of a stock control over the window as
-     * back does, e.g. for an app's back handler without a shell
-     *
-     * @return false when none was showing
-     */
-    public static boolean hidePopup(Window window) {
-        var windows = Window.getWindows();
-        // over the window or in one of its popups, a hover's tooltip stays out of it like on the desktop
-        for (int i = windows.size() - 1; i >= 0; i--) {
-            if (window != null && rootOwner(windows.get(i)) == window && TooltipPress.hide(windows.get(i).getScene())) {
-                return true;
-            }
-        }
-        // as its own Escape would, the onAutoHide is what tells a ComboBox or DatePicker that it closed.
-        // Windows lists them in the order they came up, a submenu after its menu.
-        for (int i = windows.size() - 1; i >= 0; i--) {
-            if (windows.get(i) instanceof PopupWindow popup && isOwnPopup(popup, window)) {
-                popup.hide();
-                if (popup.getOnAutoHide() != null) {
-                    popup.getOnAutoHide().handle(new Event(popup, popup, Event.ANY));
-                }
-                return true;
-            }
-        }
-        return false;
-    }
-
-    // one the user dismisses, a menu or a list but not a tooltip, over the window
-    private static boolean isOwnPopup(Window window, Window over) {
-        if (!(window instanceof PopupWindow popup) || !popup.isShowing() || !popup.isAutoHide() || !popup.isHideOnEscape()
-                || over == null) {
-            return false;
-        }
-        return rootOwner(popup) == over;
-    }
-
-    // the window itself or the one that its popup and the popups of that popup belong to
-    private static Window rootOwner(Window window) {
-        while (window instanceof PopupWindow popup) {
-            window = popup.getOwnerWindow();
-        }
-        return window;
+        return getScene() != null && MobileTheme.isOwnPopup(window, getScene().getWindow());
     }
 
     private static class Tab {
@@ -1246,7 +1209,9 @@ public class Shell extends StackPane {
     private final EventHandler<KeyEvent> backKey = this::onKeyReleased;
     private final EventHandler<KeyEvent> popupKey = this::onPopupKey;
     private final ListChangeListener<Window> popups = this::onWindowsChanged;
-    private final ObjectProperty<Insets> safeArea = new SimpleObjectProperty<>(Insets.EMPTY);
+    private final ObjectProperty<Insets> safeArea = new SimpleObjectProperty<>();
+    private final ObjectBinding<Insets> appliedSafeArea = Bindings.createObjectBinding(
+            () -> safeArea.get() != null ? safeArea.get() : MobileTheme.systemSafeArea().get(), safeArea, MobileTheme.systemSafeArea());
     private final DoubleProperty keyboard = new SimpleDoubleProperty();
     private Tab current;
     private Node shownView;

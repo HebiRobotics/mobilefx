@@ -5529,7 +5529,7 @@ Text {
   -fx-background-color: -color-button-fg;
 }
 
-.date-picker {
+.date-picker, .combo-box:editable {
   -fx-focus-traversable: false;
 }
 
@@ -5737,6 +5737,14 @@ Text {
 }
 .text-input > .text-handle.end > .knob {
   -fx-background-radius: 0 11px 11px 11px;
+}
+.text-input > .text-handle.insertion > .knob {
+  -fx-background-radius: 0 11px 11px 11px;
+  -fx-rotate: 45;
+}
+.text-input > .text-handle > .target {
+  -fx-pref-width: 48px;
+  -fx-pref-height: 48px;
 }
 
 .text-field, .text-field:focused, .password-field, .password-field:focused {
@@ -6450,10 +6458,13 @@ Text {
   -fx-text-fill: -color-fg-default;
 }
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:hover {
+  -fx-background-color: transparent;
+}
+.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:active {
   -fx-background-color: -color-bg-pressed;
   -fx-text-fill: -color-fg-default;
 }
-.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected:hover {
+.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected:hover, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected:active {
   -fx-background-color: -color-menu-selected;
   -fx-text-fill: -color-fg-default;
 }
@@ -6467,6 +6478,37 @@ Text {
 }
 .choice-box > .open-button {
   -fx-padding: 0 0 0 32px;
+}
+
+.text-menu {
+  -color-text-menu-bg: -color-bg-overlay;
+  -color-text-menu-fg: -color-fg-default;
+  -color-text-menu-pressed: -color-bg-pressed;
+  -color-text-menu-hairline: -color-base-6;
+  -fx-background-color: -color-text-menu-bg;
+  -fx-background-radius: 8px;
+  -fx-effect: dropshadow(gaussian, -color-shadow-default, 8px, 0, 0, 2px);
+  -fx-alignment: center;
+  -fx-pref-height: 48px;
+}
+.text-menu > .item {
+  -fx-font-size: 14px;
+  -fx-text-fill: -color-text-menu-fg;
+  -fx-padding: 0 16px;
+  -fx-min-height: 48px;
+  -fx-pref-height: 48px;
+  -fx-alignment: center;
+}
+.text-menu > .item:active {
+  -fx-background-color: -color-text-menu-pressed;
+  -fx-background-radius: 8px;
+}
+.text-menu > .hairline {
+  -fx-background-color: -color-text-menu-hairline;
+  -fx-min-width: 0;
+  -fx-pref-width: 0;
+  -fx-max-width: 0;
+  -fx-pref-height: 48px;
 }
 
 .segmented-control {

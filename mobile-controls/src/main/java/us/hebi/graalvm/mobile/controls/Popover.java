@@ -68,6 +68,9 @@ public class Popover extends StackPane implements Overlay {
         }
         remove();
         if (inSheet && shell.widthClassProperty().get() != Shell.WidthClass.COMPACT) {
+            // the leaving sheet keeps its height on the way out while the bubble takes the content
+            var sheet = (Region) content.getParent();
+            sheet.setPrefHeight(sheet.getHeight());
             close();
         }
         this.shell = shell;
@@ -150,7 +153,7 @@ public class Popover extends StackPane implements Overlay {
     @Override
     protected void layoutChildren() {
         scrim.resizeRelocate(0, 0, getWidth(), getHeight());
-        var safe = shell == null || shell.safeAreaProperty().get() == null ? Insets.EMPTY : shell.safeAreaProperty().get();
+        var safe = shell == null || shell.getAppliedSafeArea() == null ? Insets.EMPTY : shell.getAppliedSafeArea();
         double left = snappedLeftInset() + safe.getLeft();
         double top = snappedTopInset() + safe.getTop();
         double right = getWidth() - snappedRightInset() - safe.getRight();

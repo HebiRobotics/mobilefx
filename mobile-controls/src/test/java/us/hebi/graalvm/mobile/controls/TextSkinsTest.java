@@ -3,6 +3,7 @@ package us.hebi.graalvm.mobile.controls;
 import javafx.application.ColorScheme;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
@@ -178,6 +179,66 @@ public class TextSkinsTest {
     }
 
     @Test
+    public void handlesStayOnTheTextInAMovedParent() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var parent = FxPlatform.runAndWait(() -> new VBox(field));
+        show(MobileOs.IOS, parent);
+        FxPlatform.runAndWait(() -> {
+            field.requestFocus();
+            field.selectRange(4, 8);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            parent.setTranslateX(40);
+            parent.setTranslateY(60);
+            field.setPrefWidth(200);
+            parent.applyCss();
+            parent.layout();
+            var start = handle(field, "start");
+            var end = handle(field, "end");
+            assertTrue(start.isVisible() && end.isVisible());
+            Node highlight = field.lookup(".selection-highlight");
+            Bounds selection = field.sceneToLocal(highlight.localToScene(highlight.getLayoutBounds()));
+            assertEquals(selection.getMinX(), start.getLayoutX(), 1, "start");
+            assertEquals(selection.getMaxX(), end.getLayoutX(), 1, "end");
+            assertEquals(selection.getMinY(), start.getLayoutY(), 1, "on the line");
+        });
+    }
+
+    @Test
+    public void areaHandlesFollowTheScrolledText() throws Exception {
+        var area = FxPlatform.runAndWait(() -> {
+            var lines = new StringBuilder("first");
+            for (int i = 0; i < 40; i++) {
+                lines.append("\nline ").append(i);
+            }
+            var control = new TextArea(lines.toString());
+            control.setPrefRowCount(4);
+            return control;
+        });
+        show(MobileOs.IOS, area);
+        FxPlatform.runAndWait(() -> {
+            area.requestFocus();
+            area.selectRange(0, 5);
+            area.setScrollTop(0);
+        });
+        FxPlatform.waitForEvents();
+        double top = FxPlatform.runAndWait(() -> {
+            assertTrue(handle(area, "start").isVisible(), "the first line in view");
+            return handle(area, "end").getLayoutY();
+        });
+        FxPlatform.runAndWait(() -> area.setScrollTop(10));
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> assertEquals(top - 10, handle(area, "end").getLayoutY(), 0.5, "moved with the text"));
+        FxPlatform.runAndWait(() -> area.setScrollTop(200));
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertFalse(handle(area, "start").isVisible(), "the first line scrolled out");
+            assertFalse(handle(area, "end").isVisible(), "the first line scrolled out");
+        });
+    }
+
+    @Test
     public void noHandlesWithoutFocus() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var other = FxPlatform.runAndWait(() -> new TextField("other"));
@@ -261,8 +322,12 @@ public class TextSkinsTest {
 
     // shown, a control has the focus only in a showing window
     private static void show(MobileOs platform, TextInputControl... controls) throws Exception {
+        show(platform, FxPlatform.runAndWait(() -> new VBox(controls)));
+    }
+
+    private static void show(MobileOs platform, Parent root) throws Exception {
         FxPlatform.showScene(() -> {
-            var scene = new Scene(new VBox(controls), 300, 400);
+            var scene = new Scene(root, 300, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             scene.getPreferences().setColorScheme(ColorScheme.LIGHT);
             scene.getPreferences().setReducedMotion(true);

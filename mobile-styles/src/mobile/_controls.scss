@@ -75,8 +75,8 @@ $rail-item-gap: 4px !default;
   }
 }
 
-// a tap on the calendar button opens the calendar without the keyboard, a tap on the text still types
-.date-picker {
+// a tap on the calendar or list button opens it without the keyboard, a tap on the text still types
+.date-picker, .combo-box:editable {
   -fx-focus-traversable: false;
 }
 
@@ -551,6 +551,18 @@ $rail-item-gap: 4px !default;
 
     &.end > .knob {
       -fx-background-radius: $handle-point-radius $handle-knob-size * 0.5 $handle-knob-size * 0.5 $handle-knob-size * 0.5;
+    }
+
+    // Material's insertion handle, the end's drop turned to point up at the caret
+    &.insertion > .knob {
+      -fx-background-radius: $handle-point-radius $handle-knob-size * 0.5 $handle-knob-size * 0.5 $handle-knob-size * 0.5;
+      -fx-rotate: 45;
+    }
+
+    // where a finger takes the handle, around the knob
+    > .target {
+      -fx-pref-width: $min-target;
+      -fx-pref-height: $min-target;
     }
   }
 }

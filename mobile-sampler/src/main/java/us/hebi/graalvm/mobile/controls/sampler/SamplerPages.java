@@ -573,7 +573,7 @@ public class SamplerPages {
         var first = new SamplePage("First");
         first.setFab(new FloatingActionButton(Icons.ADD, () -> {
         }));
-        var shell = new Shell();
+        var shell = pageShell();
         shell.addTab("First", Icons.CHECK, first);
         shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
         var drawer = new NavigationDrawer("Sampler")
@@ -588,6 +588,13 @@ public class SamplerPages {
         return shell;
     }
 
+    // in a page, which the mobile sampler keeps out of the system bars itself
+    private static Shell pageShell() {
+        var shell = new Shell();
+        shell.safeAreaProperty().set(Insets.EMPTY);
+        return shell;
+    }
+
     // a toolbar on iOS, the FAB's action as its last button
     private static Region bottomAppBar() {
         var page = new SamplePage("Recordings");
@@ -597,7 +604,7 @@ public class SamplerPages {
         })));
         page.setFab(new FloatingActionButton(Icons.ADD, () -> {
         }));
-        var shell = new Shell();
+        var shell = pageShell();
         shell.addTab("First", Icons.CHECK, page);
         shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
         shell.setPrefSize(PHONE_WIDTH, 560);
@@ -618,7 +625,7 @@ public class SamplerPages {
     }
 
     private static Shell titleShell(Page page) {
-        var shell = new Shell();
+        var shell = pageShell();
         shell.addTab("First", Icons.CHECK, page);
         shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
         shell.setPrefSize(PHONE_WIDTH, 560);
@@ -637,7 +644,7 @@ public class SamplerPages {
     }
 
     private static Shell popoverShell(double width) {
-        var shell = new Shell();
+        var shell = pageShell();
         var content = new VBox(8, new CheckBox("Only connected"), new CheckBox("Only with problems"), new Button("Apply"));
         content.setPadding(new Insets(16));
         var popover = new Popover(content);

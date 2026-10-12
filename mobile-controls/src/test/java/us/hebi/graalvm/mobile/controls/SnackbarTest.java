@@ -1,22 +1,27 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.event.Event;
+import javafx.event.EventType;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * At the bottom on Android and the top on iOS, clear of a shell's safe area and tab bar, one per
- * host, gone after its duration
+ * host with the newest one waiting until it has gone, gone after its duration unless a finger holds it
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -35,6 +40,8 @@ public class SnackbarTest {
                 var host = new StackPane();
                 var scene = new Scene(host, 393, 600);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                // the first one goes at once
+                scene.getPreferences().setReducedMotion(true);
                 var first = new Snackbar("First");
                 first.show(host);
                 var second = new Snackbar("Second").action("Undo", () -> {
@@ -81,6 +88,58 @@ public class SnackbarTest {
     }
 
     @Test
+    public void newestWaitsUntilTheOneShowingHasGone() throws Exception {
+        var host = FxPlatform.runAndWait(() -> new StackPane());
+        FxPlatform.showScene(() -> {
+            var scene = new Scene(host);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            return scene;
+        }, 393, 600);
+        var first = FxPlatform.runAndWait(() -> new Snackbar("First").duration(Duration.minutes(1)));
+        var second = FxPlatform.runAndWait(() -> new Snackbar("Second").duration(Duration.minutes(1)));
+        var third = FxPlatform.runAndWait(() -> new Snackbar("Third").duration(Duration.minutes(1)));
+        FxPlatform.runAndWait(() -> {
+            first.show(host);
+            second.show(host);
+            assertEquals(List.of(first), host.getChildren(), "the first one on its way out");
+        });
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> host.getChildren().equals(List.of(second))));
+        FxPlatform.runAndWait(() -> {
+            // the newest one takes the waiting place, a hidden one that waits never shows
+            third.show(host);
+            first.show(host);
+            first.hide();
+            assertEquals(List.of(second), host.getChildren());
+        });
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> host.getChildren().isEmpty()));
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> assertTrue(host.getChildren().isEmpty(), "none waiting: " + host.getChildren()));
+    }
+
+    @Test
+    public void fingerHoldsIt() throws Exception {
+        var host = FxPlatform.runAndWait(() -> new StackPane());
+        FxPlatform.showScene(() -> {
+            var scene = new Scene(host);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            return scene;
+        }, 393, 600);
+        var snackbar = FxPlatform.runAndWait(() -> new Snackbar("Saved").duration(Duration.millis(200)));
+        FxPlatform.runAndWait(() -> {
+            snackbar.show(host);
+            host.layout();
+            press(snackbar, MouseEvent.MOUSE_PRESSED);
+        });
+        Thread.sleep(600);
+        FxPlatform.runAndWait(() -> {
+            assertTrue(host.getChildren().contains(snackbar), "held");
+            press(snackbar, MouseEvent.MOUSE_RELEASED);
+            assertTrue(host.getChildren().contains(snackbar), "the duration starts over");
+        });
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !host.getChildren().contains(snackbar)));
+    }
+
+    @Test
     public void goesAwayByItself() throws Exception {
         var host = FxPlatform.runAndWait(() -> new StackPane());
         FxPlatform.showScene(() -> {
@@ -92,6 +151,13 @@ public class SnackbarTest {
         FxPlatform.runAndWait(() -> snackbar.show(host));
         assertTrue(FxPlatform.runAndWait(() -> host.getChildren().contains(snackbar)));
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !host.getChildren().contains(snackbar)));
+    }
+
+    private static void press(Snackbar snackbar, EventType<MouseEvent> type) {
+        var bar = snackbar.lookup(".bar");
+        var at = bar.localToScene(bar.getLayoutBounds().getCenterX(), bar.getLayoutBounds().getCenterY());
+        Event.fireEvent(bar, new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(), MouseButton.PRIMARY, 1,
+                false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
     }
 
 }

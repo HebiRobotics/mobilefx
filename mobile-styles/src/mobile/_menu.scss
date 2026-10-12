@@ -139,13 +139,18 @@ $shadow-offset-y: 8px !default;
       @include row-separator();
     }
 
+    // the finger's row (ScrollingComboBoxSkin), not the one a touch left :hover on
     &:filled:hover {
+      -fx-background-color: transparent;
+    }
+
+    &:filled:active {
       -fx-background-color: -color-bg-pressed;
       -fx-text-fill: -color-fg-default;
     }
 
     // ListCell has no place for UIMenu's checkmark, the tint marks the selected row on iOS instead
-    &:filled:selected, &:filled:selected:hover {
+    &:filled:selected, &:filled:selected:hover, &:filled:selected:active {
       -fx-background-color: if($ios, transparent, -color-menu-selected);
       -fx-text-fill: if($ios, -color-accent-fg, -color-fg-default);
     }

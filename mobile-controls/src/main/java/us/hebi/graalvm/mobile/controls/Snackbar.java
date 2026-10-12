@@ -11,6 +11,7 @@ import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -24,9 +25,10 @@ import java.util.List;
 /**
  * A short message about something that just happened, with at most one action, that goes away by
  * itself. Material's snackbar at the bottom on Android, fading in while it grows from 80 %; on iOS a
- * banner that slides down from the top, as iOS has no snackbar. A swipe dismisses it, a new one on the
- * same host replaces it. The node is as wide as the host and its padding keeps the bar ("bar") off the
- * edges, so only the bar takes taps.
+ * banner that slides down from the top, as iOS has no snackbar. A swipe dismisses it, a finger on it holds
+ * it until it lifts. A new one on the same host sends the one showing away and follows once it is gone,
+ * as Material's SnackbarManager, which keeps only the newest one waiting. The node is as wide as the host
+ * and its padding keeps the bar ("bar") off the edges, so only the bar takes taps.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -46,6 +48,13 @@ public class Snackbar extends StackPane {
         bar.getChildren().add(text);
         getChildren().add(bar);
         Gestures.install(bar).onSwipe(swipe -> hide());
+        // Material's pauseTimeout and restoreTimeoutIfPaused, which starts the duration over
+        bar.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> timeout.pause());
+        bar.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> {
+            if (timeout.getStatus() == Animation.Status.PAUSED) {
+                timeout.playFromStart();
+            }
+        });
         timeout.setOnFinished(event -> hide());
     }
 
@@ -72,18 +81,26 @@ public class Snackbar extends StackPane {
     }
 
     /**
-     * Shows it over the host, e.g. the {@link Shell}, at the bottom on Android and the top on iOS. A
-     * shell keeps it clear of its safe area and tab bar.
+     * Shows it over the host, e.g. the {@link Shell}, at the bottom on Android and the top on iOS, once
+     * the one showing there has gone. A shell keeps it clear of its safe area and tab bar.
      */
     public void show(StackPane host) {
-        for (var node : List.copyOf(host.getChildren())) {
-            if (node instanceof Snackbar previous) {
-                previous.timeout.stop();
-                previous.stopMotion();
-                host.getChildren().remove(previous);
+        var showing = host.getChildren().stream()
+                .filter(node -> node instanceof Snackbar && node != this)
+                .map(Snackbar.class::cast)
+                .findFirst();
+        if (showing.isPresent()) {
+            if (host.getProperties().put(Snackbar.class, this) instanceof Snackbar dropped && dropped != this) {
+                dropped.waitingOn = null;
             }
+            waitingOn = host;
+            showing.get().hide();
+            return;
         }
-        host.getChildren().add(this);
+        waitingOn = null;
+        if (!host.getChildren().contains(this)) {
+            host.getChildren().add(this);
+        }
         if (host instanceof Shell shell) {
             shell.padSnackbar(this);
         }
@@ -114,14 +131,22 @@ public class Snackbar extends StackPane {
         timeout.playFromStart();
     }
 
+    /**
+     * Goes away, or no longer shows after the one it waits for
+     */
     public void hide() {
         timeout.stop();
+        if (waitingOn != null) {
+            waitingOn.getProperties().remove(Snackbar.class, this);
+            waitingOn = null;
+            return;
+        }
         if (!(getParent() instanceof StackPane host) || !host.getChildren().contains(this) || leaving) {
             return;
         }
         stopMotion();
         if (!Motion.isOn(this)) {
-            host.getChildren().remove(this);
+            leave(host);
             return;
         }
         leaving = true;
@@ -139,9 +164,17 @@ public class Snackbar extends StackPane {
         }
         exit.setOnFinished(event -> {
             leaving = false;
-            host.getChildren().remove(this);
+            leave(host);
         });
         playMotion(exit);
+    }
+
+    private void leave(StackPane host) {
+        host.getChildren().remove(this);
+        if (host.getProperties().remove(Snackbar.class) instanceof Snackbar next) {
+            next.waitingOn = null;
+            next.show(host);
+        }
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -175,6 +208,8 @@ public class Snackbar extends StackPane {
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private Animation current;
     private boolean leaving;
+    // the host it shows on once the one there has gone
+    private StackPane waitingOn;
 
     // [px] of the slide
     private static final double PRECISION = 0.1;

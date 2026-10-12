@@ -87,7 +87,7 @@ class Chrome {
             bottomBar.arrange(!material);
         }
 
-        var insets = shell.safeAreaProperty().get();
+        var insets = shell.getAppliedSafeArea();
         boolean none = insets == null || insets.equals(Insets.EMPTY);
         frame.setPadding(none ? Insets.EMPTY : new Insets(
                 visible ? 0 : insets.getTop(), insets.getRight(),
@@ -115,7 +115,7 @@ class Chrome {
     // The panel reaches under the status bar and the bottom edge's bars, its body stays out of them and
     // out of a cutout on the panel's side
     void padSideSheet(SideSheet side) {
-        var insets = shell.safeAreaProperty().get();
+        var insets = shell.getAppliedSafeArea();
         side.getPanel().setStyle(insets == null || insets.equals(Insets.EMPTY) ? "" : padding(insets.getTop(),
                 side.isStart() ? 0 : insets.getRight(), insets.getBottom(), side.isStart() ? insets.getLeft() : 0));
     }
@@ -123,7 +123,7 @@ class Chrome {
     // Under the status bar on iOS, above the tab bar or the gesture area on Android and above a FAB as
     // Material anchors it, also without a safe area
     void padSnackbar(Snackbar snackbar) {
-        var insets = shell.safeAreaProperty().get() == null ? Insets.EMPTY : shell.safeAreaProperty().get();
+        var insets = shell.getAppliedSafeArea() == null ? Insets.EMPTY : shell.getAppliedSafeArea();
         if (shell.isMaterial()) {
             double below = insets.getBottom();
             var bottom = (Region) frame.getBottom();

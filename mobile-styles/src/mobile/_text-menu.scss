@@ -1,0 +1,52 @@
+// The edit menu of the text controls (TextMenu): UIKit's edit menu on iOS, a dark bar with hairlines between
+// its items in both appearances, Material's floating text selection toolbar on Android, a raised surface.
+// -color-text-menu-bg is the bar, -color-text-menu-fg the items, -color-text-menu-pressed an item under the
+// finger, -color-text-menu-hairline the lines.
+@use "type" as *;
+
+$platform: ios !default;
+
+$ios: $platform == ios;
+$height: 38px !default;
+$radius: 10px !default;
+$padding-x: 14px !default;
+// between two items, 0 for none
+$hairline: 0.5px !default;
+$role: secondary !default;
+$shadow-radius: 16px !default;
+$shadow-offset-y: 4px !default;
+
+.text-menu {
+  -color-text-menu-bg: if($ios, -color-base-8, -color-bg-overlay);
+  -color-text-menu-fg: if($ios, -color-light, -color-fg-default);
+  -color-text-menu-pressed: if($ios, -color-base-7, -color-bg-pressed);
+  -color-text-menu-hairline: -color-base-6;
+  -fx-background-color: -color-text-menu-bg;
+  -fx-background-radius: $radius;
+  -fx-effect: dropshadow(gaussian, -color-shadow-default, $shadow-radius, 0, 0, $shadow-offset-y);
+  -fx-alignment: center;
+  -fx-pref-height: $height;
+
+  > .item {
+    @include type($role);
+    -fx-text-fill: -color-text-menu-fg;
+    -fx-padding: 0 $padding-x;
+    -fx-min-height: $height;
+    -fx-pref-height: $height;
+    -fx-alignment: center;
+
+    // rounded like the bar, whose corners the first and the last fill
+    &:active {
+      -fx-background-color: -color-text-menu-pressed;
+      -fx-background-radius: $radius;
+    }
+  }
+
+  > .hairline {
+    -fx-background-color: -color-text-menu-hairline;
+    -fx-min-width: $hairline;
+    -fx-pref-width: $hairline;
+    -fx-max-width: $hairline;
+    -fx-pref-height: $height;
+  }
+}

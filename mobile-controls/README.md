@@ -11,6 +11,8 @@ MobileTheme.setSystemSafeArea(MobileFxPlatform.safeAreaProperty());
 MobileTheme.install();
 ```
 
+The safe area given to `setSystemSafeArea` keeps a `Shell` without one of its own and the stock popups clear of the status bar, a cutout and the home indicator or navigation bar.
+
 The root of each scene carries `:ios` or `:android` for the app's own rules. The icons in the snippets are the `Icons` enum, line icons whose `create()` gives a 24x24 node in the theme's colours. `mobile-sampler` shows every control below in both themes, and its `SamplerPages` has more examples.
 
 ## Navigation
@@ -23,7 +25,6 @@ The root of an app: a stack of pages per tab, the tab bar at the bottom and a la
 var shell = new Shell();
 shell.addTab("Devices", Icons.SEARCH, new DevicesPage());
 shell.addTab("Settings", Icons.CHECK, new SettingsPage());
-shell.safeAreaProperty().bind(MobileFxPlatform.safeAreaProperty());
 MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) ->
         shell.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve()));
 MobileFxPlatform.setBackHandler(shell::back);
@@ -172,7 +173,7 @@ SceneDialog.message("Delete arm?", "Its modules stay connected.", ButtonType.OK,
 
 ### Popover
 
-Content in a bubble that points at the control that opened it, below it where it fits, then above or beside it. On iOS it is UIPopoverPresentationController's popover with its arrow, on Android, where Material 3 has none, a menu's surface without an arrow. At the compact width both show the content in a bottom sheet instead, as UIKit adapts a popover on a phone. A tap outside or back closes it.
+Content in a bubble that points at the control that opened it, below it where it fits, then above or beside it. On iOS it is UIPopoverPresentationController's popover with its arrow, on Android, where Material 3 has none, a menu's surface without an arrow. At the compact width both show the content in a bottom sheet instead, as UIKit adapts a popover on a phone, and one that shows moves between the bubble and the sheet when the width class crosses compact, e.g. on a rotation. The shell's keyboard pushes the bubble up, and content taller than the bubble scrolls in it. A tap outside or back closes it.
 
 ```java
 var popover = new Popover(filters);
@@ -181,7 +182,7 @@ button.setOnAction(event -> popover.show(shell, button));
 
 ### Snackbar
 
-A short message about something that just happened, with at most one action, that goes away by itself after 4 s or the time given to `duration`. On Android it is Material's snackbar, a dark bar above the tab bar or the FAB that fades in while it grows. iOS has no snackbar, so it is a light banner like a notification that slides down from under the status bar. A swipe dismisses it, a new one on the same host replaces it, and back leaves it alone, as Android's does.
+A short message about something that just happened, with at most one action, that goes away by itself after 4 s or the time given to `duration`. On Android it is Material's snackbar, a dark bar above the tab bar or the FAB that fades in while it grows. iOS has no snackbar, so it is a light banner like a notification that slides down from under the status bar. A swipe dismisses it and a finger on the bar holds it until it lifts. A new one on the same host sends the one showing away and shows once it has gone, only the newest of them waits, and back leaves it alone, as Android's does.
 
 ```java
 new Snackbar("Arm deleted").action("Undo", this::restore).show(shell);
@@ -400,7 +401,7 @@ Android's touch ripple spreads from the touch point of a pressed button, toggle 
 
 ## Menus and popups
 
-`ChoiceBox`, `ComboBox`, `MenuButton`, `SplitMenuButton` and `ContextMenu` stay the stock controls. On iOS their menus look like UIMenu, with 44 pt rows, hairlines between them, a band between groups and a checkmark before the selected item, and open with UIMenu's spring from the control. On Android they are Material 3's menus, with 48 dp rows, a divider between groups and the selected item in a container colour, and open with Material's vertical expansion. On both a finger that moves in a menu scrolls it and picks nothing when it lifts. A `ChoiceBox` gets `DropDownChoiceBoxSkin`, whose menu drops below the box like a combo box's instead of lying over it, or opens above it without room below, and stays clear of the system bars. A `ComboBox` gets `ScrollingComboBoxSkin`, whose list a finger can scroll without closing it. An app without a shell closes the topmost of these popups on back with `Shell.hidePopup(window)`.
+`ChoiceBox`, `ComboBox`, `MenuButton`, `SplitMenuButton` and `ContextMenu` stay the stock controls. On iOS their menus look like UIMenu, with 44 pt rows, hairlines between them, a band between groups and a checkmark before the selected item, and open with UIMenu's spring from the control. On Android they are Material 3's menus, with 48 dp rows, a divider between groups and the selected item in a container colour, and open with Material's vertical expansion. On both a finger that moves in a menu scrolls it and picks nothing when it lifts. A `ChoiceBox` gets `DropDownChoiceBoxSkin`, whose menu drops below the box like a combo box's instead of lying over it, or opens above it without room below, and stays clear of the system bars. A `ComboBox` gets `ScrollingComboBoxSkin`, whose list a finger can scroll without closing it. An app without a shell closes the topmost of these popups on back with `MobileTheme.hidePopup(window)`.
 
 ## Building blocks
 

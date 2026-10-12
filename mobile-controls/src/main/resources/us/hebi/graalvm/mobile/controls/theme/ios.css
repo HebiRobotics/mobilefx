@@ -5528,7 +5528,7 @@ Text {
   -fx-background-color: -color-button-fg;
 }
 
-.date-picker {
+.date-picker, .combo-box:editable {
   -fx-focus-traversable: false;
 }
 
@@ -5746,6 +5746,14 @@ Text {
 }
 .text-input > .text-handle.end > .knob {
   -fx-background-radius: 5px 5px 5px 5px;
+}
+.text-input > .text-handle.insertion > .knob {
+  -fx-background-radius: 5px 5px 5px 5px;
+  -fx-rotate: 45;
+}
+.text-input > .text-handle > .target {
+  -fx-pref-width: 44px;
+  -fx-pref-height: 44px;
 }
 
 .label {
@@ -6451,10 +6459,13 @@ Text {
   -fx-border-insets: -0.5px 0 0 0;
 }
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:hover {
+  -fx-background-color: transparent;
+}
+.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:active {
   -fx-background-color: -color-bg-pressed;
   -fx-text-fill: -color-fg-default;
 }
-.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected:hover {
+.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected:hover, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected:active {
   -fx-background-color: transparent;
   -fx-text-fill: -color-accent-fg;
 }
@@ -6468,6 +6479,37 @@ Text {
 }
 .choice-box > .open-button {
   -fx-padding: 0 0 0 28px;
+}
+
+.text-menu {
+  -color-text-menu-bg: -color-base-8;
+  -color-text-menu-fg: -color-light;
+  -color-text-menu-pressed: -color-base-7;
+  -color-text-menu-hairline: -color-base-6;
+  -fx-background-color: -color-text-menu-bg;
+  -fx-background-radius: 10px;
+  -fx-effect: dropshadow(gaussian, -color-shadow-default, 16px, 0, 0, 4px);
+  -fx-alignment: center;
+  -fx-pref-height: 38px;
+}
+.text-menu > .item {
+  -fx-font-size: 15px;
+  -fx-text-fill: -color-text-menu-fg;
+  -fx-padding: 0 14px;
+  -fx-min-height: 38px;
+  -fx-pref-height: 38px;
+  -fx-alignment: center;
+}
+.text-menu > .item:active {
+  -fx-background-color: -color-text-menu-pressed;
+  -fx-background-radius: 10px;
+}
+.text-menu > .hairline {
+  -fx-background-color: -color-text-menu-hairline;
+  -fx-min-width: 0.5px;
+  -fx-pref-width: 0.5px;
+  -fx-max-width: 0.5px;
+  -fx-pref-height: 38px;
 }
 
 .segmented-control {

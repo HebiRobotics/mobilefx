@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Pos;
@@ -335,6 +336,40 @@ public class ShellNavigationTest {
             shell.layout();
             assertEquals(new javafx.geometry.Insets(24, 0, 48, 0), drawer.getPanel().getPadding());
         });
+    }
+
+    @Test
+    public void systemSafeAreaWithoutTheShellsOwn() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var drawer = drawer(shell);
+            shell.openDrawer();
+            shell.applyCss();
+            shell.layout();
+            var none = drawer.getPanel().getPadding();
+            var system = new SimpleObjectProperty<>(new javafx.geometry.Insets(24, 0, 48, 0));
+            try {
+                MobileTheme.setSystemSafeArea(system);
+                assertPadding(new javafx.geometry.Insets(24, 0, 48, 0), shell, drawer, "the system's");
+                system.set(new javafx.geometry.Insets(0, 24, 0, 24));
+                assertPadding(new javafx.geometry.Insets(0, 0, 0, 24), shell, drawer, "follows it, e.g. a rotation");
+                shell.safeAreaProperty().set(new javafx.geometry.Insets(30, 0, 40, 0));
+                assertPadding(new javafx.geometry.Insets(30, 0, 40, 0), shell, drawer, "the app's wins");
+                shell.safeAreaProperty().set(javafx.geometry.Insets.EMPTY);
+                assertPadding(none, shell, drawer, "also an empty one");
+                shell.safeAreaProperty().set(null);
+                assertPadding(new javafx.geometry.Insets(0, 0, 0, 24), shell, drawer, "the system's again");
+            } finally {
+                MobileTheme.setSystemSafeArea(null);
+            }
+            assertPadding(none, shell, drawer, "none without either");
+        });
+    }
+
+    private static void assertPadding(javafx.geometry.Insets expected, Shell shell, NavigationDrawer drawer, String message) {
+        shell.applyCss();
+        shell.layout();
+        assertEquals(expected, drawer.getPanel().getPadding(), message);
     }
 
     private static void assertClosed(Shell shell, SideSheet side) {

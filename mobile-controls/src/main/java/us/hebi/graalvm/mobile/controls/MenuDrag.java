@@ -7,20 +7,17 @@ import javafx.event.Event;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.input.TouchEvent;
 import javafx.stage.WindowEvent;
 import javafx.util.Duration;
 
 /**
  * A finger that moves in a stock menu, also MenuButton's and ChoiceBox's, scrolls a menu taller than
  * the screen and picks nothing when it lifts, and a finger on one of its scroll arrows scrolls it for
- * as long as it stays down. The stock menu fires the item it was pressed on at any release, has no
- * drag of its own, scrolls only on scroll events, and runs its arrows only on MOUSE_ENTERED, which a
- * touch makes only once it moves. The drag and the arrows scroll it through the scroll events that the
- * menu takes, a touch screen's own ones would scroll it a second time. The row under a finger that has not
- * moved is {@link Gestures#ACTIVE}, a touch leaves :hover and :pressed on the row it lifted from, also when
- * the menu opens again.
+ * as long as it stays down.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -32,15 +29,27 @@ final class MenuDrag {
      */
     static void follow(ContextMenu menu) {
         var drag = new MenuDrag(menu);
+        // The stock menu fires the item it was pressed on at any release, has no drag of its own, scrolls only on
+        // scroll events, and runs its arrows from MOUSE_ENTERED to MOUSE_EXITED. A touch enters an arrow at its
+        // press or at a lift on it, and Android's glass makes no exit after the lift, so the arrows run here for a
+        // touch only while it is down. The drag and the arrows scroll it through the scroll events that the menu
+        // takes, a touch screen's own ones would scroll it a second time. A touch leaves :hover and :pressed on the
+        // row it lifted from, also when the menu opens again, so the row under a finger that has not moved is
+        // Gestures.ACTIVE instead. iOS's glass turns a touch held still into a right press and leaves out its
+        // release, so the touch's release ends it too.
+        menu.addEventFilter(MouseEvent.MOUSE_ENTERED_TARGET, drag::hovered);
+        menu.addEventFilter(MouseEvent.MOUSE_EXITED_TARGET, drag::hovered);
         menu.addEventFilter(MouseEvent.MOUSE_PRESSED, drag::pressed);
         menu.addEventFilter(MouseEvent.MOUSE_DRAGGED, drag::dragged);
-        menu.addEventFilter(MouseEvent.MOUSE_RELEASED, drag::lifted);
+        menu.addEventFilter(MouseEvent.MOUSE_RELEASED, drag::released);
         // a CustomMenuItem hides on the click that follows
-        menu.addEventFilter(MouseEvent.MOUSE_CLICKED, drag::lifted);
+        menu.addEventFilter(MouseEvent.MOUSE_CLICKED, drag::released);
+        menu.addEventFilter(TouchEvent.TOUCH_RELEASED, event -> drag.lifted());
         menu.addEventFilter(ScrollEvent.ANY, drag::touchScrolled);
         menu.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> {
             drag.arrowTimer.stop();
             drag.activate(null);
+            drag.overscroll.reset();
         });
     }
 
@@ -60,13 +69,38 @@ final class MenuDrag {
 
     private MenuDrag(ContextMenu menu) {
         this.menu = menu;
+        overscroll = new MenuOverscroll(menu, Motion.ANDROID);
         arrowTimer.setCycleCount(Animation.INDEFINITE);
     }
 
+    // the stock arrow's enter from a touch, and an exit without a mouse's enter, which fails, e.g. headless glass's at the hide
+    private void hovered(MouseEvent event) {
+        if (!(event.getTarget() instanceof Node target) || !target.getStyleClass().contains("scroll-arrow")) {
+            return;
+        }
+        if (event.getEventType() == MouseEvent.MOUSE_ENTERED_TARGET) {
+            if (event.isSynthesized()) {
+                event.consume();
+            } else {
+                enteredArrow = target;
+            }
+        } else if (target == enteredArrow) {
+            enteredArrow = null;
+        } else {
+            event.consume();
+        }
+    }
+
     private void pressed(MouseEvent event) {
+        if (event.isSynthesized() && event.getButton() != MouseButton.PRIMARY) {
+            // iOS's long press, the finger is still down
+            event.consume();
+            return;
+        }
         start = new Point2D(event.getSceneX(), event.getSceneY());
         moved = false;
         arrowTimer.stop();
+        overscroll.pressed();
         arrow = event.isSynthesized() ? part(event, "scroll-arrow") : null;
         if (arrow != null) {
             stepArrow();
@@ -86,17 +120,22 @@ final class MenuDrag {
             lastY = event.getSceneY();
         }
         if (moved) {
-            scroll(menu, event.getSceneY() - lastY);
+            overscroll.scrollBy(lastY - event.getSceneY());
             lastY = event.getSceneY();
         }
     }
 
-    private void lifted(MouseEvent event) {
-        arrowTimer.stop();
-        activate(null);
+    private void released(MouseEvent event) {
+        lifted();
         if (moved) {
             event.consume();
         }
+    }
+
+    private void lifted() {
+        arrowTimer.stop();
+        activate(null);
+        overscroll.released();
     }
 
     private void touchScrolled(ScrollEvent event) {
@@ -135,11 +174,14 @@ final class MenuDrag {
     }
 
     private final ContextMenu menu;
+    private final MenuOverscroll overscroll;
     private final Timeline arrowTimer = new Timeline(new KeyFrame(ARROW_INTERVAL, event -> stepArrow()));
     private Point2D start;
     private double lastY;
     private boolean moved;
     private Node arrow;
+    // the arrow the stock one runs for, under a mouse
+    private Node enteredArrow;
     private Node activeRow;
 
     private static final Duration ARROW_INTERVAL = Duration.millis(60);

@@ -264,6 +264,28 @@ public class PopoverTest {
         });
     }
 
+    @Test
+    public void leavingSheetKeepsItsHeight() {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var shell = shell(platform, 393);
+                var popover = new Popover(content(240, 200));
+                popover.show(shell, shell.lookup(".top-bar"));
+                layOut(shell);
+                var sheet = (Region) shell.lookup(".sheet-scroll");
+                double height = sheet.getHeight();
+                assertTrue(height > 200, platform.name());
+
+                // up without motion, on its way out with it
+                shell.getScene().getPreferences().setReducedMotion(false);
+                resize(shell, TABLET_WIDTH);
+                assertTrue(shell.getChildren().contains(popover), platform + " the bubble");
+                assertNotNull(sheet.getScene(), platform + " the sheet on its way out");
+                assertEquals(height, sheet.getHeight(), 0.5, platform + " at its height");
+            }
+        });
+    }
+
     private static Shell shell(MobileOs platform, double width) {
         var shell = new Shell();
         var content = new StackPane();

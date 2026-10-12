@@ -422,11 +422,15 @@ public class Scrolling {
             cache(value != 0 ? content : null);
             double scale = 1 + stretch(value, dimension);
             double pivot = stretchPivot(value, target.offset(), dimension);
+            // across too, a cached node drawn at a scale of its own along one axis lands off by the scale of its last repaint
+            stretch.setX(scale);
+            stretch.setY(scale);
+            var bounds = content != null ? content.getLayoutBounds() : null;
             if (horizontal) {
-                stretch.setX(scale);
                 stretch.setPivotX(pivot);
+                stretch.setPivotY(bounds != null ? bounds.getCenterY() : 0);
             } else {
-                stretch.setY(scale);
+                stretch.setPivotX(bounds != null ? bounds.getCenterX() : 0);
                 stretch.setPivotY(pivot);
             }
         } else if (horizontal) {

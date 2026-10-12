@@ -1,0 +1,525 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.application.ColorScheme;
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.Bounds;
+import javafx.geometry.Point2D;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.IndexRange;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
+import javafx.scene.input.TouchEvent;
+import javafx.scene.input.TouchPoint;
+import javafx.scene.layout.VBox;
+import javafx.stage.Popup;
+import javafx.stage.PopupWindow;
+import javafx.stage.Window;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Touch editing on the text skins with the events JavaFX synthesizes from touch: a long press moves the caret
+ * on iOS and selects the word on Android, a double tap selects the word, the handles drag the ends of a
+ * selection and Android's insertion handle the caret, and the edit menu offers what the platform's does,
+ * acts through the clipboard and goes on typing, focus loss and back.
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public class TextTouchTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+        saved = FxPlatform.runAndWait(() -> Clipboard.getSystemClipboard().getString());
+    }
+
+    @AfterAll
+    public static void restoreClipboard() {
+        FxPlatform.runAndWait(() -> putClipboard(saved));
+    }
+
+    @BeforeEach
+    public void clipboardWithText() {
+        FxPlatform.runAndWait(() -> putClipboard("clip"));
+    }
+
+    @AfterEach
+    public void hidePopups() {
+        FxPlatform.runAndWait(() -> List.copyOf(Window.getWindows()).stream()
+                .filter(window -> window instanceof PopupWindow)
+                .forEach(Window::hide));
+    }
+
+    @Test
+    public void iosLongPressMovesTheCaret() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        show(MobileOs.IOS, field);
+        focus(field, 0);
+        longPress(field, 8);
+        // the caret follows the finger, where a mouse's drag would select
+        drag(field, at(field, 2));
+        assertEquals(new IndexRange(2, 2), FxPlatform.runAndWait(field::getSelection));
+        drag(field, at(field, 10));
+        release(field, at(field, 10));
+        assertEquals(new IndexRange(10, 10), FxPlatform.runAndWait(field::getSelection));
+        assertEquals(List.of("Select", "Select All", "Paste"), menuItems(), "shown on the lift");
+    }
+
+    @Test
+    public void iosLongPressEndsWithTheTouch() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        show(MobileOs.IOS, field);
+        focus(field, 0);
+        longPress(field, 8);
+        // iOS's glass sends the touch's release and leaves out the mouse's
+        FxPlatform.runAndWait(() -> touchReleased(field, at(field, 8)));
+        FxPlatform.waitForEvents();
+        assertEquals(List.of("Select", "Select All", "Paste"), menuItems());
+        assertEquals(8, FxPlatform.runAndWait(field::getCaretPosition));
+    }
+
+    @Test
+    public void androidLongPressSelectsTheWord() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        show(MobileOs.ANDROID, field);
+        focus(field, 0);
+        longPress(field, 6);
+        assertEquals(new IndexRange(4, 12), FxPlatform.runAndWait(field::getSelection));
+        assertEquals(List.of("Cut", "Copy", "Paste", "Select all"), menuItems(), "shown while the finger is down");
+        // on by words from the word that the press selected
+        drag(field, at(field, 1));
+        assertEquals(new IndexRange(1, 12), FxPlatform.runAndWait(field::getSelection));
+        assertTrue(menuItems().isEmpty(), "hidden while the finger moves");
+        release(field, at(field, 1));
+        assertEquals(List.of("Cut", "Copy", "Paste", "Select all"), menuItems());
+    }
+
+    @Test
+    public void doubleTapSelectsTheWord() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            show(platform, field);
+            focus(field, 0);
+            tap(field, at(field, 9));
+            tap(field, at(field, 9));
+            assertEquals(new IndexRange(4, 12), FxPlatform.runAndWait(field::getSelection), platform.name());
+            assertEquals(platform == MobileOs.IOS ? List.of("Cut", "Copy", "Paste") : List.of("Cut", "Copy", "Paste", "Select all"),
+                    menuItems(), platform.name());
+            // the word before the space it ends at
+            Thread.sleep(400);
+            tap(field, at(field, 3));
+            tap(field, at(field, 3));
+            assertEquals(new IndexRange(0, 3), FxPlatform.runAndWait(field::getSelection), platform + " Ada");
+            hidePopups();
+        }
+    }
+
+    @Test
+    public void handlesDragTheEnds() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            show(platform, field);
+            FxPlatform.runAndWait(() -> {
+                field.requestFocus();
+                field.selectRange(4, 8);
+            });
+            FxPlatform.waitForEvents();
+            dragHandle(field, "end", at(field, 8), at(field, 12));
+            assertEquals(new IndexRange(4, 12), FxPlatform.runAndWait(field::getSelection), platform + " end");
+            assertFalse(menuItems().isEmpty(), platform + " the menu after the drag");
+            dragHandle(field, "start", at(field, 4), at(field, 0));
+            assertEquals(new IndexRange(0, 12), FxPlatform.runAndWait(field::getSelection), platform + " start");
+            // not past the other end
+            dragHandle(field, "start", at(field, 0), at(field, 12));
+            assertEquals(new IndexRange(11, 12), FxPlatform.runAndWait(field::getSelection), platform + " one character left");
+            hidePopups();
+        }
+    }
+
+    @Test
+    public void handleTargetsAreTouchSized() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            show(platform, field);
+            FxPlatform.runAndWait(() -> {
+                field.requestFocus();
+                field.selectRange(4, 8);
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                double min = platform == MobileOs.IOS ? 44 : 48;
+                for (String end : List.of("start", "end")) {
+                    var handle = field.lookup(".text-handle." + end);
+                    var target = handle.lookup(".target").getBoundsInParent();
+                    var knob = handle.lookup(".knob").getBoundsInParent();
+                    assertEquals(min, target.getWidth(), platform + " " + end);
+                    assertEquals(min, target.getHeight(), platform + " " + end);
+                    assertEquals(knob.getCenterX(), target.getCenterX(), 0.5, platform + " " + end + " around the knob");
+                    assertEquals(knob.getCenterY(), target.getCenterY(), 0.5, platform + " " + end + " around the knob");
+                }
+            });
+        }
+    }
+
+    @Test
+    public void handleDragScrollsTheField() throws Exception {
+        var field = FxPlatform.runAndWait(() -> {
+            var control = new TextField("A rather long text that scrolls inside the field");
+            control.setPrefWidth(160);
+            control.setMaxWidth(160);
+            return control;
+        });
+        show(MobileOs.IOS, field);
+        FxPlatform.runAndWait(() -> {
+            field.requestFocus();
+            field.selectRange(2, 8);
+        });
+        FxPlatform.waitForEvents();
+        var handle = FxPlatform.runAndWait(() -> field.lookup(".text-handle.end").lookup(".target"));
+        Point2D grab = FxPlatform.runAndWait(() -> center(handle));
+        Point2D past = FxPlatform.runAndWait(() -> field.localToScene(field.getWidth() + 20, field.getHeight() / 2));
+        FxPlatform.runAndWait(() -> fire(handle, MouseEvent.MOUSE_PRESSED, grab));
+        FxPlatform.runAndWait(() -> fire(handle, MouseEvent.MOUSE_DRAGGED, past));
+        int first = FxPlatform.runAndWait(() -> field.getSelection().getEnd());
+        // held still past the edge
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> field.getSelection().getEnd() > first + 3));
+        FxPlatform.runAndWait(() -> fire(handle, MouseEvent.MOUSE_RELEASED, past));
+        int last = FxPlatform.runAndWait(() -> field.getSelection().getEnd());
+        Thread.sleep(200);
+        assertEquals(last, FxPlatform.runAndWait(() -> field.getSelection().getEnd()), "stops with the lift");
+    }
+
+    @Test
+    public void androidInsertionHandleAfterATap() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        show(MobileOs.ANDROID, field);
+        focus(field, 0);
+        tap(field, at(field, 4));
+        var insertion = FxPlatform.runAndWait(() -> field.lookup(".text-handle.insertion"));
+        assertTrue(FxPlatform.runAndWait(insertion::isVisible), "after the tap");
+        assertTrue(menuItems().isEmpty(), "without the menu");
+        FxPlatform.runAndWait(() -> assertEquals(field.sceneToLocal(at(field, 4)).getX(), insertion.getLayoutX(), 1, "under the caret"));
+        dragHandle(field, "insertion", at(field, 4), at(field, 12));
+        assertEquals(new IndexRange(12, 12), FxPlatform.runAndWait(field::getSelection), "dragged to the end");
+        Thread.sleep(400);
+        // a tap on the handle itself shows the menu
+        var target = FxPlatform.runAndWait(() -> insertion.lookup(".target"));
+        Point2D on = FxPlatform.runAndWait(() -> center(target));
+        FxPlatform.runAndWait(() -> {
+            fire(target, MouseEvent.MOUSE_PRESSED, on);
+            fire(target, MouseEvent.MOUSE_RELEASED, on);
+        });
+        assertEquals(List.of("Paste", "Select all"), menuItems());
+        FxPlatform.runAndWait(() -> field.insertText(12, "!"));
+        FxPlatform.waitForEvents();
+        assertFalse(FxPlatform.runAndWait(insertion::isVisible), "hidden on typing");
+        assertTrue(menuItems().isEmpty(), "the menu too");
+    }
+
+    @Test
+    public void iosTapOnTheCaretTogglesTheMenu() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        show(MobileOs.IOS, field);
+        focus(field, 4);
+        tap(field, at(field, 4));
+        assertEquals(List.of("Select", "Select All", "Paste"), menuItems());
+        Thread.sleep(400);
+        tap(field, at(field, 4));
+        assertTrue(menuItems().isEmpty(), "the second tap closes it");
+        Thread.sleep(400);
+        tap(field, at(field, 9));
+        assertTrue(menuItems().isEmpty(), "a tap elsewhere moves the caret");
+        assertEquals(9, FxPlatform.runAndWait(field::getCaretPosition));
+    }
+
+    @Test
+    public void menuActionsGoThroughTheClipboard() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            String all = platform == MobileOs.IOS ? "Select All" : "Select all";
+            var from = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var to = FxPlatform.runAndWait(() -> new TextField());
+            show(platform, from, to);
+            focus(from, 0);
+            tap(from, at(from, 6));
+            tap(from, at(from, 6));
+            tapItem("Copy");
+            assertEquals("Lovelace", FxPlatform.runAndWait(() -> Clipboard.getSystemClipboard().getString()), platform.name());
+            assertTrue(menuItems().isEmpty(), platform + " closed by the action");
+            // into the other field, empty, where only Paste is offered
+            focus(to, 0);
+            Thread.sleep(400);
+            longPress(to, 0);
+            release(to, at(to, 0));
+            assertEquals(List.of("Paste"), menuItems(), platform + " empty");
+            tapItem("Paste");
+            assertEquals("Lovelace", FxPlatform.runAndWait(() -> to.getText()), platform + " pasted");
+            // select all and cut
+            Thread.sleep(400);
+            FxPlatform.runAndWait(() -> to.positionCaret(3));
+            tap(to, at(to, 3));
+            if (platform == MobileOs.ANDROID) {
+                var target = FxPlatform.runAndWait(() -> to.lookup(".text-handle.insertion").lookup(".target"));
+                Point2D on = FxPlatform.runAndWait(() -> center(target));
+                FxPlatform.runAndWait(() -> {
+                    fire(target, MouseEvent.MOUSE_PRESSED, on);
+                    fire(target, MouseEvent.MOUSE_RELEASED, on);
+                });
+            }
+            tapItem(all);
+            assertEquals(new IndexRange(0, 8), FxPlatform.runAndWait(to::getSelection), platform + " all");
+            assertEquals(List.of("Cut", "Copy", "Paste"), menuItems(), platform + " the menu again for the selection");
+            FxPlatform.runAndWait(() -> putClipboard("other"));
+            tapItem("Cut");
+            assertEquals("", FxPlatform.runAndWait(() -> to.getText()), platform + " cut");
+            assertEquals("Lovelace", FxPlatform.runAndWait(() -> Clipboard.getSystemClipboard().getString()), platform + " cut");
+            hidePopups();
+        }
+    }
+
+    @Test
+    public void passwordOffersNeitherCutNorCopy() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var password = FxPlatform.runAndWait(() -> {
+                var field = new PasswordField();
+                field.setText("secret words");
+                return field;
+            });
+            show(platform, password);
+            focus(password, 0);
+            tap(password, at(password, 2));
+            tap(password, at(password, 2));
+            assertEquals(new IndexRange(0, 6), FxPlatform.runAndWait(password::getSelection), platform.name());
+            assertEquals(platform == MobileOs.IOS ? List.of("Paste") : List.of("Paste", "Select all"), menuItems(), platform.name());
+            hidePopups();
+        }
+    }
+
+    @Test
+    public void pasteOnlyWithTextOnTheClipboard() throws Exception {
+        FxPlatform.runAndWait(() -> Clipboard.getSystemClipboard().clear());
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        show(MobileOs.ANDROID, field);
+        focus(field, 4);
+        longPress(field, 0);
+        release(field, at(field, 0));
+        assertEquals(List.of("Cut", "Copy", "Select all"), menuItems());
+        hidePopups();
+        // iOS does not look, its glass would ask the user to allow the paste
+        show(MobileOs.IOS, field);
+        focus(field, 4);
+        tap(field, at(field, 4));
+        assertEquals(List.of("Select", "Select All", "Paste"), menuItems());
+    }
+
+    @Test
+    public void menuGoesOnTypingFocusLossAndBack() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var other = FxPlatform.runAndWait(() -> new TextField("other"));
+        var scene = show(MobileOs.IOS, field, other);
+        focus(field, 0);
+        tap(field, at(field, 6));
+        tap(field, at(field, 6));
+        assertFalse(menuItems().isEmpty());
+        FxPlatform.runAndWait(() -> field.replaceSelection("Byron"));
+        FxPlatform.waitForEvents();
+        assertTrue(menuItems().isEmpty(), "typing");
+        Thread.sleep(400);
+        tap(field, at(field, 6));
+        tap(field, at(field, 6));
+        assertFalse(menuItems().isEmpty());
+        FxPlatform.runAndWait(other::requestFocus);
+        FxPlatform.waitForEvents();
+        assertTrue(menuItems().isEmpty(), "focus loss");
+        focus(field, 0);
+        Thread.sleep(400);
+        tap(field, at(field, 6));
+        tap(field, at(field, 6));
+        assertFalse(menuItems().isEmpty());
+        assertTrue(FxPlatform.runAndWait(() -> MobileTheme.hidePopup(scene.getWindow())), "back");
+        assertTrue(menuItems().isEmpty(), "back");
+        assertEquals(new IndexRange(4, 9), FxPlatform.runAndWait(field::getSelection), "back keeps the selection");
+    }
+
+    @Test
+    public void textAreaSelectsAndDragsAcrossLines() throws Exception {
+        var area = FxPlatform.runAndWait(() -> new TextArea("Several lines\nof text"));
+        show(MobileOs.ANDROID, area);
+        focus(area, 0);
+        longPress(area, 2);
+        assertEquals(new IndexRange(0, 7), FxPlatform.runAndWait(area::getSelection));
+        release(area, at(area, 2));
+        assertEquals(List.of("Cut", "Copy", "Paste", "Select all"), menuItems());
+        // "of text" on the second line starts at 14
+        dragHandle(area, "end", at(area, 7), at(area, 16));
+        assertEquals(new IndexRange(0, 16), FxPlatform.runAndWait(area::getSelection));
+    }
+
+    private static void focus(TextInputControl control, int caret) {
+        FxPlatform.runAndWait(() -> {
+            control.requestFocus();
+            control.positionCaret(caret);
+        });
+        FxPlatform.waitForEvents();
+    }
+
+    // held until the long press took the finger
+    private static void longPress(TextInputControl control, int index) throws Exception {
+        Point2D point = at(control, index);
+        FxPlatform.runAndWait(() -> fire(control, MouseEvent.MOUSE_PRESSED, point));
+        Thread.sleep((long) Gestures.LONG_PRESS.toMillis() + 150);
+        FxPlatform.waitForEvents();
+    }
+
+    private static void tap(Node node, Point2D scene) {
+        FxPlatform.runAndWait(() -> {
+            fire(node, MouseEvent.MOUSE_PRESSED, scene);
+            fire(node, MouseEvent.MOUSE_RELEASED, scene);
+        });
+        FxPlatform.waitForEvents();
+    }
+
+    private static void drag(Node node, Point2D scene) {
+        FxPlatform.runAndWait(() -> fire(node, MouseEvent.MOUSE_DRAGGED, scene));
+        FxPlatform.waitForEvents();
+    }
+
+    private static void release(Node node, Point2D scene) {
+        FxPlatform.runAndWait(() -> fire(node, MouseEvent.MOUSE_RELEASED, scene));
+        FxPlatform.waitForEvents();
+    }
+
+    // takes the handle by its knob and moves it by as much as from one end to the other
+    private static void dragHandle(TextInputControl control, String end, Point2D from, Point2D to) {
+        FxPlatform.runAndWait(() -> {
+            var handle = control.lookup(".text-handle." + end);
+            assertTrue(handle.isVisible(), end + " handle shown");
+            var target = handle.lookup(".target");
+            Point2D grab = center(target);
+            Point2D moved = grab.add(to.subtract(from));
+            fire(target, MouseEvent.MOUSE_PRESSED, grab);
+            fire(target, MouseEvent.MOUSE_DRAGGED, grab.midpoint(moved));
+            fire(target, MouseEvent.MOUSE_DRAGGED, moved);
+            fire(target, MouseEvent.MOUSE_RELEASED, moved);
+        });
+        FxPlatform.waitForEvents();
+    }
+
+    // the menu's items, none while it is hidden
+    private static List<String> menuItems() {
+        FxPlatform.waitForEvents();
+        return FxPlatform.runAndWait(() -> {
+            for (Window window : Window.getWindows()) {
+                if (window instanceof Popup popup && popup.isShowing() && !popup.getContent().isEmpty()
+                        && popup.getContent().get(0).getStyleClass().contains("text-menu")) {
+                    return ((javafx.scene.Parent) popup.getContent().get(0)).getChildrenUnmodifiable().stream()
+                            .filter(node -> node instanceof Label)
+                            .map(node -> ((Label) node).getText())
+                            .toList();
+                }
+            }
+            return List.of();
+        });
+    }
+
+    private static void tapItem(String text) {
+        var item = FxPlatform.runAndWait(() -> {
+            for (Window window : Window.getWindows()) {
+                if (window instanceof Popup popup && popup.isShowing() && !popup.getContent().isEmpty()) {
+                    for (Node node : ((javafx.scene.Parent) popup.getContent().get(0)).getChildrenUnmodifiable()) {
+                        if (node instanceof Label label && label.getText().equals(text)) {
+                            return label;
+                        }
+                    }
+                }
+            }
+            throw new AssertionError("no " + text + " in " + menuItems());
+        });
+        tap(item, FxPlatform.runAndWait(() -> center(item)));
+    }
+
+    // the leading edge of the character on its line, or the trailing edge of the last one, in the scene
+    private static Point2D at(TextInputControl control, int index) {
+        return FxPlatform.runAndWait(() -> {
+            int length = control.getLength();
+            if (length == 0) {
+                return control.localToScene(control.snappedLeftInset() + 1, control.getHeight() / 2);
+            }
+            int character = Math.min(index, length - 1);
+            var parts = (Bounds[]) control.queryAccessibleAttribute(AccessibleAttribute.BOUNDS_FOR_RANGE, character, character);
+            Bounds screen = parts[0];
+            double x = index >= length ? screen.getMaxX() : screen.getMinX();
+            return control.localToScene(control.screenToLocal(x, screen.getCenterY()));
+        });
+    }
+
+    private static Point2D center(Node node) {
+        var bounds = node.getLayoutBounds();
+        return node.localToScene(bounds.getCenterX(), bounds.getCenterY());
+    }
+
+    // synthesized, as JavaFX makes them from touch, picked on the node
+    private static void fire(Node target, EventType<MouseEvent> type, Point2D scene) {
+        double x = scene.getX(), y = scene.getY();
+        var window = target.getScene().getWindow();
+        double screenX = x + window.getX() + target.getScene().getX();
+        double screenY = y + window.getY() + target.getScene().getY();
+        Event.fireEvent(target, new MouseEvent(type, x, y, screenX, screenY, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false,
+                new PickResult(target, x, y)));
+    }
+
+    private static void touchReleased(Node target, Point2D scene) {
+        var window = target.getScene().getWindow();
+        double screenX = scene.getX() + window.getX() + target.getScene().getX();
+        double screenY = scene.getY() + window.getY() + target.getScene().getY();
+        var point = new TouchPoint(1, TouchPoint.State.RELEASED, scene.getX(), scene.getY(), screenX, screenY, target,
+                new PickResult(target, scene.getX(), scene.getY()));
+        Event.fireEvent(target, new TouchEvent(TouchEvent.TOUCH_RELEASED, point, List.of(point), 1, false, false, false, false));
+    }
+
+    private static void putClipboard(String text) {
+        if (text == null) {
+            Clipboard.getSystemClipboard().clear();
+            return;
+        }
+        var content = new ClipboardContent();
+        content.putString(text);
+        Clipboard.getSystemClipboard().setContent(content);
+    }
+
+    private static Scene show(MobileOs platform, TextInputControl... controls) throws Exception {
+        var root = FxPlatform.runAndWait(() -> new VBox(16, controls));
+        var scene = FxPlatform.showScene(() -> {
+            var created = new Scene(root, 300, 400);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+            created.getPreferences().setColorScheme(ColorScheme.LIGHT);
+            created.getPreferences().setReducedMotion(true);
+            return created;
+        }, 300, 400);
+        FxPlatform.waitForEvents();
+        return scene;
+    }
+
+    private static String saved;
+
+}

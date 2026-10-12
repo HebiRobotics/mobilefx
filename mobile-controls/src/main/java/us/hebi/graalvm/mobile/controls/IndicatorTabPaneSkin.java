@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.LongSupplier;
 
 /**
  * TabPane's own skin with an indicator ("indicator") that slides to the selected tab over a track
@@ -275,7 +276,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         }
         pressX = lastX = event.getSceneX();
         pressY = event.getSceneY();
-        lastNanos = System.nanoTime();
+        lastNanos = nanoTime.getAsLong();
         velocity = 0;
     }
 
@@ -307,7 +308,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         } else {
             event.consume();
         }
-        long now = System.nanoTime();
+        long now = nanoTime.getAsLong();
         double seconds = (now - lastNanos) / 1e9;
         if (seconds > 0) {
             // pixels per second, smoothed over the last few events
@@ -333,7 +334,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         swiping = false;
         event.consume();
         disarm(event.getTarget());
-        double still = (System.nanoTime() - lastNanos) / 1e9;
+        double still = (nanoTime.getAsLong() - lastNanos) / 1e9;
         double release = still > STILL_SECONDS ? 0 : velocity;
         int index;
         if (Math.abs(release) > MIN_FLING) {
@@ -387,30 +388,13 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     private final Region track = new Region();
     private final Region indicator = new Region();
     private final Ripple ripple = new Ripple();
-    private Scene scene;
     // the label of each tab header, found once
     private final Map<Node, Region> labels = new HashMap<>();
-    // what the parts were placed for after the last layout
-    private Bounds placedRow;
-    private Bounds placedSpan;
-    private int target;
-    private double position;
-    private double from;
-    private double to;
-    private boolean tapped;
     private final Runnable onLayout = this::laidOut;
     private final EventHandler<MouseEvent> onPressed = this::pressed;
     private final EventHandler<MouseEvent> onReleased = this::released;
     private final EventHandler<MouseEvent> onSwipe = this::swipe;
     private final EventHandler<Event> onCanceled = event -> swipeCanceled();
-    private double pressX = Double.NaN;
-    private double pressY;
-    private double lastX;
-    private long lastNanos;
-    // [px/s] of the finger, positive to the right
-    private double velocity;
-    private boolean swiping;
-    private int swipeFrom;
     private final SpringTransition spring = new SpringTransition(PRECISION, this::moveTo);
 
     private final Transition easing = new Transition() {
@@ -427,6 +411,25 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
 
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<Span> span = new SimpleStyleableObjectProperty<>(SPAN, this, "span", DEFAULT_SPAN);
+    private Scene scene;
+    // what the parts were placed for after the last layout
+    private Bounds placedRow;
+    private Bounds placedSpan;
+    private int target;
+    private double position;
+    private double from;
+    private double to;
+    private boolean tapped;
+    private double pressX = Double.NaN;
+    private double pressY;
+    private double lastX;
+    private long lastNanos;
+    // [px/s] of the finger, positive to the right
+    private double velocity;
+    private boolean swiping;
+    private int swipeFrom;
+    // System.nanoTime, a test's own clock in its place
+    LongSupplier nanoTime = System::nanoTime;
 
     // of the index, about 0.1 px of a 100 px tab
     private static final double PRECISION = 0.001;

@@ -46,8 +46,8 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         });
         control.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         control.addEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
-        control.addEventFilter(MouseEvent.MOUSE_RELEASED, onLifted);
-        control.addEventHandler(MouseEvent.MOUSE_RELEASED, onReleased);
+        control.addEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
+        control.addEventHandler(MouseEvent.MOUSE_RELEASED, onReleaseHandled);
         control.addEventFilter(Gestures.CANCELED, onCanceled);
     }
 
@@ -55,8 +55,8 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     public void dispose() {
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
-        getSkinnable().removeEventFilter(MouseEvent.MOUSE_RELEASED, onLifted);
-        getSkinnable().removeEventHandler(MouseEvent.MOUSE_RELEASED, onReleased);
+        getSkinnable().removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
+        getSkinnable().removeEventHandler(MouseEvent.MOUSE_RELEASED, onReleaseHandled);
         getSkinnable().removeEventFilter(Gestures.CANCELED, onCanceled);
         super.dispose();
     }
@@ -169,7 +169,7 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     }
 
     // where the finger lifts, which may be the segment it started on
-    private void lifted(MouseEvent event) {
+    private void released(MouseEvent event) {
         grab = null;
         if (!dragging) {
             return;
@@ -233,8 +233,8 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     private final Value position = value(Motion.SEGMENT, Duration.ZERO, Motion.STANDARD, PRECISION, this::placeIndicator);
     private final EventHandler<MouseEvent> onPressed = this::pressed;
     private final EventHandler<MouseEvent> onDragged = this::dragged;
-    private final EventHandler<MouseEvent> onLifted = this::lifted;
-    private final EventHandler<MouseEvent> onReleased = event -> tapped = false;
+    private final EventHandler<MouseEvent> onReleased = this::released;
+    private final EventHandler<MouseEvent> onReleaseHandled = event -> tapped = false;
     private final EventHandler<Event> onCanceled = event -> canceled();
     private boolean tapped;
     // where a press on the selected segment went down on iOS, until it drags or lifts

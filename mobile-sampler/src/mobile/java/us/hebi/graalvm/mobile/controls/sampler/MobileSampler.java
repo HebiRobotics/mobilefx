@@ -13,6 +13,7 @@ import javafx.scene.control.Control;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
@@ -21,6 +22,7 @@ import us.hebi.graalvm.mobile.controls.MobileTheme;
 import us.hebi.graalvm.mobile.controls.MobileTheme.Animations;
 import us.hebi.graalvm.mobile.controls.MobileTheme.Appearance;
 import us.hebi.graalvm.mobile.controls.Motion;
+import us.hebi.graalvm.mobile.controls.Shell;
 import us.hebi.graalvm.mobile.platform.jfx.MobileFxPlatform;
 
 import java.util.Set;
@@ -48,11 +50,12 @@ public class MobileSampler extends Application {
         page.setAlignment(Pos.TOP_CENTER);
         var scroll = new ScrollPane(page);
         scroll.setFitToWidth(true);
+        var area = new StackPane(scroll);
 
         var pages = new ChoiceBox<SamplerPages.SamplerPage>();
         pages.getItems().setAll(SamplerPages.all());
         pages.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) ->
-                page.getChildren().setAll(selected.create()));
+                show(selected.create(), page, scroll, area));
         var platform = Sampler.choice(new String[]{"iOS", "Android"}, MobileTheme.getPlatform() == MobileOs.IOS ? 0 : 1,
                 index -> MobileTheme.setPlatform(index == 0 ? MobileOs.IOS : MobileOs.ANDROID));
         var appearance = Sampler.choice(new String[]{"System", "Light", "Dark"}, MobileTheme.appearanceProperty().get().ordinal(),
@@ -63,12 +66,12 @@ public class MobileSampler extends Application {
         var bar = new VBox(8, pages, switches);
         bar.setStyle("-fx-padding: 8 12 8 12");
 
-        var root = new BorderPane(scroll, bar, null, null, null);
+        var root = new BorderPane(area, bar, null, null, null);
         root.paddingProperty().bind(MobileFxPlatform.safeAreaProperty());
         var scene = new Scene(root);
         stage.setScene(scene);
         stage.show();
-        MobileFxPlatform.setBackHandler(() -> Sampler.back(page));
+        MobileFxPlatform.setBackHandler(() -> Sampler.back(area));
 
         check(page);
         pages.getSelectionModel().select(0);
@@ -81,6 +84,20 @@ public class MobileSampler extends Application {
         var probe = System.getenv("SAMPLER_POPUP");
         if (probe != null && !probe.isBlank()) {
             PopupProbe.start(probe, pages, switches, root);
+        }
+    }
+
+    // A page with a shell fills the area below the switches as an app's would, instead of the desktop's
+    // phone-sized one in the scrolling page, whose tab bar would end below the screen
+    private static void show(Region content, StackPane page, ScrollPane scroll, StackPane area) {
+        if (content.lookup(".shell") instanceof Shell shell) {
+            shell.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
+            shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+            page.getChildren().clear();
+            area.getChildren().setAll(content);
+        } else {
+            page.getChildren().setAll(content);
+            area.getChildren().setAll(scroll);
         }
     }
 

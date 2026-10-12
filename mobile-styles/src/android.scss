@@ -63,6 +63,17 @@
   $shadow-radius: 8px,
   $shadow-offset-y: 2px
 );
+// FloatingToolbar's selection toolbar, not measured
+@use "mobile/text-menu" with (
+  $platform: android,
+  $height: 48px,
+  $radius: shape.$radius-small,
+  $padding-x: 16px,
+  $hairline: 0,
+  $role: button,
+  $shadow-radius: 8px,
+  $shadow-offset-y: 2px
+);
 @use "mobile/segmented-control" with (
   $platform: android,
   $height: 40px,

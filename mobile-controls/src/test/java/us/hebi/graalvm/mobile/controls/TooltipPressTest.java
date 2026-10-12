@@ -141,9 +141,9 @@ public class TooltipPressTest {
         longPress(button);
         FxPlatform.runAndWait(() -> {
             var window = shell.getScene().getWindow();
-            assertTrue(Shell.hidePopup(window));
+            assertTrue(MobileTheme.hidePopup(window));
             assertFalse(button.getTooltip().isShowing());
-            assertFalse(Shell.hidePopup(window), "nothing left");
+            assertFalse(MobileTheme.hidePopup(window), "nothing left");
             assertTrue(shell.back());
             assertNotSame(detail, shell.getCurrentPage(), "then pops");
         });

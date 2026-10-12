@@ -30,6 +30,8 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
 
     public DropDownChoiceBoxSkin(ChoiceBox<T> control) {
         super(control);
+        label = Skins.part(this, "label");
+        openButton = Skins.part(this, "open-button");
         // after the stock skin's, which has shown the menu over the box
         registerChangeListener(control.showingProperty(), observable -> {
             if (control.isShowing()) {
@@ -56,7 +58,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         super.layoutChildren(x, y, w, h);
-        Skins.part(this, "label").resize(Math.max(0, w - Skins.part(this, "open-button").prefWidth(-1)), h);
+        label.resize(Math.max(0, w - openButton.prefWidth(-1)), h);
     }
 
     // Below the box where the menu fits, else above where it fits, else on the side with more room and as
@@ -127,5 +129,8 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         }
         return null;
     }
+
+    private final Region label;
+    private final Region openButton;
 
 }

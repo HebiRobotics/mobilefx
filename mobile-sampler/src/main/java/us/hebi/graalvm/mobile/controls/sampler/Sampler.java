@@ -93,7 +93,7 @@ public class Sampler extends Application {
         if (page.lookup(".shell") instanceof Shell shell) {
             return shell.back();
         }
-        return page.getScene() != null && Shell.hidePopup(page.getScene().getWindow());
+        return page.getScene() != null && MobileTheme.hidePopup(page.getScene().getWindow());
     }
 
 }

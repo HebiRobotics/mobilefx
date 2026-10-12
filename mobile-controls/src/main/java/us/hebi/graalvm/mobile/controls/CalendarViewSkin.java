@@ -516,6 +516,7 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
     private boolean keyboardFocus;
 
     private static final int ROWS = 6;
+    // the year wheel's range without min and max, the same as WheelDatePicker's on purpose
     private static final int DEFAULT_FIRST_YEAR = WheelDatePicker.DEFAULT_MIN.getYear();
     private static final int DEFAULT_LAST_YEAR = WheelDatePicker.DEFAULT_MAX.getYear();
     // as Gestures' swipe
