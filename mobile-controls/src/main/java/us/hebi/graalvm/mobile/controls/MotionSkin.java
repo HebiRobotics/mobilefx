@@ -56,6 +56,7 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
     /**
      * A value that springs for -mobile-motion ios and follows the curve for android, stopped when the skin goes
      *
+     * @param duration  of the curve, zero jumps
      * @param precision distance to the target that counts as there, in the units of the value
      * @param onValue   receives the value in every pulse
      */
@@ -91,9 +92,17 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
         }
 
         public void animateTo(double target) {
-            if (!isAnimated()) {
+            animateTo(target, spring);
+        }
+
+        /**
+         * With another spring than the value's, e.g. a softer one after a tap
+         */
+        public void animateTo(double target, Spring spring) {
+            boolean android = getMotion() == Motion.Style.ANDROID;
+            if (!isAnimated() || android && easing.getCycleDuration().lessThanOrEqualTo(Duration.ZERO)) {
                 set(target);
-            } else if (getMotion() == Motion.Style.ANDROID) {
+            } else if (android) {
                 from = value;
                 to = target;
                 easing.playFromStart();

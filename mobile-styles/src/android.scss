@@ -11,6 +11,13 @@
   $checkbox-mark-size: 0.85em
 );
 
+// Material 3's shape scale
+@use "mobile/shape" with (
+  $radius-small: 8px,
+  $radius-medium: 12px,
+  $radius-large: 28px
+);
+
 @use "mobile/root" with (
   $light: palette.$light,
   $dark: palette.$dark,
@@ -21,3 +28,5 @@
 @use "mobile/atlantafx" with ($platform: android);
 @use "mobile/type" with ($platform: android);
 @use "mobile/controls" with ($platform: android);
+@use "mobile/segmented-control" with ($platform: android);
+@use "mobile/search-field" with ($platform: android);

@@ -1,0 +1,7 @@
+// The corner radii as a scale by the size of a part, set per platform: small for chips and small
+// fields, medium for cards, grouped rows and segmented controls, large for sheets and dialogs, full for
+// capsules. A component names the step that fits its size.
+$radius-small: 6px !default;
+$radius-medium: 10px !default;
+$radius-large: 18px !default;
+$radius-full: 999px !default;

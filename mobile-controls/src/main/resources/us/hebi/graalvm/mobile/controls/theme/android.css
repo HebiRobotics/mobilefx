@@ -1825,6 +1825,62 @@ Text {
 }
 
 /*! @module:modal-pane:end */
+/*! @module:segmented-control:start */
+.segmented-control {
+  -color-segment-bg: transparent;
+  -color-segment-fg: -color-fg-default;
+  -color-segment-border: -color-border-default;
+  -color-segment-fg-hover: -color-fg-default;
+  -color-segment-bg-selected: -color-neutral-muted;
+  -color-segment-fg-selected: -color-fg-default;
+  -color-segment-border-selected: transparent;
+}
+.segmented-control > .root-container > .background {
+  -fx-background-color: -color-segment-border, -color-segment-bg;
+  -fx-background-insets: 0, 1px;
+  -fx-background-radius: 4px;
+}
+.segmented-control > .root-container > .background > .indicator {
+  -fx-background-color: -color-segment-bg-selected;
+  -fx-background-radius: 4px;
+  -fx-border-width: 1px;
+  -fx-border-color: -color-segment-border-selected;
+  -fx-border-radius: 4px;
+}
+.segmented-control > .root-container > .labels {
+  -fx-background-color: transparent;
+  -fx-padding: 5px 5px 5px 5px;
+  -fx-spacing: 5px;
+  -fx-alignment: CENTER-LEFT;
+}
+.segmented-control > .root-container > .labels > .toggle-label {
+  -fx-font-size: 1em;
+  -fx-text-fill: -color-segment-fg;
+  -fx-padding: 10px 16px 10px 16px;
+}
+.segmented-control > .root-container > .labels > .toggle-label .font-icon, .segmented-control > .root-container > .labels > .toggle-label .ikonli-font-icon {
+  -fx-icon-color: -color-segment-fg;
+  -fx-fill: -color-segment-fg;
+}
+.segmented-control > .root-container > .labels > .toggle-label:hover {
+  -fx-text-fill: -color-segment-fg-hover;
+}
+.segmented-control > .root-container > .labels > .toggle-label:hover .font-icon, .segmented-control > .root-container > .labels > .toggle-label:hover .ikonli-font-icon {
+  -fx-icon-color: -color-segment-fg-hover;
+  -fx-fill: -color-segment-fg-hover;
+}
+.segmented-control > .root-container > .labels > .toggle-label:selected {
+  -fx-text-fill: -color-segment-fg-selected;
+}
+.segmented-control > .root-container > .labels > .toggle-label:selected .font-icon, .segmented-control > .root-container > .labels > .toggle-label:selected .ikonli-font-icon {
+  -fx-icon-color: -color-segment-fg-selected;
+  -fx-fill: -color-segment-fg-selected;
+}
+.segmented-control:disabled {
+  -fx-opacity: 0.4;
+}
+
+/*! @module:segmented-control:end */
 /*! @module:sidebar:start */
 .sidebar {
   -color-sidebar-bg: -color-bg-default;
@@ -4715,62 +4771,6 @@ Text {
 }
 
 /*! @module:scrolling:end */
-/*! @module:segmented-control:start */
-.segmented-control {
-  -color-segment-bg: -color-bg-subtle;
-  -color-segment-fg: -color-fg-muted;
-  -color-segment-border: -color-border-default;
-  -color-segment-fg-hover: -color-fg-default;
-  -color-segment-bg-selected: -color-bg-default;
-  -color-segment-fg-selected: -color-fg-default;
-  -color-segment-border-selected: -color-border-muted;
-}
-.segmented-control > .root-container > .background {
-  -fx-background-color: -color-segment-border, -color-segment-bg;
-  -fx-background-insets: 0, 1px;
-  -fx-background-radius: 4px;
-}
-.segmented-control > .root-container > .background > .indicator {
-  -fx-background-color: -color-segment-bg-selected;
-  -fx-background-radius: 4px;
-  -fx-border-width: 1px;
-  -fx-border-color: -color-segment-border-selected;
-  -fx-border-radius: 4px;
-}
-.segmented-control > .root-container > .labels {
-  -fx-background-color: transparent;
-  -fx-padding: 5px 5px 5px 5px;
-  -fx-spacing: 5px;
-  -fx-alignment: CENTER-LEFT;
-}
-.segmented-control > .root-container > .labels > .toggle-label {
-  -fx-font-size: 1em;
-  -fx-text-fill: -color-segment-fg;
-  -fx-padding: 10px 16px 10px 16px;
-}
-.segmented-control > .root-container > .labels > .toggle-label .font-icon, .segmented-control > .root-container > .labels > .toggle-label .ikonli-font-icon {
-  -fx-icon-color: -color-segment-fg;
-  -fx-fill: -color-segment-fg;
-}
-.segmented-control > .root-container > .labels > .toggle-label:hover {
-  -fx-text-fill: -color-segment-fg-hover;
-}
-.segmented-control > .root-container > .labels > .toggle-label:hover .font-icon, .segmented-control > .root-container > .labels > .toggle-label:hover .ikonli-font-icon {
-  -fx-icon-color: -color-segment-fg-hover;
-  -fx-fill: -color-segment-fg-hover;
-}
-.segmented-control > .root-container > .labels > .toggle-label:selected {
-  -fx-text-fill: -color-segment-fg-selected;
-}
-.segmented-control > .root-container > .labels > .toggle-label:selected .font-icon, .segmented-control > .root-container > .labels > .toggle-label:selected .ikonli-font-icon {
-  -fx-icon-color: -color-segment-fg-selected;
-  -fx-fill: -color-segment-fg-selected;
-}
-.segmented-control:disabled {
-  -fx-opacity: 0.4;
-}
-
-/*! @module:segmented-control:end */
 /*! @module:selectable-text:start */
 .selectable-text {
   -fx-highlight-fill: -color-accent-subtle;
@@ -6206,4 +6206,91 @@ Text {
   .text-button:active {
     transition: all 0ms;
   }
+}
+.segmented-control {
+  -color-segment-separator: -color-segment-border;
+  -fx-background-color: -color-segment-bg;
+  -fx-background-radius: 999px;
+  -fx-border-color: -color-segment-border;
+  -fx-border-width: 1px;
+  -fx-border-radius: 999px;
+  -fx-padding: 0px;
+}
+.segmented-control > .indicator {
+  -fx-background-color: -color-segment-bg-selected;
+  -fx-background-radius: 998px;
+}
+.segmented-control > .separator {
+  -fx-pref-width: 1px;
+  -fx-pref-height: 40px;
+  -fx-background-color: -color-segment-separator;
+}
+.segmented-control > .segment {
+  -fx-min-height: 38px;
+  -fx-pref-height: 38px;
+  -fx-padding: 0 12px;
+  -fx-font-size: 14px;
+}
+.segmented-control > .segment, .segmented-control > .segment:hover, .segmented-control > .segment:focused, .segmented-control > .segment:armed, .segmented-control > .segment:selected, .segmented-control > .segment:selected:focused {
+  -fx-background-color: transparent;
+  -fx-background-insets: 0;
+  -fx-background-radius: 998px;
+  -fx-border-color: transparent;
+  -fx-effect: none;
+  -fx-opacity: 1;
+  -fx-text-fill: -color-segment-fg;
+}
+.segmented-control > .segment:selected, .segmented-control > .segment:selected:focused {
+  -fx-text-fill: -color-segment-fg-selected;
+}
+
+.segmented-control > .indicator {
+  -fx-background-radius: 0;
+}
+.segmented-control > .indicator:first {
+  -fx-background-radius: 999px 0 0 999px;
+}
+.segmented-control > .indicator:last {
+  -fx-background-radius: 0 999px 999px 0;
+}
+
+.search-field {
+  -color-search-field-bg: -color-bg-inset;
+}
+.search-field > .field {
+  -fx-pref-height: 56px;
+  -fx-padding: 0 16px;
+  -fx-spacing: 16px;
+  -fx-alignment: center-left;
+  -fx-background-color: -color-search-field-bg;
+  -fx-background-radius: 999px;
+}
+.search-field > .field > .search-icon .icon-shape, .search-field > .field > .clear .icon-shape {
+  -fx-stroke: -color-fg-muted;
+}
+.search-field > .field > .text-field {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.CaretTextFieldSkin";
+  -fx-min-height: 0;
+  -fx-padding: 0;
+  -fx-font-size: 16px;
+}
+.search-field > .field > .text-field, .search-field > .field > .text-field:focused {
+  -fx-background-color: transparent;
+  -fx-border-color: transparent;
+  -fx-prompt-text-fill: -color-fg-muted;
+}
+.search-field > .field > .clear {
+  -fx-min-width: 28px;
+  -fx-min-height: 28px;
+  -fx-max-width: 28px;
+  -fx-max-height: 28px;
+}
+.search-field > .field > .clear > .icon {
+  -fx-scale-x: 0.75;
+  -fx-scale-y: 0.75;
+}
+.search-field > .cancel {
+  -fx-max-width: 0;
+  -fx-opacity: 0;
+  -fx-padding: 0 0 0 12px;
 }

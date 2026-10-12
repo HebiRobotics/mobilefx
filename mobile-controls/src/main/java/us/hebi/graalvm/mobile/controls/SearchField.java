@@ -1,0 +1,52 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.beans.property.StringProperty;
+import javafx.scene.control.Control;
+import javafx.scene.control.Skin;
+import javafx.scene.control.TextField;
+
+/**
+ * A text field for a search query with a magnifier in front and a clear button behind the text,
+ * UISearchBar's field with Cancel beside it while it has the focus on iOS, Material 3's search bar on
+ * Android ({@link SearchFieldSkin}). The app reacts to the text, or to Enter through the editor's
+ * action.
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public class SearchField extends Control {
+
+    public SearchField() {
+        getStyleClass().add("search-field");
+        setFocusTraversable(false);
+        editor.setPromptText("Search");
+    }
+
+    public final TextField getEditor() {
+        return editor;
+    }
+
+    public final StringProperty textProperty() {
+        return editor.textProperty();
+    }
+
+    public final String getText() {
+        return editor.getText();
+    }
+
+    public final void setText(String value) {
+        editor.setText(value);
+    }
+
+    public final StringProperty promptTextProperty() {
+        return editor.promptTextProperty();
+    }
+
+    @Override
+    protected Skin<?> createDefaultSkin() {
+        return new SearchFieldSkin(this);
+    }
+
+    private final TextField editor = new TextField();
+
+}

@@ -1,0 +1,74 @@
+// SearchField: UISearchBar's rounded field with Cancel beside it while searching on iOS, Material 3's
+// capsule search bar on Android. -color-search-field-bg is the field's fill.
+@use "type" as *;
+@use "shape";
+
+$platform: ios !default;
+
+$ios: $platform == ios;
+$height: if($ios, 36px, 56px) !default;
+$radius: if($ios, shape.$radius-medium, shape.$radius-full) !default;
+$padding-x: if($ios, 8px, 16px) !default;
+$spacing: if($ios, 6px, 16px) !default;
+
+.search-field {
+  -color-search-field-bg: -color-bg-inset;
+
+  > .field {
+    -fx-pref-height: $height;
+    -fx-padding: 0 $padding-x;
+    -fx-spacing: $spacing;
+    -fx-alignment: center-left;
+    -fx-background-color: -color-search-field-bg;
+    -fx-background-radius: $radius;
+
+    > .search-icon .icon-shape, > .clear .icon-shape {
+      -fx-stroke: -color-fg-muted;
+    }
+
+    > .text-field {
+      -fx-skin: "us.hebi.graalvm.mobile.controls.CaretTextFieldSkin";
+      -fx-min-height: 0;
+      -fx-padding: 0;
+      @include type(body);
+
+      &, &:focused {
+        -fx-background-color: transparent;
+        -fx-border-color: transparent;
+        -fx-prompt-text-fill: -color-fg-muted;
+      }
+    }
+
+    > .clear {
+      -fx-min-width: 28px;
+      -fx-min-height: 28px;
+      -fx-max-width: 28px;
+      -fx-max-height: 28px;
+
+      > .icon {
+        -fx-scale-x: 0.75;
+        -fx-scale-y: 0.75;
+      }
+    }
+  }
+
+  // closed until the field has the focus, on Android always
+  > .cancel {
+    -fx-max-width: 0;
+    -fx-opacity: 0;
+    -fx-padding: 0 0 0 12px;
+  }
+}
+
+@if $ios {
+  .search-field:focus-within > .cancel {
+    -fx-max-width: 100px;
+    -fx-opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .search-field > .cancel {
+      transition: -fx-max-width 250ms ease-out, -fx-opacity 250ms ease-out;
+    }
+  }
+}

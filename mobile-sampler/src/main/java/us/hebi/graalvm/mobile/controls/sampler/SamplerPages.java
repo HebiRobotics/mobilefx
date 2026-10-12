@@ -45,6 +45,8 @@ import us.hebi.graalvm.mobile.controls.Icons;
 import us.hebi.graalvm.mobile.controls.ListRow;
 import us.hebi.graalvm.mobile.controls.Page;
 import us.hebi.graalvm.mobile.controls.PullToRefresh;
+import us.hebi.graalvm.mobile.controls.SearchField;
+import us.hebi.graalvm.mobile.controls.SegmentedControl;
 import us.hebi.graalvm.mobile.controls.Shell;
 import us.hebi.graalvm.mobile.controls.SwipeRow;
 import us.hebi.graalvm.mobile.controls.Switch;
@@ -143,10 +145,13 @@ public class SamplerPages {
         password.setText("secret");
         var area = new TextArea("Several lines\nof text");
         area.setPrefRowCount(3);
+        var query = new SearchField();
+        query.setText("Arm");
         return column(
                 section("TextField"), new TextField("Text"), prompt, labelled, disabled,
                 section("PasswordField"), password,
-                section("TextArea"), area);
+                section("TextArea"), area,
+                section("SearchField"), new SearchField(), query);
     }
 
     private static Region selection() {
@@ -169,11 +174,16 @@ public class SamplerPages {
         right.setToggleGroup(toggles);
         var on = new Switch();
         on.setSelected(true);
+        var segments = new SegmentedControl("Day", "Week", "Month");
+        segments.select(1);
+        var ends = new SegmentedControl("First", "Last");
+        ends.select(0);
         return column(
                 section("CheckBox"), new CheckBox("Unchecked"), checked, indeterminate,
                 section("RadioButton"), first, second,
                 section("ToggleButton in a group"), flow(left, right),
-                section("Switch"), flow(new Switch(), on));
+                section("Switch"), flow(new Switch(), on),
+                section("SegmentedControl"), segments, ends);
     }
 
     private static Region values() {

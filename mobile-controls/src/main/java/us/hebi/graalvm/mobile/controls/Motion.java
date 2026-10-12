@@ -102,6 +102,9 @@ public class Motion {
     // present, dismiss and the release of a drag
     public static final Spring SHEET = new Spring(0.344, 1.0);
     public static final Spring SWITCH = new Spring(0.30, 1.0);
+    // UISegmentedControl's indicator, set by code and after a tap
+    public static final Spring SEGMENT = new Spring(0.40, 0.85);
+    public static final Spring SEGMENT_TAP = new Spring(0.63, 0.70);
     // UIScrollView back to the edge after a pull or a fling past it, not measured, 99 % in 0.42 s
     public static final Spring BOUNCE = new Spring(0.40, 1.0);
 

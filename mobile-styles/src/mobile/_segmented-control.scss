@@ -1,0 +1,97 @@
+// SegmentedControl: UISegmentedControl's gray track with a raised indicator on iOS, Material 3's
+// outlined segmented buttons with a tonal indicator on Android. The colours are AtlantaFX's
+// -color-segment-* (set up in _atlantafx.scss) and -color-segment-separator.
+@use "type" as *;
+@use "shape";
+
+$platform: ios !default;
+
+$ios: $platform == ios;
+$height: if($ios, 32px, 40px) !default;
+// between the track's edge and the indicator, the outline on Android
+$inset: if($ios, 2px, 1px) !default;
+$border-width: if($ios, 0, 1px) !default;
+$radius: if($ios, shape.$radius-medium, shape.$radius-full) !default;
+$separator-height: if($ios, 16px, $height) !default;
+
+.segmented-control {
+  -color-segment-separator: if($ios, -color-border-muted, -color-segment-border);
+  -fx-background-color: -color-segment-bg;
+  -fx-background-radius: $radius;
+  -fx-border-color: -color-segment-border;
+  -fx-border-width: $border-width;
+  -fx-border-radius: $radius;
+  -fx-padding: $inset - $border-width;
+
+  > .indicator {
+    -fx-background-color: -color-segment-bg-selected;
+    -fx-background-radius: $radius - $inset;
+  }
+
+  > .separator {
+    -fx-pref-width: 1px;
+    -fx-pref-height: $separator-height;
+    -fx-background-color: -color-segment-separator;
+  }
+
+  > .segment {
+    -fx-min-height: $height - 2 * $inset;
+    -fx-pref-height: $height - 2 * $inset;
+    -fx-padding: 0 12px;
+    @include type(chip);
+
+    &, &:hover, &:focused, &:armed, &:selected, &:selected:focused {
+      -fx-background-color: transparent;
+      -fx-background-insets: 0;
+      -fx-background-radius: $radius - $inset;
+      -fx-border-color: transparent;
+      -fx-effect: none;
+      -fx-opacity: 1;
+      -fx-text-fill: -color-segment-fg;
+    }
+
+    &:selected, &:selected:focused {
+      -fx-text-fill: -color-segment-fg-selected;
+    }
+  }
+}
+
+@if $ios {
+  // a white indicator with a soft shadow, the separators fade beside it, a pressed segment dims
+  .segmented-control {
+    > .indicator {
+      -fx-effect: dropshadow(gaussian, -color-shadow-default, 8, 0, 0, 3);
+    }
+
+    > .separator:beside-selected {
+      -fx-opacity: 0;
+    }
+
+    > .segment:selected {
+      -fx-font-weight: bold;
+    }
+
+    > .segment:armed {
+      -fx-background-color: -color-bg-pressed;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .segmented-control > .separator {
+      transition: -fx-opacity 200ms ease-out;
+    }
+  }
+} @else {
+  // the outline's corners on the end segments, square between them
+  .segmented-control > .indicator {
+    -fx-background-radius: 0;
+
+    &:first {
+      -fx-background-radius: $radius 0 0 $radius;
+    }
+
+    &:last {
+      -fx-background-radius: 0 $radius $radius 0;
+    }
+  }
+}

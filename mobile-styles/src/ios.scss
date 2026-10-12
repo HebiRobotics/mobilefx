@@ -11,6 +11,12 @@
   $checkbox-mark-size: 0.85em
 );
 
+@use "mobile/shape" with (
+  $radius-small: 6px,
+  $radius-medium: 10px,
+  $radius-large: 18px
+);
+
 @use "mobile/root" with (
   $light: palette.$light,
   $dark: palette.$dark,
@@ -21,3 +27,5 @@
 @use "mobile/atlantafx" with ($platform: ios);
 @use "mobile/type" with ($platform: ios);
 @use "mobile/controls" with ($platform: ios);
+@use "mobile/segmented-control" with ($platform: ios);
+@use "mobile/search-field" with ($platform: ios);

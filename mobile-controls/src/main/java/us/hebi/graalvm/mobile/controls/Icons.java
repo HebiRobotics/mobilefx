@@ -17,7 +17,9 @@ public enum Icons {
     // Material's arrow_back, the back of the top bar on Android
     ARROW_BACK("M20 12H5M12 5l-7 7 7 7"),
     CHECK("M5 12.5l4.5 4.5L19 7.5"),
-    REFRESH("M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4");
+    REFRESH("M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4"),
+    SEARCH("M10.5 17.5a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM15.5 15.5L20 20"),
+    CLOSE("M7 7l10 10M17 7L7 17");
 
     Icons(String path) {
         this.path = path;

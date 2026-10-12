@@ -54,6 +54,17 @@ $ios: $platform == ios;
   $color-modal-bg: -color-scrim
 );
 
+// UISegmentedControl's gray track and white indicator, Material's outline and tonal indicator
+@forward "components/segmented-control" as segmented-control-* with (
+  $color-bg: if($ios, -color-neutral-muted, transparent),
+  $color-fg: -color-fg-default,
+  $color-border: if($ios, transparent, -color-border-default),
+  $color-fg-hover: -color-fg-default,
+  $color-bg-selected: if($ios, -color-bg-overlay, -color-neutral-muted),
+  $color-fg-selected: -color-fg-default,
+  $color-border-selected: transparent
+);
+
 @forward "components/sidebar" as sidebar-* with (
   $color-sidebar-bg-hover: -color-bg-hover-raised,
   $color-sidebar-bg-focused: -color-bg-hover-raised,
