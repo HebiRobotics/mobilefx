@@ -2,6 +2,7 @@ package us.hebi.graalvm.mobile.controls.sampler;
 
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
@@ -33,6 +34,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -47,6 +49,7 @@ import us.hebi.graalvm.mobile.controls.Icons;
 import us.hebi.graalvm.mobile.controls.ListRow;
 import us.hebi.graalvm.mobile.controls.Page;
 import us.hebi.graalvm.mobile.controls.PullToRefresh;
+import us.hebi.graalvm.mobile.controls.SceneDialog;
 import us.hebi.graalvm.mobile.controls.SearchField;
 import us.hebi.graalvm.mobile.controls.SegmentedControl;
 import us.hebi.graalvm.mobile.controls.Shell;
@@ -55,10 +58,12 @@ import us.hebi.graalvm.mobile.controls.SwipeRow;
 import us.hebi.graalvm.mobile.controls.Switch;
 import us.hebi.graalvm.mobile.controls.TextButton;
 import us.hebi.graalvm.mobile.controls.TopBar;
+import us.hebi.graalvm.mobile.controls.WheelPicker;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 
 /**
  * The pages of the sampler, each a column of controls at phone width. The snapshot test renders
@@ -220,7 +225,8 @@ public class SamplerPages {
                 section("ComboBox"), combo, editable,
                 section("ChoiceBox"), choice,
                 section("Spinner"), new Spinner<Integer>(0, 10, 3), editableSpinner,
-                section("DatePicker"), date);
+                section("DatePicker"), date,
+                section("WheelPicker"), wheels());
     }
 
     private static Region lists() {
@@ -267,7 +273,13 @@ public class SamplerPages {
             dialog.initOwner(open.getScene().getWindow());
             dialog.show();
         });
-        return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), open, pane);
+        var host = new StackPane();
+        host.setPrefHeight(300);
+        SceneDialog.message("SceneDialog", "In the scene over a scrim, instead of a window.", ButtonType.OK, ButtonType.CANCEL)
+                .show(host, result -> {
+                });
+        return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), open, pane,
+                section("SceneDialog"), host);
     }
 
     private static Region libraryRows() {
@@ -403,6 +415,17 @@ public class SamplerPages {
         label.getStyleClass().addAll("text-caption", "text-muted");
         label.setPadding(new Insets(8, 0, 0, 0));
         return label;
+    }
+
+    // hours and minutes side by side, as a time picker would put them
+    private static Node wheels() {
+        var hours = new WheelPicker<>(IntStream.range(0, 24).boxed().toList());
+        hours.setSelectedIndex(9);
+        var minutes = new WheelPicker<>(IntStream.range(0, 60).mapToObj(minute -> String.format("%02d", minute)).toList());
+        minutes.setSelectedIndex(41);
+        var row = new HBox(hours, minutes);
+        row.setAlignment(Pos.CENTER);
+        return row;
     }
 
     private static Chip chip(String text, boolean selected) {

@@ -109,6 +109,10 @@ public class Motion {
     public static final Spring BOUNCE = new Spring(0.40, 1.0);
     // a banner in and out from the top edge, not measured
     public static final Spring BANNER = new Spring(0.40, 0.85);
+    // an alert fades in while it shrinks from 1.2, not measured
+    public static final Duration ALERT_IN = Duration.millis(300);
+    // a wheel picker onto its row, not measured
+    public static final Spring WHEEL = new Spring(0.40, 1.0);
 
     /* Android, Material 3 as Material Components 1.13 plays it */
 
@@ -131,6 +135,9 @@ public class Motion {
     // Snackbar's fade in with a scale from 0.8, and its fade out
     public static final Duration SNACKBAR_IN = Duration.millis(150);
     public static final Duration SNACKBAR_OUT = Duration.millis(75);
+    // a dialog fades in while it grows from 0.8 and fades out, on both platforms, not measured
+    public static final Duration DIALOG_IN = Duration.millis(150);
+    public static final Duration DIALOG_OUT = Duration.millis(75);
     // EdgeEffect's stretch recedes with NATURAL_FREQUENCY 24.657 rad/s and DAMPING_RATIO 0.98 (AOSP, Android 12)
     public static final Spring STRETCH = new Spring(2 * Math.PI / 24.657, 0.98);
 

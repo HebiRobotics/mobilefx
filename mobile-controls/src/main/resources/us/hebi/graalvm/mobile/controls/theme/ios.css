@@ -6471,3 +6471,34 @@ Text {
 .toggle-button.chip > .check .icon-shape {
   -fx-stroke: -color-chip-fg-selected;
 }
+
+.scene-dialog {
+  -color-scene-dialog-bg: -color-bg-overlay;
+  -fx-padding: 24px;
+}
+.scene-dialog > .scrim {
+  -fx-background-color: -color-scrim;
+}
+.scene-dialog > .dialog-pane {
+  -fx-min-width: 270px;
+  -fx-pref-width: 270px;
+  -fx-max-width: 270px;
+  -fx-background-color: -color-scene-dialog-bg;
+  -fx-background-radius: 10px;
+  -fx-padding: 8px;
+}
+
+.wheel-picker {
+  -color-wheel-picker-selection: -color-neutral-muted;
+}
+.wheel-picker > .selection {
+  -fx-background-color: -color-wheel-picker-selection;
+  -fx-background-radius: 6px;
+}
+.wheel-picker > .item {
+  -fx-pref-height: 34px;
+  -fx-alignment: center;
+  -fx-padding: 0 16px;
+  -fx-text-fill: -color-fg-default;
+  -fx-font-size: 22px;
+}

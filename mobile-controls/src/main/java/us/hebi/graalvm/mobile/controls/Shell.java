@@ -178,11 +178,18 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Closes a sheet, then lets the page handle it, then pops, then goes to the first tab
+     * Cancels a {@link SceneDialog}, closes a sheet, then lets the page handle it, then pops, then goes
+     * to the first tab
      *
      * @return false when there was nothing left to go back to
      */
     public boolean back() {
+        for (Node child : getChildren()) {
+            if (child instanceof SceneDialog dialog) {
+                dialog.cancel();
+                return true;
+            }
+        }
         if (isSheetShowing()) {
             closeSheet();
             return true;

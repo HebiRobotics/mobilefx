@@ -32,3 +32,5 @@
 @use "mobile/action-sheet" with ($platform: ios);
 @use "mobile/snackbar" with ($platform: ios);
 @use "mobile/chip" with ($platform: ios);
+@use "mobile/scene-dialog" with ($platform: ios);
+@use "mobile/wheel-picker";

@@ -6427,3 +6427,34 @@ Text {
   -fx-content-display: left;
   -fx-padding: 0 16px 0 8px;
 }
+
+.scene-dialog {
+  -color-scene-dialog-bg: -color-bg-overlay;
+  -fx-padding: 24px;
+}
+.scene-dialog > .scrim {
+  -fx-background-color: -color-scrim;
+}
+.scene-dialog > .dialog-pane {
+  -fx-min-width: 280px;
+  -fx-pref-width: 312px;
+  -fx-max-width: 560px;
+  -fx-background-color: -color-scene-dialog-bg;
+  -fx-background-radius: 28px;
+  -fx-padding: 8px;
+}
+
+.wheel-picker {
+  -color-wheel-picker-selection: -color-neutral-muted;
+}
+.wheel-picker > .selection {
+  -fx-background-color: -color-wheel-picker-selection;
+  -fx-background-radius: 8px;
+}
+.wheel-picker > .item {
+  -fx-pref-height: 34px;
+  -fx-alignment: center;
+  -fx-padding: 0 16px;
+  -fx-text-fill: -color-fg-default;
+  -fx-font-size: 24px;
+}

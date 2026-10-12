@@ -1,0 +1,20 @@
+// WheelPicker, the same on both platforms: UIPickerView's rows with a rounded band behind the middle one
+@use "type" as *;
+@use "shape";
+
+.wheel-picker {
+  -color-wheel-picker-selection: -color-neutral-muted;
+
+  > .selection {
+    -fx-background-color: -color-wheel-picker-selection;
+    -fx-background-radius: shape.$radius-small;
+  }
+
+  > .item {
+    -fx-pref-height: 34px;
+    -fx-alignment: center;
+    -fx-padding: 0 16px;
+    -fx-text-fill: -color-fg-default;
+    @include type(display);
+  }
+}
