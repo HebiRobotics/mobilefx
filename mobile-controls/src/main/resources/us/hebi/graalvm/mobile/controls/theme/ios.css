@@ -6309,6 +6309,9 @@ Text {
 }
 .list-row > .ripple {
   visibility: hidden;
+  -fx-opacity: 0;
+}
+.list-row > .ripple:showing {
   -fx-opacity: 0.1;
 }
 .list-row > .ripple > .wave {

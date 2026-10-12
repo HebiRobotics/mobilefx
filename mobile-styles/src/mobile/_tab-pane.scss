@@ -98,7 +98,11 @@ $indicator-shadow-offset-y: 3 !default;
 } @else {
   // Material 3's pressed state layer of 10 % in the label's colour
   .tab-pane > .tab-header-area > .ripple {
-    -fx-opacity: 0.1;
+    -fx-opacity: 0;
+
+    &:showing {
+      -fx-opacity: 0.1;
+    }
 
     > .wave {
       -fx-fill: -color-fg-default;

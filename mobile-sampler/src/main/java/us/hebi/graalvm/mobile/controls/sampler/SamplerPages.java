@@ -145,6 +145,7 @@ public class SamplerPages {
                 new SamplerPage("Open menu button", SamplerPages::openMenuButton),
                 new SamplerPage("Open combo box", SamplerPages::openComboBox),
                 new SamplerPage("Lists", SamplerPages::lists),
+                new SamplerPage("Long list", SamplerPages::longList),
                 new SamplerPage("Navigation", SamplerPages::navigation),
                 new SamplerPage("Overlays", SamplerPages::overlays),
                 new SamplerPage("Library rows", SamplerPages::libraryRows),
@@ -356,6 +357,16 @@ public class SamplerPages {
         var scroll = new ScrollPane(lines);
         scroll.setPrefHeight(160);
         return column(section("ListView"), list, section("ScrollPane"), scroll);
+    }
+
+    // a fling of more than a second on a phone, as tall as the shells' pages
+    private static Region longList() {
+        var list = new ListView<String>();
+        for (int i = 1; i <= 200; i++) {
+            list.getItems().add("Row " + i);
+        }
+        list.setPrefHeight(560);
+        return list;
     }
 
     private static Region navigation() {

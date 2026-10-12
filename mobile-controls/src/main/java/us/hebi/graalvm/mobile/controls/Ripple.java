@@ -4,6 +4,7 @@ import javafx.animation.Animation;
 import javafx.animation.Interpolator;
 import javafx.animation.Transition;
 import javafx.beans.InvalidationListener;
+import javafx.css.PseudoClass;
 import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -20,7 +21,8 @@ import java.util.List;
 /**
  * Android's touch ripple (style class "ripple", the circle "wave") as the Android 16 phone plays AOSP's
  * RippleAnimationSession, solid without the sparkle of AOSP's shader. Clipped to the outer shape of
- * the control's background.
+ * the control's background. It is "showing" while a wave plays, the stylesheet hides it otherwise
+ * so that an idle ripple costs no render pass.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -40,6 +42,7 @@ final class Ripple extends Region {
                 exit();
             }
         });
+        exit.setOnFinished(event -> pseudoClassStateChanged(SHOWING, false));
     }
 
     /**
@@ -101,6 +104,7 @@ final class Ripple extends Region {
     void press(double x, double y, boolean animated) {
         released = false;
         exit.stop();
+        pseudoClassStateChanged(SHOWING, true);
         wave.setCenterX(x);
         wave.setCenterY(y);
         radius = Math.hypot(Math.max(x, getWidth() - x), Math.max(y, getHeight() - y));
@@ -119,6 +123,7 @@ final class Ripple extends Region {
             enter.stop();
             exit.stop();
             wave.setOpacity(0);
+            pseudoClassStateChanged(SHOWING, false);
         } else if (enter.getStatus() != Animation.Status.RUNNING) {
             exit();
         }
@@ -189,5 +194,6 @@ final class Ripple extends Region {
     // RippleAnimationSession's enter and exit, the fade out waits for the enter
     private static final Duration ENTER = Duration.millis(450);
     private static final Duration FADE_OUT = Duration.millis(375);
+    private static final PseudoClass SHOWING = PseudoClass.getPseudoClass("showing");
 
 }

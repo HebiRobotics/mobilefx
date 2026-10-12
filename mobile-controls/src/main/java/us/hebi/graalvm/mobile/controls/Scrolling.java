@@ -9,6 +9,7 @@ import javafx.beans.value.ChangeListener;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
+import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.control.Control;
 import javafx.scene.control.ScrollBar;
@@ -156,6 +157,7 @@ public class Scrolling {
             overscrolled.getTransforms().removeAll(shift, stretch);
             overscrolled = null;
         }
+        cache(null);
         var bar = bar();
         if (bar != null) {
             bar.setOpacity(1);
@@ -409,6 +411,7 @@ public class Scrolling {
         }
         double dimension = viewport();
         if (Motion.ANDROID) {
+            cache(value != 0 ? content : null);
             double scale = 1 + stretch(value, dimension);
             double pivot = stretchPivot(value, target.offset(), dimension);
             if (horizontal) {
@@ -422,6 +425,23 @@ public class Scrolling {
             shift.setX(-value);
         } else {
             shift.setY(-value);
+        }
+    }
+
+    // a stretch repaints the whole viewport at each scale (45-80 ms a frame on the S20), a cached one scales a texture
+    private void cache(Node content) {
+        if (content == cached) {
+            return;
+        }
+        if (cached != null) {
+            cached.setCache(false);
+            cached.setCacheHint(CacheHint.DEFAULT);
+        }
+        // one the app caches itself stays as it is
+        cached = content != null && !content.isCache() ? content : null;
+        if (cached != null) {
+            cached.setCacheHint(CacheHint.SCALE);
+            cached.setCache(true);
         }
     }
 
@@ -816,6 +836,8 @@ public class Scrolling {
     private double overscroll;
     private double bounceSide;
     private Node overscrolled;
+    // while stretched, see cache
+    private Node cached;
     private boolean dragging;
     private boolean scrolled;
 

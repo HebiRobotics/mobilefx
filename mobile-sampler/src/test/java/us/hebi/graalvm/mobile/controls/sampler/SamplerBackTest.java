@@ -1,0 +1,101 @@
+package us.hebi.graalvm.mobile.controls.sampler;
+
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.stage.PopupWindow;
+import javafx.stage.Window;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import us.hebi.graalvm.mobile.controls.FxPlatform;
+import us.hebi.graalvm.mobile.controls.Icons;
+import us.hebi.graalvm.mobile.controls.MobileOs;
+import us.hebi.graalvm.mobile.controls.MobileTheme;
+import us.hebi.graalvm.mobile.controls.Page;
+import us.hebi.graalvm.mobile.controls.Shell;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Android's back in the phone sampler: a page's shell goes back, a page without one closes an open
+ * popup, and with nothing open the app leaves
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public class SamplerBackTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @AfterEach
+    public void hidePopups() {
+        FxPlatform.runAndWait(() -> List.copyOf(Window.getWindows()).stream()
+                .filter(window -> window instanceof PopupWindow)
+                .forEach(Window::hide));
+    }
+
+    @Test
+    public void closesThePopupOfAPageWithoutShell() throws Exception {
+        var combo = FxPlatform.runAndWait(() -> {
+            var created = new ComboBox<String>();
+            created.getItems().addAll("One", "Two");
+            return created;
+        });
+        var page = FxPlatform.runAndWait(() -> new StackPane(new VBox(combo)));
+        show(page);
+        FxPlatform.runAndWait(combo::show);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertTrue(combo.isShowing());
+            assertTrue(Sampler.back(page));
+            assertFalse(combo.isShowing(), "told by its onAutoHide");
+            assertFalse(Sampler.back(page), "nothing left, the app leaves");
+        });
+    }
+
+    @Test
+    public void shellGoesBack() throws Exception {
+        var shell = FxPlatform.runAndWait(Shell::new);
+        var detail = FxPlatform.runAndWait(() -> page(new Label("Detail")));
+        var page = FxPlatform.runAndWait(() -> {
+            shell.addTab("Root", Icons.CHECK, page(new Label("Root")));
+            return new StackPane(shell);
+        });
+        show(page);
+        FxPlatform.runAndWait(() -> {
+            shell.push(detail);
+            assertTrue(Sampler.back(page));
+            assertNotSame(detail, shell.getCurrentPage(), "popped");
+            assertFalse(Sampler.back(page), "at the first tab's root");
+        });
+    }
+
+    private static void show(StackPane page) throws Exception {
+        FxPlatform.showScene(() -> {
+            var scene = new Scene(page);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(true);
+            return scene;
+        }, 393, 700);
+        FxPlatform.waitForEvents();
+    }
+
+    private static Page page(Node content) {
+        return new Page("Page") {
+            @Override
+            public Node getContent() {
+                return content;
+            }
+        };
+    }
+
+}

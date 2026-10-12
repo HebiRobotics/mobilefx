@@ -10,13 +10,15 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Path;
+import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The caret in the tint on both platforms, and Android's floating label from the prompt text
+ * The caret in the tint on both platforms, Android's floating label from the prompt text, and the
+ * phones' dot for a password
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -77,6 +79,20 @@ public class TextSkinsTest {
             assertInstanceOf(CaretTextFieldSkin.class, field.getSkin());
             assertFalse(field.getSkin() instanceof MaterialTextFieldSkin);
             assertNull(field.lookup(".floating-label"));
+        });
+    }
+
+    @Test
+    public void passwordMaskedWithThePhonesDot() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var password = new PasswordField();
+                password.setText("abc");
+                var field = new TextField("a\u25cfb");
+                layOut(platform, password, field);
+                assertEquals("\u2022\u2022\u2022", ((Text) password.lookup(".text")).getText(), platform.name());
+                assertEquals("a\u25cfb", ((Text) field.lookup(".text")).getText(), platform + " a text field shows its text");
+            }
         });
     }
 

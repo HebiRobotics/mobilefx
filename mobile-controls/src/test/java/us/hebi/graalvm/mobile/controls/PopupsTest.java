@@ -1,9 +1,11 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.application.Application;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -19,6 +21,7 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.transform.Scale;
@@ -43,9 +46,10 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The stock popups as an installed theme shows them: a ChoiceBox's menu below the box or above it,
- * no CSS warnings inside the popups, no keyboard for a DatePicker's calendar, the open motion only
- * while the scene wants motion, and a finger that scrolls a list or menu picks nothing
+ * The stock popups as an installed theme shows them: a ChoiceBox's menu below the box or above it and
+ * clear of the system bars, no CSS warnings inside the popups, no keyboard for a DatePicker's calendar,
+ * the open motion only while the scene wants motion, a finger that scrolls a list or menu picks nothing,
+ * and a menu taller than the screen that scrolls by a finger's drag and a held arrow and opens on the selected item
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -119,6 +123,65 @@ public class PopupsTest {
             assertEquals(box.getMinY(), menuBounds(choice).getMaxY(), 1);
         });
         hidePopups();
+    }
+
+    @Test
+    public void choiceBoxMenuStaysInTheSafeArea() throws Exception {
+        var safeArea = new Insets(24, 0, 48, 0);
+        FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(safeArea)));
+        try {
+            // above the box with the more room, then below it
+            for (double spacer : new double[]{500, 24}) {
+                var choice = FxPlatform.runAndWait(() -> {
+                    var created = new ChoiceBox<String>();
+                    created.getItems().addAll(IntStream.range(0, 40).mapToObj(i -> "Item " + i).toList());
+                    return created;
+                });
+                var space = FxPlatform.runAndWait(Region::new);
+                FxPlatform.runAndWait(() -> space.setMinHeight(spacer));
+                var scene = FxPlatform.showScene(() -> new Scene(new VBox(space, choice)), 393, 600);
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(choice::show);
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var box = choice.localToScreen(choice.getLayoutBounds());
+                    var menu = menuBounds(choice);
+                    double sceneY = scene.getWindow().getY() + scene.getY();
+                    if (spacer > 300) {
+                        assertEquals(sceneY + safeArea.getTop(), menu.getMinY(), 1, "below the status bar");
+                        assertEquals(box.getMinY(), menu.getMaxY(), 1, "above the box");
+                    } else {
+                        assertEquals(box.getMaxY(), menu.getMinY(), 1, "below the box");
+                        assertEquals(sceneY + scene.getHeight() - safeArea.getBottom(), menu.getMaxY(), 1, "above the navigation bar");
+                    }
+                });
+                hidePopups();
+            }
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(null));
+        }
+    }
+
+    @Test
+    public void choiceBoxKeepsItsWidthWhenItOpens() throws Exception {
+        var choice = FxPlatform.runAndWait(() -> {
+            var created = new ChoiceBox<String>();
+            // the menu wider than the box
+            created.getItems().addAll("Buttons", "Navigation", "A page with a much longer name");
+            created.getSelectionModel().select(1);
+            return created;
+        });
+        FxPlatform.showScene(() -> new Scene(new VBox(choice)), 393, 600);
+        FxPlatform.waitForEvents();
+        double closed = FxPlatform.runAndWait(choice::getWidth);
+        FxPlatform.runAndWait(choice::show);
+        FxPlatform.waitForEvents();
+        double open = FxPlatform.runAndWait(choice::getWidth);
+        assertTrue(FxPlatform.runAndWait(() -> menuBounds(choice).getWidth()) > closed, "a menu wider than the box");
+        hidePopups();
+        FxPlatform.waitForEvents();
+        assertEquals(closed, open, 1E-6, "open");
+        assertEquals(closed, FxPlatform.runAndWait(choice::getWidth), 1E-6, "closed again");
     }
 
     @Test
@@ -263,6 +326,33 @@ public class PopupsTest {
     }
 
     @Test
+    public void menusScrollByDragAndHeldArrow() throws Exception {
+        var choice = tallChoiceBox(2);
+        var button = FxPlatform.runAndWait(() -> {
+            var created = new MenuButton("Menu");
+            created.getItems().addAll(IntStream.range(0, 40).mapToObj(i -> new MenuItem("Item " + i)).toList());
+            return created;
+        });
+        assertScrolls(choice, choice::show);
+        assertScrolls(button, button::show);
+    }
+
+    @Test
+    public void choiceBoxMenuOpensOnTheSelectedItem() throws Exception {
+        var choice = tallChoiceBox(20);
+        FxPlatform.showScene(() -> new Scene(new VBox(choice)), 393, 600);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(choice::show);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var menu = menuBounds(choice);
+            var item = menuItem(choice, 20);
+            var row = item.localToScreen(item.getLayoutBounds());
+            assertEquals(menu.getCenterY(), row.getCenterY(), row.getHeight(), "in the middle");
+        });
+    }
+
+    @Test
     public void datePickerOpensWithoutTheKeyboard() throws Exception {
         var date = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
         var other = FxPlatform.runAndWait(() -> new Button("Other"));
@@ -376,6 +466,74 @@ public class PopupsTest {
             choice.getItems().addAll("One", "Two", "Three", "Four");
             choice.getSelectionModel().select(1);
             return choice;
+        });
+    }
+
+    // a finger's drag moves the rows past the slop, a finger held on the arrow keeps them moving until it lifts,
+    // and a touch screen's own scroll events leave them
+    private static void assertScrolls(Node owner, Runnable show) throws Exception {
+        FxPlatform.showScene(() -> new Scene(new VBox(owner)), 393, 600);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(show);
+        FxPlatform.waitForEvents();
+        var item = FxPlatform.runAndWait(() -> menuItem(owner, 5));
+        double opened = FxPlatform.runAndWait(() -> sceneY(item));
+        FxPlatform.runAndWait(() -> fire(item, MouseEvent.MOUSE_RELEASED, dragUp(item), -DRAG));
+        FxPlatform.waitForEvents();
+        double dragged = FxPlatform.runAndWait(() -> sceneY(item));
+        assertEquals(opened - (DRAG - 10), dragged, 1, owner + " followed the finger from where it left the slop");
+
+        var arrow = FxPlatform.runAndWait(() -> scrollArrow(owner, "menu-down-arrow"));
+        var center = FxPlatform.runAndWait(() -> arrow.localToScene(arrow.getLayoutBounds().getCenterX(), arrow.getLayoutBounds().getCenterY()));
+        FxPlatform.runAndWait(() -> fire(arrow, MouseEvent.MOUSE_PRESSED, center, 0));
+        Thread.sleep(300);
+        FxPlatform.runAndWait(() -> fire(arrow, MouseEvent.MOUSE_RELEASED, center, 0));
+        FxPlatform.waitForEvents();
+        double held = FxPlatform.runAndWait(() -> sceneY(item));
+        assertTrue(held < dragged - 3 * 12, owner + " scrolled while held: " + (dragged - held));
+        Thread.sleep(200);
+        FxPlatform.waitForEvents();
+        assertEquals(held, FxPlatform.runAndWait(() -> sceneY(item)), 1E-6, owner + " stopped at the lift");
+        assertTrue(FxPlatform.runAndWait(() -> arrow.getScene().getWindow().isShowing()), owner + " still open");
+
+        FxPlatform.runAndWait(() -> {
+            var content = arrow.getParent();
+            Event.fireEvent(content, new ScrollEvent(ScrollEvent.SCROLL, center.getX(), center.getY(), center.getX(), center.getY(),
+                    false, false, false, false, true, false, 0, -100, 0, -100,
+                    ScrollEvent.HorizontalTextScrollUnits.NONE, 0, ScrollEvent.VerticalTextScrollUnits.NONE, 0, 1, null));
+        });
+        FxPlatform.waitForEvents();
+        assertEquals(held, FxPlatform.runAndWait(() -> sceneY(item)), 1E-6, owner + " left alone by a touch screen's scroll");
+        FxPlatform.runAndWait(() -> List.copyOf(Window.getWindows()).stream()
+                .filter(window -> window instanceof PopupWindow)
+                .forEach(Window::hide));
+    }
+
+    private static double sceneY(Node node) {
+        return node.localToScene(node.getLayoutBounds()).getCenterY();
+    }
+
+    // the stock menu's visible arrow with the given child
+    private static Node scrollArrow(Node owner, String direction) {
+        for (Window window : Window.getWindows()) {
+            if (window instanceof ContextMenu menu && menu.getOwnerNode() == owner) {
+                for (Node arrow : menu.getSkin().getNode().lookupAll(".scroll-arrow")) {
+                    if (arrow.isVisible() && arrow.lookup("." + direction) != null) {
+                        return arrow;
+                    }
+                }
+            }
+        }
+        throw new AssertionError("no " + direction);
+    }
+
+    // 40 items, more than the screen's height
+    private static ChoiceBox<String> tallChoiceBox(int selected) {
+        return FxPlatform.runAndWait(() -> {
+            var created = new ChoiceBox<String>();
+            created.getItems().addAll(IntStream.range(0, 40).mapToObj(i -> "Item " + i).toList());
+            created.getSelectionModel().select(selected);
+            return created;
         });
     }
 

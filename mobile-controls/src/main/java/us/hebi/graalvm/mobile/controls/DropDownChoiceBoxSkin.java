@@ -1,17 +1,26 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.Node;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.skin.ChoiceBoxSkin;
+import javafx.scene.layout.Region;
 import javafx.stage.Screen;
 import javafx.stage.Window;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
+import java.util.List;
+
 /**
  * ChoiceBox's own skin whose menu drops below the box like a ComboBox's and a pull-down button's,
- * or opens above it where the screen has no room below. The stock skin lays the menu over the box
- * with the selected item on it, as a desktop's popup button does.
+ * or opens above it where the screen has no room below, and stays clear of the system bars
+ * ({@link MobileTheme#setSystemSafeArea}), scrolled to the selected item where it is taller than the
+ * room. The stock skin lays the menu over the box with the selected item on it, as a desktop's popup
+ * button does.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -29,20 +38,77 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         });
     }
 
+    // As wide as its label and arrow. The stock skin takes the menu window's width, shadow included, once the
+    // menu has a skin, so the box grew the first time it opened, which a menu that drops below it does not need.
+    @Override
+    protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
+        if (getSkinnable().getItems().isEmpty()) {
+            return super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
+        }
+        double width = 0;
+        for (Node child : getChildren()) {
+            width += child.prefWidth(-1);
+        }
+        return leftInset + width + rightInset;
+    }
+
+    // Below the box where the menu fits, else above where it fits, else on the side with more room and as
+    // tall as that room, where it scrolls
     private void drop() {
         var box = getSkinnable().localToScreen(getSkinnable().getLayoutBounds());
         var menu = menu();
-        if (box == null || menu == null) {
+        if (box == null || menu == null || !(menu.getSkin().getNode() instanceof Region content)) {
             return;
         }
-        double height = menu.getSkin().getNode().getLayoutBounds().getHeight();
+        menu.setAutoFix(true);
+        content.setPrefHeight(Region.USE_COMPUTED_SIZE);
+        double height = content.prefHeight(-1);
+        var area = area(box);
+        double below = area.getMaxY() - box.getMaxY();
+        double above = box.getMinY() - area.getMinY();
+        boolean down = height <= below || height > above && below >= above;
+        double room = Math.max(0, down ? below : above);
+        if (height > room) {
+            height = room;
+            content.setPrefHeight(height);
+            // the window keeps its height until the next pulse, where the stock fix would push it back over the bars
+            menu.setAutoFix(false);
+            revealSelected(menu, content, height);
+        }
+        // the anchor is the menu's top left corner, inside the window's room for the shadow
+        menu.setAnchorX(Math.max(area.getMinX(), Math.min(box.getMinX(), area.getMaxX() - content.prefWidth(-1))));
+        menu.setAnchorY(down ? box.getMaxY() : box.getMinY() - height);
+    }
+
+    // The selected item in the middle of a menu that scrolls, as far as its rows go
+    private void revealSelected(ContextMenu menu, Region content, double height) {
+        var selection = getSkinnable().getSelectionModel();
+        int index = selection == null ? -1 : selection.getSelectedIndex();
+        var rows = List.copyOf(content.lookupAll(".menu-item"));
+        if (index < 0 || index >= rows.size()) {
+            return;
+        }
+        // at its new height now, the window gives it that in the next pulse, so that it has its arrows to scroll by
+        content.resize(content.prefWidth(-1), height);
+        content.layout();
+        var row = rows.get(index);
+        var bounds = content.sceneToLocal(row.localToScene(row.getLayoutBounds()));
+        MenuDrag.scroll(menu, height / 2 - bounds.getCenterY());
+    }
+
+    // The screen without what the system bars cover of the scene, Android's visual bounds include them
+    private Rectangle2D area(Bounds box) {
         var screens = Screen.getScreensForRectangle(box.getMinX(), box.getMinY(), box.getWidth(), box.getHeight());
         var screen = (screens.isEmpty() ? Screen.getPrimary() : screens.get(0)).getVisualBounds();
-        boolean fitsBelow = box.getMaxY() + height <= screen.getMaxY();
-        boolean moreRoomBelow = screen.getMaxY() - box.getMaxY() >= box.getMinY() - screen.getMinY();
-        // the anchor is the menu's top left corner, inside the window's room for the shadow
-        menu.setAnchorX(box.getMinX());
-        menu.setAnchorY(fitsBelow || moreRoomBelow ? box.getMaxY() : box.getMinY() - height);
+        var safe = MobileTheme.getSafeArea(getSkinnable());
+        var scene = getSkinnable().getScene();
+        if (safe.equals(Insets.EMPTY) || scene == null || scene.getWindow() == null) {
+            return screen;
+        }
+        double sceneY = scene.getWindow().getY() + scene.getY();
+        double top = Math.max(screen.getMinY(), sceneY + safe.getTop());
+        double bottom = Math.min(screen.getMaxY(), sceneY + scene.getHeight() - safe.getBottom());
+        return new Rectangle2D(screen.getMinX(), top, screen.getWidth(), Math.max(0, bottom - top));
     }
 
     // the stock skin's, which keeps it private

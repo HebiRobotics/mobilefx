@@ -3,6 +3,7 @@ package us.hebi.graalvm.mobile.controls.sampler;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -18,6 +19,7 @@ import javafx.stage.Stage;
 import us.hebi.graalvm.mobile.controls.MobileOs;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
 import us.hebi.graalvm.mobile.controls.MobileTheme.Appearance;
+import us.hebi.graalvm.mobile.controls.Shell;
 
 import java.util.function.Consumer;
 
@@ -84,6 +86,14 @@ public class Sampler extends Application {
             box.getChildren().add(button);
         }
         return box;
+    }
+
+    // Android's back on the phone: the page's shell goes back, otherwise an open popup closes
+    static boolean back(Parent page) {
+        if (page.lookup(".shell") instanceof Shell shell) {
+            return shell.back();
+        }
+        return page.getScene() != null && Shell.hidePopup(page.getScene().getWindow());
     }
 
 }

@@ -8,8 +8,11 @@ import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ObservableBooleanValue;
+import javafx.beans.value.ObservableValue;
 import javafx.collections.ListChangeListener;
 import javafx.css.PseudoClass;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ContextMenu;
 import javafx.stage.PopupWindow;
@@ -162,6 +165,28 @@ public final class MobileTheme {
         }
     }
 
+    /**
+     * The edges of the scene the system bars and a cutout cover, for the stock popups outside a {@link Shell},
+     * e.g. a ChoiceBox's menu. Android's screen bounds include the bars
+     * (MobileFxPlatform.safeAreaProperty() of mobile-platform-jfx).
+     *
+     * @param safeArea [scene px] null for none, as on the desktop
+     */
+    public static void setSystemSafeArea(ObservableValue<Insets> safeArea) {
+        systemSafeArea = safeArea;
+    }
+
+    // the node's shell's, else the system's
+    static Insets getSafeArea(Node node) {
+        for (Node parent = node; parent != null; parent = parent.getParent()) {
+            if (parent instanceof Shell shell && shell.safeAreaProperty().get() != null
+                    && !shell.safeAreaProperty().get().equals(Insets.EMPTY)) {
+                return shell.safeAreaProperty().get();
+            }
+        }
+        return systemSafeArea == null || systemSafeArea.getValue() == null ? Insets.EMPTY : systemSafeArea.getValue();
+    }
+
     private static void follow(Window window) {
         if (!window.getProperties().containsKey(MobileTheme.class)) {
             window.getProperties().put(MobileTheme.class, Boolean.TRUE);
@@ -231,6 +256,7 @@ public final class MobileTheme {
     };
     private static ObservableBooleanValue systemDark;
     private static ObservableBooleanValue systemReducedMotion;
+    private static ObservableValue<Insets> systemSafeArea;
     private static final InvalidationListener systemListener = obs -> Window.getWindows().forEach(MobileTheme::follow);
 
     private static final PseudoClass IOS = PseudoClass.getPseudoClass("ios");

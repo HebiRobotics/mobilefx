@@ -1,6 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.animation.AnimationTimer;
+import javafx.css.PseudoClass;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -58,6 +59,23 @@ public class RippleButtonSkinTest {
     }
 
     @Test
+    public void idleRippleIsNotRendered() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var button = new Button("Button");
+            var root = new StackPane(button);
+            layOut(root, MobileOs.ANDROID);
+            var ripple = button.lookup(".ripple");
+            assertEquals(0, ripple.getOpacity());
+            button.arm();
+            root.applyCss();
+            assertEquals(0.1, ripple.getOpacity(), 1e-6);
+            button.disarm();
+            root.applyCss();
+            assertEquals(0, ripple.getOpacity());
+        });
+    }
+
+    @Test
     public void staysBehindTheLabel() throws Exception {
         FxPlatform.runAndWait(() -> {
             var button = new Button("Button");
@@ -99,6 +117,8 @@ public class RippleButtonSkinTest {
                     && samples.stream().anyMatch(sample -> sample[1] > 0);
         }));
         FxPlatform.runAndWait(timer::stop);
+        var showing = PseudoClass.getPseudoClass("showing");
+        assertFalse(FxPlatform.runAndWait(() -> button.lookup(".ripple").getPseudoClassStates().contains(showing)), "idle after the exit");
         double radius = Math.hypot(button.getWidth() / 2, button.getHeight() / 2);
         List<double[]> visible = samples.stream().filter(sample -> sample[1] > 0).toList();
         // the first frame with the wave is about one frame into the enter

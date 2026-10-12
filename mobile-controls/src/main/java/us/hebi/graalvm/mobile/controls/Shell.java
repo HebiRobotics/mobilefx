@@ -1218,12 +1218,26 @@ public class Shell extends StackPane {
         overlay.getChildren().clear();
     }
 
-    // Hides it as its own Escape would, the onAutoHide is what tells a ComboBox or DatePicker that it closed.
-    // Windows lists them in the order they came up, a submenu after its menu.
     private boolean hidePopup() {
+        return getScene() != null && hidePopup(getScene().getWindow());
+    }
+
+    private boolean isOwnPopup(Window window) {
+        return getScene() != null && isOwnPopup(window, getScene().getWindow());
+    }
+
+    /**
+     * Hides the topmost popup of a stock control over the window as back does, e.g. for an app's back
+     * handler without a shell
+     *
+     * @return false when none was showing
+     */
+    public static boolean hidePopup(Window window) {
+        // as its own Escape would, the onAutoHide is what tells a ComboBox or DatePicker that it closed.
+        // Windows lists them in the order they came up, a submenu after its menu.
         var windows = Window.getWindows();
         for (int i = windows.size() - 1; i >= 0; i--) {
-            if (windows.get(i) instanceof PopupWindow popup && isOwnPopup(popup)) {
+            if (windows.get(i) instanceof PopupWindow popup && isOwnPopup(popup, window)) {
                 popup.hide();
                 if (popup.getOnAutoHide() != null) {
                     popup.getOnAutoHide().handle(new Event(popup, popup, Event.ANY));
@@ -1234,17 +1248,17 @@ public class Shell extends StackPane {
         return false;
     }
 
-    // one the user dismisses, a menu or a list but not a tooltip, over this shell's window
-    private boolean isOwnPopup(Window window) {
+    // one the user dismisses, a menu or a list but not a tooltip, over the window
+    private static boolean isOwnPopup(Window window, Window over) {
         if (!(window instanceof PopupWindow popup) || !popup.isShowing() || !popup.isAutoHide() || !popup.isHideOnEscape()
-                || getScene() == null || getScene().getWindow() == null) {
+                || over == null) {
             return false;
         }
         Window owner = popup.getOwnerWindow();
         while (owner instanceof PopupWindow parent) {
             owner = parent.getOwnerWindow();
         }
-        return owner == getScene().getWindow();
+        return owner == over;
     }
 
     private static class Tab {

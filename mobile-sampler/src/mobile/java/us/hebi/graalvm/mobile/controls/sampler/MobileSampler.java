@@ -41,6 +41,7 @@ public class MobileSampler extends Application {
     public void start(Stage stage) {
         MobileTheme.setSystemDark(MobileFxPlatform.darkProperty());
         MobileTheme.setSystemReducedMotion(MobileFxPlatform.reducedMotionProperty());
+        MobileTheme.setSystemSafeArea(MobileFxPlatform.safeAreaProperty());
         MobileTheme.install();
 
         var page = new StackPane();
@@ -67,6 +68,7 @@ public class MobileSampler extends Application {
         var scene = new Scene(root);
         stage.setScene(scene);
         stage.show();
+        MobileFxPlatform.setBackHandler(() -> Sampler.back(page));
 
         check(page);
         pages.getSelectionModel().select(0);

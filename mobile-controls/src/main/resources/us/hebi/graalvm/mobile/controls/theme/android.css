@@ -5540,6 +5540,9 @@ Text {
 }
 
 .button > .ripple, .toggle-button > .ripple {
+  -fx-opacity: 0;
+}
+.button > .ripple:showing, .toggle-button > .ripple:showing {
   -fx-opacity: 0.1;
 }
 .button > .ripple > .wave, .toggle-button > .ripple > .wave {
@@ -6056,6 +6059,10 @@ Text {
   -fx-font-weight: bold;
   -fx-text-fill: -color-fg-muted;
 }
+.form-field .name {
+  visibility: hidden;
+  -fx-managed: false;
+}
 .form-field .text-field {
   -fx-pref-height: 48px;
   -fx-font-size: 16px;
@@ -6308,6 +6315,9 @@ Text {
   visibility: hidden;
 }
 .list-row > .ripple {
+  -fx-opacity: 0;
+}
+.list-row > .ripple:showing {
   -fx-opacity: 0.1;
 }
 .list-row > .ripple > .wave {
@@ -6504,6 +6514,9 @@ Text {
 }
 
 .tab-pane > .tab-header-area > .ripple {
+  -fx-opacity: 0;
+}
+.tab-pane > .tab-header-area > .ripple:showing {
   -fx-opacity: 0.1;
 }
 .tab-pane > .tab-header-area > .ripple > .wave {

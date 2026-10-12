@@ -293,7 +293,11 @@ $rail-item-gap: 4px !default;
 
   .button, .toggle-button {
     > .ripple {
-      -fx-opacity: 0.1;
+      -fx-opacity: 0;
+
+      &:showing {
+        -fx-opacity: 0.1;
+      }
 
       > .wave {
         -fx-fill: -color-button-fg;
@@ -964,6 +968,14 @@ $rail-item-gap: 4px !default;
     @include type(small);
     -fx-font-weight: bold;
     -fx-text-fill: -color-fg-muted;
+  }
+
+  // Material's floating label already names the field
+  @if not $ios {
+    .name {
+      visibility: hidden;
+      -fx-managed: false;
+    }
   }
 
   .text-field {
