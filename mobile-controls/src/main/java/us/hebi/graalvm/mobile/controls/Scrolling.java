@@ -815,7 +815,7 @@ public class Scrolling {
     private static final double MAX_FLING = 8000;
     private static final double MIN_FLING_END = 20;
     private static final double TAP_STOPS_FLING = 100;
-    private static final double FLING_TIME_CONSTANT_SECONDS = 0.325;
+    static final double FLING_TIME_CONSTANT_SECONDS = 0.325;
     private static final Duration BAR_FADE_IN = Motion.SHORT;
     private static final Duration BAR_FADE_OUT = Motion.LONG;
     private static final Duration BAR_VISIBLE_AFTER = Duration.millis(600);

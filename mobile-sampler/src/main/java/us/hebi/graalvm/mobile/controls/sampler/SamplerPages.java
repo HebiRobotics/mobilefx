@@ -34,16 +34,19 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
+import javafx.scene.layout.Background;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import us.hebi.graalvm.mobile.controls.ActionSheet;
 import us.hebi.graalvm.mobile.controls.AssistChip;
 import us.hebi.graalvm.mobile.controls.Badge;
 import us.hebi.graalvm.mobile.controls.BottomAppBar;
 import us.hebi.graalvm.mobile.controls.BottomSheet;
+import us.hebi.graalvm.mobile.controls.Carousel;
 import us.hebi.graalvm.mobile.controls.Chip;
 import us.hebi.graalvm.mobile.controls.ColorGrid;
 import us.hebi.graalvm.mobile.controls.EmptyState;
@@ -136,6 +139,7 @@ public class SamplerPages {
                 new SamplerPage("Pickers", SamplerPages::pickers),
                 new SamplerPage("Date and time", SamplerPages::dateAndTime),
                 new SamplerPage("Cards", SamplerPages::cards),
+                new SamplerPage("Carousel", SamplerPages::carousels),
                 new SamplerPage("Open choice box", SamplerPages::openChoiceBox),
                 new SamplerPage("Open menu button", SamplerPages::openMenuButton),
                 new SamplerPage("Open combo box", SamplerPages::openComboBox),
@@ -299,6 +303,16 @@ public class SamplerPages {
                 section("Card"), card("Filled", "The platform's card surface with the medium radius."),
                 section("Card outlined"), card("Outlined", "On the page colour with a border.", "outlined"),
                 section("Card elevated"), card("Elevated", "Raised from the page by a shadow.", "elevated"));
+    }
+
+    private static Region carousels() {
+        var end = carousel(Carousel.Layout.MULTI_BROWSE, 160);
+        end.setIndex(end.getItems().size() - 1);
+        return column(
+                section("Carousel, multi-browse"), carousel(Carousel.Layout.MULTI_BROWSE, 160),
+                section("Carousel, multi-browse at the end"), end,
+                section("Carousel, hero"), carousel(Carousel.Layout.HERO, 200),
+                section("Carousel, uncontained"), carousel(Carousel.Layout.UNCONTAINED, 120));
     }
 
     // The snapshots show the popup of the node with the id open, which the sampler leaves to a tap
@@ -589,6 +603,23 @@ public class SamplerPages {
         card.getStyleClass().add("card");
         card.getStyleClass().addAll(variants);
         return card;
+    }
+
+    // coloured cards in place of images
+    private static Carousel carousel(Carousel.Layout layout, double height) {
+        var carousel = new Carousel();
+        carousel.setLayout(layout);
+        for (int i = 0; i < 8; i++) {
+            var number = new Label(String.valueOf(i + 1));
+            number.getStyleClass().add("title-2");
+            number.setTextFill(Color.WHITE);
+            var card = new StackPane(number);
+            card.setPrefHeight(height);
+            card.setBackground(Background.fill(Color.hsb(i * 45, 0.55, 0.8)));
+            card.setAccessibleText("Card " + (i + 1));
+            carousel.getItems().add(card);
+        }
+        return carousel;
     }
 
     private static Chip chip(String text, boolean selected) {

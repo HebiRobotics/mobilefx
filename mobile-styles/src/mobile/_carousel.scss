@@ -1,0 +1,21 @@
+// Carousel, Material 3's on both platforms: items as wide as $item-width (the large ones of the contained
+// layouts), small ones of $small-item-width and $spacing between them, each clipped to its background's
+// radius. The colour behind content that does not fill an item is -color-carousel-item-bg.
+@use "shape";
+
+$item-width: 186px !default;
+$small-item-width: 56px !default;
+$spacing: 8px !default;
+$radius: shape.$radius-large !default;
+
+.carousel {
+  -color-carousel-item-bg: -color-neutral-muted;
+  -mobile-item-spacing: $spacing;
+  -mobile-small-item-width: $small-item-width;
+
+  > .item {
+    -fx-pref-width: $item-width;
+    -fx-background-color: -color-carousel-item-bg;
+    -fx-background-radius: $radius;
+  }
+}

@@ -172,6 +172,13 @@
   $border-width: 1px,
   $elevation: dropshadow(gaussian, -color-shadow-default, 8, 0, 0, 2)
 );
+// iOS has no carousel, Material 3's with the radius of the shape scale
+@use "mobile/carousel" with (
+  $item-width: 186px,
+  $small-item-width: 56px,
+  $spacing: 8px,
+  $radius: shape.$radius-large
+);
 @use "mobile/progress" with (
   $platform: ios,
   $bar-thickness: 4px,

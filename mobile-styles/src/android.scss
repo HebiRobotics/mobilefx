@@ -179,6 +179,13 @@
   $border-width: 1px,
   $elevation: dropshadow(gaussian, -color-shadow-default, 3, 0, 0, 1)
 );
+// Material 3's carousel, items of the extra-large shape (28 dp)
+@use "mobile/carousel" with (
+  $item-width: 186px,
+  $small-item-width: 56px,
+  $spacing: 8px,
+  $radius: shape.$radius-large
+);
 @use "mobile/progress" with (
   $platform: android,
   $bar-thickness: 4px,

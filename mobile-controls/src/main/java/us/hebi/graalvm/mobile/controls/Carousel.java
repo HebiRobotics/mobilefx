@@ -1,0 +1,111 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleRole;
+import javafx.scene.Node;
+import javafx.scene.control.Control;
+import javafx.scene.control.Skin;
+
+import java.util.Collection;
+
+/**
+ * A row of items, e.g. image cards, that a finger scrolls sideways, Material 3's carousel on both
+ * platforms ({@link CarouselSkin}). The contained layouts come to rest on an item, uncontained
+ * scrolls freely. iOS has no carousel of its own and gets the same one with its radius and its
+ * scroll view's paging. A screen reader sees a list whose items it can reach and that scrolls an
+ * item at a time.
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public class Carousel extends Control {
+
+    public enum Layout {
+        /**
+         * Large items from the start, then a medium and a small one, which grow and shrink as they scroll
+         */
+        MULTI_BROWSE,
+        /**
+         * One large item and a small one at the end
+         */
+        HERO,
+        /**
+         * Items of the same width that scroll past the edge and come to rest anywhere
+         */
+        UNCONTAINED
+    }
+
+    public Carousel() {
+        getStyleClass().add("carousel");
+        setAccessibleRole(AccessibleRole.LIST_VIEW);
+    }
+
+    public Carousel(Collection<? extends Node> items) {
+        this();
+        this.items.setAll(items);
+    }
+
+    /**
+     * The content of the items, each clipped to its item's shape
+     */
+    public final ObservableList<Node> getItems() {
+        return items;
+    }
+
+    public final ObjectProperty<Layout> layoutProperty() {
+        return layout;
+    }
+
+    public final Layout getLayout() {
+        return layout.get();
+    }
+
+    public final void setLayout(Layout value) {
+        layout.set(value);
+    }
+
+    /**
+     * The item at the start, the first large one, which changes when the carousel comes to rest. Setting
+     * it scrolls there, as far as the end lets it.
+     */
+    public final IntegerProperty indexProperty() {
+        return index;
+    }
+
+    public final int getIndex() {
+        return index.get();
+    }
+
+    public final void setIndex(int value) {
+        index.set(value);
+    }
+
+    @Override
+    public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+        switch (action) {
+            case INCREMENT, DECREMENT -> {
+                if (!items.isEmpty()) {
+                    int step = action == AccessibleAction.INCREMENT ? 1 : -1;
+                    setIndex(Math.max(0, Math.min(items.size() - 1, getIndex() + step)));
+                }
+            }
+            default -> super.executeAccessibleAction(action, parameters);
+        }
+    }
+
+    @Override
+    protected Skin<?> createDefaultSkin() {
+        return new CarouselSkin(this);
+    }
+
+    private final ObservableList<Node> items = FXCollections.observableArrayList();
+    private final ObjectProperty<Layout> layout = new SimpleObjectProperty<>(this, "layout", Layout.MULTI_BROWSE);
+    private final IntegerProperty index = new SimpleIntegerProperty(this, "index", 0);
+
+}

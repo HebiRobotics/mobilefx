@@ -6967,6 +6967,17 @@ Text {
   -fx-effect: dropshadow(gaussian, -color-shadow-default, 3, 0, 0, 1);
 }
 
+.carousel {
+  -color-carousel-item-bg: -color-neutral-muted;
+  -mobile-item-spacing: 8px;
+  -mobile-small-item-width: 56px;
+}
+.carousel > .item {
+  -fx-pref-width: 186px;
+  -fx-background-color: -color-carousel-item-bg;
+  -fx-background-radius: 28px;
+}
+
 .progress-bar {
   -fx-skin: "us.hebi.graalvm.mobile.controls.MaterialProgressBarSkin";
   -color-progress-bar-track: -color-neutral-muted;

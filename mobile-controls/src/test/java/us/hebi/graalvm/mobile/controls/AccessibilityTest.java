@@ -275,6 +275,39 @@ public class AccessibilityTest {
     }
 
     @Test
+    public void carousel() {
+        FxPlatform.runAndWait(() -> {
+            var cards = new ArrayList<Node>();
+            for (int i = 1; i <= 6; i++) {
+                var card = new StackPane();
+                card.setAccessibleText("Card " + i);
+                cards.add(card);
+            }
+            var carousel = new Carousel(cards);
+            layOut(new StackPane(carousel));
+            assertEquals(AccessibleRole.LIST_VIEW, role(carousel));
+            assertEquals(6, carousel.queryAccessibleAttribute(AccessibleAttribute.ITEM_COUNT));
+            var second = (Node) carousel.queryAccessibleAttribute(AccessibleAttribute.ITEM_AT_INDEX, 1);
+            assertEquals(AccessibleRole.LIST_ITEM, role(second));
+            assertEquals(1, second.queryAccessibleAttribute(AccessibleAttribute.INDEX));
+            assertEquals("Card 2", text(second));
+
+            carousel.executeAccessibleAction(AccessibleAction.INCREMENT);
+            assertEquals(1, carousel.getIndex());
+            assertEquals(second, carousel.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+            carousel.executeAccessibleAction(AccessibleAction.DECREMENT);
+            assertEquals(0, carousel.getIndex());
+            // three slots at 393 px, so the fourth card is the last at the start
+            var last = (Node) carousel.queryAccessibleAttribute(AccessibleAttribute.ITEM_AT_INDEX, 5);
+            carousel.executeAccessibleAction(AccessibleAction.SHOW_ITEM, last);
+            assertEquals(3, carousel.getIndex());
+            assertTrue(last.isVisible());
+            carousel.executeAccessibleAction(AccessibleAction.INCREMENT);
+            assertEquals(3, carousel.getIndex(), "stops at the end");
+        });
+    }
+
+    @Test
     public void colorGridSwatches() {
         FxPlatform.runAndWait(() -> {
             var grid = new ColorGrid();

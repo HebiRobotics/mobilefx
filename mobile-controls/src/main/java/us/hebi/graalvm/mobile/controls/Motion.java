@@ -118,6 +118,8 @@ public class Motion {
     public static final Spring MENU = new Spring(0.40, 0.85);
     // a wheel picker onto its row, not measured
     public static final Spring WHEEL = new Spring(0.40, 1.0);
+    // a carousel onto its item after the release, with the finger's velocity, not measured
+    public static final Spring CAROUSEL = new Spring(0.40, 1.0);
     // UIActivityIndicatorView's turn in eight steps, not measured
     public static final Duration ACTIVITY_TURN = Duration.millis(1000);
     // a segment across an indeterminate bar, which UIProgressView does not have
