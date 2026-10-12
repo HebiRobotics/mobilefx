@@ -29,3 +29,6 @@
 @use "mobile/controls" with ($platform: ios);
 @use "mobile/segmented-control" with ($platform: ios);
 @use "mobile/search-field" with ($platform: ios);
+@use "mobile/action-sheet" with ($platform: ios);
+@use "mobile/snackbar" with ($platform: ios);
+@use "mobile/chip" with ($platform: ios);

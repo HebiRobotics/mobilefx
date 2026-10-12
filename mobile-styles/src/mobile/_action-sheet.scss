@@ -1,0 +1,125 @@
+// ActionSheet: UIAlertController's action sheet on iOS, two rounded groups that float above the
+// bottom with centred actions in the tint; Material's modal bottom sheet of rows on Android, without
+// Cancel. -color-action-sheet-bg is the groups' fill on iOS and the sheet's on Android.
+@use "type" as *;
+@use "shape";
+
+$platform: ios !default;
+
+$ios: $platform == ios;
+$action-height: if($ios, 57px, 56px) !default;
+$radius: if($ios, shape.$radius-medium, shape.$radius-large) !default;
+
+.action-sheet {
+  -color-action-sheet-bg: -color-bg-overlay;
+
+  .header {
+    -fx-spacing: 4px;
+  }
+
+  .title {
+    @include type(section);
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-fg-muted;
+  }
+
+  .message {
+    @include type(small);
+    -fx-text-fill: -color-fg-muted;
+  }
+
+  .action, .cancel {
+    -fx-min-height: $action-height;
+    @include type(action);
+
+    &:active {
+      -fx-background-color: -color-bg-pressed;
+    }
+  }
+
+  .destructive {
+    -fx-text-fill: -color-danger-fg;
+  }
+}
+
+@if $ios {
+  .action-sheet {
+    > .body {
+      -fx-spacing: 8px;
+      -fx-padding: 0 8px;
+    }
+
+    .group, .cancel {
+      -fx-background-color: -color-action-sheet-bg;
+      -fx-background-radius: $radius;
+    }
+
+    .header {
+      -fx-alignment: center;
+      -fx-padding: 14px 16px;
+    }
+
+    .title, .message {
+      -fx-text-alignment: center;
+    }
+
+    .action, .cancel {
+      -fx-alignment: center;
+      -fx-text-alignment: center;
+      -fx-text-fill: -color-accent;
+    }
+
+    // a hairline above every action, the group's corners round the pressed state of the last one
+    .action {
+      -fx-border-color: -color-border-muted transparent transparent transparent;
+      -fx-border-width: 0.5px 0 0 0;
+
+      &:active {
+        -fx-background-radius: 0;
+      }
+    }
+
+    .cancel {
+      -fx-font-weight: bold;
+
+      &:active {
+        -fx-background-color: -color-bg-pressed, -color-action-sheet-bg;
+      }
+    }
+
+    .destructive {
+      -fx-text-fill: -color-danger-fg;
+    }
+  }
+
+  .shell:ios .action-sheet {
+    -fx-padding: 8px 0 34px 0;
+  }
+} @else {
+  .action-sheet {
+    -fx-background-color: -color-action-sheet-bg;
+    -fx-background-radius: $radius $radius 0 0;
+
+    .header {
+      -fx-padding: 16px 24px 8px 24px;
+    }
+
+    .action {
+      -fx-alignment: center-left;
+      -fx-padding: 0 24px;
+      -fx-text-fill: -color-fg-default;
+    }
+
+    // Material dismisses by the scrim, a drag or back
+    .cancel {
+      visibility: hidden;
+      -fx-min-height: 0;
+      -fx-pref-height: 0;
+      -fx-max-height: 0;
+    }
+
+    .destructive {
+      -fx-text-fill: -color-danger-fg;
+    }
+  }
+}

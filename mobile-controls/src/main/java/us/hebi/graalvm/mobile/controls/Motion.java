@@ -107,6 +107,8 @@ public class Motion {
     public static final Spring SEGMENT_TAP = new Spring(0.63, 0.70);
     // UIScrollView back to the edge after a pull or a fling past it, not measured, 99 % in 0.42 s
     public static final Spring BOUNCE = new Spring(0.40, 1.0);
+    // a banner in and out from the top edge, not measured
+    public static final Spring BANNER = new Spring(0.40, 0.85);
 
     /* Android, Material 3 as Material Components 1.13 plays it */
 
@@ -126,6 +128,9 @@ public class Motion {
     public static final Interpolator SHEET_CLOSING = Interpolator.SPLINE(0.34, 0.10, 0.49, 0.34);
     // MaterialSwitch's thumb
     public static final Duration SWITCH_SLIDE = Duration.millis(250);
+    // Snackbar's fade in with a scale from 0.8, and its fade out
+    public static final Duration SNACKBAR_IN = Duration.millis(150);
+    public static final Duration SNACKBAR_OUT = Duration.millis(75);
     // EdgeEffect's stretch recedes with NATURAL_FREQUENCY 24.657 rad/s and DAMPING_RATIO 0.98 (AOSP, Android 12)
     public static final Spring STRETCH = new Spring(2 * Math.PI / 24.657, 0.98);
 

@@ -1,0 +1,73 @@
+// Chip, a ToggleButton with the class chip: Material 3's filter chip on Android, outlined and tonal
+// with a check while selected; a capsule on iOS, gray and in the tint while selected. 32 px tall in the
+// middle of the touch target. The colours are -color-chip-bg, -color-chip-fg and -color-chip-border,
+// each with a -selected variant.
+@use "type" as *;
+@use "shape";
+
+$platform: ios !default;
+
+$ios: $platform == ios;
+$height: 32px !default;
+$target: if($ios, 44px, 48px) !default;
+$radius: if($ios, shape.$radius-full, shape.$radius-small) !default;
+$inset: ($target - $height) * 0.5;
+
+.toggle-button.chip {
+  -color-chip-bg: if($ios, -color-neutral-muted, transparent);
+  -color-chip-fg: -color-fg-default;
+  -color-chip-border: if($ios, transparent, -color-border-muted);
+  -color-chip-bg-selected: if($ios, -color-accent, -color-neutral-muted);
+  -color-chip-fg-selected: if($ios, -color-fg-emphasis, -color-fg-default);
+  -color-chip-border-selected: transparent;
+  -fx-min-height: $target;
+  -fx-pref-height: $target;
+  -fx-max-height: $target;
+  -fx-padding: 0 16px;
+  -fx-graphic-text-gap: 8px;
+  -fx-content-display: text-only;
+  @include type(chip);
+
+  &, &:hover, &:focused, &:armed, &:selected, &:selected:focused {
+    -fx-background-color: -color-chip-bg;
+    -fx-background-insets: $inset 0;
+    -fx-background-radius: $radius;
+    -fx-border-color: -color-chip-border;
+    -fx-border-insets: $inset 0;
+    -fx-border-radius: $radius;
+    -fx-effect: none;
+    -fx-opacity: 1;
+    -fx-text-fill: -color-chip-fg;
+  }
+
+  &:selected, &:selected:focused {
+    -fx-background-color: -color-chip-bg-selected;
+    -fx-border-color: -color-chip-border-selected;
+    -fx-text-fill: -color-chip-fg-selected;
+  }
+
+  &:armed {
+    -fx-background-color: -color-chip-bg, -color-bg-pressed;
+    -fx-background-insets: $inset 0;
+  }
+
+  &:disabled {
+    -fx-opacity: 0.4;
+  }
+
+  > .check {
+    -fx-scale-x: 0.75;
+    -fx-scale-y: 0.75;
+
+    .icon-shape {
+      -fx-stroke: -color-chip-fg-selected;
+    }
+  }
+}
+
+@if not $ios {
+  .toggle-button.chip:selected {
+    -fx-content-display: left;
+    -fx-padding: 0 16px 0 8px;
+  }
+}

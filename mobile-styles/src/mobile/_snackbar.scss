@@ -1,0 +1,55 @@
+// Snackbar: Material's snackbar on Android, a dark bar of inverse colours above the bottom edge; a
+// banner on iOS, a light rounded card under the status bar like a notification. The bar's colours
+// are -color-snackbar-bg, -color-snackbar-fg and -color-snackbar-action.
+@use "type" as *;
+@use "shape";
+
+$platform: ios !default;
+
+$ios: $platform == ios;
+
+.snackbar {
+  -color-snackbar-bg: if($ios, -color-bg-overlay, -color-neutral-emphasis-plus);
+  -color-snackbar-fg: if($ios, -color-fg-default, -color-bg-default);
+  -color-snackbar-action: if($ios, -color-accent, -color-accent-muted);
+  -fx-padding: if($ios, 8px, 0 16px 16px 16px);
+
+  > .bar {
+    -fx-alignment: center-left;
+    -fx-spacing: 8px;
+    -fx-min-height: if($ios, 56px, 48px);
+    -fx-padding: if($ios, 12px 16px, 6px 8px 6px 16px);
+    -fx-background-color: -color-snackbar-bg;
+    -fx-background-radius: if($ios, shape.$radius-large, 4px);
+    -fx-effect: if($ios, dropshadow(gaussian, -color-shadow-default, 16, 0, 0, 4), none);
+
+    > .message {
+      @include type(secondary);
+      -fx-text-fill: -color-snackbar-fg;
+    }
+
+    > .action {
+      @include type(label);
+      -fx-font-weight: bold;
+      -fx-text-fill: -color-snackbar-action;
+      -fx-padding: 10px 8px;
+      -fx-background-radius: if($ios, 8px, 999px);
+
+      &:active {
+        -fx-background-color: -color-bg-pressed;
+      }
+    }
+  }
+}
+
+// under the status bar and above the tab bar of the iPhone 14 Pro and a phone with gesture navigation,
+// not yet from Shell's safe area
+@if $ios {
+  .shell > .snackbar {
+    -fx-padding: 59px 8px 8px 8px;
+  }
+} @else {
+  .shell > .snackbar {
+    -fx-padding: 0 16px 96px 16px;
+  }
+}

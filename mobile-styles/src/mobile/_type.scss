@@ -11,6 +11,7 @@ $type-ios: (
   label: 15px, // Subheadline, flat buttons and swipe actions
   chip: 13px, // Footnote like a segmented control, three chips fit 360 px
   button: 17px, // Body, UIButton's medium size
+  action: 20px, // the actions of an action sheet or alert
   section: 13px, // Footnote, the headers of lists
   small: 13px, // Footnote, field names and problems
   caption: 12px, // Caption 1
@@ -27,6 +28,7 @@ $type-android: (
   label: 14px, // Label Large
   chip: 14px, // Label Large
   button: 14px, // Label Large
+  action: 16px, // Body Large, a list item in a bottom sheet
   section: 14px, // Title Small
   small: 12px, // Body Small
   caption: 12px, // Body Small

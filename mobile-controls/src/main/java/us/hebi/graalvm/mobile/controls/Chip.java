@@ -1,0 +1,24 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.scene.control.ToggleButton;
+
+/**
+ * A compact on/off filter, e.g. one of several categories in a row above a list. A ToggleButton with
+ * the style class "chip": Material 3's filter chip on Android, with the check ("check") in front while
+ * selected, a capsule token on iOS, which has no chips. Any ToggleButton with the class looks the
+ * same, without the check.
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public class Chip extends ToggleButton {
+
+    public Chip(String text) {
+        super(text);
+        getStyleClass().add("chip");
+        var check = Icons.CHECK.create();
+        check.getStyleClass().add("check");
+        setGraphic(check);
+    }
+
+}

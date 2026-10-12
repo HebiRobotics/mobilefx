@@ -36,8 +36,10 @@ import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import us.hebi.graalvm.mobile.controls.ActionSheet;
 import us.hebi.graalvm.mobile.controls.Badge;
 import us.hebi.graalvm.mobile.controls.BottomSheet;
+import us.hebi.graalvm.mobile.controls.Chip;
 import us.hebi.graalvm.mobile.controls.EmptyState;
 import us.hebi.graalvm.mobile.controls.FormField;
 import us.hebi.graalvm.mobile.controls.IconButton;
@@ -48,6 +50,7 @@ import us.hebi.graalvm.mobile.controls.PullToRefresh;
 import us.hebi.graalvm.mobile.controls.SearchField;
 import us.hebi.graalvm.mobile.controls.SegmentedControl;
 import us.hebi.graalvm.mobile.controls.Shell;
+import us.hebi.graalvm.mobile.controls.Snackbar;
 import us.hebi.graalvm.mobile.controls.SwipeRow;
 import us.hebi.graalvm.mobile.controls.Switch;
 import us.hebi.graalvm.mobile.controls.TextButton;
@@ -183,7 +186,8 @@ public class SamplerPages {
                 section("RadioButton"), first, second,
                 section("ToggleButton in a group"), flow(left, right),
                 section("Switch"), flow(new Switch(), on),
-                section("SegmentedControl"), segments, ends);
+                section("SegmentedControl"), segments, ends,
+                section("Chip"), flow(chip("Modules", true), chip("Arms", false), chip("Grippers", true)));
     }
 
     private static Region values() {
@@ -338,8 +342,15 @@ public class SamplerPages {
                 .choice("Not chosen", false, () -> {
                 });
         var empty = new EmptyState(Icons.REFRESH, "EmptyState", "Nothing to show yet, pull to refresh.");
+        var actions = new ActionSheet("ActionSheet", "Arm, 3 modules")
+                .action("Share", () -> {
+                })
+                .action("Delete", () -> {
+                }).destructive();
+        var snackbar = new Snackbar("Arm deleted").action("Undo", () -> {
+        });
         var content = new VBox(16, column(section("FormField"), new FormField("Name", "Arm"), field,
-                section("TextButton, IconButton"), buttons), sheet, empty);
+                section("TextButton, IconButton"), buttons), sheet, actions, snackbar, empty);
         content.getStyleClass().add("page");
         return content;
     }
@@ -392,6 +403,12 @@ public class SamplerPages {
         label.getStyleClass().addAll("text-caption", "text-muted");
         label.setPadding(new Insets(8, 0, 0, 0));
         return label;
+    }
+
+    private static Chip chip(String text, boolean selected) {
+        var chip = new Chip(text);
+        chip.setSelected(selected);
+        return chip;
     }
 
     private static Hyperlink visited(Hyperlink link) {

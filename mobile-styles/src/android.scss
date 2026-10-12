@@ -30,3 +30,6 @@
 @use "mobile/controls" with ($platform: android);
 @use "mobile/segmented-control" with ($platform: android);
 @use "mobile/search-field" with ($platform: android);
+@use "mobile/action-sheet" with ($platform: android);
+@use "mobile/snackbar" with ($platform: android);
+@use "mobile/chip" with ($platform: android);
