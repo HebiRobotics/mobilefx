@@ -1,6 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.event.EventType;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -17,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Cancel apart on iOS and gone on Android, the actions at the theme's height, and a tapped action
- * that closes the sheet and runs
+ * that closes the sheet and runs, above the shell's safe area
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -79,6 +80,33 @@ public class ActionSheetTest {
             assertEquals(1, runs.get());
             assertFalse(shell.isSheetShowing());
         });
+    }
+
+    @Test
+    public void clearOfTheShellsSafeArea() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = new Shell();
+                shell.addTab("Page", Icons.CHECK, new Page("Page") {
+                    @Override
+                    public Node getContent() {
+                        return new StackPane();
+                    }
+                });
+                var scene = new Scene(shell, 393, 700);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                shell.applyCss();
+                shell.layout();
+                var sheet = new ActionSheet(null, null).action("Share", () -> {
+                });
+                sheet.show(shell);
+                shell.applyCss();
+                assertEquals(16, sheet.snappedBottomInset(), platform.name());
+                shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));
+                shell.applyCss();
+                assertEquals(34, sheet.snappedBottomInset(), platform.name());
+            });
+        }
     }
 
     private static void layOut(MobileOs platform, Node node) {

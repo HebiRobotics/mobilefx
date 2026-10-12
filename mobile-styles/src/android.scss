@@ -28,11 +28,66 @@
 @use "mobile/atlantafx" with ($platform: android);
 @use "mobile/type" with ($platform: android);
 @use "mobile/controls" with ($platform: android);
-@use "mobile/segmented-control" with ($platform: android);
-@use "mobile/search-field" with ($platform: android);
-@use "mobile/action-sheet" with ($platform: android);
-@use "mobile/snackbar" with ($platform: android);
-@use "mobile/chip" with ($platform: android);
-@use "mobile/scene-dialog" with ($platform: android);
-@use "mobile/wheel-picker";
-@use "mobile/color-grid";
+@use "mobile/segmented-control" with (
+  $platform: android,
+  $height: 40px,
+  $inset: 1px,
+  $border-width: 1px,
+  $radius: shape.$radius-full,
+  $separator-height: 40px,
+  $separator-width: 1px,
+  $padding-x: 12px
+);
+@use "mobile/search-field" with (
+  $platform: android,
+  $height: 56px,
+  $radius: shape.$radius-full,
+  $padding-x: 16px,
+  $spacing: 16px,
+  $clear-size: 28px,
+  $cancel-gap: 12px
+);
+@use "mobile/action-sheet" with (
+  $platform: android,
+  $action-height: 56px,
+  $radius: shape.$radius-large,
+  $padding: 8px 0 16px 0,
+  $header-spacing: 4px,
+  $header-padding: 16px 24px 8px 24px,
+  $action-padding-x: 24px
+);
+@use "mobile/snackbar" with (
+  $platform: android,
+  $padding: 0 16px 16px 16px,
+  $height: 48px,
+  $bar-padding: 6px 8px 6px 16px,
+  $spacing: 8px,
+  $radius: 4px,
+  $action-padding: 10px 8px,
+  $action-radius: shape.$radius-full
+);
+@use "mobile/chip" with (
+  $platform: android,
+  $height: 32px,
+  $target: 48px,
+  $radius: shape.$radius-small,
+  $padding-x: 16px,
+  $graphic-gap: 8px,
+  $check-padding: 8px
+);
+@use "mobile/scene-dialog" with (
+  $radius: shape.$radius-large,
+  $margin: 24px,
+  $min-width: 280px,
+  $pref-width: 312px,
+  $max-width: 560px,
+  $padding: 8px
+);
+@use "mobile/wheel-picker" with (
+  $item-height: 34px,
+  $padding-x: 16px
+);
+@use "mobile/color-grid" with (
+  $swatch-size: 28px,
+  $ring-width: 2px
+);

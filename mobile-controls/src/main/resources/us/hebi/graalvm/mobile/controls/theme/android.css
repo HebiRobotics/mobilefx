@@ -6297,6 +6297,7 @@ Text {
 
 .action-sheet {
   -color-action-sheet-bg: -color-bg-overlay;
+  -fx-padding: 8px 0 16px 0;
 }
 .action-sheet .header {
   -fx-spacing: 4px;
@@ -6371,10 +6372,6 @@ Text {
 }
 .snackbar > .bar > .action:active {
   -fx-background-color: -color-bg-pressed;
-}
-
-.shell > .snackbar {
-  -fx-padding: 0 16px 96px 16px;
 }
 
 .toggle-button.chip {

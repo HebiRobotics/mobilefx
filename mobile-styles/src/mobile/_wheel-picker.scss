@@ -2,6 +2,9 @@
 @use "type" as *;
 @use "shape";
 
+$item-height: 34px !default;
+$padding-x: 16px !default;
+
 .wheel-picker {
   -color-wheel-picker-selection: -color-neutral-muted;
 
@@ -11,9 +14,9 @@
   }
 
   > .item {
-    -fx-pref-height: 34px;
+    -fx-pref-height: $item-height;
     -fx-alignment: center;
-    -fx-padding: 0 16px;
+    -fx-padding: 0 $padding-x;
     -fx-text-fill: -color-fg-default;
     @include type(display);
   }

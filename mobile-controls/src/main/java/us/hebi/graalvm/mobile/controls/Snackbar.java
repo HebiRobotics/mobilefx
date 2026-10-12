@@ -72,7 +72,8 @@ public class Snackbar extends StackPane {
     }
 
     /**
-     * Shows it over the host, e.g. the {@link Shell}, at the bottom on Android and the top on iOS
+     * Shows it over the host, e.g. the {@link Shell}, at the bottom on Android and the top on iOS. A
+     * shell keeps it clear of its safe area and tab bar.
      */
     public void show(StackPane host) {
         for (var node : List.copyOf(host.getChildren())) {
@@ -83,6 +84,9 @@ public class Snackbar extends StackPane {
             }
         }
         host.getChildren().add(this);
+        if (host instanceof Shell shell) {
+            shell.padSnackbar(this);
+        }
         applyCss();
         boolean material = motion.get() == Motion.Style.ANDROID;
         StackPane.setAlignment(this, material ? Pos.BOTTOM_CENTER : Pos.TOP_CENTER);

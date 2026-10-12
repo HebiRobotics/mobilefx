@@ -1,11 +1,15 @@
 // ColorGrid, the same on both platforms: square swatches, the picked one in a ring
+$swatch-size: 28px !default;
+// of the ring and of the gap inside it
+$ring-width: 2px !default;
+
 .color-grid > .swatch {
-  -fx-pref-width: 28px;
-  -fx-pref-height: 28px;
+  -fx-pref-width: $swatch-size;
+  -fx-pref-height: $swatch-size;
 
   &:selected {
     -fx-border-color: -color-bg-default, -color-fg-default;
-    -fx-border-width: 2px, 2px;
-    -fx-border-insets: 2px, 0;
+    -fx-border-width: $ring-width, $ring-width;
+    -fx-border-insets: $ring-width, 0;
   }
 }

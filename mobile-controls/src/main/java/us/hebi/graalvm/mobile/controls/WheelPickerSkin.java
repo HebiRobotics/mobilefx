@@ -1,6 +1,8 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.animation.Animation;
 import javafx.event.EventHandler;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyEvent;
@@ -35,13 +37,13 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         clip.widthProperty().bind(control.widthProperty());
         clip.heightProperty().bind(control.heightProperty());
         control.setClip(clip);
+        Scrolling.leaveAlone(control, Orientation.VERTICAL);
         rebuild();
-        offset.set(Math.max(0, control.getSelectedIndex()));
         registerListChangeListener(control.getItems(), change -> rebuild());
         registerChangeListener(control.converterProperty(), obs -> rebuild());
         registerChangeListener(control.selectedIndexProperty(), obs -> {
             if (!settling && control.getSelectedIndex() >= 0) {
-                offset.animateTo(Motion.WHEEL, control.getSelectedIndex(), 0);
+                turnTo(control.getSelectedIndex(), 0, false);
             }
         });
         control.addEventHandler(MouseEvent.ANY, onMouse);
@@ -56,6 +58,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         getSkinnable().removeEventHandler(ScrollEvent.SCROLL, onScroll);
         getSkinnable().removeEventHandler(KeyEvent.KEY_PRESSED, onKey);
         getSkinnable().setClip(null);
+        getSkinnable().getProperties().remove(Scrolling.class);
         super.dispose();
     }
 
@@ -123,7 +126,14 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         children.add(selection);
         children.addAll(rows);
         getChildren().setAll(children);
-        getSkinnable().requestLayout();
+        // fewer items than before keep the selection on the last one
+        int index = control.getSelectedIndex();
+        if (index >= rows.size() || index < 0 && !rows.isEmpty()) {
+            select(rows.isEmpty() ? -1 : (int) clamp(index));
+        }
+        target = Math.max(0, control.getSelectedIndex());
+        offset.set(target);
+        control.requestLayout();
     }
 
     private void handle(MouseEvent event) {
@@ -166,15 +176,15 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
 
     private void handle(ScrollEvent event) {
         if (event.getDeltaY() != 0 && !rows.isEmpty()) {
-            settle(Math.round(offset.getValue()) + (event.getDeltaY() < 0 ? 1 : -1), 0);
+            settle(target + (event.getDeltaY() < 0 ? 1 : -1), 0);
             event.consume();
         }
     }
 
     private void handle(KeyEvent event) {
         switch (event.getCode()) {
-            case UP -> settle(Math.round(offset.getValue()) - 1, 0);
-            case DOWN -> settle(Math.round(offset.getValue()) + 1, 0);
+            case UP -> settle(target - 1, 0);
+            case DOWN -> settle(target + 1, 0);
             default -> {
                 return;
             }
@@ -182,13 +192,29 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         event.consume();
     }
 
-    // springs onto the row and selects it there
+    // springs onto the row and selects it once there
     private void settle(double row, double velocity) {
-        int target = (int) clamp(row);
+        turnTo((int) clamp(row), velocity, true);
+    }
+
+    private void turnTo(int row, double velocity, boolean selectAtRest) {
+        target = row;
+        offset.setOnFinished(selectAtRest ? event -> select(row) : null);
+        if (isAnimated()) {
+            offset.animateTo(Motion.WHEEL, row, velocity);
+        }
+        if (offset.getStatus() != Animation.Status.RUNNING) {
+            offset.set(row);
+            if (selectAtRest) {
+                select(row);
+            }
+        }
+    }
+
+    private void select(int row) {
         settling = true;
-        getSkinnable().setSelectedIndex(target);
+        getSkinnable().setSelectedIndex(row);
         settling = false;
-        offset.animateTo(Motion.WHEEL, target, velocity);
     }
 
     private double clamp(double row) {
@@ -202,6 +228,8 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     private final EventHandler<ScrollEvent> onScroll = this::handle;
     private final EventHandler<KeyEvent> onKey = this::handle;
     private boolean settling;
+    // the row the wheel is on or on its way to
+    private int target;
     private boolean dragged;
     private double pressY;
     private double pressOffset;

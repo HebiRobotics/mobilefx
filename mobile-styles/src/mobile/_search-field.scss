@@ -6,10 +6,13 @@
 $platform: ios !default;
 
 $ios: $platform == ios;
-$height: if($ios, 36px, 56px) !default;
-$radius: if($ios, shape.$radius-medium, shape.$radius-full) !default;
-$padding-x: if($ios, 8px, 16px) !default;
-$spacing: if($ios, 6px, 16px) !default;
+$height: 36px !default;
+$radius: shape.$radius-medium !default;
+$padding-x: 8px !default;
+$spacing: 6px !default;
+$clear-size: 28px !default;
+// between the field and Cancel
+$cancel-gap: 12px !default;
 
 .search-field {
   -color-search-field-bg: -color-bg-inset;
@@ -40,10 +43,10 @@ $spacing: if($ios, 6px, 16px) !default;
     }
 
     > .clear {
-      -fx-min-width: 28px;
-      -fx-min-height: 28px;
-      -fx-max-width: 28px;
-      -fx-max-height: 28px;
+      -fx-min-width: $clear-size;
+      -fx-min-height: $clear-size;
+      -fx-max-width: $clear-size;
+      -fx-max-height: $clear-size;
 
       > .icon {
         -fx-scale-x: 0.75;
@@ -56,7 +59,7 @@ $spacing: if($ios, 6px, 16px) !default;
   > .cancel {
     -fx-max-width: 0;
     -fx-opacity: 0;
-    -fx-padding: 0 0 0 12px;
+    -fx-padding: 0 0 0 $cancel-gap;
   }
 }
 

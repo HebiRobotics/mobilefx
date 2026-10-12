@@ -7,20 +7,28 @@
 $platform: ios !default;
 
 $ios: $platform == ios;
+// around the bar, Shell repeats it inline with its safe area when the bar sits in one, a change goes there too
+$padding: 8px !default;
+$height: 56px !default;
+$bar-padding: 12px 16px !default;
+$spacing: 8px !default;
+$radius: shape.$radius-large !default;
+$action-padding: 10px 8px !default;
+$action-radius: 8px !default;
 
 .snackbar {
   -color-snackbar-bg: if($ios, -color-bg-overlay, -color-neutral-emphasis-plus);
   -color-snackbar-fg: if($ios, -color-fg-default, -color-bg-default);
   -color-snackbar-action: if($ios, -color-accent, -color-accent-muted);
-  -fx-padding: if($ios, 8px, 0 16px 16px 16px);
+  -fx-padding: $padding;
 
   > .bar {
     -fx-alignment: center-left;
-    -fx-spacing: 8px;
-    -fx-min-height: if($ios, 56px, 48px);
-    -fx-padding: if($ios, 12px 16px, 6px 8px 6px 16px);
+    -fx-spacing: $spacing;
+    -fx-min-height: $height;
+    -fx-padding: $bar-padding;
     -fx-background-color: -color-snackbar-bg;
-    -fx-background-radius: if($ios, shape.$radius-large, 4px);
+    -fx-background-radius: $radius;
     -fx-effect: if($ios, dropshadow(gaussian, -color-shadow-default, 16, 0, 0, 4), none);
 
     > .message {
@@ -32,24 +40,12 @@ $ios: $platform == ios;
       @include type(label);
       -fx-font-weight: bold;
       -fx-text-fill: -color-snackbar-action;
-      -fx-padding: 10px 8px;
-      -fx-background-radius: if($ios, 8px, 999px);
+      -fx-padding: $action-padding;
+      -fx-background-radius: $action-radius;
 
       &:active {
         -fx-background-color: -color-bg-pressed;
       }
     }
-  }
-}
-
-// under the status bar and above the tab bar of the iPhone 14 Pro and a phone with gesture navigation,
-// not yet from Shell's safe area
-@if $ios {
-  .shell > .snackbar {
-    -fx-padding: 59px 8px 8px 8px;
-  }
-} @else {
-  .shell > .snackbar {
-    -fx-padding: 0 16px 96px 16px;
   }
 }

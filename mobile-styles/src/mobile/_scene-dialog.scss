@@ -2,25 +2,28 @@
 // basic dialog on Android, 280 to 560 dp wide with large corners. -color-scene-dialog-bg is the pane's fill.
 @use "shape";
 
-$platform: ios !default;
-
-$ios: $platform == ios;
-$radius: if($ios, shape.$radius-medium, shape.$radius-large) !default;
+$radius: shape.$radius-medium !default;
+// between the pane and the host's edges
+$margin: 24px !default;
+$min-width: 270px !default;
+$pref-width: 270px !default;
+$max-width: 270px !default;
+$padding: 8px !default;
 
 .scene-dialog {
   -color-scene-dialog-bg: -color-bg-overlay;
-  -fx-padding: 24px;
+  -fx-padding: $margin;
 
   > .scrim {
     -fx-background-color: -color-scrim;
   }
 
   > .dialog-pane {
-    -fx-min-width: if($ios, 270px, 280px);
-    -fx-pref-width: if($ios, 270px, 312px);
-    -fx-max-width: if($ios, 270px, 560px);
+    -fx-min-width: $min-width;
+    -fx-pref-width: $pref-width;
+    -fx-max-width: $max-width;
     -fx-background-color: -color-scene-dialog-bg;
     -fx-background-radius: $radius;
-    -fx-padding: 8px;
+    -fx-padding: $padding;
   }
 }

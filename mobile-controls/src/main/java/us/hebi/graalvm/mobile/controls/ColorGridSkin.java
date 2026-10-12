@@ -4,6 +4,7 @@ import javafx.css.PseudoClass;
 import javafx.scene.control.SkinBase;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
+import javafx.scene.paint.Color;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -65,8 +66,14 @@ public class ColorGridSkin extends SkinBase<ColorGrid> {
     private void updateSelection() {
         var value = getSkinnable().getValue();
         for (int i = 0; i < swatches.size(); i++) {
-            swatches.get(i).pseudoClassStateChanged(SELECTED, ColorGrid.SWATCHES.get(i).equals(value));
+            swatches.get(i).pseudoClassStateChanged(SELECTED, value != null && rgb(ColorGrid.SWATCHES.get(i)) == rgb(value));
         }
+    }
+
+    // at 8 bit per channel, so a colour stored as #rrggbb finds its swatch again
+    private static int rgb(Color color) {
+        return (int) Math.round(color.getRed() * 255) << 16 | (int) Math.round(color.getGreen() * 255) << 8
+                | (int) Math.round(color.getBlue() * 255);
     }
 
     private final List<Region> swatches = new ArrayList<>();

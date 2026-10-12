@@ -6330,6 +6330,7 @@ Text {
 }
 .action-sheet {
   -color-action-sheet-bg: -color-bg-overlay;
+  -fx-padding: 8px 0 16px 0;
 }
 .action-sheet .header {
   -fx-spacing: 4px;
@@ -6391,10 +6392,6 @@ Text {
   -fx-text-fill: -color-danger-fg;
 }
 
-.shell:ios .action-sheet {
-  -fx-padding: 8px 0 34px 0;
-}
-
 .snackbar {
   -color-snackbar-bg: -color-bg-overlay;
   -color-snackbar-fg: -color-fg-default;
@@ -6423,10 +6420,6 @@ Text {
 }
 .snackbar > .bar > .action:active {
   -fx-background-color: -color-bg-pressed;
-}
-
-.shell > .snackbar {
-  -fx-padding: 59px 8px 8px 8px;
 }
 
 .toggle-button.chip {

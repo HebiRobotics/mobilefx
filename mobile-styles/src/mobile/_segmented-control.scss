@@ -7,12 +7,14 @@
 $platform: ios !default;
 
 $ios: $platform == ios;
-$height: if($ios, 32px, 40px) !default;
+$height: 32px !default;
 // between the track's edge and the indicator, the outline on Android
-$inset: if($ios, 2px, 1px) !default;
-$border-width: if($ios, 0, 1px) !default;
-$radius: if($ios, shape.$radius-medium, shape.$radius-full) !default;
-$separator-height: if($ios, 16px, $height) !default;
+$inset: 2px !default;
+$border-width: 0 !default;
+$radius: shape.$radius-medium !default;
+$separator-height: 16px !default;
+$separator-width: 1px !default;
+$padding-x: 12px !default;
 
 .segmented-control {
   -color-segment-separator: if($ios, -color-border-muted, -color-segment-border);
@@ -29,7 +31,7 @@ $separator-height: if($ios, 16px, $height) !default;
   }
 
   > .separator {
-    -fx-pref-width: 1px;
+    -fx-pref-width: $separator-width;
     -fx-pref-height: $separator-height;
     -fx-background-color: -color-segment-separator;
   }
@@ -37,7 +39,7 @@ $separator-height: if($ios, 16px, $height) !default;
   > .segment {
     -fx-min-height: $height - 2 * $inset;
     -fx-pref-height: $height - 2 * $inset;
-    -fx-padding: 0 12px;
+    -fx-padding: 0 $padding-x;
     @include type(chip);
 
     &, &:hover, &:focused, &:armed, &:selected, &:selected:focused {

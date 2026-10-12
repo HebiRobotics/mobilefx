@@ -7,14 +7,25 @@
 $platform: ios !default;
 
 $ios: $platform == ios;
-$action-height: if($ios, 57px, 56px) !default;
-$radius: if($ios, shape.$radius-medium, shape.$radius-large) !default;
+$action-height: 57px !default;
+$radius: shape.$radius-medium !default;
+// Shell repeats it inline with its safe area when the sheet sits in one, a change goes there too
+$padding: 8px 0 16px 0 !default;
+$header-spacing: 4px !default;
+$header-padding: 14px 16px !default;
+// between the groups and beside them on iOS
+$group-spacing: 8px !default;
+$group-margin: 8px !default;
+$hairline: 0.5px !default;
+// of the rows on Android
+$action-padding-x: 24px !default;
 
 .action-sheet {
   -color-action-sheet-bg: -color-bg-overlay;
+  -fx-padding: $padding;
 
   .header {
-    -fx-spacing: 4px;
+    -fx-spacing: $header-spacing;
   }
 
   .title {
@@ -45,8 +56,8 @@ $radius: if($ios, shape.$radius-medium, shape.$radius-large) !default;
 @if $ios {
   .action-sheet {
     > .body {
-      -fx-spacing: 8px;
-      -fx-padding: 0 8px;
+      -fx-spacing: $group-spacing;
+      -fx-padding: 0 $group-margin;
     }
 
     .group, .cancel {
@@ -56,7 +67,7 @@ $radius: if($ios, shape.$radius-medium, shape.$radius-large) !default;
 
     .header {
       -fx-alignment: center;
-      -fx-padding: 14px 16px;
+      -fx-padding: $header-padding;
     }
 
     .title, .message {
@@ -72,7 +83,7 @@ $radius: if($ios, shape.$radius-medium, shape.$radius-large) !default;
     // a hairline above every action, the group's corners round the pressed state of the last one
     .action {
       -fx-border-color: -color-border-muted transparent transparent transparent;
-      -fx-border-width: 0.5px 0 0 0;
+      -fx-border-width: $hairline 0 0 0;
 
       &:active {
         -fx-background-radius: 0;
@@ -91,22 +102,18 @@ $radius: if($ios, shape.$radius-medium, shape.$radius-large) !default;
       -fx-text-fill: -color-danger-fg;
     }
   }
-
-  .shell:ios .action-sheet {
-    -fx-padding: 8px 0 34px 0;
-  }
 } @else {
   .action-sheet {
     -fx-background-color: -color-action-sheet-bg;
     -fx-background-radius: $radius $radius 0 0;
 
     .header {
-      -fx-padding: 16px 24px 8px 24px;
+      -fx-padding: $header-padding;
     }
 
     .action {
       -fx-alignment: center-left;
-      -fx-padding: 0 24px;
+      -fx-padding: 0 $action-padding-x;
       -fx-text-fill: -color-fg-default;
     }
 

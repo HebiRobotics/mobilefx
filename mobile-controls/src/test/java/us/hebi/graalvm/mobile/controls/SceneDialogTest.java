@@ -12,6 +12,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -67,6 +69,27 @@ public class SceneDialogTest {
                 assertEquals(platform == MobileOs.ANDROID, !shell.getChildren().contains(dialog), platform.name());
             });
         }
+    }
+
+    @Test
+    public void showAgainWhileClosing() throws Exception {
+        var shell = FxPlatform.runAndWait(Shell::new);
+        FxPlatform.showScene(() -> {
+            var scene = new Scene(shell);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            return scene;
+        }, 393, 700);
+        var results = new ArrayList<ButtonType>();
+        var dialog = FxPlatform.runAndWait(() -> SceneDialog.message(null, "Again?", ButtonType.OK, ButtonType.CANCEL));
+        FxPlatform.runAndWait(() -> {
+            dialog.show(shell, results::add);
+            // shown again before the fade out of the close ended
+            dialog.close(ButtonType.OK);
+            dialog.show(shell, results::add);
+            assertTrue(shell.back(), "back still reaches it");
+        });
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !shell.getChildren().contains(dialog)));
+        assertEquals(List.of(ButtonType.CANCEL), FxPlatform.runAndWait(() -> List.copyOf(results)));
     }
 
     // near the scrim's top left corner, outside the pane

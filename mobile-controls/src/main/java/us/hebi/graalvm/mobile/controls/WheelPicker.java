@@ -24,6 +24,8 @@ public class WheelPicker<T> extends Control {
 
     public WheelPicker() {
         getStyleClass().add("wheel-picker");
+        // the arrow keys turn it
+        setFocusTraversable(true);
     }
 
     public WheelPicker(Collection<T> items) {

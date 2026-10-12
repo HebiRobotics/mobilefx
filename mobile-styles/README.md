@@ -24,4 +24,4 @@ Light or dark is the scene's colour scheme, which `MobileTheme` sets from the sy
 
 CSS properties of the library start with `-mobile-`. `-mobile-motion` is `ios` or `android` and picks how the skins and the shell move, UIKit's springs or Material's curves. The themes set it on every node, since JavaFX inherits a property only from the nearest styled ancestor.
 
-Sizes, radii, paddings and border widths are not tokens, as JavaFX looks up colours only. An app overrides the rule itself, or compiles the SCSS with its own values for the `!default` variables that `src/ios.scss` and `src/android.scss` pass to AtlantaFX's `settings/config`.
+Sizes, radii, paddings and border widths are not tokens, as JavaFX looks up colours only. An app overrides the rule itself, or compiles the SCSS with its own values for the `!default` variables that `src/ios.scss` and `src/android.scss` pass to AtlantaFX's `settings/config`, the radius scale in `mobile/_shape.scss` and each component's partial.

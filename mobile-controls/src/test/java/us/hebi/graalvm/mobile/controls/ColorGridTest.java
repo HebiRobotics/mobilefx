@@ -6,6 +6,7 @@ import javafx.scene.Scene;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -43,8 +44,15 @@ public class ColorGridTest {
             swatch.fireEvent(mouse(swatch, MouseEvent.MOUSE_PRESSED));
             swatch.fireEvent(mouse(swatch, MouseEvent.MOUSE_RELEASED));
             assertEquals(ColorGrid.SWATCHES.get(2 * ColorGrid.COLUMNS + 5), grid.getValue());
-            assertTrue(swatch.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("selected")));
+            assertTrue(selected(swatch));
+            // a colour stored as #rrggbb finds its swatch
+            grid.setValue(Color.web(ColorGrid.SWATCHES.get(7).toString().substring(0, 8)));
+            assertTrue(selected(swatches[7]));
         });
+    }
+
+    private static boolean selected(Node node) {
+        return node.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("selected"));
     }
 
     private static MouseEvent mouse(Node node, EventType<MouseEvent> type) {

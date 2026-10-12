@@ -38,7 +38,7 @@ public class SceneDialog extends StackPane {
         this.pane = pane;
         getStyleClass().add("scene-dialog");
         scrim.getStyleClass().add("scrim");
-        Gestures.install(scrim).onTap(() -> {
+        Gestures.area(scrim).onTap(() -> {
             if (motion.get() == Motion.Style.ANDROID) {
                 cancel();
             }
@@ -68,10 +68,21 @@ public class SceneDialog extends StackPane {
     /**
      * Shows it over the host, e.g. the {@link Shell}, replacing a dialog that it shows already
      *
-     * @param onResult receives the ButtonType that closed it
+     * @param onResult receives the ButtonType that closed it, null when another dialog replaced it
      */
     public void show(StackPane host, Consumer<ButtonType> onResult) {
-        host.getChildren().removeIf(node -> node instanceof SceneDialog);
+        for (var node : List.copyOf(host.getChildren())) {
+            if (node instanceof SceneDialog previous) {
+                // its caller learns that it went without a choice
+                previous.stopMotion();
+                previous.closing = false;
+                host.getChildren().remove(previous);
+                if (previous.onResult != null && previous != this) {
+                    previous.onResult.accept(null);
+                }
+            }
+        }
+        closing = false;
         this.onResult = onResult;
         host.getChildren().add(this);
         applyCss();

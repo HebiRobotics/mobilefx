@@ -1,6 +1,8 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -13,7 +15,8 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * At the bottom on Android and the top on iOS, one per host, gone after its duration
+ * At the bottom on Android and the top on iOS, clear of a shell's safe area and tab bar, one per
+ * host, gone after its duration
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -43,6 +46,36 @@ public class SnackbarTest {
                 var bar = (Region) second.lookup(".bar");
                 assertEquals(platform == MobileOs.IOS ? 8 : 16, bar.getLayoutX(), platform.name());
                 assertNotNull(second.lookup(".action"));
+            });
+        }
+    }
+
+    @Test
+    public void clearOfTheShellsSafeAreaAndTabBar() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = new Shell();
+                shell.addTab("Page", Icons.CHECK, new Page("Page") {
+                    @Override
+                    public Node getContent() {
+                        return new StackPane();
+                    }
+                });
+                var scene = new Scene(shell, 393, 700);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));
+                shell.applyCss();
+                shell.layout();
+                var snackbar = new Snackbar("Saved");
+                snackbar.show(shell);
+                shell.layout();
+                var bar = (Region) snackbar.lookup(".bar");
+                if (platform == MobileOs.IOS) {
+                    assertEquals(59, snackbar.getLayoutY() + bar.getLayoutY(), platform.name());
+                } else {
+                    var tabBar = (Region) shell.lookup(".tab-bar");
+                    assertEquals(tabBar.getLayoutY() - 16, snackbar.getLayoutY() + bar.getLayoutY() + bar.getHeight(), platform.name());
+                }
             });
         }
     }

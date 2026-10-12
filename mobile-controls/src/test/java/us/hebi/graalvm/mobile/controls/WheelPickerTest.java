@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -45,25 +46,63 @@ public class WheelPickerTest {
 
     @Test
     public void dragAndTap() throws Exception {
-        FxPlatform.runAndWait(() -> {
-            var picker = new WheelPicker<>(List.of("a", "b", "c", "d", "e", "f"));
+        var picker = FxPlatform.runAndWait(() -> new WheelPicker<>(List.of("a", "b", "c", "d", "e", "f")));
+        double middle = FxPlatform.runAndWait(() -> {
             layOut(MobileOs.IOS, picker);
-            double middle = picker.getHeight() / 2;
-            // two rows up, held still before letting go
+            return picker.getHeight() / 2;
+        });
+        // two rows up, held still before letting go
+        FxPlatform.runAndWait(() -> {
             picker.fireEvent(mouse(picker, MouseEvent.MOUSE_PRESSED, middle));
             picker.fireEvent(mouse(picker, MouseEvent.MOUSE_DRAGGED, middle - 34));
             picker.fireEvent(mouse(picker, MouseEvent.MOUSE_DRAGGED, middle - 68));
-            sleep(150);
+        });
+        Thread.sleep(150);
+        FxPlatform.runAndWait(() -> {
             picker.fireEvent(mouse(picker, MouseEvent.MOUSE_RELEASED, middle - 68));
             assertEquals(2, picker.getSelectedIndex());
             // the row below the middle
             picker.fireEvent(mouse(picker, MouseEvent.MOUSE_PRESSED, middle + 34));
             picker.fireEvent(mouse(picker, MouseEvent.MOUSE_RELEASED, middle + 34));
             assertEquals(3, picker.getSelectedIndex());
-            // past the end stops at the last row
-            picker.setSelectedIndex(5);
+            // a drag far past the end stops on the last row
+            picker.fireEvent(mouse(picker, MouseEvent.MOUSE_PRESSED, middle));
+            picker.fireEvent(mouse(picker, MouseEvent.MOUSE_DRAGGED, middle - 500));
+        });
+        Thread.sleep(150);
+        FxPlatform.runAndWait(() -> {
+            picker.fireEvent(mouse(picker, MouseEvent.MOUSE_RELEASED, middle - 500));
             assertEquals("f", picker.getSelectedItem());
         });
+    }
+
+    @Test
+    public void fewerItemsKeepASelection() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var picker = new WheelPicker<>(List.of("a", "b", "c", "d", "e", "f"));
+            picker.setSelectedIndex(5);
+            layOut(MobileOs.IOS, picker);
+            picker.getItems().setAll("x", "y");
+            assertEquals("y", picker.getSelectedItem());
+        });
+    }
+
+    @Test
+    public void selectsAtRest() throws Exception {
+        var picker = FxPlatform.runAndWait(() -> new WheelPicker<>(List.of("a", "b", "c", "d", "e", "f")));
+        FxPlatform.showScene(() -> {
+            var scene = new Scene(new StackPane(picker), 393, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            return scene;
+        }, 393, 400);
+        double middle = FxPlatform.runAndWait(() -> picker.getHeight() / 2);
+        // a tap two rows down turns the wheel, the selection follows when it stops
+        FxPlatform.runAndWait(() -> {
+            picker.fireEvent(mouse(picker, MouseEvent.MOUSE_PRESSED, middle + 68));
+            picker.fireEvent(mouse(picker, MouseEvent.MOUSE_RELEASED, middle + 68));
+            assertEquals(0, picker.getSelectedIndex(), "still turning");
+        });
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> picker.getSelectedIndex() == 2));
     }
 
     private static void layOut(MobileOs platform, Node node) {
@@ -79,14 +118,6 @@ public class WheelPickerTest {
         var scene = node.localToScene(node.getLayoutBounds().getWidth() / 2, y);
         return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
                 false, false, false, false, true, false, false, true, false, false, null);
-    }
-
-    private static void sleep(long millis) {
-        try {
-            Thread.sleep(millis);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
     }
 
 }

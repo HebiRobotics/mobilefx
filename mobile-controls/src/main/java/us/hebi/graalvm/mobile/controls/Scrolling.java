@@ -68,6 +68,13 @@ public class Scrolling {
     }
 
     /**
+     * Drags along the axis that start on the node are the node's own, e.g. a wheel picker in a scrolling page
+     */
+    public static void leaveAlone(Node node, Orientation axis) {
+        node.getProperties().put(Scrolling.class, axis);
+    }
+
+    /**
      * Pixels the content is scrolled down
      */
     public static double getOffset(ScrollPane scroll) {
@@ -196,7 +203,9 @@ public class Scrolling {
 
     private boolean isInsideNested(MouseEvent event) {
         for (var node = event.getTarget() instanceof Node target ? target : null; node != null && node != scroll; node = node.getParent()) {
-            if (node.getProperties().get(Scrolling.class) instanceof Scrolling nested && nested.horizontal == horizontal) {
+            var own = node.getProperties().get(Scrolling.class);
+            if (own instanceof Scrolling nested && nested.horizontal == horizontal
+                    || own instanceof Orientation axis && (axis == Orientation.HORIZONTAL) == horizontal) {
                 return true;
             }
         }

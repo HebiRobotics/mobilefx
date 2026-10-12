@@ -740,8 +740,8 @@ public class Shell extends StackPane {
     }
 
     // The only place that shows or hides the bars and pads them for the safe area. Inline styles beat
-    // the stylesheet, so these repeat the other paddings of the .top-bar, .tab-bar and .bottom-sheet
-    // rules in _controls.scss. A hidden bar's edge pads the frame instead.
+    // the stylesheet, so these repeat the other paddings of the .top-bar, .tab-bar, .bottom-sheet,
+    // .action-sheet and .snackbar rules. A hidden bar's edge pads the frame instead.
     private void applyChrome() {
         var page = getCurrentPage();
         if (page == null) {
@@ -763,7 +763,28 @@ public class Shell extends StackPane {
         if (sheet != null) {
             sheet.getContent().setStyle(none ? "" : padding(8, 0, Math.max(16, insets.getBottom()), 0));
         }
+        for (Node child : getChildren()) {
+            if (child instanceof Snackbar snackbar) {
+                padSnackbar(snackbar);
+            }
+        }
         applyKeyboard();
+    }
+
+    // Under the status bar on iOS, above the tab bar or the gesture area on Android, also without a safe area
+    void padSnackbar(Snackbar snackbar) {
+        var insets = safeArea.get() == null ? Insets.EMPTY : safeArea.get();
+        if (isMaterial()) {
+            double below = insets.getBottom();
+            if (tabBar.isVisible()) {
+                // with the padding applyChrome may have set a moment ago
+                tabBar.applyCss();
+                below = tabBar.prefHeight(-1);
+            }
+            snackbar.setStyle(padding(0, Math.max(16, insets.getRight()), below + 16, Math.max(16, insets.getLeft())));
+        } else {
+            snackbar.setStyle(padding(Math.max(8, insets.getTop()), Math.max(8, insets.getRight()), 8, Math.max(8, insets.getLeft())));
+        }
     }
 
     // Pads the pages from the bottom up to the keyboard and lifts a sheet a gap above it. The keyboard

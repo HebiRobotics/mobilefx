@@ -1,6 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.css.PseudoClass;
+import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.control.ToggleButton;
@@ -41,12 +42,14 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         });
         control.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         control.addEventHandler(MouseEvent.MOUSE_RELEASED, onReleased);
+        control.addEventFilter(Gestures.CANCELED, onCanceled);
     }
 
     @Override
     public void dispose() {
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         getSkinnable().removeEventHandler(MouseEvent.MOUSE_RELEASED, onReleased);
+        getSkinnable().removeEventFilter(Gestures.CANCELED, onCanceled);
         super.dispose();
     }
 
@@ -148,6 +151,7 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     private final Value position = value(Motion.SEGMENT, Duration.ZERO, Motion.STANDARD, PRECISION, this::placeIndicator);
     private final EventHandler<MouseEvent> onPressed = event -> tapped = true;
     private final EventHandler<MouseEvent> onReleased = event -> tapped = false;
+    private final EventHandler<Event> onCanceled = event -> tapped = false;
     private boolean tapped;
     private double x;
     private double y;
