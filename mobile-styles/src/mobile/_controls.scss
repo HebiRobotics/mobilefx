@@ -18,6 +18,12 @@ $switch-thumb-held-width: 34px !default;
 $value-indicator-width: 48px !default;
 $value-indicator-height: 44px !default;
 $value-indicator-padding-x: 16px !default;
+// a text selection: the highlight in the tint and a handle at each end, a stem over the line and a knob on it
+$selection-opacity: 0.2 !default;
+$handle-stem-width: 2px !default;
+$handle-knob-size: 10px !default;
+// the knob's corner on the end of the selection, square for Material's teardrop
+$handle-point-radius: 5px !default;
 // Material 3's navigation rail, which Shell shows on Android from the medium width on
 $rail-width: 80px !default;
 $rail-item-height: 56px !default;
@@ -499,6 +505,39 @@ $rail-item-gap: 4px !default;
 .text-input .caret {
   -fx-fill: -color-accent;
   -fx-stroke: -color-accent;
+}
+
+// the selected text keeps its colour over the translucent tint, with the handles of SelectionHandles in the tint
+// instead of the caret: UIKit's lollipops, Material's teardrops
+.text-input {
+  -color-text-selection: -color-accent;
+  -color-text-handle: -color-accent;
+  -fx-highlight-fill: -color-text-selection;
+
+  .selection-highlight {
+    -fx-opacity: $selection-opacity;
+  }
+
+  > .text-handle {
+    > .stem {
+      -fx-background-color: -color-text-handle;
+      -fx-pref-width: $handle-stem-width;
+    }
+
+    > .knob {
+      -fx-background-color: -color-text-handle;
+      -fx-pref-width: $handle-knob-size;
+      -fx-pref-height: $handle-knob-size;
+    }
+
+    &.start > .knob {
+      -fx-background-radius: $handle-knob-size * 0.5 $handle-point-radius $handle-knob-size * 0.5 $handle-knob-size * 0.5;
+    }
+
+    &.end > .knob {
+      -fx-background-radius: $handle-point-radius $handle-knob-size * 0.5 $handle-knob-size * 0.5 $handle-knob-size * 0.5;
+    }
+  }
 }
 
 @if not $ios {

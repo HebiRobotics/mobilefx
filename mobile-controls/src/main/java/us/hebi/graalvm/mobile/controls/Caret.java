@@ -29,8 +29,9 @@ import java.util.List;
  * The caret of a text skin as the themes style it (style class "caret", fill and stroke in the
  * tint), blinking by -mobile-motion: UIKit's 1 s cycle of 500 ms on, four steps down over 150 ms, 200 ms
  * off and four steps up (motion-reference.md, round 2b), or Android's 500 ms on and off, back to on
- * with every change. TextFieldSkin and TextAreaSkin keep the caret private and bind its colour to the
- * text fill, it is the only path whose stroke they bind.
+ * with every change. Hidden while a range is selected, which {@link SelectionHandles} mark.
+ * TextFieldSkin and TextAreaSkin keep the caret private and bind its colour to the text fill, it is
+ * the only path whose stroke they bind.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -71,6 +72,7 @@ final class Caret {
         motion.addListener(restart);
         control.focusedProperty().addListener(restart);
         control.caretPositionProperty().addListener(restart);
+        control.anchorProperty().addListener(restart);
         control.textProperty().addListener(restart);
         restart();
     }
@@ -79,6 +81,7 @@ final class Caret {
         cycle.stop();
         control.focusedProperty().removeListener(restart);
         control.caretPositionProperty().removeListener(restart);
+        control.anchorProperty().removeListener(restart);
         control.textProperty().removeListener(restart);
         motion.removeListener(restart);
         path.getStyleClass().remove("caret");
@@ -97,7 +100,7 @@ final class Caret {
 
     // TextInputControlSkin's -fx-display-caret, through the CSS that the control merges from the skin
     @SuppressWarnings("unchecked")
-    private static ObservableBooleanValue displayCaret(TextInputControl control) {
+    static ObservableBooleanValue displayCaret(TextInputControl control) {
         for (CssMetaData<? extends Styleable, ?> metaData : control.getCssMetaData()) {
             if (metaData.getProperty().equals("-fx-display-caret")) {
                 var property = ((CssMetaData<TextInputControl, Boolean>) metaData).getStyleableProperty(control);

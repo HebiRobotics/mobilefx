@@ -28,7 +28,12 @@
 @use "mobile/type" with ($platform: ios);
 @use "mobile/controls" with (
   $platform: ios,
-  $switch-thumb-held-width: 34px
+  $switch-thumb-held-width: 34px,
+  // UITextView's selection, not measured
+  $selection-opacity: 0.2,
+  $handle-stem-width: 2px,
+  $handle-knob-size: 10px,
+  $handle-point-radius: 5px
 );
 // UITableViewCell, its height with a subtitle not measured
 @use "mobile/list-row" with (

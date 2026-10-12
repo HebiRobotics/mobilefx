@@ -5715,6 +5715,30 @@ Text {
   -fx-stroke: -color-accent;
 }
 
+.text-input {
+  -color-text-selection: -color-accent;
+  -color-text-handle: -color-accent;
+  -fx-highlight-fill: -color-text-selection;
+}
+.text-input .selection-highlight {
+  -fx-opacity: 0.2;
+}
+.text-input > .text-handle > .stem {
+  -fx-background-color: -color-text-handle;
+  -fx-pref-width: 2px;
+}
+.text-input > .text-handle > .knob {
+  -fx-background-color: -color-text-handle;
+  -fx-pref-width: 10px;
+  -fx-pref-height: 10px;
+}
+.text-input > .text-handle.start > .knob {
+  -fx-background-radius: 5px 5px 5px 5px;
+}
+.text-input > .text-handle.end > .knob {
+  -fx-background-radius: 5px 5px 5px 5px;
+}
+
 .label {
   -fx-text-fill: -color-fg-default;
 }

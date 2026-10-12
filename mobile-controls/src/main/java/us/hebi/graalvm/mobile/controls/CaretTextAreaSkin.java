@@ -13,7 +13,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * TextArea's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret})
+ * TextArea's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret}), and the
+ * phones' handles at the ends of a selection ({@link SelectionHandles})
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -34,17 +35,25 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         return CSS_META_DATA;
     }
 
-    // the caret is inside the scroll pane, which has its nodes once it has a skin
+    // the caret and the text are inside the scroll pane, which has its nodes once it has a skin
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
         super.layoutChildren(x, y, width, height);
         if (caret == null) {
             caret = Caret.find(getSkinnable(), getChildren(), motion);
         }
+        if (handles == null) {
+            handles = SelectionHandles.find(getSkinnable(), getChildren(), motion);
+        } else {
+            handles.layout();
+        }
     }
 
     @Override
     public void dispose() {
+        if (handles != null) {
+            handles.dispose();
+        }
         if (caret != null) {
             caret.dispose();
         }
@@ -52,6 +61,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
     }
 
     private Caret caret;
+    private SelectionHandles handles;
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
 
     private static final CssMetaData<TextArea, Motion.Style> MOTION = Motion.styleMetaData(

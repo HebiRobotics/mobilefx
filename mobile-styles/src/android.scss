@@ -31,7 +31,12 @@
   $platform: android,
   $value-indicator-width: 48px,
   $value-indicator-height: 44px,
-  $value-indicator-padding-x: 16px
+  $value-indicator-padding-x: 16px,
+  // AOSP's textColorHighlight and text_select_handle drawables, from memory
+  $selection-opacity: 0.4,
+  $handle-stem-width: 0,
+  $handle-knob-size: 22px,
+  $handle-point-radius: 0
 );
 // Material 3's one-, two- and three-line list items
 @use "mobile/list-row" with (
