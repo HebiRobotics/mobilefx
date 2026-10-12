@@ -139,6 +139,9 @@ public class Motion {
     public static final Duration SCRIM_IN = Duration.millis(400);
     public static final Duration SCRIM_OUT = Duration.millis(350);
     public static final Interpolator SHEET_CLOSING = Interpolator.SPLINE(0.34, 0.10, 0.49, 0.34);
+    // a modal drawer or side sheet in with emphasized decelerate and out with emphasized accelerate, not measured
+    public static final Duration SIDE_SHEET_OPEN = Duration.millis(400);
+    public static final Duration SIDE_SHEET_CLOSE = Duration.millis(200);
     // a menu expands from its edge at the control while it fades in, not measured
     public static final Duration MENU_EXPAND = Duration.millis(250);
     // MaterialSwitch's thumb

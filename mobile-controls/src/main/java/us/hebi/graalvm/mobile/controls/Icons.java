@@ -20,7 +20,9 @@ public enum Icons {
     REFRESH("Refresh", "M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4"),
     SEARCH("Search", "M10.5 17.5a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM15.5 15.5L20 20"),
     CLOSE("Close", "M7 7l10 10M17 7L7 17"),
-    ADD("Add", "M12 5v14M5 12h14");
+    ADD("Add", "M12 5v14M5 12h14"),
+    // opens the navigation drawer
+    MENU("Menu", "M4 7h16M4 12h16M4 17h16");
 
     Icons(String text, String path) {
         this.text = text;

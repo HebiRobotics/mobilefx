@@ -1,0 +1,127 @@
+// SideSheet and NavigationDrawer: Material 3's modal side sheet from the end edge, 256 to 400 dp with a
+// title and a close button, and its modal navigation drawer from the start edge, 360 dp with the items on
+// a pill. Both are a panel over the scrim with the corners away from the edge rounded. On iOS, which has
+// neither, the items are the rows of the iPad's sidebar. The panel's colour is -color-side-sheet-bg,
+// Shell pads the panel for its safe area and repeats the iOS default below.
+@use "type" as *;
+@use "shape";
+
+$radius: shape.$radius-large !default;
+// the strip of scrim that stays beside the panel on a narrow screen
+$scrim-width: 56px !default;
+$min-width: 256px !default;
+$pref-width: 360px !default;
+$max-width: 400px !default;
+// the body's padding holds its sides
+$header-padding: 12px 0 !default;
+$padding: 0 24px 24px 24px !default;
+$drawer-width: 360px !default;
+$drawer-padding: 12px !default;
+$headline-height: 56px !default;
+$headline-padding: 0 16px !default;
+$item-height: 56px !default;
+$item-padding: 0 24px 0 16px !default;
+$item-spacing: 12px !default;
+$item-radius: shape.$radius-full !default;
+// under the status bar and the home indicator on iOS without a safe area from the platform
+$safe-area: 0 !default;
+
+.side-sheet {
+  -color-side-sheet-bg: -color-bg-subtle;
+  -fx-padding: 0 0 0 $scrim-width;
+
+  > .scrim {
+    -fx-background-color: -color-scrim;
+  }
+
+  > .panel {
+    -fx-min-width: $min-width;
+    -fx-pref-width: $pref-width;
+    -fx-max-width: $max-width;
+    -fx-background-color: -color-side-sheet-bg;
+    -fx-background-radius: $radius 0 0 $radius;
+  }
+
+  > .panel > .body {
+    -fx-padding: $padding;
+
+    > .header {
+      -fx-alignment: center-left;
+      -fx-padding: $header-padding;
+
+      > .title {
+        @include type(title);
+      }
+    }
+  }
+}
+
+.navigation-drawer {
+  -fx-padding: 0 $scrim-width 0 0;
+
+  > .panel {
+    -fx-min-width: 0;
+    -fx-pref-width: $drawer-width;
+    -fx-max-width: $drawer-width;
+    -fx-background-radius: 0 $radius $radius 0;
+  }
+
+  > .panel > .body {
+    -fx-padding: $drawer-padding;
+
+    > .headline {
+      @include type(section);
+      -fx-text-fill: -color-fg-muted;
+      -fx-min-height: $headline-height;
+      -fx-padding: $headline-padding;
+    }
+
+    > .item {
+      -fx-alignment: center-left;
+      -fx-spacing: $item-spacing;
+      -fx-min-height: $item-height;
+      -fx-padding: $item-padding;
+      -fx-background-color: transparent;
+      -fx-background-radius: $item-radius;
+
+      .label {
+        @include type(label);
+        -fx-text-fill: -color-fg-muted;
+      }
+
+      .icon-shape {
+        -fx-stroke: -color-fg-muted;
+      }
+
+      &:selected {
+        -fx-background-color: -color-accent-subtle;
+
+        .label {
+          -fx-text-fill: -color-accent-fg;
+        }
+
+        .icon-shape {
+          -fx-stroke: -color-accent-fg;
+        }
+      }
+
+      &:active {
+        -fx-background-color: -color-bg-pressed;
+      }
+    }
+  }
+}
+
+.shell:ios .side-sheet > .panel {
+  -fx-padding: $safe-area;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .navigation-drawer > .panel > .body > .item {
+    transition: -fx-background-color 200ms ease-out;
+  }
+
+  .navigation-drawer > .panel > .body > .item:active {
+    transition: all 0ms;
+  }
+}

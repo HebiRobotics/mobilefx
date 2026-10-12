@@ -63,7 +63,8 @@ import java.util.List;
  * own (see {@link Motion}). The new page is current and takes input from the first pulse, the
  * slide only moves it into place, and the next navigation finishes a running slide first. So
  * there is no view lifecycle that a fast switch could interrupt (the Glisten NPE in
- * View.onHidden on a detached scene).
+ * View.onHidden on a detached scene). From the medium width on, Android shows the tabs on Material's
+ * navigation rail at the left instead, and an optional {@link NavigationDrawer} holds more destinations.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -85,6 +86,12 @@ public class Shell extends StackPane {
         frame.setCenter(pages);
         tabBar.getStyleClass().add("tab-bar");
         frame.setBottom(tabBar);
+        rail.getStyleClass().add("rail");
+        railFab.getStyleClass().add("fab-slot");
+        railItems.getStyleClass().add("items");
+        rail.getChildren().addAll(railFab, railItems);
+        setBarVisible(rail, false);
+        frame.setLeft(rail);
         overlay.getStyleClass().add("overlay");
         overlay.setVisible(false);
         getChildren().addAll(frame, overlay);
@@ -101,6 +108,9 @@ public class Shell extends StackPane {
             pages.addEventFilter(MouseEvent.MOUSE_DRAGGED, this::edgeDragged);
             pages.addEventFilter(MouseEvent.MOUSE_RELEASED, this::edgeReleased);
         }
+        pages.addEventFilter(MouseEvent.MOUSE_PRESSED, this::drawerEdgePressed);
+        pages.addEventFilter(MouseEvent.MOUSE_DRAGGED, this::drawerEdgeDragged);
+        pages.addEventFilter(MouseEvent.MOUSE_RELEASED, this::drawerEdgeReleased);
         compact.addListener((obs, old, value) -> {
             pseudoClassStateChanged(COMPACT, value);
             applyChrome();
@@ -116,6 +126,7 @@ public class Shell extends StackPane {
         widthClass.addListener((obs, old, value) -> {
             pseudoClassStateChanged(MEDIUM, value == WidthClass.MEDIUM);
             pseudoClassStateChanged(EXPANDED, value == WidthClass.EXPANDED);
+            applyChrome();
         });
 
         // Escape goes back, Android's system back comes through MobilePlatform's back handler. On the
@@ -179,8 +190,11 @@ public class Shell extends StackPane {
             }
         });
         tabs.add(tab);
-        tabBar.getChildren().add(tab.button);
+        (railShown ? railItems : tabBar).getChildren().add(tab.button);
         HBox.setHgrow(tab.button, Priority.ALWAYS);
+        if (drawer != null) {
+            root.getTopBar().setNavigation(menuButton());
+        }
         if (current == null) {
             select(tab);
         }
@@ -215,8 +229,9 @@ public class Shell extends StackPane {
 
     /**
      * Hides the topmost popup of a stock control, e.g. a ComboBox's list or a ContextMenu, cancels a
-     * {@link SceneDialog} or keeps one that is not cancelable, closes a sheet, then lets the page handle
-     * it, then pops, then goes to the first tab. A {@link Snackbar} stays, as Android's takes no back.
+     * {@link SceneDialog} or keeps one that is not cancelable, closes the drawer or a {@link SideSheet},
+     * then a sheet, then lets the page handle it, then pops, then goes to the first tab. A {@link Snackbar}
+     * stays, as Android's takes no back.
      *
      * @return false when there was nothing left to go back to
      */
@@ -227,6 +242,12 @@ public class Shell extends StackPane {
         for (Node child : getChildren()) {
             if (child instanceof SceneDialog dialog) {
                 dialog.cancel();
+                return true;
+            }
+        }
+        for (Node child : getChildren()) {
+            if (child instanceof SideSheet side && side.isShowing()) {
+                side.close();
                 return true;
             }
         }
@@ -442,6 +463,31 @@ public class Shell extends StackPane {
     }
 
     /**
+     * Destinations beyond the tabs in a modal drawer, opened by a menu button on the top bar of each
+     * tab's first page and by a swipe from the start edge there. Null for none.
+     */
+    public void setDrawer(NavigationDrawer drawer) {
+        this.drawer = drawer;
+        for (Tab tab : tabs) {
+            tab.stack.getLast().getTopBar().setNavigation(drawer == null ? null : menuButton());
+        }
+    }
+
+    public NavigationDrawer getDrawer() {
+        return drawer;
+    }
+
+    /**
+     * Slides the drawer in, in place of a sheet
+     */
+    public void openDrawer() {
+        if (drawer != null) {
+            closeSheet();
+            drawer.show(this);
+        }
+    }
+
+    /**
      * Hides the tab bar or bottom bar and the app bar of the current page, e.g. for a full screen plot. Comes back
      * with the next navigation. A {@link Page#isFullScreen()} page never shows the tab bar.
      */
@@ -563,6 +609,10 @@ public class Shell extends StackPane {
     public IconButton backButton() {
         var icon = getPseudoClassStates().contains(ANDROID) ? Icons.ARROW_BACK : Icons.BACK;
         return new IconButton(icon, this::back);
+    }
+
+    private IconButton menuButton() {
+        return new IconButton(Icons.MENU, this::openDrawer);
     }
 
     public Page getCurrentPage() {
@@ -793,10 +843,59 @@ public class Shell extends StackPane {
         }
     }
 
+    /* The drawer's swipe from the left edge on a tab's first page, where iOS has no swipe back. Android's
+       gesture navigation keeps the edges for its back gesture, so there it works with the buttons only. */
+
+    private void drawerEdgePressed(MouseEvent event) {
+        drawerStart = null;
+        if (drawer == null || event.getButton() != MouseButton.PRIMARY || current.stack.size() > 1 || isSheetShowing()
+                || pages.sceneToLocal(event.getSceneX(), event.getSceneY()).getX() > EDGE_WIDTH
+                || Drag.isWithin(event.getPickResult().getIntersectedNode())) {
+            return;
+        }
+        drawerStart = new Point2D(event.getSceneX(), event.getSceneY());
+        drawerSwiping = false;
+    }
+
+    private void drawerEdgeDragged(MouseEvent event) {
+        if (drawerStart == null) {
+            return;
+        }
+        if (drawerSwiping) {
+            event.consume();
+            drawer.dragTo(event.getSceneX());
+            return;
+        }
+        if (drawerStart.distance(event.getSceneX(), event.getSceneY()) <= Gestures.TOUCH_SLOP) {
+            return;
+        }
+        if (event.getSceneX() - drawerStart.getX() <= Math.abs(event.getSceneY() - drawerStart.getY())) {
+            drawerStart = null;
+            return;
+        }
+        // not consumed, as for the swipe back
+        Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
+        drawerSwiping = true;
+        drawer.showDragged(this, event.getSceneX());
+    }
+
+    private void drawerEdgeReleased(MouseEvent event) {
+        if (drawerStart == null || event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
+        drawerStart = null;
+        if (drawerSwiping) {
+            drawerSwiping = false;
+            event.consume();
+            drawer.dragReleased();
+        }
+    }
+
     // The only place that shows or hides the bars and pads them for the safe area. Inline styles beat
     // the stylesheet, so these repeat the other paddings of the .top-bar, .tab-bar, .bottom-sheet,
     // .action-sheet and .snackbar rules. A hidden bar's edge pads the frame instead. Also shows a page's
-    // FAB on Android and its action in the top bar or the bottom bar on iOS, which has no FAB.
+    // FAB on Android, on the rail when it shows, and its action in the top bar or the bottom bar on iOS,
+    // which has no FAB.
     private void applyChrome() {
         var page = getCurrentPage();
         if (page == null) {
@@ -807,14 +906,25 @@ public class Shell extends StackPane {
         if (frame.getBottom() != bottom) {
             frame.setBottom(bottom);
         }
-        boolean bottomVisible = chromeVisible && (bottomBar != null || !page.isFullScreen());
-        setBarVisible(bottom, bottomVisible);
-        setBarVisible(page.getTopBar(), chromeVisible);
         boolean material = isMaterial();
+        // the tabs on Material's navigation rail from the medium width on, iOS keeps the tab bar as UITabBar does
+        boolean showRail = material && widthClass.get() != WidthClass.COMPACT;
+        if (showRail != railShown) {
+            railShown = showRail;
+            (showRail ? railItems : tabBar).getChildren().setAll(tabs.stream().map(tab -> (Node) tab.button).toList());
+        }
+        boolean bottomVisible = chromeVisible && (bottomBar != null || !showRail && !page.isFullScreen());
+        setBarVisible(bottom, bottomVisible);
+        setBarVisible(rail, chromeVisible && showRail && !page.isFullScreen());
+        setBarVisible(page.getTopBar(), chromeVisible);
+        // the FAB on top of the rail, as a twin without the label
+        boolean fabInRail = showRail && page.getFab() != null && bottomBar == null;
         if (page.getFab() != null) {
-            setBarVisible(page.getFab(), material);
+            setBarVisible(page.getFab(), material && !fabInRail);
             setBarVisible(page.getFab().toolbarButton(), !material);
         }
+        railFab.getChildren().setAll(fabInRail ? List.of(page.getFab().railButton()) : List.of());
+        setBarVisible(railFab, fabInRail);
         if (bottomBar != null) {
             bottomBar.arrange(!material);
         }
@@ -831,15 +941,26 @@ public class Shell extends StackPane {
             bottomBar.setStyle(none ? "" : padding(0, 0, insets.getBottom(), 0));
         }
         page.getTopBar().setStyle(none ? "" : padding(insets.getTop(), 4, 0, 4));
+        rail.setStyle(none ? "" : padding(insets.getTop(), 0, 0, 0));
         if (sheet != null) {
             sheet.getContent().setStyle(none ? "" : padding(8, 0, Math.max(16, insets.getBottom()), 0));
         }
         for (Node child : getChildren()) {
             if (child instanceof Snackbar snackbar) {
                 padSnackbar(snackbar);
+            } else if (child instanceof SideSheet side) {
+                padSideSheet(side);
             }
         }
         applyKeyboard();
+    }
+
+    // The panel reaches under the status bar and the bottom edge's bars, its body stays out of them and
+    // out of a cutout on the panel's side
+    void padSideSheet(SideSheet side) {
+        var insets = safeArea.get();
+        side.getPanel().setStyle(insets == null || insets.equals(Insets.EMPTY) ? "" : padding(insets.getTop(),
+                side.isStart() ? 0 : insets.getRight(), insets.getBottom(), side.isStart() ? insets.getLeft() : 0));
     }
 
     // Under the status bar on iOS, above the tab bar or the gesture area on Android and above a FAB as
@@ -1144,6 +1265,10 @@ public class Shell extends StackPane {
     private final BorderPane frame = new BorderPane();
     private final StackPane pages = new StackPane();
     private final HBox tabBar = new HBox();
+    // takes the tab buttons from the tab bar while it shows
+    private final VBox rail = new VBox();
+    private final StackPane railFab = new StackPane();
+    private final VBox railItems = new VBox();
     private final StackPane overlay = new StackPane();
     // darkens the page under a slide on iOS
     private final Region pageDim = new Region();
@@ -1165,6 +1290,10 @@ public class Shell extends StackPane {
     private boolean sheetMaterial;
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private boolean chromeVisible = true;
+    private boolean railShown;
+    private NavigationDrawer drawer;
+    private Point2D drawerStart;
+    private boolean drawerSwiping;
     private Animation pageMotion;
     private Runnable pageMotionEnd;
     private Point2D edgeStart;
@@ -1195,7 +1324,8 @@ public class Shell extends StackPane {
     // the page underneath moves 30 % of the way on iOS
     private static final double PARALLAX = 0.30;
     private static final double PAGE_PRECISION = 0.001;
-    // UIKit's edge swipe starts within about 20 pt of the edge and goes back when the page would coast past half
+    // UIKit's edge swipe starts within about 20 pt of the edge and goes back when the page would coast past half,
+    // DrawerLayout's drag starts within 20 dp
     private static final double EDGE_WIDTH = 20;
     private static final double EDGE_PROJECTION_SECONDS = 0.15;
     private static final long EDGE_HOLD_NANOS = 100_000_000;

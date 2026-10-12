@@ -55,7 +55,18 @@ public class FloatingActionButton extends Button {
         return toolbarButton;
     }
 
+    // the same action as a FAB without a label, for the navigation rail on Android
+    FloatingActionButton railButton() {
+        if (railButton == null) {
+            railButton = new FloatingActionButton(icon, this::fire);
+            railButton.disableProperty().bind(disableProperty());
+            railButton.setAccessibleText(toolbarButton().getAccessibleText());
+        }
+        return railButton;
+    }
+
     private final Icons icon;
     private IconButton toolbarButton;
+    private FloatingActionButton railButton;
 
 }

@@ -151,6 +151,20 @@
   $border-width: 1px,
   $bottom-inset: 34px
 );
+// iOS has neither, the same panel with the rows of the iPad's sidebar
+@use "mobile/side-sheet" with (
+  $radius: shape.$radius-large,
+  $scrim-width: 56px,
+  $min-width: 256px,
+  $pref-width: 320px,
+  $max-width: 400px,
+  $drawer-width: 320px,
+  $drawer-padding: 8px 16px,
+  $item-height: 44px,
+  $item-padding: 0 12px,
+  $item-radius: shape.$radius-medium,
+  $safe-area: 59px 0 34px 0
+);
 @use "mobile/card" with (
   $radius: shape.$radius-medium,
   $padding: 16px,

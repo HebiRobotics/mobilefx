@@ -53,6 +53,7 @@ import us.hebi.graalvm.mobile.controls.IconButton;
 import us.hebi.graalvm.mobile.controls.Icons;
 import us.hebi.graalvm.mobile.controls.InputChip;
 import us.hebi.graalvm.mobile.controls.ListRow;
+import us.hebi.graalvm.mobile.controls.NavigationDrawer;
 import us.hebi.graalvm.mobile.controls.Page;
 import us.hebi.graalvm.mobile.controls.PullToRefresh;
 import us.hebi.graalvm.mobile.controls.RangeSlider;
@@ -60,6 +61,7 @@ import us.hebi.graalvm.mobile.controls.SceneDialog;
 import us.hebi.graalvm.mobile.controls.SearchField;
 import us.hebi.graalvm.mobile.controls.SegmentedControl;
 import us.hebi.graalvm.mobile.controls.Shell;
+import us.hebi.graalvm.mobile.controls.SideSheet;
 import us.hebi.graalvm.mobile.controls.Snackbar;
 import us.hebi.graalvm.mobile.controls.SwipeRow;
 import us.hebi.graalvm.mobile.controls.Switch;
@@ -76,8 +78,8 @@ import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
 /**
- * The pages of the sampler, each a column of controls at phone width. The snapshot test renders
- * the same pages.
+ * The pages of the sampler, each a column of controls at phone width, the wide shell at a tablet's.
+ * The snapshot test renders the same pages.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -87,12 +89,24 @@ public class SamplerPages {
     public static final class SamplerPage {
 
         SamplerPage(String name, Supplier<Region> content) {
+            this(name, content, PHONE_WIDTH);
+        }
+
+        SamplerPage(String name, Supplier<Region> content, double width) {
             this.name = name;
             this.content = content;
+            this.width = width;
         }
 
         public String getName() {
             return name;
+        }
+
+        /**
+         * [px] a phone's, or a tablet's for the wide pages
+         */
+        public double getWidth() {
+            return width;
         }
 
         /**
@@ -109,6 +123,7 @@ public class SamplerPages {
 
         private final String name;
         private final Supplier<Region> content;
+        private final double width;
 
     }
 
@@ -130,7 +145,10 @@ public class SamplerPages {
                 new SamplerPage("Library rows", SamplerPages::libraryRows),
                 new SamplerPage("Library forms", SamplerPages::libraryForms),
                 new SamplerPage("Shell", SamplerPages::shell),
-                new SamplerPage("Bottom app bar", SamplerPages::bottomAppBar));
+                new SamplerPage("Navigation drawer", SamplerPages::navigationDrawer),
+                new SamplerPage("Side sheet", SamplerPages::sideSheet),
+                new SamplerPage("Bottom app bar", SamplerPages::bottomAppBar),
+                new SamplerPage("Wide shell", SamplerPages::wideShell, TABLET_WIDTH));
     }
 
     private static Region buttons() {
@@ -445,17 +463,46 @@ public class SamplerPages {
         return content;
     }
 
-    // the first page's FAB is the last action of the top bar on iOS
+    // the first page's FAB is the last action of the top bar on iOS, the menu button opens the drawer
     private static Region shell() {
+        return new StackPane(sampleShell(PHONE_WIDTH));
+    }
+
+    private static Region navigationDrawer() {
+        var shell = sampleShell(PHONE_WIDTH);
+        shell.openDrawer();
+        return new StackPane(shell);
+    }
+
+    private static Region sideSheet() {
+        var shell = sampleShell(PHONE_WIDTH);
+        var filters = new VBox(8, new CheckBox("Only connected"), new CheckBox("Only with problems"), new Button("Apply"));
+        new SideSheet("Filters", filters).show(shell);
+        return new StackPane(shell);
+    }
+
+    // the tabs on Material's navigation rail with the FAB on top, iOS keeps its tab bar
+    private static Region wideShell() {
+        return new StackPane(sampleShell(TABLET_WIDTH));
+    }
+
+    private static Shell sampleShell(double width) {
         var first = new SamplePage("First");
         first.setFab(new FloatingActionButton(Icons.ADD, () -> {
         }));
         var shell = new Shell();
         shell.addTab("First", Icons.CHECK, first);
         shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
-        shell.setPrefSize(PHONE_WIDTH, 560);
-        shell.setMaxSize(PHONE_WIDTH, 560);
-        return new StackPane(shell);
+        var drawer = new NavigationDrawer("Sampler")
+                .addItem("First", Icons.CHECK, () -> shell.select("First"))
+                .addItem("Second", Icons.REFRESH, () -> shell.select("Second"));
+        drawer.setSelected(shell.getCurrentTab());
+        // also after a tap on a tab
+        shell.currentPageProperty().addListener(obs -> drawer.setSelected(shell.getCurrentTab()));
+        shell.setDrawer(drawer);
+        shell.setPrefSize(width, 560);
+        shell.setMaxSize(width, 560);
+        return shell;
     }
 
     // a toolbar on iOS, the FAB's action as its last button
@@ -557,6 +604,8 @@ public class SamplerPages {
 
     // iPhone 14 Pro in points
     public static final double PHONE_WIDTH = 393;
+    // where Material's expanded width starts, a tablet in landscape
+    public static final double TABLET_WIDTH = 840;
 
     /**
      * The id of the control whose popup the snapshot test opens

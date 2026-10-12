@@ -96,12 +96,12 @@ public class SamplerSnapshotTest {
                 for (var page : SamplerPages.all()) {
                     var content = FxPlatform.runAndWait(page::create);
                     var root = new VBox(content);
-                    root.setPrefWidth(SamplerPages.PHONE_WIDTH);
+                    root.setPrefWidth(page.getWidth());
                     FxPlatform.showScene(() -> {
                         var scene = new Scene(root);
                         SamplerFonts.install(scene);
                         return scene;
-                    }, SamplerPages.PHONE_WIDTH, STAGE_HEIGHT);
+                    }, page.getWidth(), STAGE_HEIGHT);
                     FxPlatform.waitForEvents();
                     FxPlatform.runAndWait(() -> {
                         assertEquals(scheme, root.getScene().getPreferences().getColorScheme(), theme);
@@ -159,7 +159,7 @@ public class SamplerSnapshotTest {
         for (var popup : popups) {
             bottom = Math.max(bottom, popup.getY() + popup.getScene().getRoot().getBoundsInParent().getMaxY() - origin.getY());
         }
-        var image = toBufferedImage(snapshot(root, bottom));
+        var image = toBufferedImage(snapshot(root, root.getWidth(), bottom));
         var graphics = image.createGraphics();
         for (var popup : popups) {
             var popupRoot = popup.getScene().getRoot();
@@ -175,17 +175,17 @@ public class SamplerSnapshotTest {
         return image;
     }
 
-    private static Image snapshot(Region root, double contentHeight) {
+    private static Image snapshot(Region root, double width, double contentHeight) {
         double height = Math.min(STAGE_HEIGHT, Math.ceil(contentHeight));
         var params = new SnapshotParameters();
-        params.setViewport(new Rectangle2D(0, 0, SamplerPages.PHONE_WIDTH, height));
+        params.setViewport(new Rectangle2D(0, 0, width, height));
         params.setFill(javafx.scene.paint.Color.TRANSPARENT);
         return root.snapshot(params, null);
     }
 
     private static BufferedImage contactSheet(String theme, Map<String, BufferedImage> pages) {
         int cellWidth = (int) SamplerPages.PHONE_WIDTH;
-        int cellHeight = pages.values().stream().mapToInt(BufferedImage::getHeight).max().orElse(0);
+        int cellHeight = pages.values().stream().mapToInt(page -> cellHeight(page, cellWidth)).max().orElse(0);
         int rows = (pages.size() + COLUMNS - 1) / COLUMNS;
         var sheet = new BufferedImage(COLUMNS * (cellWidth + GAP) + GAP, rows * (cellHeight + LABEL + GAP) + GAP + LABEL,
                 BufferedImage.TYPE_INT_RGB);
@@ -200,11 +200,17 @@ public class SamplerSnapshotTest {
             int x = GAP + (i % COLUMNS) * (cellWidth + GAP);
             int y = GAP + LABEL + (i / COLUMNS) * (cellHeight + LABEL + GAP);
             graphics.drawString(page.getKey(), x, y + 14);
-            graphics.drawImage(page.getValue(), x, y + LABEL, null);
+            // a wide page shrinks to the cell
+            var image = page.getValue();
+            graphics.drawImage(image, x, y + LABEL, Math.min(cellWidth, image.getWidth()), cellHeight(image, cellWidth), null);
             i++;
         }
         graphics.dispose();
         return sheet;
+    }
+
+    private static int cellHeight(BufferedImage image, int cellWidth) {
+        return image.getWidth() <= cellWidth ? image.getHeight() : image.getHeight() * cellWidth / image.getWidth();
     }
 
     /**

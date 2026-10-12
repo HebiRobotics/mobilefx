@@ -157,6 +157,20 @@
   $border-width: 0,
   $bottom-inset: 0
 );
+// Material 3's modal side sheet and navigation drawer, with the large corners of 16 dp as the FAB
+@use "mobile/side-sheet" with (
+  $radius: 16px,
+  $scrim-width: 56px,
+  $min-width: 256px,
+  $pref-width: 360px,
+  $max-width: 400px,
+  $drawer-width: 360px,
+  $drawer-padding: 12px,
+  $item-height: 56px,
+  $item-padding: 0 24px 0 16px,
+  $item-radius: shape.$radius-full,
+  $safe-area: 0
+);
 // Material 3's elevation level 1
 @use "mobile/card" with (
   $radius: shape.$radius-medium,

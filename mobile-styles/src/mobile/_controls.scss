@@ -20,6 +20,15 @@ $switch-thumb-held-width: 34px !default;
 $value-indicator-width: 48px !default;
 $value-indicator-height: 44px !default;
 $value-indicator-padding-x: 16px !default;
+// Material 3's navigation rail, which Shell shows on Android from the medium width on
+$rail-width: 80px !default;
+$rail-item-height: 56px !default;
+$rail-item-spacing: 12px !default;
+$rail-pill-width: 56px !default;
+$rail-padding-y: 12px !default;
+$rail-fab-gap: 16px !default;
+// between a rail item's pill and its label
+$rail-item-gap: 4px !default;
 
 // how the skins and the shell move, UIKit's springs or Material's curves. On every node: JavaFX
 // inherits only from the nearest styled ancestor, and every control is one, so a value on .root
@@ -567,7 +576,7 @@ $value-indicator-padding-x: 16px !default;
   -fx-padding: 4px 0 8px 0;
 }
 
-.tab-bar .tab {
+.tab-bar .tab, .rail .tab {
   -fx-alignment: center;
   -fx-spacing: 2px;
   -fx-min-height: 60px;
@@ -629,6 +638,40 @@ $value-indicator-padding-x: 16px !default;
 
   .top-bar .title {
     -fx-min-height: $min-target;
+  }
+}
+
+// the tab bar's items stacked at the left, the FAB above them. Shell pads the rail for the status bar.
+.rail {
+  -fx-min-width: $rail-width;
+  -fx-pref-width: $rail-width;
+  -fx-max-width: $rail-width;
+  -fx-background-color: -color-bg-default;
+
+  > .fab-slot {
+    -fx-padding: $rail-padding-y 0 $rail-fab-gap 0;
+  }
+
+  > .items {
+    -fx-alignment: top-center;
+    -fx-spacing: $rail-item-spacing;
+    -fx-padding: $rail-padding-y 0;
+  }
+
+  .tab {
+    -fx-min-height: $rail-item-height;
+    -fx-min-width: $rail-width;
+    -fx-max-width: $rail-width;
+    -fx-padding: 0;
+    -fx-spacing: $rail-item-gap;
+
+    .pill {
+      -fx-max-width: $rail-pill-width;
+    }
+  }
+
+  .button.fab {
+    -fx-effect: none;
   }
 }
 
@@ -1217,7 +1260,7 @@ $value-indicator-padding-x: 16px !default;
 // Only while the scene does not prefer reduced motion (MobileTheme's animations). A press shows at
 // once and fades after the release, so a quick tap stays visible.
 @media (prefers-reduced-motion: no-preference) {
-  .icon-button, .tab-bar .tab .pill, .list-row, .bottom-sheet .action {
+  .icon-button, .tab-bar .tab .pill, .rail .tab .pill, .list-row, .bottom-sheet .action {
     transition: -fx-background-color $motion-medium ease-out;
   }
 
@@ -1241,7 +1284,7 @@ $value-indicator-padding-x: 16px !default;
     }
   }
 
-  .icon-button:active, .tab-bar .tab:active .pill, .list-row:active, .bottom-sheet .action:active,
+  .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .list-row:active, .bottom-sheet .action:active,
   .text-button:active {
     // "none" fails to parse in JavaFX 27
     transition: all 0ms;

@@ -1,0 +1,336 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.animation.Animation;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
+import javafx.event.Event;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * A panel ("panel") from a side of the host over a scrim, inside the scene: Material 3's modal side sheet
+ * at the end edge with a title and a close button, and the base of the {@link NavigationDrawer} at the
+ * start edge. It slides with Material's curves on Android and the sheet's spring on iOS, which has no side
+ * sheet. A tap on the scrim, back through {@link Shell#back} or a swipe towards its edge closes it.
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public class SideSheet extends StackPane {
+
+    /**
+     * A sheet at the end edge, e.g. filters beside a list on a tablet
+     */
+    public SideSheet(String title, Node content) {
+        this(false);
+        var heading = new Label(title);
+        heading.getStyleClass().add("title");
+        heading.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(heading, Priority.ALWAYS);
+        var header = new HBox(heading, new IconButton(Icons.CLOSE, this::close));
+        header.getStyleClass().add("header");
+        VBox.setVgrow(content, Priority.ALWAYS);
+        body.getChildren().addAll(header, content);
+    }
+
+    SideSheet(boolean start) {
+        this.start = start;
+        getStyleClass().add("side-sheet");
+        scrim.getStyleClass().add("scrim");
+        Gestures.area(scrim).onTap(this::close);
+        body.getStyleClass().add("body");
+        panel.getStyleClass().add("panel");
+        panel.getChildren().add(body);
+        getChildren().addAll(scrim, panel);
+        progress.addListener(obs -> place());
+        addEventFilter(MouseEvent.MOUSE_PRESSED, this::pressed);
+        addEventFilter(MouseEvent.MOUSE_DRAGGED, this::dragged);
+        addEventFilter(MouseEvent.MOUSE_RELEASED, this::released);
+    }
+
+    /**
+     * Shows it over the host, e.g. the {@link Shell}, replacing another side sheet or drawer there
+     */
+    public void show(StackPane host) {
+        attach(host);
+        settle(1, Double.NaN);
+    }
+
+    public void close() {
+        if (getParent() == null || closing) {
+            return;
+        }
+        closing = true;
+        settle(0, Double.NaN);
+    }
+
+    /**
+     * False once it closes, also while it slides out
+     */
+    public boolean isShowing() {
+        return getParent() != null && !closing;
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    protected void layoutChildren() {
+        scrim.resizeRelocate(0, 0, getWidth(), getHeight());
+        double width = panelWidth();
+        panel.resizeRelocate(start ? 0 : getWidth() - width, 0, width, getHeight());
+        place();
+    }
+
+    VBox getBody() {
+        return body;
+    }
+
+    Region getPanel() {
+        return panel;
+    }
+
+    boolean isStart() {
+        return start;
+    }
+
+    // from the shell's edge swipe, which moves it on with dragTo and dragReleased
+    void showDragged(StackPane host, double sceneX) {
+        attach(host);
+        dragStarted(sceneX);
+    }
+
+    void dragStarted(double sceneX) {
+        stopMotion();
+        closing = false;
+        dragOrigin = sceneX;
+        dragFrom = progress.get();
+        dragX = sceneX;
+        dragNanos = System.nanoTime();
+        dragVelocity = 0;
+    }
+
+    void dragTo(double sceneX) {
+        long now = System.nanoTime();
+        if (now > dragNanos) {
+            dragVelocity = opening(sceneX - dragX) / ((now - dragNanos) * 1E-9);
+        }
+        dragX = sceneX;
+        dragNanos = now;
+        if (panel.getWidth() > 0) {
+            progress.set(Math.max(0, Math.min(1, dragFrom + opening(sceneX - dragOrigin) / panel.getWidth())));
+        }
+    }
+
+    // a fling decides, otherwise whether more than half of it shows, as DrawerLayout does
+    void dragReleased() {
+        // a finger that stopped before it lifted has no speed left
+        double velocity = System.nanoTime() - dragNanos > HOLD_NANOS ? 0 : dragVelocity;
+        boolean open = Math.abs(velocity) >= MIN_FLING_VELOCITY ? velocity > 0 : progress.get() > 0.5;
+        closing = !open;
+        settle(open ? 1 : 0, velocity);
+    }
+
+    private void attach(StackPane host) {
+        if (getParent() != host) {
+            for (var node : List.copyOf(host.getChildren())) {
+                if (node instanceof SideSheet previous) {
+                    previous.stopMotion();
+                    previous.closing = false;
+                    host.getChildren().remove(previous);
+                }
+            }
+            stopMotion();
+            progress.set(0);
+            host.getChildren().add(this);
+        }
+        closing = false;
+        if (host instanceof Shell shell) {
+            shell.padSideSheet(this);
+        }
+        // at once, so the motion and the first drag know the panel's width
+        applyCss();
+        host.layout();
+    }
+
+    // [px] towards the side that opens it
+    private double opening(double dx) {
+        return start ? dx : -dx;
+    }
+
+    /**
+     * @param pixelsPerSecond towards opening at the release of a drag, NaN without one
+     */
+    private void settle(double target, double pixelsPerSecond) {
+        stopMotion();
+        // the page underneath takes taps while it is on its way out
+        setMouseTransparent(target == 0);
+        Runnable end = target == 0 ? this::remove : () -> {
+        };
+        double way = Math.abs(target - progress.get()) * panel.getWidth();
+        if (!Motion.isOn(this) || progress.get() == target || panel.getWidth() <= 0) {
+            progress.set(target);
+            end.run();
+            return;
+        }
+        if (motion.get() == Motion.Style.ANDROID) {
+            Duration duration;
+            Interpolator curve;
+            if (Double.isNaN(pixelsPerSecond)) {
+                duration = target == 1 ? Motion.SIDE_SHEET_OPEN : Motion.SIDE_SHEET_CLOSE;
+                curve = target == 1 ? Motion.ENTER : Motion.EXIT;
+            } else {
+                // DrawerLayout lets its ViewDragHelper settle the released drawer
+                duration = Motion.settleDuration(way, pixelsPerSecond, getWidth(), panel.getWidth());
+                curve = Motion.QUINTIC_OUT;
+            }
+            var timeline = new Timeline(new KeyFrame(duration, new KeyValue(progress, target, curve)));
+            timeline.setOnFinished(event -> end.run());
+            current = timeline;
+            timeline.play();
+        } else {
+            var spring = new SpringTransition(PRECISION, progress::set);
+            spring.set(progress.get());
+            spring.setOnFinished(event -> end.run());
+            current = spring;
+            spring.animateTo(Motion.SHEET, target, Double.isNaN(pixelsPerSecond) ? 0 : pixelsPerSecond / panel.getWidth());
+            if (spring.getStatus() == Animation.Status.STOPPED) {
+                current = null;
+                end.run();
+            }
+        }
+    }
+
+    private void stopMotion() {
+        if (current != null) {
+            current.stop();
+            current = null;
+        }
+    }
+
+    private void remove() {
+        closing = false;
+        setMouseTransparent(false);
+        if (getParent() instanceof StackPane host) {
+            host.getChildren().remove(this);
+        }
+    }
+
+    // 0 has the panel just outside its edge, 1 shows it, and the scrim follows it
+    private void place() {
+        double p = progress.get();
+        panel.setTranslateX((start ? -1 : 1) * (1 - p) * panel.getWidth());
+        scrim.setOpacity(p);
+    }
+
+    // the width from the stylesheet within its minimum and maximum, and never over the strip of scrim
+    private double panelWidth() {
+        double available = getWidth() - snappedLeftInset() - snappedRightInset();
+        double width = Math.max(panel.minWidth(-1), Math.min(panel.prefWidth(-1), panel.maxWidth(-1)));
+        return snapSizeX(Math.max(0, Math.min(available, width)));
+    }
+
+    /* the swipe towards its edge, on the panel or the scrim */
+
+    private void pressed(MouseEvent event) {
+        pressedAt = null;
+        dragging = false;
+        if (event.getButton() == MouseButton.PRIMARY && !closing && !Drag.isWithin(event.getPickResult().getIntersectedNode())) {
+            pressedAt = new Point2D(event.getSceneX(), event.getSceneY());
+        }
+    }
+
+    private void dragged(MouseEvent event) {
+        if (pressedAt == null) {
+            return;
+        }
+        if (!dragging) {
+            if (pressedAt.distance(event.getSceneX(), event.getSceneY()) <= Gestures.TOUCH_SLOP) {
+                return;
+            }
+            if (-opening(event.getSceneX() - pressedAt.getX()) <= Math.abs(event.getSceneY() - pressedAt.getY())) {
+                // a scroll or the other way, the content keeps the finger
+                pressedAt = null;
+                return;
+            }
+            // not consumed, so an item under the finger sees it leave the touch slop and lets go
+            Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
+            dragging = true;
+            dragStarted(event.getSceneX());
+            return;
+        }
+        event.consume();
+        dragTo(event.getSceneX());
+    }
+
+    private void released(MouseEvent event) {
+        if (pressedAt == null || event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
+        pressedAt = null;
+        if (dragging) {
+            dragging = false;
+            event.consume();
+            dragReleased();
+        }
+    }
+
+    private final boolean start;
+    private final Region scrim = new Region();
+    private final StackPane panel = new StackPane();
+    private final VBox body = new VBox();
+    // 0 hidden, 1 showing
+    private final DoubleProperty progress = new SimpleDoubleProperty();
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private Animation current;
+    private boolean closing;
+    private Point2D pressedAt;
+    private boolean dragging;
+    private double dragOrigin;
+    private double dragFrom;
+    private double dragX;
+    private long dragNanos;
+    // [px/s] towards opening
+    private double dragVelocity;
+
+    private static final double PRECISION = 0.001;
+    // DrawerLayout's minimum fling, in dp/s
+    private static final double MIN_FLING_VELOCITY = 400;
+    private static final long HOLD_NANOS = 100_000_000;
+
+    private static final CssMetaData<SideSheet, Motion.Style> MOTION = Motion.styleMetaData(sheet -> sheet.motion);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(StackPane.getClassCssMetaData());
+        list.add(MOTION);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
+
+}

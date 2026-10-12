@@ -1,0 +1,317 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Label;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The navigation rail in place of the tab bar from the medium width on Android, the drawer opened by its
+ * button and the edge swipe and closed by the scrim, back and a swipe, the side sheet, the order of back,
+ * the jump under reduced motion, and what a screen reader sees
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public class ShellNavigationTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @Test
+    public void railFromTheMediumWidthOnAndroid() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (double width : new double[]{393, 700, 1000}) {
+                String what = platform + " at " + width;
+                FxPlatform.runAndWait(() -> {
+                    var shell = shell(platform, width, true);
+                    var expected = width < 600 ? Shell.WidthClass.COMPACT : width < 840 ? Shell.WidthClass.MEDIUM : Shell.WidthClass.EXPANDED;
+                    assertEquals(expected, shell.widthClassProperty().get(), what);
+                    boolean rail = platform == MobileOs.ANDROID && width >= 600;
+                    var railNode = (Region) shell.lookup(".rail");
+                    var tabBar = shell.lookup(".tab-bar");
+                    var tab = (Region) shell.lookup("#tab-first");
+                    var fab = shell.getCurrentPage().getFab();
+                    assertEquals(rail, railNode.isVisible(), what);
+                    assertEquals(!rail, tabBar.isVisible(), what);
+                    assertSame(rail ? railNode.lookup(".items") : tabBar, tab.getParent(), what);
+                    assertEquals(platform == MobileOs.ANDROID && !rail, fab.isVisible(), what + " page's FAB");
+                    if (rail) {
+                        assertEquals(80, railNode.getWidth(), what);
+                        assertEquals(56, tab.getHeight(), what);
+                        var railFab = railNode.lookup(".fab");
+                        assertNotNull(railFab, what);
+                        assertEquals("Add", railFab.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+                        assertEquals(AccessibleRole.TAB_ITEM, tab.queryAccessibleAttribute(AccessibleAttribute.ROLE));
+
+                        // a phone again, the tabs go back to the bar
+                        layOut(shell, 393);
+                        assertFalse(railNode.isVisible(), what);
+                        assertTrue(tabBar.isVisible(), what);
+                        assertSame(tabBar, tab.getParent(), what);
+                        assertTrue(fab.isVisible(), what);
+                    }
+                });
+            }
+        }
+    }
+
+    @Test
+    public void drawerByButtonScrimBackAndSwipes() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = shell(platform, 393, true);
+                var drawer = drawer(shell);
+                var page = shell.getCurrentPage();
+                var menu = page.getTopBar().lookup(".icon-button");
+                assertEquals("Menu", menu.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+
+                fire(menu);
+                assertTrue(drawer.isShowing(), platform.name());
+                var panel = drawer.getPanel();
+                assertTrue(panel.getWidth() <= 393 - 56 && panel.getWidth() >= 300, platform + " at " + panel.getWidth());
+                assertEquals(0, panel.getTranslateX(), 1e-9, "jumps under reduced motion");
+                tap(drawer.lookup(".scrim"));
+                assertClosed(shell, drawer);
+
+                shell.openDrawer();
+                assertTrue(shell.back());
+                assertClosed(shell, drawer);
+                assertSame(page, shell.getCurrentPage());
+
+                // a swipe towards the start edge on the panel, all the way so it closes also without a speed
+                shell.openDrawer();
+                var item = drawer.lookup("#drawer-second");
+                var start = item.localToScene(100, 10);
+                Event.fireEvent(item, mouse(MouseEvent.MOUSE_PRESSED, start.getX(), start.getY()));
+                Event.fireEvent(item, mouse(MouseEvent.MOUSE_DRAGGED, start.getX() - 30, start.getY()));
+                Event.fireEvent(item, mouse(MouseEvent.MOUSE_DRAGGED, start.getX() - 30 - panel.getWidth(), start.getY()));
+                Event.fireEvent(item, mouse(MouseEvent.MOUSE_RELEASED, start.getX() - 30 - panel.getWidth(), start.getY()));
+                assertClosed(shell, drawer);
+                assertEquals("First", shell.getCurrentTab(), "the item under the finger let go");
+
+                // from the start edge of a tab's first page
+                var content = page.getContent();
+                double y = content.localToScene(0, 20).getY();
+                Event.fireEvent(content, mouse(MouseEvent.MOUSE_PRESSED, 5, y));
+                Event.fireEvent(content, mouse(MouseEvent.MOUSE_DRAGGED, 40, y));
+                assertTrue(shell.getChildren().contains(drawer));
+                Event.fireEvent(content, mouse(MouseEvent.MOUSE_DRAGGED, 200, y));
+                assertTrue(panel.getTranslateX() < 0, "follows the finger");
+                Event.fireEvent(content, mouse(MouseEvent.MOUSE_RELEASED, 200, y));
+                assertTrue(drawer.isShowing());
+                assertEquals(0, panel.getTranslateX(), 1e-9);
+                drawer.close();
+
+                // not on a pushed page, where iOS swipes back
+                shell.push(page("Detail"));
+                var detail = shell.getCurrentPage().getContent();
+                Event.fireEvent(detail, mouse(MouseEvent.MOUSE_PRESSED, 5, y));
+                Event.fireEvent(detail, mouse(MouseEvent.MOUSE_DRAGGED, 200, y));
+                Event.fireEvent(detail, mouse(MouseEvent.MOUSE_RELEASED, 200, y));
+                assertFalse(shell.getChildren().contains(drawer));
+            });
+        }
+    }
+
+    @Test
+    public void backOrder() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var drawer = drawer(shell);
+            var pushed = page("Detail");
+            shell.push(pushed);
+
+            shell.showSheet(new StackPane(new Label("Sheet")));
+            shell.openDrawer();
+            assertFalse(shell.isSheetShowing(), "the drawer takes the sheet's place");
+            var results = new ArrayList<ButtonType>();
+            SceneDialog.message("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(shell, results::add);
+            assertTrue(shell.back());
+            assertEquals(ButtonType.CANCEL, results.get(0), "the dialog first");
+            assertTrue(drawer.isShowing());
+            assertTrue(shell.back());
+            assertFalse(drawer.isShowing(), "then the drawer");
+            assertSame(pushed, shell.getCurrentPage());
+
+            shell.showSheet(new StackPane(new Label("Sheet")));
+            var side = new SideSheet("Filters", new Label("Content"));
+            side.show(shell);
+            assertTrue(shell.back());
+            assertFalse(side.isShowing(), "the side sheet over the sheet");
+            assertTrue(shell.isSheetShowing());
+            assertTrue(shell.back());
+            assertFalse(shell.isSheetShowing());
+            assertSame(pushed, shell.getCurrentPage());
+            assertTrue(shell.back());
+            assertNotSame(pushed, shell.getCurrentPage());
+        });
+    }
+
+    @Test
+    public void slidesUnlessReducedMotion() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = shell(platform, 393, true);
+                var drawer = drawer(shell);
+                var preferences = shell.getScene().getPreferences();
+                var panel = drawer.getPanel();
+                preferences.setReducedMotion(false);
+                shell.openDrawer();
+                assertTrue(panel.getTranslateX() < 0, platform + " slides in from the left");
+                preferences.setReducedMotion(true);
+                shell.openDrawer();
+                assertEquals(0, panel.getTranslateX(), 1e-9, platform + " jumps the rest of the way");
+
+                preferences.setReducedMotion(false);
+                drawer.close();
+                assertFalse(drawer.isShowing());
+                assertTrue(shell.getChildren().contains(drawer), platform + " slides out");
+
+                var side = new SideSheet("Filters", new Label("Content"));
+                side.show(shell);
+                assertFalse(shell.getChildren().contains(drawer), "the side sheet replaced it");
+                assertTrue(side.getPanel().getTranslateX() > 0, platform + " slides in from the right");
+                assertEquals(393 - side.getPanel().getWidth(), side.getPanel().getLayoutX(), platform + " at the end edge");
+
+                preferences.setReducedMotion(true);
+                side.close();
+                assertFalse(shell.getChildren().contains(side), platform + " jumps");
+            });
+        }
+    }
+
+    @Test
+    public void accessibility() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var drawer = drawer(shell);
+            var opened = new AtomicInteger();
+            drawer.addItem("Search", Icons.SEARCH, opened::incrementAndGet);
+            shell.openDrawer();
+            var first = drawer.lookup("#drawer-first");
+            var second = drawer.lookup("#drawer-second");
+            assertEquals(AccessibleRole.TAB_ITEM, first.queryAccessibleAttribute(AccessibleAttribute.ROLE));
+            assertEquals("Second", second.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            assertEquals(true, first.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+            assertEquals(false, second.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+
+            fire(second);
+            assertEquals("Second", shell.getCurrentTab());
+            assertEquals(true, second.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+            assertEquals(false, first.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+            assertFalse(drawer.isShowing());
+
+            shell.openDrawer();
+            fire(drawer.lookup("#drawer-search"));
+            assertEquals(1, opened.get());
+
+            var scrim = drawer.lookup(".scrim");
+            assertNotEquals(AccessibleRole.BUTTON, scrim.queryAccessibleAttribute(AccessibleAttribute.ROLE));
+            assertFalse(scrim.getStyleClass().contains(Gestures.TAPPABLE), "not a touch target");
+
+            var side = new SideSheet("Filters", new Label("Content"));
+            side.show(shell);
+            shell.layout();
+            var close = side.lookup(".icon-button");
+            assertEquals(AccessibleRole.BUTTON, close.queryAccessibleAttribute(AccessibleAttribute.ROLE));
+            assertEquals("Close", close.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            fire(close);
+            assertFalse(side.isShowing());
+        });
+    }
+
+    @Test
+    public void safeAreaPadsThePanel() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var drawer = drawer(shell);
+            shell.safeAreaProperty().set(new javafx.geometry.Insets(24, 0, 48, 0));
+            shell.openDrawer();
+            shell.applyCss();
+            shell.layout();
+            assertEquals(new javafx.geometry.Insets(24, 0, 48, 0), drawer.getPanel().getPadding());
+        });
+    }
+
+    private static void assertClosed(Shell shell, SideSheet side) {
+        assertFalse(side.isShowing());
+        assertFalse(shell.getChildren().contains(side));
+    }
+
+    private static NavigationDrawer drawer(Shell shell) {
+        var drawer = new NavigationDrawer("Title")
+                .addItem("First", Icons.CHECK, () -> shell.select("First"))
+                .addItem("Second", Icons.REFRESH, () -> shell.select("Second"));
+        drawer.setSelected("First");
+        shell.setDrawer(drawer);
+        return drawer;
+    }
+
+    private static Shell shell(MobileOs platform, double width, boolean reducedMotion) {
+        var shell = new Shell();
+        var first = page("First");
+        first.setFab(new FloatingActionButton(Icons.ADD, () -> {
+        }));
+        shell.addTab("First", Icons.CHECK, first);
+        shell.addTab("Second", Icons.REFRESH, page("Second"));
+        var scene = new Scene(shell, width, 700);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(reducedMotion);
+        layOut(shell, width);
+        return shell;
+    }
+
+    private static void layOut(Shell shell, double width) {
+        shell.applyCss();
+        shell.resize(width, 700);
+        shell.layout();
+        // the chrome that changed with the width class
+        shell.applyCss();
+        shell.layout();
+    }
+
+    private static Page page(String title) {
+        var content = new StackPane();
+        return new Page(title) {
+            @Override
+            public Node getContent() {
+                return content;
+            }
+        };
+    }
+
+    private static void fire(Node node) {
+        node.executeAccessibleAction(AccessibleAction.FIRE);
+    }
+
+    private static void tap(Node node) {
+        var at = node.localToScene(node.getLayoutBounds().getWidth() - 5, 5);
+        Event.fireEvent(node, mouse(MouseEvent.MOUSE_PRESSED, at.getX(), at.getY()));
+        Event.fireEvent(node, mouse(MouseEvent.MOUSE_RELEASED, at.getX(), at.getY()));
+    }
+
+    private static MouseEvent mouse(EventType<MouseEvent> type, double sceneX, double sceneY) {
+        return new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null);
+    }
+
+}

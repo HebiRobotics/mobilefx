@@ -5752,7 +5752,7 @@ Text {
   -fx-padding: 4px 0 8px 0;
 }
 
-.tab-bar .tab {
+.tab-bar .tab, .rail .tab {
   -fx-alignment: center;
   -fx-spacing: 2px;
   -fx-min-height: 60px;
@@ -5760,30 +5760,30 @@ Text {
   -fx-max-width: infinity;
   -fx-padding: 6px 0 2px 0;
 }
-.tab-bar .tab .pill {
+.tab-bar .tab .pill, .rail .tab .pill {
   -fx-padding: 4px 18px;
   -fx-background-color: transparent;
   -fx-background-radius: 999px;
   -fx-max-width: 64px;
 }
-.tab-bar .tab .label {
+.tab-bar .tab .label, .rail .tab .label {
   -fx-font-size: 12px;
   -fx-font-weight: bold;
   -fx-text-fill: -color-fg-muted;
 }
-.tab-bar .tab:selected .pill {
+.tab-bar .tab:selected .pill, .rail .tab:selected .pill {
   -fx-background-color: -color-accent-subtle;
 }
-.tab-bar .tab:selected .icon-shape {
+.tab-bar .tab:selected .icon-shape, .rail .tab:selected .icon-shape {
   -fx-stroke: -color-accent-fg;
 }
-.tab-bar .tab:selected .label {
+.tab-bar .tab:selected .label, .rail .tab:selected .label {
   -fx-text-fill: -color-accent-fg;
 }
-.tab-bar .tab:active .pill {
+.tab-bar .tab:active .pill, .rail .tab:active .pill {
   -fx-background-color: -color-bg-pressed;
 }
-.tab-bar .tab .icon-shape {
+.tab-bar .tab .icon-shape, .rail .tab .icon-shape {
   -fx-stroke: -color-fg-muted;
 }
 
@@ -5800,6 +5800,34 @@ Text {
 }
 .shell:compact .top-bar .title {
   -fx-min-height: 48px;
+}
+
+.rail {
+  -fx-min-width: 80px;
+  -fx-pref-width: 80px;
+  -fx-max-width: 80px;
+  -fx-background-color: -color-bg-default;
+}
+.rail > .fab-slot {
+  -fx-padding: 12px 0 16px 0;
+}
+.rail > .items {
+  -fx-alignment: top-center;
+  -fx-spacing: 12px;
+  -fx-padding: 12px 0;
+}
+.rail .tab {
+  -fx-min-height: 56px;
+  -fx-min-width: 80px;
+  -fx-max-width: 80px;
+  -fx-padding: 0;
+  -fx-spacing: 4px;
+}
+.rail .tab .pill {
+  -fx-max-width: 56px;
+}
+.rail .button.fab {
+  -fx-effect: none;
 }
 
 .overlay .scrim {
@@ -6237,7 +6265,7 @@ Text {
 
 /* Motion */
 @media (prefers-reduced-motion: no-preference) {
-  .icon-button, .tab-bar .tab .pill, .list-row, .bottom-sheet .action {
+  .icon-button, .tab-bar .tab .pill, .rail .tab .pill, .list-row, .bottom-sheet .action {
     transition: -fx-background-color 200ms ease-out;
   }
   .text-button {
@@ -6249,7 +6277,7 @@ Text {
   .toggle-button.switch > .track {
     transition: -fx-background-color 250ms ease-in-out;
   }
-  .icon-button:active, .tab-bar .tab:active .pill, .list-row:active, .bottom-sheet .action:active,
+  .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .list-row:active, .bottom-sheet .action:active,
   .text-button:active {
     transition: all 0ms;
   }
@@ -6839,6 +6867,89 @@ Text {
   -fx-padding: 0 0 0 0;
 }
 
+.side-sheet {
+  -color-side-sheet-bg: -color-bg-subtle;
+  -fx-padding: 0 0 0 56px;
+}
+.side-sheet > .scrim {
+  -fx-background-color: -color-scrim;
+}
+.side-sheet > .panel {
+  -fx-min-width: 256px;
+  -fx-pref-width: 360px;
+  -fx-max-width: 400px;
+  -fx-background-color: -color-side-sheet-bg;
+  -fx-background-radius: 16px 0 0 16px;
+}
+.side-sheet > .panel > .body {
+  -fx-padding: 0 24px 24px 24px;
+}
+.side-sheet > .panel > .body > .header {
+  -fx-alignment: center-left;
+  -fx-padding: 12px 0;
+}
+.side-sheet > .panel > .body > .header > .title {
+  -fx-font-size: 22px;
+}
+
+.navigation-drawer {
+  -fx-padding: 0 56px 0 0;
+}
+.navigation-drawer > .panel {
+  -fx-min-width: 0;
+  -fx-pref-width: 360px;
+  -fx-max-width: 360px;
+  -fx-background-radius: 0 16px 16px 0;
+}
+.navigation-drawer > .panel > .body {
+  -fx-padding: 12px;
+}
+.navigation-drawer > .panel > .body > .headline {
+  -fx-font-size: 14px;
+  -fx-text-fill: -color-fg-muted;
+  -fx-min-height: 56px;
+  -fx-padding: 0 16px;
+}
+.navigation-drawer > .panel > .body > .item {
+  -fx-alignment: center-left;
+  -fx-spacing: 12px;
+  -fx-min-height: 56px;
+  -fx-padding: 0 24px 0 16px;
+  -fx-background-color: transparent;
+  -fx-background-radius: 999px;
+}
+.navigation-drawer > .panel > .body > .item .label {
+  -fx-font-size: 14px;
+  -fx-text-fill: -color-fg-muted;
+}
+.navigation-drawer > .panel > .body > .item .icon-shape {
+  -fx-stroke: -color-fg-muted;
+}
+.navigation-drawer > .panel > .body > .item:selected {
+  -fx-background-color: -color-accent-subtle;
+}
+.navigation-drawer > .panel > .body > .item:selected .label {
+  -fx-text-fill: -color-accent-fg;
+}
+.navigation-drawer > .panel > .body > .item:selected .icon-shape {
+  -fx-stroke: -color-accent-fg;
+}
+.navigation-drawer > .panel > .body > .item:active {
+  -fx-background-color: -color-bg-pressed;
+}
+
+.shell:ios .side-sheet > .panel {
+  -fx-padding: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .navigation-drawer > .panel > .body > .item {
+    transition: -fx-background-color 200ms ease-out;
+  }
+  .navigation-drawer > .panel > .body > .item:active {
+    transition: all 0ms;
+  }
+}
 .card {
   -fx-background-color: -color-card-bg;
   -fx-background-radius: 12px;

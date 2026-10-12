@@ -42,8 +42,10 @@ public class Sampler extends Application {
         var phone = new ScrollPane(page);
         phone.setFitToWidth(true);
         phone.setMaxWidth(SamplerPages.PHONE_WIDTH + 16);
-        pages.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) ->
-                page.getChildren().setAll(selected.create()));
+        pages.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) -> {
+            phone.setMaxWidth(selected.getWidth() + 16);
+            page.getChildren().setAll(selected.create());
+        });
         pages.getSelectionModel().select(0);
 
         var platform = choice(new String[]{"iOS", "Android"}, MobileTheme.getPlatform() == MobileOs.IOS ? 0 : 1,
@@ -59,7 +61,8 @@ public class Sampler extends Application {
         var root = new BorderPane(phone, bar, null, null, pages);
         BorderPane.setAlignment(phone, Pos.TOP_CENTER);
         stage.setTitle("mobile-controls sampler");
-        var scene = new Scene(root, 1000, 900);
+        // room for the wide shell beside the list
+        var scene = new Scene(root, 1100, 900);
         SamplerFonts.install(scene);
         stage.setScene(scene);
         stage.show();
