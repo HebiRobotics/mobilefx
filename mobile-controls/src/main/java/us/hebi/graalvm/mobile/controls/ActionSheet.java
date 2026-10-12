@@ -41,7 +41,9 @@ public class ActionSheet extends VBox {
     }
 
     public ActionSheet action(String text, Runnable action) {
-        var row = label(text, "action");
+        var row = Gestures.buttonLabel(text);
+        row.getStyleClass().add("action");
+        row.setWrapText(true);
         row.setMaxWidth(Double.MAX_VALUE);
         Gestures.install(row).onTap(() -> {
             close();
@@ -90,7 +92,7 @@ public class ActionSheet extends VBox {
     }
 
     private final VBox group = new VBox();
-    private final Label cancel = new Label("Cancel");
+    private final Label cancel = Gestures.buttonLabel("Cancel");
     private Label lastAction;
     private Shell shell;
 

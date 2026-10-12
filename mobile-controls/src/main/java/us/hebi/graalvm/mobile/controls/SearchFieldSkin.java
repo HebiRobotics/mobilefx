@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.SkinBase;
 import javafx.scene.layout.HBox;
@@ -26,6 +27,7 @@ public class SearchFieldSkin extends SkinBase<SearchField> {
         var icon = Icons.SEARCH.create();
         icon.getStyleClass().add("search-icon");
         clear.getStyleClass().add("clear");
+        clear.setAccessibleText("Clear text");
         clear.visibleProperty().bind(editor.textProperty().isNotEmpty());
         clear.managedProperty().bind(clear.visibleProperty());
         HBox.setHgrow(editor, Priority.ALWAYS);
@@ -35,8 +37,11 @@ public class SearchFieldSkin extends SkinBase<SearchField> {
         cancel.setFocusTraversable(false);
         cancel.setOnAction(event -> {
             editor.clear();
-            if (control.getScene() != null) {
-                control.getScene().getRoot().requestFocus();
+            // to the nearest ancestor that takes it, a node may forward or ignore a focus request
+            var scene = control.getScene();
+            for (Node node = control.getParent(); scene != null && node != null && scene.getFocusOwner() == editor;
+                 node = node.getParent()) {
+                node.requestFocus();
             }
         });
         getChildren().addAll(field, cancel);

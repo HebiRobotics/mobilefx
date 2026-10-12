@@ -1,6 +1,9 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.css.PseudoClass;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.control.SkinBase;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
@@ -14,7 +17,8 @@ import java.util.List;
 /**
  * The swatches ("swatch") of a {@link ColorGrid} in square cells as wide as the control allows, the
  * picked one :selected. A tap picks a swatch. The swatch's fill is its colour, everything else of
- * it, e.g. the ring of the selection, comes from the theme as a border.
+ * it, e.g. the ring of the selection, comes from the theme as a border. A screen reader sees the
+ * swatches as radio buttons with their {@link ColorGrid#SWATCH_NAMES}.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -24,9 +28,27 @@ public class ColorGridSkin extends SkinBase<ColorGrid> {
 
     public ColorGridSkin(ColorGrid control) {
         super(control);
-        for (var color : ColorGrid.SWATCHES) {
-            var swatch = new Region();
+        for (int i = 0; i < ColorGrid.SWATCHES.size(); i++) {
+            var color = ColorGrid.SWATCHES.get(i);
+            var swatch = new Region() {
+                @Override
+                public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+                    if (attribute == AccessibleAttribute.SELECTED) {
+                        return getPseudoClassStates().contains(SELECTED);
+                    }
+                    return super.queryAccessibleAttribute(attribute, parameters);
+                }
+
+                @Override
+                public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+                    if (!Gestures.fire(this, action)) {
+                        super.executeAccessibleAction(action, parameters);
+                    }
+                }
+            };
             swatch.getStyleClass().add("swatch");
+            swatch.setAccessibleRole(AccessibleRole.RADIO_BUTTON);
+            swatch.setAccessibleText(ColorGrid.SWATCH_NAMES.get(i));
             swatch.setBackground(Background.fill(color));
             Gestures.install(swatch).onTap(() -> control.setValue(color));
             swatches.add(swatch);
@@ -66,7 +88,12 @@ public class ColorGridSkin extends SkinBase<ColorGrid> {
     private void updateSelection() {
         var value = getSkinnable().getValue();
         for (int i = 0; i < swatches.size(); i++) {
-            swatches.get(i).pseudoClassStateChanged(SELECTED, value != null && rgb(ColorGrid.SWATCHES.get(i)) == rgb(value));
+            var swatch = swatches.get(i);
+            boolean selected = value != null && rgb(ColorGrid.SWATCHES.get(i)) == rgb(value);
+            if (swatch.getPseudoClassStates().contains(SELECTED) != selected) {
+                swatch.pseudoClassStateChanged(SELECTED, selected);
+                swatch.notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
+            }
         }
     }
 

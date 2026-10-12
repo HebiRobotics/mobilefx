@@ -55,21 +55,32 @@ public class ColorGrid extends Control {
      * The swatches row by row, {@link #COLUMNS} per row
      */
     public static final List<Color> SWATCHES;
+    /**
+     * What a screen reader says for each swatch, a hue or gray with its lightness, e.g. "blue 30 %"
+     */
+    public static final List<String> SWATCH_NAMES;
     public static final int COLUMNS = 12;
 
     static {
         var swatches = new ArrayList<Color>();
+        var names = new ArrayList<String>();
+        // every 30 degrees from red
+        String[] hues = {"red", "orange", "yellow", "lime", "green", "mint", "cyan", "azure", "blue", "violet", "magenta", "pink"};
         for (int column = 0; column < COLUMNS; column++) {
-            swatches.add(Color.gray(1 - column / (COLUMNS - 1.0)));
+            double brightness = 1 - column / (COLUMNS - 1.0);
+            swatches.add(Color.gray(brightness));
+            names.add(column == 0 ? "white" : column == COLUMNS - 1 ? "black" : "gray " + Math.round(100 * brightness) + " %");
         }
         for (int row = 1; row <= 9; row++) {
             double tone = row / 10.0;
             for (int column = 0; column < COLUMNS; column++) {
                 // dark and saturated at the top, light and pale at the bottom
                 swatches.add(Color.hsb(column * 360.0 / COLUMNS, Math.min(1, 2 * (1 - tone)), Math.min(1, 0.25 + 1.5 * tone)));
+                names.add(hues[column] + " " + row * 10 + " %");
             }
         }
         SWATCHES = Collections.unmodifiableList(swatches);
+        SWATCH_NAMES = Collections.unmodifiableList(names);
     }
 
     private final ObjectProperty<Color> value = new SimpleObjectProperty<>(this, "value");

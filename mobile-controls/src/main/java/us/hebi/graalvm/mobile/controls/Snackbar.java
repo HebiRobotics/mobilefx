@@ -53,7 +53,7 @@ public class Snackbar extends StackPane {
      * A text button at the end, e.g. Undo. A tap hides the snackbar, then runs.
      */
     public Snackbar action(String text, Runnable action) {
-        var button = new Label(text);
+        var button = Gestures.buttonLabel(text);
         button.getStyleClass().add("action");
         Gestures.install(button).onTap(() -> {
             hide();

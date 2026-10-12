@@ -5,6 +5,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -77,6 +78,30 @@ public class SearchFieldTest {
                 assertEquals(0, FxPlatform.runAndWait(() -> cancel(control).getWidth()));
             }
         }
+    }
+
+    @Test
+    public void cancelDropsTheFocusUnderARootThatRefusesIt() throws Exception {
+        var control = FxPlatform.runAndWait(SearchField::new);
+        var scene = FxPlatform.showScene(() -> {
+            // ignores a focus request, as one that forwards it would
+            var root = new StackPane(new VBox(control)) {
+                @Override
+                public void requestFocus() {
+                }
+            };
+            var result = new Scene(root);
+            result.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            return result;
+        }, 393, 200);
+        FxPlatform.runAndWait(() -> control.getEditor().requestFocus());
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> cancel(control).getWidth() > 40));
+        FxPlatform.runAndWait(() -> cancel(control).fire());
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> cancel(control).getWidth() == 0));
+        FxPlatform.runAndWait(() -> {
+            assertNotSame(control.getEditor(), scene.getFocusOwner());
+            assertFalse(control.getEditor().isFocused());
+        });
     }
 
     private static void layOut(MobileOs platform, Node node) {

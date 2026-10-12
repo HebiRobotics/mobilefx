@@ -5,6 +5,8 @@ import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.ParallelTransition;
 import javafx.animation.ScaleTransition;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.ListChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
@@ -25,9 +27,9 @@ import java.util.function.Consumer;
 /**
  * A DialogPane over a scrim inside the scene, instead of the window that Dialog and Alert open, so
  * it moves like the platform's alert and stays inside the app's bounds on the phones. A button
- * closes it with its ButtonType, back or Escape through {@link Shell#back} with the cancel button's,
- * and on Android also a tap on the scrim. The layer ("scene-dialog") fills the host, the scrim
- * ("scrim") lies under the pane.
+ * closes it with its ButtonType, back or Escape through {@link Shell#back} with the cancel button's or
+ * null without one, and on Android also a tap on the scrim, both unless it is not cancelable. The
+ * layer ("scene-dialog") fills the host, the scrim ("scrim") lies under the pane.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -66,9 +68,26 @@ public class SceneDialog extends StackPane {
     }
 
     /**
+     * False keeps it on back and on Android's scrim tap, as Android's setCancelable(false), so only a
+     * button closes it
+     */
+    public final BooleanProperty cancelableProperty() {
+        return cancelable;
+    }
+
+    public final boolean isCancelable() {
+        return cancelable.get();
+    }
+
+    public final void setCancelable(boolean value) {
+        cancelable.set(value);
+    }
+
+    /**
      * Shows it over the host, e.g. the {@link Shell}, replacing a dialog that it shows already
      *
-     * @param onResult receives the ButtonType that closed it, null when another dialog replaced it
+     * @param onResult receives the ButtonType that closed it, null when it was cancelled without a
+     *                 cancel button or another dialog replaced it
      */
     public void show(StackPane host, Consumer<ButtonType> onResult) {
         for (var node : List.copyOf(host.getChildren())) {
@@ -105,18 +124,22 @@ public class SceneDialog extends StackPane {
     }
 
     /**
-     * Closes it with the cancel button's type
+     * Closes it with the cancel button's type, or with null without one, like Android's back
      *
-     * @return false without a cancel button, it then stays
+     * @return false when it is not cancelable, it then stays
      */
     public boolean cancel() {
+        if (!isCancelable()) {
+            return false;
+        }
         for (ButtonType type : pane.getButtonTypes()) {
             if (type.getButtonData().isCancelButton()) {
                 close(type);
                 return true;
             }
         }
-        return false;
+        close(null);
+        return true;
     }
 
     public void close(ButtonType result) {
@@ -209,6 +232,7 @@ public class SceneDialog extends StackPane {
 
     private final DialogPane pane;
     private final Region scrim = new Region();
+    private final BooleanProperty cancelable = new SimpleBooleanProperty(this, "cancelable", true);
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private Consumer<ButtonType> onResult;
     private Animation current;

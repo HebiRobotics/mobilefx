@@ -6,6 +6,8 @@ import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleRole;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -50,8 +52,17 @@ public class SwipeRow extends StackPane {
      */
     public SwipeRow action(Icons icon, String text, String styleClass, Runnable action) {
         var label = new Label(text);
-        var button = new VBox(icon.create(), label);
+        var button = new VBox(icon.create(), label) {
+            @Override
+            public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+                if (!Gestures.fire(this, action)) {
+                    super.executeAccessibleAction(action, parameters);
+                }
+            }
+        };
         button.getStyleClass().addAll("swipe-action", styleClass);
+        button.setAccessibleRole(AccessibleRole.BUTTON);
+        button.setAccessibleText(text);
         Gestures.install(button).onTap(() -> {
             close();
             action.run();

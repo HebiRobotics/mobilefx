@@ -1,6 +1,9 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.css.PseudoClass;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -22,8 +25,21 @@ public class BottomSheet extends VBox {
 
     public BottomSheet(String title) {
         getStyleClass().add("bottom-sheet");
-        var grab = new Region();
+        var grab = new Region() {
+            @Override
+            public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+                var shell = action == AccessibleAction.FIRE ? shell() : null;
+                if (shell != null) {
+                    shell.closeSheet();
+                } else {
+                    super.executeAccessibleAction(action, parameters);
+                }
+            }
+        };
         grab.getStyleClass().add("grab");
+        // a screen reader cannot drag the sheet down, so the handle closes it
+        grab.setAccessibleRole(AccessibleRole.BUTTON);
+        grab.setAccessibleText("Close sheet");
         var titleLabel = new Label(title);
         titleLabel.getStyleClass().add("title");
         titleLabel.setWrapText(true);
@@ -38,8 +54,26 @@ public class BottomSheet extends VBox {
     }
 
     public BottomSheet action(Icons icon, String text, String hint, Runnable action) {
-        var row = new HBox(icon.create());
+        var row = new HBox(icon.create()) {
+            @Override
+            public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+                if (attribute == AccessibleAttribute.SELECTED) {
+                    return getPseudoClassStates().contains(SELECTED);
+                }
+                return super.queryAccessibleAttribute(attribute, parameters);
+            }
+
+            @Override
+            public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+                if (!Gestures.fire(this, action)) {
+                    super.executeAccessibleAction(action, parameters);
+                }
+            }
+        };
         row.getStyleClass().add("action");
+        row.setAccessibleRole(AccessibleRole.BUTTON);
+        row.setAccessibleText(text);
+        row.setAccessibleHelp(hint);
         var label = new Label(text);
         label.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(label, Priority.ALWAYS);
@@ -61,6 +95,7 @@ public class BottomSheet extends VBox {
     public BottomSheet choice(String text, boolean selected, Runnable action) {
         action(Icons.CHECK, text, null, action);
         lastAction.getStyleClass().add("choice");
+        lastAction.setAccessibleRole(AccessibleRole.RADIO_BUTTON);
         lastAction.pseudoClassStateChanged(SELECTED, selected);
         return this;
     }
@@ -118,6 +153,15 @@ public class BottomSheet extends VBox {
 
     ScrollPane getScrollArea() {
         return scrollArea;
+    }
+
+    private Shell shell() {
+        for (var node = getParent(); node != null; node = node.getParent()) {
+            if (node instanceof Shell shell) {
+                return shell;
+            }
+        }
+        return null;
     }
 
     private Node lastAction;

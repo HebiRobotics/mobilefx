@@ -72,6 +72,37 @@ public class SceneDialogTest {
     }
 
     @Test
+    public void backWithoutCancelButton() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var shell = new Shell();
+            var scene = new Scene(shell, 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(true);
+            var results = new ArrayList<ButtonType>();
+
+            var dialog = SceneDialog.message(null, "Saved", ButtonType.OK);
+            dialog.show(shell, results::add);
+            assertTrue(shell.back());
+            assertFalse(shell.getChildren().contains(dialog));
+            assertEquals(1, results.size());
+            assertNull(results.get(0));
+
+            dialog.setCancelable(false);
+            dialog.show(shell, results::add);
+            shell.applyCss();
+            shell.layout();
+            assertTrue(shell.back(), "consumed");
+            var scrim = dialog.lookup(".scrim");
+            scrim.fireEvent(mouse(scrim, MouseEvent.MOUSE_PRESSED));
+            scrim.fireEvent(mouse(scrim, MouseEvent.MOUSE_RELEASED));
+            assertTrue(shell.getChildren().contains(dialog), "stays");
+            assertEquals(1, results.size());
+            ((Button) dialog.getDialogPane().lookupButton(ButtonType.OK)).fire();
+            assertEquals(ButtonType.OK, results.get(1));
+        });
+    }
+
+    @Test
     public void showAgainWhileClosing() throws Exception {
         var shell = FxPlatform.runAndWait(Shell::new);
         FxPlatform.showScene(() -> {

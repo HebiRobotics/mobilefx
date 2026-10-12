@@ -2,6 +2,7 @@ package us.hebi.graalvm.mobile.controls;
 
 import javafx.event.EventHandler;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -16,7 +17,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * A ToggleButton as a switch: a track (style class "track") with a thumb ("thumb") that slides
  * across when the selection changes, on iOS with UISwitch's spring, which a quick second tap turns
  * around mid-way, on Android with MaterialSwitch's 250 ms. The text is not shown, the row around it
- * says what the switch does. The themes select it for the style class "switch".
+ * says what the switch does. The themes select it for the style class "switch". A screen reader calls
+ * the toggle button a switch.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -96,6 +98,14 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
 
     private static double height(Region part) {
         return Math.max(part.minHeight(-1), Math.min(part.prefHeight(-1), part.maxHeight(-1)));
+    }
+
+    @Override
+    protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        if (attribute == AccessibleAttribute.ROLE_DESCRIPTION && getSkinnable().getAccessibleRoleDescription() == null) {
+            return "switch";
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
     }
 
     // pressed and released over the control, like a button

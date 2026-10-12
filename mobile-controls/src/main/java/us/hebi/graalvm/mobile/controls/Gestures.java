@@ -5,7 +5,10 @@ import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Point2D;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
@@ -58,8 +61,41 @@ public class Gestures {
         return this;
     }
 
+    /**
+     * Runs the node's tap for a screen reader's FIRE unless it is disabled, from an executeAccessibleAction override
+     *
+     * @return false for another action or a node without a tap, which the caller passes on to super
+     */
+    public static boolean fire(Node node, AccessibleAction action) {
+        if (action != AccessibleAction.FIRE || !(node.getProperties().get(Gestures.class) instanceof Gestures gestures)
+                || gestures.onTap == null) {
+            return false;
+        }
+        if (!node.isDisabled()) {
+            gestures.onTap.run();
+        }
+        return true;
+    }
+
+    /**
+     * A Label that a screen reader sees as a button, its FIRE runs the tap that {@link #install} gives it
+     */
+    static Label buttonLabel(String text) {
+        var label = new Label(text) {
+            @Override
+            public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+                if (!fire(this, action)) {
+                    super.executeAccessibleAction(action, parameters);
+                }
+            }
+        };
+        label.setAccessibleRole(AccessibleRole.BUTTON);
+        return label;
+    }
+
     private Gestures(Node node) {
         this.node = node;
+        node.getProperties().put(Gestures.class, this);
         longPressTimer.setOnFinished(e -> {
             if (pressed && onLongPress != null) {
                 longPressed = true;

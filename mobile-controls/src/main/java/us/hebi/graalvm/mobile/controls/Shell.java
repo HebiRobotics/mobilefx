@@ -27,6 +27,9 @@ import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -210,8 +213,8 @@ public class Shell extends StackPane {
 
     /**
      * Hides the topmost popup of a stock control, e.g. a ComboBox's list or a ContextMenu, cancels a
-     * {@link SceneDialog}, closes a sheet, then lets the page handle it, then pops, then goes to the
-     * first tab. A {@link Snackbar} stays, as Android's takes no back.
+     * {@link SceneDialog} or keeps one that is not cancelable, closes a sheet, then lets the page handle
+     * it, then pops, then goes to the first tab. A {@link Snackbar} stays, as Android's takes no back.
      *
      * @return false when there was nothing left to go back to
      */
@@ -583,9 +586,11 @@ public class Shell extends StackPane {
         closeSheet();
         if (current != null) {
             current.button.pseudoClassStateChanged(SELECTED, false);
+            current.button.notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
         }
         current = tab;
         tab.button.pseudoClassStateChanged(SELECTED, true);
+        tab.button.notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
         show(tab.stack.peek(), Move.FADE);
     }
 
@@ -1070,9 +1075,26 @@ public class Shell extends StackPane {
             var pill = new StackPane(icon.create());
             pill.getStyleClass().add("pill");
             var label = new Label(name);
-            button = new VBox(pill, label);
+            button = new VBox(pill, label) {
+                @Override
+                public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+                    if (attribute == AccessibleAttribute.SELECTED) {
+                        return getPseudoClassStates().contains(SELECTED);
+                    }
+                    return super.queryAccessibleAttribute(attribute, parameters);
+                }
+
+                @Override
+                public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+                    if (!Gestures.fire(this, action)) {
+                        super.executeAccessibleAction(action, parameters);
+                    }
+                }
+            };
             button.getStyleClass().add("tab");
             button.setId("tab-" + name.toLowerCase());
+            button.setAccessibleRole(AccessibleRole.TAB_ITEM);
+            button.setAccessibleText(name);
         }
 
         final String name;

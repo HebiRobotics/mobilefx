@@ -1,5 +1,8 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 
@@ -23,6 +26,7 @@ public class TextButton extends HBox {
         }
         label.setText(text);
         getChildren().add(label);
+        setAccessibleRole(AccessibleRole.BUTTON);
         Gestures.install(this).onTap(action);
     }
 
@@ -33,6 +37,21 @@ public class TextButton extends HBox {
 
     public Label getLabel() {
         return label;
+    }
+
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        if (attribute == AccessibleAttribute.TEXT && getAccessibleText() == null) {
+            return label.getText();
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
+    }
+
+    @Override
+    public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+        if (!Gestures.fire(this, action)) {
+            super.executeAccessibleAction(action, parameters);
+        }
     }
 
     private final Label label = new Label();
