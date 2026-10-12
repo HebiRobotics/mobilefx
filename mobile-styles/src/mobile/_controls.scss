@@ -14,6 +14,12 @@ $radius: if($ios, 10px, 20px);
 // the durations of Motion.java
 $motion-short: 100ms;
 $motion-medium: 200ms;
+// UISwitch's knob while held
+$switch-thumb-held-width: 34px !default;
+// the value indicator of Material's discrete slider
+$value-indicator-width: 48px !default;
+$value-indicator-height: 44px !default;
+$value-indicator-padding-x: 16px !default;
 
 // how the skins and the shell move, UIKit's springs or Material's curves. On every node: JavaFX
 // inherits only from the nearest styled ancestor, and every control is one, so a value on .root
@@ -120,8 +126,13 @@ $motion-medium: 200ms;
     -fx-background-color: -color-border-default, -color-bg-default;
   }
 
+  // UISlider through CupertinoSliderSkin: only the thumb moves the value, a value set by code springs it
+  .slider {
+    -fx-skin: "us.hebi.graalvm.mobile.controls.CupertinoSliderSkin";
+  }
+
   // UIStepper through StepperSkin: minus and plus in the label colour on the gray fill, 94 x 32 pt with a
-  // separator, the value as plain text before it unless it can be typed
+  // separator, the value as plain text before it unless it can be typed, dimmed at a bound
   .spinner {
     -fx-skin: "us.hebi.graalvm.mobile.controls.StepperSkin";
 
@@ -152,6 +163,15 @@ $motion-medium: 200ms;
       // the fill twice, darker while pressed
       &:pressed {
         -fx-background-color: -color-neutral-muted, -color-neutral-muted;
+      }
+
+      // StepperSkin disables the button at its bound, the glyph at tertiaryLabel's 30 %
+      &:disabled {
+        -fx-background-color: -color-neutral-muted;
+
+        > .increment-arrow, > .decrement-arrow {
+          -fx-opacity: 0.3;
+        }
       }
     }
 
@@ -294,6 +314,20 @@ $motion-medium: 200ms;
       -fx-background-insets: 0;
       -fx-background-radius: 2px;
       -fx-effect: null;
+    }
+
+    // the value indicator of a discrete slider, 48 x 44 dp in inverse colours
+    > .value-indicator {
+      -fx-min-width: $value-indicator-width;
+      -fx-min-height: $value-indicator-height;
+      -fx-padding: 0 $value-indicator-padding-x;
+      -fx-background-color: -color-neutral-emphasis-plus;
+      -fx-background-radius: 999px;
+
+      > .label {
+        @include type(label);
+        -fx-text-fill: -color-bg-default;
+      }
     }
   }
 
@@ -965,6 +999,13 @@ $motion-medium: 200ms;
   .toggle-button.switch:selected > .track {
     -fx-background-color: -color-accent;
   }
+
+  // UISwitch's knob stretches while held, SwitchSkin keeps it at its end of the track so it grows
+  // towards the other one
+  .toggle-button.switch:armed > .track > .thumb {
+    -fx-min-width: $switch-thumb-held-width;
+    -fx-max-width: $switch-thumb-held-width;
+  }
 } @else {
   // MaterialSwitch: an outlined track with a 16 dp thumb in the outline colour, filled with the primary
   // and a 24 dp thumb when on, both scaled from the 28 px thumb around the same centre
@@ -1154,6 +1195,13 @@ $motion-medium: 200ms;
   .toggle-button.switch > .track {
     // UIKit fades the track in about 190 ms, MaterialSwitch with its thumb
     transition: -fx-background-color if($ios, 190ms ease-out, 250ms ease-in-out);
+  }
+
+  @if $ios {
+    // the knob's stretch, not measured
+    .toggle-button.switch > .track > .thumb {
+      transition: -fx-min-width $motion-medium ease-out, -fx-max-width $motion-medium ease-out;
+    }
   }
 
   .icon-button:active, .tab-bar .tab:active .pill, .list-row:active, .bottom-sheet .action:active,

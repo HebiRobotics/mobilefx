@@ -5583,6 +5583,10 @@ Text {
   -fx-background-color: -color-border-default, -color-bg-default;
 }
 
+.slider {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.CupertinoSliderSkin";
+}
+
 .spinner {
   -fx-skin: "us.hebi.graalvm.mobile.controls.StepperSkin";
 }
@@ -5607,6 +5611,12 @@ Text {
 }
 .spinner > .increment-arrow-button:pressed, .spinner > .decrement-arrow-button:pressed {
   -fx-background-color: -color-neutral-muted, -color-neutral-muted;
+}
+.spinner > .increment-arrow-button:disabled, .spinner > .decrement-arrow-button:disabled {
+  -fx-background-color: -color-neutral-muted;
+}
+.spinner > .increment-arrow-button:disabled > .increment-arrow, .spinner > .increment-arrow-button:disabled > .decrement-arrow, .spinner > .decrement-arrow-button:disabled > .increment-arrow, .spinner > .decrement-arrow-button:disabled > .decrement-arrow {
+  -fx-opacity: 0.3;
 }
 .spinner > .decrement-arrow-button {
   -fx-background-radius: 8px 0 0 8px;
@@ -6101,6 +6111,11 @@ Text {
   -fx-background-color: -color-accent;
 }
 
+.toggle-button.switch:armed > .track > .thumb {
+  -fx-min-width: 34px;
+  -fx-max-width: 34px;
+}
+
 /* Bottom sheet */
 .bottom-sheet {
   -fx-background-color: -color-bg-default;
@@ -6224,6 +6239,9 @@ Text {
   }
   .toggle-button.switch > .track {
     transition: -fx-background-color 190ms ease-out;
+  }
+  .toggle-button.switch > .track > .thumb {
+    transition: -fx-min-width 200ms ease-out, -fx-max-width 200ms ease-out;
   }
   .icon-button:active, .tab-bar .tab:active .pill, .list-row:active, .bottom-sheet .action:active,
   .text-button:active {

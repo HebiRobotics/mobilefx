@@ -201,6 +201,7 @@ public class SamplerPages {
         var ticks = new Slider(0, 100, 70);
         ticks.setShowTickMarks(true);
         ticks.setMajorTickUnit(25);
+        ticks.setSnapToTicks(true);
         var bar = new ProgressBar(0.4);
         bar.setMaxWidth(Double.MAX_VALUE);
         var indeterminateBar = new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS);
@@ -225,7 +226,7 @@ public class SamplerPages {
         return column(
                 section("ComboBox"), combo, editable,
                 section("ChoiceBox"), choice,
-                section("Spinner"), new Spinner<Integer>(0, 10, 3), editableSpinner,
+                section("Spinner"), new Spinner<Integer>(0, 10, 3), new Spinner<Integer>(0, 10, 10), editableSpinner,
                 section("DatePicker"), date,
                 section("WheelPicker"), wheels(),
                 section("ColorGrid"), colors());

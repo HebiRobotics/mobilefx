@@ -2,8 +2,8 @@ package us.hebi.graalvm.mobile.controls;
 
 import javafx.geometry.Orientation;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
-import javafx.scene.control.skin.SliderSkin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
@@ -14,8 +14,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Android's sliders get Material 3's tracks with a gap around the handle and the stop dot,
- * iOS's keep Slider's skin
+ * Android's sliders get Material 3's tracks with a gap around the handle and the stop dot, and
+ * over the handle a bubble with the value while a snapping one is pressed
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -35,7 +35,7 @@ public class MaterialSliderSkinTest {
             assertInstanceOf(MaterialSliderSkin.class, android.getSkin());
             var ios = new Slider();
             layOut(ios, MobileOs.IOS);
-            assertEquals(SliderSkin.class, ios.getSkin().getClass());
+            assertEquals(CupertinoSliderSkin.class, ios.getSkin().getClass());
         });
     }
 
@@ -111,6 +111,51 @@ public class MaterialSliderSkinTest {
             var children = slider.getChildrenUnmodifiable();
             assertTrue(children.indexOf(part(slider, "active-track")) < children.indexOf(part(slider, "thumb")));
         });
+    }
+
+    @Test
+    public void bubbleWhilePressed() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var slider = new PressableSlider(0, 100, 40);
+            slider.setMajorTickUnit(25);
+            slider.setMinorTickCount(0);
+            slider.setSnapToTicks(true);
+            layOut(slider, MobileOs.ANDROID);
+            var bubble = part(slider, "value-indicator");
+            assertFalse(bubble.isVisible());
+            slider.press(true);
+            assertTrue(bubble.isVisible());
+            assertEquals("50", ((Label) bubble.getChildrenUnmodifiable().getFirst()).getText(), "where the release will snap to");
+            slider.layout();
+            var thumb = part(slider, "thumb");
+            assertTrue(bubble.getWidth() >= 48, "at least 48 wide");
+            assertEquals(44, bubble.getHeight());
+            assertEquals(thumb.getLayoutX() + thumb.getWidth() / 2, bubble.getLayoutX() + bubble.getWidth() / 2, 1);
+            assertEquals(thumb.getLayoutY() - 4, bubble.getLayoutY() + 44, 1);
+            assertSame(bubble, slider.getChildrenUnmodifiable().getLast(), "above the handle");
+            slider.setValue(90);
+            assertEquals("100", ((Label) bubble.getChildrenUnmodifiable().getFirst()).getText());
+            assertEquals(thumb.getLayoutX() + thumb.getWidth() / 2, bubble.getLayoutX() + bubble.getWidth() / 2, 1, "follows the handle");
+            slider.press(false);
+            assertFalse(bubble.isVisible());
+            // continuous sliders show none
+            slider.setSnapToTicks(false);
+            slider.press(true);
+            assertFalse(bubble.isVisible());
+        });
+    }
+
+    private static class PressableSlider extends Slider {
+
+        PressableSlider(double min, double max, double value) {
+            super(min, max, value);
+        }
+
+        // pressed comes from the scene's mouse handling, which a fired event skips
+        void press(boolean pressed) {
+            setPressed(pressed);
+        }
+
     }
 
     private static void layOut(Slider slider, MobileOs platform) {

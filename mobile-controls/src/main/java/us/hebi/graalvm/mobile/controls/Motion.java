@@ -106,6 +106,8 @@ public class Motion {
     // UISegmentedControl's indicator, set by code and after a tap
     public static final Spring SEGMENT = new Spring(0.40, 0.85);
     public static final Spring SEGMENT_TAP = new Spring(0.63, 0.70);
+    // UISlider's thumb to a value set by code, not measured
+    public static final Spring SLIDER = new Spring(0.40, 0.85);
     // UIScrollView back to the edge after a pull or a fling past it, not measured, 99 % in 0.42 s
     public static final Spring BOUNCE = new Spring(0.40, 1.0);
     // a banner in and out from the top edge, not measured

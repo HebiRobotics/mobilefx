@@ -4,13 +4,16 @@ import javafx.beans.InvalidationListener;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.scene.control.skin.SliderSkin;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
+import java.text.NumberFormat;
 import java.util.List;
 
 /**
@@ -18,7 +21,8 @@ import java.util.List;
  * handle, a gap on each side of it, the inactive track ("inactive-track") after it with a stop dot
  * ("stop") at its end. Slider's track stays as the invisible touch area and its thumb is the
  * handle, so pressing, dragging and keys work as before. Like Material's the value jumps to a tap on
- * the track, where SliderSkin would slide the thumb there in 200 ms.
+ * the track, where SliderSkin would slide the thumb there in 200 ms. A slider that snaps to its ticks
+ * shows the value it will snap to in a bubble ("value-indicator") over the handle while pressed.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -31,7 +35,9 @@ public class MaterialSliderSkin extends SliderSkin {
         active.getStyleClass().add("active-track");
         inactive.getStyleClass().add("inactive-track");
         stop.getStyleClass().add("stop");
-        for (Region part : List.of(active, inactive, stop)) {
+        bubble.getStyleClass().add("value-indicator");
+        bubble.getChildren().add(bubbleLabel);
+        for (Region part : List.of(active, inactive, stop, bubble)) {
             part.setManaged(false);
             part.setMouseTransparent(true);
         }
@@ -42,6 +48,10 @@ public class MaterialSliderSkin extends SliderSkin {
         // SliderSkin moves the thumb without a layout pass when the value changes
         thumb.layoutXProperty().addListener(onThumbMoved);
         thumb.layoutYProperty().addListener(onThumbMoved);
+        updateBubble();
+        registerChangeListener(control.pressedProperty(), obs -> updateBubble());
+        registerChangeListener(control.snapToTicksProperty(), obs -> updateBubble());
+        registerChangeListener(control.valueProperty(), obs -> updateBubble());
     }
 
     @Override
@@ -49,7 +59,7 @@ public class MaterialSliderSkin extends SliderSkin {
         track.removeEventFilter(MouseEvent.MOUSE_PRESSED, onTrackPress);
         thumb.layoutXProperty().removeListener(onThumbMoved);
         thumb.layoutYProperty().removeListener(onThumbMoved);
-        getChildren().removeAll(active, inactive, stop);
+        getChildren().removeAll(active, inactive, stop, bubble);
         super.dispose();
     }
 
@@ -80,6 +90,38 @@ public class MaterialSliderSkin extends SliderSkin {
         double stopAt = trackLength - size / 2;
         place(stop, horizontal, trackStart, stopAt - dot / 2, stopAt + dot / 2, middle, dot);
         stop.setVisible(trackLength - inactiveStart >= size);
+        placeBubble(horizontal);
+    }
+
+    // over the handle, before it on a vertical slider
+    private void placeBubble(boolean horizontal) {
+        double width = snapSizeX(Math.max(bubble.minWidth(-1), bubble.prefWidth(-1)));
+        double height = snapSizeY(Math.max(bubble.minHeight(-1), bubble.prefHeight(-1)));
+        double x = horizontal
+                ? thumb.getLayoutX() + (thumb.getWidth() - width) / 2
+                : thumb.getLayoutX() - BUBBLE_GAP - width;
+        double y = horizontal
+                ? thumb.getLayoutY() - BUBBLE_GAP - height
+                : thumb.getLayoutY() + (thumb.getHeight() - height) / 2;
+        bubble.resizeRelocate(snapPositionX(x), snapPositionY(y), width, height);
+    }
+
+    private void updateBubble() {
+        var slider = getSkinnable();
+        bubble.setVisible(slider.isSnapToTicks() && slider.isPressed());
+        if (bubble.isVisible()) {
+            double value = snappedValue(slider);
+            var formatter = slider.getLabelFormatter();
+            bubbleLabel.setText(formatter != null ? formatter.toString(value) : NumberFormat.getNumberInstance().format(value));
+            placeBubble(slider.getOrientation() == Orientation.HORIZONTAL);
+        }
+    }
+
+    // Slider's snapValueToTicks, a drag snaps only on the release
+    private static double snappedValue(Slider slider) {
+        double spacing = slider.getMajorTickUnit() / (Math.max(slider.getMinorTickCount(), 0) + 1);
+        double ticks = Math.round((slider.getValue() - slider.getMin()) / spacing);
+        return Math.clamp(slider.getMin() + ticks * spacing, slider.getMin(), slider.getMax());
     }
 
     // SliderBehavior.trackPress without the slide, a drag on the track stays with SliderSkin
@@ -105,9 +147,11 @@ public class MaterialSliderSkin extends SliderSkin {
     }
 
     // SliderSkin replaces its children when the tick marks come or go, the parts go above its track
+    // and the bubble above everything
     private void addParts() {
         if (!getChildren().contains(active)) {
             getChildren().addAll(getChildren().indexOf(track) + 1, List.of(active, inactive, stop));
+            getChildren().add(bubble);
         }
     }
 
@@ -134,10 +178,14 @@ public class MaterialSliderSkin extends SliderSkin {
     private final Region active = new Region();
     private final Region inactive = new Region();
     private final Region stop = new Region();
+    private final StackPane bubble = new StackPane();
+    private final Label bubbleLabel = new Label();
     private final EventHandler<MouseEvent> onTrackPress = this::pressTrack;
     private final InvalidationListener onThumbMoved = obs -> placeParts();
 
     // Material 3's 6 dp between the handle and either track
     private static final double GAP = 6;
+    // between the bubble and the handle, not measured
+    private static final double BUBBLE_GAP = 4;
 
 }

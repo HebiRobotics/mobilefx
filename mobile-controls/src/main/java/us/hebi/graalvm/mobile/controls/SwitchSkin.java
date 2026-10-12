@@ -1,5 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.beans.InvalidationListener;
+import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleAttribute;
@@ -37,12 +39,17 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         registerChangeListener(control.selectedProperty(), obs -> position.animateTo(control.isSelected() ? 1 : 0));
         control.addEventHandler(MouseEvent.ANY, onMouse);
         control.addEventHandler(KeyEvent.ANY, onKey);
+        control.addEventFilter(Gestures.CANCELED, onCanceled);
+        // the iOS knob stretches while held, which a layout of the track alone does not follow
+        thumb.widthProperty().addListener(onThumbResized);
     }
 
     @Override
     public void dispose() {
         getSkinnable().removeEventHandler(MouseEvent.ANY, onMouse);
         getSkinnable().removeEventHandler(KeyEvent.ANY, onKey);
+        getSkinnable().removeEventFilter(Gestures.CANCELED, onCanceled);
+        thumb.widthProperty().removeListener(onThumbResized);
         super.dispose();
     }
 
@@ -87,8 +94,11 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
 
     // across the track's content width, whatever size the theme gives track and thumb
     private void placeThumb(double fraction) {
-        double travel = track.getWidth() - track.snappedLeftInset() - track.snappedRightInset() - width(thumb);
-        thumb.setTranslateX(Math.max(0, travel) * fraction);
+        thumb.setTranslateX(travel() * fraction);
+    }
+
+    private double travel() {
+        return Math.max(0, track.getWidth() - track.snappedLeftInset() - track.snappedRightInset() - width(thumb));
     }
 
     // the themes size the parts with min and max, which a pref size alone ignores
@@ -108,7 +118,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         return super.queryAccessibleAttribute(attribute, parameters);
     }
 
-    // pressed and released over the control, like a button
+    // pressed and released over the control like a button, or dragged across
     private void handle(MouseEvent event) {
         var control = getSkinnable();
         if (event.getButton() != MouseButton.PRIMARY || control.isDisabled()) {
@@ -116,11 +126,41 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         }
         if (event.getEventType() == MouseEvent.MOUSE_PRESSED) {
             control.arm();
+            pressX = event.getX();
+            pressY = event.getY();
+            pressPosition = position.get();
+            dragging = false;
+            moved = false;
+        } else if (event.getEventType() == MouseEvent.MOUSE_DRAGGED && control.isArmed()) {
+            double dx = event.getX() - pressX;
+            moved |= Math.hypot(dx, event.getY() - pressY) > Gestures.TOUCH_SLOP;
+            // a vertical scroll that starts on the switch leaves the knob alone
+            dragging |= Math.abs(dx) > Gestures.TOUCH_SLOP && Math.abs(dx) > Math.abs(event.getY() - pressY);
+            if (dragging && travel() > 0) {
+                position.set(Math.clamp(pressPosition + dx / travel(), 0, 1));
+            }
         } else if (event.getEventType() == MouseEvent.MOUSE_RELEASED && control.isArmed()) {
             control.disarm();
-            if (control.getLayoutBounds().contains(event.getX(), event.getY())) {
+            if (dragging) {
+                dragging = false;
+                if ((position.get() >= 0.5) != control.isSelected()) {
+                    control.fire();
+                } else {
+                    position.animateTo(control.isSelected() ? 1 : 0);
+                }
+            } else if (!moved && control.getLayoutBounds().contains(event.getX(), event.getY())) {
                 control.fire();
             }
+        }
+    }
+
+    // another gesture took the finger over, the knob goes back without a toggle
+    private void cancel(Event event) {
+        var control = getSkinnable();
+        if (control.isArmed()) {
+            control.disarm();
+            dragging = false;
+            position.animateTo(control.isSelected() ? 1 : 0);
         }
     }
 
@@ -135,6 +175,14 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
     private final Value position = value(Motion.SWITCH, Motion.SWITCH_SLIDE, Motion.ACCELERATE_DECELERATE, PRECISION, this::placeThumb);
     private final EventHandler<MouseEvent> onMouse = this::handle;
     private final EventHandler<KeyEvent> onKey = this::handle;
+    private final EventHandler<Event> onCanceled = this::cancel;
+    private final InvalidationListener onThumbResized = obs -> placeThumb(position.get());
+    private double pressX;
+    private double pressY;
+    private double pressPosition;
+    private boolean dragging;
+    // past the slop in any direction, no longer a tap
+    private boolean moved;
 
     // of the position from 0 to 1, about 0.05 px of the thumb's 20 px
     private static final double PRECISION = 0.0025;

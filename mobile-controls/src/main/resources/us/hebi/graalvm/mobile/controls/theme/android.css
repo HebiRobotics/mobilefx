@@ -5565,6 +5565,17 @@ Text {
   -fx-background-insets: 0;
   -fx-background-radius: 2px;
 }
+.slider > .value-indicator {
+  -fx-min-width: 48px;
+  -fx-min-height: 44px;
+  -fx-padding: 0 16px;
+  -fx-background-color: -color-neutral-emphasis-plus;
+  -fx-background-radius: 999px;
+}
+.slider > .value-indicator > .label {
+  -fx-font-size: 14px;
+  -fx-text-fill: -color-bg-default;
+}
 
 .slider:horizontal > .track {
   -fx-padding: 8px 0;
