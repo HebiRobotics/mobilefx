@@ -299,7 +299,7 @@ $value-indicator-padding-x: 16px !default;
   }
 
   // chips, segments and page numbers keep their own press look
-  .toggle-button.chip, .segmented-control > .segment, .pagination .toggle-button {
+  .toggle-button.chip, .button.chip, .segmented-control > .segment, .pagination .toggle-button {
     > .ripple {
       visibility: hidden;
     }

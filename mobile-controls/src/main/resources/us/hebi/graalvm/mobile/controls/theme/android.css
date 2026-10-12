@@ -5550,7 +5550,7 @@ Text {
   -fx-fill: -color-button-fg-selected;
 }
 
-.toggle-button.chip > .ripple, .segmented-control > .segment > .ripple, .pagination .toggle-button > .ripple {
+.toggle-button.chip > .ripple, .button.chip > .ripple, .segmented-control > .segment > .ripple, .pagination .toggle-button > .ripple {
   visibility: hidden;
 }
 
@@ -6564,7 +6564,7 @@ Text {
   -fx-background-color: -color-bg-pressed;
 }
 
-.toggle-button.chip {
+.toggle-button.chip, .button.chip {
   -color-chip-bg: transparent;
   -color-chip-fg: -color-fg-default;
   -color-chip-border: -color-border-muted;
@@ -6579,7 +6579,7 @@ Text {
   -fx-content-display: text-only;
   -fx-font-size: 14px;
 }
-.toggle-button.chip, .toggle-button.chip:hover, .toggle-button.chip:focused, .toggle-button.chip:armed, .toggle-button.chip:selected, .toggle-button.chip:selected:focused {
+.toggle-button.chip, .toggle-button.chip:hover, .toggle-button.chip:focused, .toggle-button.chip:armed, .toggle-button.chip:selected, .toggle-button.chip:selected:focused, .button.chip, .button.chip:hover, .button.chip:focused, .button.chip:armed, .button.chip:selected, .button.chip:selected:focused {
   -fx-background-color: -color-chip-bg;
   -fx-background-insets: 8px 0;
   -fx-background-radius: 8px;
@@ -6590,32 +6590,129 @@ Text {
   -fx-opacity: 1;
   -fx-text-fill: -color-chip-fg;
 }
-.toggle-button.chip:selected, .toggle-button.chip:selected:focused {
+.toggle-button.chip:selected, .toggle-button.chip:selected:focused, .button.chip:selected, .button.chip:selected:focused {
   -fx-background-color: -color-chip-bg-selected;
   -fx-border-color: -color-chip-border-selected;
   -fx-text-fill: -color-chip-fg-selected;
 }
-.toggle-button.chip:armed {
+.toggle-button.chip:armed, .button.chip:armed {
   -fx-background-color: -color-chip-bg, -color-bg-pressed;
   -fx-background-insets: 8px 0;
 }
-.toggle-button.chip:selected:armed {
+.toggle-button.chip:selected:armed, .button.chip:selected:armed {
   -fx-background-color: -color-chip-bg-selected, -color-bg-pressed;
 }
-.toggle-button.chip:disabled {
+.toggle-button.chip:disabled, .button.chip:disabled {
   -fx-opacity: 0.4;
 }
-.toggle-button.chip > .check {
+.toggle-button.chip > .check, .button.chip > .check {
   -fx-scale-x: 0.75;
   -fx-scale-y: 0.75;
 }
-.toggle-button.chip > .check .icon-shape {
+.toggle-button.chip > .check .icon-shape, .button.chip > .check .icon-shape {
   -fx-stroke: -color-chip-fg-selected;
 }
 
 .toggle-button.chip:selected {
   -fx-content-display: left;
   -fx-padding: 0 16px 0 8px;
+}
+
+.button.chip {
+  -color-chip-icon: -color-accent;
+  -fx-content-display: left;
+  -fx-padding: 0 16px 0 8px;
+}
+.button.chip > .icon {
+  -fx-scale-x: 0.75;
+  -fx-scale-y: 0.75;
+}
+.button.chip > .icon .icon-shape {
+  -fx-stroke: -color-chip-icon;
+}
+
+.button.chip.input {
+  -fx-content-display: right;
+  -fx-padding: 0 0 0 16px;
+  -fx-graphic-text-gap: 0;
+}
+.button.chip.input > .close {
+  -fx-min-width: 34px;
+  -fx-max-width: 34px;
+  -fx-min-height: 48px;
+  -fx-max-height: 48px;
+  -fx-background-insets: 12px 5px;
+}
+.button.chip.input > .close > .icon {
+  -fx-scale-x: 0.75;
+  -fx-scale-y: 0.75;
+}
+.button.chip.input > .close > .icon .icon-shape {
+  -fx-stroke: -color-chip-fg;
+}
+
+.range-slider {
+  -color-range-slider-track: -color-neutral-muted;
+  -color-range-slider-active: -color-accent;
+  -color-range-slider-thumb: -color-accent;
+  -color-range-slider-thumb-border: -color-accent;
+  -color-range-slider-stop: -color-accent;
+  -mobile-track-gap: 6px;
+  -fx-min-height: 48px;
+}
+.range-slider > .inactive-track, .range-slider > .active-track {
+  -fx-min-height: 16px;
+  -fx-max-height: 16px;
+}
+.range-slider > .inactive-track {
+  -fx-background-color: -color-range-slider-track;
+}
+.range-slider > .inactive-track.low {
+  -fx-background-radius: 8px 2px 2px 8px;
+}
+.range-slider > .inactive-track.high {
+  -fx-background-radius: 2px 8px 8px 2px;
+}
+.range-slider > .active-track {
+  -fx-background-color: -color-range-slider-active;
+  -fx-background-radius: 2px;
+}
+.range-slider > .stop {
+  -fx-min-width: 4px;
+  -fx-max-width: 4px;
+  -fx-min-height: 4px;
+  -fx-max-height: 4px;
+  -fx-background-color: -color-range-slider-stop;
+  -fx-background-radius: 999px;
+}
+.range-slider > .thumb {
+  -fx-padding: 22px 2px;
+  -fx-background-color: -color-range-slider-thumb-border, -color-range-slider-thumb;
+  -fx-background-insets: 0, 0;
+  -fx-background-radius: 2px;
+  -fx-effect: none;
+}
+.range-slider > .thumb:pressed {
+  -fx-padding: 22px 1px;
+}
+.range-slider > .value-indicator {
+  visibility: hidden;
+  -fx-min-width: 48px;
+  -fx-min-height: 44px;
+  -fx-padding: 0 16px;
+  -fx-background-color: -color-neutral-emphasis-plus;
+  -fx-background-radius: 999px;
+}
+.range-slider > .value-indicator > .label {
+  -fx-font-size: 14px;
+  -fx-text-fill: -color-bg-default;
+}
+.range-slider:disabled {
+  -fx-opacity: 0.4;
+}
+
+.range-slider > .value-indicator:showing {
+  visibility: visible;
 }
 
 .scene-dialog {

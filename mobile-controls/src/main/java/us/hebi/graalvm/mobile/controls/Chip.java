@@ -6,7 +6,7 @@ import javafx.scene.control.ToggleButton;
  * A compact on/off filter, e.g. one of several categories in a row above a list. A ToggleButton with
  * the style class "chip": Material 3's filter chip on Android, with the check ("check") in front while
  * selected, a capsule token on iOS, which has no chips. Any ToggleButton with the class looks the
- * same, without the check.
+ * same, without the check. {@link AssistChip} and {@link InputChip} are the chips that are buttons.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

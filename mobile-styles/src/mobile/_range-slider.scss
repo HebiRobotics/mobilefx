@@ -1,0 +1,111 @@
+// RangeSlider: Material 3's range slider on Android, 4 x 44 dp handles that narrow while pressed with a
+// gap to the tracks, stop dots at both ends and the value over a pressed handle of a snapping slider; two
+// UISlider thumbs over one track on iOS, as the stock slider. The colours are -color-range-slider-track,
+// -active, -thumb, -thumb-border and -stop.
+@use "type" as *;
+@use "shape";
+
+$platform: ios !default;
+
+$ios: $platform == ios;
+$target: 44px !default;
+$track-size: 8px !default;
+// the outer ends of the inactive tracks, and the ends at the thumbs
+$track-radius: shape.$radius-full !default;
+$track-radius-inner: 0 !default;
+$thumb-width: 26px !default;
+$thumb-height: 26px !default;
+$thumb-width-pressed: $thumb-width !default;
+$thumb-radius: shape.$radius-full !default;
+$thumb-border-width: 0 !default;
+$thumb-effect: none !default;
+// between a thumb's edge and the tracks, negative runs the tracks under the thumb
+$track-gap: 0 !default;
+$stop-size: 0 !default;
+$value-indicator-width: 48px !default;
+$value-indicator-height: 44px !default;
+$value-indicator-padding-x: 16px !default;
+
+.range-slider {
+  // idioms: UISlider's white thumb with a border, against Material's handle in the primary colour
+  -color-range-slider-track: if($ios, -color-border-muted, -color-neutral-muted);
+  -color-range-slider-active: -color-accent;
+  -color-range-slider-thumb: if($ios, -color-light, -color-accent);
+  -color-range-slider-thumb-border: if($ios, -color-border-muted, -color-accent);
+  -color-range-slider-stop: -color-accent;
+  -mobile-track-gap: $track-gap;
+  -fx-min-height: $target;
+
+  > .inactive-track, > .active-track {
+    -fx-min-height: $track-size;
+    -fx-max-height: $track-size;
+  }
+
+  > .inactive-track {
+    -fx-background-color: -color-range-slider-track;
+  }
+
+  > .inactive-track.low {
+    -fx-background-radius: $track-radius $track-radius-inner $track-radius-inner $track-radius;
+  }
+
+  > .inactive-track.high {
+    -fx-background-radius: $track-radius-inner $track-radius $track-radius $track-radius-inner;
+  }
+
+  > .active-track {
+    -fx-background-color: -color-range-slider-active;
+    -fx-background-radius: $track-radius-inner;
+  }
+
+  > .stop {
+    -fx-min-width: $stop-size;
+    -fx-max-width: $stop-size;
+    -fx-min-height: $stop-size;
+    -fx-max-height: $stop-size;
+    -fx-background-color: -color-range-slider-stop;
+    -fx-background-radius: shape.$radius-full;
+  }
+
+  > .thumb {
+    -fx-padding: $thumb-height * 0.5 $thumb-width * 0.5;
+    -fx-background-color: -color-range-slider-thumb-border, -color-range-slider-thumb;
+    -fx-background-insets: 0, $thumb-border-width;
+    -fx-background-radius: $thumb-radius;
+    -fx-effect: $thumb-effect;
+
+    &:pressed {
+      -fx-padding: $thumb-height * 0.5 $thumb-width-pressed * 0.5;
+    }
+  }
+
+  // the value indicator of a discrete slider, in inverse colours
+  > .value-indicator {
+    visibility: hidden;
+    -fx-min-width: $value-indicator-width;
+    -fx-min-height: $value-indicator-height;
+    -fx-padding: 0 $value-indicator-padding-x;
+    -fx-background-color: -color-neutral-emphasis-plus;
+    -fx-background-radius: shape.$radius-full;
+
+    > .label {
+      @include type(label);
+      -fx-text-fill: -color-bg-default;
+    }
+  }
+
+  &:disabled {
+    -fx-opacity: 0.4;
+  }
+}
+
+@if $ios {
+  // UISlider: only a thumb moves the value
+  .range-slider {
+    -mobile-tap-to-value: false;
+  }
+} @else {
+  .range-slider > .value-indicator:showing {
+    visibility: visible;
+  }
+}

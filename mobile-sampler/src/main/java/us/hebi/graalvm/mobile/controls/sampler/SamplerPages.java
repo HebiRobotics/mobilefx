@@ -40,6 +40,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import us.hebi.graalvm.mobile.controls.ActionSheet;
+import us.hebi.graalvm.mobile.controls.AssistChip;
 import us.hebi.graalvm.mobile.controls.Badge;
 import us.hebi.graalvm.mobile.controls.BottomAppBar;
 import us.hebi.graalvm.mobile.controls.BottomSheet;
@@ -50,9 +51,11 @@ import us.hebi.graalvm.mobile.controls.FloatingActionButton;
 import us.hebi.graalvm.mobile.controls.FormField;
 import us.hebi.graalvm.mobile.controls.IconButton;
 import us.hebi.graalvm.mobile.controls.Icons;
+import us.hebi.graalvm.mobile.controls.InputChip;
 import us.hebi.graalvm.mobile.controls.ListRow;
 import us.hebi.graalvm.mobile.controls.Page;
 import us.hebi.graalvm.mobile.controls.PullToRefresh;
+import us.hebi.graalvm.mobile.controls.RangeSlider;
 import us.hebi.graalvm.mobile.controls.SceneDialog;
 import us.hebi.graalvm.mobile.controls.SearchField;
 import us.hebi.graalvm.mobile.controls.SegmentedControl;
@@ -205,13 +208,20 @@ public class SamplerPages {
         segments.select(1);
         var ends = new SegmentedControl("First", "Last");
         ends.select(0);
+        var tokens = new FlowPane(8, 8);
+        for (String text : List.of("Arm", "Gripper")) {
+            tokens.getChildren().add(new InputChip(text, () -> tokens.getChildren().removeIf(chip -> chip instanceof InputChip input
+                    && input.getText().equals(text))));
+        }
+        tokens.getChildren().add(new AssistChip(Icons.ADD, "Add module", () -> {}));
         return column(
                 section("CheckBox"), new CheckBox("Unchecked"), checked, indeterminate,
                 section("RadioButton"), first, second,
                 section("ToggleButton in a group"), flow(left, right),
                 section("Switch"), flow(new Switch(), on),
                 section("SegmentedControl"), segments, ends,
-                section("Chip"), flow(chip("Modules", true), chip("Arms", false), chip("Grippers", true)));
+                section("Chip"), flow(chip("Modules", true), chip("Arms", false), chip("Grippers", true)),
+                section("InputChip and AssistChip"), tokens);
     }
 
     private static Region values() {
@@ -220,12 +230,14 @@ public class SamplerPages {
         ticks.setShowTickMarks(true);
         ticks.setMajorTickUnit(25);
         ticks.setSnapToTicks(true);
+        var range = new RangeSlider(0, 100, 20, 70);
         var bar = new ProgressBar(0.4);
         bar.setMaxWidth(Double.MAX_VALUE);
         var indeterminateBar = new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS);
         indeterminateBar.setMaxWidth(Double.MAX_VALUE);
         return column(
                 section("Slider"), slider, ticks,
+                section("RangeSlider"), range,
                 section("ProgressBar"), bar, indeterminateBar,
                 section("ProgressIndicator"), flow(new ProgressIndicator(0.6), new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS)));
     }

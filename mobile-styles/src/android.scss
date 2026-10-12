@@ -106,7 +106,25 @@
   $radius: shape.$radius-small,
   $padding-x: 16px,
   $graphic-gap: 8px,
+  $icon-padding: 8px,
+  $close-width: 34px,
   $check-padding: 8px
+);
+@use "mobile/range-slider" with (
+  $platform: android,
+  $target: 48px,
+  $track-size: 16px,
+  $track-radius: 8px,
+  $track-radius-inner: 2px,
+  $thumb-width: 4px,
+  $thumb-height: 44px,
+  $thumb-width-pressed: 2px,
+  $thumb-radius: 2px,
+  $track-gap: 6px,
+  $stop-size: 4px,
+  $value-indicator-width: 48px,
+  $value-indicator-height: 44px,
+  $value-indicator-padding-x: 16px
 );
 @use "mobile/scene-dialog" with (
   $radius: shape.$radius-large,

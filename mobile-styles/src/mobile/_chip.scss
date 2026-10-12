@@ -1,7 +1,8 @@
 // Chip, a ToggleButton with the class chip: Material 3's filter chip on Android, outlined and tonal
 // with a check while selected; a capsule on iOS, gray and in the tint while selected. 32 px tall in the
 // middle of the touch target. The colours are -color-chip-bg, -color-chip-fg and -color-chip-border,
-// each with a -selected variant.
+// each with a -selected variant, and -color-chip-icon. AssistChip and InputChip are Buttons with the
+// class, Material 3's assist and input chips: an icon before the text, a close button after it.
 @use "type" as *;
 @use "shape";
 
@@ -15,9 +16,16 @@ $padding-x: 16px !default;
 $graphic-gap: 8px !default;
 // before the check of a selected chip on Android
 $check-padding: 8px !default;
+// before the icon of an assist chip
+$icon-padding: 8px !default;
+// the close of an input chip, as tall as the touch target
+$close-width: 34px !default;
+// the icons of assist and input chips, and the close's pressed circle around its icon
+$icon-scale: 0.75 !default;
+$close-icon-size: 24px !default;
 $inset: ($target - $height) * 0.5;
 
-.toggle-button.chip {
+.toggle-button.chip, .button.chip {
   -color-chip-bg: if($ios, -color-neutral-muted, transparent);
   -color-chip-fg: -color-fg-default;
   -color-chip-border: if($ios, transparent, -color-border-muted);
@@ -77,5 +85,44 @@ $inset: ($target - $height) * 0.5;
   .toggle-button.chip:selected {
     -fx-content-display: left;
     -fx-padding: 0 $padding-x 0 $check-padding;
+  }
+}
+
+.button.chip {
+  -color-chip-icon: -color-accent;
+  -fx-content-display: left;
+  -fx-padding: 0 $padding-x 0 $icon-padding;
+
+  > .icon {
+    -fx-scale-x: $icon-scale;
+    -fx-scale-y: $icon-scale;
+
+    .icon-shape {
+      -fx-stroke: -color-chip-icon;
+    }
+  }
+}
+
+// the close fills the chip's end, pressed as a circle around its icon
+.button.chip.input {
+  -fx-content-display: right;
+  -fx-padding: 0 0 0 $padding-x;
+  -fx-graphic-text-gap: 0;
+
+  > .close {
+    -fx-min-width: $close-width;
+    -fx-max-width: $close-width;
+    -fx-min-height: $target;
+    -fx-max-height: $target;
+    -fx-background-insets: ($target - $close-icon-size) * 0.5 ($close-width - $close-icon-size) * 0.5;
+
+    > .icon {
+      -fx-scale-x: $icon-scale;
+      -fx-scale-y: $icon-scale;
+
+      .icon-shape {
+        -fx-stroke: -color-chip-fg;
+      }
+    }
   }
 }

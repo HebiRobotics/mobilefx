@@ -103,7 +103,21 @@
   $target: 44px,
   $radius: shape.$radius-full,
   $padding-x: 16px,
-  $graphic-gap: 8px
+  $graphic-gap: 8px,
+  $icon-padding: 8px,
+  $close-width: 34px
+);
+// two UISlider thumbs on the stock slider's track, the tracks meet under the thumbs
+@use "mobile/range-slider" with (
+  $platform: ios,
+  $target: 44px,
+  $track-size: 8px,
+  $thumb-width: 26px,
+  $thumb-height: 26px,
+  $thumb-border-width: 0.5px,
+  $thumb-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6px, 0, 0, 2),
+  $track-gap: -13px,
+  $stop-size: 0
 );
 @use "mobile/scene-dialog" with (
   $radius: shape.$radius-medium,
