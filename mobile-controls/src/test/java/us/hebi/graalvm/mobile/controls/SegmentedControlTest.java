@@ -64,6 +64,10 @@ public class SegmentedControlTest {
             var separators = control.lookupAll(".separator").toArray(Node[]::new);
             assertFalse(hasState(separators[0], "beside-selected"));
             assertTrue(hasState(separators[1], "beside-selected"));
+            // the indicator follows its segment when one before it goes
+            control.getSegments().remove(0);
+            control.layout();
+            assertEquals(control.getSegments().get(1).getLayoutX(), indicator.getLayoutX());
         });
     }
 

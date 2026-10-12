@@ -35,3 +35,4 @@
 @use "mobile/chip" with ($platform: android);
 @use "mobile/scene-dialog" with ($platform: android);
 @use "mobile/wheel-picker";
+@use "mobile/color-grid";

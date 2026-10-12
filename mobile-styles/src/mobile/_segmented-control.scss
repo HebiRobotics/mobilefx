@@ -74,6 +74,11 @@ $separator-height: if($ios, 16px, $height) !default;
     > .segment:armed {
       -fx-background-color: -color-bg-pressed;
     }
+
+    // UIKit dims only the others
+    > .segment:selected:armed {
+      -fx-background-color: transparent;
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {

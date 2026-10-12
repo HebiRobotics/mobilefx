@@ -56,6 +56,9 @@ public class ActionSheet extends VBox {
      * Marks the last action as destructive, e.g. Delete
      */
     public ActionSheet destructive() {
+        if (lastAction == null) {
+            throw new IllegalStateException("no action to mark yet");
+        }
         lastAction.getStyleClass().add("destructive");
         return this;
     }

@@ -30,13 +30,13 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         super(control);
         indicator.getStyleClass().add("indicator");
         rebuild();
-        position.set(Math.max(0, control.getSelectedIndex()));
         registerListChangeListener(control.getSegments(), change -> rebuild());
         registerChangeListener(control.getToggleGroup().selectedToggleProperty(), obs -> {
             int index = control.getSelectedIndex();
             updateStates(index);
             if (index >= 0) {
                 position.animateTo(index, tapped ? Motion.SEGMENT_TAP : Motion.SEGMENT);
+                tapped = false;
             }
         });
         control.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
@@ -131,6 +131,7 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         children.addAll(segments);
         getChildren().setAll(children);
         updateStates(getSkinnable().getSelectedIndex());
+        position.set(Math.max(0, getSkinnable().getSelectedIndex()));
     }
 
     private void updateStates(int index) {

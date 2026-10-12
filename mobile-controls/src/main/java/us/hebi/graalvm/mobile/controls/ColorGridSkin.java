@@ -1,0 +1,76 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.css.PseudoClass;
+import javafx.scene.control.SkinBase;
+import javafx.scene.layout.Background;
+import javafx.scene.layout.Region;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The swatches ("swatch") of a {@link ColorGrid} in square cells as wide as the control allows, the
+ * picked one :selected. A tap picks a swatch. The swatch's fill is its colour, everything else of
+ * it, e.g. the ring of the selection, comes from the theme as a border.
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+@Reachable(condition = ColorGrid.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
+public class ColorGridSkin extends SkinBase<ColorGrid> {
+
+    public ColorGridSkin(ColorGrid control) {
+        super(control);
+        for (var color : ColorGrid.SWATCHES) {
+            var swatch = new Region();
+            swatch.getStyleClass().add("swatch");
+            swatch.setBackground(Background.fill(color));
+            Gestures.install(swatch).onTap(() -> control.setValue(color));
+            swatches.add(swatch);
+        }
+        getChildren().setAll(swatches);
+        registerChangeListener(control.valueProperty(), obs -> updateSelection());
+        updateSelection();
+    }
+
+    @Override
+    protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
+        return leftInset + ColorGrid.COLUMNS * swatches.get(0).prefWidth(-1) + rightInset;
+    }
+
+    @Override
+    protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
+        double cell = width < 0 ? swatches.get(0).prefHeight(-1) : (width - leftInset - rightInset) / ColorGrid.COLUMNS;
+        return topInset + rows() * cell + bottomInset;
+    }
+
+    @Override
+    protected void layoutChildren(double x, double y, double width, double height) {
+        double cell = Math.min(width / ColorGrid.COLUMNS, height / rows());
+        for (int i = 0; i < swatches.size(); i++) {
+            double left = snapPositionX(x + (i % ColorGrid.COLUMNS) * cell);
+            double top = snapPositionY(y + (i / ColorGrid.COLUMNS) * cell);
+            double right = snapPositionX(x + (i % ColorGrid.COLUMNS + 1) * cell);
+            double bottom = snapPositionY(y + (i / ColorGrid.COLUMNS + 1) * cell);
+            swatches.get(i).resizeRelocate(left, top, right - left, bottom - top);
+        }
+    }
+
+    private int rows() {
+        return (swatches.size() + ColorGrid.COLUMNS - 1) / ColorGrid.COLUMNS;
+    }
+
+    private void updateSelection() {
+        var value = getSkinnable().getValue();
+        for (int i = 0; i < swatches.size(); i++) {
+            swatches.get(i).pseudoClassStateChanged(SELECTED, ColorGrid.SWATCHES.get(i).equals(value));
+        }
+    }
+
+    private final List<Region> swatches = new ArrayList<>();
+
+    private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
+
+}

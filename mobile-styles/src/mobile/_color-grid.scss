@@ -1,0 +1,11 @@
+// ColorGrid, the same on both platforms: square swatches, the picked one in a ring
+.color-grid > .swatch {
+  -fx-pref-width: 28px;
+  -fx-pref-height: 28px;
+
+  &:selected {
+    -fx-border-color: -color-bg-default, -color-fg-default;
+    -fx-border-width: 2px, 2px;
+    -fx-border-insets: 2px, 0;
+  }
+}

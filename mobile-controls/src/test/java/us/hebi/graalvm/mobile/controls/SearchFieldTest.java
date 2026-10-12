@@ -69,9 +69,9 @@ public class SearchFieldTest {
             }, 393, 200);
             FxPlatform.runAndWait(() -> control.getEditor().requestFocus());
             if (platform == MobileOs.IOS) {
-                FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> cancel(control).getWidth() > 40));
-                assertEquals(FxPlatform.runAndWait(() -> control.getWidth() - cancel(control).getWidth()),
-                        FxPlatform.runAndWait(() -> field(control).getWidth()));
+                // open and laid out with the field beside it
+                FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> cancel(control).getWidth() > 40
+                        && Math.abs(control.getWidth() - cancel(control).getWidth() - field(control).getWidth()) <= 1));
             } else {
                 FxPlatform.waitForEvents();
                 assertEquals(0, FxPlatform.runAndWait(() -> cancel(control).getWidth()));

@@ -51,6 +51,10 @@ $inset: ($target - $height) * 0.5;
     -fx-background-insets: $inset 0;
   }
 
+  &:selected:armed {
+    -fx-background-color: -color-chip-bg-selected, -color-bg-pressed;
+  }
+
   &:disabled {
     -fx-opacity: 0.4;
   }

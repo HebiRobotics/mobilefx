@@ -42,6 +42,7 @@ import us.hebi.graalvm.mobile.controls.ActionSheet;
 import us.hebi.graalvm.mobile.controls.Badge;
 import us.hebi.graalvm.mobile.controls.BottomSheet;
 import us.hebi.graalvm.mobile.controls.Chip;
+import us.hebi.graalvm.mobile.controls.ColorGrid;
 import us.hebi.graalvm.mobile.controls.EmptyState;
 import us.hebi.graalvm.mobile.controls.FormField;
 import us.hebi.graalvm.mobile.controls.IconButton;
@@ -226,7 +227,8 @@ public class SamplerPages {
                 section("ChoiceBox"), choice,
                 section("Spinner"), new Spinner<Integer>(0, 10, 3), editableSpinner,
                 section("DatePicker"), date,
-                section("WheelPicker"), wheels());
+                section("WheelPicker"), wheels(),
+                section("ColorGrid"), colors());
     }
 
     private static Region lists() {
@@ -426,6 +428,12 @@ public class SamplerPages {
         var row = new HBox(hours, minutes);
         row.setAlignment(Pos.CENTER);
         return row;
+    }
+
+    private static Node colors() {
+        var grid = new ColorGrid();
+        grid.setValue(ColorGrid.SWATCHES.get(4 * ColorGrid.COLUMNS + 2));
+        return grid;
     }
 
     private static Chip chip(String text, boolean selected) {

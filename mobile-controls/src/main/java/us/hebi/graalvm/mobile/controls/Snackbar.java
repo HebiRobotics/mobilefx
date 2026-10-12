@@ -75,7 +75,13 @@ public class Snackbar extends StackPane {
      * Shows it over the host, e.g. the {@link Shell}, at the bottom on Android and the top on iOS
      */
     public void show(StackPane host) {
-        host.getChildren().removeIf(node -> node instanceof Snackbar);
+        for (var node : List.copyOf(host.getChildren())) {
+            if (node instanceof Snackbar previous) {
+                previous.timeout.stop();
+                previous.stopMotion();
+                host.getChildren().remove(previous);
+            }
+        }
         host.getChildren().add(this);
         applyCss();
         boolean material = motion.get() == Motion.Style.ANDROID;

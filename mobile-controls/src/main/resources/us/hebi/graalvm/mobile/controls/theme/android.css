@@ -6412,6 +6412,9 @@ Text {
   -fx-background-color: -color-chip-bg, -color-bg-pressed;
   -fx-background-insets: 8px 0;
 }
+.toggle-button.chip:selected:armed {
+  -fx-background-color: -color-chip-bg-selected, -color-bg-pressed;
+}
 .toggle-button.chip:disabled {
   -fx-opacity: 0.4;
 }
@@ -6457,4 +6460,14 @@ Text {
   -fx-padding: 0 16px;
   -fx-text-fill: -color-fg-default;
   -fx-font-size: 24px;
+}
+
+.color-grid > .swatch {
+  -fx-pref-width: 28px;
+  -fx-pref-height: 28px;
+}
+.color-grid > .swatch:selected {
+  -fx-border-color: -color-bg-default, -color-fg-default;
+  -fx-border-width: 2px, 2px;
+  -fx-border-insets: 2px, 0;
 }
