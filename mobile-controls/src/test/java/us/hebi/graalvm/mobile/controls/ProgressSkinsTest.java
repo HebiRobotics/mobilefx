@@ -1,0 +1,247 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.shape.Arc;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Each theme gives ProgressBar and ProgressIndicator its platform's skin, a known progress fills
+ * the bar or the arc, and the indeterminate cycle runs while it is shown, also under reduced motion
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public class ProgressSkinsTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @Test
+    public void themesSelectTheSkins() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var iosBar = new ProgressBar(0.5);
+            var iosIndicator = new ProgressIndicator(0.5);
+            layOut(MobileOs.IOS, iosBar, iosIndicator);
+            assertInstanceOf(ProgressViewSkin.class, iosBar.getSkin());
+            assertInstanceOf(ActivityIndicatorSkin.class, iosIndicator.getSkin());
+            assertEquals(4, iosBar.getHeight());
+            assertEquals(20, iosIndicator.getWidth());
+            assertEquals(20, iosIndicator.getHeight());
+
+            var androidBar = new ProgressBar(0.5);
+            var androidIndicator = new ProgressIndicator(0.5);
+            layOut(MobileOs.ANDROID, androidBar, androidIndicator);
+            assertInstanceOf(MaterialProgressBarSkin.class, androidBar.getSkin());
+            assertInstanceOf(MaterialProgressIndicatorSkin.class, androidIndicator.getSkin());
+            assertEquals(4, androidBar.getHeight());
+            assertEquals(48, androidIndicator.getWidth());
+            assertEquals(48, androidIndicator.getHeight());
+        });
+    }
+
+    @Test
+    public void progressFillsTheBar() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var ios = bar(0.4);
+            layOut(MobileOs.IOS, ios);
+            assertEquals(120, visible(ios, ".bar").getFirst().getWidth());
+            assertEquals(300, visible(ios, ".track").getFirst().getWidth());
+            ios.setProgress(1);
+            assertEquals(300, visible(ios, ".bar").getFirst().getWidth());
+
+            var android = bar(0.4);
+            layOut(MobileOs.ANDROID, android);
+            var bar = visible(android, ".bar");
+            var track = visible(android, ".track");
+            assertEquals(1, bar.size());
+            assertEquals(120, bar.getFirst().getWidth());
+            assertEquals(1, track.size());
+            assertEquals(124, track.getFirst().getLayoutX(), "after the gap");
+            assertEquals(176, track.getFirst().getWidth());
+            var stop = visible(android, ".stop");
+            assertEquals(1, stop.size());
+            assertEquals(296, stop.getFirst().getLayoutX());
+            android.setProgress(1);
+            assertEquals(300, visible(android, ".bar").getFirst().getWidth());
+            assertEquals(List.of(), visible(android, ".track"));
+            assertEquals(List.of(), visible(android, ".stop"));
+        });
+    }
+
+    @Test
+    public void progressFillsTheArc() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var ios = new ProgressIndicator(0.25);
+            layOut(MobileOs.IOS, ios);
+            assertEquals(90, arc(ios, ".indicator").getStartAngle());
+            assertEquals(-90, arc(ios, ".indicator").getLength(), 1e-9);
+            assertEquals(-360, arc(ios, ".track").getLength());
+            assertFalse(ios.lookupAll(".spoke").stream().anyMatch(Node::isVisible));
+
+            var android = new ProgressIndicator(0.25);
+            layOut(MobileOs.ANDROID, android);
+            var indicator = arc(android, ".indicator");
+            var track = arc(android, ".track");
+            // 48 with 4 padding and a 4 wide stroke
+            assertEquals(18, indicator.getRadiusX());
+            assertEquals(-90, indicator.getLength(), 1e-9);
+            // a gap of 4 plus the two round caps, in degrees at 18
+            double gap = Math.toDegrees(8.0 / 18);
+            assertEquals(90 - 90 - gap, track.getStartAngle(), 1e-9);
+            assertEquals(-(270 - 2 * gap), track.getLength(), 1e-9);
+            android.setProgress(0);
+            assertFalse(arc(android, ".indicator").isVisible());
+            assertEquals(-360, arc(android, ".track").getLength());
+        });
+    }
+
+    @Test
+    public void indeterminateRunsOnlyWhileShown() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var bar = FxPlatform.runAndWait(() -> new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS));
+            var indicator = FxPlatform.runAndWait(() -> new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
+            var root = FxPlatform.runAndWait(() -> new VBox(bar, indicator));
+            var scene = show(platform, root);
+            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(false));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertTrue(animating(bar), platform.name());
+                assertTrue(animating(indicator), platform.name());
+                bar.setProgress(0.5);
+                assertFalse(animating(bar), platform.name() + " determinate");
+                indicator.setVisible(false);
+                assertFalse(animating(indicator), platform.name() + " hidden");
+                indicator.setVisible(true);
+                bar.setProgress(ProgressBar.INDETERMINATE_PROGRESS);
+                assertTrue(animating(bar), platform.name());
+                assertTrue(animating(indicator), platform.name());
+                root.getChildren().clear();
+                assertFalse(animating(bar), platform.name() + " removed");
+                assertFalse(animating(indicator), platform.name() + " removed");
+            });
+        }
+    }
+
+    @Test
+    public void runsUnderReducedMotion() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var bar = FxPlatform.runAndWait(() -> bar(ProgressBar.INDETERMINATE_PROGRESS));
+            var indicator = FxPlatform.runAndWait(() -> new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
+            var scene = show(platform, new VBox(bar, indicator));
+            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertTrue(animating(bar), platform.name());
+                assertTrue(animating(indicator), platform.name());
+            });
+        }
+    }
+
+    @Test
+    public void stillFramesForSnapshots() throws Exception {
+        System.setProperty(ProgressLoop.STILL_PROPERTY, "true");
+        try {
+            var iosBar = FxPlatform.runAndWait(() -> bar(ProgressBar.INDETERMINATE_PROGRESS));
+            var iosIndicator = FxPlatform.runAndWait(() -> new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
+            show(MobileOs.IOS, new VBox(iosBar, iosIndicator));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertFalse(animating(iosBar));
+                assertFalse(animating(iosIndicator));
+                // a third in the middle, the brightest spoke at the top
+                var segment = visible(iosBar, ".bar").getFirst();
+                assertEquals(100, segment.getLayoutX());
+                assertEquals(100, segment.getWidth());
+                assertEquals(0, ((ActivityIndicatorSkin) iosIndicator.getSkin()).getHead());
+                var spokes = iosIndicator.lookupAll(".spoke").stream().toList();
+                assertEquals(8, spokes.size());
+                assertEquals(1, spokes.getFirst().getOpacity());
+                assertEquals(0.3, spokes.get(1).getOpacity(), 1e-9);
+            });
+
+            var androidBar = FxPlatform.runAndWait(() -> bar(ProgressBar.INDETERMINATE_PROGRESS));
+            var androidIndicator = FxPlatform.runAndWait(() -> new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
+            show(MobileOs.ANDROID, new VBox(androidBar, androidIndicator));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertFalse(animating(androidBar));
+                assertFalse(animating(androidIndicator));
+                var bars = visible(androidBar, ".bar");
+                assertEquals(1, bars.size());
+                assertEquals(100, bars.getFirst().getLayoutX());
+                assertEquals(100, bars.getFirst().getWidth());
+                assertEquals(2, visible(androidBar, ".track").size(), "the track on either side");
+                assertEquals(List.of(), visible(androidBar, ".stop"));
+                var arc = arc(androidIndicator, ".indicator");
+                assertTrue(arc.isVisible());
+                assertEquals(-270, arc.getLength(), 1e-9);
+                assertFalse(arc(androidIndicator, ".track").isVisible());
+            });
+        } finally {
+            System.clearProperty(ProgressLoop.STILL_PROPERTY);
+        }
+    }
+
+    private static ProgressBar bar(double progress) {
+        var bar = new ProgressBar(progress);
+        bar.setPrefWidth(300);
+        return bar;
+    }
+
+    private static boolean animating(ProgressIndicator control) {
+        return switch (control.getSkin()) {
+            case ProgressViewSkin skin -> skin.isAnimating();
+            case MaterialProgressBarSkin skin -> skin.isAnimating();
+            case ActivityIndicatorSkin skin -> skin.isAnimating();
+            case MaterialProgressIndicatorSkin skin -> skin.isAnimating();
+            default -> throw new AssertionError("no progress skin on " + control);
+        };
+    }
+
+    private static List<Region> visible(Node control, String selector) {
+        return control.lookupAll(selector).stream()
+                .filter(node -> node != control && node.isVisible())
+                .map(Region.class::cast)
+                .toList();
+    }
+
+    private static Arc arc(Node control, String selector) {
+        return (Arc) control.lookup(selector);
+    }
+
+    // set the motion preference afterwards, an installed MobileTheme sets it when the window gets the scene
+    private static Scene show(MobileOs platform, Region root) throws Exception {
+        return FxPlatform.showScene(() -> {
+            var scene = new Scene(root);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+            return scene;
+        }, 300, 200);
+    }
+
+    private static void layOut(MobileOs platform, Node... nodes) {
+        var root = new StackPane();
+        for (Node node : nodes) {
+            root.getChildren().add(new StackPane(node));
+        }
+        var scene = new Scene(root, 300, 200);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        // the first pass creates the skin
+        root.applyCss();
+        root.applyCss();
+        root.layout();
+    }
+
+}

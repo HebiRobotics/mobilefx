@@ -1,0 +1,81 @@
+// ProgressBar and ProgressIndicator through the progress skins: UIProgressView and the spokes of
+// UIActivityIndicatorView on iOS, Material 3's linear and circular indicators on Android. The fill
+// and the track are -color-progress-bar-* and -color-progress-indicator-* as in AtlantaFX, the spokes
+// -color-progress-indicator-spoke.
+@use "shape";
+
+$platform: ios !default;
+
+$ios: $platform == ios;
+$bar-thickness: 4px !default;
+$stop-size: 4px !default;
+// of the control, the circle fills its content
+$indicator-size: 20px !default;
+$indicator-padding: 0 !default;
+$ring-width: 3px !default;
+$ring-cap: butt !default;
+$spoke-width: 2.5px !default;
+$spoke-length: 5px !default;
+
+.progress-bar {
+  -fx-skin: if($ios, "us.hebi.graalvm.mobile.controls.ProgressViewSkin", "us.hebi.graalvm.mobile.controls.MaterialProgressBarSkin");
+  -color-progress-bar-track: -color-neutral-muted;
+  -color-progress-bar-fill: -color-accent;
+
+  > .track, > .bar {
+    -fx-min-height: $bar-thickness;
+    -fx-max-height: $bar-thickness;
+    -fx-padding: 0;
+    -fx-background-radius: shape.$radius-full;
+  }
+
+  > .track {
+    -fx-background-color: -color-progress-bar-track;
+  }
+
+  > .bar {
+    -fx-background-color: -color-progress-bar-fill;
+  }
+
+  > .stop {
+    -fx-min-width: $stop-size;
+    -fx-max-width: $stop-size;
+    -fx-min-height: $stop-size;
+    -fx-max-height: $stop-size;
+    -fx-background-color: -color-progress-bar-fill;
+    -fx-background-radius: shape.$radius-full;
+  }
+}
+
+.progress-indicator {
+  -fx-skin: if($ios, "us.hebi.graalvm.mobile.controls.ActivityIndicatorSkin", "us.hebi.graalvm.mobile.controls.MaterialProgressIndicatorSkin");
+  -color-progress-indicator-track: -color-neutral-muted;
+  -color-progress-indicator-fill: -color-accent;
+  -color-progress-indicator-spoke: -color-fg-muted;
+  -fx-pref-width: $indicator-size;
+  -fx-pref-height: $indicator-size;
+  -fx-padding: $indicator-padding;
+
+  > .track, > .indicator {
+    -fx-fill: transparent;
+    -fx-stroke-width: $ring-width;
+    -fx-stroke-line-cap: $ring-cap;
+  }
+
+  > .track {
+    -fx-stroke: -color-progress-indicator-track;
+  }
+
+  > .indicator {
+    -fx-stroke: -color-progress-indicator-fill;
+  }
+
+  > .spoke {
+    -fx-min-width: $spoke-width;
+    -fx-max-width: $spoke-width;
+    -fx-min-height: $spoke-length;
+    -fx-max-height: $spoke-length;
+    -fx-background-color: -color-progress-indicator-spoke;
+    -fx-background-radius: shape.$radius-full;
+  }
+}

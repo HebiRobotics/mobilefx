@@ -91,3 +91,12 @@
   $swatch-size: 28px,
   $ring-width: 2px
 );
+@use "mobile/progress" with (
+  $platform: android,
+  $bar-thickness: 4px,
+  $stop-size: 4px,
+  $indicator-size: 48px,
+  $indicator-padding: 4px,
+  $ring-width: 4px,
+  $ring-cap: round
+);

@@ -91,3 +91,12 @@
   $swatch-size: 28px,
   $ring-width: 2px
 );
+@use "mobile/progress" with (
+  $platform: ios,
+  $bar-thickness: 4px,
+  $indicator-size: 20px,
+  $ring-width: 3px,
+  $ring-cap: butt,
+  $spoke-width: 2.5px,
+  $spoke-length: 5px
+);

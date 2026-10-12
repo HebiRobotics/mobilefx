@@ -17,7 +17,8 @@ import java.util.function.Function;
  * platform's own as measured on iOS 27 and Android 13 (motion-reference.md in the notes): springs
  * for -mobile-motion ios, Material 3's curves for android. Smaller motions follow Material 3's motion
  * tokens, things that enter decelerate, things that leave accelerate. The transitions in the themes
- * use the same values. Everything runs only while the scene does not prefer reduced motion.
+ * use the same values. Everything but the progress indicators runs only while the scene does not
+ * prefer reduced motion.
  *
  * @author Florian Enner
  * @since 08 Oct 2026
@@ -113,6 +114,10 @@ public class Motion {
     public static final Duration ALERT_IN = Duration.millis(300);
     // a wheel picker onto its row, not measured
     public static final Spring WHEEL = new Spring(0.40, 1.0);
+    // UIActivityIndicatorView's turn in eight steps, not measured
+    public static final Duration ACTIVITY_TURN = Duration.millis(1000);
+    // a segment across an indeterminate bar, which UIProgressView does not have
+    public static final Duration PROGRESS_SLIDE = Duration.millis(1500);
 
     /* Android, Material 3 as Material Components 1.13 plays it */
 
@@ -138,6 +143,11 @@ public class Motion {
     // a dialog fades in while it grows from 0.8 and fades out, on both platforms, not measured
     public static final Duration DIALOG_IN = Duration.millis(150);
     public static final Duration DIALOG_OUT = Duration.millis(75);
+    // the indeterminate progress indicators, four times grow and shrink of the circular one, two segments of the linear one
+    public static final Duration CIRCULAR_INDETERMINATE = Duration.millis(5400);
+    public static final Duration LINEAR_INDETERMINATE = Duration.millis(1800);
+    // the ends of the arc and of the segments, Android's FastOutSlowInInterpolator
+    public static final Interpolator FAST_OUT_SLOW_IN = Interpolator.SPLINE(0.4, 0, 0.2, 1);
     // EdgeEffect's stretch recedes with NATURAL_FREQUENCY 24.657 rad/s and DAMPING_RATIO 0.98 (AOSP, Android 12)
     public static final Spring STRETCH = new Spring(2 * Math.PI / 24.657, 0.98);
 

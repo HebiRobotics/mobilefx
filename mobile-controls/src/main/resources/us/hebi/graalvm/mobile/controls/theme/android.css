@@ -6479,3 +6479,58 @@ Text {
   -fx-border-width: 2px, 2px;
   -fx-border-insets: 2px, 0;
 }
+
+.progress-bar {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.MaterialProgressBarSkin";
+  -color-progress-bar-track: -color-neutral-muted;
+  -color-progress-bar-fill: -color-accent;
+}
+.progress-bar > .track, .progress-bar > .bar {
+  -fx-min-height: 4px;
+  -fx-max-height: 4px;
+  -fx-padding: 0;
+  -fx-background-radius: 999px;
+}
+.progress-bar > .track {
+  -fx-background-color: -color-progress-bar-track;
+}
+.progress-bar > .bar {
+  -fx-background-color: -color-progress-bar-fill;
+}
+.progress-bar > .stop {
+  -fx-min-width: 4px;
+  -fx-max-width: 4px;
+  -fx-min-height: 4px;
+  -fx-max-height: 4px;
+  -fx-background-color: -color-progress-bar-fill;
+  -fx-background-radius: 999px;
+}
+
+.progress-indicator {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.MaterialProgressIndicatorSkin";
+  -color-progress-indicator-track: -color-neutral-muted;
+  -color-progress-indicator-fill: -color-accent;
+  -color-progress-indicator-spoke: -color-fg-muted;
+  -fx-pref-width: 48px;
+  -fx-pref-height: 48px;
+  -fx-padding: 4px;
+}
+.progress-indicator > .track, .progress-indicator > .indicator {
+  -fx-fill: transparent;
+  -fx-stroke-width: 4px;
+  -fx-stroke-line-cap: round;
+}
+.progress-indicator > .track {
+  -fx-stroke: -color-progress-indicator-track;
+}
+.progress-indicator > .indicator {
+  -fx-stroke: -color-progress-indicator-fill;
+}
+.progress-indicator > .spoke {
+  -fx-min-width: 2.5px;
+  -fx-max-width: 2.5px;
+  -fx-min-height: 5px;
+  -fx-max-height: 5px;
+  -fx-background-color: -color-progress-indicator-spoke;
+  -fx-background-radius: 999px;
+}
