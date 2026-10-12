@@ -1,0 +1,280 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.animation.Animation;
+import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
+import javafx.beans.InvalidationListener;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.geometry.Side;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleRole;
+import javafx.scene.Group;
+import javafx.scene.Node;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+
+import java.util.List;
+
+/**
+ * Content in a bubble ("bubble") pointing at the control that opened it, inside the scene:
+ * UIPopoverPresentationController's popover with its arrow ("arrow") on iOS, a menu's surface on Android,
+ * and the shell's bottom sheet at the compact width, as UIKit adapts it on a phone. It goes below the
+ * anchor where it fits, then above, then beside it. A tap outside, back or Escape through {@link Shell#back}
+ * closes it.
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public class Popover extends StackPane {
+
+    public Popover(Region content) {
+        this.content = content;
+        getStyleClass().add("scene-popover");
+        scrim.getStyleClass().add("scrim");
+        // UIKit's "Dismiss popup" over the dimming view, a screen reader cannot tap outside
+        scrim.setAccessibleRole(AccessibleRole.BUTTON);
+        scrim.setAccessibleText("Dismiss popup");
+        Gestures.area(scrim).onTap(this::close);
+        arrow.getStyleClass().add("arrow");
+        arrow.setMouseTransparent(true);
+        bubble.getStyleClass().add("bubble");
+        frame.getStyleClass().add("frame");
+        // in the layer's coordinates, sized by layoutChildren
+        frame.setAutoSizeChildren(false);
+        frame.setManaged(false);
+        getChildren().addAll(scrim, frame);
+    }
+
+    /**
+     * Points it at the anchor, replacing another popover on the shell, or shows the content in a bottom
+     * sheet at the compact width
+     */
+    public void show(Shell shell, Node anchor) {
+        for (var node : List.copyOf(shell.getChildren())) {
+            if (node instanceof Popover previous && previous != this) {
+                previous.remove();
+            }
+        }
+        remove();
+        if (inSheet && shell.widthClassProperty().get() != Shell.WidthClass.COMPACT) {
+            close();
+        }
+        this.shell = shell;
+        this.anchor = anchor;
+        if (shell.widthClassProperty().get() == Shell.WidthClass.COMPACT) {
+            arrowSide = null;
+            var sheet = new VBox(content);
+            sheet.getStyleClass().addAll("bottom-sheet", "popover-sheet");
+            // after the sheet it replaces, maybe its own, said that it closed
+            shell.showSheet(sheet, () -> inSheet = false);
+            inSheet = true;
+            return;
+        }
+        bubble.getChildren().setAll(content);
+        // follows the anchor, e.g. the bar's layout or a rotation
+        anchor.localToSceneTransformProperty().addListener(anchorMoved);
+        anchor.layoutBoundsProperty().addListener(anchorMoved);
+        shell.getChildren().add(this);
+        applyCss();
+        // also when it was laid out at the same size for another anchor
+        requestLayout();
+        shell.layout();
+        stopMotion();
+        if (Motion.isOn(this)) {
+            playMotion(fade(0, 1, Motion.MEDIUM));
+        }
+    }
+
+    public void close() {
+        if (inSheet) {
+            inSheet = false;
+            shell.closeSheet();
+            return;
+        }
+        if (getParent() == null || closing) {
+            return;
+        }
+        closing = true;
+        // the page underneath takes taps while it fades
+        setMouseTransparent(true);
+        stopMotion();
+        if (!Motion.isOn(this)) {
+            remove();
+            return;
+        }
+        var exit = fade(1, 0, Motion.SHORT);
+        exit.setOnFinished(event -> remove());
+        playMotion(exit);
+    }
+
+    /**
+     * False once it closes, also while it fades out
+     */
+    public boolean isShowing() {
+        return inSheet || getParent() != null && !closing;
+    }
+
+    /**
+     * The side of the bubble that the arrow sits on, TOP when it shows below the anchor, null in a sheet
+     */
+    public Side getArrowSide() {
+        return arrowSide;
+    }
+
+    public Region getContent() {
+        return content;
+    }
+
+    // Below, above or beside the anchor within the padding and the shell's safe area, the arrow at the
+    // anchor's middle but never over a rounded corner
+    @Override
+    protected void layoutChildren() {
+        scrim.resizeRelocate(0, 0, getWidth(), getHeight());
+        var safe = shell == null || shell.safeAreaProperty().get() == null ? Insets.EMPTY : shell.safeAreaProperty().get();
+        double left = snappedLeftInset() + safe.getLeft();
+        double top = snappedTopInset() + safe.getTop();
+        double right = getWidth() - snappedRightInset() - safe.getRight();
+        double bottom = getHeight() - snappedBottomInset() - safe.getBottom();
+        // through the property, which reports a move again only once it was read
+        Bounds at = anchor == null || anchor.getScene() == null
+                ? new BoundingBox(getWidth() / 2, getHeight() / 2, 0, 0)
+                : sceneToLocal(anchor.getLocalToSceneTransform().transform(anchor.getLayoutBounds()));
+        double arrowWidth = snapSizeX(arrow.prefWidth(-1));
+        double arrowHeight = snapSizeY(arrow.prefHeight(-1));
+
+        double width = snapSizeX(Math.min(right - left, Math.max(bubble.minWidth(-1), Math.min(bubble.prefWidth(-1), bubble.maxWidth(-1)))));
+        double height = bubble.prefHeight(width);
+        double below = bottom - at.getMaxY() - arrowHeight;
+        double above = at.getMinY() - top - arrowHeight;
+        double after = right - at.getMaxX() - arrowHeight;
+        double before = at.getMinX() - left - arrowHeight;
+        if (height <= below) {
+            arrowSide = Side.TOP;
+        } else if (height <= above) {
+            arrowSide = Side.BOTTOM;
+        } else if (height <= bottom - top && width <= Math.max(after, before)) {
+            arrowSide = width <= after ? Side.LEFT : Side.RIGHT;
+        } else {
+            arrowSide = below >= above ? Side.TOP : Side.BOTTOM;
+        }
+
+        double x;
+        double y;
+        switch (arrowSide) {
+            case TOP, BOTTOM -> {
+                height = Math.min(height, arrowSide == Side.TOP ? below : above);
+                x = clamp(at.getCenterX() - width / 2, left, right - width);
+                y = arrowSide == Side.TOP ? at.getMaxY() + arrowHeight : at.getMinY() - arrowHeight - height;
+            }
+            default -> {
+                height = Math.min(height, bottom - top);
+                x = arrowSide == Side.LEFT ? at.getMaxX() + arrowHeight : at.getMinX() - arrowHeight - width;
+                y = clamp(at.getCenterY() - height / 2, top, bottom - height);
+            }
+        }
+        height = snapSizeY(height);
+        bubble.resizeRelocate(snapPositionX(x), snapPositionY(y), width, height);
+
+        // the arrow's base overlaps the bubble by a pixel, so no seam shows between them
+        double corner = cornerRadius() + arrowWidth / 2;
+        arrow.resize(arrowWidth, arrowHeight);
+        double centerX;
+        double centerY;
+        switch (arrowSide) {
+            case TOP, BOTTOM -> {
+                centerX = clamp(at.getCenterX(), x + corner, x + width - corner);
+                centerY = arrowSide == Side.TOP ? y - arrowHeight / 2 + 1 : y + height + arrowHeight / 2 - 1;
+            }
+            default -> {
+                centerX = arrowSide == Side.LEFT ? x - arrowHeight / 2 + 1 : x + width + arrowHeight / 2 - 1;
+                centerY = clamp(at.getCenterY(), y + corner, y + height - corner);
+            }
+        }
+        arrow.relocate(snapPositionX(centerX - arrowWidth / 2), snapPositionY(centerY - arrowHeight / 2));
+        arrow.setRotate(switch (arrowSide) {
+            case TOP -> 0;
+            case BOTTOM -> 180;
+            case LEFT -> -90;
+            case RIGHT -> 90;
+        });
+    }
+
+    Region getBubble() {
+        return bubble;
+    }
+
+    Region getArrow() {
+        return arrow;
+    }
+
+    private double cornerRadius() {
+        var background = bubble.getBackground();
+        if (background == null || background.getFills().isEmpty()) {
+            return 0;
+        }
+        return background.getFills().get(0).getRadii().getTopLeftHorizontalRadius();
+    }
+
+    private static double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private void remove() {
+        if (anchor != null) {
+            anchor.localToSceneTransformProperty().removeListener(anchorMoved);
+            anchor.layoutBoundsProperty().removeListener(anchorMoved);
+        }
+        stopMotion();
+        closing = false;
+        setMouseTransparent(false);
+        if (getParent() instanceof StackPane host) {
+            host.getChildren().remove(this);
+        }
+    }
+
+    private FadeTransition fade(double from, double to, Duration duration) {
+        var fade = new FadeTransition(duration, this);
+        fade.setFromValue(from);
+        fade.setToValue(to);
+        fade.setInterpolator(Interpolator.LINEAR);
+        return fade;
+    }
+
+    private void playMotion(Animation animation) {
+        current = animation;
+        animation.play();
+    }
+
+    private void stopMotion() {
+        if (current != null) {
+            current.stop();
+            current = null;
+        }
+        setOpacity(1);
+    }
+
+    private final Region content;
+    private final Region scrim = new Region() {
+        @Override
+        public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+            if (!Gestures.fire(this, action)) {
+                super.executeAccessibleAction(action, parameters);
+            }
+        }
+    };
+    private final Region arrow = new Region();
+    private final StackPane bubble = new StackPane();
+    private final Group frame = new Group(arrow, bubble);
+    private final InvalidationListener anchorMoved = obs -> requestLayout();
+    private Shell shell;
+    private Node anchor;
+    private Side arrowSide;
+    private boolean inSheet;
+    private boolean closing;
+    private Animation current;
+
+}

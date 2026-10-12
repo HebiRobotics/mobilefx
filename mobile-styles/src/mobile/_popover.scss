@@ -1,0 +1,47 @@
+// Popover: UIPopoverPresentationController's bubble with its arrow on iOS, about 13 pt corners and a
+// 26 x 13 pt arrow; on Android, where Material 3 has no popover, a menu's surface without the arrow
+// ($arrow-height 0). The layer's padding is the margin to the shell's edges, its scrim stays transparent.
+// -color-popover-bg fills the bubble and the arrow. At the compact width the content shows in a bottom
+// sheet ("popover-sheet") instead.
+$radius: 13px !default;
+$margin: 8px !default;
+$min-width: 200px !default;
+$max-width: 320px !default;
+$padding: 0 !default;
+$arrow-width: 26px !default;
+$arrow-height: 13px !default;
+$shadow-radius: 32px !default;
+$shadow-offset-y: 8px !default;
+
+.scene-popover {
+  -color-popover-bg: -color-bg-overlay;
+  -fx-padding: $margin;
+
+  > .scrim {
+    -fx-background-color: transparent;
+  }
+
+  > .frame {
+    -fx-effect: dropshadow(gaussian, -color-shadow-default, $shadow-radius, 0, 0, $shadow-offset-y);
+  }
+
+  > .frame > .bubble {
+    -fx-min-width: $min-width;
+    -fx-max-width: $max-width;
+    -fx-background-color: -color-popover-bg;
+    -fx-background-radius: $radius;
+    -fx-padding: $padding;
+  }
+
+  // pointing up, Popover turns it to the anchor
+  > .frame > .arrow {
+    -fx-min-width: $arrow-width;
+    -fx-pref-width: $arrow-width;
+    -fx-max-width: $arrow-width;
+    -fx-min-height: $arrow-height;
+    -fx-pref-height: $arrow-height;
+    -fx-max-height: $arrow-height;
+    -fx-background-color: -color-popover-bg;
+    -fx-shape: "M 0 13 L 13 0 L 26 13 Z";
+  }
+}

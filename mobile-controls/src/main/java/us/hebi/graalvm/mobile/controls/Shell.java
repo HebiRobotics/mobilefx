@@ -229,7 +229,7 @@ public class Shell extends StackPane {
 
     /**
      * Hides the topmost popup of a stock control, e.g. a ComboBox's list or a ContextMenu, cancels a
-     * {@link SceneDialog} or keeps one that is not cancelable, closes the drawer or a {@link SideSheet},
+     * {@link SceneDialog} or keeps one that is not cancelable, closes a {@link Popover}, the drawer or a {@link SideSheet},
      * then a sheet, then lets the page handle it, then pops, then goes to the first tab. A {@link Snackbar}
      * stays, as Android's takes no back.
      *
@@ -242,6 +242,12 @@ public class Shell extends StackPane {
         for (Node child : getChildren()) {
             if (child instanceof SceneDialog dialog) {
                 dialog.cancel();
+                return true;
+            }
+        }
+        for (Node child : getChildren()) {
+            if (child instanceof Popover popover && popover.isShowing()) {
+                popover.close();
                 return true;
             }
         }
@@ -725,6 +731,9 @@ public class Shell extends StackPane {
 
     private static VBox createView(Page page) {
         var content = page.getContent();
+        if (content instanceof ScrollPane scroll) {
+            page.getTopBar().collapseWith(scroll);
+        }
         var fab = page.getFab();
         if (fab != null && page.getBottomBar() != null) {
             page.getBottomBar().setFab(fab);

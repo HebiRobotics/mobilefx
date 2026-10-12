@@ -1,0 +1,225 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.Bounds;
+import javafx.geometry.Side;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleRole;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The bubble goes below, above or beside its anchor with the arrow pointing at it (iOS only), a tap
+ * outside, back and a screen reader's dismiss close it, and at the compact width it is a bottom sheet
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public class PopoverTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @Test
+    public void placementAndArrow() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, TABLET_WIDTH);
+            var anchors = new StackPane();
+            anchors.setMouseTransparent(true);
+            anchors.setPickOnBounds(false);
+            shell.getChildren().add(anchors);
+            var popover = new Popover(content(240, 200));
+
+            // near the top, below it with the arrow up at the anchor's middle
+            var top = anchor(anchors, 700, 80);
+            popover.show(shell, top);
+            layOut(shell);
+            var bubble = popover.getBubble();
+            var arrow = popover.getArrow();
+            assertEquals(Side.TOP, popover.getArrowSide());
+            assertEquals(26, arrow.getWidth());
+            assertEquals(13, arrow.getHeight());
+            assertEquals(bounds(top).getMaxY() + 13, bounds(bubble).getMinY(), 0.5, "the arrow's height under the anchor");
+            assertEquals(bounds(top).getCenterX(), bounds(arrow).getCenterX(), 0.5, "points at the middle");
+            assertEquals(bounds(top).getMaxY(), bounds(arrow).getMinY(), 1.5, "the tip at the anchor");
+            assertTrue(bounds(bubble).getMaxX() <= TABLET_WIDTH - 8, "inside the margin");
+            assertEquals(240, bubble.getWidth());
+
+            // near the bottom, above it with the arrow down
+            var bottom = anchor(anchors, 300, 640);
+            popover.show(shell, bottom);
+            layOut(shell);
+            assertEquals(Side.BOTTOM, popover.getArrowSide());
+            assertEquals(bounds(bottom).getMinY() - 13, bounds(bubble).getMaxY(), 0.5);
+            assertEquals(180, arrow.getRotate());
+            assertEquals(bounds(bottom).getCenterX(), bounds(arrow).getCenterX(), 0.5);
+
+            // no room above or below, beside it with the arrow on the left
+            var tall = new Popover(content(240, 400));
+            var middle = anchor(anchors, 100, 350);
+            tall.show(shell, middle);
+            layOut(shell);
+            assertFalse(shell.getChildren().contains(popover), "replaced");
+            assertEquals(Side.LEFT, tall.getArrowSide());
+            assertEquals(bounds(middle).getMaxX() + 13, bounds(tall.getBubble()).getMinX(), 0.5);
+            assertEquals(bounds(middle).getCenterY(), bounds(tall.getArrow()).getCenterY(), 0.5);
+            assertEquals(-90, tall.getArrow().getRotate());
+
+            // at the right edge, beside it on the left with the arrow on its right
+            var right = anchor(anchors, 780, 350);
+            tall.show(shell, right);
+            layOut(shell);
+            assertEquals(Side.RIGHT, tall.getArrowSide());
+            assertEquals(bounds(right).getMinX() - 13, bounds(tall.getBubble()).getMaxX(), 0.5);
+
+            // an anchor at the corner, the arrow stays off the rounded corner
+            var corner = anchor(anchors, 820, 40);
+            popover.show(shell, corner);
+            layOut(shell);
+            assertEquals(Side.TOP, popover.getArrowSide());
+            assertTrue(bounds(arrow).getMaxX() <= bounds(bubble).getMaxX() - 13, "beside the corner");
+        });
+    }
+
+    @Test
+    public void menuSurfaceWithoutArrowOnAndroid() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, TABLET_WIDTH);
+            var anchors = new StackPane();
+            anchors.setPickOnBounds(false);
+            shell.getChildren().add(anchors);
+            var top = anchor(anchors, 700, 80);
+            var popover = new Popover(content(240, 200));
+            popover.show(shell, top);
+            layOut(shell);
+            assertEquals(Side.TOP, popover.getArrowSide());
+            assertEquals(0, popover.getArrow().getHeight());
+            assertEquals(bounds(top).getMaxY(), bounds(popover.getBubble()).getMinY(), 0.5, "right under the anchor");
+        });
+    }
+
+    @Test
+    public void tapOutsideBackAndScreenReaderClose() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, TABLET_WIDTH);
+            var anchors = new StackPane();
+            anchors.setPickOnBounds(false);
+            shell.getChildren().add(anchors);
+            var anchor = anchor(anchors, 400, 80);
+            var popover = new Popover(content(240, 200));
+
+            popover.show(shell, anchor);
+            layOut(shell);
+            assertTrue(popover.isShowing());
+            var scrim = popover.lookup(".scrim");
+            tap(scrim, 50, 600);
+            assertFalse(popover.isShowing());
+            assertFalse(shell.getChildren().contains(popover), "gone at once under reduced motion");
+
+            popover.show(shell, anchor);
+            layOut(shell);
+            // a tap on the content keeps it
+            tap(popover.getContent(), 0, 0);
+            assertTrue(popover.isShowing());
+            assertTrue(shell.back());
+            assertFalse(popover.isShowing());
+
+            popover.show(shell, anchor);
+            layOut(shell);
+            assertEquals(AccessibleRole.BUTTON, scrim.getAccessibleRole());
+            assertEquals("Dismiss popup", scrim.getAccessibleText());
+            scrim.executeAccessibleAction(AccessibleAction.FIRE);
+            assertFalse(popover.isShowing());
+        });
+    }
+
+    @Test
+    public void sheetAtTheCompactWidth() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, 393);
+            var content = content(240, 200);
+            var popover = new Popover(content);
+            popover.show(shell, shell.lookup(".top-bar"));
+            assertTrue(shell.isSheetShowing());
+            assertTrue(popover.isShowing());
+            assertNull(popover.getArrowSide());
+            assertFalse(shell.getChildren().contains(popover));
+            assertTrue(content.getParent().getStyleClass().contains("popover-sheet"));
+
+            assertTrue(shell.back());
+            assertFalse(shell.isSheetShowing());
+            assertFalse(popover.isShowing(), "the sheet's close counts");
+
+            popover.show(shell, shell.lookup(".top-bar"));
+            popover.close();
+            assertFalse(shell.isSheetShowing());
+        });
+    }
+
+    private static Shell shell(MobileOs platform, double width) {
+        var shell = new Shell();
+        var content = new StackPane();
+        shell.addTab("First", Icons.CHECK, new Page("First") {
+            @Override
+            public Node getContent() {
+                return content;
+            }
+        });
+        var scene = new Scene(shell, width, 700);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        shell.applyCss();
+        shell.resize(width, 700);
+        shell.layout();
+        return shell;
+    }
+
+    private static void layOut(Shell shell) {
+        shell.applyCss();
+        shell.layout();
+    }
+
+    private static Region content(double width, double height) {
+        var content = new Region();
+        content.setPrefSize(width, height);
+        return content;
+    }
+
+    // a 40 x 40 button centred at x, y
+    private static Region anchor(StackPane layer, double x, double y) {
+        var anchor = new Region();
+        anchor.setManaged(false);
+        anchor.resizeRelocate(x - 20, y - 20, 40, 40);
+        layer.getChildren().add(anchor);
+        return anchor;
+    }
+
+    private static Bounds bounds(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
+    private static void tap(Node node, double x, double y) {
+        var at = node.localToScene(x, y);
+        Event.fireEvent(node, mouse(MouseEvent.MOUSE_PRESSED, at.getX(), at.getY()));
+        Event.fireEvent(node, mouse(MouseEvent.MOUSE_RELEASED, at.getX(), at.getY()));
+    }
+
+    private static MouseEvent mouse(EventType<MouseEvent> type, double sceneX, double sceneY) {
+        return new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null);
+    }
+
+    private static final double TABLET_WIDTH = 840;
+
+}

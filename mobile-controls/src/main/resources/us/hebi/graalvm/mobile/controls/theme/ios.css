@@ -6906,6 +6906,59 @@ Text {
   -fx-padding: 0 0 34px 0;
 }
 
+.large-title {
+  -fx-alignment: bottom-left;
+}
+.large-title > .label {
+  -fx-font-weight: bold;
+}
+.large-title.medium {
+  -fx-min-height: 52px;
+  -fx-pref-height: 52px;
+  -fx-max-height: 52px;
+  -fx-padding: 0 16px 8px 16px;
+}
+.large-title.medium > .label {
+  -fx-font-size: 34px;
+}
+.large-title.large {
+  -fx-min-height: 52px;
+  -fx-pref-height: 52px;
+  -fx-max-height: 52px;
+  -fx-padding: 0 16px 8px 16px;
+}
+.large-title.large > .label {
+  -fx-font-size: 34px;
+}
+
+.scene-popover {
+  -color-popover-bg: -color-bg-overlay;
+  -fx-padding: 8px;
+}
+.scene-popover > .scrim {
+  -fx-background-color: transparent;
+}
+.scene-popover > .frame {
+  -fx-effect: dropshadow(gaussian, -color-shadow-default, 32px, 0, 0, 8px);
+}
+.scene-popover > .frame > .bubble {
+  -fx-min-width: 200px;
+  -fx-max-width: 320px;
+  -fx-background-color: -color-popover-bg;
+  -fx-background-radius: 13px;
+  -fx-padding: 0;
+}
+.scene-popover > .frame > .arrow {
+  -fx-min-width: 26px;
+  -fx-pref-width: 26px;
+  -fx-max-width: 26px;
+  -fx-min-height: 13px;
+  -fx-pref-height: 13px;
+  -fx-max-height: 13px;
+  -fx-background-color: -color-popover-bg;
+  -fx-shape: "M 0 13 L 13 0 L 26 13 Z";
+}
+
 .side-sheet {
   -color-side-sheet-bg: -color-bg-subtle;
   -fx-padding: 0 0 0 56px;

@@ -58,6 +58,7 @@ import us.hebi.graalvm.mobile.controls.InputChip;
 import us.hebi.graalvm.mobile.controls.ListRow;
 import us.hebi.graalvm.mobile.controls.NavigationDrawer;
 import us.hebi.graalvm.mobile.controls.Page;
+import us.hebi.graalvm.mobile.controls.Popover;
 import us.hebi.graalvm.mobile.controls.PullToRefresh;
 import us.hebi.graalvm.mobile.controls.RangeSlider;
 import us.hebi.graalvm.mobile.controls.SceneDialog;
@@ -152,6 +153,10 @@ public class SamplerPages {
                 new SamplerPage("Navigation drawer", SamplerPages::navigationDrawer),
                 new SamplerPage("Side sheet", SamplerPages::sideSheet),
                 new SamplerPage("Bottom app bar", SamplerPages::bottomAppBar),
+                new SamplerPage("Large title", SamplerPages::largeTitle),
+                new SamplerPage("Medium title scrolled", SamplerPages::mediumTitleScrolled),
+                new SamplerPage("Popover", SamplerPages::popover, TABLET_WIDTH),
+                new SamplerPage("Popover compact", SamplerPages::popoverCompact),
                 new SamplerPage("Wide shell", SamplerPages::wideShell, TABLET_WIDTH));
     }
 
@@ -534,6 +539,83 @@ public class SamplerPages {
         shell.setPrefSize(PHONE_WIDTH, 560);
         shell.setMaxSize(PHONE_WIDTH, 560);
         return new StackPane(shell);
+    }
+
+    // UINavigationBar's large title on iOS, Material 3's large top app bar on Android
+    private static Region largeTitle() {
+        return new StackPane(titleShell(new ScrollPage("Modules", TopBar.TitleSize.LARGE)));
+    }
+
+    // scrolled past the title, which shows in the bar
+    private static Region mediumTitleScrolled() {
+        var page = new ScrollPage("Modules", TopBar.TitleSize.MEDIUM);
+        page.scroll.setVvalue(0.25);
+        return new StackPane(titleShell(page));
+    }
+
+    private static Shell titleShell(Page page) {
+        var shell = new Shell();
+        shell.addTab("First", Icons.CHECK, page);
+        shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
+        shell.setPrefSize(PHONE_WIDTH, 560);
+        shell.setMaxSize(PHONE_WIDTH, 560);
+        return shell;
+    }
+
+    // pointing at the bar's button on a tablet, the arrow only on iOS
+    private static Region popover() {
+        return new StackPane(popoverShell(TABLET_WIDTH));
+    }
+
+    // in a bottom sheet on a phone
+    private static Region popoverCompact() {
+        return new StackPane(popoverShell(PHONE_WIDTH));
+    }
+
+    private static Shell popoverShell(double width) {
+        var shell = new Shell();
+        var content = new VBox(8, new CheckBox("Only connected"), new CheckBox("Only with problems"), new Button("Apply"));
+        content.setPadding(new Insets(16));
+        var popover = new Popover(content);
+        var filters = new Button("Filters");
+        filters.getStyleClass().add("flat");
+        filters.setOnAction(event -> popover.show(shell, filters));
+        var page = new SamplePage("Modules");
+        page.getTopBar().setActions(filters);
+        shell.addTab("First", Icons.CHECK, page);
+        shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
+        shell.setPrefSize(width, 560);
+        shell.setMaxSize(width, 560);
+        // the width class decides between the bubble and the sheet
+        shell.resize(width, 560);
+        popover.show(shell, filters);
+        return shell;
+    }
+
+    private static class ScrollPage extends Page {
+
+        ScrollPage(String title, TopBar.TitleSize size) {
+            super(title);
+            getTopBar().setTitleSize(size);
+            var rows = new VBox();
+            for (int i = 1; i <= 20; i++) {
+                var row = new ListRow();
+                row.getTitle().setText("Module " + i);
+                row.getSubtitle().setText("A row that scrolls under the title");
+                rows.getChildren().add(row);
+            }
+            scroll = new ScrollPane(rows);
+            scroll.setFitToWidth(true);
+            scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        }
+
+        @Override
+        public Node getContent() {
+            return scroll;
+        }
+
+        final ScrollPane scroll;
+
     }
 
     private static class SamplePage extends Page {

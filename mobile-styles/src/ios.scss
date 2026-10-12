@@ -151,6 +151,27 @@
   $border-width: 1px,
   $bottom-inset: 34px
 );
+// UINavigationBar's large title, one size
+@use "mobile/large-title" with (
+  $font-weight: bold,
+  $medium-height: 52px,
+  $medium-font-size: 34px,
+  $medium-padding: 0 16px 8px 16px,
+  $large-height: 52px,
+  $large-font-size: 34px,
+  $large-padding: 0 16px 8px 16px
+);
+@use "mobile/popover" with (
+  $radius: 13px,
+  $margin: 8px,
+  $min-width: 200px,
+  $max-width: 320px,
+  $padding: 0,
+  $arrow-width: 26px,
+  $arrow-height: 13px,
+  $shadow-radius: 32px,
+  $shadow-offset-y: 8px
+);
 // iOS has neither, the same panel with the rows of the iPad's sidebar
 @use "mobile/side-sheet" with (
   $radius: shape.$radius-large,

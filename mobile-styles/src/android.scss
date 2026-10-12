@@ -157,6 +157,29 @@
   $border-width: 0,
   $bottom-inset: 0
 );
+// Material 3's medium and large top app bars, 112 and 152 dp with the 64 dp row. The medium title sits
+// 16 dp above the bottom instead of 24, which keeps its 32 dp line out of the row.
+@use "mobile/large-title" with (
+  $font-weight: normal,
+  $medium-height: 48px,
+  $medium-font-size: 24px,
+  $medium-padding: 0 16px 16px 16px,
+  $large-height: 88px,
+  $large-font-size: 28px,
+  $large-padding: 0 16px 28px 16px
+);
+// Material 3 has no popover, a menu's surface without the arrow
+@use "mobile/popover" with (
+  $radius: 4px,
+  $margin: 8px,
+  $min-width: 200px,
+  $max-width: 320px,
+  $padding: 8px 0,
+  $arrow-width: 0,
+  $arrow-height: 0,
+  $shadow-radius: 8px,
+  $shadow-offset-y: 2px
+);
 // Material 3's modal side sheet and navigation drawer, with the large corners of 16 dp as the FAB
 @use "mobile/side-sheet" with (
   $radius: 16px,
