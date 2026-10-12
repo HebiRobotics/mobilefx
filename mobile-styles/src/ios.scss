@@ -30,6 +30,17 @@
   $platform: ios,
   $switch-thumb-held-width: 34px
 );
+// UITableViewCell, its height with a subtitle not measured
+@use "mobile/list-row" with (
+  $platform: ios,
+  $height-one: 44px,
+  $height-two: 60px,
+  $height-three: 76px,
+  $padding-x: 16px,
+  $padding-y: 6px,
+  $spacing: 12px,
+  $divider-width: 0.5px
+);
 @use "mobile/menu" with (
   $platform: ios,
   $radius: 13px,

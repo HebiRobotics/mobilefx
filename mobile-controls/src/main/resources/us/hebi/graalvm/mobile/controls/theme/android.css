@@ -5982,37 +5982,6 @@ Text {
   -fx-background-color: -color-bg-default;
 }
 
-.list-row {
-  -fx-min-height: 60px;
-  -fx-alignment: center-left;
-  -fx-spacing: 12px;
-  -fx-padding: 6px 4px 6px 16px;
-  -fx-border-color: transparent transparent -color-border-default transparent;
-  -fx-background-color: -color-bg-default;
-}
-.list-row .text {
-  -fx-alignment: center-left;
-  -fx-spacing: 1px;
-}
-.list-row .title {
-  -fx-font-size: 16px;
-  -fx-font-weight: bold;
-}
-.list-row .subtitle {
-  -fx-font-size: 14px;
-  -fx-text-fill: -color-fg-muted;
-}
-.list-row .trailing {
-  -fx-alignment: center-right;
-  -fx-spacing: 6px;
-}
-.list-row:active {
-  -fx-background-color: -color-bg-pressed;
-}
-.list-row:selected {
-  -fx-background-color: -color-accent-subtle;
-}
-
 .badge {
   -fx-font-size: 11px;
   -fx-font-weight: bold;
@@ -6265,7 +6234,7 @@ Text {
 
 /* Motion */
 @media (prefers-reduced-motion: no-preference) {
-  .icon-button, .tab-bar .tab .pill, .rail .tab .pill, .list-row, .bottom-sheet .action {
+  .icon-button, .tab-bar .tab .pill, .rail .tab .pill, .bottom-sheet .action {
     transition: -fx-background-color 200ms ease-out;
   }
   .text-button {
@@ -6277,8 +6246,86 @@ Text {
   .toggle-button.switch > .track {
     transition: -fx-background-color 250ms ease-in-out;
   }
-  .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .list-row:active, .bottom-sheet .action:active,
+  .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .bottom-sheet .action:active,
   .text-button:active {
+    transition: all 0ms;
+  }
+}
+.list-row {
+  -color-list-row-bg-selected: -color-accent-subtle;
+  -fx-min-height: 56px;
+  -fx-alignment: center-left;
+  -fx-spacing: 16px;
+  -fx-padding: 8px 16px;
+  -fx-background-color: -color-bg-default;
+}
+.list-row:two-line {
+  -fx-min-height: 72px;
+}
+.list-row:three-line {
+  -fx-min-height: 88px;
+}
+.list-row .text {
+  -fx-alignment: center-left;
+  -fx-spacing: 1px;
+}
+.list-row .title {
+  -fx-font-size: 16px;
+  -fx-font-weight: bold;
+}
+.list-row .subtitle {
+  -fx-font-size: 14px;
+  -fx-text-fill: -color-fg-muted;
+}
+.list-row .trailing {
+  -fx-alignment: center-right;
+  -fx-spacing: 6px;
+}
+.list-row > .accessory {
+  -fx-alignment: center;
+}
+.list-row > .accessory.checkmark .icon-shape, .list-row > .accessory.detail .icon-shape {
+  -fx-stroke: -color-accent;
+  -fx-stroke-width: 2.2;
+}
+.list-row > .accessory > .icon-button {
+  -fx-min-height: 0;
+  -fx-max-height: -1;
+}
+.list-row > .accessory.disclosure .icon {
+  -fx-translate-x: 4px;
+}
+.list-row > .accessory.disclosure .icon .icon-shape {
+  -fx-stroke: -color-fg-subtle;
+  -fx-stroke-width: 2.2;
+}
+.list-row > .accessory.disclosure {
+  visibility: hidden;
+}
+.list-row > .divider {
+  -fx-pref-height: 1px;
+  -fx-background-color: -color-border-default;
+  visibility: hidden;
+}
+.list-row > .ripple {
+  -fx-opacity: 0.1;
+}
+.list-row > .ripple > .wave {
+  -fx-fill: -color-fg-default;
+}
+.list-row:selected {
+  -fx-background-color: -color-list-row-bg-selected;
+}
+
+.dividers .list-row > .divider, .list-row.dividers > .divider {
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .list-row {
+    transition: -fx-background-color 200ms ease-out;
+  }
+  .list-row:active {
     transition: all 0ms;
   }
 }
@@ -6366,6 +6413,10 @@ Text {
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected:hover {
   -fx-background-color: -color-menu-selected;
   -fx-text-fill: -color-fg-default;
+}
+
+.combo-box {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.ScrollingComboBoxSkin";
 }
 
 .choice-box {

@@ -38,8 +38,15 @@ public class Drag {
      */
     public static Drag install(Node node, Listener listener) {
         node.getStyleClass().add(Gestures.TAPPABLE);
-        node.getProperties().put(Drag.class, Boolean.TRUE);
+        mark(node);
         return new Drag(node, listener);
+    }
+
+    /**
+     * Tells {@link #isWithin} that the node follows a finger with handlers of its own, e.g. a slider's skin
+     */
+    public static void mark(Node node) {
+        node.getProperties().put(Drag.class, Boolean.TRUE);
     }
 
     /**

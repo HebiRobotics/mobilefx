@@ -8,8 +8,6 @@ $ios: $platform == ios;
 // the minimum touch target, 44 pt on iOS and 48 dp on Android
 $min-target: if($ios, 44px, 48px);
 $bar-height: if($ios, 44px, 64px);
-$row-height: 60px;
-$gutter: 16px;
 $radius: if($ios, 10px, 20px);
 // the durations of Motion.java
 $motion-short: 100ms;
@@ -875,51 +873,6 @@ $rail-item-gap: 4px !default;
   -fx-background-color: -color-bg-default;
 }
 
-.list-row {
-  -fx-min-height: $row-height;
-  -fx-alignment: center-left;
-  -fx-spacing: 12px;
-  -fx-padding: 6px 4px 6px $gutter;
-  -fx-border-color: transparent transparent -color-border-default transparent;
-  -fx-background-color: -color-bg-default;
-
-  .text {
-    -fx-alignment: center-left;
-    -fx-spacing: 1px;
-  }
-
-  .title {
-    @include type(body);
-    -fx-font-weight: bold;
-  }
-
-  .subtitle {
-    @include type(secondary);
-    -fx-text-fill: -color-fg-muted;
-  }
-
-  .trailing {
-    -fx-alignment: center-right;
-    -fx-spacing: 6px;
-  }
-
-  &:active {
-    -fx-background-color: -color-bg-pressed;
-  }
-
-  &:selected {
-    -fx-background-color: if($ios, -color-base-2, -color-accent-subtle); // systemGray4 on iOS
-  }
-}
-
-@if $ios {
-  @media (prefers-color-scheme: dark) {
-    .list-row:selected {
-      -fx-background-color: -color-base-7;
-    }
-  }
-}
-
 .badge {
   @include type(badge);
   -fx-font-weight: bold;
@@ -1260,7 +1213,7 @@ $rail-item-gap: 4px !default;
 // Only while the scene does not prefer reduced motion (MobileTheme's animations). A press shows at
 // once and fades after the release, so a quick tap stays visible.
 @media (prefers-reduced-motion: no-preference) {
-  .icon-button, .tab-bar .tab .pill, .rail .tab .pill, .list-row, .bottom-sheet .action {
+  .icon-button, .tab-bar .tab .pill, .rail .tab .pill, .bottom-sheet .action {
     transition: -fx-background-color $motion-medium ease-out;
   }
 
@@ -1284,7 +1237,7 @@ $rail-item-gap: 4px !default;
     }
   }
 
-  .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .list-row:active, .bottom-sheet .action:active,
+  .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .bottom-sheet .action:active,
   .text-button:active {
     // "none" fails to parse in JavaFX 27
     transition: all 0ms;

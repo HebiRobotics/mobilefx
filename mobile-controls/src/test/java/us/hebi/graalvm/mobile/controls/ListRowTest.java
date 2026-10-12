@@ -1,0 +1,257 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.event.EventType;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Background;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Paint;
+import javafx.scene.shape.Circle;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * ListRow's platform idioms: heights by lines, the accessories (no chevron on Android), the separator
+ * inset to the text on iOS and no dividers by default on Android, a gray highlight on iOS and the
+ * ripple on Android, and taps that survive a finger's jitter
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public class ListRowTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @Test
+    public void heightsByLines() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var one = row("One", null);
+                var two = row("Two", "A subtitle");
+                var three = row("Three", "A subtitle");
+                three.addLine(new ProgressBar(0.5));
+                layOut(platform, one, two, three);
+                boolean ios = platform == MobileOs.IOS;
+                assertEquals(ios ? 44 : 56, one.getHeight(), 0.5, platform.name());
+                assertEquals(ios ? 60 : 72, two.getHeight(), 0.5, platform.name());
+                assertEquals(ios ? 76 : 88, three.getHeight(), 0.5, platform.name());
+                assertEquals(16, one.getPadding().getLeft(), platform.name());
+                assertEquals(16, one.getPadding().getRight(), platform.name());
+
+                two.getSubtitle().setText("");
+                two.getParent().applyCss();
+                two.getParent().layout();
+                assertEquals(one.getHeight(), two.getHeight(), 0.5, platform.name() + " an empty subtitle takes no line");
+            });
+        }
+    }
+
+    @Test
+    public void accessories() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                boolean ios = platform == MobileOs.IOS;
+                var none = row("None", null);
+                var disclosure = row("Disclosure", null);
+                disclosure.setAccessory(ListRow.Accessory.DISCLOSURE);
+                var checkmark = row("Checkmark", null);
+                checkmark.setAccessory(ListRow.Accessory.CHECKMARK);
+                layOut(platform, none, disclosure, checkmark);
+                assertNull(accessory(none).lookup(".icon"), platform.name());
+                assertFalse(accessory(none).isManaged(), platform.name());
+                assertEquals(ios, accessory(disclosure).isVisible(), platform.name() + " chevron only on iOS");
+                assertEquals(ios, accessory(disclosure).isManaged(), platform.name() + " no space for it on Android");
+                assertNotNull(accessory(disclosure).lookup(".icon-chevron"), platform.name());
+                assertTrue(accessory(checkmark).isVisible(), platform.name());
+                assertNotNull(accessory(checkmark).lookup(".icon-check"), platform.name());
+                assertEquals(ListRow.Accessory.CHECKMARK, checkmark.getAccessory());
+
+                // the text runs to the padding without one
+                double end = none.getWidth() - none.getPadding().getRight();
+                assertEquals(end, text(none).getBoundsInParent().getMaxX(), 0.5, platform.name());
+                assertEquals(end, accessory(checkmark).getBoundsInParent().getMaxX(), 0.5, platform.name());
+
+                checkmark.setAccessory(ListRow.Accessory.NONE);
+                assertEquals(ListRow.Accessory.NONE, checkmark.getAccessory());
+                assertFalse(accessory(checkmark).isManaged(), platform.name());
+            });
+        }
+    }
+
+    @Test
+    public void detailIsItsOwnTarget() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var taps = new AtomicInteger();
+                var details = new AtomicInteger();
+                var row = row("Module", null);
+                row.setAccessory(ListRow.Accessory.DETAIL);
+                row.gestures().onTap(taps::incrementAndGet);
+                row.onDetail(details::incrementAndGet);
+                layOut(platform, row);
+                var info = accessory(row).lookup(".icon-button");
+                assertEquals(platform == MobileOs.IOS ? 44 : 56, row.getHeight(), 0.5, platform.name() + " keeps the row's height");
+                tap(info, 0);
+                assertEquals(1, details.get(), platform.name());
+                assertEquals(0, taps.get(), platform.name());
+                tap(row, 0);
+                assertEquals(1, taps.get(), platform.name());
+            });
+        }
+    }
+
+    @Test
+    public void separators() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                boolean ios = platform == MobileOs.IOS;
+                var plain = row("Plain", "Without an icon");
+                var icon = row("Icon", "With a leading icon");
+                icon.setLeading(Icons.SEARCH.create());
+                var listed = row("Listed", null);
+                var dividers = new VBox(listed);
+                dividers.getStyleClass().add("dividers");
+                layOut(platform, plain, icon, dividers);
+                for (var row : new ListRow[]{plain, icon}) {
+                    var divider = divider(row);
+                    assertEquals(ios, divider.isVisible(), platform.name() + " no dividers by default on Android");
+                    assertEquals(text(row).getLayoutX(), divider.getLayoutX(), 0.5, platform.name() + " under the text");
+                    assertEquals(row.getWidth(), divider.getBoundsInParent().getMaxX(), 0.5, platform.name());
+                    assertEquals(row.getHeight(), divider.getBoundsInParent().getMaxY(), 0.5, platform.name());
+                }
+                assertEquals(16, divider(plain).getLayoutX(), 0.5, platform.name());
+                assertTrue(divider(icon).getLayoutX() > 16 + 24, platform.name() + " not under the icon");
+                assertTrue(divider(listed).isVisible(), platform.name() + " the style class dividers");
+            });
+        }
+    }
+
+    @Test
+    public void iosHighlight() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var row = row("Row", null);
+            var selected = row("Selected", null);
+            selected.setSelected(true);
+            layOut(MobileOs.IOS, row, selected);
+            var rest = fill(row.getBackground());
+            press(row);
+            row.applyCss();
+            assertNotEquals(rest, fill(row.getBackground()));
+            assertEquals(fill(selected.getBackground()), fill(row.getBackground()), "systemGray4 as the selection");
+            assertFalse(row.lookup(".ripple").isVisible());
+            release(row);
+            row.applyCss();
+            assertEquals(rest, fill(row.getBackground()));
+        });
+    }
+
+    @Test
+    public void androidRipple() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var row = row("Row", "Two lines");
+            layOut(MobileOs.ANDROID, row);
+            var rest = fill(row.getBackground());
+            var wave = (Circle) row.lookup(".wave");
+            assertTrue(row.lookup(".ripple").isVisible());
+            assertEquals(0, wave.getOpacity());
+            press(row);
+            row.applyCss();
+            assertEquals(rest, fill(row.getBackground()), "the ripple instead of a fill");
+            assertEquals(1, wave.getOpacity(), "a plain press layer without motion");
+            assertTrue(wave.getRadius() >= Math.hypot(row.getWidth(), row.getHeight()) / 2);
+            release(row);
+            assertEquals(0, wave.getOpacity());
+        });
+    }
+
+    @Test
+    public void tapsSurviveJitter() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var taps = new AtomicInteger();
+                var row = row("Row", "A subtitle");
+                row.gestures().onTap(taps::incrementAndGet);
+                layOut(platform, row);
+                double x = row.getWidth() / 2;
+                double y = row.getHeight() / 2;
+                row.fireEvent(mouse(row, MouseEvent.MOUSE_PRESSED, x, y));
+                row.fireEvent(mouse(row, MouseEvent.MOUSE_DRAGGED, x + 5, y - 5));
+                row.fireEvent(mouse(row, MouseEvent.MOUSE_RELEASED, x + 5, y - 5));
+                assertEquals(1, taps.get(), platform.name() + " within the touch slop");
+                row.fireEvent(mouse(row, MouseEvent.MOUSE_PRESSED, x, y));
+                row.fireEvent(mouse(row, MouseEvent.MOUSE_DRAGGED, x, y + 20));
+                row.fireEvent(mouse(row, MouseEvent.MOUSE_RELEASED, x, y + 20));
+                assertEquals(1, taps.get(), platform.name() + " a scroll is no tap");
+                // near the edge of the row, not only on its text
+                tap(row, 2);
+                assertEquals(2, taps.get(), platform.name());
+            });
+        }
+    }
+
+    private static ListRow row(String title, String subtitle) {
+        var row = new ListRow();
+        row.getTitle().setText(title);
+        row.getSubtitle().setText(subtitle);
+        return row;
+    }
+
+    private static void layOut(MobileOs platform, Node... nodes) {
+        var root = new VBox(nodes);
+        var scene = new Scene(root, 393, 600);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        root.applyCss();
+        root.applyCss();
+        root.layout();
+    }
+
+    private static Region accessory(ListRow row) {
+        return (Region) row.lookup(".accessory");
+    }
+
+    private static Region divider(ListRow row) {
+        return (Region) row.lookup(".divider");
+    }
+
+    private static Node text(ListRow row) {
+        return row.lookup(".text");
+    }
+
+    private static Paint fill(Background background) {
+        return background == null || background.getFills().isEmpty() ? null : background.getFills().get(0).getFill();
+    }
+
+    private static void press(Node node) {
+        node.fireEvent(mouse(node, MouseEvent.MOUSE_PRESSED, 10, 10));
+    }
+
+    private static void release(Node node) {
+        node.fireEvent(mouse(node, MouseEvent.MOUSE_RELEASED, 10, 10));
+    }
+
+    private static void tap(Node node, double x) {
+        double y = node.getLayoutBounds().getHeight() / 2;
+        node.fireEvent(mouse(node, MouseEvent.MOUSE_PRESSED, x, y));
+        node.fireEvent(mouse(node, MouseEvent.MOUSE_RELEASED, x, y));
+    }
+
+    // at x, y in the node, as the event carries scene coordinates
+    private static MouseEvent mouse(Node node, EventType<MouseEvent> type, double x, double y) {
+        var scene = node.localToScene(x, y);
+        return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
+                false, false, false, false, true, false, false, true, false, false, null);
+    }
+
+}

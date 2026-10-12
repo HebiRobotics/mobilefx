@@ -1,0 +1,146 @@
+// ListRow: UITableViewCell on iOS, with a systemGray4 highlight that fades out after the release, the
+// separator inset to the text and the trailing chevron of a row that navigates; Material 3's list item
+// on Android, with the ripple, no chevron and no dividers unless an ancestor or the row has the style
+// class dividers. Heights by lines: one, two (a subtitle) or three (a line below it).
+@use "type" as *;
+
+$platform: ios !default;
+
+$ios: $platform == ios;
+$height-one: 44px !default;
+$height-two: 60px !default;
+$height-three: 76px !default;
+$padding-x: 16px !default;
+$padding-y: 6px !default;
+$spacing: 12px !default;
+// between the title and the subtitle, and between the trailing items
+$text-spacing: 1px !default;
+$trailing-spacing: 6px !default;
+$divider-width: 0.5px !default;
+$accessory-stroke-width: 2.2 !default;
+// the chevron's tip at the margin
+$disclosure-shift: 4px !default;
+// UITableView's deselect, motion-reference.md
+$release: 480ms cubic-bezier(0.42, 0.02, 0.58, 0.99) !default;
+
+.list-row {
+  // an idiom: UITableViewCell's systemGray4 highlight, also for the press, against Material's container colour
+  -color-list-row-bg-selected: if($ios, -color-base-2, -color-accent-subtle);
+  -fx-min-height: $height-one;
+  -fx-alignment: center-left;
+  -fx-spacing: $spacing;
+  -fx-padding: $padding-y $padding-x;
+  -fx-background-color: -color-bg-default;
+
+  &:two-line {
+    -fx-min-height: $height-two;
+  }
+
+  &:three-line {
+    -fx-min-height: $height-three;
+  }
+
+  .text {
+    -fx-alignment: center-left;
+    -fx-spacing: $text-spacing;
+  }
+
+  .title {
+    @include type(body);
+    -fx-font-weight: bold;
+  }
+
+  .subtitle {
+    @include type(secondary);
+    -fx-text-fill: -color-fg-muted;
+  }
+
+  .trailing {
+    -fx-alignment: center-right;
+    -fx-spacing: $trailing-spacing;
+  }
+
+  > .accessory {
+    -fx-alignment: center;
+
+    &.checkmark .icon-shape, &.detail .icon-shape {
+      -fx-stroke: -color-accent;
+      -fx-stroke-width: $accessory-stroke-width;
+    }
+
+    // the target as tall as the row's content (-1 is USE_COMPUTED_SIZE), so it keeps the row's height
+    > .icon-button {
+      -fx-min-height: 0;
+      -fx-max-height: -1;
+    }
+
+    &.disclosure .icon {
+      -fx-translate-x: $disclosure-shift;
+
+      .icon-shape {
+        -fx-stroke: -color-fg-subtle;
+        -fx-stroke-width: $accessory-stroke-width;
+      }
+    }
+
+    @if not $ios {
+      &.disclosure {
+        visibility: hidden;
+      }
+    }
+  }
+
+  > .divider {
+    -fx-pref-height: $divider-width;
+    -fx-background-color: -color-border-default;
+    @if not $ios {
+      visibility: hidden;
+    }
+  }
+
+  > .ripple {
+    @if $ios {
+      visibility: hidden;
+    }
+    // Material 3's pressed state layer of 10 % in the text's colour
+    -fx-opacity: 0.1;
+
+    > .wave {
+      -fx-fill: -color-fg-default;
+    }
+  }
+
+  @if $ios {
+    &:active {
+      -fx-background-color: -color-list-row-bg-selected;
+    }
+  }
+
+  &:selected {
+    -fx-background-color: -color-list-row-bg-selected;
+  }
+}
+
+@if $ios {
+  @media (prefers-color-scheme: dark) {
+    .list-row {
+      -color-list-row-bg-selected: -color-base-7;
+    }
+  }
+} @else {
+  .dividers .list-row > .divider, .list-row.dividers > .divider {
+    visibility: visible;
+  }
+}
+
+// a press shows at once and fades after the release, so a quick tap stays visible
+@media (prefers-reduced-motion: no-preference) {
+  .list-row {
+    transition: -fx-background-color if($ios, $release, 200ms ease-out);
+  }
+
+  .list-row:active {
+    // "none" fails to parse in JavaFX 27
+    transition: all 0ms;
+  }
+}

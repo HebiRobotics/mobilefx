@@ -5989,42 +5989,6 @@ Text {
   -fx-background-color: -color-bg-default;
 }
 
-.list-row {
-  -fx-min-height: 60px;
-  -fx-alignment: center-left;
-  -fx-spacing: 12px;
-  -fx-padding: 6px 4px 6px 16px;
-  -fx-border-color: transparent transparent -color-border-default transparent;
-  -fx-background-color: -color-bg-default;
-}
-.list-row .text {
-  -fx-alignment: center-left;
-  -fx-spacing: 1px;
-}
-.list-row .title {
-  -fx-font-size: 17px;
-  -fx-font-weight: bold;
-}
-.list-row .subtitle {
-  -fx-font-size: 15px;
-  -fx-text-fill: -color-fg-muted;
-}
-.list-row .trailing {
-  -fx-alignment: center-right;
-  -fx-spacing: 6px;
-}
-.list-row:active {
-  -fx-background-color: -color-bg-pressed;
-}
-.list-row:selected {
-  -fx-background-color: -color-base-2;
-}
-
-@media (prefers-color-scheme: dark) {
-  .list-row:selected {
-    -fx-background-color: -color-base-7;
-  }
-}
 .badge {
   -fx-font-size: 12px;
   -fx-font-weight: bold;
@@ -6271,7 +6235,7 @@ Text {
 
 /* Motion */
 @media (prefers-reduced-motion: no-preference) {
-  .icon-button, .tab-bar .tab .pill, .rail .tab .pill, .list-row, .bottom-sheet .action {
+  .icon-button, .tab-bar .tab .pill, .rail .tab .pill, .bottom-sheet .action {
     transition: -fx-background-color 200ms ease-out;
   }
   .text-button {
@@ -6286,8 +6250,87 @@ Text {
   .toggle-button.switch > .track > .thumb {
     transition: -fx-min-width 200ms ease-out, -fx-max-width 200ms ease-out;
   }
-  .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .list-row:active, .bottom-sheet .action:active,
+  .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .bottom-sheet .action:active,
   .text-button:active {
+    transition: all 0ms;
+  }
+}
+.list-row {
+  -color-list-row-bg-selected: -color-base-2;
+  -fx-min-height: 44px;
+  -fx-alignment: center-left;
+  -fx-spacing: 12px;
+  -fx-padding: 6px 16px;
+  -fx-background-color: -color-bg-default;
+}
+.list-row:two-line {
+  -fx-min-height: 60px;
+}
+.list-row:three-line {
+  -fx-min-height: 76px;
+}
+.list-row .text {
+  -fx-alignment: center-left;
+  -fx-spacing: 1px;
+}
+.list-row .title {
+  -fx-font-size: 17px;
+  -fx-font-weight: bold;
+}
+.list-row .subtitle {
+  -fx-font-size: 15px;
+  -fx-text-fill: -color-fg-muted;
+}
+.list-row .trailing {
+  -fx-alignment: center-right;
+  -fx-spacing: 6px;
+}
+.list-row > .accessory {
+  -fx-alignment: center;
+}
+.list-row > .accessory.checkmark .icon-shape, .list-row > .accessory.detail .icon-shape {
+  -fx-stroke: -color-accent;
+  -fx-stroke-width: 2.2;
+}
+.list-row > .accessory > .icon-button {
+  -fx-min-height: 0;
+  -fx-max-height: -1;
+}
+.list-row > .accessory.disclosure .icon {
+  -fx-translate-x: 4px;
+}
+.list-row > .accessory.disclosure .icon .icon-shape {
+  -fx-stroke: -color-fg-subtle;
+  -fx-stroke-width: 2.2;
+}
+.list-row > .divider {
+  -fx-pref-height: 0.5px;
+  -fx-background-color: -color-border-default;
+}
+.list-row > .ripple {
+  visibility: hidden;
+  -fx-opacity: 0.1;
+}
+.list-row > .ripple > .wave {
+  -fx-fill: -color-fg-default;
+}
+.list-row:active {
+  -fx-background-color: -color-list-row-bg-selected;
+}
+.list-row:selected {
+  -fx-background-color: -color-list-row-bg-selected;
+}
+
+@media (prefers-color-scheme: dark) {
+  .list-row {
+    -color-list-row-bg-selected: -color-base-7;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .list-row {
+    transition: -fx-background-color 480ms cubic-bezier(0.42, 0.02, 0.58, 0.99);
+  }
+  .list-row:active {
     transition: all 0ms;
   }
 }
@@ -6378,6 +6421,10 @@ Text {
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected:hover {
   -fx-background-color: transparent;
   -fx-text-fill: -color-accent-fg;
+}
+
+.combo-box {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.ScrollingComboBoxSkin";
 }
 
 .choice-box {

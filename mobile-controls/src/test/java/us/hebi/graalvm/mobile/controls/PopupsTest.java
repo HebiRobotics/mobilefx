@@ -1,8 +1,10 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.application.Application;
+import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -10,8 +12,11 @@ import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
@@ -33,13 +38,14 @@ import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The stock popups as an installed theme shows them: a ChoiceBox's menu below the box or above it,
- * no CSS warnings inside the popups, no keyboard for a DatePicker's calendar, and the open motion
- * only while the scene wants motion
+ * no CSS warnings inside the popups, no keyboard for a DatePicker's calendar, the open motion only
+ * while the scene wants motion, and a finger that scrolls a list or menu picks nothing
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -164,6 +170,99 @@ public class PopupsTest {
     }
 
     @Test
+    public void comboBoxListScrollsWithoutPicking() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var combo = comboBox(platform);
+            FxPlatform.runAndWait(combo::show);
+            FxPlatform.waitForEvents();
+            var list = FxPlatform.runAndWait(() -> popupList(combo));
+            var cell = FxPlatform.runAndWait(() -> cell(list, 5));
+            var center = FxPlatform.runAndWait(() -> dragUp(cell));
+            // held still, so no fling outlives the test
+            Thread.sleep(150);
+            FxPlatform.runAndWait(() -> {
+                fire(cell, MouseEvent.MOUSE_DRAGGED, center, -DRAG);
+                fire(cell, MouseEvent.MOUSE_RELEASED, center, -DRAG);
+                var moved = cell(list, 5);
+                assertTrue(moved.localToScene(0, moved.getHeight() / 2).getY() < center.getY() - Gestures.TOUCH_SLOP, platform + " scrolled");
+                assertTrue(combo.isShowing(), platform + " open after the drag");
+                assertEquals("Item 2", combo.getValue(), platform.name());
+            });
+            hidePopups();
+        }
+    }
+
+    @Test
+    public void comboBoxTapPicksAndCloses() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var combo = comboBox(platform);
+            // the second time on the row the first one selected
+            for (int tap = 0; tap < 2; tap++) {
+                FxPlatform.runAndWait(combo::show);
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    tapOn(cell(popupList(combo), 5));
+                    assertEquals("Item 5", combo.getValue(), platform.name());
+                    assertFalse(combo.isShowing(), platform + " closed, also on the row that was selected");
+                });
+                FxPlatform.waitForEvents();
+            }
+        }
+    }
+
+    @Test
+    public void choiceBoxMenuDragPicksNothing() throws Exception {
+        var choice = FxPlatform.runAndWait(() -> {
+            var created = new ChoiceBox<String>();
+            created.getItems().addAll(IntStream.range(0, 40).mapToObj(i -> "Item " + i).toList());
+            created.getSelectionModel().select(2);
+            return created;
+        });
+        FxPlatform.showScene(() -> new Scene(new VBox(choice)), 393, 600);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(choice::show);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var item = menuItem(choice, 5);
+            fire(item, MouseEvent.MOUSE_RELEASED, dragUp(item), -DRAG);
+            assertTrue(choice.isShowing(), "open after the drag");
+            assertEquals("Item 2", choice.getValue());
+
+            tapOn(item);
+            assertEquals("Item 5", choice.getValue());
+            assertFalse(choice.isShowing(), "closed by the tap");
+        });
+    }
+
+    @Test
+    public void menuButtonMenuDragFiresNothing() throws Exception {
+        var fired = new ArrayList<String>();
+        var button = FxPlatform.runAndWait(() -> {
+            var created = new MenuButton("Menu");
+            for (int i = 0; i < 40; i++) {
+                var item = new MenuItem("Item " + i);
+                item.setOnAction(event -> fired.add(item.getText()));
+                created.getItems().add(item);
+            }
+            return created;
+        });
+        FxPlatform.showScene(() -> new Scene(new VBox(button)), 393, 600);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(button::show);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var item = menuItem(button, 5);
+            fire(item, MouseEvent.MOUSE_RELEASED, dragUp(item), -DRAG);
+            assertTrue(button.isShowing(), "open after the drag");
+            assertEquals(List.of(), fired);
+
+            tapOn(item);
+            assertEquals(List.of("Item 5"), fired);
+            assertFalse(button.isShowing(), "closed by the tap");
+        });
+    }
+
+    @Test
     public void datePickerOpensWithoutTheKeyboard() throws Exception {
         var date = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
         var other = FxPlatform.runAndWait(() -> new Button("Other"));
@@ -280,6 +379,71 @@ public class PopupsTest {
         });
     }
 
+    // longer than its ten visible rows, the third one selected
+    private static ComboBox<String> comboBox(MobileOs platform) throws Exception {
+        var combo = FxPlatform.runAndWait(() -> {
+            MobileTheme.setPlatform(platform);
+            var created = new ComboBox<String>();
+            created.getItems().addAll(IntStream.range(0, 30).mapToObj(i -> "Item " + i).toList());
+            created.getSelectionModel().select(2);
+            return created;
+        });
+        FxPlatform.showScene(() -> new Scene(new VBox(combo)), 393, 600);
+        FxPlatform.waitForEvents();
+        assertInstanceOf(ScrollingComboBoxSkin.class, FxPlatform.runAndWait(combo::getSkin), platform.name());
+        return combo;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ListView<String> popupList(ComboBox<String> combo) {
+        return (ListView<String>) ((ComboBoxListViewSkin<String>) combo.getSkin()).getPopupContent();
+    }
+
+    private static ListCell<?> cell(ListView<?> list, int index) {
+        for (Node node : list.lookupAll(".list-cell")) {
+            if (node instanceof ListCell<?> cell && cell.getIndex() == index && cell.isVisible()
+                    && cell.getParent() != null && cell.getParent().getStyleClass().contains("sheet")) {
+                return cell;
+            }
+        }
+        throw new AssertionError("no cell " + index);
+    }
+
+    // the row of an item in the menu of a ChoiceBox or MenuButton
+    private static Node menuItem(Node owner, int index) {
+        for (Window window : Window.getWindows()) {
+            if (window instanceof ContextMenu menu && menu.getOwnerNode() == owner) {
+                return List.copyOf(menu.getSkin().getNode().lookupAll(".menu-item")).get(index);
+            }
+        }
+        throw new AssertionError("no menu showing");
+    }
+
+    // a finger from the middle of the node up past the slop, still down
+    private static Point2D dragUp(Node node) {
+        var center = node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
+        fire(node, MouseEvent.MOUSE_PRESSED, center, 0);
+        for (double dy = 10; dy <= DRAG; dy += 10) {
+            fire(node, MouseEvent.MOUSE_DRAGGED, center, -dy);
+        }
+        return center;
+    }
+
+    // with a finger's jitter within the slop
+    private static void tapOn(Node node) {
+        var center = node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
+        fire(node, MouseEvent.MOUSE_PRESSED, center, 0);
+        fire(node, MouseEvent.MOUSE_DRAGGED, center, 3);
+        fire(node, MouseEvent.MOUSE_RELEASED, center, 3);
+    }
+
+    // synthesized, as JavaFX makes them from touch
+    private static void fire(Node target, EventType<MouseEvent> type, Point2D scene, double dy) {
+        double x = scene.getX(), y = scene.getY() + dy;
+        Event.fireEvent(target, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
     // the menu itself on the screen, without the shadow around it
     private static Bounds menuBounds(ChoiceBox<?> choice) {
         for (Window window : Window.getWindows()) {
@@ -312,5 +476,7 @@ public class PopupsTest {
         return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
                 false, false, false, false, true, false, false, true, false, false, null);
     }
+
+    private static final double DRAG = 100;
 
 }

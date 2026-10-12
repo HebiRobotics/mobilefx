@@ -2,6 +2,7 @@ package us.hebi.graalvm.mobile.controls;
 
 import javafx.event.Event;
 import javafx.event.EventType;
+import javafx.geometry.Pos;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -9,8 +10,10 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.scene.control.Slider;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
@@ -23,8 +26,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The navigation rail in place of the tab bar from the medium width on Android, the drawer opened by its
- * button and the edge swipe and closed by the scrim, back and a swipe, the side sheet, the order of back,
- * the jump under reduced motion, and what a screen reader sees
+ * button and the edge swipe and closed by the scrim, back and a swipe, the side sheet that a navigation
+ * closes, the order of back, the jump under reduced motion, and what a screen reader sees
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -133,6 +136,27 @@ public class ShellNavigationTest {
     }
 
     @Test
+    public void edgeSwipeLeavesASliderAlone() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var drawer = drawer(shell);
+            var slider = new Slider(0, 100, 0);
+            StackPane.setAlignment(slider, Pos.TOP_LEFT);
+            ((StackPane) shell.getCurrentPage().getContent()).getChildren().add(slider);
+            layOut(shell, 393);
+            var track = slider.lookup(".track");
+            var start = track.localToScene(2, track.getLayoutBounds().getHeight() / 2);
+            assertTrue(start.getX() < 20, "in the edge's strip at " + start.getX());
+            Event.fireEvent(track, mouse(MouseEvent.MOUSE_PRESSED, start.getX(), start.getY(), track));
+            Event.fireEvent(track, mouse(MouseEvent.MOUSE_DRAGGED, start.getX() + 40, start.getY(), track));
+            Event.fireEvent(track, mouse(MouseEvent.MOUSE_DRAGGED, start.getX() + 100, start.getY(), track));
+            Event.fireEvent(track, mouse(MouseEvent.MOUSE_RELEASED, start.getX() + 100, start.getY(), track));
+            assertFalse(shell.getChildren().contains(drawer), "no drawer");
+            assertTrue(slider.getValue() > 10, "the slider followed to " + slider.getValue());
+        });
+    }
+
+    @Test
     public void backOrder() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
@@ -163,6 +187,26 @@ public class ShellNavigationTest {
             assertSame(pushed, shell.getCurrentPage());
             assertTrue(shell.back());
             assertNotSame(pushed, shell.getCurrentPage());
+        });
+    }
+
+    @Test
+    public void navigationClosesTheSideSheet() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var side = new SideSheet("Filters", new Label("Content"));
+            side.show(shell);
+            shell.push(page("Detail"));
+            assertClosed(shell, side);
+            side.show(shell);
+            shell.replace(page("Next"), true);
+            assertClosed(shell, side);
+            side.show(shell);
+            shell.popToRoot();
+            assertClosed(shell, side);
+            side.show(shell);
+            shell.select("Second");
+            assertClosed(shell, side);
         });
     }
 
@@ -310,8 +354,14 @@ public class ShellNavigationTest {
     }
 
     private static MouseEvent mouse(EventType<MouseEvent> type, double sceneX, double sceneY) {
+        return mouse(type, sceneX, sceneY, null);
+    }
+
+    // picked on the node, as the shell's filters see a real press
+    private static MouseEvent mouse(EventType<MouseEvent> type, double sceneX, double sceneY, Node picked) {
         return new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
-                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null);
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false,
+                picked == null ? null : new PickResult(picked, sceneX, sceneY));
     }
 
 }

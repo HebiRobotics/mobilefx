@@ -11,6 +11,7 @@ import javafx.beans.value.ObservableBooleanValue;
 import javafx.collections.ListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.scene.Scene;
+import javafx.scene.control.ContextMenu;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -167,6 +168,9 @@ public final class MobileTheme {
             window.sceneProperty().addListener((obs, old, scene) -> apply(scene));
             if (window instanceof PopupWindow popup) {
                 PopupMotion.follow(popup);
+            }
+            if (window instanceof ContextMenu menu) {
+                MenuDrag.follow(menu);
             }
         }
         apply(window.getScene());

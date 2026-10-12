@@ -62,6 +62,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
         });
         control.addEventFilter(MouseEvent.ANY, onMouse);
         control.addEventFilter(Gestures.CANCELED, onCanceled);
+        Drag.mark(control);
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -81,6 +82,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
         getSkinnable().removeEventFilter(Gestures.CANCELED, onCanceled);
         getSkinnable().setClip(null);
         getSkinnable().getProperties().remove(Scrolling.class);
+        getSkinnable().getProperties().remove(Drag.class);
         super.dispose();
     }
 

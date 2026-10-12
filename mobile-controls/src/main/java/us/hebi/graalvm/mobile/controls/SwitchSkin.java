@@ -40,6 +40,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         control.addEventHandler(MouseEvent.ANY, onMouse);
         control.addEventHandler(KeyEvent.ANY, onKey);
         control.addEventFilter(Gestures.CANCELED, onCanceled);
+        Drag.mark(control);
         // the iOS knob stretches while held, which a layout of the track alone does not follow
         thumb.widthProperty().addListener(onThumbResized);
     }
@@ -50,6 +51,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         getSkinnable().removeEventHandler(KeyEvent.ANY, onKey);
         getSkinnable().removeEventFilter(Gestures.CANCELED, onCanceled);
         thumb.widthProperty().removeListener(onThumbResized);
+        getSkinnable().getProperties().remove(Drag.class);
         super.dispose();
     }
 

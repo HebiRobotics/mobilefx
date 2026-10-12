@@ -63,6 +63,7 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
         control.addEventHandler(MouseEvent.ANY, onMouse);
         control.addEventHandler(KeyEvent.KEY_PRESSED, onKey);
         control.addEventFilter(Gestures.CANCELED, onCanceled);
+        Drag.mark(control);
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -79,6 +80,7 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
         getSkinnable().removeEventHandler(MouseEvent.ANY, onMouse);
         getSkinnable().removeEventHandler(KeyEvent.KEY_PRESSED, onKey);
         getSkinnable().removeEventFilter(Gestures.CANCELED, onCanceled);
+        getSkinnable().getProperties().remove(Drag.class);
         super.dispose();
     }
 

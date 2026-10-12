@@ -171,12 +171,20 @@ public class Scrolling {
         target.dispose();
     }
 
+    /**
+     * Whether the current or last press scrolled or stopped a fling, e.g. so that a list's release picks nothing
+     */
+    boolean scrolledSincePress() {
+        return scrolled;
+    }
+
     private void pressed(MouseEvent event) {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
         if (isInsideNested(event) || leavesDragToOuter()) {
             start = Double.NaN;
+            scrolled = false;
             return;
         }
         boolean wasFlinging = (fling.running && Math.abs(fling.velocity) > TAP_STOPS_FLING)
@@ -189,6 +197,7 @@ public class Scrolling {
         startAcross = across(event);
         lastY = start;
         dragging = false;
+        scrolled = wasFlinging;
         pulled = 0;
         sampleCount = 0;
         sample(start);
@@ -208,6 +217,7 @@ public class Scrolling {
                 return;
             }
             dragging = true;
+            scrolled = true;
             lastY = y;
             showBar();
         }
@@ -807,6 +817,7 @@ public class Scrolling {
     private double bounceSide;
     private Node overscrolled;
     private boolean dragging;
+    private boolean scrolled;
 
     private static final long VELOCITY_WINDOW_NANOS = 100_000_000;
     // drag events within the window, a 120 Hz screen delivers about 12

@@ -33,6 +33,17 @@
   $value-indicator-height: 44px,
   $value-indicator-padding-x: 16px
 );
+// Material 3's one-, two- and three-line list items
+@use "mobile/list-row" with (
+  $platform: android,
+  $height-one: 56px,
+  $height-two: 72px,
+  $height-three: 88px,
+  $padding-x: 16px,
+  $padding-y: 8px,
+  $spacing: 16px,
+  $divider-width: 1px
+);
 @use "mobile/menu" with (
   $platform: android,
   $radius: 4px,

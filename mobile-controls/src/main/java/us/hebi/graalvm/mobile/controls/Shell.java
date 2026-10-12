@@ -208,7 +208,7 @@ public class Shell extends StackPane {
     }
 
     public void push(Page page) {
-        closeSheet();
+        closeOverlays();
         page.getTopBar().setNavigation(backButton());
         current.stack.push(page);
         show(page, Move.FORWARD);
@@ -220,7 +220,7 @@ public class Shell extends StackPane {
      * @param next true when it comes from the right
      */
     public void replace(Page page, boolean next) {
-        closeSheet();
+        closeOverlays();
         page.getTopBar().setNavigation(backButton());
         current.stack.pop();
         current.stack.push(page);
@@ -280,7 +280,7 @@ public class Shell extends StackPane {
      * Pops every tab to its root, e.g. after the device list was cleared
      */
     public void popToRoot() {
-        closeSheet();
+        closeOverlays();
         var move = current.stack.size() > 1 ? Move.BACK : Move.NONE;
         while (current.stack.size() > 1) {
             current.stack.pop();
@@ -641,7 +641,7 @@ public class Shell extends StackPane {
     }
 
     private void select(Tab tab) {
-        closeSheet();
+        closeOverlays();
         if (current != null) {
             current.button.pseudoClassStateChanged(SELECTED, false);
             current.button.notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
@@ -712,6 +712,18 @@ public class Shell extends StackPane {
             springPages(move, view, outgoing, Motion.PAGE, 0, 0, true);
         }
         arrive(page);
+    }
+
+    // a navigation takes the popover, side sheet or sheet of the page it leaves with it
+    private void closeOverlays() {
+        for (Node child : List.copyOf(getChildren())) {
+            if (child instanceof Popover popover) {
+                popover.close();
+            } else if (child instanceof SideSheet side) {
+                side.close();
+            }
+        }
+        closeSheet();
     }
 
     private void leave(Page previous) {
@@ -852,8 +864,9 @@ public class Shell extends StackPane {
         }
     }
 
-    /* The drawer's swipe from the left edge on a tab's first page, where iOS has no swipe back. Android's
-       gesture navigation keeps the edges for its back gesture, so there it works with the buttons only. */
+    /* The drawer's swipe from the left edge on a tab's first page, where iOS has no swipe back. The filters
+       are on both platforms, but Android's gesture navigation takes the edge first for its back gesture, so
+       there it only reaches the app with the navigation buttons. */
 
     private void drawerEdgePressed(MouseEvent event) {
         drawerStart = null;
@@ -902,9 +915,8 @@ public class Shell extends StackPane {
 
     // The only place that shows or hides the bars and pads them for the safe area. Inline styles beat
     // the stylesheet, so these repeat the other paddings of the .top-bar, .tab-bar, .bottom-sheet,
-    // .action-sheet and .snackbar rules. A hidden bar's edge pads the frame instead. Also shows a page's
-    // FAB on Android, on the rail when it shows, and its action in the top bar or the bottom bar on iOS,
-    // which has no FAB.
+    // .action-sheet and .snackbar rules. A hidden bar's edge pads the frame instead. Also shows or
+    // hides the FAB or its twin.
     private void applyChrome() {
         var page = getCurrentPage();
         if (page == null) {
@@ -929,7 +941,7 @@ public class Shell extends StackPane {
         // the FAB on top of the rail, as a twin without the label
         boolean fabInRail = showRail && page.getFab() != null && bottomBar == null;
         if (page.getFab() != null) {
-            setBarVisible(page.getFab(), material && !fabInRail);
+            setBarVisible(page.getFab(), chromeVisible && material && !fabInRail);
             setBarVisible(page.getFab().toolbarButton(), !material);
         }
         railFab.getChildren().setAll(fabInRail ? List.of(page.getFab().railButton()) : List.of());

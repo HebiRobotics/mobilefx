@@ -20,8 +20,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Material's sizes and the ripple, over the bottom right of a shell's page clear of the tab bar and
- * the safe area with a snackbar above it on Android, a button of the top bar on iOS; the bottom app
- * bar in place of the tab bar with the FAB inset, or a toolbar with the FAB's action on iOS
+ * the safe area with a snackbar above it on Android and hidden with the chrome, a button of the top
+ * bar on iOS; the bottom app bar in place of the tab bar with the FAB inset, or a toolbar with the
+ * FAB's action on iOS
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -95,6 +96,10 @@ public class FloatingActionButtonTest {
             assertEquals(tabBar.getLayoutY() - 16, bounds.getMaxY());
             assertEquals(393 - 16, bounds.getMaxX());
             assertFalse(page.getFab().toolbarButton().isVisible());
+            shell.setChromeVisible(false);
+            assertFalse(fab.isVisible(), "hidden with the chrome");
+            shell.setChromeVisible(true);
+            assertTrue(fab.isVisible());
 
             // without the tab bar, above the gesture area
             var fullScreen = new Page("Full screen") {

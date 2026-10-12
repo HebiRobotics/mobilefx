@@ -19,7 +19,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The bubble goes below, above or beside its anchor with the arrow pointing at it (iOS only), a tap
- * outside, back and a screen reader's dismiss close it, and at the compact width it is a bottom sheet
+ * outside, back, a screen reader's dismiss and a navigation close it, and at the compact width it is a
+ * bottom sheet
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -141,6 +142,28 @@ public class PopoverTest {
             assertEquals("Dismiss popup", scrim.getAccessibleText());
             scrim.executeAccessibleAction(AccessibleAction.FIRE);
             assertFalse(popover.isShowing());
+        });
+    }
+
+    @Test
+    public void navigationClosesIt() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, TABLET_WIDTH);
+            var popover = new Popover(content(240, 200));
+            popover.show(shell, shell.lookup(".top-bar"));
+            assertTrue(popover.isShowing());
+            var detail = new StackPane();
+            shell.push(new Page("Detail") {
+                @Override
+                public Node getContent() {
+                    return detail;
+                }
+            });
+            assertFalse(shell.getChildren().contains(popover), "pushed");
+
+            popover.show(shell, shell.getCurrentPage().getTopBar());
+            shell.popToRoot();
+            assertFalse(shell.getChildren().contains(popover), "popped to the root");
         });
     }
 

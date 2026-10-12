@@ -22,7 +22,10 @@ public enum Icons {
     CLOSE("Close", "M7 7l10 10M17 7L7 17"),
     ADD("Add", "M12 5v14M5 12h14"),
     // opens the navigation drawer
-    MENU("Menu", "M4 7h16M4 12h16M4 17h16");
+    MENU("Menu", "M4 7h16M4 12h16M4 17h16"),
+    // the disclosure of a row that opens a page on iOS
+    CHEVRON("Open", "M9 5l7 7-7 7"),
+    INFO("Details", "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 11v6M12 7.5v.5");
 
     Icons(String text, String path) {
         this.text = text;

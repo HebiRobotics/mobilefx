@@ -52,6 +52,7 @@ public class MaterialSliderSkin extends SliderSkin {
         registerChangeListener(control.pressedProperty(), obs -> updateBubble());
         registerChangeListener(control.snapToTicksProperty(), obs -> updateBubble());
         registerChangeListener(control.valueProperty(), obs -> updateBubble());
+        Drag.mark(control);
     }
 
     @Override
@@ -60,6 +61,7 @@ public class MaterialSliderSkin extends SliderSkin {
         thumb.layoutXProperty().removeListener(onThumbMoved);
         thumb.layoutYProperty().removeListener(onThumbMoved);
         getChildren().removeAll(active, inactive, stop, bubble);
+        getSkinnable().getProperties().remove(Drag.class);
         super.dispose();
     }
 

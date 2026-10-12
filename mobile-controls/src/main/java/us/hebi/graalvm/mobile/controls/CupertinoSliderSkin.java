@@ -30,6 +30,7 @@ public class CupertinoSliderSkin extends SliderSkin {
         // SliderSkin moves the thumb without a layout pass when the value changes
         thumb.layoutXProperty().addListener(onThumbMoved);
         thumb.layoutYProperty().addListener(onThumbMoved);
+        Drag.mark(control);
     }
 
     @Override
@@ -40,6 +41,7 @@ public class CupertinoSliderSkin extends SliderSkin {
         motion.stop();
         thumb.setTranslateX(0);
         thumb.setTranslateY(0);
+        getSkinnable().getProperties().remove(Drag.class);
         super.dispose();
     }
 

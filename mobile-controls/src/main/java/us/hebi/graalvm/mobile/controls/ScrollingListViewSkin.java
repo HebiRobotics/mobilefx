@@ -44,6 +44,10 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         return new ScrollingVirtualFlow<>();
     }
 
+    Scrolling scrolling() {
+        return scrolling;
+    }
+
     private ScrollingVirtualFlow<?> flow() {
         return (ScrollingVirtualFlow<?>) getVirtualFlow();
     }

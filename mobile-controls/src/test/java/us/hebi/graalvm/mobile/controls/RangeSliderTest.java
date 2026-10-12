@@ -11,6 +11,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
@@ -23,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Low stays under high in the model and under a finger, a press takes the nearer thumb, snapping on
  * the release, keys and screen readers move one thumb, Material's tracks around the handles on Android
- * and UISlider's thumbs on iOS
+ * and UISlider's thumbs on iOS, and a drag in a side sheet stays with the thumb
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -253,6 +254,29 @@ public class RangeSliderTest {
     }
 
     @Test
+    public void dragInASideSheetStaysWithTheThumb() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var slider = new RangeSlider(0, 100, 20, 70);
+            var host = new StackPane();
+            var scene = new Scene(host, 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(true);
+            var side = new SideSheet("Filters", slider);
+            side.show(host);
+            host.applyCss();
+            host.layout();
+            // towards the end edge, which would close the sheet
+            slider.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, xOf(slider, 70)));
+            slider.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 80)));
+            slider.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 90)));
+            slider.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 90)));
+            assertEquals(90, slider.getHigh(), 1);
+            assertTrue(side.isShowing());
+            assertEquals(0, side.getPanel().getTranslateX(), 1e-9);
+        });
+    }
+
+    @Test
     public void valueByCodeSpringsOnIos() throws Exception {
         var slider = FxPlatform.runAndWait(() -> {
             var created = new RangeSlider(0, 100, 20, 70);
@@ -314,11 +338,11 @@ public class RangeSliderTest {
         slider.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
     }
 
-    // at x in the node, vertically in its middle, as the event carries scene coordinates
+    // at x in the node, vertically in its middle, as the event carries scene coordinates, picked on the node
     private static MouseEvent mouse(Node node, EventType<MouseEvent> type, double x) {
         var scene = node.localToScene(x, node.getLayoutBounds().getHeight() / 2);
         return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
-                false, false, false, false, true, false, false, true, false, false, null);
+                false, false, false, false, true, false, false, true, false, false, new PickResult(node, scene.getX(), scene.getY()));
     }
 
 }
