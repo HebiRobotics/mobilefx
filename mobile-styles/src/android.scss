@@ -124,6 +124,15 @@
   $swatch-size: 28px,
   $ring-width: 2px
 );
+@use "mobile/date-time-picker";
+// Material 3's elevation level 1
+@use "mobile/card" with (
+  $radius: shape.$radius-medium,
+  $padding: 16px,
+  $spacing: 8px,
+  $border-width: 1px,
+  $elevation: dropshadow(gaussian, -color-shadow-default, 3, 0, 0, 1)
+);
 @use "mobile/progress" with (
   $platform: android,
   $bar-thickness: 4px,

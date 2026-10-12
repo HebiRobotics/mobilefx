@@ -1,0 +1,111 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.scene.control.Control;
+import javafx.scene.control.Skin;
+
+import java.time.LocalTime;
+import java.time.chrono.IsoChronology;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.FormatStyle;
+import java.time.temporal.ChronoUnit;
+import java.util.Locale;
+
+/**
+ * A time of day on wheels for the hour, the minute and, on a 12 hour clock, AM or PM, under one band
+ * like UIDatePicker's wheels, on both platforms ({@link TimePickerSkin}). The value changes when a
+ * wheel comes to rest, without seconds.
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public class TimePicker extends Control {
+
+    /**
+     * Now to the minute
+     */
+    public TimePicker() {
+        this(LocalTime.now().truncatedTo(ChronoUnit.MINUTES));
+    }
+
+    public TimePicker(LocalTime value) {
+        getStyleClass().add("time-picker");
+        setValue(value);
+    }
+
+    /**
+     * The picked time, null shows midnight
+     */
+    public final ObjectProperty<LocalTime> valueProperty() {
+        return value;
+    }
+
+    public final LocalTime getValue() {
+        return value.get();
+    }
+
+    public final void setValue(LocalTime time) {
+        value.set(time);
+    }
+
+    /**
+     * Hours 0 to 23 without an AM/PM wheel, by default as the format locale writes times
+     */
+    public final BooleanProperty use24HourProperty() {
+        return use24Hour;
+    }
+
+    public final boolean isUse24Hour() {
+        return use24Hour.get();
+    }
+
+    public final void setUse24Hour(boolean value) {
+        use24Hour.set(value);
+    }
+
+    /**
+     * The minutes between two rows of the minute wheel, 1 by default. As UIDatePicker's minuteInterval it
+     * must divide 60 and be at most 30, other values count as 1. A minute between two steps shows on the
+     * step below.
+     */
+    public final IntegerProperty minuteStepProperty() {
+        return minuteStep;
+    }
+
+    public final int getMinuteStep() {
+        return minuteStep.get();
+    }
+
+    public final void setMinuteStep(int value) {
+        minuteStep.set(value);
+    }
+
+    @Override
+    protected Skin<?> createDefaultSkin() {
+        return new TimePickerSkin(this);
+    }
+
+    /**
+     * The format locale's pattern of a date or a time without its quoted text, e.g. "h:mm a" or "MMM d, y"
+     */
+    static String localizedPattern(FormatStyle dateStyle, FormatStyle timeStyle) {
+        var locale = Locale.getDefault(Locale.Category.FORMAT);
+        var pattern = DateTimeFormatterBuilder.getLocalizedDateTimePattern(dateStyle, timeStyle, IsoChronology.INSTANCE, locale);
+        return pattern.replaceAll("'[^']*'", "");
+    }
+
+    private static boolean localeUses24Hour() {
+        var pattern = localizedPattern(null, FormatStyle.SHORT);
+        return pattern.contains("H") || pattern.contains("k");
+    }
+
+    private final ObjectProperty<LocalTime> value = new SimpleObjectProperty<>(this, "value");
+    private final BooleanProperty use24Hour = new SimpleBooleanProperty(this, "use24Hour", localeUses24Hour());
+    private final IntegerProperty minuteStep = new SimpleIntegerProperty(this, "minuteStep", 1);
+
+}

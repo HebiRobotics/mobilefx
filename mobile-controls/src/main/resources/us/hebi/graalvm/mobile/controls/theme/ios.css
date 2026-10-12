@@ -5,6 +5,8 @@
   -color-accent: #007aff;
   -color-scrim: rgba(0, 0, 0, 0.2);
   -color-switch-track: rgba(120, 120, 128, 0.16);
+  -color-card-bg: #f2f2f7;
+  -color-card-bg-elevated: #ffffff;
   -color-base-0: #f2f2f7;
   -color-base-1: #e5e5ea;
   -color-base-2: #d1d1d6;
@@ -131,6 +133,8 @@
     -color-accent: #0a84ff;
     -color-scrim: rgba(0, 0, 0, 0.55);
     -color-switch-track: rgba(120, 120, 128, 0.32);
+    -color-card-bg: #2c2c2e;
+    -color-card-bg-elevated: #2c2c2e;
     -color-base-0: #f2f2f7;
     -color-base-1: #e5e5ea;
     -color-base-2: #d1d1d6;
@@ -6692,6 +6696,35 @@ Text {
   -fx-border-color: -color-bg-default, -color-fg-default;
   -fx-border-width: 2px, 2px;
   -fx-border-insets: 2px, 0;
+}
+
+.time-picker, .wheel-date-picker {
+  -color-wheel-picker-selection: -color-neutral-muted;
+}
+.time-picker > .selection, .wheel-date-picker > .selection {
+  -fx-pref-height: 34px;
+  -fx-background-color: -color-wheel-picker-selection;
+  -fx-background-radius: 6px;
+}
+.time-picker > .wheel-picker > .selection, .wheel-date-picker > .wheel-picker > .selection {
+  visibility: hidden;
+}
+
+.card {
+  -fx-background-color: -color-card-bg;
+  -fx-background-radius: 10px;
+  -fx-padding: 16px;
+  -fx-spacing: 8px;
+}
+.card.outlined {
+  -fx-background-color: -color-bg-default;
+  -fx-border-color: -color-border-muted;
+  -fx-border-width: 1px;
+  -fx-border-radius: 10px;
+}
+.card.elevated {
+  -fx-background-color: -color-card-bg-elevated;
+  -fx-effect: dropshadow(gaussian, -color-shadow-default, 8, 0, 0, 2);
 }
 
 .progress-bar {

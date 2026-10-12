@@ -8,6 +8,8 @@ $light: map.merge(map.merge(map.merge(map.merge((
   accent: #6750a4, // primary
   scrim: rgba(0, 0, 0, 0.32), // BottomSheetDialog's dim
   switch-track: #e6e0e9, // surfaceContainerHighest, the switch's off track
+  card-bg: #e6e0e9, // surfaceContainerHighest, the filled card
+  card-bg-elevated: #f7f2fa, // surfaceContainerLow, the elevated card
   // the neutral tonal palette from tone 95 down to 10
   base-0: #f5eff7,
   base-1: #e6e0e9,
@@ -56,6 +58,8 @@ $dark: map.merge((
   accent: #d0bcff,
   scrim: rgba(0, 0, 0, 0.55),
   switch-track: #36343b,
+  card-bg: #36343b,
+  card-bg-elevated: #1d1b20,
   base-0: #f5eff7,
   base-1: #e6e0e9,
   base-2: #cac5cd,

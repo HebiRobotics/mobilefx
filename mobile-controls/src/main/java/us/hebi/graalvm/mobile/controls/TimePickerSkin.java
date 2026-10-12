@@ -1,0 +1,106 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.util.StringConverter;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.IntFunction;
+import java.util.stream.IntStream;
+
+/**
+ * The hour, minute and AM/PM wheels of a {@link TimePicker} under one band, AM/PM before the hour
+ * where the format locale writes it first. Each wheel is a {@link WheelPicker} ("wheel-picker").
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+@Reachable(condition = TimePicker.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
+public class TimePickerSkin extends WheelsSkin<TimePicker> {
+
+    public TimePickerSkin(TimePicker control) {
+        super(control);
+        hours.setAccessibleText("Hour");
+        minutes.setAccessibleText("Minute");
+        period.setAccessibleText("AM/PM");
+        minutes.setConverter(converter(minute -> String.format("%02d", minute)));
+        var locale = Locale.getDefault(Locale.Category.FORMAT);
+        var periods = DateTimeFormatter.ofPattern("a", locale);
+        period.getItems().setAll(periods.format(LocalTime.MIDNIGHT), periods.format(LocalTime.NOON));
+        var pattern = TimePicker.localizedPattern(null, FormatStyle.SHORT);
+        periodFirst = pattern.matches("[^hHkK]*a.*");
+        rebuild();
+        registerChangeListener(control.use24HourProperty(), obs -> rebuild());
+        registerChangeListener(control.minuteStepProperty(), obs -> rebuild());
+        registerChangeListener(control.valueProperty(), obs -> show());
+        registerChangeListener(hours.selectedIndexProperty(), obs -> pick());
+        registerChangeListener(minutes.selectedIndexProperty(), obs -> pick());
+        registerChangeListener(period.selectedIndexProperty(), obs -> pick());
+    }
+
+    private void rebuild() {
+        boolean use24Hour = getSkinnable().isUse24Hour();
+        int step = minuteStep();
+        syncing = true;
+        // 0 is 12 on a 12 hour clock, so the row is the hour of the day modulo 12
+        hours.setConverter(converter(use24Hour ? hour -> String.format("%02d", hour) : hour -> hour == 0 ? "12" : String.valueOf(hour)));
+        hours.getItems().setAll(IntStream.range(0, use24Hour ? 24 : 12).boxed().toList());
+        minutes.getItems().setAll(IntStream.range(0, 60 / step).mapToObj(row -> row * step).toList());
+        syncing = false;
+        var wheels = new ArrayList<WheelPicker<?>>(List.of(hours, minutes));
+        if (!use24Hour) {
+            wheels.add(periodFirst ? 0 : wheels.size(), period);
+        }
+        setWheels(wheels);
+        show();
+    }
+
+    private void show() {
+        var time = getSkinnable().getValue() == null ? LocalTime.MIDNIGHT : getSkinnable().getValue();
+        syncing = true;
+        hours.setSelectedIndex(getSkinnable().isUse24Hour() ? time.getHour() : time.getHour() % 12);
+        minutes.setSelectedIndex(time.getMinute() / minuteStep());
+        period.setSelectedIndex(time.getHour() < 12 ? 0 : 1);
+        syncing = false;
+    }
+
+    private void pick() {
+        if (syncing || minutes.getSelectedItem() == null) {
+            return;
+        }
+        int hour = hours.getSelectedIndex() + (getSkinnable().isUse24Hour() ? 0 : 12 * period.getSelectedIndex());
+        getSkinnable().setValue(LocalTime.of(hour, minutes.getSelectedItem()));
+    }
+
+    private int minuteStep() {
+        int step = getSkinnable().getMinuteStep();
+        return step >= 1 && step <= 30 && 60 % step == 0 ? step : 1;
+    }
+
+    private static StringConverter<Integer> converter(IntFunction<String> text) {
+        return new StringConverter<>() {
+            @Override
+            public String toString(Integer value) {
+                return value == null ? "" : text.apply(value);
+            }
+
+            @Override
+            public Integer fromString(String string) {
+                throw new UnsupportedOperationException();
+            }
+        };
+    }
+
+    private final WheelPicker<Integer> hours = new WheelPicker<>();
+    private final WheelPicker<Integer> minutes = new WheelPicker<>();
+    private final WheelPicker<String> period = new WheelPicker<>();
+    // where the locale puts AM/PM before the hour, e.g. Korean
+    private final boolean periodFirst;
+    private boolean syncing;
+
+}

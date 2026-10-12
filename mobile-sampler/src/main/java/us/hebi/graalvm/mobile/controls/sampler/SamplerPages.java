@@ -59,10 +59,13 @@ import us.hebi.graalvm.mobile.controls.Snackbar;
 import us.hebi.graalvm.mobile.controls.SwipeRow;
 import us.hebi.graalvm.mobile.controls.Switch;
 import us.hebi.graalvm.mobile.controls.TextButton;
+import us.hebi.graalvm.mobile.controls.TimePicker;
 import us.hebi.graalvm.mobile.controls.TopBar;
+import us.hebi.graalvm.mobile.controls.WheelDatePicker;
 import us.hebi.graalvm.mobile.controls.WheelPicker;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
@@ -111,6 +114,8 @@ public class SamplerPages {
                 new SamplerPage("Selection", SamplerPages::selection),
                 new SamplerPage("Values", SamplerPages::values),
                 new SamplerPage("Pickers", SamplerPages::pickers),
+                new SamplerPage("Date and time", SamplerPages::dateAndTime),
+                new SamplerPage("Cards", SamplerPages::cards),
                 new SamplerPage("Open choice box", SamplerPages::openChoiceBox),
                 new SamplerPage("Open menu button", SamplerPages::openMenuButton),
                 new SamplerPage("Open combo box", SamplerPages::openComboBox),
@@ -234,6 +239,27 @@ public class SamplerPages {
                 section("DatePicker"), date,
                 section("WheelPicker"), wheels(),
                 section("ColorGrid"), colors());
+    }
+
+    private static Region dateAndTime() {
+        var clock24 = new TimePicker(LocalTime.of(21, 45));
+        clock24.setUse24Hour(true);
+        clock24.setMinuteStep(5);
+        var range = new WheelDatePicker(LocalDate.of(2026, 10, 12));
+        range.setMin(LocalDate.of(2026, 3, 15));
+        range.setMax(LocalDate.of(2027, 2, 10));
+        return column(
+                section("TimePicker, the locale's clock"), new TimePicker(LocalTime.of(9, 41)),
+                section("TimePicker, 24 hours in steps of 5 minutes"), clock24,
+                section("WheelDatePicker"), new WheelDatePicker(LocalDate.of(2026, 10, 12)),
+                section("WheelDatePicker, Mar 15 to Feb 10 next year"), range);
+    }
+
+    private static Region cards() {
+        return column(
+                section("Card"), card("Filled", "The platform's card surface with the medium radius."),
+                section("Card outlined"), card("Outlined", "On the page colour with a border.", "outlined"),
+                section("Card elevated"), card("Elevated", "Raised from the page by a shadow.", "elevated"));
     }
 
     // The snapshots show the popup of the node with the id open, which the sampler leaves to a tap
@@ -463,6 +489,17 @@ public class SamplerPages {
         var grid = new ColorGrid();
         grid.setValue(ColorGrid.SWATCHES.get(4 * ColorGrid.COLUMNS + 2));
         return grid;
+    }
+
+    private static Region card(String title, String text, String... variants) {
+        var heading = new Label(title);
+        heading.getStyleClass().add("title-4");
+        var body = new Label(text);
+        body.setWrapText(true);
+        var card = new VBox(heading, body, flow(new Button("Action")));
+        card.getStyleClass().add("card");
+        card.getStyleClass().addAll(variants);
+        return card;
     }
 
     private static Chip chip(String text, boolean selected) {

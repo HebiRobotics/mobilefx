@@ -8,6 +8,8 @@ $light: map.merge(map.merge(map.merge(map.merge((
   accent: #007aff, // systemBlue, the default tint
   scrim: rgba(0, 0, 0, 0.2), // UIKit's dim under a sheet
   switch-track: rgba(120, 120, 128, 0.16), // secondarySystemFill, UISwitch's off track
+  card-bg: #f2f2f7, // secondarySystemBackground, a card on the white page
+  card-bg-elevated: #ffffff,
   base-0: #f2f2f7, // systemGray6
   base-1: #e5e5ea,
   base-2: #d1d1d6,
@@ -55,6 +57,8 @@ $dark: map.merge((
   accent: #0a84ff,
   scrim: rgba(0, 0, 0, 0.55),
   switch-track: rgba(120, 120, 128, 0.32),
+  card-bg: #2c2c2e, // tertiarySystemBackground on the #1c1c1e page
+  card-bg-elevated: #2c2c2e,
   base-0: #f2f2f7,
   base-1: #e5e5ea,
   base-2: #d1d1d6,

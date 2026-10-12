@@ -1,0 +1,18 @@
+// TimePicker and WheelDatePicker, the same on both platforms: wheel pickers side by side under one band
+// as tall as their rows, like UIDatePicker's wheels, the band of each wheel hidden
+@use "shape";
+@use "wheel-picker";
+
+.time-picker, .wheel-date-picker {
+  -color-wheel-picker-selection: -color-neutral-muted;
+
+  > .selection {
+    -fx-pref-height: wheel-picker.$item-height;
+    -fx-background-color: -color-wheel-picker-selection;
+    -fx-background-radius: shape.$radius-small;
+  }
+
+  > .wheel-picker > .selection {
+    visibility: hidden;
+  }
+}
