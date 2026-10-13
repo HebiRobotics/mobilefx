@@ -25,6 +25,8 @@ import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
 import javafx.util.Duration;
 
+import java.util.function.DoubleUnaryOperator;
+
 /**
  * Finger scrolling for a ScrollPane, or a ListView's cells through {@link ScrollingListViewSkin},
  * on mouse drags, which is what JavaFX synthesizes from touch:
@@ -101,6 +103,17 @@ public class Scrolling {
     }
 
     /**
+     * Where the content settles once a finger let go of it without a fling or its fling ran out, with
+     * UIKit's motion only, e.g. a large title that shows whole or not at all
+     *
+     * @param snap from the pixels the content is scrolled to the pixels it settles at
+     */
+    Scrolling onRest(DoubleUnaryOperator snap) {
+        this.snap = snap;
+        return this;
+    }
+
+    /**
      * Drags along the axis that start on the node are the node's own, e.g. a wheel picker in a scrolling page
      */
     public static void leaveAlone(Node node, Orientation axis) {
@@ -132,6 +145,7 @@ public class Scrolling {
         this.scroll = scroll;
         this.horizontal = horizontal;
         this.target = target;
+        settle = new SpringTransition(BOUNCE_PRECISION, offset -> target.move(offset - target.offset()));
         scroll.getProperties().put(Scrolling.class, this);
         if (scroll instanceof Control control) {
             control.skinProperty().addListener(hideBarNow);
@@ -155,6 +169,7 @@ public class Scrolling {
         scroll.getProperties().remove(Scrolling.class);
         fling.stop();
         bounce.stop();
+        settle.stop();
         hideBar.stop();
         barFade.stop();
         if (overscrolled != null) {
@@ -198,6 +213,7 @@ public class Scrolling {
         fling.stop();
         // the finger catches a bounce where it is
         bounce.stop();
+        settle.stop();
         followTheme();
         past = android ? overscroll : rubberBandOvershoot(overscroll, viewport());
         start = along(event);
@@ -241,6 +257,8 @@ public class Scrolling {
         start = Double.NaN;
         if (!dragging) {
             settleOverscroll(0);
+            // a press that caught it on its way
+            rest(0);
             return;
         }
         dragging = false;
@@ -255,7 +273,33 @@ public class Scrolling {
         } else if (Math.abs(velocity) > MIN_FLING) {
             fling.start(Math.max(-MAX_FLING, Math.min(MAX_FLING, velocity)));
         } else {
+            rest(velocity);
             hideBar.playFromStart();
+        }
+    }
+
+    /**
+     * Springs the content to where {@link #onRest} wants it, e.g. off a half collapsed large title
+     *
+     * @param velocity [px/s] of the content, positive toward the end
+     */
+    private void rest(double velocity) {
+        if (snap == null || android || overscroll != 0) {
+            return;
+        }
+        double offset = target.offset();
+        double to = snap.applyAsDouble(offset);
+        if (to == offset) {
+            return;
+        }
+        if (!Motion.isOn(scroll)) {
+            target.move(to - offset);
+            return;
+        }
+        settle.set(offset);
+        settle.animateTo(Motion.BOUNCE, to, velocity);
+        if (settle.getStatus() == Animation.Status.RUNNING && scroll.getScene().getRoot() instanceof Shell shell) {
+            shell.play(settle);
         }
     }
 
@@ -316,6 +360,7 @@ public class Scrolling {
         settleOverscroll(0);
         if (dragging) {
             dragging = false;
+            rest(0);
             hideBar.playFromStart();
         }
     }
@@ -671,6 +716,7 @@ public class Scrolling {
             velocity *= Math.exp(-seconds / FLING_TIME_CONSTANT_SECONDS);
             if (!moved || Math.abs(velocity) < MIN_FLING_END) {
                 stop();
+                rest(moved ? velocity : 0);
             }
         }
 
@@ -877,6 +923,8 @@ public class Scrolling {
     };
     private final Fling fling = new Fling();
     private final SpringTransition bounce = new SpringTransition(BOUNCE_PRECISION, this::bounced);
+    // to where the content rests, see onRest
+    private final SpringTransition settle;
     private final Translate shift = new Translate();
     private final Scale stretch = new Scale();
     private final FadeTransition barFade = new FadeTransition();
@@ -888,6 +936,7 @@ public class Scrolling {
     private ScrollBar bar;
     private Skin<?> barSkin;
     private Pull pull;
+    private DoubleUnaryOperator snap;
     private double start = Double.NaN;
     private double startAcross;
     private double lastY;

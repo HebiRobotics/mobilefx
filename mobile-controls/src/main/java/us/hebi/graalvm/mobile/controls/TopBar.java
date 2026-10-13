@@ -105,6 +105,16 @@ public class TopBar extends HBox {
         this.scroll = scroll;
         scroll.contentProperty().addListener(obs -> wrap());
         wrap();
+        Scrolling.install(scroll).onRest(this::rest);
+    }
+
+    // UINavigationBar's large title shows whole or not at all once the page rests
+    private double rest(double offset) {
+        double height = largeTitle.getHeight();
+        if (scroll.getContent() != column || offset <= 0 || offset >= height) {
+            return offset;
+        }
+        return offset < height * SNAP_FRACTION ? 0 : height;
     }
 
     // a new content of the page goes below the title as well, the column itself stays
@@ -199,5 +209,8 @@ public class TopBar extends HBox {
     private static final PseudoClass CONTEXTUAL = PseudoClass.getPseudoClass("contextual");
     // of the large title's height under the bar before the bar's title starts to show
     private static final double FADE_START = 0.5;
+    // of the large title's height under the bar from which it collapses at rest, not measured: UIKit's goes back
+    // after a held drag of 30 pt, which scrolls 20 of its 52 pt
+    private static final double SNAP_FRACTION = 0.5;
 
 }

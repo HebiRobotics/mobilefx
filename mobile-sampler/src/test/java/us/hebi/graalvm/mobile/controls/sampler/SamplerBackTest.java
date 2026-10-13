@@ -2,7 +2,9 @@ package us.hebi.graalvm.mobile.controls.sampler;
 
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -24,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Android's back in the phone sampler: a page's shell goes back, a page without one closes an open
- * popup, and with nothing open the app leaves
+ * popup or dialog, and with nothing open the app leaves
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -58,6 +60,22 @@ public class SamplerBackTest {
             assertTrue(combo.isShowing());
             assertTrue(Sampler.back(page));
             assertFalse(combo.isShowing(), "told by its onAutoHide");
+            assertFalse(Sampler.back(page), "nothing left, the app leaves");
+        });
+    }
+
+    @Test
+    public void closesTheDialogOfAPageWithoutShell() throws Exception {
+        var page = FxPlatform.runAndWait(() -> new StackPane());
+        show(page);
+        FxPlatform.runAndWait(() -> {
+            var dialog = new Dialog<ButtonType>();
+            dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+            dialog.initOwner(page.getScene().getWindow());
+            dialog.show();
+            assertTrue(Sampler.back(page));
+            assertFalse(dialog.isShowing());
+            assertEquals(ButtonType.CANCEL, dialog.getResult());
             assertFalse(Sampler.back(page), "nothing left, the app leaves");
         });
     }

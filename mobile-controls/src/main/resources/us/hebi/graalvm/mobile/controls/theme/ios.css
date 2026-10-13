@@ -6031,9 +6031,16 @@ Text {
 
 .list-view {
   -fx-skin: "us.hebi.graalvm.mobile.controls.ScrollingListViewSkin";
+  -fx-border-width: 0;
 }
 .list-view .list-cell {
-  -fx-cell-size: 44px;
+  -fx-cell-size: 53px;
+}
+.list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled {
+  -fx-padding: 0;
+  -fx-border-color: transparent transparent -color-cell-border transparent;
+  -fx-border-width: 0 0 0.5px 0;
+  -fx-border-insets: 0 16px;
 }
 
 .sheet-scroll .scroll-bar:vertical, .sheet-list .scroll-bar:vertical, .popover-scroll .scroll-bar:vertical {
@@ -6350,17 +6357,17 @@ Text {
 }
 .list-row {
   -color-list-row-bg-selected: -color-base-2;
-  -fx-min-height: 44px;
+  -fx-min-height: 53px;
   -fx-alignment: center-left;
   -fx-spacing: 12px;
   -fx-padding: 6px 16px;
   -fx-background-color: -color-bg-default;
 }
 .list-row:two-line {
-  -fx-min-height: 60px;
+  -fx-min-height: 69.33px;
 }
 .list-row:three-line {
-  -fx-min-height: 76px;
+  -fx-min-height: 85.67px;
 }
 .list-row .text {
   -fx-alignment: center-left;
@@ -6368,7 +6375,7 @@ Text {
 }
 .list-row .title {
   -fx-font-size: 17px;
-  -fx-font-weight: bold;
+  -fx-font-weight: normal;
 }
 .list-row .subtitle {
   -fx-font-size: 15px;
@@ -6399,6 +6406,7 @@ Text {
 .list-row > .divider {
   -fx-pref-height: 0.5px;
   -fx-background-color: -color-border-default;
+  -fx-background-insets: 0 16px 0 0;
 }
 .list-row > .ripple {
   visibility: hidden;

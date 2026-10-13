@@ -37,18 +37,26 @@
   $handle-point-radius: 5px,
   // UIStepper's halves
   $spinner-button-width: 47px,
-  $spinner-button-height: 32px
+  $spinner-button-height: 32px,
+  // a plain UITableView of iOS 27: no frame, 53 pt rows, the separator and the text 16 pt from both edges
+  $list-border-width: 0,
+  $list-cell-height: 53px,
+  $list-separator-width: 0.5px,
+  $list-separator-inset: 16px
 );
-// UITableViewCell, its height with a subtitle not measured
+// UITableViewCell of iOS 27, 53 pt and 69.33 pt with a subtitle, a third line not measured. The title in the
+// regular weight, the separator ends at the trailing margin.
 @use "mobile/list-row" with (
   $platform: ios,
-  $height-one: 44px,
-  $height-two: 60px,
-  $height-three: 76px,
+  $height-one: 53px,
+  $height-two: 69.33px,
+  $height-three: 85.67px,
   $padding-x: 16px,
   $padding-y: 6px,
   $spacing: 12px,
-  $divider-width: 0.5px
+  $title-font-weight: normal,
+  $divider-width: 0.5px,
+  $divider-insets: 0 16px 0 0
 );
 @use "mobile/menu" with (
   $platform: ios,
@@ -212,7 +220,7 @@
   $border-width: 1px,
   $bottom-inset: 34px
 );
-// UINavigationBar's large title, one size
+// UINavigationBar's large title, one size. SF Bold there, JavaFX's bold System font is SF Semibold.
 @use "mobile/large-title" with (
   $font-weight: bold,
   $medium-height: 52px,

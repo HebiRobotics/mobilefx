@@ -84,6 +84,47 @@ public class LargeTitleTest {
         });
     }
 
+    // UINavigationBar's large title shows whole or not at all once a finger lets go of the page without a fling,
+    // Material's bars stay where they were let go
+    @Test
+    public void snapsOpenOrShutAtRestOnIos() throws Exception {
+        // [px] the finger drags up, of which the first step past the slop does not scroll, and where the page rests
+        double[][] ios = {{30, 0}, {40, 52}, {70, 60}};
+        double[][] android = {{30, 20}, {40, 30}};
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var page = FxPlatform.runAndWait(() -> new ScrollPage(TopBar.TitleSize.LARGE));
+            var shell = FxPlatform.runAndWait(() -> shell(platform, page, false));
+            // the skin made in the first pass gets its -mobile-motion in the second
+            FxPlatform.runAndWait(shell::applyCss);
+            for (double[] drag : platform == MobileOs.IOS ? ios : android) {
+                var row = page.rows.getChildren().get(3);
+                double y = FxPlatform.runAndWait(() -> {
+                    scrollTo(shell, page.scroll, 0);
+                    double start = row.localToScene(0, 10).getY();
+                    fire(row, MouseEvent.MOUSE_PRESSED, start);
+                    for (int i = 1; i <= drag[0] / 10; i++) {
+                        fire(row, MouseEvent.MOUSE_DRAGGED, start - 10 * i);
+                    }
+                    assertEquals(drag[0] - 10, Scrolling.getOffset(page.scroll), 0.5, platform + " under the finger");
+                    return start;
+                });
+                // held still, so it does not fling
+                Thread.sleep(150);
+                FxPlatform.runAndWait(() -> {
+                    fire(row, MouseEvent.MOUSE_RELEASED, y - drag[0]);
+                    shell.finishTransitions();
+                    shell.layout();
+                    var bar = page.getTopBar();
+                    assertEquals(drag[1], Scrolling.getOffset(page.scroll), 0.5, platform + " at rest after " + drag[0]);
+                    if (platform == MobileOs.IOS) {
+                        assertEquals(drag[1] < 52, bar.getLargeTitle().isVisible(), "large title after " + drag[0]);
+                        assertEquals(drag[1] < 52 ? 0 : 1, bar.lookup(".title").getOpacity(), 0.02, "bar title after " + drag[0]);
+                    }
+                });
+            }
+        }
+    }
+
     @Test
     public void materialBarHeights() {
         FxPlatform.runAndWait(() -> {
@@ -100,6 +141,27 @@ public class LargeTitleTest {
                 scrollTo(shell, page.scroll, large.getHeight() + 1);
                 assertEquals(1, bar.lookup(".title").getOpacity(), 0.02, size + " collapsed");
                 assertFalse(large.isVisible());
+            }
+        });
+    }
+
+    // UINavigationBar's titles are semibold and bold, Material's regular. JavaFX has one heavier weight to ask for.
+    @Test
+    public void titleWeights() {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                boolean ios = platform == MobileOs.IOS;
+                for (var size : TopBar.TitleSize.values()) {
+                    var page = new ScrollPage(size);
+                    shell(platform, page, true);
+                    var title = (Label) page.getTopBar().lookup(".title");
+                    var large = (Label) page.getTopBar().getLargeTitle().lookup(".label");
+                    assertEquals(ios ? 17 : 22, title.getFont().getSize(), platform + " " + size);
+                    assertEquals(ios, isBold(title), platform + " " + size + " bar title " + title.getFont());
+                    if (size != TopBar.TitleSize.SMALL) {
+                        assertEquals(ios, isBold(large), platform + " " + size + " large title " + large.getFont());
+                    }
+                }
             }
         });
     }
@@ -177,6 +239,10 @@ public class LargeTitleTest {
         double range = scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
         scroll.setVvalue(pixels / range);
         shell.layout();
+    }
+
+    private static boolean isBold(Label label) {
+        return label.getFont().getStyle().toLowerCase().contains("bold");
     }
 
     private static double viewportTop(ScrollPane scroll) {

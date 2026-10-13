@@ -18,6 +18,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
 import org.junit.jupiter.api.BeforeAll;
@@ -181,8 +182,38 @@ public class ScrollingSkinsTest {
             for (MobileOs platform : PLATFORMS) {
                 var list = list(10);
                 layOut(platform, list);
-                double minimum = platform == MobileOs.IOS ? 44 : 48;
-                assertEquals(minimum, cell(list, 0).getHeight(), 0.5, platform.toString());
+                // UITableView's row of iOS 27, Material's minimum target
+                double height = platform == MobileOs.IOS ? 53 : 48;
+                assertEquals(height, cell(list, 0).getHeight(), 0.5, platform.toString());
+            }
+        });
+    }
+
+    // a plain UITableView: no frame, a hairline under each row and the text, both 16 pt from the edges
+    @Test
+    public void iosListHasSeparatorsAndNoFrame() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                boolean ios = platform == MobileOs.IOS;
+                var list = list(3);
+                layOut(platform, list);
+                assertEquals(ios ? 0 : 1, list.snappedLeftInset(), platform + " frame");
+                assertEquals(ios ? 0 : 1, list.snappedTopInset(), platform + " frame");
+                var cell = cell(list, 1);
+                var line = cell.getBorder().getStrokes().get(0);
+                assertEquals(ios, line.getBottomStroke() instanceof Color color && color.getOpacity() > 0, platform + " separator");
+                assertEquals(Color.TRANSPARENT, line.getTopStroke(), platform.toString());
+                assertEquals(Color.TRANSPARENT, line.getLeftStroke(), platform.toString());
+                if (ios) {
+                    assertEquals(0.5, line.getWidths().getBottom(), platform.toString());
+                    assertEquals(16, line.getInsets().getLeft(), platform.toString());
+                    assertEquals(16, line.getInsets().getRight(), platform.toString());
+                    assertEquals(16, cell.lookup(".text").getBoundsInParent().getMinX(), 0.5, platform + " text inset");
+                    assertEquals(list.getWidth(), cell.getWidth(), 0.5, platform + " rows from edge to edge");
+                }
+                var empty = cell(list, 5);
+                assertTrue(empty.isEmpty());
+                assertEquals(Color.TRANSPARENT, empty.getBorder().getStrokes().get(0).getBottomStroke(), platform + " no line under an empty row");
             }
         });
     }

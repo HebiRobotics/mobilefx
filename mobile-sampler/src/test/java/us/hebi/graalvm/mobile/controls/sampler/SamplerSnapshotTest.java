@@ -63,6 +63,8 @@ public class SamplerSnapshotTest {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
             MobileTheme.install();
+            // again after a test class before this one reset it, install runs once per JVM
+            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
             // end states, not a transition caught mid-way
             MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
         });

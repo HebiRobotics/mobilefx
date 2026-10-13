@@ -26,6 +26,7 @@ import us.hebi.graalvm.mobile.controls.MobileTheme.Keys;
 import us.hebi.graalvm.mobile.controls.Motion;
 import us.hebi.graalvm.mobile.controls.Shell;
 import us.hebi.graalvm.mobile.controls.TouchSamples;
+import us.hebi.graalvm.mobile.platform.MobilePlatform;
 import us.hebi.graalvm.mobile.platform.jfx.KeyboardType;
 import us.hebi.graalvm.mobile.platform.jfx.MobileFxPlatform;
 
@@ -42,7 +43,8 @@ import java.util.TreeSet;
  * The sampler on a phone: one page at a time below the switches, the system's dark mode, reduced
  * motion and touches from the platform library. At the start it logs the skin and the -mobile-motion of every
  * control of every page in both themes, the theme's CSS errors and the locale and time zone it started with,
- * then every change of the scene's colour scheme and reduced motion.
+ * then every change of the scene's colour scheme and reduced motion. A stylesheet pushed into the theme
+ * directory of its files replaces the theme's ({@link CssReload}).
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -96,6 +98,8 @@ public class MobileSampler extends Application {
         });
 
         check(page);
+        // after the check, which switches the platform for every page
+        CssReload.start(MobilePlatform.getFilesDirectory().resolve("theme"));
         pages.getSelectionModel().select(0);
 
         scene.getPreferences().colorSchemeProperty().addListener(obs -> log(scene));

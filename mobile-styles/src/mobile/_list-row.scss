@@ -16,7 +16,10 @@ $spacing: 12px !default;
 // between the title and the subtitle, and between the trailing items
 $text-spacing: 1px !default;
 $trailing-spacing: 6px !default;
+$title-font-weight: bold !default;
 $divider-width: 0.5px !default;
+// of the divider's fill, e.g. 0 16px 0 0 to end it before the trailing edge
+$divider-insets: null !default;
 $accessory-stroke-width: 2.2 !default;
 // the chevron's tip at the margin
 $disclosure-shift: 4px !default;
@@ -47,7 +50,7 @@ $release: 480ms cubic-bezier(0.42, 0.02, 0.58, 0.99) !default;
 
   .title {
     @include type(body);
-    -fx-font-weight: bold;
+    -fx-font-weight: $title-font-weight;
   }
 
   .subtitle {
@@ -93,6 +96,7 @@ $release: 480ms cubic-bezier(0.42, 0.02, 0.58, 0.99) !default;
   > .divider {
     -fx-pref-height: $divider-width;
     -fx-background-color: -color-border-default;
+    -fx-background-insets: $divider-insets;
     @if not $ios {
       visibility: hidden;
     }

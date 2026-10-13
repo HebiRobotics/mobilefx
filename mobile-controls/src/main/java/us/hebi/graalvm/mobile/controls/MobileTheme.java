@@ -19,8 +19,11 @@ import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.PopupControl;
 import javafx.scene.text.Font;
+import javafx.stage.Modality;
 import javafx.stage.PopupWindow;
+import javafx.stage.Stage;
 import javafx.stage.Window;
+import javafx.stage.WindowEvent;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.io.IOException;
@@ -91,11 +94,25 @@ public final class MobileTheme {
 
     /**
      * Hides a tooltip that a long press showed or the topmost popup of a stock control over the window as
-     * back does, e.g. for an app's back handler without a shell
+     * back does, e.g. for an app's back handler without a shell. A Dialog or Alert over the window first
+     * loses what is open inside it and then closes with its cancel button
      *
-     * @return false when none was showing
+     * @return false when none was showing, true also for a Dialog that stays as it has no cancel button
      */
     public static boolean hidePopup(Window window) {
+        Stage dialog = dialogOver(window);
+        if (dialog == null) {
+            return hideOwnPopup(window);
+        }
+        if (!hideOwnPopup(dialog)) {
+            // as its close button, which a Dialog without a cancel button refuses: back stays with it then,
+            // as Android's does on a dialog that is not cancelable
+            Event.fireEvent(dialog, new WindowEvent(dialog, WindowEvent.WINDOW_CLOSE_REQUEST));
+        }
+        return true;
+    }
+
+    private static boolean hideOwnPopup(Window window) {
         var windows = Window.getWindows();
         // over the window or in one of its popups, a hover's tooltip stays out of it like on the desktop
         for (int i = windows.size() - 1; i >= 0; i--) {
@@ -387,6 +404,29 @@ public final class MobileTheme {
             window = popup.getOwnerWindow();
         }
         return window;
+    }
+
+    // the topmost modal stage over the window, as a Dialog's: one that it owns, or an Alert without an owner
+    private static Stage dialogOver(Window window) {
+        var windows = Window.getWindows();
+        for (int i = windows.size() - 1; window != null && i >= 0; i--) {
+            if (windows.get(i) instanceof Stage stage && stage != window && stage.getModality() != Modality.NONE
+                    && (isOwnedBy(stage, window) || stage.getOwner() == null && stage.getModality() == Modality.APPLICATION_MODAL)) {
+                return stage;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isOwnedBy(Window window, Window owner) {
+        while (window != null) {
+            window = window instanceof Stage stage ? stage.getOwner()
+                    : window instanceof PopupWindow popup ? popup.getOwnerWindow() : null;
+            if (window == owner) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private MobileTheme() {

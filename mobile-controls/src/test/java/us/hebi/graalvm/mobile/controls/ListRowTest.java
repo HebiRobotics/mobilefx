@@ -46,9 +46,11 @@ public class ListRowTest {
                 three.addLine(new ProgressBar(0.5));
                 layOut(platform, one, two, three);
                 boolean ios = platform == MobileOs.IOS;
-                assertEquals(ios ? 44 : 56, one.getHeight(), 0.5, platform.name());
-                assertEquals(ios ? 60 : 72, two.getHeight(), 0.5, platform.name());
-                assertEquals(ios ? 76 : 88, three.getHeight(), 0.5, platform.name());
+                // UITableViewCell's 69.33 pt lands on a whole pixel here and on a third of a point on the phone
+                assertEquals(ios ? 53 : 56, one.getHeight(), 0.5, platform.name());
+                assertEquals(ios ? 69.33 : 72, two.getHeight(), 0.7, platform.name());
+                assertEquals(ios ? 85.67 : 88, three.getHeight(), 0.7, platform.name());
+                assertEquals(ios ? 69.33 : 72, two.getMinHeight(), platform.name());
                 assertEquals(16, one.getPadding().getLeft(), platform.name());
                 assertEquals(16, one.getPadding().getRight(), platform.name());
 
@@ -104,7 +106,7 @@ public class ListRowTest {
                 row.onDetail(details::incrementAndGet);
                 layOut(platform, row);
                 var info = accessory(row).lookup(".icon-button");
-                assertEquals(platform == MobileOs.IOS ? 44 : 56, row.getHeight(), 0.5, platform.name() + " keeps the row's height");
+                assertEquals(platform == MobileOs.IOS ? 53 : 56, row.getHeight(), 0.5, platform.name() + " keeps the row's height");
                 tap(info, 0);
                 assertEquals(1, details.get(), platform.name());
                 assertEquals(0, taps.get(), platform.name());
@@ -132,12 +134,27 @@ public class ListRowTest {
                     assertEquals(text(row).getLayoutX(), divider.getLayoutX(), 0.5, platform.name() + " under the text");
                     assertEquals(row.getWidth(), divider.getBoundsInParent().getMaxX(), 0.5, platform.name());
                     assertEquals(row.getHeight(), divider.getBoundsInParent().getMaxY(), 0.5, platform.name());
+                    var line = divider.getBackground().getFills().get(0).getInsets();
+                    assertEquals(ios ? 16 : 0, line.getRight(), platform.name() + " the line ends at the trailing margin on iOS");
+                    assertEquals(0, line.getLeft(), platform.name());
                 }
                 assertEquals(16, divider(plain).getLayoutX(), 0.5, platform.name());
                 assertTrue(divider(icon).getLayoutX() > 16 + 24, platform.name() + " not under the icon");
                 assertTrue(divider(listed).isVisible(), platform.name() + " the style class dividers");
             });
         }
+    }
+
+    // UITableViewCell's title is Body in the regular weight
+    @Test
+    public void iosTitleIsRegular() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var row = row("Row", "A subtitle");
+            layOut(MobileOs.IOS, row);
+            assertEquals(17, row.getTitle().getFont().getSize());
+            assertFalse(row.getTitle().getFont().getStyle().toLowerCase().contains("bold"), row.getTitle().getFont().toString());
+            assertEquals(15, row.getSubtitle().getFont().getSize());
+        });
     }
 
     @Test

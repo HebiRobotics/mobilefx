@@ -72,7 +72,7 @@ class DevicesPage extends Page {
 
 ### TopBar
 
-The app bar of a page, with a navigation button, the title and action buttons. On iOS the title is centred and semibold like UINavigationBar's, on Android it sits at the start like Material's top app bar. The shell sets the back button of a pushed page, a chevron on iOS and Material's arrow on Android, and the menu button of the drawer. `setTitleSize(MEDIUM)` or `LARGE` puts a large title above the page's content that collapses into the bar's title while it scrolls: UINavigationBar's large title on iOS, which has one size, and Material 3's medium and large top app bars on Android. It needs a page whose content is a `ScrollPane`. `setContextual(true)` turns the bar into a selection bar in the accent colour, and `setDetail` puts a second bar into the same row for a list beside its detail.
+The app bar of a page, with a navigation button, the title and action buttons. On iOS the title is centred and semibold like UINavigationBar's, on Android it sits at the start like Material's top app bar. The shell sets the back button of a pushed page, a chevron on iOS and Material's arrow on Android, and the menu button of the drawer. `setTitleSize(MEDIUM)` or `LARGE` puts a large title above the page's content that collapses into the bar's title while it scrolls: UINavigationBar's large title on iOS, which has one size, and Material 3's medium and large top app bars on Android. It needs a page whose content is a `ScrollPane`. On iOS a page that a finger lets go with the title half under the bar settles so that the title shows whole or not at all. `setContextual(true)` turns the bar into a selection bar in the accent colour, and `setDetail` puts a second bar into the same row for a list beside its detail.
 
 ```java
 page.getTopBar().setTitleSize(TopBar.TitleSize.LARGE);
@@ -353,7 +353,7 @@ row.gestures().onTap(() -> shell.push(new ArmPage()));
 
 ### SwipeRow
 
-A row that a finger drags to the left to uncover actions behind it, like the mail lists of both platforms. Let go past half of the actions or with a flick and it stays open, otherwise it goes back, and a tap on the open row closes it. On iOS it settles with a spring that keeps the finger's speed, on Android in 200 ms on Material's standard curve. The style class of an action picks its colour, `delete` is red. `setSwipeEnabled(false)` closes the row and ignores drags, e.g. while the list selects.
+A row that a finger drags to the left to uncover actions behind it, like the mail lists of both platforms. Let go past half of the actions or with a flick and it stays open, otherwise it goes back, and a tap on the open row closes it. So does a touch anywhere else: on iOS that is all the touch does, as in a UITableView, on Android it also taps or scrolls what it hit. On iOS the row follows the finger past its actions, and let go past about half of its width it runs the first action, the one at the edge, like UIKit's full swipe. On iOS it settles with a spring that keeps the finger's speed, on Android in 200 ms on Material's standard curve. The style class of an action picks its colour, `delete` is red. `setSwipeEnabled(false)` closes the row and ignores drags, e.g. while the list selects.
 
 ```java
 var swipe = new SwipeRow(row)
@@ -373,7 +373,7 @@ var content = pull.getArea();
 
 ### ScrollPane and ListView
 
-A plain `ScrollPane` gets `ScrollingScrollPaneSkin` and a plain `ListView` `ScrollingListViewSkin`, which a finger scrolls once a drag passes the touch slop, keep going with the speed of the release and show a thin scroll bar only while they move. A press during a fling stops it and is no tap, and a tap on a list cell selects it even when the finger moved a little. Past an edge iOS has UIScrollView's rubber band and bounce, also for content shorter than the pane, and Android the stretch of Android 12's edge effect, only when the content overflows. A list inside a list of the same direction scrolls by itself while it overflows, and a `TextArea` keeps its stock scrolling, since its drags select text.
+A plain `ScrollPane` gets `ScrollingScrollPaneSkin` and a plain `ListView` `ScrollingListViewSkin`, which a finger scrolls once a drag passes the touch slop, keep going with the speed of the release and show a thin scroll bar only while they move. A press during a fling stops it and is no tap, and a tap on a list cell selects it even when the finger moved a little. Past an edge iOS has UIScrollView's rubber band and bounce, also for content shorter than the pane, and Android the stretch of Android 12's edge effect, only when the content overflows. A list inside a list of the same direction scrolls by itself while it overflows, and a `TextArea` keeps its stock scrolling, since its drags select text. On iOS a `ListView` looks like a plain UITableView, without a frame and with a hairline under each row that starts and ends at the margins like the text. On Android it keeps its outline and has no dividers.
 
 ### Carousel
 
