@@ -28,7 +28,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The navigation rail in place of the tab bar from the medium width on Android, the drawer opened by its
  * button and the edge swipe and closed by the scrim, back and a swipe, the side sheet that a navigation
- * closes, the order of back, the jump under reduced motion and on finishTransitions, and what a screen reader sees
+ * closes, the order of back, the jump under reduced motion and on finishTransitions, what a screen reader sees,
+ * and the back icon of the theme
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -363,6 +364,32 @@ public class ShellNavigationTest {
                 MobileTheme.setSystemSafeArea(null);
             }
             assertPadding(none, shell, drawer, "none without either");
+        });
+    }
+
+    // UIKit's chevron in the iOS theme and Material's arrow in the Android one, also for a shell that is not the
+    // scene's root and after the theme of its scene changed
+    @Test
+    public void backIconFollowsTheTheme() {
+        FxPlatform.runAndWait(() -> {
+            var shell = new Shell();
+            shell.addTab("First", Icons.CHECK, page("First"));
+            var root = new StackPane(shell);
+            var scene = new Scene(root, 393, 700);
+            scene.getPreferences().setReducedMotion(true);
+            var pushed = page("Detail");
+            shell.push(pushed);
+            for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS, MobileOs.ANDROID}) {
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                root.applyCss();
+                root.layout();
+                var chevron = pushed.getTopBar().lookup(".navigation .icon-back");
+                var arrow = pushed.getTopBar().lookup(".navigation .icon-arrow_back");
+                assertNotNull(chevron, platform + " chevron");
+                assertNotNull(arrow, platform + " arrow");
+                assertEquals(platform == MobileOs.IOS, chevron.isVisible(), platform + " chevron");
+                assertEquals(platform == MobileOs.ANDROID, arrow.isVisible(), platform + " arrow");
+            }
         });
     }
 

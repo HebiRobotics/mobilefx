@@ -35,9 +35,10 @@ import javafx.util.Duration;
  * A list of the same direction inside scrolls by itself when it overflows, e.g. the one in a sheet, a
  * shorter one leaves the drag to the outer one.
  * <p>
- * Past an edge the content goes on like the platform's: UIScrollView's rubber band and bounce on
- * iOS, also for a list shorter than the screen, and the stretch of Android 12's EdgeEffect, only
- * when the content overflows. A fling that hits the edge carries its speed into either.
+ * Past an edge the content goes on like the theme's platform: UIScrollView's rubber band and bounce
+ * for -mobile-motion ios, also for a list shorter than the screen, and the stretch of Android 12's
+ * EdgeEffect for android, only when the content overflows. A fling that hits the edge carries its
+ * speed into either. Without one of the themes' skins {@link MobileTheme#getPlatform} decides.
  *
  * @author Florian Enner
  * @since 08 Oct 2026
@@ -197,7 +198,8 @@ public class Scrolling {
         fling.stop();
         // the finger catches a bounce where it is
         bounce.stop();
-        past = Motion.ANDROID ? overscroll : rubberBandOvershoot(overscroll, viewport());
+        followTheme();
+        past = android ? overscroll : rubberBandOvershoot(overscroll, viewport());
         start = along(event);
         startAcross = across(event);
         lastY = start;
@@ -318,6 +320,20 @@ public class Scrolling {
         }
     }
 
+    // the stretch or the rubber band as the theme has it now, a press on content that is still past an edge keeps its own
+    private void followTheme() {
+        var motion = target.motion();
+        boolean stretches = motion != null ? motion == Motion.Style.ANDROID : MobileTheme.getPlatform() == MobileOs.ANDROID;
+        if (stretches == android || overscroll != 0) {
+            return;
+        }
+        android = stretches;
+        if (overscrolled != null) {
+            overscrolled.getTransforms().removeAll(shift, stretch);
+            overscrolled = null;
+        }
+    }
+
     /**
      * @param pixels positive scrolls the content down (finger moving up)
      * @param finger whether a finger moves it, only a finger pulls or goes past an edge
@@ -334,7 +350,7 @@ public class Scrolling {
             double next = past + pixels;
             if (next * past > 0) {
                 past = next;
-                showOverscroll(Motion.ANDROID ? past : rubberBand(past, viewport()));
+                showOverscroll(android ? past : rubberBand(past, viewport()));
                 return true;
             }
             past = 0;
@@ -346,7 +362,7 @@ public class Scrolling {
         double rest = target.move(pixels);
         if (finger && rest != 0 && bouncesAt(rest)) {
             past = rest;
-            showOverscroll(Motion.ANDROID ? past : rubberBand(past, viewport()));
+            showOverscroll(android ? past : rubberBand(past, viewport()));
             return true;
         }
         return target.position() != before;
@@ -360,7 +376,7 @@ public class Scrolling {
             return false;
         }
         // UIScrollView's alwaysBounceVertical, which lists set, but not where a pull owns the top
-        return target.overflows() || (!Motion.ANDROID && !horizontal && pull == null);
+        return target.overflows() || (!android && !horizontal && pull == null);
     }
 
     /**
@@ -376,7 +392,7 @@ public class Scrolling {
         }
         if (!Motion.isOn(scroll)) {
             showOverscroll(0);
-        } else if (Motion.ANDROID) {
+        } else if (android) {
             bounce(overscroll, velocity * overscroll < 0 ? velocity : 0);
         } else {
             // the bounce moves the rubber band's offset, which follows the finger slower the farther it is out
@@ -391,7 +407,7 @@ public class Scrolling {
      * Fling into the edge, which goes past it with the speed it had
      */
     private void absorb(double velocity) {
-        bounce(0, Motion.ANDROID
+        bounce(0, android
                 ? velocity * ABSORB_VELOCITY_FACTOR
                 : Math.max(-MAX_BOUNCE_VELOCITY, Math.min(MAX_BOUNCE_VELOCITY, velocity)));
     }
@@ -399,7 +415,7 @@ public class Scrolling {
     private void bounce(double from, double velocity) {
         bounceSide = Math.signum(from != 0 ? from : velocity);
         bounce.set(from);
-        bounce.animateTo(Motion.ANDROID ? Motion.STRETCH : Motion.BOUNCE, 0, velocity);
+        bounce.animateTo(android ? Motion.STRETCH : Motion.BOUNCE, 0, velocity);
         if (bounce.getStatus() == Animation.Status.RUNNING && scroll.getScene() != null && scroll.getScene().getRoot() instanceof Shell shell) {
             shell.play(bounce);
         }
@@ -414,7 +430,7 @@ public class Scrolling {
             if (Math.abs(velocity) > MIN_FLING) {
                 fling.start(Math.max(-MAX_FLING, Math.min(MAX_FLING, velocity)));
             }
-        } else if (Motion.ANDROID && Math.abs(value) > viewport()) {
+        } else if (android && Math.abs(value) > viewport()) {
             // EdgeEffect stops the stretch at a pulled viewport and recedes from rest
             double stop = Math.signum(value) * viewport();
             bounce.continueFrom(stop, 0);
@@ -431,7 +447,7 @@ public class Scrolling {
     private void showOverscroll(double value) {
         overscroll = value;
         var content = target.content();
-        var transform = Motion.ANDROID ? stretch : shift;
+        var transform = android ? stretch : shift;
         if (content != overscrolled) {
             if (overscrolled != null) {
                 overscrolled.getTransforms().remove(transform);
@@ -442,7 +458,7 @@ public class Scrolling {
             }
         }
         double dimension = viewport();
-        if (Motion.ANDROID) {
+        if (android) {
             cache(value != 0 ? content : null);
             double scale = 1 + stretch(value, dimension);
             double pivot = stretchPivot(value, target.offset(), dimension);
@@ -687,6 +703,9 @@ public class Scrolling {
         // what goes past an edge
         Node content();
 
+        // -mobile-motion from the theme's skin, null without one
+        Motion.Style motion();
+
         void dispose();
 
     }
@@ -746,6 +765,11 @@ public class Scrolling {
         @Override
         public Node content() {
             return scroll.getContent();
+        }
+
+        @Override
+        public Motion.Style motion() {
+            return scroll.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getMotion() : null;
         }
 
         @Override
@@ -819,6 +843,11 @@ public class Scrolling {
         }
 
         @Override
+        public Motion.Style motion() {
+            return flow.getMotion();
+        }
+
+        @Override
         public void dispose() {
         }
 
@@ -871,6 +900,8 @@ public class Scrolling {
     private Node overscrolled;
     // while stretched, see cache
     private Node cached;
+    // stretches past an edge, see followTheme
+    private boolean android;
     private boolean dragging;
     private boolean scrolled;
     private boolean canceling;

@@ -413,9 +413,10 @@ public class TextTouchTest {
         assertEquals(new IndexRange(0, 7), FxPlatform.runAndWait(area::getSelection));
         release(area, at(area, 2));
         assertEquals(List.of("Cut", "Copy", "Paste", "Select all"), menuItems());
-        // "of text" on the second line starts at 14
-        dragHandle(area, "end", at(area, 7), at(area, 16));
-        assertEquals(new IndexRange(0, 16), FxPlatform.runAndWait(area::getSelection));
+        // "of text" on the second line starts at 14. To the t, in Roboto JavaFX takes the left edge of the space
+        // before it for its right half.
+        dragHandle(area, "end", at(area, 7), at(area, 17));
+        assertEquals(new IndexRange(0, 17), FxPlatform.runAndWait(area::getSelection));
     }
 
     // ComboBox and Spinner keep the focus and lend it to their editor, which is a text field like any other

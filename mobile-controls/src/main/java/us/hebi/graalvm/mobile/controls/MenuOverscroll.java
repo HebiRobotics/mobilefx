@@ -12,18 +12,26 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A finger past the end of a stock menu that scrolls, which moves its rows by UIScrollView's rubber band on
- * iOS and stretches them like Android 12's EdgeEffect, and springs them back at the lift as {@link Scrolling}
- * does a list. The rows take the transform, the box they are in clips them to the menu.
+ * A finger past the end of a stock menu that scrolls, which moves its rows by UIScrollView's rubber band in
+ * the iOS theme and stretches them like Android 12's EdgeEffect in the Android one, and springs them back at
+ * the lift as {@link Scrolling} does a list. The rows take the transform, the box they are in clips them to
+ * the menu.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
  */
 final class MenuOverscroll {
 
-    MenuOverscroll(ContextMenu menu, boolean android) {
+    MenuOverscroll(ContextMenu menu) {
         this.menu = menu;
-        this.android = android;
+        shown();
+    }
+
+    /**
+     * Takes up the theme's platform, the rows are at rest whenever the menu shows
+     */
+    void shown() {
+        android = MobileTheme.getPlatform() == MobileOs.ANDROID;
     }
 
     /**
@@ -207,7 +215,7 @@ final class MenuOverscroll {
     }
 
     private final ContextMenu menu;
-    private final boolean android;
+    private boolean android;
     private final SpringTransition bounce = new SpringTransition(BOUNCE_PRECISION, this::bounced);
     private final Translate shift = new Translate();
     private final List<Node> rows = new ArrayList<>();

@@ -5918,6 +5918,10 @@ Text {
   -fx-stroke: -color-fg-emphasis;
 }
 
+.back-button .icon-arrow_back {
+  visibility: hidden;
+}
+
 /* Buttons */
 .icon-button {
   -fx-min-width: 44px;

@@ -1,0 +1,604 @@
+package us.hebi.graalvm.mobile.controls;
+
+import com.sun.glass.events.KeyEvent;
+import com.sun.glass.events.TouchEvent;
+import com.sun.glass.ui.View;
+import com.sun.javafx.stage.WindowHelper;
+import com.sun.javafx.tk.quantum.WindowStage;
+import javafx.application.Application;
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.Insets;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.IndexRange;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.Tooltip;
+import javafx.scene.input.ContextMenuEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.VBox;
+import javafx.stage.Popup;
+import javafx.stage.PopupWindow;
+import javafx.stage.Window;
+import javafx.util.Duration;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static com.sun.glass.events.MouseEvent.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * A finger held past iOS's long press, with the calls that iOS's glass makes for it: a right press and a menu
+ * request while the finger is down and no mouse release when it lifts. The controls act at the lift like after
+ * a tap, where it lifts, a drag after the hold stays with the pressed control, as does the touch after it, and
+ * the long presses of the text controls and of Android's tooltips keep working.
+ *
+ * @author Florian Enner
+ * @since 13 Oct 2026
+ */
+public class TouchHoldTest {
+
+    @BeforeAll
+    public static void install() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.install();
+            // again after a test class before this one reset it, install runs once per JVM
+            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
+            MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
+        });
+    }
+
+    @AfterEach
+    public void hidePopups() {
+        FxPlatform.runAndWait(() -> List.copyOf(Window.getWindows()).stream()
+                .filter(window -> window instanceof PopupWindow)
+                .forEach(Window::hide));
+    }
+
+    @AfterAll
+    public static void reset() {
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
+            MobileTheme.setPlatform(MobileOs.IOS);
+            Application.setUserAgentStylesheet(null);
+        });
+    }
+
+    @Test
+    public void buttonFiresOnceAtTheLift() throws Exception {
+        var fired = new AtomicInteger();
+        var button = button(fired);
+        var scene = show(MobileOs.IOS, button);
+        FxPlatform.runAndWait(() -> {
+            var finger = new Finger(scene);
+            finger.down(center(button));
+            assertTrue(button.isArmed());
+            finger.longPress();
+            assertTrue(button.isArmed(), "armed while held");
+            assertTrue(button.isPressed(), "pressed while held");
+            assertEquals(0, fired.get(), "not before the lift");
+            finger.lift();
+            assertEquals(1, fired.get());
+            assertFalse(button.isArmed());
+            assertFalse(button.isPressed());
+        });
+    }
+
+    @Test
+    public void noRightClickAndNoContextMenu() throws Exception {
+        var rightPresses = new AtomicInteger();
+        var requests = new AtomicInteger();
+        var button = button(new AtomicInteger());
+        var menu = FxPlatform.runAndWait(() -> new ContextMenu(new MenuItem("Item")));
+        var scene = show(MobileOs.IOS, button);
+        FxPlatform.runAndWait(() -> {
+            button.setContextMenu(menu);
+            scene.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
+                if (event.getButton() != MouseButton.PRIMARY) {
+                    rightPresses.incrementAndGet();
+                }
+            });
+            scene.addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, event -> requests.incrementAndGet());
+            var finger = new Finger(scene);
+            finger.down(center(button));
+            finger.longPress();
+            finger.lift();
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertEquals(0, rightPresses.get());
+            assertEquals(0, requests.get());
+            assertFalse(menu.isShowing());
+        });
+    }
+
+    // the release is the pressed button's wherever the finger lifts, which then fires only on the button
+    @Test
+    public void firesWhereItLifts() throws Exception {
+        var fired = new AtomicInteger();
+        var releases = new AtomicInteger();
+        var button = button(fired);
+        var other = button(fired);
+        var scene = show(MobileOs.IOS, button, other);
+        FxPlatform.runAndWait(() -> {
+            button.addEventHandler(MouseEvent.MOUSE_RELEASED, event -> releases.incrementAndGet());
+            var finger = new Finger(scene);
+            finger.down(center(button));
+            finger.longPress();
+            finger.move(center(other));
+            assertFalse(button.isArmed(), "off the button");
+            finger.lift();
+            assertEquals(1, releases.get(), "released off the button");
+            assertEquals(0, fired.get(), "neither button fires");
+            assertFalse(button.isPressed());
+
+            finger.down(center(button));
+            finger.longPress();
+            finger.move(center(other));
+            finger.move(center(button));
+            assertTrue(button.isArmed(), "back on the button");
+            finger.lift();
+            assertEquals(1, fired.get(), "lifted on the button");
+        });
+    }
+
+    // the scene has no press-drag-release of its own for the touch after one that glass did not release
+    @Test
+    public void nextTouchStaysWithItsButton() throws Exception {
+        var fired = new AtomicInteger();
+        var otherFired = new AtomicInteger();
+        var otherReleases = new AtomicInteger();
+        var button = button(fired);
+        var other = button(otherFired);
+        var scene = show(MobileOs.IOS, button, other);
+        FxPlatform.runAndWait(() -> {
+            other.addEventHandler(MouseEvent.MOUSE_RELEASED, event -> otherReleases.incrementAndGet());
+            var finger = new Finger(scene);
+            finger.down(center(button));
+            finger.longPress();
+            finger.lift();
+            assertEquals(1, fired.get());
+
+            finger.down(center(button));
+            finger.move(center(other));
+            finger.lift();
+            assertEquals(1, fired.get(), "lifted off the button");
+            assertEquals(0, otherReleases.get(), "the release is the pressed button's");
+            assertFalse(button.isPressed());
+            assertFalse(button.isArmed());
+
+            finger.down(center(other));
+            finger.lift();
+            assertEquals(1, otherFired.get(), "a tap after them");
+        });
+    }
+
+    // without a long press the scene's targets stand, e.g. after a press whose release went to another window
+    @Test
+    public void leavesOtherTouchesAlone() throws Exception {
+        var drags = new AtomicInteger();
+        var releases = new AtomicInteger();
+        var otherDrags = new AtomicInteger();
+        var otherReleases = new AtomicInteger();
+        var button = button(new AtomicInteger());
+        var other = button(new AtomicInteger());
+        show(MobileOs.IOS, button, other);
+        FxPlatform.runAndWait(() -> {
+            button.addEventHandler(MouseEvent.MOUSE_DRAGGED, event -> drags.incrementAndGet());
+            button.addEventHandler(MouseEvent.MOUSE_RELEASED, event -> releases.incrementAndGet());
+            other.addEventHandler(MouseEvent.MOUSE_DRAGGED, event -> otherDrags.incrementAndGet());
+            other.addEventHandler(MouseEvent.MOUSE_RELEASED, event -> otherReleases.incrementAndGet());
+            fire(button, MouseEvent.MOUSE_PRESSED);
+            fire(other, MouseEvent.MOUSE_DRAGGED);
+            fire(other, MouseEvent.MOUSE_RELEASED);
+            assertEquals(1, otherDrags.get());
+            assertEquals(1, otherReleases.get());
+            assertEquals(0, drags.get());
+            assertEquals(0, releases.get());
+        });
+    }
+
+    // the scene stays without its press-drag-release over a second hold, until the tap's release from glass
+    @Test
+    public void twoHoldsThenATap() throws Exception {
+        var fired = new AtomicInteger();
+        var otherFired = new AtomicInteger();
+        var otherDrags = new AtomicInteger();
+        var button = button(fired);
+        var other = button(otherFired);
+        var scene = show(MobileOs.IOS, button, other);
+        FxPlatform.runAndWait(() -> {
+            other.addEventHandler(MouseEvent.MOUSE_DRAGGED, event -> otherDrags.incrementAndGet());
+            var finger = new Finger(scene);
+            finger.down(center(button));
+            finger.longPress();
+            finger.lift();
+            assertEquals(1, fired.get());
+
+            finger.down(center(other));
+            finger.longPress();
+            finger.move(center(button));
+            assertEquals(1, otherDrags.get(), "the second hold's drag stays with its button");
+            finger.move(center(other));
+            finger.lift();
+            assertEquals(1, otherFired.get());
+            assertFalse(other.isPressed());
+
+            finger.down(center(button));
+            finger.lift();
+            assertEquals(2, fired.get(), "the tap");
+            assertFalse(button.isArmed());
+            assertFalse(button.isPressed());
+
+            // glass released, so the scene's targets stand again
+            fire(button, MouseEvent.MOUSE_PRESSED);
+            fire(other, MouseEvent.MOUSE_DRAGGED);
+            assertEquals(3, otherDrags.get(), "left alone after the tap");
+        });
+    }
+
+    @Test
+    public void toggleButtonAndChipToggleAtTheLift() throws Exception {
+        var toggle = FxPlatform.runAndWait(() -> new ToggleButton("Toggle"));
+        var chip = FxPlatform.runAndWait(() -> new Chip("Chip"));
+        var scene = show(MobileOs.IOS, toggle, chip);
+        FxPlatform.runAndWait(() -> {
+            var finger = new Finger(scene);
+            for (ToggleButton control : List.of(toggle, chip)) {
+                String what = control.getText();
+                finger.down(center(control));
+                finger.longPress();
+                assertFalse(control.isSelected(), what + " not before the lift");
+                finger.lift();
+                assertTrue(control.isSelected(), what);
+                assertFalse(control.isArmed(), what);
+                assertFalse(control.isPressed(), what);
+            }
+        });
+    }
+
+    @Test
+    public void switchTogglesAtTheLift() throws Exception {
+        var control = FxPlatform.runAndWait(Switch::new);
+        var scene = show(MobileOs.IOS, control);
+        FxPlatform.runAndWait(() -> {
+            var finger = new Finger(scene);
+            finger.down(center(control));
+            finger.longPress();
+            assertTrue(control.isArmed(), "the knob stays stretched");
+            finger.lift();
+            assertTrue(control.isSelected());
+            assertFalse(control.isArmed());
+        });
+    }
+
+    // the finger leaves the switch on its way, as a finger does
+    @Test
+    public void switchKnobDragAfterTheHoldCommits() throws Exception {
+        var control = FxPlatform.runAndWait(Switch::new);
+        var scene = show(MobileOs.IOS, control);
+        FxPlatform.runAndWait(() -> {
+            var thumb = control.lookup(".thumb");
+            Point2D start = center(thumb);
+            var finger = new Finger(scene);
+            finger.down(start);
+            finger.longPress();
+            finger.move(start.add(10, 0));
+            double near = thumb.getTranslateX();
+            assertTrue(near > 0, "the knob follows");
+            finger.move(start.add(60, 50));
+            assertTrue(thumb.getTranslateX() > near, "also off the switch");
+            assertFalse(control.isSelected(), "not before the lift");
+            finger.lift();
+            assertTrue(control.isSelected());
+            assertFalse(control.isArmed());
+        });
+    }
+
+    @Test
+    public void segmentSelectsAtTheLift() throws Exception {
+        var control = FxPlatform.runAndWait(() -> new SegmentedControl("One", "Two", "Three"));
+        var scene = show(MobileOs.IOS, control);
+        FxPlatform.runAndWait(() -> {
+            control.select(0);
+            var segments = control.getSegments();
+            var finger = new Finger(scene);
+            finger.down(center(segments.get(1)));
+            finger.longPress();
+            assertEquals(0, control.getSelectedIndex(), "not before the lift");
+            finger.lift();
+            assertEquals(1, control.getSelectedIndex());
+            assertFalse(segments.get(1).isArmed());
+
+            // held on the selected segment, then dragged to the last one and below the control
+            finger.down(center(segments.get(1)));
+            finger.longPress();
+            finger.move(center(segments.get(1)).add(20, 0));
+            finger.move(center(segments.get(2)).add(0, 60));
+            assertEquals(segments.get(2).getLayoutX(), control.lookup(".indicator").getLayoutX(), 0.5, "the indicator follows");
+            assertEquals(1, control.getSelectedIndex(), "not before the lift");
+            finger.lift();
+            assertEquals(2, control.getSelectedIndex());
+        });
+    }
+
+    // the library's own tap, and its long press, which comes before glass's and is no tap
+    @Test
+    public void gesturesTapAtTheLift() throws Exception {
+        var taps = new AtomicInteger();
+        var longPresses = new AtomicInteger();
+        var row = FxPlatform.runAndWait(() -> Gestures.buttonLabel("Row"));
+        var held = FxPlatform.runAndWait(() -> Gestures.buttonLabel("Held"));
+        var scene = show(MobileOs.IOS, row, held);
+        var finger = FxPlatform.runAndWait(() -> new Finger(scene));
+        FxPlatform.runAndWait(() -> {
+            Gestures.install(row).onTap(taps::incrementAndGet);
+            Gestures.install(held).onTap(taps::incrementAndGet).onLongPress(longPresses::incrementAndGet);
+            finger.down(center(row));
+            finger.longPress();
+            assertTrue(row.getPseudoClassStates().contains(Gestures.ACTIVE), "active while held");
+            finger.lift();
+            assertEquals(1, taps.get());
+            assertFalse(row.getPseudoClassStates().contains(Gestures.ACTIVE));
+            finger.down(center(held));
+        });
+        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> longPresses.get() > 0);
+        FxPlatform.runAndWait(() -> {
+            finger.longPress();
+            finger.lift();
+            assertEquals(1, taps.get(), "a long press is no tap");
+            assertEquals(1, longPresses.get());
+        });
+    }
+
+    // SpinnerSkin starts over on any press, with a step and its initial delay, and stops only on a release
+    @Test
+    public void stepperRepeatsUntilTheLift() throws Exception {
+        var spinner = FxPlatform.runAndWait(() -> new Spinner<Integer>(0, 1_000_000, 0));
+        var scene = show(MobileOs.IOS, spinner);
+        var finger = FxPlatform.runAndWait(() -> new Finger(scene));
+        var increment = FxPlatform.runAndWait(() -> spinner.lookup(".increment-arrow-button"));
+        FxPlatform.runAndWait(() -> {
+            spinner.setInitialDelay(Duration.millis(1));
+            spinner.setRepeatDelay(Duration.millis(1));
+            finger.down(center(increment));
+            assertEquals(1, spinner.getValue(), "a step at the press");
+        });
+        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> spinner.getValue() > 3));
+        int held = FxPlatform.runAndWait(() -> {
+            int before = spinner.getValue();
+            finger.longPress();
+            assertEquals(before, spinner.getValue(), "no step of the long press's own");
+            assertTrue(increment.isPressed(), "pressed while held");
+            return before;
+        });
+        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> spinner.getValue() > held + 3));
+        int lifted = FxPlatform.runAndWait(() -> {
+            finger.lift();
+            assertFalse(increment.isPressed());
+            return spinner.getValue();
+        });
+        // a repeat of 1 ms that still ran would step in every pulse
+        for (int i = 0; i < 3; i++) {
+            FxPlatform.waitForEvents();
+        }
+        int after = FxPlatform.runAndWait(spinner::getValue);
+        assertEquals(lifted, after, "stopped at the lift");
+    }
+
+    // TextTouch's own long press comes first, its menu comes up at the lift and takes the click that follows
+    @Test
+    public void textLongPressKeepsItsMenu() throws Exception {
+        var clicks = new AtomicInteger();
+        var longPresses = new AtomicInteger();
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var button = button(new AtomicInteger());
+        var scene = show(MobileOs.IOS, field, button);
+        var finger = FxPlatform.runAndWait(() -> new Finger(scene));
+        FxPlatform.runAndWait(() -> {
+            scene.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> clicks.incrementAndGet());
+            // which its long press makes the scrollers around it let go with
+            field.addEventHandler(Gestures.CANCELED, event -> longPresses.incrementAndGet());
+            finger.down(center(field));
+        });
+        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> longPresses.get() > 0);
+        FxPlatform.runAndWait(() -> {
+            finger.longPress();
+            finger.lift();
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertTrue(isTextMenuShowing(), "the edit menu at the lift");
+            assertEquals(0, clicks.get(), "the long press is no tap");
+            finger.down(center(button));
+            finger.lift();
+            assertEquals(1, clicks.get(), "the next tap's click");
+        });
+    }
+
+    // a finger that rests on a selection handle before it drags, and leaves the field on its way
+    @Test
+    public void selectionHandleDragsAfterTheHold() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var scene = show(MobileOs.IOS, field);
+        FxPlatform.runAndWait(() -> {
+            field.requestFocus();
+            field.selectRange(4, 8);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            Point2D grab = center(field.lookup(".text-handle.end").lookup(".target"));
+            var finger = new Finger(scene);
+            finger.down(grab);
+            finger.longPress();
+            finger.move(grab.add(200, 70));
+            assertEquals(new IndexRange(4, 12), field.getSelection(), "the end follows below the field");
+            finger.lift();
+            assertEquals(new IndexRange(4, 12), field.getSelection());
+        });
+        FxPlatform.waitForEvents();
+        assertTrue(FxPlatform.runAndWait(TouchHoldTest::isTextMenuShowing), "the edit menu at the lift");
+    }
+
+    // an iPhone that shows the Android theme
+    @Test
+    public void tooltipStaysThroughTheLongPress() throws Exception {
+        var fired = new AtomicInteger();
+        var button = button(fired);
+        FxPlatform.runAndWait(() -> button.setTooltip(new Tooltip("A tooltip")));
+        var scene = show(MobileOs.ANDROID, button);
+        var finger = FxPlatform.runAndWait(() -> new Finger(scene));
+        FxPlatform.runAndWait(() -> finger.down(center(button)));
+        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> button.getTooltip().isShowing()));
+        FxPlatform.runAndWait(() -> {
+            finger.longPress();
+            assertTrue(button.getTooltip().isShowing(), "through glass's long press");
+            finger.lift();
+            assertEquals(0, fired.get(), "the long press does not fire");
+            assertTrue(button.getTooltip().isShowing(), "until a while after the release");
+        });
+        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !button.getTooltip().isShowing()));
+    }
+
+    private static Button button(AtomicInteger fired) {
+        return FxPlatform.runAndWait(() -> {
+            var button = new Button("Button");
+            button.setOnAction(event -> fired.incrementAndGet());
+            return button;
+        });
+    }
+
+    // synthesized, as JavaFX makes them from touch, in the node's middle and straight to it, past the scene's picking
+    private static void fire(Node target, EventType<MouseEvent> type) {
+        Point2D at = center(target);
+        Event.fireEvent(target, new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(), MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    private static boolean isTextMenuShowing() {
+        return Window.getWindows().stream().anyMatch(window -> window instanceof Popup popup && popup.isShowing()
+                && !popup.getContent().isEmpty() && popup.getContent().get(0).getStyleClass().contains("text-menu"));
+    }
+
+    private static Point2D center(Node node) {
+        var bounds = node.getLayoutBounds();
+        return node.localToScene(bounds.getCenterX(), bounds.getCenterY());
+    }
+
+    private static Scene show(MobileOs platform, Node... nodes) throws Exception {
+        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
+        var root = FxPlatform.runAndWait(() -> {
+            var box = new VBox(24, nodes);
+            box.setPadding(new Insets(100, 40, 40, 40));
+            return box;
+        });
+        var scene = FxPlatform.showScene(() -> new Scene(root), 393, 500);
+        FxPlatform.waitForEvents();
+        return scene;
+    }
+
+    /**
+     * One finger as iOS's glass reports it to the toolkit (GlassViewDelegate.m): the touch, and the mouse that
+     * follows it with a left button. The long press recognizer adds a right press with a menu request after
+     * 0.5 s on a finger that stayed within 10 pt, and takes the mouse off the touch when it ends, so that the
+     * lift sends no release and no exit.
+     */
+    private static final class Finger {
+
+        Finger(Scene scene) {
+            this.scene = scene;
+            view = ((WindowStage) WindowHelper.getPeer(scene.getWindow())).getPlatformWindow().getView();
+        }
+
+        // touchesBegan
+        void down(Point2D to) {
+            at = to;
+            longPressed = false;
+            touch(TouchEvent.TOUCH_PRESSED);
+            mouse(ENTER, BUTTON_NONE);
+            mouse(DOWN, BUTTON_LEFT);
+        }
+
+        // handleLongPressGesture
+        void longPress() {
+            mouse(ENTER, BUTTON_NONE);
+            mouse(DOWN, BUTTON_RIGHT);
+            longPressed = true;
+        }
+
+        // touchesMoved
+        void move(Point2D to) {
+            at = to;
+            touch(TouchEvent.TOUCH_MOVED);
+            mouse(DRAG, BUTTON_LEFT);
+        }
+
+        // touchesEnded
+        void lift() {
+            touch(TouchEvent.TOUCH_RELEASED);
+            if (!longPressed) {
+                mouse(UP, BUTTON_LEFT);
+                mouse(EXIT, BUTTON_NONE);
+            }
+        }
+
+        private void touch(int state) {
+            view.notifyBeginTouchEvent(0, true, 1);
+            view.notifyNextTouchEvent(state, TOUCH_ID, x(), y(), screenX(), screenY());
+            view.notifyEndTouchEvent();
+        }
+
+        // sendJavaMouseEvent
+        private void mouse(int type, int button) {
+            int modifiers = type == UP ? 0
+                    : button == BUTTON_LEFT ? KeyEvent.MODIFIER_BUTTON_PRIMARY
+                    : button == BUTTON_RIGHT ? KeyEvent.MODIFIER_BUTTON_SECONDARY : 0;
+            boolean popupTrigger = type == DOWN && button == BUTTON_RIGHT;
+            view.getEventHandler().handleMouseEvent(view, System.nanoTime(), type, button, x(), y(), screenX(), screenY(),
+                    modifiers, popupTrigger, true);
+            if (popupTrigger) {
+                view.getEventHandler().handleMenuEvent(view, x(), y(), screenX(), screenY(), false);
+            }
+        }
+
+        private int x() {
+            return (int) at.getX();
+        }
+
+        private int y() {
+            return (int) at.getY();
+        }
+
+        private int screenX() {
+            return (int) (scene.getWindow().getX() + scene.getX() + at.getX());
+        }
+
+        private int screenY() {
+            return (int) (scene.getWindow().getY() + scene.getY() + at.getY());
+        }
+
+        private final Scene scene;
+        private final View view;
+        // [scene px]
+        private Point2D at;
+        private boolean longPressed;
+
+        private static final long TOUCH_ID = 1;
+
+    }
+
+}

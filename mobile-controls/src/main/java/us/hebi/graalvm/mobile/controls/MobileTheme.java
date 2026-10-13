@@ -18,10 +18,14 @@ import javafx.scene.Scene;
 import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.PopupControl;
+import javafx.scene.text.Font;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
 
@@ -32,13 +36,14 @@ import java.util.function.Supplier;
  * which the dark tokens of the stylesheets follow, the animations its reduced motion preference,
  * which {@link Motion#isOn} and the stylesheets' transitions follow, and the root of each scene gets
  * :ios or :android for the app's own stylesheets. The stock menus and lists open with the platform's
- * motion, and on Android a long press shows a node's tooltip. Everything switches live, on the FX
- * thread.
+ * motion, on Android a long press shows a node's tooltip, and a finger held past iOS's long press
+ * still acts when it lifts ({@link TouchHold}). Everything switches live, on the FX thread. The
+ * Android theme brings its Roboto along for an iPhone or a desktop.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
  */
-@Reachable(condition = Object.class, resources = {"theme/ios.css", "theme/android.css"})
+@Reachable(condition = Object.class, resources = {"theme/ios.css", "theme/android.css", "theme/fonts/*.ttf"})
 public final class MobileTheme {
 
     public enum Appearance {
@@ -122,6 +127,7 @@ public final class MobileTheme {
      * The stylesheet of a platform, e.g. for Scene.setUserAgentStylesheet without {@link #install}. The
      * popup of a ComboBox or DatePicker then takes its first CSS pass with the application's stylesheet,
      * Modena, whose lookups fail and log warnings, as JavaFX copies the scene's only when it shows.
+     * The first call for Android loads the theme's Roboto where the system is not Android.
      */
     public static String getStylesheet(MobileOs platform) {
         String name = switch (platform) {
@@ -129,7 +135,27 @@ public final class MobileTheme {
             case ANDROID -> "android.css";
             case DESKTOP -> throw new IllegalArgumentException("no theme for " + platform);
         };
+        if (platform == MobileOs.ANDROID) {
+            loadRoboto();
+        }
         return Objects.requireNonNull(MobileTheme.class.getResource("theme/" + name), name).toExternalForm();
+    }
+
+    // JavaFX knows a regular and a bold font per family, so Medium becomes a family of its own, "Roboto Medium"
+    private static void loadRoboto() {
+        if (robotoLoaded || MobileOs.current() == MobileOs.ANDROID) {
+            return;
+        }
+        robotoLoaded = true;
+        for (String weight : List.of("Regular", "Medium", "Bold")) {
+            String name = "theme/fonts/Roboto-" + weight + ".ttf";
+            try (var font = Objects.requireNonNull(MobileTheme.class.getResourceAsStream(name), name)) {
+                // null where JavaFX cannot load it, the system's font stays then
+                Font.loadFont(font, 16);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
     }
 
     /**
@@ -257,6 +283,7 @@ public final class MobileTheme {
         if (!window.getProperties().containsKey(MobileTheme.class)) {
             window.getProperties().put(MobileTheme.class, Boolean.TRUE);
             window.sceneProperty().addListener((obs, old, scene) -> apply(scene));
+            TouchHold.follow(window);
             if (window instanceof PopupWindow popup) {
                 PopupMotion.follow(popup);
             }
@@ -325,6 +352,7 @@ public final class MobileTheme {
     }
 
     private static boolean installed;
+    private static boolean robotoLoaded;
     private static final ReadOnlyObjectWrapper<MobileOs> platform = new ReadOnlyObjectWrapper<>(MobileOs.family());
     private static final ObjectProperty<Appearance> appearance = new SimpleObjectProperty<>(Appearance.SYSTEM) {
         @Override

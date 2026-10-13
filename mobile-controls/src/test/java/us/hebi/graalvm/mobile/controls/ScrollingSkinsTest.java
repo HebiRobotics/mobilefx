@@ -18,17 +18,21 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A stock ScrollPane and ListView scroll by the finger like a Shell page through the themes' skins,
- * and a tap on a list cell selects it although the finger moved a little
+ * A stock ScrollPane and ListView scroll by the finger like a Shell page through the themes' skins
+ * and go past an edge like the theme's platform, and a tap on a list cell selects it although the
+ * finger moved a little
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -119,7 +123,7 @@ public class ScrollingSkinsTest {
             for (double y = 110; y <= 200; y += 10) {
                 fire(first, MouseEvent.MOUSE_DRAGGED, y);
             }
-            // pulled 100 px minus the slop, the content follows by the rubber band on the desktop's iOS physics
+            // pulled 100 px minus the slop, the content follows by the iOS theme's rubber band
             double shown = sheet.getTransforms().stream()
                     .filter(Translate.class::isInstance)
                     .mapToDouble(transform -> ((Translate) transform).getY())
@@ -128,6 +132,47 @@ public class ScrollingSkinsTest {
             assertEquals(0, ((VirtualFlow<?>) list.lookup(".virtual-flow")).getPosition(), 0);
             fire(first, MouseEvent.MOUSE_RELEASED, 200);
         });
+    }
+
+    // The stretch in the Android theme and the rubber band in the iOS one, whatever the system, in the same scene
+    // from the next gesture after the theme changed. Only the iOS theme moves a pane that does not overflow.
+    @Test
+    public void overscrollFollowsTheTheme() throws Exception {
+        var scroll = FxPlatform.runAndWait(() -> new ScrollPane(rows(40)));
+        var list = FxPlatform.runAndWait(() -> list(100));
+        var small = FxPlatform.runAndWait(() -> new ScrollPane(rows(2)));
+        var scene = FxPlatform.showScene(() -> {
+            for (Region region : List.of(scroll, list, small)) {
+                region.setMinHeight(200);
+                region.setMaxHeight(200);
+            }
+            var created = new Scene(new VBox(scroll, list, small), 300, 600);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            created.getPreferences().setReducedMotion(false);
+            return created;
+        }, 300, 600);
+        for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform)));
+            FxPlatform.waitForEvents();
+            boolean stretches = platform == MobileOs.ANDROID;
+            var contents = FxPlatform.runAndWait(() -> List.of(scroll.getContent(), list.lookup(".sheet"), small.getContent()));
+            FxPlatform.runAndWait(() -> {
+                for (Node content : contents) {
+                    var what = platform + " " + List.of("pane", "list", "short pane").get(contents.indexOf(content));
+                    var target = content == contents.get(1) ? cell(list, 0) : ((VBox) content).getChildren().getFirst();
+                    fire(target, MouseEvent.MOUSE_PRESSED, 100);
+                    for (double y = 110; y <= 200; y += 10) {
+                        fire(target, MouseEvent.MOUSE_DRAGGED, y);
+                    }
+                    boolean overflows = content != contents.get(2);
+                    assertEquals(stretches && overflows, stretch(content) > 1, what + " stretched by " + stretch(content));
+                    assertEquals(!stretches, shift(content) > 0, what + " shifted by " + shift(content));
+                    fire(target, MouseEvent.MOUSE_RELEASED, 200);
+                }
+            });
+            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> contents.stream()
+                    .allMatch(content -> stretch(content) == 1 && shift(content) == 0)));
+        }
     }
 
     @Test
@@ -187,6 +232,22 @@ public class ScrollingSkinsTest {
             fire(slider, MouseEvent.MOUSE_RELEASED, center, 3);
             assertEquals(1, drags[0], "within the slop");
         });
+    }
+
+    // of the overscroll along the scroll axis, 1 at rest
+    private static double stretch(Node content) {
+        return content.getTransforms().stream()
+                .filter(Scale.class::isInstance)
+                .mapToDouble(transform -> ((Scale) transform).getY())
+                .reduce(1, (a, b) -> a * b);
+    }
+
+    // [px] of the overscroll down, 0 at rest
+    private static double shift(Node content) {
+        return content.getTransforms().stream()
+                .filter(Translate.class::isInstance)
+                .mapToDouble(transform -> ((Translate) transform).getY())
+                .sum();
     }
 
     private static ListView<String> list(int rows) {

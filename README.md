@@ -25,7 +25,7 @@ mvn package -pl mobile-sampler -am
 java -jar mobile-sampler/target/mobile-sampler-1.0-SNAPSHOT.jar
 ```
 
-These three modules build against JavaFX 27 from Maven Central unless a target profile is active. The iOS theme uses the system font, which is SF on an iPhone. For the same look on a desktop without SF, point `-Dmobile.sampler.fonts` or `MOBILE_SAMPLER_FONTS` at a directory with `SF-Pro-Text-Regular.otf` and `SF-Pro-Text-Semibold.otf` from Apple's fonts (developer.apple.com/fonts, not redistributable), and the sampler and its snapshots use them.
+These three modules build against JavaFX 27 from Maven Central unless a target profile is active. The iOS theme uses the system font, which is SF on an iPhone. For the same look on a desktop without SF, point `-Dmobile.sampler.fonts` or `MOBILE_SAMPLER_FONTS` at a directory with `SF-Pro-Text-Regular.otf` and `SF-Pro-Text-Semibold.otf` from Apple's fonts (developer.apple.com/fonts, not redistributable), and the sampler and its snapshots use them. The Android theme uses Roboto, the system font on Android, and mobile-controls carries a copy (SIL Open Font License) that `MobileTheme` loads on an iPhone or a desktop.
 
 Both stubs report the battery level and start a native thread that calls back into Java a few times, which covers the way from the image into the OS and back from a thread the image did not create.
 

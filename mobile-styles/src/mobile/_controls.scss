@@ -878,6 +878,11 @@ $rail-item-gap: 4px !default;
   }
 }
 
+// Shell's back button has UIKit's chevron and Material's arrow
+.back-button .icon-#{if($ios, "arrow_back", "back")} {
+  visibility: hidden;
+}
+
 /* Buttons */
 
 .icon-button {

@@ -621,11 +621,14 @@ public class Shell extends StackPane {
     }
 
     /**
-     * The back button of a top bar, a chevron on iOS and Material's arrow on Android
+     * The back button of a top bar, a chevron in the iOS theme and Material's arrow in the Android one
      */
     public IconButton backButton() {
-        var icon = getPseudoClassStates().contains(ANDROID) ? Icons.ARROW_BACK : Icons.BACK;
-        return new IconButton(icon, this::back);
+        var button = new IconButton(Icons.BACK, this::back);
+        // the theme hides the one of the other platform
+        button.getChildren().add(Icons.ARROW_BACK.create());
+        button.getStyleClass().add("back-button");
+        return button;
     }
 
     private IconButton menuButton() {
@@ -1230,7 +1233,6 @@ public class Shell extends StackPane {
     private Timeline keyboardMotion;
 
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
-    private static final PseudoClass ANDROID = PseudoClass.getPseudoClass("android");
     private static final PseudoClass COMPACT = PseudoClass.getPseudoClass("compact");
     private static final PseudoClass MEDIUM = PseudoClass.getPseudoClass("medium");
     private static final PseudoClass EXPANDED = PseudoClass.getPseudoClass("expanded");

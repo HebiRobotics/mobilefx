@@ -35,9 +35,9 @@ public class Motion {
     }
 
     /**
-     * The phone's system, whose habits scrolling, back gestures and swipe rows follow whatever the
-     * theme: Android, otherwise iOS, also on the desktop unless {@link MobileOs#family} says otherwise.
-     * The motion of the controls' look comes from -mobile-motion ({@link Style}).
+     * The phone's system, whose back gesture the shell follows whatever the theme: Android, otherwise
+     * iOS, also on the desktop unless {@link MobileOs#family} says otherwise. Scrolling past an edge,
+     * swipe rows and the motion of the controls' look come from -mobile-motion ({@link Style}).
      */
     public static final boolean ANDROID = MobileOs.family() == MobileOs.ANDROID;
 

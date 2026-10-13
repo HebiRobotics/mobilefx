@@ -46,6 +46,7 @@ final class MenuDrag {
         menu.addEventFilter(MouseEvent.MOUSE_CLICKED, drag::released);
         menu.addEventFilter(TouchEvent.TOUCH_RELEASED, event -> drag.lifted());
         menu.addEventFilter(ScrollEvent.ANY, drag::touchScrolled);
+        menu.addEventHandler(WindowEvent.WINDOW_SHOWN, event -> drag.overscroll.shown());
         menu.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> {
             drag.arrowTimer.stop();
             drag.activate(null);
@@ -70,7 +71,7 @@ final class MenuDrag {
 
     private MenuDrag(ContextMenu menu) {
         this.menu = menu;
-        overscroll = new MenuOverscroll(menu, Motion.ANDROID);
+        overscroll = new MenuOverscroll(menu);
         arrowTimer.setCycleCount(Animation.INDEFINITE);
     }
 

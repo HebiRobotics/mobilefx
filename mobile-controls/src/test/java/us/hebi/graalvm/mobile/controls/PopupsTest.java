@@ -837,11 +837,12 @@ public class PopupsTest {
         }
     }
 
-    // A finger past the start moves the rows by the rubber band on iOS, which the desktop follows, and they spring
-    // back at the lift. Under reduced motion they stay at the edge.
+    // A finger past the start moves the rows by the rubber band in the iOS theme, and they spring back at the lift.
+    // Under reduced motion they stay at the edge.
     @Test
     public void menuRubberBandsPastItsEnd() throws Exception {
         var choice = tallChoiceBox(0);
+        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         FxPlatform.showScene(() -> new Scene(new VBox(choice)), 393, 600);
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(choice::show);
@@ -866,39 +867,62 @@ public class PopupsTest {
     }
 
     // Android's stretch past the end keeps the pulled bottom edge and scales the rows away from it, cached, and
-    // recedes at the lift
+    // recedes at the lift. A menu takes the theme's platform whenever it shows, the same one moved its rows by
+    // the rubber band in the iOS theme before.
     @Test
-    public void menuStretchesPastItsEndOnAndroid() throws Exception {
+    public void menuStretchesPastItsEndInTheAndroidTheme() throws Exception {
         var choice = tallChoiceBox(39);
+        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         FxPlatform.showScene(() -> new Scene(new VBox(choice)), 393, 600);
         FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(choice::show);
-        FxPlatform.waitForEvents();
-        var item = FxPlatform.runAndWait(() -> menuItem(choice, 36));
-        double rest = FxPlatform.runAndWait(() -> sceneY(item));
-        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.ON));
         try {
+            var shifted = showMenuItem(choice, 36);
             FxPlatform.runAndWait(() -> {
-                var overscroll = new MenuOverscroll((ContextMenu) item.getScene().getWindow(), true);
-                overscroll.pressed();
-                overscroll.scrollBy(DRAG);
+                var center = dragUp(shifted);
+                assertFalse(shifted.getTransforms().isEmpty(), "moved past the end in the iOS theme");
+                assertNull(scale(shifted), "by the rubber band's shift");
+                fire(shifted, MouseEvent.MOUSE_RELEASED, center, -DRAG);
+            });
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
+                choice.hide();
+                MobileTheme.setPlatform(MobileOs.ANDROID);
+            });
+            FxPlatform.waitForEvents();
+
+            var item = showMenuItem(choice, 36);
+            double rest = FxPlatform.runAndWait(() -> sceneY(item));
+            FxPlatform.runAndWait(() -> {
+                var center = dragUp(item);
                 var box = item.getParent();
                 var clip = (Rectangle) box.getClip();
-                double scale = 1 + Scrolling.stretch(DRAG, clip.getHeight());
-                double center = item.getLayoutY() + item.getLayoutBounds().getCenterY();
+                double scale = 1 + Scrolling.stretch(DRAG - 10, clip.getHeight());
+                double middle = item.getLayoutY() + item.getLayoutBounds().getCenterY();
                 double bottom = clip.getY() + clip.getHeight();
-                assertEquals(box.localToScene(0, bottom - (bottom - center) * scale).getY(), sceneY(item), 1E-3,
+                assertEquals(box.localToScene(0, bottom - (bottom - middle) * scale).getY(), sceneY(item), 1E-3,
                         "stretched away from the bottom");
                 assertTrue(item.isCache(), "cached while stretched");
-                overscroll.released();
-                return null;
+                fire(item, MouseEvent.MOUSE_RELEASED, center, -DRAG);
             });
             FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> item.getTransforms().isEmpty()));
             assertEquals(rest, FxPlatform.runAndWait(() -> sceneY(item)), 1E-6, "receded");
             assertFalse(FxPlatform.runAndWait(item::isCache), "not cached at rest");
         } finally {
-            FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
+                MobileTheme.setPlatform(MobileOs.IOS);
+            });
         }
+    }
+
+    // the row of the item in the choice box's menu once it has opened, with motion on from then on
+    private static Node showMenuItem(ChoiceBox<String> choice, int index) {
+        FxPlatform.runAndWait(choice::show);
+        FxPlatform.waitForEvents();
+        return FxPlatform.runAndWait(() -> {
+            MobileTheme.animationsProperty().set(MobileTheme.Animations.ON);
+            return menuItem(choice, index);
+        });
     }
 
     // The rows run under both arrows to the menu's edge and show through their fade, the stock menu cut the row at

@@ -10,6 +10,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -19,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The appearance as the scene's colour scheme and the platform as the application's stylesheet,
- * both switched live on a showing scene
+ * both switched live on a showing scene, and the Android theme's own Roboto
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -126,6 +127,27 @@ public class MobileThemeTest {
 
         FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         assertThrows(IllegalArgumentException.class, () -> MobileTheme.setPlatform(MobileOs.DESKTOP));
+    }
+
+    // On a system without Roboto the Android theme's text is in the bundled one, bold text in its Bold, and
+    // Medium is a family of its own since JavaFX knows a regular and a bold font per family
+    @Test
+    public void androidThemeBringsRoboto() throws Exception {
+        var plain = new Label("plain");
+        var bold = new Label("bold");
+        bold.setStyle("-fx-font-weight: bold;");
+        var medium = new Label("medium");
+        medium.setStyle("-fx-font-family: \"Roboto Medium\";");
+        FxPlatform.showScene(() -> new Scene(new VBox(plain, bold, medium)), 300, 200);
+        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+        FxPlatform.waitForEvents();
+        try {
+            assertEquals("Roboto", FxPlatform.runAndWait(() -> plain.getFont().getName()));
+            assertEquals("Roboto Bold", FxPlatform.runAndWait(() -> bold.getFont().getName()));
+            assertEquals("Roboto Medium", FxPlatform.runAndWait(() -> medium.getFont().getName()));
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        }
     }
 
     private static double brightness(Labeled labeled) {

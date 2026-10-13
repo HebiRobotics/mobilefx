@@ -4,7 +4,10 @@ import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleRole;
@@ -17,11 +20,16 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 /**
  * A row that a finger drags to the left to uncover actions behind it, like the mail lists of both
- * platforms. Let go past half of the actions or with a flick it stays open, otherwise it springs
- * back. A tap on the open row closes it. The row keeps its own taps and long-presses, a drag
- * along it is not a tap there either.
+ * platforms. Let go past half of the actions or with a flick it stays open, otherwise it goes
+ * back, with the sheet's spring for -mobile-motion ios and Material's standard curve for android.
+ * A tap on the open row closes it. The row keeps its own taps and long-presses, a drag along it
+ * is not a tap there either.
  *
  * @author Florian Enner
  * @since 08 Oct 2026
@@ -96,6 +104,15 @@ public class SwipeRow extends StackPane {
 
     public void close() {
         settle(false);
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
     }
 
     private void pressed(MouseEvent event) {
@@ -194,7 +211,7 @@ public class SwipeRow extends StackPane {
         motion.stop();
         if (!Motion.isOn(this) || row.getTranslateX() == target) {
             spring.set(target);
-        } else if (Motion.ANDROID) {
+        } else if (style.get() == Motion.Style.ANDROID) {
             spring.stop();
             motion = new Timeline(new KeyFrame(Motion.MEDIUM, new KeyValue(row.translateXProperty(), target, Motion.STANDARD)));
             motion.play();
@@ -218,6 +235,7 @@ public class SwipeRow extends StackPane {
     private final Rectangle clip = new Rectangle();
     private Timeline motion = new Timeline();
     private final SpringTransition spring;
+    private final StyleableObjectProperty<Motion.Style> style = Motion.styleProperty(this, MOTION);
     private Runnable onOpened;
     private boolean enabled = true;
     private boolean open;
@@ -238,5 +256,14 @@ public class SwipeRow extends StackPane {
     private static final double FLICK_VELOCITY = 600;
     // [px/s] a faster flick would throw the row far past its actions
     private static final double MAX_SETTLE_VELOCITY = 3000;
+
+    private static final CssMetaData<SwipeRow, Motion.Style> MOTION = Motion.styleMetaData(row -> row.style);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(StackPane.getClassCssMetaData());
+        list.add(MOTION);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
 
 }
