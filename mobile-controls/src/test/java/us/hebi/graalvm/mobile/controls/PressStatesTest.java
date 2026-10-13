@@ -1,20 +1,33 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.css.TransitionEvent;
+import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBase;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Hyperlink;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.SplitMenuButton;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.Background;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The pressed and selected states of Hyperlink and ToggleButton as the themes compute them: on iOS a
- * link without an underline and both dimmed while pressed like a button, on Android an underlined
- * link and the ripple on the plain toggle button but not on chips and segments. No visited colour.
+ * link without an underline and both dimmed while pressed like a button, fading back after the release,
+ * on Android an underlined link and the ripple on the plain toggle button but not on chips and segments,
+ * a state layer around a pressed check box or radio button and on a split button. No visited colour.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -84,8 +97,97 @@ public class PressStatesTest {
         });
     }
 
+    @Test
+    public void androidStateLayerAroundCheckBoxAndRadioButton() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var checked = new CheckBox("checked");
+            checked.setSelected(true);
+            var chosen = new RadioButton("chosen");
+            chosen.setSelected(true);
+            var controls = new ButtonBase[]{new CheckBox("check"), checked, new RadioButton("radio"), chosen};
+            layOut(MobileOs.ANDROID, controls);
+            for (ButtonBase control : controls) {
+                var box = (Region) control.lookup(control instanceof CheckBox ? ".box" : ".radio");
+                assertEquals(box.getWidth(), layerWidth(box), control.getText() + " at rest");
+                control.arm();
+                control.applyCss();
+                assertEquals(40, layerWidth(box), 0.5, control.getText());
+                assertEquals(40, box.getHeight() + box.getBackground().getOutsets().getTop()
+                        + box.getBackground().getOutsets().getBottom(), 0.5, control.getText());
+                control.disarm();
+                control.applyCss();
+                assertEquals(box.getWidth(), layerWidth(box), control.getText() + " released");
+            }
+        });
+    }
+
+    @Test
+    public void androidStateLayerOnSplitMenuButtonLabel() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var split = new SplitMenuButton();
+            split.setText("split");
+            layOut(MobileOs.ANDROID, split);
+            var rest = fill(split.getBackground());
+            split.arm();
+            split.applyCss();
+            assertNotEquals(rest, fill(split.getBackground()));
+            split.disarm();
+            split.applyCss();
+            assertEquals(rest, fill(split.getBackground()));
+        });
+    }
+
+    @Test
+    public void iosDimFadesBackAfterTheRelease() throws Exception {
+        var controls = new ButtonBase[]{new Button("button"), new ToggleButton("toggle"), new Hyperlink("link")};
+        for (boolean reducedMotion : new boolean[]{false, true}) {
+            var scene = FxPlatform.showScene(() -> {
+                var content = new Scene(new VBox(controls), 393, 600);
+                content.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+                return content;
+            }, 393, 600);
+            // once shown, where a MobileTheme that another test installed gives the scene its own
+            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(reducedMotion));
+            FxPlatform.waitForEvents();
+            for (ButtonBase control : controls) {
+                var events = new ArrayList<TransitionEvent>();
+                EventHandler<TransitionEvent> onTransition = events::add;
+                FxPlatform.runAndWait(control::arm);
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    assertEquals(0.6, control.getOpacity(), 1e-6, control.getText() + " dims at once");
+                    control.addEventHandler(TransitionEvent.ANY, onTransition);
+                    control.disarm();
+                });
+                if (reducedMotion) {
+                    FxPlatform.waitForEvents();
+                } else {
+                    // a tap as short as this one still plays the whole fade
+                    FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> events.stream()
+                            .anyMatch(event -> event.getEventType() == TransitionEvent.END)));
+                }
+                FxPlatform.runAndWait(() -> {
+                    control.removeEventHandler(TransitionEvent.ANY, onTransition);
+                    assertEquals(1, control.getOpacity(), control.getText());
+                    if (reducedMotion) {
+                        assertEquals(List.of(), events, control.getText() + " without motion");
+                    } else {
+                        assertEquals(TransitionEvent.RUN, events.get(0).getEventType(), control.getText());
+                        assertEquals(Motion.BUTTON_RELEASE, events.get(events.size() - 1).getElapsedTime(), control.getText());
+                    }
+                });
+            }
+        }
+    }
+
     private static Node ripple(Node node) {
         return node.lookup(".ripple");
+    }
+
+    // of the box with the fills that reach beyond it
+    private static double layerWidth(Region box) {
+        var outsets = box.getBackground().getOutsets();
+        return box.getWidth() + outsets.getLeft() + outsets.getRight();
     }
 
     private static Object fill(Background background) {

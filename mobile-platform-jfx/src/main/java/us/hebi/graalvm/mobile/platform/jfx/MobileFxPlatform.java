@@ -88,6 +88,40 @@ public final class MobileFxPlatform {
     }
 
     /**
+     * The finger that JavaFX turns into mouse events, as the system sampled it. The events have no time,
+     * whole pixels on Android, and one place where the system took several
+     *
+     * @param pressNanos when it went down, on the system's clock for touches, which is not System.nanoTime's
+     * @param liftNanos  when it lifted, 0 while it is down. On Android also 0 if it lifted before another
+     *                   finger, which the mouse goes on with
+     * @param nanos      when each sample was taken, oldest first: the press and every move since, of a long
+     *                   drag the newest, which reach back a tenth of a second at least
+     * @param x          [scene px] of each sample. On Android always in the stage's scene, which the scene
+     *                   of a popup is offset from
+     * @param y          [scene px] of each sample
+     */
+    public record Touch(long pressNanos, long liftNanos, long[] nanos, double[] x, double[] y) {
+    }
+
+    /**
+     * The finger behind the mouse event that is being handled, the first one down of several. In a
+     * handler of the release it has lifted. On Android a handler may find samples newer than its event,
+     * and after a stall a finger that went down since
+     */
+    public static Touch getTouch() {
+        long[] nanos = new long[touchCount];
+        double[] x = new double[touchCount];
+        double[] y = new double[touchCount];
+        for (int i = 0; i < touchCount; i++) {
+            int index = (touchStart + i) % TOUCH_SAMPLES;
+            nanos[i] = touchNanos[index];
+            x[i] = touchX[index];
+            y[i] = touchY[index];
+        }
+        return new Touch(touchPressNanos, touchLiftNanos, nanos, x, y);
+    }
+
+    /**
      * @param handler called on the FX thread for Android's system back, true if the app went back
      *                itself. Without one or on false the app goes to the background, as the system
      *                does for a launcher's root activity since Android 12. iOS has no system back
@@ -167,6 +201,41 @@ public final class MobileFxPlatform {
         }
     }
 
+    // A sample of the finger, before glass gets the event it is part of. iOS sends it on the FX thread. Android's
+    // comes from the activity's thread and is queued ahead of glass's event, which monocle hands to the FX
+    // thread in two turns of the same queue (AndroidInputDeviceRegistry, then MouseInput): the samples of the
+    // events that waited in between are there before the handler runs
+    @CEntryPoint(name = "mobile_jfx_touch")
+    static void touch(IsolateThread thread, int phase, long nanos, double x, double y) {
+        if (Platform.isFxApplicationThread()) {
+            sample(phase, nanos, x, y);
+        } else {
+            Platform.runLater(() -> sample(phase, nanos, x, y));
+        }
+    }
+
+    private static void sample(int phase, long nanos, double x, double y) {
+        if (phase == TOUCH_LIFT) {
+            touchLiftNanos = nanos;
+            return;
+        }
+        if (phase == TOUCH_PRESS) {
+            touchCount = 0;
+            touchPressNanos = nanos;
+            touchLiftNanos = 0;
+        }
+        // a ring, the oldest is overwritten when full
+        int newest = (touchStart + touchCount) % TOUCH_SAMPLES;
+        touchNanos[newest] = nanos;
+        touchX[newest] = x;
+        touchY[newest] = y;
+        if (touchCount < TOUCH_SAMPLES) {
+            touchCount++;
+        } else {
+            touchStart = (touchStart + 1) % TOUCH_SAMPLES;
+        }
+    }
+
     // mobile_jfx.c
     @CFunction("mobile_jfx_move_to_back")
     private static native void moveToBack();
@@ -200,6 +269,21 @@ public final class MobileFxPlatform {
     private static final ReadOnlyObjectWrapper<Insets> safeArea = new ReadOnlyObjectWrapper<>(Insets.EMPTY);
     private static final ReadOnlyObjectWrapper<Keyboard> keyboard = new ReadOnlyObjectWrapper<>(Keyboard.HIDDEN);
     private static volatile BooleanSupplier backHandler;
+
+    // FxActivity and mobile_jfx.m, a move is 1
+    private static final int TOUCH_PRESS = 0;
+    private static final int TOUCH_LIFT = 2;
+    // a tenth of a second of a screen that samples 640 times a second, phones do 120 to 480
+    private static final int TOUCH_SAMPLES = 64;
+
+    // FX thread only: the newest samples of the finger
+    private static final long[] touchNanos = new long[TOUCH_SAMPLES];
+    private static final double[] touchX = new double[TOUCH_SAMPLES];
+    private static final double[] touchY = new double[TOUCH_SAMPLES];
+    private static int touchStart;
+    private static int touchCount;
+    private static long touchPressNanos;
+    private static long touchLiftNanos;
 
     static {
         MobilePlatform.addAppStateListener(state -> Platform.runLater(() -> appState.set(state)));

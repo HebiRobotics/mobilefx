@@ -9,6 +9,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -16,8 +17,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Equal segments at the theme's height, the indicator under the selection, springing on iOS and
- * jumping on Android, a selection that a tap cannot clear, and on iOS a drag of the selected segment that
- * takes the indicator along and selects where it lifts
+ * jumping on Android, a pressed segment that dims in its shape, a selection that a tap cannot clear, and
+ * on iOS a drag of the selected segment that takes the indicator along and selects where it lifts
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -75,6 +76,37 @@ public class SegmentedControlTest {
             control.layout();
             assertEquals(control.getSegments().get(1).getLayoutX(), indicator.getLayoutX());
         });
+    }
+
+    @Test
+    public void pressedSegmentDims() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var control = new SegmentedControl("One", "Two", "Three");
+                control.select(1);
+                layOut(platform, true, control);
+                boolean ios = platform == MobileOs.IOS;
+                for (int i = 0; i < 3; i++) {
+                    var segment = control.getSegments().get(i);
+                    String name = platform.name() + " " + segment.getText();
+                    assertEquals(i == 0, hasState(segment, "first"), name);
+                    assertEquals(i == 2, hasState(segment, "last"), name);
+                    assertFalse(isFilled(segment), name + " at rest");
+                    segment.arm();
+                    control.applyCss();
+                    // UIKit dims only the others
+                    assertEquals(!ios || i != 1, isFilled(segment), name);
+                    if (!ios) {
+                        var radii = segment.getBackground().getFills().get(0).getRadii();
+                        assertEquals(i == 0, radii.getTopLeftHorizontalRadius() > 0, name + " rounded at the control's end");
+                        assertEquals(i == 2, radii.getTopRightHorizontalRadius() > 0, name + " rounded at the control's end");
+                    }
+                    segment.disarm();
+                    control.applyCss();
+                    assertFalse(isFilled(segment), name + " released");
+                }
+            });
+        }
     }
 
     @Test
@@ -199,6 +231,10 @@ public class SegmentedControlTest {
 
     private static boolean hasState(Node node, String pseudoClass) {
         return node.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals(pseudoClass));
+    }
+
+    private static boolean isFilled(ToggleButton segment) {
+        return ((Color) segment.getBackground().getFills().get(0).getFill()).getOpacity() > 0;
     }
 
 }

@@ -179,6 +179,47 @@ public class WheelPickerTest {
     }
 
     @Test
+    public void flingsAtTheSpeedOfTheSystemsSamples() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                // a flick at 1000 px/s whose drags are all handled with the last one tells the handlers no speed
+                var bunched = wheel(platform, 200, 0);
+                flick(bunched, 1000, 30, 30, 0);
+                var bunchedSkin = (WheelPickerSkin<?>) bunched.getSkin();
+                assertEquals(Animation.Status.STOPPED, bunchedSkin.spin.getStatus(), platform + " by the handlers' times");
+                bunchedSkin.offset.stop();
+
+                var touch = new TouchSamples[1];
+                try {
+                    MobileTheme.setSystemTouch(() -> touch[0]);
+                    var picker = wheel(platform, 200, 0);
+                    touch[0] = sampled(picker, 1000, 30, 0);
+                    flick(picker, 1000, 30, 30, 0);
+                    assertEquals(expectedRow(platform, 0, 1000, 30), land(picker), platform + " by the system's samples");
+
+                    // the handlers see the flick, the system a finger that rested for 50 ms before it lifted
+                    var rested = wheel(platform, 200, 0);
+                    var restedSkin = (WheelPickerSkin<?>) rested.getSkin();
+                    touch[0] = sampled(rested, 1000, 30, 50_000_000);
+                    flick(rested, 1000, 30, 1, 0);
+                    assertEquals(Animation.Status.STOPPED, restedSkin.spin.getStatus(), platform + " after a rest");
+                    restedSkin.offset.interpolate(1);
+                    assertEquals(Math.round(120 / 34.0), restedSkin.offset.getValue(), 0, platform + " onto the row it rested at");
+                    restedSkin.offset.stop();
+
+                    // a finger that went down since is not the one of this release, which leaves the handlers' times
+                    var pressedAgain = wheel(platform, 200, 0);
+                    touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
+                    flick(pressedAgain, 1000, 30, 1, 0);
+                    assertEquals(expectedRow(platform, 0, 1000, 30), land(pressedAgain), platform + " with another finger down");
+                } finally {
+                    MobileTheme.setSystemTouch(null);
+                }
+            });
+        }
+    }
+
+    @Test
     public void flickLandsOnTheProjectedRow() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -465,6 +506,25 @@ public class WheelPickerTest {
         picker.fireEvent(mouse(picker, MouseEvent.MOUSE_RELEASED, y));
     }
 
+    /**
+     * The system's samples of the finger of {@link #flick}, in the scene and on a clock of their own
+     *
+     * @param restNanos between its last move and its lift
+     */
+    private static TouchSamples sampled(WheelPicker<?> picker, double pixelsPerSecond, int drags, long restNanos) {
+        long[] nanos = new long[drags + 1];
+        double[] x = new double[drags + 1];
+        double[] y = new double[drags + 1];
+        double middle = picker.getHeight() / 2;
+        for (int i = 0; i <= drags; i++) {
+            var scene = picker.localToScene(picker.getWidth() / 2, middle - pixelsPerSecond * i * TOUCH_NANOS * 1E-9);
+            nanos[i] = UPTIME_NANOS + i * TOUCH_NANOS;
+            x[i] = scene.getX();
+            y[i] = scene.getY();
+        }
+        return new TouchSamples(nanos[drags] + restNanos, nanos, x, y);
+    }
+
     // when the drag is handled that happened at index * 4 ms
     private static long handledNanos(int index, int drags, int batch, long gapNanos) {
         int last = Math.min(drags, (index + batch - 1) / batch * batch);
@@ -524,6 +584,8 @@ public class WheelPickerTest {
     private static final long TOUCH_NANOS = 4_000_000;
     private static final long FRAME_NANOS = 8_000_000;
     private static final long STILL_NANOS = 150_000_000;
+    // the system's clock for touches at a press, which is not the skin's
+    private static final long UPTIME_NANOS = 123_456_789_000_000L;
     // drags of 0.8 px at 200 px/s that lift 0.31, 0.47, 0.54, 0.71, 1.11, 1.46 and 1.53 rows from the start
     private static final int[] SLOW_DRAGS = {13, 20, 23, 30, 47, 62, 65};
 

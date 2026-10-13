@@ -331,7 +331,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     // package-private for the tests, which play both by hand
     final SpringTransition offset = new SpringTransition(PRECISION, this::placeRows);
     final Spin spin = new Spin();
-    private final DragVelocity finger = new DragVelocity();
+    private final DragVelocity finger = new DragVelocity(Orientation.VERTICAL);
     private final EventHandler<MouseEvent> onMouse = this::handle;
     private final EventHandler<ScrollEvent> onScroll = this::handle;
     private final EventHandler<KeyEvent> onKey = this::handle;

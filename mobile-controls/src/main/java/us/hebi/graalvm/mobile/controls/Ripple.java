@@ -99,6 +99,9 @@ final class Ripple extends Region {
         double arc = 2 * Math.min(radius, Math.min(clip.getWidth(), clip.getHeight()) / 2);
         clip.setArcWidth(arc);
         clip.setArcHeight(arc);
+        // NGNode.renderClip applies the node's opacity twice under a clip that is not a plain rectangle
+        // (see JDK-8089024), so the 10 % of a pill showed as 1 %. A cached node renders its clip at full opacity.
+        setCache(arc > 0);
     }
 
     /**

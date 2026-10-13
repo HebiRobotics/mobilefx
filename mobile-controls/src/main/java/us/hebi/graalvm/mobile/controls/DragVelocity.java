@@ -1,7 +1,14 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.geometry.Orientation;
+
 /**
- * The speed of a finger when it lifts: the slope of the least-squares line through the drags of
+ * The speed of a finger when it lifts. From the system's own samples of the finger, where the app
+ * hands them over ({@link MobileTheme#setSystemTouch}), it is what the platform makes of them:
+ * Android's VelocityTracker with its default strategy (LSQ2, AOSP's VelocityTracker.cpp), and on iOS
+ * the least-squares line through the last 40 ms, the speed UIPickerView was measured to coast with.
+ * <p>
+ * Without them it is the slope of the least-squares line through the drags of
  * its last tenth of a second. JavaFX's events carry no time, so the times are the handler's, which
  * come in bunches whenever the FX thread is busy: logged on the phones as two drags a millisecond
  * apart every 30 ms while a wheel turned. Hence a sample lasts a few milliseconds and keeps the
@@ -14,6 +21,13 @@ package us.hebi.graalvm.mobile.controls;
  * @since 13 Oct 2026
  */
 final class DragVelocity {
+
+    /**
+     * @param axis that the positions run along, the x or the y of the system's samples
+     */
+    DragVelocity(Orientation axis) {
+        this.axis = axis;
+    }
 
     /**
      * @param nanos    when the press was handled, System.nanoTime
@@ -52,6 +66,11 @@ final class DragVelocity {
      * @return [px/s] of the finger, 0 when it rested before it lifted
      */
     double lift(long nanos, Motion.Style style) {
+        TouchSamples touch = MobileTheme.getSystemTouch();
+        // one that is down is not the finger of this release
+        if (touch != null && touch.liftNanos != 0) {
+            return lift(touch, axis, style);
+        }
         if (count == 0 || nanos - lastNanos > WINDOW_NANOS) {
             return 0;
         }
@@ -59,6 +78,77 @@ final class DragVelocity {
             return line(IOS_WINDOW_NANOS);
         }
         return line(WINDOW_NANOS);
+    }
+
+    /**
+     * @return [scene px/s] of a finger that lifted, from the system's samples of it, 0 when it rested before
+     */
+    static double lift(TouchSamples touch, Orientation axis, Motion.Style style) {
+        long[] nanos = touch.nanos;
+        double[] positions = axis == Orientation.HORIZONTAL ? touch.x : touch.y;
+        int newest = nanos.length - 1;
+        if (newest < 0 || touch.liftNanos - nanos[newest] > PAUSE_NANOS) {
+            return 0;
+        }
+        int n = 1;
+        if (style == Motion.Style.ANDROID) {
+            // what VelocityTracker keeps: no more than HISTORY_SIZE samples of its HORIZON since the last pause
+            while (n <= newest && n < HISTORY && nanos[newest] - nanos[newest - n] <= WINDOW_NANOS
+                    && nanos[newest - n + 1] - nanos[newest - n] <= PAUSE_NANOS) {
+                n++;
+            }
+            // LeastSquaresVelocityTrackerStrategy::getVelocity lowers the degree for two samples and has none for one
+            return n > 2 ? parabolaSlope(nanos, positions, n) : lineSlope(nanos, positions, n);
+        }
+        while (n <= newest && nanos[newest] - nanos[newest - n] <= IOS_WINDOW_NANOS) {
+            n++;
+        }
+        return lineSlope(nanos, positions, n);
+    }
+
+    // of the least-squares line through the newest n samples
+    private static double lineSlope(long[] nanos, double[] positions, int n) {
+        if (n < 2) {
+            return 0;
+        }
+        int newest = nanos.length - 1;
+        double sx = 0, sy = 0, sxx = 0, sxy = 0;
+        for (int i = newest - n + 1; i <= newest; i++) {
+            double x = -(nanos[newest] - nanos[i]) * 1E-9;
+            double y = positions[i];
+            sx += x;
+            sy += y;
+            sxx += x * x;
+            sxy += x * y;
+        }
+        // none for samples of one time, as two that whole milliseconds made one
+        double denominator = sxx - sx * sx / n;
+        return denominator == 0 ? 0 : (sxy - sx * sy / n) / denominator;
+    }
+
+    // solveUnweightedLeastSquaresDeg2: at the newest sample, of the least-squares parabola through the newest n
+    private static double parabolaSlope(long[] nanos, double[] positions, int n) {
+        int newest = nanos.length - 1;
+        double sx = 0, sy = 0, sxx = 0, sxy = 0, sx3 = 0, sx4 = 0, sx2y = 0;
+        for (int i = newest - n + 1; i <= newest; i++) {
+            double x = -(nanos[newest] - nanos[i]) * 1E-9;
+            double y = positions[i];
+            sx += x;
+            sy += y;
+            sxx += x * x;
+            sxy += x * y;
+            sx3 += x * x * x;
+            sx4 += x * x * x * x;
+            sx2y += x * x * y;
+        }
+        // the source's Sxx, Sxy, Sxx2, Sx2y and Sx2x2
+        double xx = sxx - sx * sx / n;
+        double xy = sxy - sx * sy / n;
+        double xx2 = sx3 - sx * sxx / n;
+        double x2y = sx2y - sxx * sy / n;
+        double x2x2 = sx4 - sxx * sxx / n;
+        double denominator = xx * x2x2 - xx2 * xx2;
+        return denominator == 0 ? 0 : (xy * x2x2 - x2y * xx2) / denominator;
     }
 
     // drags of the window before the newest one
@@ -93,6 +183,7 @@ final class DragVelocity {
         return (sxy - sx * sy / n) / (sxx - sx * sx / n);
     }
 
+    private final Orientation axis;
     private final long[] times = new long[SAMPLES];
     private final double[] positions = new double[SAMPLES];
     private int start;
@@ -102,9 +193,13 @@ final class DragVelocity {
     // of the last drag, also one that only moved the newest sample
     private long lastNanos;
 
-    // Also how long a finger may rest before its lift is one from rest: handler times cannot tell the 40 ms of
-    // VelocityTracker's ASSUME_POINTER_STOPPED_TIME from a busy frame
+    // VelocityTracker's HORIZON. Also how long a finger may rest before its lift is one from rest: handler times
+    // cannot tell the 40 ms of VelocityTracker's ASSUME_POINTER_STOPPED_TIME from a busy frame
     private static final long WINDOW_NANOS = 100_000_000;
+    // The system's times can: ASSUME_POINTER_STOPPED_TIME and HISTORY_SIZE. On iOS the pause is the window of the
+    // line, assumed, as a finger at rest was not measured there
+    private static final long PAUSE_NANOS = 40_000_000;
+    private static final int HISTORY = 20;
     // UIPickerView's coast speed equals the finger's mean speed over about its last 40 ms, measured. Four samples
     // are there once the drags arrive at the screen's rate.
     private static final long IOS_WINDOW_NANOS = 40_000_000;

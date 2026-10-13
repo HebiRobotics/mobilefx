@@ -5660,7 +5660,7 @@ Text {
   -fx-background-radius: 8px 8px 2px 2px;
 }
 
-.menu-button:showing, .split-menu-button:showing {
+.menu-button:showing, .split-menu-button:showing, .split-menu-button:armed, .split-menu-button:focused:armed {
   -fx-background-color: -color-button-bg, -color-bg-pressed;
 }
 
@@ -5719,6 +5719,16 @@ Text {
   -fx-background-color: -color-accent;
 }
 
+.check-box:armed > .box, .check-box:armed > .box:hover {
+  -fx-background-color: -color-bg-pressed, -color-fg-muted, -color-bg-default;
+  -fx-background-insets: -10px, 0, 2px;
+  -fx-background-radius: 999px, 2px, 0;
+}
+
+.check-box:indeterminate:armed > .box, .check-box:selected:armed > .box {
+  -fx-background-color: -color-bg-pressed, -color-accent;
+}
+
 .radio-button > .radio, .radio-button > .radio:hover {
   -fx-background-color: -color-fg-muted, -color-bg-default;
   -fx-background-insets: 0, 2px;
@@ -5734,6 +5744,16 @@ Text {
 .radio-button:selected > .radio > .dot {
   -fx-background-color: -color-accent;
   -fx-background-insets: 1px;
+}
+
+.radio-button:armed > .radio, .radio-button:armed > .radio:hover {
+  -fx-background-color: -color-bg-pressed, -color-fg-muted, -color-bg-default;
+  -fx-background-insets: -9px, 0, 2px;
+  -fx-background-radius: 999px;
+}
+
+.radio-button:selected:armed > .radio {
+  -fx-background-color: -color-bg-pressed, -color-accent, -color-bg-default;
 }
 
 .text-input:focused {
@@ -6211,6 +6231,15 @@ Text {
   -fx-scale-x: 0.857;
   -fx-scale-y: 0.857;
 }
+.toggle-button.switch:armed > .track > .thumb, .toggle-button.switch:selected:armed > .track > .thumb {
+  -fx-background-color: -color-bg-pressed, -color-border-default;
+  -fx-background-insets: -6px, 0;
+  -fx-scale-x: 1;
+  -fx-scale-y: 1;
+}
+.toggle-button.switch:selected:armed > .track > .thumb {
+  -fx-background-color: -color-bg-pressed, -color-fg-emphasis;
+}
 
 /* Bottom sheet */
 .bottom-sheet {
@@ -6605,14 +6634,17 @@ Text {
 .segmented-control > .segment:selected, .segmented-control > .segment:selected:focused {
   -fx-text-fill: -color-segment-fg-selected;
 }
+.segmented-control > .segment:armed, .segmented-control > .segment:selected:armed {
+  -fx-background-color: -color-bg-pressed;
+}
 
-.segmented-control > .indicator {
+.segmented-control > .indicator, .segmented-control > .segment:armed, .segmented-control > .segment:selected:armed {
   -fx-background-radius: 0;
 }
-.segmented-control > .indicator:first {
+.segmented-control > .indicator:first, .segmented-control > .segment:armed:first, .segmented-control > .segment:selected:armed:first {
   -fx-background-radius: 999px 0 0 999px;
 }
-.segmented-control > .indicator:last {
+.segmented-control > .indicator:last, .segmented-control > .segment:armed:last, .segmented-control > .segment:selected:armed:last {
   -fx-background-radius: 0 999px 999px 0;
 }
 

@@ -14,8 +14,12 @@ $radius: if($ios, 10px, 20px);
 // the durations of Motion.java
 $motion-short: 100ms;
 $motion-medium: 200ms;
+// UIButton's highlight back after the release, Motion.BUTTON_RELEASE
+$button-release: 240ms cubic-bezier(0.41, 0.1, 0.58, 1.04) !default;
 // UISwitch's knob while held
 $switch-thumb-held-width: 34px !default;
+// Material's state layer around a pressed check box, radio button or switch handle, which are 20, 22 and 28 px
+$state-layer-size: 40px !default;
 // the value indicator of Material's discrete slider
 $value-indicator-width: 48px !default;
 $value-indicator-height: 44px !default;
@@ -460,8 +464,9 @@ $rail-item-gap: 4px !default;
     }
   }
 
-  // a state layer while the menu is open, until the menu buttons get the ripple
-  .menu-button:showing, .split-menu-button:showing {
+  // a state layer while the menu is open or the split button's label is pressed, until the menu buttons get
+  // the ripple
+  .menu-button:showing, .split-menu-button:showing, .split-menu-button:armed, .split-menu-button:focused:armed {
     -fx-background-color: -color-button-bg, -color-bg-pressed;
   }
 
@@ -537,6 +542,17 @@ $rail-item-gap: 4px !default;
     -fx-background-color: -color-accent;
   }
 
+  // the state layer around a pressed box, behind its fills
+  .check-box:armed > .box, .check-box:armed > .box:hover {
+    -fx-background-color: -color-bg-pressed, -color-fg-muted, -color-bg-default;
+    -fx-background-insets: math.div(20px - $state-layer-size, 2), 0, 2px;
+    -fx-background-radius: 999px, 2px, 0;
+  }
+
+  .check-box:indeterminate:armed > .box, .check-box:selected:armed > .box {
+    -fx-background-color: -color-bg-pressed, -color-accent;
+  }
+
   // a 20 dp ring, in the primary with a 10 dp dot when selected
   .radio-button > .radio, .radio-button > .radio:hover {
     -fx-background-color: -color-fg-muted, -color-bg-default;
@@ -555,6 +571,17 @@ $rail-item-gap: 4px !default;
       -fx-background-color: -color-accent;
       -fx-background-insets: 1px;
     }
+  }
+
+  // the state layer around a pressed ring
+  .radio-button:armed > .radio, .radio-button:armed > .radio:hover {
+    -fx-background-color: -color-bg-pressed, -color-fg-muted, -color-bg-default;
+    -fx-background-insets: math.div(22px - $state-layer-size, 2), 0, 2px;
+    -fx-background-radius: 999px;
+  }
+
+  .radio-button:selected:armed > .radio {
+    -fx-background-color: -color-bg-pressed, -color-accent, -color-bg-default;
   }
 }
 
@@ -1201,6 +1228,18 @@ $rail-item-gap: 4px !default;
         -fx-scale-y: 0.857;
       }
     }
+
+    // a pressed thumb grows to its 28 dp inside the state layer
+    &:armed > .track > .thumb, &:selected:armed > .track > .thumb {
+      -fx-background-color: -color-bg-pressed, -color-border-default;
+      -fx-background-insets: math.div(28px - $state-layer-size, 2), 0;
+      -fx-scale-x: 1;
+      -fx-scale-y: 1;
+    }
+
+    &:selected:armed > .track > .thumb {
+      -fx-background-color: -color-bg-pressed, -color-fg-emphasis;
+    }
   }
 }
 
@@ -1371,6 +1410,20 @@ $rail-item-gap: 4px !default;
     // the knob's stretch, not measured
     .toggle-button.switch > .track > .thumb {
       transition: -fx-min-width $motion-medium ease-out, -fx-max-width $motion-medium ease-out;
+    }
+
+    // UIButton dims in one frame and fades back after the release
+    .button, .toggle-button, .menu-button, .split-menu-button, .hyperlink {
+      transition: -fx-opacity $button-release;
+
+      &:armed, &:showing {
+        transition: all 0ms;
+      }
+    }
+
+    // the page dots change at once
+    .pagination .toggle-button {
+      transition: all 0ms;
     }
   }
 

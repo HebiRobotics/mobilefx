@@ -1,13 +1,15 @@
-// iOS window side of mobile-platform-jfx, linked into the image: reports the safe area and the
-// keyboard of the window glass created, locks it to landscape, keeps the screen on and is the editor
+// iOS window side of mobile-platform-jfx, linked into the image: reports the safe area, the keyboard
+// and the touches of the window glass created, locks it to landscape, keeps the screen on and is the editor
 // that the keyboard works on. Everything runs on the main thread, which is the FX thread.
 
 #import <UIKit/UIKit.h>
+#import <UIKit/UIGestureRecognizerSubclass.h>
 #import <objc/runtime.h>
 
 // Entry points of MobileFxPlatform.java, whose header does not exist yet when this compiles
 void mobile_jfx_safe_area(void *thread, double top, double right, double bottom, double left);
 void mobile_jfx_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
+void mobile_jfx_touch(void *thread, int phase, long long nanos, double x, double y);
 
 // Glass's, which makes JavaFX read the screens again
 extern void *jEnv;
@@ -139,6 +141,102 @@ __attribute__((constructor)) static void visualBoundsWithScene(void) {
     class_replaceMethod(UIScreen.class, @selector(applicationFrame), (IMP) applicationFrameOrBounds, method_getTypeEncoding(frame));
 }
 
+/* Touches */
+
+// MobileFxPlatform.java
+#define TOUCH_PRESS 0
+#define TOUCH_MOVE 1
+#define TOUCH_LIFT 2
+
+// Sees the touches of glass's window before its views do and leaves them as they are: it never recognizes, so
+// it cancels and delays nothing, and no other recognizer ends it. It follows the first finger down on one of
+// glass's views, the one glass makes the mouse, with every sample that UIKit put into one move while the main
+// thread was busy.
+@interface MobileFxTouches : UIGestureRecognizer
+@end
+
+@implementation MobileFxTouches {
+    __weak UITouch *finger;
+}
+
+// The time is on the clock of NSProcessInfo's systemUptime, the place in the points of the view glass takes
+// it in, which are the px of the JavaFX scene
+- (void)send:(int)phase sample:(UITouch *)sample of:(UITouch *)touch {
+    CGPoint place = [sample preciseLocationInView:touch.view.superview];
+    mobile_jfx_touch(fxThread, phase, llround(sample.timestamp * 1e9), place.x, place.y);
+}
+
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    // further fingers are not followed. One whose end never came here must not keep every later finger out
+    UITouch *down = finger;
+    if (down != nil && ![touches containsObject:down] && down.phase != UITouchPhaseEnded && down.phase != UITouchPhaseCancelled) {
+        return;
+    }
+    Class glassView = objc_getClass("GlassViewGL");
+    for (UITouch *touch in touches) {
+        if ([touch.view isKindOfClass:glassView]) {
+            finger = touch;
+            [self send:TOUCH_PRESS sample:touch of:touch];
+            return;
+        }
+    }
+}
+
+- (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    UITouch *touch = finger;
+    if (touch == nil || ![touches containsObject:touch]) {
+        return;
+    }
+    NSArray<UITouch *> *samples = [event coalescedTouchesForTouch:touch];
+    if (samples.count == 0) {
+        [self send:TOUCH_MOVE sample:touch of:touch];
+        return;
+    }
+    for (UITouch *sample in samples) {
+        [self send:TOUCH_MOVE sample:sample of:touch];
+    }
+}
+
+// Glass lets go of the mouse for a cancelled touch as well
+- (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    UITouch *touch = finger;
+    if (touch == nil || ![touches containsObject:touch]) {
+        return;
+    }
+    finger = nil;
+    [self send:TOUCH_LIFT sample:touch of:touch];
+}
+
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    [self touchesEnded:touches withEvent:event];
+}
+
+- (BOOL)canPreventGestureRecognizer:(UIGestureRecognizer *)prevented {
+    return NO;
+}
+
+- (BOOL)canBePreventedByGestureRecognizer:(UIGestureRecognizer *)preventing {
+    return NO;
+}
+
+@end
+
+static MobileFxTouches *touchWatcher;
+
+// Glass makes its window when the first stage shows, which may be after the image asked for the reports
+static void watchTouches(UIWindow *window) {
+    if (![window isKindOfClass:objc_getClass("GlassMainWindow")] || touchWatcher.view == window) {
+        return;
+    }
+    if (touchWatcher == nil) {
+        touchWatcher = [[MobileFxTouches alloc] initWithTarget:nil action:NULL];
+        touchWatcher.cancelsTouchesInView = NO;
+        touchWatcher.delaysTouchesBegan = NO;
+        touchWatcher.delaysTouchesEnded = NO;
+    }
+    [window addGestureRecognizer:touchWatcher];
+}
+
 /* Orientation */
 
 // GlassViewController leaves the orientations to UIViewController, which stays the answer while unlocked
@@ -235,6 +333,13 @@ void mobile_jfx_observe(void *thread) {
                                                      queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
         sendKeyboard(notification);
     }];
+    for (NSNotificationName shown in @[UIWindowDidBecomeVisibleNotification, UIWindowDidBecomeKeyNotification]) {
+        [NSNotificationCenter.defaultCenter addObserverForName:shown object:nil
+                                                         queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
+            watchTouches(notification.object);
+        }];
+    }
+    watchTouches(glassWindow());
     watchSafeArea();
     sendSafeArea(YES);
 }

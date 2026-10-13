@@ -8,10 +8,14 @@ The platform is `MobileOs.family()`: the system on a phone, and on the desktop i
 MobileTheme.setSystemDark(MobileFxPlatform.darkProperty());
 MobileTheme.setSystemReducedMotion(MobileFxPlatform.reducedMotionProperty());
 MobileTheme.setSystemSafeArea(MobileFxPlatform.safeAreaProperty());
+MobileTheme.setSystemTouch(() -> {
+    var touch = MobileFxPlatform.getTouch();
+    return new TouchSamples(touch.liftNanos(), touch.nanos(), touch.x(), touch.y());
+});
 MobileTheme.install();
 ```
 
-The safe area given to `setSystemSafeArea` keeps a `Shell` without one of its own and the stock popups clear of the status bar, a cutout and the home indicator or navigation bar.
+The safe area given to `setSystemSafeArea` keeps a `Shell` without one of its own and the stock popups clear of the status bar, a cutout and the home indicator or navigation bar. `setSystemTouch` gives the controls the finger as the system sampled it, with the time and the unrounded place of every sample, which JavaFX's mouse events do not have. A `WheelPicker` takes the speed of a release from them the way the platform does, and without them from the times its handlers run at, which come in bunches while the FX thread is busy.
 
 The root of each scene carries `:ios` or `:android` for the app's own rules. The icons in the snippets are the `Icons` enum, line icons whose `create()` gives a 24x24 node in the theme's colours. `mobile-sampler` shows every control below in both themes, and its `SamplerPages` has more examples.
 

@@ -55,11 +55,16 @@ $padding-x: 12px !default;
     &:selected, &:selected:focused {
       -fx-text-fill: -color-segment-fg-selected;
     }
+
+    // a pressed segment dims
+    &:armed, &:selected:armed {
+      -fx-background-color: -color-bg-pressed;
+    }
   }
 }
 
 @if $ios {
-  // a white indicator with a soft shadow, the separators fade beside it, a pressed segment dims
+  // a white indicator with a soft shadow, the separators fade beside it
   .segmented-control {
     > .indicator {
       -fx-effect: dropshadow(gaussian, -color-shadow-default, 8, 0, 0, 3);
@@ -71,10 +76,6 @@ $padding-x: 12px !default;
 
     > .segment:selected {
       -fx-font-weight: bold;
-    }
-
-    > .segment:armed {
-      -fx-background-color: -color-bg-pressed;
     }
 
     // UIKit dims only the others
@@ -89,16 +90,19 @@ $padding-x: 12px !default;
     }
   }
 } @else {
-  // the outline's corners on the end segments, square between them
-  .segmented-control > .indicator {
-    -fx-background-radius: 0;
+  // the outline's corners on the end segments, square between them, also for Material's state layer over a
+  // pressed segment
+  .segmented-control {
+    > .indicator, > .segment:armed, > .segment:selected:armed {
+      -fx-background-radius: 0;
 
-    &:first {
-      -fx-background-radius: $radius 0 0 $radius;
-    }
+      &:first {
+        -fx-background-radius: $radius 0 0 $radius;
+      }
 
-    &:last {
-      -fx-background-radius: 0 $radius $radius 0;
+      &:last {
+        -fx-background-radius: 0 $radius $radius 0;
+      }
     }
   }
 }

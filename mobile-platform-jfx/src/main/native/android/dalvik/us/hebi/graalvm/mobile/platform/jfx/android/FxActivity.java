@@ -759,8 +759,55 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
     }
 
+    // The finger that went down first, which JavaFX's mouse follows, as the system sampled it for MobileFxPlatform
+    // in the image: every sample of a batch with its own time and its place in dp, where glass gets the newest
+    // one in whole dp. Its lift counts when no finger stays down, as the mouse goes on with one that does
+    private void sendSamples(MotionEvent event) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            sampledPointer = event.getPointerId(0);
+            nativeTouchSample(TOUCH_PRESS, eventNanos(event), event.getX() / density, event.getY() / density);
+            return;
+        }
+        int index = event.findPointerIndex(sampledPointer);
+        if (index < 0) {
+            return;
+        }
+        switch (action) {
+            case MotionEvent.ACTION_MOVE:
+                for (int i = 0; i < event.getHistorySize(); i++) {
+                    long nanos = Build.VERSION.SDK_INT >= 34 ? event.getHistoricalEventTimeNanos(i)
+                            : event.getHistoricalEventTime(i) * NANOS_PER_MILLI;
+                    nativeTouchSample(TOUCH_MOVE, nanos, event.getHistoricalX(index, i) / density,
+                            event.getHistoricalY(index, i) / density);
+                }
+                nativeTouchSample(TOUCH_MOVE, eventNanos(event), event.getX(index) / density, event.getY(index) / density);
+                break;
+            case MotionEvent.ACTION_POINTER_UP:
+                if (event.getActionIndex() == index) {
+                    sampledPointer = MotionEvent.INVALID_POINTER_ID;
+                }
+                break;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                sampledPointer = MotionEvent.INVALID_POINTER_ID;
+                nativeTouchSample(TOUCH_LIFT, eventNanos(event), event.getX(index) / density, event.getY(index) / density);
+                break;
+            default:
+                break;
+        }
+    }
+
+    // On the clock of SystemClock.uptimeMillis, in whole milliseconds before Android 14
+    private static long eventNanos(MotionEvent event) {
+        return Build.VERSION.SDK_INT >= 34 ? event.getEventTimeNanos() : event.getEventTime() * NANOS_PER_MILLI;
+    }
+
     // Logical coordinates in whole dp
     private void sendTouch(MotionEvent event) {
+        if (observing) {
+            sendSamples(event);
+        }
         int actionCode = event.getActionMasked();
         int count = event.getPointerCount();
         int[] actions = new int[count];
@@ -785,6 +832,9 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private static native void nativeRedraw();
 
     private static native void nativeTouch(int count, int[] actions, int[] ids, int[] xs, int[] ys);
+
+    // The time on the clock of SystemClock.uptimeMillis, the place in dp
+    private static native void nativeTouchSample(int phase, long nanos, double x, double y);
 
     // Type, key and modifiers as in com.sun.glass.events.KeyEvent
     private static native void nativeKey(int type, int key, char[] chars, int modifiers);
@@ -828,8 +878,15 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private OrientationEventListener held; // ORIENTATION_UNKNOWN while flat
     private int heldDegrees;
     private boolean portraitBeforeLock;
+    private int sampledPointer = MotionEvent.INVALID_POINTER_ID; // the id of the finger whose samples go to the image
 
     private static final long REDRAW_AGAIN_MILLIS = 100;
+    private static final long NANOS_PER_MILLI = 1000000;
+
+    // MobileFxPlatform in the image
+    private static final int TOUCH_PRESS = 0;
+    private static final int TOUCH_MOVE = 1;
+    private static final int TOUCH_LIFT = 2;
 
     // KeyboardType in the image, by its order
     private static final int TEXT_NONE = 0;

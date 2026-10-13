@@ -24,6 +24,7 @@ import us.hebi.graalvm.mobile.controls.MobileTheme.Animations;
 import us.hebi.graalvm.mobile.controls.MobileTheme.Appearance;
 import us.hebi.graalvm.mobile.controls.Motion;
 import us.hebi.graalvm.mobile.controls.Shell;
+import us.hebi.graalvm.mobile.controls.TouchSamples;
 import us.hebi.graalvm.mobile.platform.jfx.MobileFxPlatform;
 
 import java.time.LocalDateTime;
@@ -36,8 +37,8 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * The sampler on a phone: one page at a time below the switches, the system's dark mode and
- * reduced motion from the platform library. At the start it logs the skin and the -mobile-motion of every
+ * The sampler on a phone: one page at a time below the switches, the system's dark mode, reduced
+ * motion and touches from the platform library. At the start it logs the skin and the -mobile-motion of every
  * control of every page in both themes, the theme's CSS errors and the locale and time zone it started with,
  * then every change of the scene's colour scheme and reduced motion.
  *
@@ -51,6 +52,10 @@ public class MobileSampler extends Application {
         MobileTheme.setSystemDark(MobileFxPlatform.darkProperty());
         MobileTheme.setSystemReducedMotion(MobileFxPlatform.reducedMotionProperty());
         MobileTheme.setSystemSafeArea(MobileFxPlatform.safeAreaProperty());
+        MobileTheme.setSystemTouch(() -> {
+            var touch = MobileFxPlatform.getTouch();
+            return new TouchSamples(touch.liftNanos(), touch.nanos(), touch.x(), touch.y());
+        });
         MobileTheme.install();
 
         var page = new StackPane();

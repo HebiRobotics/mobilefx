@@ -28,6 +28,7 @@ void mobile_jfx_launch(void *thread, char *applicationClass);
 void mobile_jfx_safe_area(void *thread, double top, double right, double bottom, double left);
 void mobile_jfx_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
 void mobile_jfx_back(void *thread);
+void mobile_jfx_touch(void *thread, int phase, long long nanos, double x, double y);
 void mobile_jfx_text_edited(void *thread, int basedOn, const jchar *chars, int length,
                             int selectionStart, int selectionEnd, int composingStart, int composingEnd);
 
@@ -160,6 +161,12 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_jfx_android_FxActivi
     androidJfx_gotKeyEvent(action, key, chars, (*env)->GetArrayLength(env, jchars), modifiers);
     describeException("key");
     (*env)->ReleaseCharArrayElements(env, jchars, chars, JNI_ABORT);
+}
+
+// A sample of the finger that JavaFX's mouse follows, which FxActivity sends before the event it is part of
+JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_jfx_android_FxActivity_nativeTouchSample(
+        JNIEnv *env, jclass type, jint phase, jlong nanos, jdouble x, jdouble y) {
+    mobile_jfx_touch(mobile_platform_thread(), phase, nanos, x, y);
 }
 
 // Monocle takes the points as the ones down and of primary only reads -1, for none, which the lift of the last

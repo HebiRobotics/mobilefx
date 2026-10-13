@@ -23,6 +23,7 @@ import javafx.stage.Window;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * The look of the platform for every window of the app. The platform's stylesheet (ios.css or
@@ -223,6 +224,24 @@ public final class MobileTheme {
         return systemSafeArea;
     }
 
+    /**
+     * The finger behind the mouse event that is being handled as the system sampled it, for the speed it
+     * lifts with, e.g. of a {@link WheelPicker}. JavaFX's events carry no time, and the times their
+     * handlers run at come in bunches while the FX thread is busy (MobileFxPlatform.getTouch() of
+     * mobile-platform-jfx).
+     *
+     * @param touch asked on the FX thread in a handler of the release, null for the handlers' times, as on
+     *              the desktop
+     */
+    public static void setSystemTouch(Supplier<TouchSamples> touch) {
+        systemTouch = touch;
+    }
+
+    // null without a source
+    static TouchSamples getSystemTouch() {
+        return systemTouch == null ? null : systemTouch.get();
+    }
+
     // the node's shell's, else the system's
     static Insets getSafeArea(Node node) {
         for (Node parent = node; parent != null; parent = parent.getParent()) {
@@ -322,6 +341,7 @@ public final class MobileTheme {
     private static ObservableBooleanValue systemDark;
     private static ObservableBooleanValue systemReducedMotion;
     private static final ObjectProperty<Insets> systemSafeArea = new SimpleObjectProperty<>();
+    private static Supplier<TouchSamples> systemTouch;
     private static final InvalidationListener systemListener = obs -> Window.getWindows().forEach(MobileTheme::follow);
 
     private static final PseudoClass IOS = PseudoClass.getPseudoClass("ios");

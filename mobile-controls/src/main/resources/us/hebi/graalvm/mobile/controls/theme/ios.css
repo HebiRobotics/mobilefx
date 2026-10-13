@@ -6299,6 +6299,15 @@ Text {
   .toggle-button.switch > .track > .thumb {
     transition: -fx-min-width 200ms ease-out, -fx-max-width 200ms ease-out;
   }
+  .button, .toggle-button, .menu-button, .split-menu-button, .hyperlink {
+    transition: -fx-opacity 240ms cubic-bezier(0.41, 0.1, 0.58, 1.04);
+  }
+  .button:armed, .button:showing, .toggle-button:armed, .toggle-button:showing, .menu-button:armed, .menu-button:showing, .split-menu-button:armed, .split-menu-button:showing, .hyperlink:armed, .hyperlink:showing {
+    transition: all 0ms;
+  }
+  .pagination .toggle-button {
+    transition: all 0ms;
+  }
   .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .bottom-sheet .action:active,
   .text-button:active {
     transition: all 0ms;
@@ -6575,6 +6584,9 @@ Text {
 .segmented-control > .segment:selected, .segmented-control > .segment:selected:focused {
   -fx-text-fill: -color-segment-fg-selected;
 }
+.segmented-control > .segment:armed, .segmented-control > .segment:selected:armed {
+  -fx-background-color: -color-bg-pressed;
+}
 
 .segmented-control > .indicator {
   -fx-effect: dropshadow(gaussian, -color-shadow-default, 8, 0, 0, 3);
@@ -6584,9 +6596,6 @@ Text {
 }
 .segmented-control > .segment:selected {
   -fx-font-weight: bold;
-}
-.segmented-control > .segment:armed {
-  -fx-background-color: -color-bg-pressed;
 }
 .segmented-control > .segment:selected:armed {
   -fx-background-color: transparent;

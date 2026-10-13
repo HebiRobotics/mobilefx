@@ -21,9 +21,9 @@ import java.util.List;
  * with a separator ("separator") between two segments. The indicator springs to a new selection on
  * iOS, UISegmentedControl's softer spring after a tap, and jumps on Android as Material's segmented
  * buttons do. On iOS a finger that drags the selected segment sideways takes the indicator to the
- * segment under it and selects where it lifts, as UISegmentedControl. The indicator has :first and :last
- * at the ends, a separator :beside-selected next to the selection, so a theme can round the ends or hide
- * the separators by CSS alone.
+ * segment under it and selects where it lifts, as UISegmentedControl. The indicator and the end segments
+ * have :first and :last at the ends, a separator :beside-selected next to the selection, so a theme can
+ * round the ends or hide the separators by CSS alone.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -215,6 +215,10 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         children.addAll(separators);
         children.addAll(segments);
         getChildren().setAll(children);
+        for (int i = 0; i < segments.size(); i++) {
+            segments.get(i).pseudoClassStateChanged(FIRST, i == 0);
+            segments.get(i).pseudoClassStateChanged(LAST, i == segments.size() - 1);
+        }
         updateStates(getSkinnable().getSelectedIndex());
         position.set(Math.max(0, getSkinnable().getSelectedIndex()));
     }

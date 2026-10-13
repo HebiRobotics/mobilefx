@@ -16,7 +16,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Both themes select SwitchSkin for ToggleButtons with the class switch, the thumb crosses the
- * track, a tap toggles, a drag toggles past the middle and the iOS knob stretches while held
+ * track, a tap toggles, a drag toggles past the middle, the iOS knob stretches while held and Material's
+ * thumb grows in its state layer
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -175,6 +176,33 @@ public class SwitchSkinTest {
             off.getScene().getRoot().layout();
             assertEquals(27, ((Region) thumb(off)).getWidth());
             assertEquals(20, thumb(off).getTranslateX());
+        });
+    }
+
+    @Test
+    public void androidThumbGrowsInItsStateLayerWhileHeld() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var off = new Switch();
+            var on = new Switch();
+            on.setSelected(true);
+            layOut(MobileOs.ANDROID, off, on);
+            for (Switch control : new Switch[]{off, on}) {
+                var thumb = (Region) thumb(control);
+                String name = control.isSelected() ? "on" : "off";
+                assertTrue(thumb.getScaleX() < 1, name);
+                assertEquals(0, thumb.getBackground().getOutsets().getLeft(), name);
+                control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
+                control.getScene().getRoot().applyCss();
+                assertEquals(1, thumb.getScaleX(), name);
+                assertEquals(1, thumb.getScaleY(), name);
+                var outsets = thumb.getBackground().getOutsets();
+                assertEquals(40, thumb.getWidth() + outsets.getLeft() + outsets.getRight(), name + " state layer");
+                assertEquals(40, thumb.getHeight() + outsets.getTop() + outsets.getBottom(), name + " state layer");
+                control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 10));
+                control.getScene().getRoot().applyCss();
+                assertTrue(thumb.getScaleX() < 1, name + " released");
+                assertEquals(0, thumb.getBackground().getOutsets().getLeft(), name + " released");
+            }
         });
     }
 

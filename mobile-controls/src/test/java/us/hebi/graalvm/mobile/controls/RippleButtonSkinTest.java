@@ -2,11 +2,17 @@ package us.hebi.graalvm.mobile.controls;
 
 import javafx.animation.AnimationTimer;
 import javafx.css.PseudoClass;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
+import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.control.skin.ButtonSkin;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -18,8 +24,8 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Android's buttons get the ripple, iOS's keep Button's skin. The ripple follows the Android 16 phone's timing,
- * with reduced motion it is a plain press layer.
+ * Android's buttons get the ripple, iOS's keep Button's skin. The ripple follows the Android 16 phone's timing
+ * and renders at the theme's opacity, with reduced motion it is a plain press layer.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -72,6 +78,30 @@ public class RippleButtonSkinTest {
             button.disarm();
             root.applyCss();
             assertEquals(0, ripple.getOpacity());
+        });
+    }
+
+    @Test
+    public void pressLayerRendersAtItsOpacity() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var filled = new Button("Filled");
+            filled.setDefaultButton(true);
+            var controls = new ButtonBase[]{new Button("Tonal"), filled, new ToggleButton("Toggle"),
+                    new FloatingActionButton(Icons.ADD, () -> {
+                    })};
+            var root = new StackPane(new VBox(controls));
+            layOut(root, MobileOs.ANDROID);
+            for (ButtonBase control : controls) {
+                String name = control.getClass().getSimpleName() + " " + control.getText();
+                var rest = fill(root, control);
+                control.arm();
+                root.applyCss();
+                var ripple = control.lookup(".ripple");
+                var wave = (Circle) control.lookup(".wave");
+                assertEquals(0.1, ripple.getOpacity() * wave.getOpacity(), 1e-6, name);
+                assertEquals(0.1, share(rest, fill(root, control), (Color) wave.getFill()), 0.02, name + " as rendered");
+                control.disarm();
+            }
         });
     }
 
@@ -148,6 +178,26 @@ public class RippleButtonSkinTest {
 
     private static Circle wave(Button button) {
         return (Circle) button.lookup(".wave");
+    }
+
+    // the control's fill 10 px into its shape, as the root renders it
+    private static Color fill(StackPane root, ButtonBase control) {
+        var bounds = root.sceneToLocal(control.localToScene(control.getLayoutBounds()));
+        var parameters = new SnapshotParameters();
+        parameters.setViewport(new Rectangle2D(0, 0, root.getWidth(), root.getHeight()));
+        return root.snapshot(parameters, null).getPixelReader().getColor((int) bounds.getMinX() + 10, (int) bounds.getCenterY());
+    }
+
+    // how much of the layer's colour the pressed fill took on, by the channel in which the two differ most
+    private static double share(Color rest, Color pressed, Color layer) {
+        double red = layer.getRed() - rest.getRed();
+        double green = layer.getGreen() - rest.getGreen();
+        double blue = layer.getBlue() - rest.getBlue();
+        if (Math.abs(red) >= Math.abs(green) && Math.abs(red) >= Math.abs(blue)) {
+            return (pressed.getRed() - rest.getRed()) / red;
+        }
+        return Math.abs(green) >= Math.abs(blue) ? (pressed.getGreen() - rest.getGreen()) / green
+                : (pressed.getBlue() - rest.getBlue()) / blue;
     }
 
 }
