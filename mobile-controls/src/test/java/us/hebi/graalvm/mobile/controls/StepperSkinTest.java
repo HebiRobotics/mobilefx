@@ -283,6 +283,24 @@ public class StepperSkinTest {
         }
     }
 
+    // a touch leaves :hover on the button it lifted from
+    @Test
+    public void androidButtonLooksPressedOnlyWhilePressed() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var spinner = new Spinner<Integer>(0, 10, 3);
+            var scene = layOut(spinner, MobileOs.ANDROID);
+            var plus = (Region) spinner.lookup(".increment-arrow-button");
+            var rest = plus.getBackground();
+            finger(scene, MouseEvent.MOUSE_PRESSED, center(plus));
+            plus.applyCss();
+            assertNotEquals(rest, plus.getBackground(), "while pressed");
+            finger(scene, MouseEvent.MOUSE_RELEASED, center(plus));
+            plus.applyCss();
+            assertTrue(plus.isHover(), "the finger's mouse stays over it");
+            assertEquals(rest, plus.getBackground(), "after the lift");
+        });
+    }
+
     @Test
     public void asksForTheKeysOfItsValues() throws Exception {
         FxPlatform.runAndWait(() -> {

@@ -35,8 +35,10 @@ import java.util.function.BiFunction;
  * selects the word, the {@link SelectionHandles} drag the ends of a selection and Android's insertion
  * handle, shown for a few seconds after a tap, the caret. The {@link TextMenu} comes up when the finger
  * lifts, on iOS also for a tap on the caret, and goes on typing, scrolling, a tap elsewhere and the focus
- * loss. Dragged past the edge of the text, it scrolls. iOS's glass turns a long press into a right press
- * and leaves out the release, so the touch's release ends a gesture too.
+ * loss. Dragged past the edge of the text, it scrolls. A finger focuses a field when it lifts as a tap, where
+ * the stock behaviour does at the press, so a scroll that starts on a field leaves the keyboard down. iOS's
+ * glass turns a long press into a right press and leaves out the release, so the touch's release ends a
+ * gesture too.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -129,6 +131,12 @@ final class TextTouch {
         wasFocused = control.isFocused();
         caretBefore = control.getCaretPosition();
         hadRange = control.getSelection().getLength() > 0;
+        // The behaviour focuses the control at the press, also at one that goes on to scroll the page. A finger's
+        // press is kept from it, the tap focuses. An area's own scroll pane needs the press.
+        unfocused = event.isSynthesized() && !wasFocused && !(control instanceof TextArea);
+        if (unfocused) {
+            event.consume();
+        }
         // a held mouse keeps the stock drag selection
         if (event.isSynthesized()) {
             longPress.playFromStart();
@@ -136,6 +144,10 @@ final class TextTouch {
     }
 
     private void dragged(MouseEvent event) {
+        // without its press the behaviour would select with them
+        if (unfocused) {
+            event.consume();
+        }
         if (mode == Mode.NONE) {
             return;
         }
@@ -205,6 +217,8 @@ final class TextTouch {
 
     // after the behaviour placed the caret, which it does on the release with INPUT_TOUCH
     private void tapped(MouseEvent event) {
+        boolean focuses = unfocused;
+        unfocused = false;
         if (mode != Mode.PRESSED || event.getButton() != MouseButton.PRIMARY) {
             return;
         }
@@ -216,6 +230,11 @@ final class TextTouch {
                 || lastTap != null && now - lastTapNanos < DOUBLE_TAP_NANOS && lastTap.distance(start) < DOUBLE_TAP_SLOP;
         lastTap = doubleTap ? null : start;
         lastTapNanos = now;
+        // what the behaviour does at the press and release of a tap that it sees
+        if (focuses) {
+            control.requestFocus();
+            control.positionCaret(index(new Point2D(event.getX(), event.getY())));
+        }
         if (!control.isFocused()) {
             return;
         }
@@ -479,6 +498,8 @@ final class TextTouch {
     private Point2D finger;
     private Point2D grab;
     private boolean moved;
+    // a finger's press on the control without the focus, which the behaviour has not seen
+    private boolean unfocused;
     private boolean wasFocused;
     private int caretBefore;
     private boolean hadRange;

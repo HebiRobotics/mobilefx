@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.css.PseudoClass;
 import javafx.css.TransitionEvent;
 import javafx.event.EventHandler;
 import javafx.scene.Node;
@@ -121,6 +122,24 @@ public class PressStatesTest {
                 control.disarm();
                 control.applyCss();
                 assertEquals(box.getWidth(), layerWidth(box), control.getText() + " released");
+            }
+        });
+    }
+
+    // a touch held past iOS's long press leaves :hover on the box
+    @Test
+    public void iosCheckBoxHasNoHoverLook() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var checked = new CheckBox("checked");
+            checked.setSelected(true);
+            var controls = new CheckBox[]{new CheckBox("check"), checked};
+            layOut(MobileOs.IOS, controls);
+            for (CheckBox control : controls) {
+                var box = (Region) control.lookup(".box");
+                var rest = box.getBackground();
+                box.pseudoClassStateChanged(PseudoClass.getPseudoClass("hover"), true);
+                box.applyCss();
+                assertEquals(rest, box.getBackground(), control.getText());
             }
         });
     }

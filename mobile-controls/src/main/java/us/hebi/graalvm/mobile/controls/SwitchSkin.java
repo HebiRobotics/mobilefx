@@ -37,6 +37,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         getChildren().add(track);
         position.set(control.isSelected() ? 1 : 0);
         registerChangeListener(control.selectedProperty(), obs -> position.animateTo(control.isSelected() ? 1 : 0));
+        registerChangeListener(control.armedProperty(), obs -> disarmed());
         control.addEventHandler(MouseEvent.ANY, onMouse);
         control.addEventHandler(KeyEvent.ANY, onKey);
         control.addEventFilter(Gestures.CANCELED, onCanceled);
@@ -128,14 +129,18 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
             double dx = event.getX() - pressX;
             moved |= Math.hypot(dx, event.getY() - pressY) > Gestures.TOUCH_SLOP;
             // a vertical scroll that starts on the switch leaves the knob alone
-            dragging |= Math.abs(dx) > Gestures.TOUCH_SLOP && Math.abs(dx) > Math.abs(event.getY() - pressY);
+            if (!dragging && Math.abs(dx) > Gestures.TOUCH_SLOP && Math.abs(dx) > Math.abs(event.getY() - pressY)) {
+                dragging = true;
+                cancelOthers(event);
+            }
             if (dragging && travel() > 0) {
                 position.set(Math.clamp(pressPosition + dx / travel(), 0, 1));
             }
         } else if (event.getEventType() == MouseEvent.MOUSE_RELEASED && control.isArmed()) {
+            boolean dragged = dragging;
+            dragging = false;
             control.disarm();
-            if (dragging) {
-                dragging = false;
+            if (dragged) {
                 if ((position.get() >= 0.5) != control.isSelected()) {
                     control.fire();
                 } else {
@@ -147,13 +152,29 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         }
     }
 
-    // another gesture took the finger over, the knob goes back without a toggle
+    // the knob has the finger, a scroller around the switch lets go of it and does not take it later
+    private void cancelOthers(MouseEvent event) {
+        canceling = true;
+        try {
+            Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
+        } finally {
+            canceling = false;
+        }
+    }
+
+    // another gesture took the finger over
     private void cancel(Event event) {
-        var control = getSkinnable();
-        if (control.isArmed()) {
-            control.disarm();
+        if (!canceling) {
+            getSkinnable().disarm();
+        }
+    }
+
+    // Disarmed in the middle of a drag, the knob goes back without a toggle. A scroller disarms the buttons
+    // under the finger before it cancels them.
+    private void disarmed() {
+        if (!getSkinnable().isArmed() && dragging) {
             dragging = false;
-            position.animateTo(control.isSelected() ? 1 : 0);
+            position.animateTo(getSkinnable().isSelected() ? 1 : 0);
         }
     }
 
@@ -176,6 +197,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
     private boolean dragging;
     // past the slop in any direction, no longer a tap
     private boolean moved;
+    private boolean canceling;
 
     // of the position from 0 to 1, about 0.05 px of the thumb's 20 px
     private static final double PRECISION = 0.0025;

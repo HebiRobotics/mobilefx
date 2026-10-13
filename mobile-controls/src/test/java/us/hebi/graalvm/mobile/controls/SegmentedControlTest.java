@@ -185,6 +185,43 @@ public class SegmentedControlTest {
         });
     }
 
+    // UISegmentedControl selects the segment under the finger at touch up, wherever it went down
+    @Test
+    public void iosLiftOnAnotherSegmentSelectsIt() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new SegmentedControl("One", "Two", "Three");
+            control.select(0);
+            layOut(MobileOs.IOS, true, control);
+            var segments = control.getSegments();
+            var first = segments.get(0);
+            var second = segments.get(1);
+            var last = segments.get(2);
+            double y = middleY(first);
+            fire(second, MouseEvent.MOUSE_PRESSED, middleX(second), y);
+            assertTrue(second.isArmed());
+            fire(second, MouseEvent.MOUSE_DRAGGED, middleX(second) + 20, y + 2);
+            assertFalse(second.isArmed(), "the pressed segment lets go");
+            fire(second, MouseEvent.MOUSE_DRAGGED, middleX(last), y);
+            assertEquals(0, control.getSelectedIndex(), "until it lifts");
+            fire(second, MouseEvent.MOUSE_RELEASED, middleX(last), y);
+            assertEquals(2, control.getSelectedIndex());
+            assertEquals(last.getLayoutX(), indicator(control).getLayoutX());
+
+            // lifted on the selected one selects nothing new
+            fire(second, MouseEvent.MOUSE_PRESSED, middleX(second), y);
+            fire(second, MouseEvent.MOUSE_DRAGGED, middleX(last), y);
+            fire(second, MouseEvent.MOUSE_RELEASED, middleX(last), y);
+            assertEquals(2, control.getSelectedIndex());
+
+            // a finger that slipped on the segment it pressed
+            fire(first, MouseEvent.MOUSE_PRESSED, middleX(first), y);
+            fire(first, MouseEvent.MOUSE_DRAGGED, middleX(first) + 20, y);
+            fire(first, MouseEvent.MOUSE_RELEASED, middleX(first) + 20, y);
+            assertEquals(0, control.getSelectedIndex());
+            assertEquals(first.getLayoutX(), indicator(control).getLayoutX());
+        });
+    }
+
     @Test
     public void androidDragLeavesTheIndicator() throws Exception {
         FxPlatform.runAndWait(() -> {
@@ -197,6 +234,14 @@ public class SegmentedControlTest {
             fire(first, MouseEvent.MOUSE_DRAGGED, middleX(control.getSegments().get(2)), y);
             assertEquals(first.getLayoutX(), indicator(control).getLayoutX());
             fire(first, MouseEvent.MOUSE_RELEASED, middleX(control.getSegments().get(2)), y);
+            assertNotEquals(2, control.getSelectedIndex());
+            // nor from a segment that is not selected
+            var second = control.getSegments().get(1);
+            fire(second, MouseEvent.MOUSE_PRESSED, middleX(second), y);
+            fire(second, MouseEvent.MOUSE_DRAGGED, middleX(control.getSegments().get(2)), y);
+            assertTrue(second.isArmed(), "the stock button's own press");
+            assertEquals(first.getLayoutX(), indicator(control).getLayoutX());
+            fire(second, MouseEvent.MOUSE_RELEASED, middleX(control.getSegments().get(2)), y);
             assertNotEquals(2, control.getSelectedIndex());
         });
     }

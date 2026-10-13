@@ -12,6 +12,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.IndexRange;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -45,7 +47,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * Touch editing on the text skins with the events JavaFX synthesizes from touch: a long press moves the caret
  * on iOS and selects the word on Android, a double tap selects the word, the handles drag the ends of a
  * selection and Android's insertion handle the caret, and the edit menu offers what the platform's does,
- * acts through the clipboard and goes on typing, focus loss and back.
+ * acts through the clipboard and goes on typing, focus loss and back. A finger focuses a field with a tap
+ * or a long press, not with a drag that starts on it.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -257,6 +260,19 @@ public class TextTouchTest {
     }
 
     @Test
+    public void noInsertionHandleInATextThatCannotBeTyped() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        FxPlatform.runAndWait(() -> field.setEditable(false));
+        show(MobileOs.ANDROID, field);
+        focus(field, 0);
+        tap(field, at(field, 4));
+        var insertion = FxPlatform.runAndWait(() -> field.lookup(".text-handle.insertion"));
+        assertFalse(FxPlatform.runAndWait(insertion::isVisible), "e.g. a spinner's value");
+        FxPlatform.runAndWait(() -> field.setEditable(true));
+        assertTrue(FxPlatform.runAndWait(insertion::isVisible), "once it can be typed");
+    }
+
+    @Test
     public void handlesAndLongPressAreNoTap() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -450,6 +466,52 @@ public class TextTouchTest {
                 if (owner instanceof ComboBox<?> combo) {
                     assertFalse(FxPlatform.runAndWait(combo::isShowing), name + " keeps its list closed");
                 }
+                hidePopups();
+            }
+        }
+    }
+
+    // the stock behaviour focuses at the press, so a scroll of the page that started on a field brought up the keyboard
+    @Test
+    public void fingerFocusesWithATapNotADrag() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (String kind : List.of("TextField", "ComboBox", "Spinner", "DatePicker")) {
+                String name = platform + " " + kind;
+                Control owner = FxPlatform.runAndWait(() -> switch (kind) {
+                    case "ComboBox" -> editableComboBox();
+                    case "Spinner" -> editableSpinner();
+                    case "DatePicker" -> new DatePicker(LocalDate.of(2026, 10, 12));
+                    default -> new TextField("Ada Lovelace");
+                });
+                TextField editor = FxPlatform.runAndWait(() -> switch (owner) {
+                    case ComboBox<?> combo -> combo.getEditor();
+                    case Spinner<?> spinner -> spinner.getEditor();
+                    case DatePicker picker -> picker.getEditor();
+                    default -> (TextField) owner;
+                });
+                var other = FxPlatform.runAndWait(() -> new TextField("other"));
+                var scene = show(platform, other, owner);
+                FxPlatform.runAndWait(other::requestFocus);
+                Point2D point = at(editor, 3);
+                FxPlatform.runAndWait(() -> {
+                    fire(editor, MouseEvent.MOUSE_PRESSED, point);
+                    assertSame(other, scene.getFocusOwner(), name + " at the press");
+                    fire(editor, MouseEvent.MOUSE_DRAGGED, point.add(0, 30));
+                    fire(editor, MouseEvent.MOUSE_RELEASED, point.add(0, 30));
+                    assertSame(other, scene.getFocusOwner(), name + " after the drag");
+                    assertEquals(0, editor.getSelection().getLength(), name + " the drag selects nothing");
+                });
+                tap(editor, point);
+                assertSame(owner, FxPlatform.runAndWait(scene::getFocusOwner), name + " a tap focuses");
+                assertEquals(new IndexRange(3, 3), FxPlatform.runAndWait(editor::getSelection), name + " and puts the caret");
+                // a long press on the field without the focus
+                FxPlatform.runAndWait(other::requestFocus);
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> fire(editor, MouseEvent.MOUSE_PRESSED, point));
+                FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> scene.getFocusOwner() == owner));
+                assertEquals(platform == MobileOs.ANDROID, FxPlatform.runAndWait(() -> editor.getSelection().getLength() > 0),
+                        name + " Android's long press selects the word");
+                release(editor, point);
                 hidePopups();
             }
         }

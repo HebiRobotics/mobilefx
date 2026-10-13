@@ -60,6 +60,7 @@ final class SelectionHandles {
         control.caretPositionProperty().addListener(update);
         control.focusedProperty().addListener(update);
         control.disabledProperty().addListener(update);
+        control.editableProperty().addListener(update);
         text.layoutBoundsProperty().addListener(update);
         for (Node node : moving) {
             node.layoutXProperty().addListener(update);
@@ -77,6 +78,7 @@ final class SelectionHandles {
         control.caretPositionProperty().removeListener(update);
         control.focusedProperty().removeListener(update);
         control.disabledProperty().removeListener(update);
+        control.editableProperty().removeListener(update);
         text.layoutBoundsProperty().removeListener(update);
         for (Node node : moving) {
             node.layoutXProperty().removeListener(update);
@@ -100,7 +102,8 @@ final class SelectionHandles {
         // the leading edge of the first character and the trailing edge of the last, on their lines
         start.place(ranged ? text.caretShape(selection.getStart(), true) : null, material);
         end.place(ranged ? text.caretShape(selection.getEnd() - 1, false) : null, material);
-        insertion.place(shown && material && insertionShown && selection.getLength() == 0
+        // no caret to move in a text that cannot be typed, e.g. a spinner's value
+        insertion.place(shown && material && insertionShown && control.isEditable() && selection.getLength() == 0
                 ? caretShape(control.getCaretPosition()) : null, material);
     }
 

@@ -16,6 +16,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.IndexRange;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
@@ -195,8 +196,12 @@ public class TouchHoldTest {
         var otherReleases = new AtomicInteger();
         var button = button(new AtomicInteger());
         var other = button(new AtomicInteger());
-        show(MobileOs.IOS, button, other);
+        var scene = show(MobileOs.IOS, button, other);
         FxPlatform.runAndWait(() -> {
+            // a tap first, the stage is the one of the test before, which may have ended in a hold
+            var finger = new Finger(scene);
+            finger.down(center(other));
+            finger.lift();
             button.addEventHandler(MouseEvent.MOUSE_DRAGGED, event -> drags.incrementAndGet());
             button.addEventHandler(MouseEvent.MOUSE_RELEASED, event -> releases.incrementAndGet());
             other.addEventHandler(MouseEvent.MOUSE_DRAGGED, event -> otherDrags.incrementAndGet());
@@ -332,6 +337,89 @@ public class TouchHoldTest {
             assertEquals(1, control.getSelectedIndex(), "not before the lift");
             finger.lift();
             assertEquals(2, control.getSelectedIndex());
+
+            // held on a segment that is not selected, then dragged to the next one
+            finger.down(center(segments.get(0)));
+            finger.longPress();
+            finger.move(center(segments.get(0)).add(20, 0));
+            finger.move(center(segments.get(1)).add(0, 60));
+            assertEquals(2, control.getSelectedIndex(), "not before the lift");
+            finger.lift();
+            assertEquals(1, control.getSelectedIndex(), "from another segment");
+            assertFalse(segments.get(0).isArmed());
+
+            // the same without the hold
+            finger.down(center(segments.get(2)));
+            finger.move(center(segments.get(2)).add(-20, 0));
+            finger.move(center(segments.get(0)));
+            finger.lift();
+            assertEquals(0, control.getSelectedIndex(), "from another segment at once");
+        });
+    }
+
+    // The phone's sequence in a page that scrolls: the knob dragged across, then the finger leaves the switch
+    // upward by more than it went sideways, which the page's scroller takes for a scroll
+    @Test
+    public void switchKnobDragInAScrollingPageCommits() throws Exception {
+        for (boolean held : new boolean[]{false, true}) {
+            String what = held ? "held" : "at once";
+            var control = FxPlatform.runAndWait(() -> {
+                var on = new Switch();
+                on.setSelected(true);
+                return on;
+            });
+            var scene = showScrolling(control);
+            FxPlatform.runAndWait(() -> {
+                var scroll = (ScrollPane) scene.getRoot();
+                var thumb = control.lookup(".thumb");
+                Point2D on = center(thumb);
+                var finger = new Finger(scene);
+                finger.down(on);
+                if (held) {
+                    finger.longPress();
+                }
+                finger.move(on.add(-30, 0));
+                assertEquals(0, thumb.getTranslateX(), what + " the knob follows to the off side");
+                finger.move(on.add(-30, -38));
+                finger.move(on.add(-30, -60));
+                assertTrue(control.isArmed(), what + " still the switch's");
+                assertEquals(0, Scrolling.getOffset(scroll), what + " the page stays");
+                assertTrue(control.isSelected(), what + " not before the lift");
+                finger.lift();
+                assertFalse(control.isSelected(), what);
+                assertFalse(control.isArmed(), what);
+                assertEquals(0, thumb.getTranslateX(), what + " the knob where the track is");
+
+                // and back by a short drag that leaves the same way
+                Point2D off = center(thumb);
+                finger.down(off);
+                finger.move(off.add(30, 0));
+                finger.move(off.add(30, -38));
+                finger.lift();
+                assertTrue(control.isSelected(), what + " back on");
+                assertTrue(thumb.getTranslateX() > 0, what + " the knob where the track is");
+            });
+        }
+    }
+
+    // a scroll that starts on the switch is the page's
+    @Test
+    public void scrollFromASwitchLeavesIt() throws Exception {
+        var control = FxPlatform.runAndWait(Switch::new);
+        var scene = showScrolling(control);
+        FxPlatform.runAndWait(() -> {
+            var scroll = (ScrollPane) scene.getRoot();
+            var thumb = control.lookup(".thumb");
+            Point2D start = center(thumb);
+            var finger = new Finger(scene);
+            finger.down(start);
+            finger.move(start.add(0, -40));
+            finger.move(start.add(0, -80));
+            assertTrue(Scrolling.getOffset(scroll) > 0, "the page scrolls");
+            assertFalse(control.isArmed(), "the switch lets go");
+            finger.lift();
+            assertFalse(control.isSelected());
+            assertEquals(0, thumb.getTranslateX());
         });
     }
 
@@ -520,6 +608,22 @@ public class TouchHoldTest {
             return box;
         });
         var scene = FxPlatform.showScene(() -> new Scene(root), 393, 500);
+        FxPlatform.waitForEvents();
+        return scene;
+    }
+
+    // in a page taller than the window, which the theme's scroller moves, as the sampler's pages
+    private static Scene showScrolling(Node... nodes) throws Exception {
+        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        var page = FxPlatform.runAndWait(() -> {
+            var box = new VBox(24, nodes);
+            box.setPadding(new Insets(100, 40, 40, 40));
+            box.setMinHeight(2000);
+            var scroll = new ScrollPane(box);
+            scroll.setFitToWidth(true);
+            return scroll;
+        });
+        var scene = FxPlatform.showScene(() -> new Scene(page), 393, 500);
         FxPlatform.waitForEvents();
         return scene;
     }

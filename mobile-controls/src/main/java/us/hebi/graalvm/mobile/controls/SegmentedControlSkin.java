@@ -20,8 +20,8 @@ import java.util.List;
  * The segments side by side at equal widths over an indicator ("indicator") under the selected one,
  * with a separator ("separator") between two segments. The indicator springs to a new selection on
  * iOS, UISegmentedControl's softer spring after a tap, and jumps on Android as Material's segmented
- * buttons do. On iOS a finger that drags the selected segment sideways takes the indicator to the
- * segment under it and selects where it lifts, as UISegmentedControl. The indicator and the end segments
+ * buttons do. On iOS a finger that drags sideways takes the indicator to the segment under it and selects
+ * where it lifts, on whichever segment it went down, as UISegmentedControl. The indicator and the end segments
  * have :first and :last at the ends, a separator :beside-selected next to the selection, so a theme can
  * round the ends or hide the separators by CSS alone.
  *
@@ -130,10 +130,8 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
 
     private void pressed(MouseEvent event) {
         tapped = true;
-        int selected = getSkinnable().getSelectedIndex();
         grab = null;
-        if (getMotion() == Motion.Style.IOS && event.getButton() == MouseButton.PRIMARY && selected >= 0
-                && segmentAt(event) == selected) {
+        if (getMotion() == Motion.Style.IOS && event.getButton() == MouseButton.PRIMARY && !getSkinnable().getSegments().isEmpty()) {
             grab = new Point2D(event.getSceneX(), event.getSceneY());
         }
     }
@@ -154,7 +152,7 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
                 return;
             }
             // a scroller around it forgets the press, the pressed segment lets go and fires nothing
-            var pressed = getSkinnable().getSegments().get(getSkinnable().getSelectedIndex());
+            var pressed = getSkinnable().getSegments().get(segmentAt(grab.getX(), grab.getY()));
             Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
             pressed.disarm();
             dragging = true;
@@ -196,8 +194,12 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     }
 
     private int segmentAt(MouseEvent event) {
+        return segmentAt(event.getSceneX(), event.getSceneY());
+    }
+
+    private int segmentAt(double sceneX, double sceneY) {
         int count = getSkinnable().getSegments().size();
-        double local = getSkinnable().sceneToLocal(event.getSceneX(), event.getSceneY()).getX();
+        double local = getSkinnable().sceneToLocal(sceneX, sceneY).getX();
         int index = segmentWidth > 0 ? (int) Math.floor((local - x) / segmentWidth) : 0;
         return Math.max(0, Math.min(count - 1, index));
     }
@@ -241,7 +243,7 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     private final EventHandler<MouseEvent> onReleaseHandled = event -> tapped = false;
     private final EventHandler<Event> onCanceled = event -> canceled();
     private boolean tapped;
-    // where a press on the selected segment went down on iOS, until it drags or lifts
+    // where a press went down on iOS, until it drags or lifts
     private Point2D grab;
     private boolean dragging;
     // the segment under a dragging finger

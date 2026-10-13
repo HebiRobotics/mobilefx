@@ -5587,7 +5587,7 @@ Text {
   -fx-label-padding: 0 0 0 10px;
 }
 
-.check-box > .box {
+.check-box > .box, .check-box > .box:hover {
   -fx-background-color: -color-base-3, -color-bg-default;
   -fx-background-radius: 999px;
   -fx-padding: 4px;

@@ -52,6 +52,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Handler;
@@ -1123,6 +1124,40 @@ public class PopupsTest {
             editor.fireEvent(tap(MouseEvent.MOUSE_RELEASED, editor));
             assertTrue(editor.isFocused(), "a tap on the text types");
         });
+    }
+
+    // the editor's setText leaves the caret before the text
+    @Test
+    public void editableComboBoxPickLeavesTheCaretAtTheEnd() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var combo = comboBox(platform);
+            FxPlatform.runAndWait(() -> {
+                combo.setEditable(true);
+                combo.show();
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                tapOn(cell(popupList(combo), 5));
+                assertEquals("Item 5", combo.getEditor().getText(), platform.name());
+                assertEquals(6, combo.getEditor().getCaretPosition(), platform + " behind the picked text");
+                assertEquals(0, combo.getEditor().getSelection().getLength(), platform.name());
+            });
+            hidePopups();
+        }
+    }
+
+    @Test
+    public void datePickerAsksForTheKeysOfADate() throws Exception {
+        var asked = new HashMap<Node, MobileTheme.Keys>();
+        FxPlatform.runAndWait(() -> MobileTheme.setSystemKeyboard(asked::put));
+        try {
+            var date = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
+            FxPlatform.showScene(() -> new Scene(new VBox(date)), 393, 600);
+            FxPlatform.waitForEvents();
+            assertEquals(MobileTheme.Keys.DATE, asked.get(date));
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.setSystemKeyboard(null));
+        }
     }
 
     @Test

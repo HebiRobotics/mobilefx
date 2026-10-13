@@ -210,6 +210,11 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
             return;
         }
         getSkinnable().hide();
+        // the caret behind the picked text as in Android's AutoCompleteTextView, the editor's setText left it in front
+        if (cellAt(event) instanceof ListCell<?> cell && !cell.isEmpty()
+                && getSkinnable() instanceof ComboBox<?> combo && combo.isEditable()) {
+            combo.getEditor().end();
+        }
     }
 
     // JDK-8115969, as the stock skin's

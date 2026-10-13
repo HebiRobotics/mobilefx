@@ -5719,6 +5719,12 @@ Text {
 .spinner > .increment-arrow-button {
   -fx-background-radius: 0 4px 4px 0;
 }
+.spinner > .increment-arrow-button:hover, .spinner > .decrement-arrow-button:hover {
+  -fx-background-color: -color-bg-subtle;
+}
+.spinner > .increment-arrow-button:pressed, .spinner > .decrement-arrow-button:pressed {
+  -fx-background-color: -color-bg-selected;
+}
 .spinner:focused > .decrement-arrow-button {
   -fx-background-insets: 1px 0;
 }

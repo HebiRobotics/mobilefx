@@ -155,6 +155,55 @@ public class SwitchSkinTest {
         });
     }
 
+    // a scroller disarms the buttons under the finger before it cancels them, a carousel only disarms them
+    @Test
+    public void disarmedDragGoesBack() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new Switch();
+            layOut(MobileOs.IOS, control);
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 40));
+            assertTrue(thumb(control).getTranslateX() > 0);
+            control.disarm();
+            assertEquals(0, thumb(control).getTranslateX(), "the knob where the track is");
+            Event.fireEvent(thumb(control), new Event(Gestures.CANCELED));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 40));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 40));
+            assertFalse(control.isSelected(), "the rest of the touch is not the switch's");
+            assertEquals(0, thumb(control).getTranslateX());
+
+            // the next drag commits
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 40));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 40));
+            assertTrue(control.isSelected());
+            assertEquals(20, thumb(control).getTranslateX());
+        });
+    }
+
+    // the knob's drag is the switch's, a scroller around it hears of it once and the switch does not cancel itself
+    @Test
+    public void knobDragCancelsTheOthers() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new Switch();
+            layOut(MobileOs.IOS, control);
+            var canceled = new int[1];
+            control.getParent().addEventHandler(Gestures.CANCELED, event -> canceled[0]++);
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10, 20));
+            // a vertical scroll that starts on the switch is not the knob's
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 12, 40));
+            assertEquals(0, canceled[0]);
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 25));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 40));
+            assertEquals(1, canceled[0]);
+            assertTrue(control.isArmed());
+            assertTrue(thumb(control).getTranslateX() > 0);
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 40));
+            assertTrue(control.isSelected());
+        });
+    }
+
     @Test
     public void iosKnobStretchesWhileHeld() throws Exception {
         FxPlatform.runAndWait(() -> {

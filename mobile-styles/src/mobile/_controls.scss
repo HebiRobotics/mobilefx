@@ -160,7 +160,7 @@ $rail-item-gap: 4px !default;
     -fx-label-padding: 0 0 0 10px;
   }
 
-  .check-box > .box {
+  .check-box > .box, .check-box > .box:hover {
     -fx-background-color: -color-base-3, -color-bg-default;
     -fx-background-radius: 999px;
     -fx-padding: 4px;
@@ -564,6 +564,17 @@ $rail-item-gap: 4px !default;
 
     > .increment-arrow-button {
       -fx-background-radius: 0 cfg.$border-radius cfg.$border-radius 0;
+    }
+
+    // a touch leaves :hover on the button it lifted from, the darker fill is the press's
+    > .increment-arrow-button, > .decrement-arrow-button {
+      &:hover {
+        -fx-background-color: -color-bg-subtle;
+      }
+
+      &:pressed {
+        -fx-background-color: -color-bg-selected;
+      }
     }
 
     &:focused > .decrement-arrow-button {
