@@ -140,7 +140,7 @@ public class TouchMenuButtonSkin extends SkinBase<MenuButton> {
         } else if (!popup.isShowing()) {
             popup.show(button, button.getPopupSide(), 0, 0);
         }
-        touch.shown(inScene ? sceneMenu : null, popup.isShowing() ? popup : null);
+        touch.shown(inScene ? sceneMenu : null);
     }
 
     // the keys of a keyboard go to the window's rows, as the stock MenuButtonSkin

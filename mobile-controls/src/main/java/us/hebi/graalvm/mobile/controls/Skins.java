@@ -39,13 +39,8 @@ final class Skins {
      * The control's first background fill, which the themes draw inside its bounds by the fill's insets, e.g.
      * UIButton's capsule in the touch target. The bounds of a control without a background.
      *
-     * @return [screen px] null for a control that is not in a window
+     * @return in the control's own coordinates
      */
-    static Bounds drawnOnScreen(Region control) {
-        return control.localToScreen(drawn(control));
-    }
-
-    // the same in the control's own coordinates
     static Bounds drawn(Region control) {
         var bounds = control.getLayoutBounds();
         var background = control.getBackground();

@@ -17,7 +17,6 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBoxBase;
-import javafx.scene.control.ContextMenu;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.PopupControl;
 import javafx.scene.text.Font;
@@ -42,10 +41,9 @@ import java.util.function.Supplier;
  * dialogs and popups get it without app code. The appearance becomes each scene's colour scheme,
  * which the dark tokens of the stylesheets follow, the animations its reduced motion preference,
  * which {@link Motion#isOn} and the stylesheets' transitions follow, and the root of each scene gets
- * :ios or :android for the app's own stylesheets. The stock menus and lists open with the platform's
- * motion, on Android a long press shows a node's tooltip, a finger held past iOS's long press
- * still acts when it lifts ({@link TouchHold}), and on iOS a button also acts at a lift close to it
- * ({@link LiftBand}). Everything switches live, on the FX thread. The
+ * :ios or :android for the app's own stylesheets. On Android a long press shows a node's tooltip, a
+ * finger held past iOS's long press still acts when it lifts ({@link TouchHold}), and on iOS a button
+ * also acts at a lift close to it ({@link LiftBand}). Everything switches live, on the FX thread. The
  * Android theme brings its Roboto along for an iPhone or a desktop.
  *
  * @author Florian Enner
@@ -377,15 +375,7 @@ public final class MobileTheme {
             window.getProperties().put(MobileTheme.class, Boolean.TRUE);
             window.sceneProperty().addListener((obs, old, scene) -> apply(scene));
             TouchHold.follow(window);
-            OutsideTap.follow(window);
             LiftBand.follow(window);
-            if (window instanceof PopupWindow popup) {
-                PopupMotion.follow(popup);
-            }
-            if (window instanceof ContextMenu menu) {
-                MenuDrag.follow(menu);
-                MenuArrows.follow(menu);
-            }
         }
         apply(window.getScene());
     }

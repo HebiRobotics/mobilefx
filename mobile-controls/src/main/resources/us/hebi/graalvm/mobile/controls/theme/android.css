@@ -6575,14 +6575,6 @@ Text {
   -fx-text-fill: -color-fg-default;
   -fx-padding: 0;
 }
-.context-menu > .scroll-arrow:top, .context-menu > .scroll-arrow:top:hover {
-  -fx-background-color: linear-gradient(to bottom, -color-menu-bg 65%, transparent);
-  -fx-background-radius: 0 0 0 0;
-}
-.context-menu > .scroll-arrow:bottom, .context-menu > .scroll-arrow:bottom:hover {
-  -fx-background-color: linear-gradient(to top, -color-menu-bg 65%, transparent);
-  -fx-background-radius: 0 0 0 0;
-}
 .context-menu .separator-menu-item {
   -fx-pref-height: -1;
   -fx-padding: 0;

@@ -1,14 +1,10 @@
 package us.hebi.graalvm.mobile.controls;
 
-import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.event.Event;
 import javafx.event.EventHandler;
-import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
-import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
-import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuButton;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -16,11 +12,9 @@ import javafx.scene.input.MouseEvent;
 /**
  * The phones' touch on a MenuButton in place of the stock behavior's press and release, which opens the menu
  * at the press and closes it at a lift beside the button. For -mobile-motion ios the menu opens at the press
- * as UIMenu does and takes that finger: it no longer scrolls the page, lights the row it slides over, chooses
- * the row it lifts on and leaves the menu open at a lift anywhere else. A MenuButton's menu lies over the
- * button there, as {@link DropDownChoiceBoxSkin}'s. For android the button is armed while
- * held and opens the menu when the finger lifts on it, as a View's click. Either way the menu keeps the
- * drop-downs' margin from the sides of the screen.
+ * as UIMenu does and takes that finger: it no longer scrolls the page, lights the row of a menu in the scene
+ * that it slides over, chooses the row it lifts on and leaves the menu open at a lift anywhere else. For android
+ * the button is armed while held and opens the menu when the finger lifts on it, as a View's click.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -41,7 +35,7 @@ final class MenuTouch {
     }
 
     void dispose() {
-        shown(null, null);
+        shown(null);
         opener.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         opener.removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         opener.removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
@@ -82,8 +76,6 @@ final class MenuTouch {
             sliding = sliding || start.distance(event.getScreenX(), event.getScreenY()) > Gestures.TOUCH_SLOP;
             if (sliding && sceneMenu != null) {
                 sceneMenu.slideOver(event.getSceneX(), event.getSceneY());
-            } else if (sliding && followed != null) {
-                MenuDrag.slideOver(followed, event.getScreenX(), event.getScreenY());
             }
         } else if (!isOn(event)) {
             // a View's press is gone once the finger leaves it
@@ -102,8 +94,6 @@ final class MenuTouch {
             opened = false;
             if (sliding && sceneMenu != null) {
                 sceneMenu.liftOver(event.getSceneX(), event.getSceneY());
-            } else if (sliding && followed != null) {
-                MenuDrag.liftOver(followed, event.getScreenX(), event.getScreenY());
             }
         } else if (clicked && motion.getValue() == Motion.Style.ANDROID) {
             button.show();
@@ -111,68 +101,11 @@ final class MenuTouch {
     }
 
     /**
-     * The menu that the skin showed for the button, in the scene or the stock menu's window, neither once it
+     * The menu that the skin showed for the button in the scene, null for the stock menu's window and once it
      * closed
      */
-    void shown(SceneMenu inScene, ContextMenu window) {
+    void shown(SceneMenu inScene) {
         sceneMenu = inScene;
-        follow(window);
-    }
-
-    // The stock fix only keeps the menu on the screen, where its side lies on the screen's edge or in a cutout.
-    // With the margin of the other drop-downs.
-    private void keepFromTheEdges() {
-        var menu = followed;
-        var box = button.localToScreen(button.getLayoutBounds());
-        if (!button.isShowing() || menu == null || box == null || menu.getSkin() == null) {
-            return;
-        }
-        // the anchor is the menu's left edge, inside the window's room for the shadow. Not its bounds on the
-        // screen, which the open motion scales (PopupMotion).
-        double shown = menu.getAnchorX();
-        double width = menu.getSkin().getNode().getLayoutBounds().getWidth();
-        var area = DropDownChoiceBoxSkin.area(button, box);
-        double left = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(shown, area.getMaxX() - TextMenu.MARGIN - width));
-        if (left != shown) {
-            menu.setAnchorX(left);
-        }
-        layOver(menu, Skins.drawnOnScreen(button), area);
-    }
-
-    // UIMenu lies over its button, from the far edge of the capsule that the theme draws toward the middle of the
-    // screen, as DropDownChoiceBoxSkin's menu. The stock skin drops it below the button, where Android's stays,
-    // and a SplitMenuButton's, whose label is a button beside the arrow.
-    private void layOver(ContextMenu menu, Bounds box, Rectangle2D area) {
-        // the window's root has the menu's new height when the window reports it, the menu itself a layout later
-        double height = menu.getScene().getRoot().getLayoutBounds().getHeight();
-        // one taller than the safe area stays where the stock fix has it
-        if (motion.getValue() != Motion.Style.IOS || opener != button || height > area.getHeight()) {
-            return;
-        }
-        boolean down = box.getCenterY() < area.getMinY() + area.getHeight() / 2;
-        double top = Math.max(area.getMinY(), Math.min(down ? box.getMinY() : box.getMaxY() - height, area.getMaxY() - height));
-        // glass puts a window on whole px of the screen and reports that as a move, which is none to undo
-        if (Math.abs(top - menu.getAnchorY()) >= 1) {
-            menu.setAnchorY(top);
-        }
-    }
-
-    // Also when the menu gets its size after it showed, where the stock fix moves it to the edge again
-    private void follow(ContextMenu menu) {
-        if (followed != null) {
-            followed.anchorXProperty().removeListener(onMenuMoved);
-            followed.anchorYProperty().removeListener(onMenuMoved);
-            followed.widthProperty().removeListener(onMenuMoved);
-            followed.heightProperty().removeListener(onMenuMoved);
-        }
-        followed = menu;
-        if (menu != null) {
-            menu.anchorXProperty().addListener(onMenuMoved);
-            menu.anchorYProperty().addListener(onMenuMoved);
-            menu.widthProperty().addListener(onMenuMoved);
-            menu.heightProperty().addListener(onMenuMoved);
-        }
-        keepFromTheEdges();
     }
 
     // another gesture took the finger, e.g. the edge swipe back
@@ -191,9 +124,6 @@ final class MenuTouch {
     private final EventHandler<MouseEvent> onDragged = this::dragged;
     private final EventHandler<MouseEvent> onReleased = this::released;
     private final EventHandler<Event> onCanceled = this::canceled;
-    private final ChangeListener<Number> onMenuMoved = (observable, old, value) -> keepFromTheEdges();
-    // the menu's window while it shows
-    private ContextMenu followed;
     // the menu in the scene while it shows
     private SceneMenu sceneMenu;
     // this touch opened the menu

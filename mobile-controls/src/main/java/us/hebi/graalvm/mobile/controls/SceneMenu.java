@@ -291,7 +291,7 @@ public final class SceneMenu extends Region implements Overlay {
         }
     }
 
-    // UIMenu's spring from its control, Material 3's expansion from the edge at the control (PopupMotion)
+    // UIMenu's spring from its control, Material 3's expansion from the edge at the control
     private void open() {
         stopMotion();
         if (!Motion.isOn(this)) {

@@ -1,7 +1,5 @@
 package us.hebi.graalvm.mobile.controls;
 
-import javafx.beans.InvalidationListener;
-import javafx.beans.value.ChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
@@ -28,11 +26,11 @@ import java.util.List;
 /**
  * ComboBox's own skin whose list a finger can scroll and then pick from. The stock skin hides the
  * list on every release, so the end of a drag that scrolled it closed it. The row under a finger that
- * has not moved is {@link Gestures#ACTIVE}, as in {@link MenuDrag}, since a touch leaves :hover on the
- * row it lifted from. The list drops like {@link DropDownChoiceBoxSkin}'s menu, clear of the system bars,
- * and opens on the selected item. For -mobile-motion ios it lies over the box as UIMenu over its button. With
- * a {@link MobileRoot} above the box it shows in the scene ({@link SceneMenu}), else in the stock popup's
- * window. The closed box is as wide as -mobile-width says ({@link BoxWidth}).
+ * has not moved is {@link Gestures#ACTIVE}, as in {@link MenuRows}, since a touch leaves :hover on the
+ * row it lifted from. The list opens on the selected item. With a {@link MobileRoot} above the box it shows
+ * in the scene ({@link SceneMenu}), where it drops like {@link DropDownChoiceBoxSkin}'s menu and for
+ * -mobile-motion ios lies over the box as UIMenu over its button, else in the stock popup's window where the
+ * stock skin puts it. The closed box is as wide as -mobile-width says ({@link BoxWidth}).
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -48,12 +46,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         getPopupContent().addEventHandler(MouseEvent.MOUSE_RELEASED, onReleased);
         control.addEventFilter(MouseEvent.MOUSE_PRESSED, onBoxPressed);
         control.addEventFilter(MouseEvent.MOUSE_RELEASED, onBoxReleased);
-        registerChangeListener(control.showingProperty(), obs -> {
-            activate(null);
-            if (!control.isShowing()) {
-                control.localToSceneTransformProperty().removeListener(onBoxMoved);
-            }
-        });
+        registerChangeListener(control.showingProperty(), obs -> activate(null));
         arrowButton = Skins.part(this, "arrow-button");
         registerChangeListener(control.itemsProperty(), obs -> longestItem.setItems(control.getItems()));
         registerChangeListener(control.converterProperty(), obs -> control.requestLayout());
@@ -106,15 +99,8 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         getPopupContent().removeEventHandler(MouseEvent.MOUSE_RELEASED, onReleased);
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_PRESSED, onBoxPressed);
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_RELEASED, onBoxReleased);
-        getSkinnable().localToSceneTransformProperty().removeListener(onBoxMoved);
         if (sceneMenu != null) {
             sceneMenu.hide();
-        }
-        if (placed != null) {
-            placed.anchorXProperty().removeListener(onPopupMoved);
-            placed.anchorYProperty().removeListener(onPopupMoved);
-            ((Region) getPopupContent()).heightProperty().removeListener(onMoved);
-            ((Region) getPopupContent()).widthProperty().removeListener(onMoved);
         }
         activate(null);
         longestItem.dispose();
@@ -136,26 +122,15 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         if (shownInScene) {
             // back from the menu in the scene, a popup that showed before no longer has the list
             list.setManaged(false);
-            if (placed != null && placed.getScene().getRoot() instanceof Pane bridge && list.getParent() != bridge) {
+            if (bridge != null && list.getParent() != bridge) {
                 bridge.getChildren().setAll(list);
             }
         }
         super.show();
-        if (list.getScene().getWindow() instanceof PopupWindow popup && popup != placed) {
-            // the stock skin moves the list again at the box's next layout (reconfigurePopup), and on the phones
-            // the list gets its full height and width only after the show. By the anchor, which the window sets at
-            // the end of a move: its x and y report a move only if something read them since place() set them.
-            placed = popup;
-            popup.anchorXProperty().addListener(onPopupMoved);
-            popup.anchorYProperty().addListener(onPopupMoved);
-            list.heightProperty().addListener(onMoved);
-            list.widthProperty().addListener(onMoved);
+        if (list.getScene().getWindow() instanceof PopupWindow popup && popup.getScene().getRoot() instanceof Pane pane) {
+            bridge = pane;
         }
-        place(list);
         revealSelected(list);
-        // The stock skin follows the box's own layout only. A page that scrolls under the open list moves the box
-        // too, as when the keyboard that lifted the page goes at the tap that opened the list.
-        getSkinnable().localToSceneTransformProperty().addListener(onBoxMoved);
     }
 
     @Override
@@ -199,73 +174,6 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
             getSkinnable().disarm();
             getSkinnable().hide();
             event.consume();
-        }
-    }
-
-    private void boxMoved() {
-        // read, so that it reports the next move
-        getSkinnable().getLocalToSceneTransform();
-        placeAgain();
-    }
-
-    // Below the box where the list fits, else above where it fits, else on the side with more room and as tall
-    // as that room, as DropDownChoiceBoxSkin's menu. The stock skin only fixes it to the screen, whose visual
-    // bounds include the system bars on Android.
-    private void place(ListView<?> list) {
-        var box = getSkinnable().localToScreen(getSkinnable().getLayoutBounds());
-        if (box == null || !(list.getScene().getWindow() instanceof PopupWindow popup)) {
-            return;
-        }
-        placing = true;
-        try {
-            // the stock fix knows only the screen, which includes the system bars on Android
-            popup.setAutoFix(false);
-            // the stock reconfigurePopup fixes the min height to the pref height of a list it found shorter
-            list.setMinHeight(Region.USE_COMPUTED_SIZE);
-            list.setPrefHeight(Region.USE_COMPUTED_SIZE);
-            double height = snapSizeY(Math.min(list.prefHeight(-1), list.maxHeight(-1)));
-            var area = DropDownChoiceBoxSkin.area(getSkinnable(), box);
-            // UIMenu lies over its button, from the button's far edge toward the middle of the screen
-            boolean over = motion.get() == Motion.Style.IOS;
-            double below = area.getMaxY() - box.getMaxY();
-            double above = box.getMinY() - area.getMinY();
-            boolean down = over ? box.getCenterY() < area.getMinY() + area.getHeight() / 2
-                    : height <= below || height > above && below >= above;
-            double room = over ? area.getHeight() : Math.max(0, down ? below : above);
-            if (height > room) {
-                height = room;
-                list.setMinHeight(height);
-                list.setPrefHeight(height);
-            }
-            list.resize(list.getWidth(), height);
-            list.layout();
-            var shown = list.localToScreen(list.getLayoutBounds());
-            double top = down ? box.getMaxY() : box.getMinY() - height;
-            if (over) {
-                // UIMenu's edge is the capsule's, which the theme draws inside the box
-                var drawn = Skins.drawnOnScreen(getSkinnable());
-                top = Math.max(area.getMinY(), Math.min(down ? drawn.getMinY() : drawn.getMaxY() - height, area.getMaxY() - height));
-            }
-            double left = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(shown.getMinX(), area.getMaxX() - TextMenu.MARGIN - shown.getWidth()));
-            // glass puts a window on whole px of the screen and reports that as a move, which is none to undo
-            if (Math.abs(left - shown.getMinX()) < 1 && Math.abs(top - shown.getMinY()) < 1) {
-                return;
-            }
-            // both from where it was, setX also puts y back at the anchor, which a move inside the window's own
-            // updateWindow (the stock reconfigurePopup) leaves at the stock skin's spot
-            double x = popup.getX() + left - shown.getMinX();
-            double y = popup.getY() + top - shown.getMinY();
-            popup.setX(x);
-            popup.setY(y);
-        } finally {
-            placing = false;
-        }
-    }
-
-    // after the stock skin or a late size moved the list
-    private void placeAgain() {
-        if (!placing && placed != null && placed.isShowing()) {
-            place((ListView<?>) getPopupContent());
         }
     }
 
@@ -348,17 +256,14 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     private final EventHandler<MouseEvent> onReleased = this::released;
     private final EventHandler<MouseEvent> onBoxPressed = this::boxPressed;
     private final EventHandler<MouseEvent> onBoxReleased = this::boxReleased;
-    private final InvalidationListener onMoved = observable -> placeAgain();
-    private final ChangeListener<Number> onPopupMoved = (observable, old, value) -> placeAgain();
-    private final InvalidationListener onBoxMoved = observable -> boxMoved();
     private final Region arrowButton;
     private final LongestItem<T> longestItem = new LongestItem<>(() -> getSkinnable().requestLayout());
     private final StyleableObjectProperty<BoxWidth> width = BoxWidth.property(this, getSkinnable(), WIDTH);
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     // [px] the list's pref width while it was still in the box's scene
     private double closedListWidth;
-    private PopupWindow placed;
-    private boolean placing;
+    // the root of the stock popup, once the list showed in its window
+    private Pane bridge;
     // the menu in the scene, once the list showed there
     private SceneMenu sceneMenu;
     // from then on the list is the menu's or the popup's, never the box's again

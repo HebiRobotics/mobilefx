@@ -154,9 +154,9 @@ public class SceneMenuTest {
         }
     }
 
-    // the container as large as the stock menu's, at the same place from its control, with the same rows
+    // the container as large as the stock menu's, with the same rows at the same places in it
     @Test
-    public void sameSizeRowsAndPlaceAsTheStockMenu() throws Exception {
+    public void sameSizeAndRowsAsTheStockMenu() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : KINDS) {
                 var what = platform + " " + kind;
@@ -171,9 +171,9 @@ public class SceneMenuTest {
                 FxPlatform.waitForEvents();
                 var stock = FxPlatform.runAndWait(() -> {
                     var content = (Region) window(plain).getSkin().getNode();
-                    var box = plain.localToScreen(plain.getLayoutBounds());
+                    var box = content.localToScreen(content.getLayoutBounds());
                     var shape = new ArrayList<String>();
-                    shape.add(describe(content.localToScreen(content.getLayoutBounds()), box));
+                    shape.add(describe(box, box));
                     shape.add("padding " + content.getPadding());
                     for (Node row : content.lookupAll(".menu-item")) {
                         shape.add(row.getStyleClass() + " " + describe(row.localToScreen(row.getLayoutBounds()), box) + " " + text(row)
@@ -192,9 +192,9 @@ public class SceneMenuTest {
                 FxPlatform.waitForEvents();
                 FxPlatform.runAndWait(() -> {
                     var card = menu(page.root).getCard();
-                    var box = control.localToScene(control.getLayoutBounds());
+                    var box = card.localToScene(card.getLayoutBounds());
                     var shape = new ArrayList<String>();
-                    shape.add(describe(card.localToScene(card.getLayoutBounds()), box));
+                    shape.add(describe(box, box));
                     shape.add("padding " + card.getPadding());
                     for (Node row : card.lookupAll(".menu-item")) {
                         shape.add(row.getStyleClass() + " " + describe(row.localToScene(row.getLayoutBounds()), box) + " " + text(row)
@@ -210,9 +210,8 @@ public class SceneMenuTest {
         }
     }
 
-    // A ComboBox's list under a root is the list of its window, as large, at the same place from the box and with
-    // the same rows. The container's fill and shadow are the menu's, and the box keeps the focus, which it would
-    // hide its list without.
+    // A ComboBox's list under a root is the list of its window, as large and with the same rows. The container's
+    // fill and shadow are the menu's, and the box keeps the focus, which it would hide its list without.
     @Test
     public void comboBoxListAsInItsWindow() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -1414,16 +1413,16 @@ public class SceneMenuTest {
     }
 
     // UIMenu opens at the press and takes that finger: the row it slides over is lit and the one it lifts on chosen,
-    // and a lift beside the menu leaves it open (PopupsTest.iosMenuTakesTheFingerThatOpenedIt). Android's opens at
-    // the lift on the button. A SplitMenuButton's arrow is that button.
+    // and a lift beside the menu leaves it open. Android's opens at the lift on the button. A SplitMenuButton's arrow
+    // is that button.
     @Test
-    public void menuButtonTouchAsWithTheWindow() throws Exception {
+    public void menuButtonTouchTakesTheFinger() throws Exception {
         for (String kind : List.of("MenuButton", "SplitMenuButton")) {
-            menuButtonTouchAsWithTheWindow(kind);
+            menuButtonTouchTakesTheFinger(kind);
         }
     }
 
-    private static void menuButtonTouchAsWithTheWindow(String kind) throws Exception {
+    private static void menuButtonTouchTakesTheFinger(String kind) throws Exception {
         var fired = new ArrayList<String>();
         var button = (MenuButton) control(MobileOs.IOS, kind);
         FxPlatform.runAndWait(() -> {
@@ -2062,9 +2061,9 @@ public class SceneMenuTest {
     // the list and its rows relative to the box, on the screen for a window
     private static List<String> listShape(ComboBox<?> combo, boolean onScreen) {
         var list = list(combo);
-        var box = onScreen ? combo.localToScreen(combo.getLayoutBounds()) : combo.localToScene(combo.getLayoutBounds());
+        var box = onScreen ? list.localToScreen(list.getLayoutBounds()) : list.localToScene(list.getLayoutBounds());
         var shape = new ArrayList<String>();
-        shape.add(describe(onScreen ? list.localToScreen(list.getLayoutBounds()) : list.localToScene(list.getLayoutBounds()), box));
+        shape.add(describe(box, box));
         shape.add("padding " + list.getPadding());
         for (int i = 0; i < combo.getItems().size(); i++) {
             var cell = cell(list, i);
@@ -2078,7 +2077,7 @@ public class SceneMenuTest {
         return ((javafx.scene.control.Label) row.lookup(".label")).getText();
     }
 
-    // relative to the control's box
+    // relative to the box
     private static String describe(Bounds bounds, Bounds box) {
         return String.format("%.1f,%.1f %.1fx%.1f", bounds.getMinX() - box.getMinX(), bounds.getMinY() - box.getMinY(), bounds.getWidth(), bounds.getHeight());
     }

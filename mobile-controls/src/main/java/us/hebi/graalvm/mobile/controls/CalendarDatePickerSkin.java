@@ -1,7 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.application.Platform;
-import javafx.beans.InvalidationListener;
 import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.control.DatePicker;
@@ -18,13 +17,13 @@ import java.time.chrono.IsoChronology;
 
 /**
  * DatePicker's own skin with a {@link CalendarView} in its popup instead of the stock calendar. A pick
- * closes the popup as the stock calendar's does. The popup drops below the field where it fits, else
- * above it where it fits, else on the side with more room, clear of the system bars like
- * {@link DropDownChoiceBoxSkin}'s menu. With a {@link MobileRoot} above the field it shows in the scene
- * ({@link SceneMenu}), else in the stock popup's window. A DatePicker with a day cell factory or another
- * chronology keeps the stock calendar in its window, which is the one that knows them, and the calendar has no
- * week numbers. The field asks for the keys of a date ({@link MobileTheme#setSystemKeyboard}). In the Android
- * theme the calendar in the scene takes the keyboard down ({@link MobileTheme#setSystemFocusWithoutKeyboard}).
+ * closes the popup as the stock calendar's does. With a {@link MobileRoot} above the field it shows in the
+ * scene ({@link SceneMenu}), below the field where it fits, else above it where it fits, else on the side
+ * with more room. Without one it shows in the stock popup's window, where the stock skin puts it. A
+ * DatePicker with a day cell factory or another chronology keeps the stock calendar in its window, which is
+ * the one that knows them, and the calendar has no week numbers. The field asks for the keys of a date
+ * ({@link MobileTheme#setSystemKeyboard}). In the Android theme the calendar in the scene takes the keyboard
+ * down ({@link MobileTheme#setSystemFocusWithoutKeyboard}).
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -35,16 +34,10 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
     public CalendarDatePickerSkin(DatePicker control) {
         super(control);
         MobileTheme.setKeys(control, MobileTheme.Keys.DATE);
-        registerChangeListener(control.showingProperty(), obs -> {
-            if (!control.isShowing()) {
-                control.localToSceneTransformProperty().removeListener(onBoxMoved);
-            }
-        });
     }
 
     @Override
     public void dispose() {
-        getSkinnable().localToSceneTransformProperty().removeListener(onBoxMoved);
         if (sceneMenu != null) {
             sceneMenu.hide();
         }
@@ -76,7 +69,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
             var value = getSkinnable().getValue();
             calendar.setValue(value);
             calendar.setDisplayedMonth(value == null ? YearMonth.now() : YearMonth.from(value));
-            // as wide as it asks again, place() and the menu in the scene cap it to their room
+            // as wide as it asks again, the menu in the scene caps it to its room
             calendar.setMinWidth(Region.USE_COMPUTED_SIZE);
             calendar.setPrefWidth(Region.USE_COMPUTED_SIZE);
             var root = MobileRoot.of(getSkinnable());
@@ -92,13 +85,8 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         // DatePickerSkin.show() clears the focus of its own calendar, so one stays built per picker, never seen
         super.getPopupContent();
         super.show();
-        if (own) {
-            if (calendar.getScene() != null && calendar.getScene().getWindow() instanceof PopupWindow && calendar.getParent() instanceof Pane pane) {
-                bridge = pane;
-            }
-            place();
-            // as ScrollingComboBoxSkin's list, e.g. when the keyboard that lifted the page goes
-            getSkinnable().localToSceneTransformProperty().addListener(onBoxMoved);
+        if (own && calendar.getScene() != null && calendar.getScene().getWindow() instanceof PopupWindow && calendar.getParent() instanceof Pane pane) {
+            bridge = pane;
         }
     }
 
@@ -132,48 +120,6 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         }
     }
 
-    private void boxMoved() {
-        // read, so that it reports the next move
-        getSkinnable().getLocalToSceneTransform();
-        if (getSkinnable().isShowing()) {
-            place();
-        }
-    }
-
-    // The stock skin shows it below the field and only fixes it to the screen, whose visual bounds include the
-    // system bars on Android. It moves it again only when the field moves.
-    private void place() {
-        var box = getSkinnable().localToScreen(getSkinnable().getLayoutBounds());
-        var shown = calendar.localToScreen(calendar.getLayoutBounds());
-        if (box == null || shown == null || !(calendar.getScene().getWindow() instanceof PopupWindow popup)) {
-            return;
-        }
-        var area = DropDownChoiceBoxSkin.area(getSkinnable(), box);
-        // at most the screen's width within the margins, the days shrink. As the pref width, which the stock skin sizes the popup to.
-        double room = area.getWidth() - 2 * TextMenu.MARGIN;
-        if (calendar.prefWidth(-1) > room) {
-            calendar.setPrefWidth(room);
-            // the window's own fix to the screen goes by the size of its root
-            var root = calendar.getScene().getRoot();
-            root.autosize();
-            root.layout();
-            shown = calendar.localToScreen(calendar.getLayoutBounds());
-        }
-        double height = shown.getHeight();
-        double below = area.getMaxY() - box.getMaxY();
-        double above = box.getMinY() - area.getMinY();
-        boolean down = height <= below || height > above && below >= above;
-        // a calendar taller than the room overlaps the field rather than the bars
-        double top = Math.max(area.getMinY(), Math.min(down ? box.getMaxY() : box.getMinY() - height, area.getMaxY() - height));
-        double left = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(shown.getMinX(), area.getMaxX() - TextMenu.MARGIN - shown.getWidth()));
-        // both from where it was, as ScrollingComboBoxSkin's list
-        double x = popup.getX() + left - shown.getMinX();
-        double y = popup.getY() + top - shown.getMinY();
-        popup.setX(x);
-        popup.setY(y);
-    }
-
-    private final InvalidationListener onBoxMoved = observable -> boxMoved();
     private CalendarView calendar;
     // the menu in the scene, once the calendar showed there
     private SceneMenu sceneMenu;
