@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.example.services;
 
+import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
@@ -12,6 +13,7 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 import us.hebi.graalvm.mobile.platform.jfx.MobileFxPlatform;
 
 import java.util.ArrayDeque;
@@ -33,6 +35,7 @@ public class ServicesApp extends Application {
     @Override
     public void start(Stage stage) {
         pages.put("Network", NetworkPage::new);
+        pages.put("Sensors", SensorsPage::new);
 
         VBox list = new VBox(12, new Label("Services"));
         pages.forEach((name, page) -> {
@@ -58,7 +61,8 @@ public class ServicesApp extends Application {
         stage.setScene(new Scene(root, bounds.getWidth(), bounds.getHeight()));
         stage.show();
 
-        // Where a test cannot tap: SERVICES_PRESS=Network,Socket buffer in the environment presses those buttons in turn
+        // Where a test cannot tap: SERVICES_PRESS=Sensors,Start 50 Hz,3,Stop in the environment presses those buttons
+        // in turn, a number waits that many seconds
         String press = System.getenv("SERVICES_PRESS");
         if (press != null) {
             Platform.runLater(() -> press(new ArrayDeque<>(List.of(press.split(",")))));
@@ -73,6 +77,12 @@ public class ServicesApp extends Application {
     private void press(Queue<String> names) {
         String name = names.poll();
         if (name == null) {
+            return;
+        }
+        if (name.matches("[0-9]+")) {
+            PauseTransition pause = new PauseTransition(Duration.seconds(Integer.parseInt(name)));
+            pause.setOnFinished(event -> press(names));
+            pause.play();
             return;
         }
         root.lookupAll(".button").stream()

@@ -53,10 +53,14 @@ class NetworkPage extends VBox {
         getChildren().addAll(new FlowPane(12, 12, acquire, release, socket, channel), said);
     }
 
+    // The JDK's own call first, which is what the module is measured against
     private static String buffer(DatagramSocket socket) throws IOException {
         int before = socket.getReceiveBufferSize();
+        socket.setReceiveBufferSize(BUFFER_BYTES);
+        int jdk = socket.getReceiveBufferSize();
         int granted = MobileNetwork.setReceiveBufferSize(socket, BUFFER_BYTES);
-        return "buffer " + before / 1024 + " KB, asked for " + BUFFER_BYTES / 1024 + " KB, granted " + granted / 1024 + " KB";
+        return "buffer " + before / 1024 + " KB, asked for " + BUFFER_BYTES / 1024 + " KB, the JDK set " + jdk / 1024
+                + " KB, the module " + granted / 1024 + " KB";
     }
 
     // For the console and for a screenshot
