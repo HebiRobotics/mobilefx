@@ -42,7 +42,8 @@ public class PullToRefreshTest {
             assertFalse(indicator.isVisible(), "at rest");
             assertFalse(skin.isAnimating(), "at rest");
 
-            pull.pulled(100);
+            // past the threshold, where all the spokes show
+            pull.pulled(160);
             pull.getArea().applyCss();
             pull.getArea().layout();
             assertTrue(indicator.isVisible());
@@ -65,6 +66,42 @@ public class PullToRefreshTest {
             pull.pulled(0);
             assertFalse(indicator.isVisible());
             assertFalse(skin.isAnimating(), "no frames at rest");
+        });
+    }
+
+    // UIRefreshControl's spokes come one by one with the pull, clockwise from the top, and stand still until
+    // the last one is there. Here that is at the pull that refreshes, UIRefreshControl's is not measured.
+    @Test
+    public void iosSpokesComeWithThePull() throws Exception {
+        var pull = shown(MobileOs.IOS);
+        FxPlatform.runAndWait(() -> {
+            var spinner = (ProgressIndicator) pull.getArea().lookup(".pull-indicator > .progress-indicator");
+            var skin = (ActivityIndicatorSkin) spinner.getSkin();
+            var spokes = spinner.getChildrenUnmodifiable().stream().filter(node -> node.getStyleClass().contains("spoke")).toList();
+            assertEquals(8, spokes.size());
+            // [px] of the finger, which the indicator follows at half its speed up to its threshold of 64 px,
+            // and the spokes that show
+            int[][] pulls = {{10, 0}, {16, 1}, {40, 2}, {64, 4}, {100, 6}, {127, 7}, {128, 8}, {300, 8}, {40, 2}};
+            for (int[] pulled : pulls) {
+                String what = "pulled " + pulled[0] + " px";
+                pull.pulled(pulled[0]);
+                pull.getArea().layout();
+                assertEquals(pulled[1], spokes.stream().filter(Node::isVisible).count(), what);
+                for (int i = 0; i < pulled[1]; i++) {
+                    assertTrue(spokes.get(i).isVisible(), what + ", spoke " + i);
+                    assertEquals(45 * i, spokes.get(i).getRotate(), what + ", clockwise from the top");
+                }
+                if (pulled[1] < 8) {
+                    assertEquals(0, skin.getHead(), what + ", stands still");
+                    assertEquals(1, spokes.get(0).getOpacity(), what);
+                }
+            }
+
+            // a refresh shows them all, also one that the page started
+            pull.spin();
+            assertEquals(8, spokes.stream().filter(Node::isVisible).count(), "while it refreshes");
+            pull.motion.stop();
+            pull.pulled(0);
         });
     }
 

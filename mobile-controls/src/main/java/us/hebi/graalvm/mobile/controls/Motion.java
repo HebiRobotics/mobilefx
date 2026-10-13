@@ -109,6 +109,8 @@ public class Motion {
     // UISegmentedControl's indicator, set by code and after a tap
     public static final Spring SEGMENT = new Spring(0.40, 0.85);
     public static final Spring SEGMENT_TAP = new Spring(0.63, 0.70);
+    // under Reduce Motion it does not slide and fades in at the new segment, measured on iOS 27 as about 0.13 s
+    public static final Duration SEGMENT_DISSOLVE = Duration.millis(130);
     // UISlider's thumb to a value set by code, not measured
     public static final Spring SLIDER = new Spring(0.40, 0.85);
     // UIStepper while held: the first step 0.654 s after the press, five more 0.50 s apart, then one every 0.10 s,

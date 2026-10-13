@@ -20,7 +20,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * across when the selection changes, on iOS with UISwitch's spring, which a quick second tap turns
  * around mid-way, on Android with MaterialSwitch's 250 ms. The text is not shown, the row around it
  * says what the switch does. The themes select it for the style class "switch". A screen reader calls
- * the toggle button a switch.
+ * the toggle button a switch. Under reduced motion the iOS knob still slides, as UISwitch's does.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -54,6 +54,15 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         thumb.widthProperty().removeListener(onThumbResized);
         getSkinnable().getProperties().remove(Drag.class);
         super.dispose();
+    }
+
+    // UISwitch's knob slides under Reduce Motion as without it, measured on iOS 27 as the same 0.25 s, where
+    // MaterialSwitch's jumps. In a showing window only, elsewhere reduced motion still places it at once.
+    @Override
+    protected boolean isAnimated() {
+        var scene = getSkinnable().getScene();
+        return super.isAnimated() || getMotion() == Motion.Style.IOS && scene != null && scene.getWindow() != null
+                && scene.getWindow().isShowing();
     }
 
     @Override

@@ -53,6 +53,13 @@
   $refresh-size: 30px,
   $refresh-spoke-width: 3.67px,
   $refresh-spoke-length: 10px,
+  // UIScrollView's indicator of iOS 27: a thumb of 3 pt alone, 3 pt from the edge and 3 pt below the bar over
+  // the scroller. The end at the screen's bottom is not measured, the indicator stops at the display's corner
+  // there.
+  $scroll-bar-width: 3px,
+  $scroll-bar-margin: 3px,
+  $scroll-bar-end-margin: 3px,
+  $scroll-bar-track: transparent,
   // a plain UITableView of iOS 27: no frame, 53 pt rows, the 1 pt separator and the text 16 pt from both edges
   $list-border-width: 0,
   $list-cell-height: 53px,

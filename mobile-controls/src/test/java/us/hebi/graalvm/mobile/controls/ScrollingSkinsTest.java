@@ -4,12 +4,14 @@ import javafx.application.ColorScheme;
 import javafx.collections.FXCollections;
 import javafx.event.Event;
 import javafx.event.EventType;
+import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextArea;
@@ -218,6 +220,48 @@ public class ScrollingSkinsTest {
         });
     }
 
+    // UIScrollView's indicator of iOS 27 as measured on an iPhone 14 Pro: a thumb of 3 pt with round ends and
+    // nothing behind it, 3 pt from the edge and from the ends. Android keeps AtlantaFX's bar, which is not measured.
+    @Test
+    public void scrollBarIsThePlatformsIndicator() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                boolean ios = platform == MobileOs.IOS;
+                var scroll = new ScrollPane(rows(40));
+                scroll.setPrefSize(300, 400);
+                var wide = new Region();
+                wide.setPrefSize(1000, 50);
+                var sideways = new ScrollPane(wide);
+                sideways.setPrefSize(300, 100);
+                var root = layOut(platform, scroll, list(100), sideways);
+                for (ScrollBar bar : bars(root)) {
+                    boolean vertical = bar.getOrientation() == Orientation.VERTICAL;
+                    var what = platform + " " + bar.getParent().getClass().getSimpleName() + (vertical ? " down" : " sideways");
+                    var scroller = (Region) bar.getParent();
+                    var thumb = (Region) bar.lookup(".thumb");
+                    var inScroller = bar.localToParent(thumb.getBoundsInParent());
+                    double breadth = vertical ? inScroller.getWidth() : inScroller.getHeight();
+                    double fromEdge = vertical ? scroller.getWidth() - inScroller.getMaxX() : scroller.getHeight() - inScroller.getMaxY();
+                    double fromStart = vertical ? thumb.getBoundsInParent().getMinY() : thumb.getBoundsInParent().getMinX();
+                    assertEquals(ios ? 3 : 8, breadth, what + " thumb");
+                    assertEquals(ios ? 3 : 0, fromEdge, what + " from the edge");
+                    assertEquals(ios ? 3 : 0, fromStart, what + " from the start");
+                    var radius = thumb.getBackground().getFills().getFirst().getRadii().getTopLeftHorizontalRadius();
+                    assertTrue(radius >= breadth / 2, what + " round ends, radius " + radius);
+                    assertEquals(!ios, isDrawn(bar), what + " gutter");
+                    assertFalse(isDrawn((Region) bar.lookup(".track")), what + " track");
+                    assertFalse(isDrawn((Region) bar.lookup(".track-background")), what + " the desktop's track");
+
+                    bar.setValue(bar.getMax());
+                    root.layout();
+                    var atEnd = thumb.getBoundsInParent();
+                    double fromEnd = vertical ? bar.getHeight() - atEnd.getMaxY() : bar.getWidth() - atEnd.getMaxX();
+                    assertEquals(ios ? 3 : 0, fromEnd, what + " from the end");
+                }
+            }
+        });
+    }
+
     @Test
     public void tapSelectsDespiteJitter() throws Exception {
         FxPlatform.runAndWait(() -> {
@@ -307,7 +351,23 @@ public class ScrollingSkinsTest {
         return null;
     }
 
-    private static void layOut(MobileOs platform, Parent... nodes) {
+    // the showing bars of the three scrollers, two down and one sideways
+    private static List<ScrollBar> bars(Parent root) {
+        var bars = root.lookupAll(".scroll-bar").stream()
+                .map(ScrollBar.class::cast)
+                .filter(bar -> bar.isVisible() && bar.getParent() != null)
+                .toList();
+        assertEquals(List.of(Orientation.VERTICAL, Orientation.VERTICAL, Orientation.HORIZONTAL),
+                bars.stream().map(ScrollBar::getOrientation).toList());
+        return bars;
+    }
+
+    private static boolean isDrawn(Region region) {
+        return region.getBackground() != null && region.getBackground().getFills().stream()
+                .anyMatch(fill -> !(fill.getFill() instanceof Color color) || color.getOpacity() > 0);
+    }
+
+    private static VBox layOut(MobileOs platform, Parent... nodes) {
         var root = new VBox(nodes);
         var scene = new Scene(root, 300, 1200);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -315,6 +375,7 @@ public class ScrollingSkinsTest {
         scene.getPreferences().setReducedMotion(false);
         root.applyCss();
         root.layout();
+        return root;
     }
 
     // a finger from one scene height to the other, past the slop

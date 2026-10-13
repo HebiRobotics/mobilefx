@@ -328,6 +328,31 @@ public class SwitchSkinTest {
         }
     }
 
+    // UISwitch under Reduce Motion as measured on iOS 27: the knob slides as without it, in about 0.25 s.
+    // MaterialSwitch changes in one frame.
+    @Test
+    public void iosKnobSlidesUnderReducedMotion() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var control = FxPlatform.runAndWait(() -> new Switch());
+            var scene = FxPlatform.showScene(() -> {
+                var content = new Scene(new VBox(control), 393, 600);
+                content.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                return content;
+            }, 393, 600);
+            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+            FxPlatform.waitForEvents();
+            double end = FxPlatform.runAndWait(() -> track(control).getWidth() - track(control).snappedLeftInset()
+                    - track(control).snappedRightInset() - ((Region) thumb(control)).getWidth());
+            assertTrue(end > 0, platform.name());
+            FxPlatform.runAndWait(() -> {
+                assertFalse(Motion.isOn(control), platform.name());
+                control.setSelected(true);
+                assertEquals(platform == MobileOs.IOS ? 0 : end, thumb(control).getTranslateX(), platform + " right after the change");
+            });
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> thumb(control).getTranslateX() == end));
+        }
+    }
+
     // how long the node's transition of the CSS property took, null while it has not ended
     private static Duration ended(List<TransitionEvent> events, Node node, String property) {
         return events.stream()

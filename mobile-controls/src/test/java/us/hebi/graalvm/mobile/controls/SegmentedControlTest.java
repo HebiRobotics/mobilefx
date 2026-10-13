@@ -13,6 +13,8 @@ import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.concurrent.TimeUnit;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -131,6 +133,49 @@ public class SegmentedControlTest {
                 }
             });
         }
+    }
+
+    // UISegmentedControl under Reduce Motion as measured on iOS 27: no slide, the indicator fades in at the new
+    // segment in about 0.13 s. Material's jumps with and without it.
+    @Test
+    public void iosIndicatorDissolvesUnderReducedMotion() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var control = FxPlatform.runAndWait(() -> {
+                var created = new SegmentedControl("One", "Two", "Three");
+                created.select(0);
+                layOut(platform, true, created);
+                return created;
+            });
+            FxPlatform.runAndWait(() -> {
+                assertEquals(1, indicator(control).getOpacity(), platform + " as laid out");
+                control.select(2);
+                control.layout();
+                assertEquals(control.getSegments().get(2).getLayoutX(), indicator(control).getLayoutX(), platform + " no slide");
+                assertEquals(platform == MobileOs.IOS ? 0 : 1, indicator(control).getOpacity(), platform + " right after the change");
+            });
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> indicator(control).getOpacity() == 1));
+
+            // an indicator that a finger took there is there already
+            FxPlatform.runAndWait(() -> {
+                var segments = control.getSegments();
+                var last = segments.get(2);
+                double y = middleY(last);
+                fire(last, MouseEvent.MOUSE_PRESSED, middleX(last), y);
+                fire(last, MouseEvent.MOUSE_DRAGGED, middleX(segments.get(0)), y);
+                fire(last, MouseEvent.MOUSE_RELEASED, middleX(segments.get(0)), y);
+                assertEquals(platform == MobileOs.IOS ? 0 : 2, control.getSelectedIndex(), platform.name());
+                assertEquals(1, indicator(control).getOpacity(), platform + " after a drag");
+            });
+        }
+
+        // with motion it slides
+        FxPlatform.runAndWait(() -> {
+            var control = new SegmentedControl("One", "Two", "Three");
+            control.select(0);
+            layOut(MobileOs.IOS, false, control);
+            control.select(2);
+            assertEquals(1, indicator(control).getOpacity(), "no fade on the slide");
+        });
     }
 
     @Test

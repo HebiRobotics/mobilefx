@@ -6126,6 +6126,18 @@ Text {
   -fx-border-insets: 0 16px;
 }
 
+.scroll-bar {
+  -fx-background-color: transparent;
+}
+.scroll-bar:vertical {
+  -fx-pref-width: 6px;
+  -fx-padding: 3px 3px 3px 0;
+}
+.scroll-bar:horizontal {
+  -fx-pref-height: 6px;
+  -fx-padding: 0 3px 3px 3px;
+}
+
 .sheet-scroll .scroll-bar:vertical, .sheet-list .scroll-bar:vertical, .popover-scroll .scroll-bar:vertical {
   -fx-pref-width: 4px;
   -fx-background-color: transparent;

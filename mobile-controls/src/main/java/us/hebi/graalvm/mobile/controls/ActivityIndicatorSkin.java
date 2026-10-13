@@ -84,7 +84,21 @@ public class ActivityIndicatorSkin extends SkinBase<ProgressIndicator> {
      * The spoke that is brightest, 0 at the top, clockwise
      */
     int getHead() {
-        return loop.isRunning() ? (int) (loop.fraction() * spokes.length) % spokes.length : 0;
+        return loop.isRunning() && shown == spokes.length ? (int) (loop.fraction() * spokes.length) % spokes.length : 0;
+    }
+
+    /**
+     * Shows only the first spokes from the top on, which then stand still, as UIRefreshControl's come one by one
+     * with the pull
+     *
+     * @param fraction of the spokes, 1 for all of them
+     */
+    void setSpokesShown(double fraction) {
+        int count = (int) (Math.clamp(fraction, 0, 1) * spokes.length);
+        if (count != shown) {
+            shown = count;
+            place();
+        }
     }
 
     boolean isAnimating() {
@@ -103,8 +117,8 @@ public class ActivityIndicatorSkin extends SkinBase<ProgressIndicator> {
         boolean indeterminate = control.isIndeterminate();
         track.setVisible(!indeterminate);
         indicator.setVisible(!indeterminate);
-        for (Region spoke : spokes) {
-            spoke.setVisible(indeterminate);
+        for (int i = 0; i < spokes.length; i++) {
+            spokes[i].setVisible(indeterminate && i < shown);
         }
         if (indeterminate) {
             placeSpokes(centerX, centerY, radius, getHead());
@@ -147,6 +161,7 @@ public class ActivityIndicatorSkin extends SkinBase<ProgressIndicator> {
     private final Arc track = new Arc();
     private final Arc indicator = new Arc();
     private final Region[] spokes = new Region[8];
+    private int shown = spokes.length;
     private final ProgressLoop loop;
 
     // of the spoke that the head reaches next, the ones behind the head in between, not measured

@@ -76,6 +76,12 @@ $list-border-width: null !default;
 $list-cell-height: $min-target !default;
 $list-separator-width: 0 !default;
 $list-separator-inset: 16px !default;
+// the bar of a scroller: its thumb's breadth, the thumb's distance from the scroller's edge and from its two
+// ends, and the fill of the gutter behind it
+$scroll-bar-width: 8px !default;
+$scroll-bar-margin: 0 !default;
+$scroll-bar-end-margin: 0 !default;
+$scroll-bar-track: cfg.$scrollbar-color-track !default;
 // Material 3's navigation rail, which Shell shows on Android from the medium width on
 $rail-width: 80px !default;
 $rail-item-height: 56px !default;
@@ -1225,6 +1231,22 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
       -fx-border-width: 0 0 $list-separator-width 0;
       -fx-border-insets: 0 $list-separator-inset;
     }
+  }
+}
+
+// The stock bar of a scroller, which Scrolling shows while the content moves. The padding keeps the thumb off
+// the edge and the ends, AtlantaFX's radius rounds its ends.
+.scroll-bar {
+  -fx-background-color: $scroll-bar-track;
+
+  &:vertical {
+    -fx-pref-width: $scroll-bar-width + $scroll-bar-margin;
+    -fx-padding: $scroll-bar-end-margin $scroll-bar-margin $scroll-bar-end-margin 0;
+  }
+
+  &:horizontal {
+    -fx-pref-height: $scroll-bar-width + $scroll-bar-margin;
+    -fx-padding: 0 $scroll-bar-end-margin $scroll-bar-margin $scroll-bar-end-margin;
   }
 }
 

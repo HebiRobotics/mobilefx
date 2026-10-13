@@ -1,5 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventHandler;
@@ -19,8 +21,9 @@ import java.util.List;
 /**
  * The segments side by side at equal widths over an indicator ("indicator") under the selected one,
  * with a separator ("separator") between two segments. The indicator springs to a new selection on
- * iOS, UISegmentedControl's softer spring after a tap, and jumps on Android as Material's segmented
- * buttons do. On iOS a finger that drags sideways selects where it lifts, on whichever segment it went down,
+ * iOS, UISegmentedControl's softer spring after a tap, or fades in there under reduced motion, and jumps
+ * on Android as Material's segmented buttons do. On iOS a finger that drags sideways selects where it
+ * lifts, on whichever segment it went down,
  * as UISegmentedControl: from the selected segment it takes the indicator along, from another one the segment
  * under it is :armed and the indicator moves at the lift. The indicator and the end segments
  * have :first and :last at the ends, a separator :beside-selected next to the selection, so a theme can
@@ -35,12 +38,21 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     public SegmentedControlSkin(SegmentedControl control) {
         super(control);
         indicator.getStyleClass().add("indicator");
+        dissolve.setFromValue(0);
+        dissolve.setToValue(1);
+        dissolve.setInterpolator(Interpolator.LINEAR);
         rebuild();
         registerListChangeListener(control.getSegments(), change -> rebuild());
         registerChangeListener(control.getToggleGroup().selectedToggleProperty(), obs -> {
             int index = control.getSelectedIndex();
             updateStates(index);
             if (index >= 0) {
+                // UISegmentedControl under Reduce Motion, unless a finger took the indicator there already
+                if (!isAnimated() && getMotion() == Motion.Style.IOS && position.get() != index) {
+                    // the fade's first frame comes with the next pulse
+                    indicator.setOpacity(0);
+                    dissolve.playFromStart();
+                }
                 position.animateTo(index, tapped ? Motion.SEGMENT_TAP : Motion.SEGMENT);
                 tapped = false;
             }
@@ -59,6 +71,7 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
         getSkinnable().removeEventHandler(MouseEvent.MOUSE_RELEASED, onReleaseHandled);
         getSkinnable().removeEventFilter(Gestures.CANCELED, onCanceled);
+        dissolve.stop();
         super.dispose();
     }
 
@@ -263,6 +276,8 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     private final Region indicator = new Region();
     private final List<Region> separators = new ArrayList<>();
     private final Value position = value(Motion.SEGMENT, Duration.ZERO, Motion.STANDARD, PRECISION, this::placeIndicator);
+    // the indicator's fade in at a new segment, in place of the slide under reduced motion on iOS
+    private final FadeTransition dissolve = new FadeTransition(Motion.SEGMENT_DISSOLVE, indicator);
     private final EventHandler<MouseEvent> onPressed = this::pressed;
     private final EventHandler<MouseEvent> onDragged = this::dragged;
     private final EventHandler<MouseEvent> onReleased = this::released;

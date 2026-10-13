@@ -50,8 +50,8 @@ public class PullToRefresh implements Scrolling.Pull {
         indicator.setTranslateY(-INDICATOR_SIZE);
         // hidden at rest, its shadow would show below the header
         indicator.visibleProperty().bind(indicator.translateYProperty().greaterThan(-INDICATOR_SIZE));
-        // UIRefreshControl's spinner where the theme has UIActivityIndicatorView's spokes, upright and turning
-        // while the indicator shows
+        // UIRefreshControl's spinner where the theme has UIActivityIndicatorView's spokes, upright, and turning
+        // while the indicator shows all of them
         spinner.visibleProperty().bind(spinner.skinProperty().map(ActivityIndicatorSkin.class::isInstance).orElse(false));
         spinner.managedProperty().bind(spinner.visibleProperty());
         spinner.progressProperty().bind(Bindings.when(indicator.visibleProperty())
@@ -81,6 +81,7 @@ public class PullToRefresh implements Scrolling.Pull {
         indicator.setTranslateY(offset - INDICATOR_SIZE);
         indicator.setRotate(offset * DEGREES_PER_PIXEL);
         indicator.pseudoClassStateChanged(ARMED, offset >= REFRESH_PULL);
+        showSpokes(offset / REFRESH_PULL);
     }
 
     @Override
@@ -103,6 +104,7 @@ public class PullToRefresh implements Scrolling.Pull {
     public void spin() {
         // holds at the threshold while the indicator turns at least once, then everything slides back
         motion.stop();
+        showSpokes(1);
         motion = new Timeline(
                 new KeyFrame(SETTLE, new KeyValue(list.translateYProperty(), listShift(REFRESH_PULL), Motion.ENTER),
                         new KeyValue(indicator.translateYProperty(), REFRESH_PULL - INDICATOR_SIZE, Motion.ENTER)),
@@ -124,6 +126,14 @@ public class PullToRefresh implements Scrolling.Pull {
                     new KeyValue(indicator.translateYProperty(), -INDICATOR_SIZE, Motion.EXIT)));
         }
         motion.play();
+    }
+
+    // UIRefreshControl's spokes come one by one with the pull. Here the last one comes at the pull that refreshes,
+    // how far UIRefreshControl's takes is not measured.
+    private void showSpokes(double fraction) {
+        if (spinner.getSkin() instanceof ActivityIndicatorSkin skin) {
+            skin.setSpokesShown(fraction);
+        }
     }
 
     // How far the list goes for an indicator this far down: with it under a UIRefreshControl, nowhere in a
