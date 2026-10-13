@@ -18,6 +18,7 @@ import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -31,8 +32,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * The pressed and selected states of Hyperlink and ToggleButton as the themes compute them: on iOS a
  * link without an underline and both dimmed while pressed like a button, fading back after the release,
  * on Android an underlined link and the ripple on the plain toggle button but not on chips and segments,
- * a state layer around a pressed check box or radio button and on a split button. No visited colour.
- * On iOS a radio button's mark at the trailing edge of its row.
+ * a state layer around a pressed check box or radio button and on a split button, and Material's fades
+ * of a check box and a radio button. No visited colour. On iOS a radio button's mark at the trailing edge
+ * of its row.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -123,6 +125,139 @@ public class PressStatesTest {
                 control.applyCss();
                 assertEquals(box.getWidth(), layerWidth(box), control.getText() + " released");
             }
+        });
+    }
+
+    // A transition fades fill by fill, so the box has its state layer, outline and fill in every state. The radio's
+    // dot waits unseen and as large as the ring's inside, from where it shrinks to its size when selected.
+    @Test
+    public void androidFillsOfCheckBoxAndRadioButtonForTheirTransitions() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var checked = new CheckBox("checked");
+            checked.setSelected(true);
+            var radio = new RadioButton("radio");
+            var chosen = new RadioButton("chosen");
+            chosen.setSelected(true);
+            var boxes = new CheckBox[]{new CheckBox("check"), checked};
+            layOut(MobileOs.ANDROID, boxes[0], checked, radio, chosen);
+            for (CheckBox control : boxes) {
+                var box = (Region) control.lookup(".box");
+                assertEquals(3, box.getBackground().getFills().size(), control.getText());
+                control.arm();
+                control.applyCss();
+                assertEquals(3, box.getBackground().getFills().size(), control.getText() + " pressed");
+            }
+            var ring = (Region) radio.lookup(".radio");
+            var waiting = radio.lookup(".dot");
+            var dot = (Region) chosen.lookup(".dot");
+            double ringWidth = ring.getBackground().getFills().get(1).getInsets().getLeft();
+            double dotWidth = dot.getWidth() - 2 * dot.getBackground().getFills().get(0).getInsets().getLeft();
+            assertEquals(0, waiting.getOpacity());
+            assertEquals(ring.getWidth() - 2 * ringWidth, dotWidth * waiting.getScaleX(), 1e-6, "as large as the ring's inside");
+            assertEquals(waiting.getScaleX(), waiting.getScaleY());
+            assertEquals(1, dot.getOpacity());
+            assertEquals(1, dot.getScaleX());
+            assertEquals(1, dot.getScaleY());
+        });
+    }
+
+    // Material's CheckBox as measured on the S20: the fill fades in about 50 ms, the mark comes in about 65 ms
+    // and goes with the fill, a press shows at once
+    @Test
+    public void androidCheckBoxFades() throws Exception {
+        var check = new CheckBox("check");
+        var scene = showAndroid(check);
+        for (boolean reducedMotion : new boolean[]{false, true}) {
+            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(reducedMotion));
+            FxPlatform.waitForEvents();
+            for (boolean on : new boolean[]{true, false}) {
+                String what = (on ? "checked" : "unchecked") + (reducedMotion ? " without motion" : "");
+                var events = new ArrayList<TransitionEvent>();
+                EventHandler<TransitionEvent> onTransition = events::add;
+                FxPlatform.runAndWait(() -> {
+                    check.addEventHandler(TransitionEvent.ANY, onTransition);
+                    check.setSelected(on);
+                });
+                if (reducedMotion) {
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(() -> assertEquals(List.of(), events, what));
+                } else {
+                    FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() ->
+                            ended(events, check.lookup(".box")) != null && ended(events, check.lookup(".mark")) != null));
+                    FxPlatform.runAndWait(() -> {
+                        assertEquals(Motion.CHECK_BOX_FILL, ended(events, check.lookup(".box")), what + " fill");
+                        assertEquals(on ? Motion.CHECK_MARK : Motion.CHECK_BOX_FILL, ended(events, check.lookup(".mark")), what + " mark");
+                        events.clear();
+                        check.arm();
+                    });
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(() -> {
+                        assertEquals(40, layerWidth((Region) check.lookup(".box")), 0.5, what + " pressed");
+                        assertEquals(List.of(), events, what + " pressed at once");
+                        check.disarm();
+                    });
+                    FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> ended(events, check.lookup(".box")) != null));
+                }
+                FxPlatform.runAndWait(() -> check.removeEventHandler(TransitionEvent.ANY, onTransition));
+            }
+        }
+    }
+
+    // Material's RadioButton as measured on the S20: the ring thickens until it is solid in about 110 ms, here by
+    // a fade of its inside, holds, and the gap between ring and dot opens in about 125 ms, about 330 ms in all.
+    // The one that loses the selection changes at once.
+    @Test
+    public void androidRadioButtonFillsUpBeforeItsGapOpens() throws Exception {
+        var first = new RadioButton("first");
+        first.setSelected(true);
+        var second = new RadioButton("second");
+        var scene = showAndroid(first, second);
+        FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(false));
+        FxPlatform.waitForEvents();
+        var events = new ArrayList<TransitionEvent>();
+        var gapOpens = new long[1];
+        long selected = FxPlatform.runAndWait(() -> {
+            scene.getRoot().addEventHandler(TransitionEvent.ANY, event -> {
+                events.add(event);
+                if (event.getEventType() == TransitionEvent.START && event.getPropertyName().equals("-fx-scale-x")) {
+                    gapOpens[0] = System.nanoTime();
+                }
+            });
+            long now = System.nanoTime();
+            first.setSelected(false);
+            second.setSelected(true);
+            // starts the transitions
+            scene.getRoot().applyCss();
+            return now;
+        });
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> ended(events, second.lookup(".dot"), "-fx-scale-x") != null));
+        FxPlatform.runAndWait(() -> {
+            var dot = second.lookup(".dot");
+            assertEquals(Motion.RADIO_FILL, ended(events, dot, "-fx-opacity"), "the ring's inside fills up");
+            assertEquals(Motion.RADIO_GAP, ended(events, dot, "-fx-scale-x"), "the gap opens");
+            assertEquals(Motion.RADIO_GAP, ended(events, dot, "-fx-scale-y"), "the gap opens");
+            // no earlier, however late the pulses come
+            assertTrue(gapOpens[0] - selected >= Motion.RADIO_GAP_DELAY.toMillis() * 1_000_000, "holds while solid");
+            assertEquals(1, dot.getScaleX());
+            assertTrue(events.stream().allMatch(event -> event.getTarget() == dot), "the other one changes at once");
+            assertTrue(first.lookup(".dot").getScaleX() > 1);
+        });
+
+        // without motion
+        FxPlatform.runAndWait(() -> {
+            scene.getPreferences().setReducedMotion(true);
+            events.clear();
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            events.clear();
+            second.setSelected(false);
+            first.setSelected(true);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertEquals(List.of(), events, "without motion");
+            assertEquals(1, first.lookup(".dot").getScaleX());
         });
     }
 
@@ -277,6 +412,29 @@ public class PressStatesTest {
     private static double layerWidth(Region box) {
         var outsets = box.getBackground().getOutsets();
         return box.getWidth() + outsets.getLeft() + outsets.getRight();
+    }
+
+    // in a showing scene with the Android theme, where CSS transitions run
+    private static Scene showAndroid(Node... nodes) throws Exception {
+        return FxPlatform.showScene(() -> {
+            var content = new Scene(new VBox(nodes), 393, 600);
+            content.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            return content;
+        }, 393, 600);
+    }
+
+    private static Duration ended(List<TransitionEvent> events, Node node) {
+        return ended(events, node, "-fx-background-color");
+    }
+
+    // how long the node's transition of the CSS property took, null while it has not ended
+    private static Duration ended(List<TransitionEvent> events, Node node, String property) {
+        return events.stream()
+                .filter(event -> event.getEventType() == TransitionEvent.END && event.getTarget() == node
+                        && event.getPropertyName().equals(property))
+                .map(TransitionEvent::getElapsedTime)
+                .findFirst()
+                .orElse(null);
     }
 
     private static Object fill(Background background) {

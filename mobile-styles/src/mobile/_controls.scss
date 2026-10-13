@@ -20,6 +20,19 @@ $motion-medium: 200ms;
 $button-release: 240ms cubic-bezier(0.41, 0.1, 0.58, 1.04) !default;
 // UISwitch's knob while held
 $switch-thumb-held-width: 34px !default;
+// MaterialSwitch's thumb across the track and its handle to the pressed size, Motion.SWITCH_SLIDE and
+// Motion.SWITCH_HANDLE_GROW
+$switch-slide: 250ms !default;
+$switch-handle-grow: 70ms !default;
+// Material's CheckBox: its fill and its check mark, Motion.CHECK_BOX_FILL and Motion.CHECK_MARK
+$check-box-fill: 50ms !default;
+$check-mark: 65ms !default;
+// Material's RadioButton: the ring's inside fills up, then the dot shrinks from it, Motion.RADIO_FILL,
+// Motion.RADIO_GAP and Motion.RADIO_GAP_DELAY. The 18 px inside over the 11.6 px dot.
+$radio-fill: 110ms !default;
+$radio-gap: 125ms !default;
+$radio-gap-delay: 205ms !default;
+$radio-dot-grown: math.div(18, 11.6) !default;
 // Material's state layer around a pressed check box, radio button or switch handle, which are 20, 22 and 28 px,
 // and around the glyph of a spinner's button
 $state-layer-size: 40px !default;
@@ -663,16 +676,17 @@ $rail-item-gap: 4px !default;
     }
   }
 
-  // an 18 dp box with a 2 dp outline, filled with the primary when checked
+  // an 18 dp box with a 2 dp outline, filled with the primary when checked. Every state has the state layer,
+  // the outline and the fill, which a transition fades one by one as on the switch
   .check-box > .box, .check-box > .box:hover {
-    -fx-background-color: -color-fg-muted, -color-bg-default;
-    -fx-background-insets: 0, 2px;
-    -fx-background-radius: 2px, 0;
+    -fx-background-color: transparent, -color-fg-muted, -color-bg-default;
+    -fx-background-insets: 0, 0, 2px;
+    -fx-background-radius: 2px, 2px, 0;
     -fx-padding: 3px;
   }
 
   .check-box:indeterminate > .box, .check-box:selected > .box {
-    -fx-background-color: -color-accent;
+    -fx-background-color: transparent, -color-accent, -color-accent;
   }
 
   // the state layer around a pressed box, behind its fills
@@ -683,10 +697,11 @@ $rail-item-gap: 4px !default;
   }
 
   .check-box:indeterminate:armed > .box, .check-box:selected:armed > .box {
-    -fx-background-color: -color-bg-pressed, -color-accent;
+    -fx-background-color: -color-bg-pressed, -color-accent, -color-accent;
   }
 
-  // a 20 dp ring, in the primary with a 10 dp dot when selected
+  // A 20 dp ring, in the primary with a 10 dp dot when selected. The dot waits as large as the ring's
+  // inside, where it shows first when selected and then shrinks to its size.
   .radio-button > .radio, .radio-button > .radio:hover {
     -fx-background-color: -color-fg-muted, -color-bg-default;
     -fx-background-insets: 0, 2px;
@@ -694,6 +709,9 @@ $rail-item-gap: 4px !default;
 
     > .dot {
       -fx-background-color: transparent;
+      -fx-opacity: 0;
+      -fx-scale-x: $radio-dot-grown;
+      -fx-scale-y: $radio-dot-grown;
     }
   }
 
@@ -703,6 +721,9 @@ $rail-item-gap: 4px !default;
     > .dot {
       -fx-background-color: -color-accent;
       -fx-background-insets: 1px;
+      -fx-opacity: 1;
+      -fx-scale-x: 1;
+      -fx-scale-y: 1;
     }
   }
 
@@ -1376,14 +1397,16 @@ $rail-item-gap: 4px !default;
   }
 } @else {
   // MaterialSwitch: an outlined track with a 16 dp thumb in the outline colour, filled with the primary
-  // and a 24 dp thumb when on, both scaled from the 28 px thumb around the same centre
+  // and a 24 dp thumb when on, both scaled from the 28 px thumb around the same centre. Every state has the
+  // track's outline and fill and the thumb's state layer and handle: a transition fades fill by fill, and a
+  // track with one fill when on started the way there in its outline's colour all over
   .toggle-button.switch {
     > .track {
       -fx-background-color: -color-border-default, -color-switch-track;
       -fx-background-insets: 0, 2px;
 
       > .thumb {
-        -fx-background-color: -color-border-default;
+        -fx-background-color: transparent, -color-border-default;
         -fx-effect: none;
         -fx-scale-x: 0.571;
         -fx-scale-y: 0.571;
@@ -1391,10 +1414,10 @@ $rail-item-gap: 4px !default;
     }
 
     &:selected > .track {
-      -fx-background-color: -color-accent;
+      -fx-background-color: -color-accent, -color-accent;
 
       > .thumb {
-        -fx-background-color: -color-fg-emphasis;
+        -fx-background-color: transparent, -color-fg-emphasis;
         -fx-scale-x: 0.857;
         -fx-scale-y: 0.857;
       }
@@ -1574,7 +1597,7 @@ $rail-item-gap: 4px !default;
 
   .toggle-button.switch > .track {
     // UIKit fades the track in about 190 ms, MaterialSwitch with its thumb
-    transition: -fx-background-color if($ios, 190ms ease-out, 250ms ease-in-out);
+    transition: -fx-background-color if($ios, 190ms ease-out, $switch-slide ease-in-out);
   }
 
   @if $ios {
@@ -1596,11 +1619,53 @@ $rail-item-gap: 4px !default;
     .pagination .toggle-button {
       transition: all 0ms;
     }
+  } @else {
+    // MaterialSwitch's handle grows to its pressed size where it is and turns white on its way across
+    .toggle-button.switch > .track > .thumb {
+      transition: -fx-background-color $switch-slide ease-in-out, -fx-scale-x $switch-handle-grow linear,
+          -fx-scale-y $switch-handle-grow linear;
+    }
+
+    // the state layer shows at once
+    .toggle-button.switch:armed > .track > .thumb {
+      transition: -fx-scale-x $switch-handle-grow linear, -fx-scale-y $switch-handle-grow linear;
+    }
+
+    // CheckBox's fill, and its mark, which is hidden in the fill's colour. A press shows at once.
+    .check-box > .box, .check-box > .box > .mark {
+      transition: -fx-background-color $check-box-fill linear;
+    }
+
+    .check-box:indeterminate > .box > .mark, .check-box:selected > .box > .mark {
+      transition: -fx-background-color $check-mark linear;
+    }
+
+    .check-box:armed > .box {
+      transition: all 0ms;
+    }
+
+    // RadioButton's ring fills up, here by a fade, holds, and the gap between ring and dot opens
+    .radio-button:selected > .radio > .dot {
+      transition: -fx-opacity $radio-fill linear, -fx-scale-x $radio-gap linear $radio-gap-delay,
+          -fx-scale-y $radio-gap linear $radio-gap-delay;
+    }
   }
 
   .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .bottom-sheet .action:active,
   .text-button:active {
     // "none" fails to parse in JavaFX 27
     transition: all 0ms;
+  }
+}
+
+// JavaFX 27 asks only a simple selector for the @media around its rule (SimpleSelector.applies), so a rule with
+// a child or descendant selector applies whatever the block says, like those of the parts above. Under reduced
+// motion every transition is taken back here.
+// TODO: the iOS theme too, whose track and knob keep their transitions
+@if not $ios {
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: all 0ms !important;
+    }
   }
 }

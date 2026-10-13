@@ -363,7 +363,7 @@ var swipe = new SwipeRow(row)
 
 ### PullToRefresh
 
-Pulling a list down past its top shows a refresh indicator, UIRefreshControl's plain spinner on iOS and Material's disc with an arrow on Android, and letting go past the threshold refreshes. The list and the indicator follow the finger at half its speed, the same on both platforms. The refresh returns false when it cannot run right now, and the second constructor's `busy` keeps the indicator turning until a longer refresh is done. `getArea()` takes the place of the scroll pane in the layout, e.g. as what the page's `getContent()` returns, and `spin()` shows the indicator for a refresh that the page started itself.
+Pulling a list down past its top shows a refresh indicator, UIRefreshControl's plain spinner on iOS and Material's disc with an arrow on Android, and letting go past the threshold refreshes. The indicator follows the finger at half its speed. On iOS the list goes down with it, as under a UIRefreshControl, on Android the list stays where it is and the indicator comes down over it, as in a SwipeRefreshLayout. The refresh returns false when it cannot run right now, and the second constructor's `busy` keeps the indicator turning until a longer refresh is done. `getArea()` takes the place of the scroll pane in the layout, e.g. as what the page's `getContent()` returns, and `spin()` shows the indicator for a refresh that the page started itself.
 
 ```java
 var scroll = new ScrollPane(rows);

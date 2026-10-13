@@ -5740,14 +5740,14 @@ Text {
 }
 
 .check-box > .box, .check-box > .box:hover {
-  -fx-background-color: -color-fg-muted, -color-bg-default;
-  -fx-background-insets: 0, 2px;
-  -fx-background-radius: 2px, 0;
+  -fx-background-color: transparent, -color-fg-muted, -color-bg-default;
+  -fx-background-insets: 0, 0, 2px;
+  -fx-background-radius: 2px, 2px, 0;
   -fx-padding: 3px;
 }
 
 .check-box:indeterminate > .box, .check-box:selected > .box {
-  -fx-background-color: -color-accent;
+  -fx-background-color: transparent, -color-accent, -color-accent;
 }
 
 .check-box:armed > .box, .check-box:armed > .box:hover {
@@ -5757,7 +5757,7 @@ Text {
 }
 
 .check-box:indeterminate:armed > .box, .check-box:selected:armed > .box {
-  -fx-background-color: -color-bg-pressed, -color-accent;
+  -fx-background-color: -color-bg-pressed, -color-accent, -color-accent;
 }
 
 .radio-button > .radio, .radio-button > .radio:hover {
@@ -5767,6 +5767,9 @@ Text {
 }
 .radio-button > .radio > .dot, .radio-button > .radio:hover > .dot {
   -fx-background-color: transparent;
+  -fx-opacity: 0;
+  -fx-scale-x: 1.5517241379;
+  -fx-scale-y: 1.5517241379;
 }
 
 .radio-button:selected > .radio {
@@ -5775,6 +5778,9 @@ Text {
 .radio-button:selected > .radio > .dot {
   -fx-background-color: -color-accent;
   -fx-background-insets: 1px;
+  -fx-opacity: 1;
+  -fx-scale-x: 1;
+  -fx-scale-y: 1;
 }
 
 .radio-button:armed > .radio, .radio-button:armed > .radio:hover {
@@ -6253,16 +6259,16 @@ Text {
   -fx-background-insets: 0, 2px;
 }
 .toggle-button.switch > .track > .thumb {
-  -fx-background-color: -color-border-default;
+  -fx-background-color: transparent, -color-border-default;
   -fx-effect: none;
   -fx-scale-x: 0.571;
   -fx-scale-y: 0.571;
 }
 .toggle-button.switch:selected > .track {
-  -fx-background-color: -color-accent;
+  -fx-background-color: -color-accent, -color-accent;
 }
 .toggle-button.switch:selected > .track > .thumb {
-  -fx-background-color: -color-fg-emphasis;
+  -fx-background-color: transparent, -color-fg-emphasis;
   -fx-scale-x: 0.857;
   -fx-scale-y: 0.857;
 }
@@ -6400,9 +6406,32 @@ Text {
   .toggle-button.switch > .track {
     transition: -fx-background-color 250ms ease-in-out;
   }
+  .toggle-button.switch > .track > .thumb {
+    transition: -fx-background-color 250ms ease-in-out, -fx-scale-x 70ms linear, -fx-scale-y 70ms linear;
+  }
+  .toggle-button.switch:armed > .track > .thumb {
+    transition: -fx-scale-x 70ms linear, -fx-scale-y 70ms linear;
+  }
+  .check-box > .box, .check-box > .box > .mark {
+    transition: -fx-background-color 50ms linear;
+  }
+  .check-box:indeterminate > .box > .mark, .check-box:selected > .box > .mark {
+    transition: -fx-background-color 65ms linear;
+  }
+  .check-box:armed > .box {
+    transition: all 0ms;
+  }
+  .radio-button:selected > .radio > .dot {
+    transition: -fx-opacity 110ms linear, -fx-scale-x 125ms linear 205ms, -fx-scale-y 125ms linear 205ms;
+  }
   .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .bottom-sheet .action:active,
   .text-button:active {
     transition: all 0ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: all 0ms !important;
   }
 }
 .list-row {

@@ -18,7 +18,9 @@ import java.util.function.BooleanSupplier;
 
 /**
  * Pulling a list down past its top shows a refresh indicator, letting go past the threshold
- * refreshes. The list and the indicator follow the finger at half its speed.
+ * refreshes. The indicator follows the finger at half its speed, and with -mobile-motion ios so does
+ * the list, as under a UIRefreshControl. With android the list stays and the indicator comes down
+ * over it, as in a SwipeRefreshLayout.
  *
  * @author Florian Enner
  * @since 09 Oct 2026
@@ -37,6 +39,7 @@ public class PullToRefresh implements Scrolling.Pull {
      * @param busy whether the refresh still runs, the indicator keeps turning until it is done
      */
     public PullToRefresh(ScrollPane scroll, Node list, BooleanSupplier refresh, BooleanSupplier busy) {
+        this.scroll = scroll;
         this.list = list;
         this.refresh = refresh;
         this.busy = busy;
@@ -74,7 +77,7 @@ public class PullToRefresh implements Scrolling.Pull {
     public void pulled(double pixels) {
         motion.stop();
         double offset = Math.min(MAX_PULL, pixels * PULL_RESISTANCE);
-        list.setTranslateY(offset);
+        list.setTranslateY(listShift(offset));
         indicator.setTranslateY(offset - INDICATOR_SIZE);
         indicator.setRotate(offset * DEGREES_PER_PIXEL);
         indicator.pseudoClassStateChanged(ARMED, offset >= REFRESH_PULL);
@@ -101,9 +104,9 @@ public class PullToRefresh implements Scrolling.Pull {
         // holds at the threshold while the indicator turns at least once, then everything slides back
         motion.stop();
         motion = new Timeline(
-                new KeyFrame(SETTLE, new KeyValue(list.translateYProperty(), REFRESH_PULL, Motion.ENTER),
+                new KeyFrame(SETTLE, new KeyValue(list.translateYProperty(), listShift(REFRESH_PULL), Motion.ENTER),
                         new KeyValue(indicator.translateYProperty(), REFRESH_PULL - INDICATOR_SIZE, Motion.ENTER)),
-                new KeyFrame(SETTLE.add(SPIN), new KeyValue(list.translateYProperty(), REFRESH_PULL),
+                new KeyFrame(SETTLE.add(SPIN), new KeyValue(list.translateYProperty(), listShift(REFRESH_PULL)),
                         new KeyValue(indicator.translateYProperty(), REFRESH_PULL - INDICATOR_SIZE),
                         new KeyValue(indicator.rotateProperty(), indicator.getRotate() + 360, Motion.ENTER)));
         motion.setOnFinished(event -> turnOrReturn());
@@ -123,13 +126,23 @@ public class PullToRefresh implements Scrolling.Pull {
         motion.play();
     }
 
+    // How far the list goes for an indicator this far down: with it under a UIRefreshControl, nowhere in a
+    // SwipeRefreshLayout. By the theme's skin of the scroll pane, without one by the platform.
+    private double listShift(double offset) {
+        Motion.Style style = scroll.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getMotion() : null;
+        boolean overlay = style != null ? style == Motion.Style.ANDROID : MobileTheme.getPlatform() == MobileOs.ANDROID;
+        return overlay ? 0 : offset;
+    }
+
+    private final ScrollPane scroll;
     private final Node list;
     private final BooleanSupplier refresh;
     private final BooleanSupplier busy;
     private final ProgressIndicator spinner = new ProgressIndicator();
     private final StackPane indicator = new StackPane(Icons.REFRESH.create(), spinner);
     private final StackPane area;
-    private Timeline motion = new Timeline();
+    // back, to the threshold or the turn, also for the tests
+    Timeline motion = new Timeline();
 
     private static final PseudoClass ARMED = PseudoClass.getPseudoClass("armed");
     // pulled distances in px after the resistance

@@ -214,12 +214,14 @@ public class SideSheet extends StackPane implements Overlay {
         if (motion.get() == Motion.Style.ANDROID) {
             Duration duration;
             Interpolator curve;
-            if (Double.isNaN(pixelsPerSecond)) {
+            if (Double.isNaN(pixelsPerSecond) && (target == 1 || !start)) {
                 duration = target == 1 ? Motion.SIDE_SHEET_OPEN : Motion.SIDE_SHEET_CLOSE;
                 curve = target == 1 ? Motion.ENTER : Motion.EXIT;
             } else {
-                // DrawerLayout lets its ViewDragHelper settle the released drawer
-                duration = Motion.settleDuration(way, pixelsPerSecond, getWidth(), panel.getWidth());
+                // DrawerLayout lets its ViewDragHelper settle the released drawer and, without a speed, the one it
+                // closes: 512 ms for the whole way, measured on the S20 at 91 % after 200 ms
+                double speed = Double.isNaN(pixelsPerSecond) ? 0 : pixelsPerSecond;
+                duration = Motion.settleDuration(way, speed, getWidth(), panel.getWidth());
                 curve = Motion.QUINTIC_OUT;
             }
             var timeline = new Timeline(new KeyFrame(duration, new KeyValue(progress, target, curve)));
@@ -342,7 +344,8 @@ public class SideSheet extends StackPane implements Overlay {
     // 0 hidden, 1 showing
     private final DoubleProperty progress = new SimpleDoubleProperty();
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
-    private Animation current;
+    // on the way in or out, also for the tests
+    Animation current;
     private double motionTarget;
     private boolean closing;
     private Point2D pressedAt;

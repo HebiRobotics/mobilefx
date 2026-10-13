@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.animation.Timeline;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.Event;
 import javafx.event.EventType;
@@ -28,8 +29,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The navigation rail in place of the tab bar from the medium width on Android, the drawer opened by its
  * button and the edge swipe and closed by the scrim, back and a swipe, the side sheet that a navigation
- * closes, the order of back, the jump under reduced motion and on finishTransitions, what a screen reader sees,
- * and the back icon of the theme
+ * closes, the order of back, the jump under reduced motion and on finishTransitions, the drawer's close as
+ * measured on Android, what a screen reader sees, and the back icon of the theme
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -243,6 +244,37 @@ public class ShellNavigationTest {
                 assertFalse(shell.getChildren().contains(side), platform + " jumps");
             });
         }
+    }
+
+    // DrawerLayout as measured on the S20 (findings of the Android survey, part 3): closing decelerates like a
+    // released drawer, the last pixel after about 400 ms, where the side sheet keeps Material's accelerating exit
+    @Test
+    public void androidDrawerClosesAsMeasured() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, false);
+            var drawer = drawer(shell);
+            shell.openDrawer();
+            shell.finishTransitions();
+            drawer.close();
+            var out = (Timeline) drawer.current;
+            assertEquals(512, out.getCycleDuration().toMillis(), "ViewDragHelper's settle over the whole width");
+            var curve = out.getKeyFrames().get(0).getValues().iterator().next().getInterpolator();
+            double[] millis = {25, 50, 75, 100, 150, 200, 250, 300};
+            double[] measured = {0.20, 0.38, 0.53, 0.65, 0.81, 0.91, 0.96, 0.99};
+            for (int i = 0; i < millis.length; i++) {
+                assertEquals(measured[i], curve.interpolate(0.0, 1.0, millis[i] / 512), 0.025, "of the way after " + millis[i] + " ms");
+            }
+            // within the last of the 296 dp
+            assertEquals(1, curve.interpolate(0.0, 1.0, 400.0 / 512), 1.0 / 296);
+            shell.finishTransitions();
+            assertFalse(shell.getChildren().contains(drawer));
+
+            var side = new SideSheet("Filters", new Label("Content"));
+            side.show(shell);
+            shell.finishTransitions();
+            side.close();
+            assertEquals(Motion.SIDE_SHEET_CLOSE, ((Timeline) side.current).getCycleDuration(), "the side sheet");
+        });
     }
 
     @Test

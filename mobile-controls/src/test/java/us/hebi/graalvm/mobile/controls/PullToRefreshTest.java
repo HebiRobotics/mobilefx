@@ -2,18 +2,24 @@ package us.hebi.graalvm.mobile.controls;
 
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The indicator of a pulled list is UIRefreshControl's plain spinner on iOS, which turns only while it
- * shows, and Material's disc with the arrow on Android
+ * shows, and Material's disc with the arrow on Android. It comes down with the pull at half the finger's
+ * speed and holds at the threshold while it refreshes; the list goes down with it in the iOS theme and
+ * stays where it is in the Android theme, as in a SwipeRefreshLayout.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -80,6 +86,46 @@ public class PullToRefreshTest {
             assertFalse(spinner.isVisible());
             assertFalse(spinner.isManaged());
         });
+    }
+
+    @Test
+    public void listFollowsOnIosAndStaysOnAndroid() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var rows = new VBox(new Label("First"), new Label("Second"));
+                var scroll = new ScrollPane(rows);
+                var refreshes = new AtomicInteger();
+                var pull = new PullToRefresh(scroll, rows, () -> refreshes.incrementAndGet() > 0);
+                var scene = new Scene(pull.getArea(), 393, 600);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                // the first pass creates the skin
+                pull.getArea().applyCss();
+                pull.getArea().applyCss();
+                pull.getArea().layout();
+                assertInstanceOf(ScrollingScrollPaneSkin.class, scroll.getSkin(), platform.name());
+                Node indicator = pull.getArea().lookup(".pull-indicator");
+                boolean follows = platform == MobileOs.IOS;
+                assertFalse(indicator.isVisible(), platform + " at rest");
+
+                pull.pulled(100);
+                assertTrue(indicator.isVisible(), platform.name());
+                assertEquals(50 - 40, indicator.getTranslateY(), platform + " indicator, 40 px high");
+                assertEquals(follows ? 50 : 0, rows.getTranslateY(), platform + " list");
+                pull.pulled(0);
+                assertFalse(indicator.isVisible(), platform + " let go of");
+                assertEquals(0, rows.getTranslateY(), platform.name());
+
+                // past the threshold of 64 px, it holds there while it turns
+                pull.pulled(160);
+                assertEquals(follows ? 80 : 0, rows.getTranslateY(), platform + " list");
+                pull.released(160, 0);
+                assertEquals(1, refreshes.get(), platform.name());
+                pull.motion.jumpTo(Duration.millis(450));
+                assertEquals(64 - 40, indicator.getTranslateY(), 1E-9, platform + " indicator while it refreshes");
+                assertEquals(follows ? 64 : 0, rows.getTranslateY(), 1E-9, platform + " list while it refreshes");
+                pull.motion.stop();
+            });
+        }
     }
 
     private static PullToRefresh shown(MobileOs platform) throws Exception {

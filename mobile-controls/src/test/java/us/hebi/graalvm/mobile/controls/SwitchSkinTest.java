@@ -1,6 +1,8 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.css.TransitionEvent;
 import javafx.event.Event;
+import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -9,15 +11,21 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Both themes select SwitchSkin for ToggleButtons with the class switch, the thumb crosses the
  * track, a tap toggles, a drag toggles past the middle, the iOS knob stretches while held and Material's
- * thumb grows in its state layer
+ * thumb grows in its state layer and changes its size and colour on its way
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -253,6 +261,81 @@ public class SwitchSkinTest {
                 assertEquals(0, thumb.getBackground().getOutsets().getLeft(), name + " released");
             }
         });
+    }
+
+    // A transition fades fill by fill: a track with one fill when on started the way there as its outline's colour
+    // all over, and a handle without its state layer's fill would start in that layer's colour after a press
+    @Test
+    public void androidStatesHaveTheSameFills() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var off = new Switch();
+            var on = new Switch();
+            on.setSelected(true);
+            layOut(MobileOs.ANDROID, off, on);
+            for (Switch control : new Switch[]{off, on}) {
+                var thumb = (Region) thumb(control);
+                String name = control.isSelected() ? "on" : "off";
+                assertEquals(2, track(control).getBackground().getFills().size(), name + " outline and fill");
+                assertEquals(2, thumb.getBackground().getFills().size(), name + " state layer and handle");
+                control.arm();
+                control.getScene().getRoot().applyCss();
+                assertEquals(2, thumb.getBackground().getFills().size(), name + " pressed");
+            }
+        });
+    }
+
+    // MaterialSwitch as measured on the S20: the handle changes its size in about 70 ms where it is and its colour
+    // with the track on the thumb's 250 ms across
+    @Test
+    public void androidHandleChangesOnItsWay() throws Exception {
+        var control = new Switch();
+        for (boolean reducedMotion : new boolean[]{false, true}) {
+            var scene = FxPlatform.showScene(() -> {
+                var content = new Scene(new VBox(control), 393, 600);
+                content.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+                return content;
+            }, 393, 600);
+            // once shown, where a MobileTheme that another test installed gives the scene its own
+            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(reducedMotion));
+            FxPlatform.waitForEvents();
+            for (boolean on : new boolean[]{true, false}) {
+                String what = (on ? "on" : "off") + (reducedMotion ? " without motion" : "");
+                var events = new ArrayList<TransitionEvent>();
+                EventHandler<TransitionEvent> onTransition = events::add;
+                var thumb = (Region) FxPlatform.runAndWait(() -> thumb(control));
+                FxPlatform.runAndWait(() -> {
+                    control.addEventHandler(TransitionEvent.ANY, onTransition);
+                    control.setSelected(on);
+                });
+                if (reducedMotion) {
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(() -> assertEquals(List.of(), events, what));
+                } else {
+                    FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() ->
+                            ended(events, thumb, "-fx-background-color") != null && ended(events, track(control), "-fx-background-color") != null));
+                    FxPlatform.runAndWait(() -> {
+                        assertEquals(Motion.SWITCH_HANDLE_GROW, ended(events, thumb, "-fx-scale-x"), what + " size");
+                        assertEquals(Motion.SWITCH_HANDLE_GROW, ended(events, thumb, "-fx-scale-y"), what + " size");
+                        assertEquals(Motion.SWITCH_SLIDE, ended(events, thumb, "-fx-background-color"), what + " handle's colour");
+                        assertEquals(Motion.SWITCH_SLIDE, ended(events, track(control), "-fx-background-color"), what + " track");
+                    });
+                }
+                FxPlatform.runAndWait(() -> {
+                    control.removeEventHandler(TransitionEvent.ANY, onTransition);
+                    assertEquals(on ? 0.857 : 0.571, thumb.getScaleX(), what);
+                });
+            }
+        }
+    }
+
+    // how long the node's transition of the CSS property took, null while it has not ended
+    private static Duration ended(List<TransitionEvent> events, Node node, String property) {
+        return events.stream()
+                .filter(event -> event.getEventType() == TransitionEvent.END && event.getTarget() == node
+                        && event.getPropertyName().equals(property))
+                .map(TransitionEvent::getElapsedTime)
+                .findFirst()
+                .orElse(null);
     }
 
     private static void layOut(MobileOs platform, Node... nodes) {

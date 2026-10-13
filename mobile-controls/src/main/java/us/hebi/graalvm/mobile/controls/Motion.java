@@ -173,13 +173,24 @@ public class Motion {
     public static final Duration SCRIM_IN = Duration.millis(400);
     public static final Duration SCRIM_OUT = Duration.millis(350);
     public static final Interpolator SHEET_CLOSING = Interpolator.SPLINE(0.34, 0.10, 0.49, 0.34);
-    // a modal drawer or side sheet in with emphasized decelerate and out with emphasized accelerate, not measured
+    // a modal drawer or side sheet in with emphasized decelerate and the side sheet out with emphasized accelerate,
+    // not measured. The drawer goes out like a released one, see settleDuration
     public static final Duration SIDE_SHEET_OPEN = Duration.millis(400);
     public static final Duration SIDE_SHEET_CLOSE = Duration.millis(200);
     // a menu expands from its edge at the control while it fades in, not measured
     public static final Duration MENU_EXPAND = Duration.millis(250);
-    // MaterialSwitch's thumb
+    // MaterialSwitch's thumb, with which the themes fade the track and the handle's colour
     public static final Duration SWITCH_SLIDE = Duration.millis(250);
+    // its handle to the pressed size before it leaves, in the themes, measured on the S20 as about 70 ms
+    public static final Duration SWITCH_HANDLE_GROW = Duration.millis(70);
+    // CheckBox's fill and its check mark, in the themes, measured on the S20 as about 50 and 65 ms
+    public static final Duration CHECK_BOX_FILL = Duration.millis(50);
+    public static final Duration CHECK_MARK = Duration.millis(65);
+    // RadioButton's ring thickens until it is solid, in the themes by a fade of its inside, holds, and the gap to the
+    // dot opens, measured on the S20 as about 110 and 125 ms of about 330 in all
+    public static final Duration RADIO_FILL = Duration.millis(110);
+    public static final Duration RADIO_GAP_DELAY = Duration.millis(205);
+    public static final Duration RADIO_GAP = Duration.millis(125);
     // TabLayout's indicator to the selected tab, with the emphasized curve, not measured
     public static final Duration TAB_INDICATOR = Duration.millis(250);
     // Snackbar's fade in with a scale from 0.8, and its fade out
