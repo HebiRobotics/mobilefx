@@ -1,0 +1,8 @@
+[
+  {
+    "name" : "us.hebi.graalvm.mobile.pictures.MobilePictures",
+    "methods" : [
+      {"name" : "onPicture", "parameterTypes" : ["long", "java.lang.String"]}
+    ]
+  }
+]

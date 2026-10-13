@@ -36,9 +36,12 @@ public final class MobileNetwork {
     }
 
     /**
-     * Sets SO_RCVBUF. The JDK caps it at 64 KB on iOS (its BSD code finds no kern.ipc.maxsockbuf
-     * there), so iOS sets it on the socket's descriptor, and with a quarter of the size where the
-     * system refuses the whole. Android goes through the JDK and clamps to net.core.rmem_max.
+     * Sets SO_RCVBUF, which DatagramSocket.setReceiveBufferSize alone can't do on iOS: the JDK
+     * caps it at 64 KB there (its BSD code finds no kern.ipc.maxsockbuf). That is about 40 full
+     * packets, so a burst such as a video key frame or the feedback of many devices is dropped
+     * by the system while the reader is busy. iOS therefore sets it on the socket's descriptor,
+     * and with a quarter of the size where the system refuses the whole. Android goes through
+     * the JDK and clamps to net.core.rmem_max.
      *
      * @return [bytes] the size the OS reports afterwards, on Android twice what was asked for as
      * on every Linux

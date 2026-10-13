@@ -36,6 +36,14 @@
             <artifactId>mobile-files</artifactId>
         </dependency>
         <dependency>
+            <groupId>us.hebi.graalvm</groupId>
+            <artifactId>mobile-camera</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>us.hebi.graalvm</groupId>
+            <artifactId>mobile-pictures</artifactId>
+        </dependency>
+        <dependency>
             <groupId>${javafx.group}</groupId>
             <artifactId>javafx-controls</artifactId>
             <classifier>${javafx.classifier}</classifier>

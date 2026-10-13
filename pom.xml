@@ -22,6 +22,8 @@
         <module>mobile-sensors</module>
         <module>mobile-location</module>
         <module>mobile-files</module>
+        <module>mobile-camera</module>
+        <module>mobile-pictures</module>
         <module>example-jfx</module>
         <module>example-services</module>
         <module>mobile-styles</module>
@@ -118,6 +120,16 @@
             <dependency>
                 <groupId>us.hebi.graalvm</groupId>
                 <artifactId>mobile-files</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>us.hebi.graalvm</groupId>
+                <artifactId>mobile-camera</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>us.hebi.graalvm</groupId>
+                <artifactId>mobile-pictures</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

@@ -38,6 +38,8 @@ public class ServicesApp extends Application {
         pages.put("Sensors", SensorsPage::new);
         pages.put("Location", LocationPage::new);
         pages.put("Files", FilesPage::new);
+        pages.put("Camera", CameraPage::new);
+        pages.put("Pictures", PicturesPage::new);
 
         VBox list = new VBox(12, new Label("Services"));
         pages.forEach((name, page) -> {

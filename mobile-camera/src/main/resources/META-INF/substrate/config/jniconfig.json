@@ -1,0 +1,11 @@
+[
+  {
+    "name" : "us.hebi.graalvm.mobile.camera.MobileCamera",
+    "methods" : [
+      {"name" : "onStarted", "parameterTypes" : ["int", "int", "int", "int", "boolean"]},
+      {"name" : "onFrame", "parameterTypes" : ["long"]},
+      {"name" : "onFailed", "parameterTypes" : ["java.lang.String"]},
+      {"name" : "onRequestAnswered", "parameterTypes" : ["boolean", "boolean"]}
+    ]
+  }
+]
