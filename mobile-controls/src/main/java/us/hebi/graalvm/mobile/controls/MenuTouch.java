@@ -42,6 +42,7 @@ final class MenuTouch {
 
     void dispose() {
         button.showingProperty().removeListener(onShowing);
+        follow(null);
         opener.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         opener.removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         opener.removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
@@ -111,18 +112,34 @@ final class MenuTouch {
     // The stock fix only keeps the menu on the screen, where its side lies on the screen's edge or in a cutout.
     // With the margin of the other drop-downs.
     private void keepFromTheEdges() {
-        var menu = menu();
+        var menu = followed;
         var box = button.localToScreen(button.getLayoutBounds());
         if (!button.isShowing() || menu == null || box == null || menu.getSkin() == null) {
             return;
         }
-        var content = menu.getSkin().getNode();
-        var shown = content.localToScreen(content.getLayoutBounds());
+        // the anchor is the menu's left edge, inside the window's room for the shadow. Not its bounds on the
+        // screen, which the open motion scales (PopupMotion).
+        double shown = menu.getAnchorX();
+        double width = menu.getSkin().getNode().getLayoutBounds().getWidth();
         var area = DropDownChoiceBoxSkin.area(button, box);
-        double left = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(shown.getMinX(), area.getMaxX() - TextMenu.MARGIN - shown.getWidth()));
-        if (left != shown.getMinX()) {
-            menu.setAnchorX(menu.getAnchorX() + left - shown.getMinX());
+        double left = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(shown, area.getMaxX() - TextMenu.MARGIN - width));
+        if (left != shown) {
+            menu.setAnchorX(left);
         }
+    }
+
+    // Also when the menu gets its width after it showed, where the stock fix moves it to the edge again
+    private void follow(ContextMenu menu) {
+        if (followed != null) {
+            followed.anchorXProperty().removeListener(onMenuMoved);
+            followed.widthProperty().removeListener(onMenuMoved);
+        }
+        followed = menu;
+        if (menu != null) {
+            menu.anchorXProperty().addListener(onMenuMoved);
+            menu.widthProperty().addListener(onMenuMoved);
+        }
+        keepFromTheEdges();
     }
 
     // another gesture took the finger, e.g. the edge swipe back
@@ -151,7 +168,10 @@ final class MenuTouch {
     private final EventHandler<MouseEvent> onDragged = this::dragged;
     private final EventHandler<MouseEvent> onReleased = this::released;
     private final EventHandler<Event> onCanceled = this::canceled;
-    private final ChangeListener<Boolean> onShowing = (observable, old, showing) -> keepFromTheEdges();
+    private final ChangeListener<Boolean> onShowing = (observable, old, showing) -> follow(showing ? menu() : null);
+    private final ChangeListener<Number> onMenuMoved = (observable, old, value) -> keepFromTheEdges();
+    // the menu while it shows
+    private ContextMenu followed;
     // this touch opened the menu
     private boolean opened;
     // [screen px]

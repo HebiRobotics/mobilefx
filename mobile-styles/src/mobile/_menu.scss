@@ -1,10 +1,10 @@
 // The stock menus and lists that drop from a control: ContextMenu (also MenuButton's and ChoiceBox's) and
-// ComboBox's list. UIMenu on iOS, 44 pt rows with hairlines between them, a band between groups and a
-// checkmark on the left of the selected item; Material 3's menu on Android, 48 dp rows, a divider between
+// ComboBox's list. UIMenu on iOS, 42 pt rows with 10 pt above the first and below the last, a band between
+// groups and a checkmark on the left of the selected item; Material 3's menu on Android, 48 dp rows, a divider between
 // groups and the selected item in a container colour. -color-menu-bg is the container, -color-menu-separator
 // the lines, -color-menu-selected the selected item's fill on Android. A ChoiceBox drops its menu below the box,
-// a ComboBox's list scrolls without closing and is a UIMenu on iOS too. The closed box of both is as wide as
-// -mobile-width says.
+// a ComboBox's list scrolls without closing and is a UIMenu on iOS too, where both lie over the box. The closed
+// box of both is as wide as -mobile-width says.
 @use "settings/config" as cfg;
 @use "settings/icons";
 @use "type" as *;
@@ -163,6 +163,11 @@ $list-max-width: null !default;
     -fx-text-fill: -color-fg-default;
 
     &:filled {
+      @if $ios {
+        // not the line under the rows of a ListView (_controls.scss)
+        -fx-border-width: 0;
+        -fx-border-insets: 0;
+      }
       @include row-separator();
     }
 
@@ -210,7 +215,7 @@ $list-max-width: null !default;
   -fx-skin: "us.hebi.graalvm.mobile.controls.ScrollingComboBoxSkin";
 }
 
-// ChoiceBox's menu below the box, or above it without room. AtlantaFX's arrow has no size and draws its shape
+// ChoiceBox's menu below the box, or above it without room, on iOS over it. AtlantaFX's arrow has no size and draws its shape
 // around the box's end, the open button keeps the ComboBox's gap to the label.
 .choice-box {
   -fx-skin: "us.hebi.graalvm.mobile.controls.DropDownChoiceBoxSkin";

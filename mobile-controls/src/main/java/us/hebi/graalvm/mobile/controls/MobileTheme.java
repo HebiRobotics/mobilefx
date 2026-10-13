@@ -15,8 +15,10 @@ import javafx.event.Event;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.PopupControl;
 import javafx.scene.text.Font;
 import javafx.stage.Modality;
@@ -104,12 +106,23 @@ public final class MobileTheme {
         if (dialog == null) {
             return hideOwnPopup(window);
         }
-        if (!hideOwnPopup(dialog)) {
+        if (!hideOwnPopup(dialog) && !fireCancel(dialog)) {
             // as its close button, which a Dialog without a cancel button refuses: back stays with it then,
             // as Android's does on a dialog that is not cancelable
             Event.fireEvent(dialog, new WindowEvent(dialog, WindowEvent.WINDOW_CLOSE_REQUEST));
         }
         return true;
+    }
+
+    // The cancel button itself where the Dialog has one: its close button closes a Dialog that was shown
+    // before with the result it still has from then (Dialog.close), and the stage does not give its Dialog
+    private static boolean fireCancel(Stage dialog) {
+        if (dialog.getScene() != null && dialog.getScene().getRoot() instanceof DialogPane pane
+                && pane.lookupButton(SceneDialog.cancelType(pane)) instanceof Button cancel && !cancel.isDisabled()) {
+            cancel.fire();
+            return true;
+        }
+        return false;
     }
 
     private static boolean hideOwnPopup(Window window) {

@@ -51,6 +51,9 @@ public class TimePickerTest {
                 assertEquals(platform == MobileOs.IOS ? 9 : 0, drawn.getLeft(), 0, platform.name());
                 assertEquals(platform == MobileOs.IOS ? 9 : 0, drawn.getRight(), 0, platform.name());
                 assertEquals(0, drawn.getTop() + drawn.getBottom(), 0, platform.name());
+                // and is a capsule like UIPickerView's
+                double radius = band.getBackground().getFills().get(0).getRadii().getTopLeftVerticalRadius();
+                assertEquals(platform == MobileOs.IOS, radius >= band.getHeight() / 2, platform + " band radius " + radius);
                 for (var wheel : wheels(picker)) {
                     var own = wheel.lookup(".selection");
                     assertFalse(own.isVisible(), platform.name());

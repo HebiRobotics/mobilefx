@@ -141,6 +141,24 @@ __attribute__((constructor)) static void visualBoundsWithScene(void) {
     class_replaceMethod(UIScreen.class, @selector(applicationFrame), (IMP) applicationFrameOrBounds, method_getTypeEncoding(frame));
 }
 
+/* Focus */
+
+// Glass's main window takes the focus from its JavaFX window whenever a keyboard has gone, which also ends a
+// popup's grab: the menu that a tap opened closed again once the keyboard of the text field it took the focus
+// from was down. The focus stays where JavaFX has it, the editor follows the scene's focus owner
+static void keyboardGone(id window, SEL _cmd, NSNotification *notification) {
+}
+
+__attribute__((constructor)) static void focusWithoutKeyboard(void) {
+    Class window = objc_getClass("GlassMainWindow");
+    SEL selector = @selector(keyboardDidHide:);
+    Method hidden = class_getInstanceMethod(window, selector);
+    if (hidden == NULL) {
+        return;
+    }
+    class_replaceMethod(window, selector, (IMP) keyboardGone, method_getTypeEncoding(hidden));
+}
+
 /* Touches */
 
 // MobileFxPlatform.java

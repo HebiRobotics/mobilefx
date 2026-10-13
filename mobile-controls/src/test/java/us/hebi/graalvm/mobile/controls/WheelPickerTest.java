@@ -51,6 +51,9 @@ public class WheelPickerTest {
                 layOut(platform, picker);
                 assertEquals(7 * 34, picker.getHeight(), platform.name());
                 var band = (Region) picker.lookup(".selection");
+                // UIPickerView's band is a capsule, 17 pt on its 34 pt
+                double radius = band.getBackground().getFills().get(0).getRadii().getTopLeftVerticalRadius();
+                assertEquals(platform == MobileOs.IOS, radius >= band.getHeight() / 2, platform + " band radius " + radius);
                 var rows = picker.lookupAll(".item").toArray(Node[]::new);
                 assertEquals(band.getLayoutY(), rows[2].getLayoutY() + rows[2].getTranslateY(), 0.5, platform.name());
                 assertEquals(band.getLayoutY() + 34 * Math.sin(Math.PI / 9) / (Math.PI / 9),
@@ -83,74 +86,111 @@ public class WheelPickerTest {
                         showing++;
                         double angle = (i - at) * Math.PI / 9;
                         assertEquals(34 * Math.sin(angle) / (Math.PI / 9), rows[i].getTranslateY(), 0.5, "row " + i + " at " + at);
-                        // flattened at the nearest of the angles an eighth of a row apart, its own on a wheel at rest,
-                        // and larger in the band, see bandTextIsLargerAndTheOtherRowsLighterOnIos
-                        double inBand = Math.max(0, Math.min(1, 1.5 - 2 * Math.abs(i - at)));
-                        assertEquals(Math.cos(angle) * (1 + (23.5 / 21 - 1) * inBand), rows[i].getScaleY(),
-                                at == Math.rint(at) ? 1E-9 : 0.03, "row " + i + " at " + at);
+                        // flattened at the nearest of the angles an eighth of a row apart, its own on a wheel at rest
+                        assertEquals(Math.cos(angle), rows[i].getScaleY(), at == Math.rint(at) ? 1E-9 : 0.03, "row " + i + " at " + at);
+                        assertEquals(1, rows[i].getScaleX(), 0, "row " + i + " at " + at);
                         scales.add(rows[i].getScaleY());
                         // the text fades, a Region that is not opaque costs a render target of its own
                         assertEquals(1, rows[i].getOpacity(), 0, "row " + i + " at " + at);
                         var text = ((Parent) rows[i]).getChildrenUnmodifiable().get(0);
-                        assertEquals(Math.min(1 - Math.abs(angle) / (Math.PI / 2), 0.45 + 0.55 * inBand), text.getOpacity(), 1E-9,
+                        assertEquals(Math.min(1 - Math.abs(angle) / (Math.PI / 2), 0.35), text.getOpacity(), 1E-9,
                                 "row " + i + " at " + at);
                     }
                 }
                 assertTrue(showing >= 5 && showing <= 9, showing + " rows show at " + at);
             }
-            // a turn meets the same few scales again, each of which costs Prism a set of glyphs
+            // a turn meets the same few scales again, each of which costs Prism a set of glyphs: 36 of the rows and
+            // 9 of the rows in the band, which are larger, see bandShowsItsRowsLargerAndCutsThemAtItsEdgesOnIos
             for (int i = 0; i < 2000; i++) {
                 skin.offset.set(100 + (i * 0.6180339887) % 20);
+                assertFalse(root.isNeedsLayout() || picker.isNeedsLayout(), "no layout for a new row in the band");
                 for (int row = 90; row < 130; row++) {
                     if (rows[row].isVisible()) {
                         scales.add(rows[row].getScaleY());
                     }
                 }
+                for (Node row : picker.lookupAll(".selected-item")) {
+                    if (row.isVisible()) {
+                        scales.add(row.getScaleY());
+                    }
+                }
             }
-            assertTrue(scales.size() <= 36, scales.size() + " scales");
+            assertTrue(scales.size() <= 45, scales.size() + " scales");
             assertTrue(scales.first() > 0.04, "never flat: " + scales.first());
         });
     }
 
     @Test
-    public void bandTextIsLargerAndTheOtherRowsLighterOnIos() {
+    public void bandShowsItsRowsLargerAndCutsThemAtItsEdgesOnIos() {
         FxPlatform.runAndWait(() -> {
-            // UIPickerView: 23.5 pt in the band, 21 pt at alpha 0.45 outside of it, lighter toward the edges
+            // UIPickerView: 23.5 pt in the band, 21 pt at alpha 0.35 outside of it, lighter toward the edges
             var picker = wheel(MobileOs.IOS, 60, 30);
             var skin = (WheelPickerSkin<?>) picker.getSkin();
             var rows = picker.lookupAll(".item").stream()
                     .sorted(Comparator.comparingInt(row -> Integer.parseInt(((Label) row).getText()))).toArray(Node[]::new);
+            var band = picker.lookup(".selection").getBoundsInParent();
+            assertEquals(band, picker.lookup(".selected-items").getBoundsInParent(), "the band's rows end at its edges");
             assertEquals(21, ((Label) rows[30]).getFont().getSize(), 0);
             assertEquals(34, rows[30].getLayoutBounds().getHeight(), 0, "the row stays as tall");
-            assertEquals(23.5 / 21, rows[30].getScaleX(), 1E-6, "in the band");
-            assertEquals(23.5 / 21, rows[30].getScaleY(), 1E-6, "in the band");
-            assertEquals(1, textOpacity(rows[30]), 0, "in the band");
+            var selected = (Label) selectedRow(picker, "30");
+            assertEquals(21, selected.getFont().getSize(), 0, "larger by its scale");
+            assertEquals(23.5 / 21, selected.getScaleX(), 1E-6, "in the band");
+            assertEquals(23.5 / 21, selected.getScaleY(), 1E-6, "in the band");
+            assertEquals(0, selected.getTranslateY(), 0, "in the band");
+            assertEquals(1, textOpacity(selected), 0, "in the band");
+            assertEquals(0, rows[30].getBoundsInParent().getHeight(), 0, "nothing of the row itself");
             for (int away = 1; away <= 4; away++) {
                 for (Node row : new Node[]{rows[30 - away], rows[30 + away]}) {
                     assertEquals(1, row.getScaleX(), 0, away + " rows from the band");
                     assertEquals(Math.cos(away * Math.PI / 9), row.getScaleY(), 1E-9, away + " rows from the band");
-                    assertEquals(Math.min(0.45, 1 - away / 4.5), textOpacity(row), 1E-6, away + " rows from the band");
+                    assertEquals(Math.min(0.35, 1 - away / 4.5), textOpacity(row), 1E-6, away + " rows from the band");
+                    assertTrue(row.getBoundsInParent().getMaxY() <= band.getMinY() || row.getBoundsInParent().getMinY() >= band.getMaxY(),
+                            away + " rows from the band");
                 }
             }
-            // a row whose middle is on the edge of the band has half of each look, in steps like the flattening
-            skin.offset.set(30.5);
-            for (Node row : new Node[]{rows[30], rows[31]}) {
-                assertEquals(1 + (23.5 / 21 - 1) / 2, row.getScaleX(), 1E-6, "on the edge of the band");
-                assertEquals(0.45 + 0.55 / 2, textOpacity(row), 1E-6, "on the edge of the band");
+            // a row that crosses an edge of the band is large and strong inside of it and small and light outside,
+            // UIPickerView's rows do not change across the edge
+            for (double at : new double[]{30.5, 30.25, 30.9}) {
+                skin.offset.set(at);
+                var above = rows[30].getBoundsInParent();
+                var below = rows[31].getBoundsInParent();
+                assertEquals(band.getMinY(), above.getMaxY(), 0.02, "the row itself down to the band at " + at);
+                assertEquals(band.getMaxY(), below.getMinY(), 0.02, "the row itself from the band on at " + at);
+                assertTrue(above.getHeight() > 0 && below.getHeight() > 0, "at " + at);
+                for (int row = 30; row <= 31; row++) {
+                    var inBand = selectedRow(picker, String.valueOf(row));
+                    assertEquals(rows[row].getTranslateY(), inBand.getTranslateY(), 0, "where the row is at " + at);
+                    assertEquals(23.5 / 21, inBand.getScaleX(), 1E-6, "in the band at " + at);
+                    assertEquals(23.5 / 21 * rows[row].getScaleY(), inBand.getScaleY(), 1E-6, "flattened like the row at " + at);
+                    assertEquals(1, textOpacity(inBand), 0, "in the band at " + at);
+                    assertEquals(1, rows[row].getScaleX(), 0, "outside of the band at " + at);
+                    assertEquals(0.35, textOpacity(rows[row]), 1E-6, "outside of the band at " + at);
+                }
+                assertNull(rows[29].getClip(), "whole above the band at " + at);
+                assertNull(rows[32].getClip(), "whole below the band at " + at);
             }
-            skin.offset.set(30.25);
-            assertEquals(23.5 / 21, rows[30].getScaleX(), 1E-6, "a quarter of a row off the middle");
-            assertEquals(1, rows[31].getScaleX(), 1E-9, "three quarters of a row off the middle");
-            assertEquals(0.45, textOpacity(rows[31]), 1E-6);
+            // a turn later the rows are others
+            skin.offset.set(40.5);
+            assertNull(rows[30].getClip());
+            assertNull(rows[31].getClip());
+            assertNull(selectedRow(picker, "30"));
+            assertNotNull(selectedRow(picker, "40"));
+            assertNotNull(selectedRow(picker, "41"));
 
-            // for android the rows are of one size and fade with the angle alone
+            // for android the rows are of one size and fade with the angle alone, so the band shows none of its own
             var android = wheel(MobileOs.ANDROID, 60, 30);
+            var androidSkin = (WheelPickerSkin<?>) android.getSkin();
             var androidRows = android.lookupAll(".item").stream()
                     .sorted(Comparator.comparingInt(row -> Integer.parseInt(((Label) row).getText()))).toArray(Node[]::new);
             assertEquals(24, ((Label) androidRows[30]).getFont().getSize(), 0, "Android");
             assertEquals(1, androidRows[30].getScaleX(), 0, "Android");
             assertEquals(1, androidRows[30].getScaleY(), 0, "Android");
             assertEquals(1 - 1 / 4.5, textOpacity(androidRows[31]), 1E-9, "Android");
+            androidSkin.offset.set(30.5);
+            assertEquals(1 - 0.5 / 4.5, textOpacity(androidRows[30]), 1E-9, "Android");
+            assertNull(androidRows[30].getClip(), "Android");
+            assertNull(androidRows[31].getClip(), "Android");
+            assertTrue(android.lookupAll(".selected-item").stream().noneMatch(Node::isVisible), "Android");
         });
     }
 
@@ -478,6 +518,28 @@ public class WheelPickerTest {
             assertEquals(Animation.Status.STOPPED, iosSkin.glide.getStatus(), "iOS");
             assertEquals(Animation.Status.RUNNING, iosSkin.offset.getStatus(), "iOS");
             iosSkin.offset.stop();
+        });
+    }
+
+    @Test
+    public void androidSlopForAFingerInStepsOfTwoPixels() {
+        FxPlatform.runAndWait(() -> {
+            // The S20's held finger, moved 2 dp at a time: the move onto the 8 dp has not left the touch slop, so the
+            // wheel follows from the next one, 10 dp from the press, where a finger moved by single pixels has it at 9
+            var picker = wheel(MobileOs.ANDROID, 200, 20);
+            var skin = (WheelPickerSkin<?>) picker.getSkin();
+            long[] nanos = clock(picker);
+            double middle = picker.getHeight() / 2;
+            picker.fireEvent(mouse(picker, MouseEvent.MOUSE_PRESSED, middle));
+            for (int finger : new int[]{2, 4, 6, 8, 10, 12, 16, 24, 40}) {
+                nanos[0] += FRAME_NANOS;
+                picker.fireEvent(mouse(picker, MouseEvent.MOUSE_DRAGGED, middle - finger));
+                assertEquals(20 + Math.max(0, finger - 10) / 34.0, skin.offset.getValue(), 1E-9, "finger at " + finger + " px");
+            }
+            nanos[0] += STILL_NANOS;
+            picker.fireEvent(mouse(picker, MouseEvent.MOUSE_RELEASED, middle - 40));
+            skin.glide.interpolate(1);
+            assertEquals(21, picker.getSelectedIndex());
         });
     }
 
@@ -978,6 +1040,12 @@ public class WheelPickerTest {
 
     private static double textOpacity(Node row) {
         return ((Parent) row).getChildrenUnmodifiable().get(0).getOpacity();
+    }
+
+    // the row with the text as the band shows it, null when it shows none
+    private static Node selectedRow(WheelPicker<?> picker, String text) {
+        return picker.lookupAll(".selected-item").stream()
+                .filter(row -> row.isVisible() && text.equals(((Label) row).getText())).findFirst().orElse(null);
     }
 
     // the texts of the rows that show, from the top

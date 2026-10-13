@@ -9,6 +9,8 @@ $padding-x: 16px !default;
 $font-size: size(display) !default;
 $selected-font-size: $font-size !default;
 $item-opacity: 1 !default;
+// of the band's corners, also under the wheels of a date or time picker
+$selection-radius: shape.$radius-small !default;
 
 .wheel-picker {
   -color-wheel-picker-selection: -color-neutral-muted;
@@ -17,10 +19,10 @@ $item-opacity: 1 !default;
 
   > .selection {
     -fx-background-color: -color-wheel-picker-selection;
-    -fx-background-radius: shape.$radius-small;
+    -fx-background-radius: $selection-radius;
   }
 
-  > .item {
+  > .item, > .selected-items > .selected-item {
     -fx-pref-height: $item-height;
     -fx-alignment: center;
     -fx-padding: 0 $padding-x;

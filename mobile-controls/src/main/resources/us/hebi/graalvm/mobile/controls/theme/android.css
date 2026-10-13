@@ -6695,6 +6695,7 @@ Text {
 .tab-pane {
   -fx-skin: "us.hebi.graalvm.mobile.controls.IndicatorTabPaneSkin";
   -mobile-tab-indicator: label;
+  -mobile-tab-mode: fixed;
   -color-tab-track: transparent;
   -color-tab-indicator: -color-accent;
 }
@@ -7032,10 +7033,25 @@ Text {
   -fx-max-width: 560px;
   -fx-background-color: -color-scene-dialog-bg;
   -fx-background-radius: 28px;
-  -fx-padding: 8px;
+  -fx-padding: 8px 0;
 }
-.scene-dialog > .dialog-pane:header > .header-panel {
-  -fx-padding: 0;
+.scene-dialog > .dialog-pane > .header-panel {
+  -fx-padding: 0 8px;
+}
+.scene-dialog > .dialog-pane > * > .graphic-container {
+  -fx-padding: 0 0 0 8px;
+}
+.scene-dialog > .dialog-pane:no-header > * > .graphic-container {
+  -fx-padding: 1em 0 0 24px;
+}
+.scene-dialog > .dialog-pane > .content {
+  -fx-padding: 1em 24px 0 24px;
+}
+.scene-dialog > .dialog-pane > .expandable-content {
+  -fx-padding: 1em 24px;
+}
+.scene-dialog > .dialog-pane > .button-bar {
+  -fx-padding: 0 8px;
 }
 
 .wheel-picker {
@@ -7047,7 +7063,7 @@ Text {
   -fx-background-color: -color-wheel-picker-selection;
   -fx-background-radius: 8px;
 }
-.wheel-picker > .item {
+.wheel-picker > .item, .wheel-picker > .selected-items > .selected-item {
   -fx-pref-height: 34px;
   -fx-alignment: center;
   -fx-padding: 0 16px;

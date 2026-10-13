@@ -1,6 +1,7 @@
 // SceneDialog: a DialogPane over the scrim, UIAlertController's 270 pt alert on iOS, Material 3's
 // basic dialog on Android, 280 to 560 dp wide with large corners. -color-scene-dialog-bg is the pane's fill.
 @use "shape";
+@use "type" as *;
 
 $radius: shape.$radius-medium !default;
 // between the pane and the host's edges
@@ -9,6 +10,8 @@ $min-width: 270px !default;
 $pref-width: 270px !default;
 $max-width: 270px !default;
 $padding: 8px !default;
+// beside the content: the pane's and AtlantaFX's 1em of the body's font
+$content-padding-x: $padding + size(body);
 
 .scene-dialog {
   -color-scene-dialog-bg: -color-bg-overlay;
@@ -24,11 +27,35 @@ $padding: 8px !default;
     -fx-max-width: $max-width;
     -fx-background-color: -color-scene-dialog-bg;
     -fx-background-radius: $radius;
-    -fx-padding: $padding;
+    // The sides' padding is on the parts: DialogPane takes its height for its whole width and lays the parts out
+    // between its insets (computePrefHeight, JavaFX 27), which cut the last line of a text that wraps only there
+    -fx-padding: $padding 0;
 
-    // a Dialog's header text where the title of a pane without a Dialog is
-    &:header > .header-panel {
-      -fx-padding: 0;
+    // the title, and in its place a Dialog's header text, which AtlantaFX pads: only a Dialog's pane is :header
+    // or :no-header
+    > .header-panel {
+      -fx-padding: 0 $padding;
+    }
+
+    // a graphic beside the content
+    > * > .graphic-container {
+      -fx-padding: 0 0 0 $padding;
+    }
+
+    &:no-header > * > .graphic-container {
+      -fx-padding: 1em 0 0 $content-padding-x;
+    }
+
+    > .content {
+      -fx-padding: 1em $content-padding-x 0 $content-padding-x;
+    }
+
+    > .expandable-content {
+      -fx-padding: 1em $content-padding-x;
+    }
+
+    > .button-bar {
+      -fx-padding: 0 $padding;
     }
   }
 }

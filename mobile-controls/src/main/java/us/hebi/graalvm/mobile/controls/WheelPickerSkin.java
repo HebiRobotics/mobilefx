@@ -17,6 +17,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
@@ -41,7 +42,9 @@ import java.util.function.LongSupplier;
  * ({@link Motion#WHEEL_ADJUST}). A wheel that wraps around has no ends and shows its rows again
  * after the last one. The rows are as tall as the theme makes an item, which also says how much
  * larger the text of the row in the band is drawn (-mobile-selected-scale) and how strong the other
- * rows show at most (-mobile-item-opacity).
+ * rows show at most (-mobile-item-opacity). Where the two differ the band shows its rows itself
+ * ("selected-item" in "selected-items"), so a row that crosses an edge of the band changes at the edge
+ * as UIPickerView's does.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -53,6 +56,18 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         super(control);
         selection.getStyleClass().add("selection");
         selection.setMouseTransparent(true);
+        selected.getStyleClass().add("selected-items");
+        selected.setMouseTransparent(true);
+        selected.setClip(selectedClip);
+        for (int i = 0; i < selectedRows.length; i++) {
+            selectedRows[i] = new Label();
+            selectedRows[i].getStyleClass().add("selected-item");
+            // placed like the rows, and a new text asks no parent for a layout
+            selectedRows[i].setManaged(false);
+            selectedRows[i].setVisible(false);
+            cuts[i] = new Rectangle();
+        }
+        selected.getChildren().setAll(selectedRows);
         var clip = new Rectangle();
         clip.widthProperty().bind(control.widthProperty());
         clip.heightProperty().bind(control.heightProperty());
@@ -125,9 +140,15 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         double rowHeight = rowHeight();
         rowY = snapPositionY(centerY - rowHeight / 2);
         selection.resizeRelocate(x, rowY, width, snapSizeY(rowHeight));
+        selected.resizeRelocate(x, rowY, width, snapSizeY(rowHeight));
+        selectedClip.setWidth(width);
+        selectedClip.setHeight(snapSizeY(rowHeight));
         // every row in the band, from where a turn only translates it
         for (Label row : rows) {
             row.resizeRelocate(x, rowY, width, rowHeight);
+        }
+        for (Label row : selectedRows) {
+            row.resizeRelocate(0, 0, width, rowHeight);
         }
         placeRows(offset.getValue());
     }
@@ -140,8 +161,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
      * <p>
      * The rows flatten in steps of the angle. Prism rasterizes text for the scale it is drawn at and
      * keeps the glyphs of every scale (a font strike each, BaseContext's glyph caches), so a scale of
-     * its own per row and frame meant new glyphs for every row in every frame of a turn. The text of
-     * a row in the band is larger by the same steps, since a font of its own would lay the row out again.
+     * its own per row and frame meant new glyphs for every row in every frame of a turn.
      */
     private void placeRows(double at) {
         double rowHeight = rowHeight();
@@ -169,26 +189,61 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
             }
             row.setTranslateY(snapPositionY(centerY + radius * Math.sin(angle) - rowHeight / 2) - rowY);
             double step = Math.min(Math.rint(Math.abs(angle) / FLATTEN_STEP), FLATTEN_STEPS - 1);
-            double scale = 1 + (selectedScale.get() - 1) * inBand(step * FLATTEN_STEP / ROW_ANGLE);
-            row.setScaleX(scale);
-            row.setScaleY(scale * Math.cos(step * FLATTEN_STEP));
+            row.setScaleY(Math.cos(step * FLATTEN_STEP));
             // The text and not the row: Prism draws a Region that is not opaque into a texture of its own
             // first (NGRegion.hasOverlappingContents), one more render target per row and frame
-            double opacity = Math.min(Math.max(0, 1 - Math.abs(angle) / (Math.PI / 2)),
-                    itemOpacity.get() + (1 - itemOpacity.get()) * inBand(Math.abs(i - at)));
+            double opacity = Math.min(Math.max(0, 1 - Math.abs(angle) / (Math.PI / 2)), itemOpacity.get());
             for (Node part : row.getChildrenUnmodifiable()) {
                 part.setOpacity(opacity);
             }
         }
+        placeSelected(at, rowHeight);
     }
 
     /**
-     * @param rows from the middle to the row
-     * @return how much of the look of the band the row has, all of it up to a quarter of a row from the middle
-     * and none from three quarters on, half of it where its middle is on the edge of the band
+     * The two rows that reach into the band once more as the band shows them, larger and at full
+     * strength in a layer that ends at its edges, and their own ones cut off at the edge from the other
+     * side: UIPickerView's rows change at the edge of the band and not across it. The text is larger
+     * by a scale, a font of its own would lay it out again. The cuts are rectangles, which Prism draws
+     * with the scissor and without a render target (NGNode.renderRectClip).
      */
-    private static double inBand(double rows) {
-        return Math.max(0, Math.min(1, 1.5 - 2 * rows));
+    private void placeSelected(double at, double rowHeight) {
+        boolean differs = selectedScale.get() != 1 || itemOpacity.get() != 1;
+        selected.setVisible(differs);
+        int above = (int) Math.floor(at);
+        for (int place = above; place <= above + 1; place++) {
+            int slot = Math.floorMod(place, selectedRows.length);
+            Label row = differs && (wraps || place >= 0 && place < rows.size()) ? row(place) : null;
+            Label selectedRow = selectedRows[slot];
+            Rectangle cut = cuts[slot];
+            if (cutRows[slot] != row) {
+                // unless it has the other cut by now, a turn later on an endless wheel
+                if (cutRows[slot] != null && cutRows[slot].getClip() == cut) {
+                    cutRows[slot].setClip(null);
+                }
+                cutRows[slot] = row;
+                if (row != null) {
+                    row.setClip(cut);
+                    selectedRow.setText(row.getText());
+                }
+            }
+            selectedRow.setVisible(row != null);
+            if (row == null) {
+                continue;
+            }
+            double y = row.getTranslateY();
+            double flat = row.getScaleY();
+            selectedRow.setTranslateY(y);
+            selectedRow.setScaleX(selectedScale.get());
+            selectedRow.setScaleY(selectedScale.get() * flat);
+            // in the row's own space, which its scale stretches from its middle
+            double half = rowHeight / 2;
+            double from = y <= 0 ? 0 : half + (selection.getHeight() - y - half) / flat + CUT_INSET;
+            double to = y <= 0 ? half - (y + half) / flat - CUT_INSET : rowHeight;
+            cut.setY(Math.min(rowHeight, Math.max(0, from)));
+            cut.setHeight(Math.max(0, Math.min(rowHeight, to) - cut.getY()));
+            cut.setWidth(row.getWidth());
+        }
     }
 
     private double rowHeight() {
@@ -206,6 +261,12 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         wraps = control.isWrapAround() && count > 0;
         // an endless wheel shows a list shorter than itself several times over
         int turns = wraps ? (MIN_WRAP_ROWS + count - 1) / count : 1;
+        for (int slot = 0; slot < cutRows.length; slot++) {
+            if (cutRows[slot] != null) {
+                cutRows[slot].setClip(null);
+                cutRows[slot] = null;
+            }
+        }
         rows.clear();
         for (int i = 0; i < turns * count; i++) {
             var row = new Label(control.getConverter().toString(control.getItems().get(i % count)));
@@ -220,6 +281,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         var children = new ArrayList<Node>();
         children.add(selection);
         children.addAll(rows);
+        children.add(selected);
         getChildren().setAll(children);
         // fewer items than before keep the selection on the last one
         int index = control.getSelectedIndex();
@@ -527,6 +589,13 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
 
     private final Region selection = new Region();
     private final List<Label> rows = new ArrayList<>();
+    // the rows that reach into the band as it shows them, each for the places of its index modulo two
+    private final Pane selected = new Pane();
+    private final Rectangle selectedClip = new Rectangle();
+    private final Label[] selectedRows = new Label[2];
+    // what cuts their own ones off at the band, and which rows these are
+    private final Rectangle[] cuts = new Rectangle[2];
+    private final Label[] cutRows = new Label[2];
     // package-private for the tests, which play them by hand
     final SpringTransition offset = new SpringTransition(PRECISION, this::moved);
     final Spin spin = new Spin();
@@ -582,6 +651,8 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     private static final int FLATTEN_STEPS = (int) Math.round(Math.PI / 2 / FLATTEN_STEP);
     // of the offset in rows
     private static final double PRECISION = 0.002;
+    // [px] a cut ends short of the band's edge, as Prism rounds a clip outward to whole pixels (NGNode.renderClip)
+    private static final double CUT_INSET = 0.01;
 
     // the size of the text in the band over that of the other rows, e.g. UIPickerView's 23.5 pt over 21 pt
     private static final CssMetaData<WheelPicker<?>, Number> SELECTED_SCALE = new CssMetaData<>("-mobile-selected-scale",
@@ -596,7 +667,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
             return ((WheelPickerSkin<?>) control.getSkin()).selectedScale;
         }
     };
-    // the opacity of the rows outside of the band, which fade toward the edges from there, e.g. UIPickerView's 0.45
+    // the opacity of the rows outside of the band, which fade toward the edges from there, e.g. UIPickerView's 0.35
     private static final CssMetaData<WheelPicker<?>, Number> ITEM_OPACITY = new CssMetaData<>("-mobile-item-opacity",
             StyleConverter.getSizeConverter(), 1.0) {
         @Override

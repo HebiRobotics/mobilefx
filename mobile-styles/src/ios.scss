@@ -69,10 +69,10 @@
   $radius: 13px,
   $min-width: 250px,
   $max-width: 300px,
-  $padding-y: 0,
-  $row-height: 44px,
+  $padding-y: 10px,
+  $row-height: 42px,
   $row-padding-x: 16px,
-  $row-separator: 0.5px,
+  $row-separator: 0,
   $group-padding: 0,
   $group-separator: 8px,
   $shadow-radius: 32px,
@@ -176,13 +176,15 @@
   $max-width: 270px,
   $padding: 8px
 );
-// UIPickerView: the row in the band in 23.5 pt, the others in 21 pt at alpha 0.45, measured on iOS 27
+// UIPickerView: the row in the band in 23.5 pt, the others in 21 pt at alpha 0.35, the band a capsule,
+// measured on iOS 27
 @use "mobile/wheel-picker" with (
   $item-height: 34px,
   $padding-x: 16px,
   $font-size: 21px,
   $selected-font-size: 23.5px,
-  $item-opacity: 0.45
+  $item-opacity: 0.35,
+  $selection-radius: shape.$radius-full
 );
 @use "mobile/color-grid" with (
   $swatch-size: 28px,

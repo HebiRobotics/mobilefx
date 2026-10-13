@@ -1,6 +1,5 @@
 // TimePicker, WheelDatePicker and CalendarView's month and year, the same on both platforms: wheel pickers
 // side by side under one band as tall as their rows, like UIDatePicker's wheels, the band of each wheel hidden
-@use "shape";
 @use "wheel-picker";
 
 // between the sides of a picker and its band
@@ -18,7 +17,7 @@ $band-inset: 0 !default;
   > .selection {
     -fx-pref-height: wheel-picker.$item-height;
     -fx-background-color: -color-wheel-picker-selection;
-    -fx-background-radius: shape.$radius-small;
+    -fx-background-radius: wheel-picker.$selection-radius;
   }
 
   > .wheel-picker > .selection {

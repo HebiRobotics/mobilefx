@@ -28,7 +28,8 @@ import java.util.List;
  * or opens above it where the screen has no room below, and stays clear of the system bars
  * ({@link MobileTheme#setSystemSafeArea}), scrolled to the selected item where it is taller than the
  * room. The stock skin lays the menu over the box with the selected item on it, as a desktop's popup
- * button does. The closed box is as wide as -mobile-width says ({@link BoxWidth}).
+ * button does. For -mobile-motion ios it lies over the box as UIMenu over its button, like
+ * {@link ScrollingComboBoxSkin}'s list. The closed box is as wide as -mobile-width says ({@link BoxWidth}).
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -115,7 +116,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
     }
 
     // Below the box where the menu fits, else above where it fits, else on the side with more room and as
-    // tall as that room, where it scrolls
+    // tall as that room, where it scrolls. For -mobile-motion ios over the box, as ScrollingComboBoxSkin's list.
     private void drop() {
         var box = getSkinnable().localToScreen(getSkinnable().getLayoutBounds());
         var menu = menu();
@@ -129,11 +130,15 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         content.setPrefHeight(Region.USE_COMPUTED_SIZE);
         double height = content.prefHeight(-1);
         var area = area(getSkinnable(), box);
+        // UIMenu lies over its button, from the button's far edge toward the middle of the screen
+        boolean over = motion.get() == Motion.Style.IOS;
         double below = area.getMaxY() - box.getMaxY();
         double above = box.getMinY() - area.getMinY();
-        boolean down = height <= below || height > above && below >= above;
-        double room = Math.max(0, down ? below : above);
-        if (height > room) {
+        boolean down = over ? box.getCenterY() < area.getMinY() + area.getHeight() / 2
+                : height <= below || height > above && below >= above;
+        double room = over ? area.getHeight() : Math.max(0, down ? below : above);
+        // also a menu that the stock content has cut to the screen's height, which is all the room of one over the box
+        if (height >= room) {
             height = room;
             content.setPrefHeight(height);
             // the window keeps its height until the next pulse, where the stock fix would push it back over the bars
@@ -144,7 +149,11 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         // items is as wide as the theme's min width.
         double width = Math.max(content.minWidth(-1), content.prefWidth(-1));
         menu.setAnchorX(Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(box.getMinX(), area.getMaxX() - TextMenu.MARGIN - width)));
-        menu.setAnchorY(down ? box.getMaxY() : box.getMinY() - height);
+        double top = down ? box.getMaxY() : box.getMinY() - height;
+        if (over) {
+            top = Math.max(area.getMinY(), Math.min(down ? box.getMinY() : box.getMaxY() - height, area.getMaxY() - height));
+        }
+        menu.setAnchorY(top);
     }
 
     // The selected item in the middle of a menu that scrolls, as far as its rows go
@@ -196,6 +205,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
     private final Region openButton;
     private final LongestItem<T> longest = new LongestItem<>(() -> getSkinnable().requestLayout());
     private final StyleableObjectProperty<BoxWidth> width = BoxWidth.property(this, getSkinnable(), WIDTH);
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private final EventHandler<MouseEvent> onPressed = event -> openAtPress = getSkinnable().isShowing();
     private final EventHandler<MouseEvent> onReleased = this::released;
     private boolean openAtPress;
@@ -203,11 +213,14 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
     // the property is the skin's, which only the current skin of a control has
     private static final CssMetaData<ChoiceBox<?>, BoxWidth> WIDTH = BoxWidth.metaData(
             control -> ((DropDownChoiceBoxSkin<?>) control.getSkin()).width);
+    private static final CssMetaData<ChoiceBox<?>, Motion.Style> MOTION = Motion.styleMetaData(
+            control -> ((DropDownChoiceBoxSkin<?>) control.getSkin()).motion);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(ChoiceBoxSkin.getClassCssMetaData());
         list.add(WIDTH);
+        list.add(MOTION);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 

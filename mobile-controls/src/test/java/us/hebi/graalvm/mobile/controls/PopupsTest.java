@@ -58,6 +58,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -72,7 +73,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The stock popups as an installed theme shows them: a tap beside one or in the room for its shadow that only
  * closes it, a MenuButton's menu that takes the finger that opened it on iOS and opens at the lift on Android,
- * a ChoiceBox's menu and a ComboBox's list below the box, on iOS the list over it as a UIMenu,
+ * a ChoiceBox's menu and a ComboBox's list below the box, on iOS both over it as a UIMenu,
  * or above it and clear of the system bars and a landscape cutout, the box as wide as -mobile-width says, the list on its selected item, no CSS warnings inside the popups,
  * a DatePicker's CalendarView that a pick closes and that opens without the keyboard as an editable ComboBox's
  * list does, the finger's row lit in a list, the open motion only while the scene wants motion, a finger that scrolls a list or menu picks nothing,
@@ -111,8 +112,9 @@ public class PopupsTest {
         });
     }
 
+    // below the box on Android, over it as UIMenu on iOS
     @Test
-    public void choiceBoxDropsBelowTheBox() throws Exception {
+    public void choiceBoxMenuOpensAtTheBox() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var choice = choiceBox();
             FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
@@ -124,7 +126,11 @@ public class PopupsTest {
             FxPlatform.runAndWait(() -> {
                 var box = choice.localToScreen(choice.getLayoutBounds());
                 var menu = menuBounds(choice);
-                assertEquals(box.getMaxY(), menu.getMinY(), 1, platform.name() + " below the box");
+                if (platform == MobileOs.IOS) {
+                    assertEquals(box.getMinY(), menu.getMinY(), 1, platform.name() + " down from the box's top");
+                } else {
+                    assertEquals(box.getMaxY(), menu.getMinY(), 1, platform.name() + " below the box");
+                }
                 assertEquals(box.getMinX(), menu.getMinX(), 1, platform.name() + " at its left edge");
             });
             hidePopups();
@@ -135,6 +141,7 @@ public class PopupsTest {
     public void choiceBoxOpensAboveWithoutRoomBelow() throws Exception {
         var choice = choiceBox();
         var spacer = FxPlatform.runAndWait(Region::new);
+        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
         FxPlatform.runAndWait(() -> spacer.setMinHeight(500));
         var scene = FxPlatform.showScene(() -> new Scene(new VBox(spacer, choice)), 393, 600);
         FxPlatform.waitForEvents();
@@ -155,7 +162,10 @@ public class PopupsTest {
     @Test
     public void choiceBoxMenuStaysInTheSafeArea() throws Exception {
         var safeArea = new Insets(24, 0, 48, 0);
-        FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(safeArea)));
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(safeArea));
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+        });
         try {
             // above the box with the more room, then below it
             for (double spacer : new double[]{500, 24}) {
@@ -1007,6 +1017,120 @@ public class PopupsTest {
         }
     }
 
+    // UIKit's pop-up button is one control for both: a ChoiceBox's menu lies over the box as a ComboBox's list, down
+    // from the box's top in the upper half and up from its bottom in the lower one, and a long one fills the safe
+    // area with the selected row in it. Android's drops below the box as before.
+    @Test
+    public void iosChoiceBoxMenuLiesOverTheBox() throws Exception {
+        var safeArea = new Insets(59, 0, 34, 0);
+        FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(safeArea)));
+        try {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                // in the upper half, in the lower half, and a menu taller than the screen
+                for (double spacer : new double[]{100, 500, 400.5}) {
+                    boolean tall = spacer == 400.5;
+                    var choice = FxPlatform.runAndWait(() -> {
+                        MobileTheme.setPlatform(platform);
+                        var created = new ChoiceBox<String>();
+                        created.getItems().addAll(IntStream.range(0, tall ? 40 : 3).mapToObj(i -> "Item " + i).toList());
+                        created.getSelectionModel().select(tall ? 30 : 1);
+                        return created;
+                    });
+                    var space = FxPlatform.runAndWait(Region::new);
+                    FxPlatform.runAndWait(() -> space.setMinHeight(spacer));
+                    var scene = FxPlatform.showScene(() -> new Scene(new VBox(space, choice)), 393, 852);
+                    // an iPhone's height, whole on the headless screen
+                    FxPlatform.runAndWait(() -> scene.getWindow().setY(Screen.getPrimary().getVisualBounds().getMinY()));
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(choice::show);
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(() -> {
+                        var what = platform + " at " + spacer;
+                        var box = choice.localToScreen(choice.getLayoutBounds());
+                        var menu = menuBounds(choice);
+                        double top = scene.getWindow().getY() + scene.getY() + safeArea.getTop();
+                        double bottom = scene.getWindow().getY() + scene.getY() + scene.getHeight() - safeArea.getBottom();
+                        assertTrue(menu.getMinY() >= top - 1 && menu.getMaxY() <= bottom + 1, what + ": inside the safe area " + menu);
+                        if (platform == MobileOs.ANDROID) {
+                            assertTrue(menu.getMinY() >= box.getMaxY() - 1 || menu.getMaxY() <= box.getMinY() + 1, what + ": below or above the box");
+                            return;
+                        }
+                        if (tall) {
+                            assertEquals(bottom - top, menu.getHeight(), 1, what + ": as tall as the safe area");
+                            var selected = menuItem(choice, 30);
+                            var row = selected.localToScreen(selected.getLayoutBounds());
+                            assertTrue(row.getMinY() >= menu.getMinY() && row.getMaxY() <= menu.getMaxY(), what + ": the selected row in the menu");
+                        } else if (spacer < 300) {
+                            assertEquals(box.getMinY(), menu.getMinY(), 1, what + ": down from the box's top");
+                        } else {
+                            assertEquals(box.getMaxY(), menu.getMaxY(), 1, what + ": up from the box's bottom");
+                        }
+                    });
+                    hidePopups();
+                }
+            }
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(null));
+        }
+    }
+
+    // The stock skin puts an open list back below the box when the box is next measured after a show, and when the
+    // box changes its size. Nothing reads the popup's place in between, as on a phone once the open motion is over.
+    @Test
+    public void iosComboBoxListStaysOverTheBoxAfterTheShow() throws Exception {
+        var safeArea = new Insets(59, 0, 34, 0);
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(safeArea));
+            MobileTheme.setPlatform(MobileOs.IOS);
+        });
+        try {
+            // in the upper half, in the lower half
+            for (double spacer : new double[]{100, 500}) {
+                var combo = FxPlatform.runAndWait(() -> {
+                    var created = new ComboBox<String>();
+                    created.getItems().addAll("Apple", "Banana", "Cherry");
+                    created.getSelectionModel().select(0);
+                    return created;
+                });
+                var space = FxPlatform.runAndWait(Region::new);
+                FxPlatform.runAndWait(() -> space.setMinHeight(spacer));
+                var page = FxPlatform.runAndWait(() -> new VBox(space, combo));
+                FxPlatform.runAndWait(() -> page.setPadding(new Insets(0, 16, 0, 16)));
+                var scene = FxPlatform.showScene(() -> new Scene(page), 393, 852);
+                FxPlatform.runAndWait(() -> scene.getWindow().setY(Screen.getPrimary().getVisualBounds().getMinY()));
+                FxPlatform.waitForEvents();
+                // each on the first show of a list and on a later one
+                for (String then : List.of("measured after the first show", "wider after the second show", "measured after the third show")) {
+                    FxPlatform.runAndWait(() -> {
+                        combo.show();
+                        if (then.startsWith("wider")) {
+                            combo.setMinWidth(combo.getWidth() + 20);
+                        } else {
+                            combo.requestLayout();
+                        }
+                    });
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(() -> {
+                        var what = "at " + spacer + " " + then;
+                        var box = combo.localToScreen(combo.getLayoutBounds());
+                        var list = popupList(combo);
+                        var shown = list.localToScreen(list.getLayoutBounds());
+                        if (spacer < 300) {
+                            assertEquals(box.getMinY(), shown.getMinY(), 1, what + ": down from the box's top");
+                        } else {
+                            assertEquals(box.getMaxY(), shown.getMaxY(), 1, what + ": up from the box's bottom");
+                        }
+                        assertEquals(box.getMinX(), shown.getMinX(), 1, what + ": at the box's left edge");
+                        combo.hide();
+                    });
+                    FxPlatform.waitForEvents();
+                }
+            }
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(null));
+        }
+    }
+
     // A tap on a ComboBox takes the focus from a text field, whose keyboard then goes and with it the page's lift.
     // The box moves down under the list that was placed against the lifted page.
     @Test
@@ -1055,35 +1179,98 @@ public class PopupsTest {
         }
     }
 
-    // the stock fix puts the side of a menu that is wider than the room on the screen's edge
+    // the stock fix puts the side of a menu that is wider than the room on the screen's edge, at the show and again
+    // when the menu grows while it shows. The open motion scales the menu about its button meanwhile.
     @Test
     public void menuButtonMenuKeepsAMarginFromTheScreenEdges() throws Exception {
+        try {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                for (var animations : List.of(MobileTheme.Animations.OFF, MobileTheme.Animations.ON)) {
+                    var button = FxPlatform.runAndWait(() -> {
+                        MobileTheme.setPlatform(platform);
+                        return new MenuButton("Menu", null, new MenuItem("An item with a long name"), new MenuItem("Two"));
+                    });
+                    var column = FxPlatform.runAndWait(() -> new VBox(button));
+                    FxPlatform.runAndWait(() -> column.setAlignment(Pos.TOP_RIGHT));
+                    var scene = FxPlatform.showScene(() -> new Scene(column), 393, 600);
+                    var window = scene.getWindow();
+                    var screen = Screen.getPrimary().getVisualBounds();
+                    double windowX = FxPlatform.runAndWait(window::getX);
+                    var what = platform + " animations " + animations;
+                    try {
+                        FxPlatform.runAndWait(() -> {
+                            MobileTheme.animationsProperty().set(animations);
+                            window.setX(screen.getMaxX() - window.getWidth());
+                        });
+                        FxPlatform.waitForEvents();
+                        FxPlatform.runAndWait(button::show);
+                        var root = FxPlatform.runAndWait(() -> showingPopup().getScene().getRoot());
+                        var widths = new ArrayList<Double>();
+                        for (String when : List.of("", " with a longer item")) {
+                            if (!when.isEmpty()) {
+                                FxPlatform.runAndWait(() -> button.getItems().add(new MenuItem("An item with a name that is much longer than the others")));
+                            }
+                            FxPlatform.waitForEvents();
+                            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> scale(root) == null));
+                            FxPlatform.runAndWait(() -> {
+                                var content = ((PopupControl) showingPopup()).getSkin().getNode();
+                                var shown = content.localToScreen(content.getLayoutBounds());
+                                widths.add(shown.getWidth());
+                                assertEquals(screen.getMaxX(), button.localToScreen(button.getLayoutBounds()).getMaxX(), 1, what + ": a button at the right edge");
+                                assertEquals(screen.getMaxX() - TextMenu.MARGIN, shown.getMaxX(), 1, what + ": the margin from the right edge" + when);
+                            });
+                        }
+                        assertTrue(widths.get(1) > widths.get(0) + TextMenu.MARGIN, what + ": a menu that grew, " + widths);
+                    } finally {
+                        hidePopups();
+                        FxPlatform.runAndWait(() -> window.setX(windowX));
+                    }
+                }
+            }
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
+        }
+    }
+
+    // UIMenu of iOS 27 has 42 pt rows with no line between them and 10 pt above the first and below the last,
+    // Material's menu 48 dp rows in 8 dp, in the menus and in a ComboBox's list alike
+    @Test
+    public void menuRowsAndPaddingFollowThePlatform() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var button = FxPlatform.runAndWait(() -> {
-                MobileTheme.setPlatform(platform);
-                return new MenuButton("Menu", null, new MenuItem("An item with a long name"), new MenuItem("Two"));
-            });
-            var column = FxPlatform.runAndWait(() -> new VBox(button));
-            FxPlatform.runAndWait(() -> column.setAlignment(Pos.TOP_RIGHT));
-            var scene = FxPlatform.showScene(() -> new Scene(column), 393, 600);
-            FxPlatform.waitForEvents();
-            var window = scene.getWindow();
-            var screen = Screen.getPrimary().getVisualBounds();
-            double windowX = FxPlatform.runAndWait(window::getX);
-            try {
-                FxPlatform.runAndWait(() -> window.setX(screen.getMaxX() - window.getWidth()));
+            double rowHeight = platform == MobileOs.IOS ? 42 : 48;
+            double padding = platform == MobileOs.IOS ? 10 : 8;
+            for (String kind : List.of("ChoiceBox", "ComboBox", "MenuButton")) {
+                var control = FxPlatform.runAndWait(() -> {
+                    MobileTheme.setPlatform(platform);
+                    return dropDown(kind);
+                });
+                FxPlatform.showScene(() -> new Scene(new VBox(control)), 393, 600);
                 FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(button::show);
+                FxPlatform.runAndWait(() -> show(control));
                 FxPlatform.waitForEvents();
                 FxPlatform.runAndWait(() -> {
-                    var content = ((PopupControl) showingPopup()).getSkin().getNode();
-                    var shown = content.localToScreen(content.getLayoutBounds());
-                    assertEquals(screen.getMaxX(), button.localToScreen(button.getLayoutBounds()).getMaxX(), 1, platform + ": a button at the right edge");
-                    assertEquals(screen.getMaxX() - TextMenu.MARGIN, shown.getMaxX(), 1, platform + ": the margin from the right edge");
+                    var what = platform + " " + kind;
+                    var card = ((PopupControl) showingPopup()).getSkin().getNode();
+                    var rows = card.lookupAll(kind.equals("ComboBox") ? ".list-cell:filled" : ".menu-item").stream()
+                            .map(node -> (Region) node)
+                            .sorted(Comparator.comparingDouble(row -> row.localToScreen(0, 0).getY()))
+                            .toList();
+                    assertEquals(2, rows.size(), what);
+                    var shown = card.localToScreen(card.getLayoutBounds());
+                    for (var row : rows) {
+                        assertEquals(rowHeight, row.getHeight(), 0.5, what + ": a row's height");
+                        // AtlantaFX's list cells keep a clear px below them
+                        assertTrue(row.getBorder() == null || row.getBorder().getStrokes().stream().noneMatch(stroke ->
+                                stroke.getWidths().getTop() > 0 && !Color.TRANSPARENT.equals(stroke.getTopStroke())
+                                        || stroke.getWidths().getBottom() > 0 && !Color.TRANSPARENT.equals(stroke.getBottomStroke())), what + ": no line between the rows");
+                        assertTrue(row.getBorder() == null || row.getBorder().getInsets().getLeft() == 0, what + ": no room beside a line");
+                    }
+                    assertEquals(padding, rows.get(0).localToScreen(0, 0).getY() - shown.getMinY(), 0.5, what + ": above the first row");
+                    // a ListView asks for one px more than its rows (VirtualContainerBase.getVirtualFlowPreferredHeight)
+                    double extra = kind.equals("ComboBox") ? 1 : 0;
+                    assertEquals(padding + extra, shown.getMaxY() - rows.get(1).localToScreen(0, rows.get(1).getHeight()).getY(), 0.5, what + ": below the last row");
                 });
-            } finally {
                 hidePopups();
-                FxPlatform.runAndWait(() -> window.setX(windowX));
             }
         }
     }
@@ -1207,8 +1394,14 @@ public class PopupsTest {
                         return box.contains(box.getCenterX(), y) ? new Point2D(box.getCenterX(), y) : null;
                     });
                     if (point == null) {
-                        assertEquals(MobileOs.IOS + " ComboBox", platform + " " + kind, what + ": over the box");
-                        FxPlatform.runAndWait(() -> ((ComboBoxBase<?>) control).hide());
+                        assertTrue(platform == MobileOs.IOS && (kind.equals("ComboBox") || kind.equals("ChoiceBox")), what + ": over the box");
+                        FxPlatform.runAndWait(() -> {
+                            if (control instanceof ChoiceBox<?> choice) {
+                                choice.hide();
+                            } else {
+                                ((ComboBoxBase<?>) control).hide();
+                            }
+                        });
                         continue;
                     }
                     if (side.endsWith("box")) {

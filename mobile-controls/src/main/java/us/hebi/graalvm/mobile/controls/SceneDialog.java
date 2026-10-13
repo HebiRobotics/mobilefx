@@ -14,6 +14,7 @@ import javafx.css.StyleableObjectProperty;
 import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogEvent;
@@ -173,14 +174,22 @@ public class SceneDialog extends StackPane {
             }
             return closing || getParent() == null;
         }
+        close(cancelType(pane));
+        return true;
+    }
+
+    // Dialog.close's: the first CANCEL_CLOSE, else the last that counts as a cancel button, null without one
+    static ButtonType cancelType(DialogPane pane) {
+        ButtonType cancel = null;
         for (ButtonType type : pane.getButtonTypes()) {
+            if (type.getButtonData() == ButtonBar.ButtonData.CANCEL_CLOSE) {
+                return type;
+            }
             if (type.getButtonData().isCancelButton()) {
-                close(type);
-                return true;
+                cancel = type;
             }
         }
-        close(null);
-        return true;
+        return cancel;
     }
 
     public void close(ButtonType result) {

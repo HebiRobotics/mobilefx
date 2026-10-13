@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -22,9 +23,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Back closes the window of a stock Dialog or Alert with its cancel button, after what is open inside
- * it and the topmost first, stays in the app with one that has no cancel button, and leaves the popups
- * of the window and its other stages as they were
+ * Back closes the window of a stock Dialog or Alert with its cancel button, also one that was shown
+ * before, after what is open inside it and the topmost first, stays in the app with one that has no
+ * cancel button, and leaves the popups of the window and its other stages as they were
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -56,6 +57,58 @@ public class DialogBackTest {
             assertFalse(dialog.isShowing());
             assertEquals(ButtonType.CANCEL, dialog.getResult());
             assertFalse(MobileTheme.hidePopup(window), "nothing left, the app leaves");
+        });
+    }
+
+    @Test
+    public void closesADialogShownAgainWithItsCancelButton() throws Exception {
+        var window = show(new StackPane());
+        FxPlatform.runAndWait(() -> {
+            // its close button would close it with the result that it still has from before
+            var dialog = dialog(ButtonType.YES, ButtonType.NO, ButtonType.CANCEL);
+            dialog.initOwner(window);
+            dialog.show();
+            ((Button) dialog.getDialogPane().lookupButton(ButtonType.YES)).fire();
+            assertEquals(ButtonType.YES, dialog.getResult());
+            dialog.show();
+            assertTrue(MobileTheme.hidePopup(window));
+            assertFalse(dialog.isShowing());
+            assertEquals(ButtonType.CANCEL, dialog.getResult(), "not the earlier Yes, and Cancel before No");
+            dialog.show();
+            assertTrue(MobileTheme.hidePopup(window));
+            assertFalse(dialog.isShowing(), "after a Cancel");
+            assertEquals(ButtonType.CANCEL, dialog.getResult());
+
+            // the result of its converter
+            var renamed = new Dialog<String>();
+            renamed.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+            renamed.setResultConverter(type -> type == ButtonType.OK ? "renamed" : null);
+            renamed.initOwner(window);
+            renamed.show();
+            ((Button) renamed.getDialogPane().lookupButton(ButtonType.OK)).fire();
+            assertEquals("renamed", renamed.getResult());
+            renamed.show();
+            assertTrue(MobileTheme.hidePopup(window));
+            assertFalse(renamed.isShowing());
+            assertNull(renamed.getResult());
+
+            // one without a cancel button stays as before, also with a result
+            var applied = dialog(ButtonType.YES, ButtonType.APPLY);
+            applied.initOwner(window);
+            applied.show();
+            ((Button) applied.getDialogPane().lookupButton(ButtonType.APPLY)).fire();
+            applied.show();
+            assertTrue(MobileTheme.hidePopup(window));
+            assertTrue(applied.isShowing());
+            assertEquals(ButtonType.APPLY, applied.getResult());
+
+            // and one whose close request the app refuses
+            var refused = dialog(ButtonType.OK, ButtonType.CANCEL);
+            refused.initOwner(applied.getDialogPane().getScene().getWindow());
+            refused.setOnCloseRequest(Event::consume);
+            refused.show();
+            assertTrue(MobileTheme.hidePopup(window));
+            assertTrue(refused.isShowing());
         });
     }
 

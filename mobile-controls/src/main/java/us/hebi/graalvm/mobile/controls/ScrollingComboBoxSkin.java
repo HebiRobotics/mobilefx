@@ -1,6 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.beans.InvalidationListener;
+import javafx.beans.value.ChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
@@ -101,8 +102,8 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         getPopupContent().removeEventHandler(MouseEvent.MOUSE_RELEASED, onReleased);
         getSkinnable().localToSceneTransformProperty().removeListener(onBoxMoved);
         if (placed != null) {
-            placed.xProperty().removeListener(onMoved);
-            placed.yProperty().removeListener(onMoved);
+            placed.anchorXProperty().removeListener(onPopupMoved);
+            placed.anchorYProperty().removeListener(onPopupMoved);
             ((Region) getPopupContent()).heightProperty().removeListener(onMoved);
         }
         activate(null);
@@ -120,10 +121,11 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         super.show();
         if (list.getScene().getWindow() instanceof PopupWindow popup && popup != placed) {
             // the stock skin moves the list again at the box's next layout (reconfigurePopup), and on the phones
-            // the list gets its full height only after the show
+            // the list gets its full height only after the show. By the anchor, which the window sets at the end
+            // of a move: its x and y report a move only if something read them since place() set them.
             placed = popup;
-            popup.xProperty().addListener(onMoved);
-            popup.yProperty().addListener(onMoved);
+            popup.anchorXProperty().addListener(onPopupMoved);
+            popup.anchorYProperty().addListener(onPopupMoved);
             list.heightProperty().addListener(onMoved);
         }
         place(list);
@@ -176,6 +178,10 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
                 top = Math.max(area.getMinY(), Math.min(down ? box.getMinY() : box.getMaxY() - height, area.getMaxY() - height));
             }
             double left = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(shown.getMinX(), area.getMaxX() - TextMenu.MARGIN - shown.getWidth()));
+            // glass puts a window on whole px of the screen and reports that as a move, which is none to undo
+            if (Math.abs(left - shown.getMinX()) < 1 && Math.abs(top - shown.getMinY()) < 1) {
+                return;
+            }
             // both from where it was, setX also puts y back at the anchor, which a move inside the window's own
             // updateWindow (the stock reconfigurePopup) leaves at the stock skin's spot
             double x = popup.getX() + left - shown.getMinX();
@@ -272,6 +278,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     private final EventHandler<MouseEvent> onDragged = this::dragged;
     private final EventHandler<MouseEvent> onReleased = this::released;
     private final InvalidationListener onMoved = observable -> placeAgain();
+    private final ChangeListener<Number> onPopupMoved = (observable, old, value) -> placeAgain();
     private final InvalidationListener onBoxMoved = observable -> boxMoved();
     private final Region arrowButton;
     private final LongestItem<T> longestItem = new LongestItem<>(() -> getSkinnable().requestLayout());
