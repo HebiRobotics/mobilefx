@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.animation.Animation;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
@@ -30,7 +31,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * Item widths on the keylines of a 393 px wide carousel with the theme's 186 px items, 56 px small
  * ones and 8 px between them (multi-browse: 186, 135, 56), the snap after a release, vertical drags
  * left to the page, a button in an item that a drag cancels, keys and a sideways wheel that step an item,
- * and jumps under reduced motion
+ * and jumps under reduced motion. A release snaps by the speed of the finger's samples and uncontained items
+ * go on as far as a page of the platform, with the skin's clock the test's.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -300,6 +302,193 @@ public class CarouselTest {
         });
     }
 
+    // a paged scroll view goes to where 0.099 s at the speed of the release end, CarouselSnapHelper on in the
+    // direction of a fling of 50 dp/s or more
+    @Test
+    public void snapsByTheSpeedOfTheRelease() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                for (double[] release : releases(platform)) {
+                    var carousel = snapping(platform);
+                    flick(carousel, release[0], (int) release[1], 1, 0);
+                    assertEquals(release[2], carousel.getIndex(), platform + " at " + release[0] + " px/s");
+                }
+            }
+        });
+    }
+
+    // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
+    @Test
+    public void queuedDragsSnapAsOneAFrame() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                for (double[] release : releases(platform)) {
+                    for (long gapNanos : new long[]{0, 20_000}) {
+                        var carousel = snapping(platform);
+                        flick(carousel, release[0], (int) release[1], 3, gapNanos);
+                        assertEquals(release[2], carousel.getIndex(),
+                                platform + " at " + release[0] + " px/s, three drags a frame, " + gapNanos + " ns apart");
+                    }
+                }
+            }
+        });
+    }
+
+    @Test
+    public void snapsAtTheSpeedOfTheSystemsSamples() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                double[] slow = releases(platform)[0];
+                double[] fast = releases(platform)[1];
+                // a quick release whose drags are all handled with the last one tells the handlers no speed
+                var bunched = snapping(platform);
+                flick(bunched, fast[0], (int) fast[1], (int) fast[1], 0);
+                assertEquals(0, bunched.getIndex(), platform + " by the handlers' times");
+
+                var touch = new TouchSamples[1];
+                try {
+                    MobileTheme.setSystemTouch(() -> touch[0]);
+                    var carousel = snapping(platform);
+                    touch[0] = sampled(fast[0], (int) fast[1], 0);
+                    flick(carousel, fast[0], (int) fast[1], (int) fast[1], 0);
+                    assertEquals(1, carousel.getIndex(), platform + " by the system's samples");
+
+                    // drags handled 20 us apart look like a flick, the system saw a slow finger
+                    var queued = snapping(platform);
+                    touch[0] = sampled(slow[0], (int) slow[1], 0);
+                    flick(queued, slow[0], (int) slow[1], 3, 20_000);
+                    assertEquals(0, queued.getIndex(), platform + " a slow finger by the system's samples");
+
+                    // the handlers see the quick release, the system a finger that rested for 50 ms before it lifted
+                    var rested = snapping(platform);
+                    touch[0] = sampled(fast[0], (int) fast[1], 50_000_000);
+                    flick(rested, fast[0], (int) fast[1], 1, 0);
+                    assertEquals(0, rested.getIndex(), platform + " after a rest");
+
+                    // a finger that went down since is not the one of this release, which leaves the handlers' times
+                    var pressedAgain = snapping(platform);
+                    touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
+                    flick(pressedAgain, fast[0], (int) fast[1], 1, 0);
+                    assertEquals(1, pressedAgain.getIndex(), platform + " with another finger down");
+                } finally {
+                    MobileTheme.setSystemTouch(null);
+                }
+            }
+        });
+    }
+
+    // as a page of the platform, see ScrollingTest: from 1000 px/s UIScrollView's decay goes 494.5 px in 2.30 s
+    // and OverScroller's spline 194.3 px in 0.555 s. The glide is played by hand.
+    @Test
+    public void uncontainedGlidesAsFarAsAPage() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                Fling page = platform == MobileOs.IOS ? Motion.SCROLL_DECAY : Motion.SCROLL_SPLINE;
+                var carousel = carousel(Carousel.Layout.UNCONTAINED);
+                layOut(platform, carousel, true);
+                carousel.applyCss();
+                var glide = ((CarouselSkin) carousel.getSkin()).glide;
+                flick(carousel, 1000, 18, 1, 0);
+                assertEquals(Animation.Status.RUNNING, glide.getStatus(), platform.name());
+                assertEquals(page.seconds(page.distance(1000)), glide.getCycleDuration().toSeconds(), 0.001, platform.name());
+                double released = scrolled(carousel);
+                assertTrue(released > 100, platform + " scrolled under the finger: " + released);
+                glide.interpolate(1);
+                // the items lie on whole pixels
+                assertEquals(released + page.distance(1000), scrolled(carousel), 1, platform.name());
+                glide.stop();
+
+                // 215 px before the end at 3000 px/s, which would go on 1494 and 1309 px: the end stops it
+                var atTheEnd = carousel(Carousel.Layout.UNCONTAINED);
+                layOut(platform, atTheEnd, true);
+                atTheEnd.applyCss();
+                var stopped = ((CarouselSkin) atTheEnd.getSkin()).glide;
+                flick(atTheEnd, 3000, 40, 1, 0);
+                assertEquals(936, scrolled(atTheEnd), 1, platform + " under the finger");
+                assertEquals(Animation.Status.RUNNING, stopped.getStatus(), platform.name());
+                stopped.interpolate(0.5);
+                assertEquals(8 * 194 - 8 - 393, scrolled(atTheEnd), 1, platform + " at the end");
+                assertEquals(Animation.Status.STOPPED, stopped.getStatus(), platform + " is over at the end");
+                assertEquals(6, atTheEnd.getIndex(), platform.name());
+            }
+        });
+    }
+
+    /**
+     * Releases 0.3 of an item from the first one on iOS, where a speed of 400 px/s takes the projection past the
+     * middle, and a tenth of an item on Android
+     *
+     * @return [px/s, drags of 8 ms, the item it comes to rest on] below and above the platform's speed
+     */
+    private static double[][] releases(MobileOs platform) {
+        return platform == MobileOs.IOS
+                ? new double[][]{{300, 28, 0}, {520, 16, 1}}
+                : new double[][]{{45, 60, 0}, {120, 30, 1}};
+    }
+
+    // multi-browse under reduced motion, so a release shows at once where it comes to rest
+    private static Carousel snapping(MobileOs platform) {
+        var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
+        layOut(platform, carousel);
+        // the skin's motion comes with the second pass
+        carousel.applyCss();
+        return carousel;
+    }
+
+    /**
+     * Presses the carousel and drags it at a steady speed, which the screen reports every 8 ms, then lifts
+     * with the last drag
+     *
+     * @param pixelsPerSecond of the items toward the end, so of a finger that moves to the left
+     * @param batch           drags that the skin handles together, when the last of them happens
+     * @param gapNanos        between the drags of a batch
+     */
+    private static void flick(Carousel carousel, double pixelsPerSecond, int drags, int batch, long gapNanos) {
+        long[] nanos = {0};
+        ((CarouselSkin) carousel.getSkin()).nanoTime = () -> nanos[0];
+        fire(carousel, MouseEvent.MOUSE_PRESSED, finger(pixelsPerSecond, 0), 50);
+        for (int i = 1; i <= drags; i++) {
+            int last = Math.min(drags, (i + batch - 1) / batch * batch);
+            nanos[0] = last * TOUCH_NANOS - (last - i) * gapNanos;
+            fire(carousel, MouseEvent.MOUSE_DRAGGED, finger(pixelsPerSecond, i), 50);
+        }
+        nanos[0] += gapNanos;
+        fire(carousel, MouseEvent.MOUSE_RELEASED, finger(pixelsPerSecond, drags), 50);
+    }
+
+    // [scene px] where the finger of a flick is after a number of drags
+    private static double finger(double pixelsPerSecond, int drags) {
+        return FINGER - pixelsPerSecond * drags * TOUCH_NANOS * 1E-9;
+    }
+
+    /**
+     * The system's samples of the finger of {@link #flick}, on a clock of their own
+     *
+     * @param restNanos between its last move and its lift
+     */
+    private static TouchSamples sampled(double pixelsPerSecond, int drags, long restNanos) {
+        long[] nanos = new long[drags + 1];
+        double[] x = new double[drags + 1];
+        double[] y = new double[drags + 1];
+        for (int i = 0; i <= drags; i++) {
+            nanos[i] = UPTIME_NANOS + i * TOUCH_NANOS;
+            x[i] = finger(pixelsPerSecond, i);
+            y[i] = 50;
+        }
+        return new TouchSamples(nanos[drags] + restNanos, nanos, x, y);
+    }
+
+    // [px] that uncontained items of 186 px and 8 px between them are scrolled, by the first one that shows
+    private static double scrolled(Carousel carousel) {
+        var items = items(carousel);
+        for (int i = 0; i < items.size(); i++) {
+            if (items.get(i).isVisible()) {
+                return i * 194 - left(carousel, i);
+            }
+        }
+        throw new AssertionError("no item shows");
+    }
+
     private static Carousel carousel(Carousel.Layout layout) {
         var carousel = new Carousel();
         carousel.setLayout(layout);
@@ -313,9 +502,13 @@ public class CarouselTest {
 
     // reduced motion, so the carousel jumps to rest
     private static void layOut(MobileOs platform, Node node) {
+        layOut(platform, node, false);
+    }
+
+    private static void layOut(MobileOs platform, Node node, boolean animated) {
         var root = new StackPane(node);
         var scene = scene(platform, root);
-        scene.getPreferences().setReducedMotion(true);
+        scene.getPreferences().setReducedMotion(!animated);
         root.applyCss();
         root.layout();
     }
@@ -377,5 +570,13 @@ public class CarouselTest {
         Event.fireEvent(target, new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
+
+    private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
+    // between two drags of a 120 Hz screen
+    private static final long TOUCH_NANOS = 8_000_000;
+    // [scene px] where a flick starts
+    private static final double FINGER = 350;
+    // the system's clock for touches when the finger went down, which is not the skin's
+    private static final long UPTIME_NANOS = 123_456_789_000_000L;
 
 }

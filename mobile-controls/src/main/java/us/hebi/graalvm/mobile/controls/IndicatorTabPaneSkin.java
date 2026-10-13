@@ -13,6 +13,7 @@ import javafx.event.EventHandler;
 import javafx.event.EventTarget;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
+import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.Side;
 import javafx.scene.Node;
@@ -359,10 +360,9 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
                 || Scrolling.isClaimed(node, getSkinnable(), true)) {
             return;
         }
-        pressX = lastX = event.getSceneX();
+        pressX = event.getSceneX();
         pressY = event.getSceneY();
-        lastNanos = nanoTime.getAsLong();
-        velocity = 0;
+        finger.press(nanoTime.getAsLong(), pressX);
     }
 
     private void swipeDragged(MouseEvent event) {
@@ -386,21 +386,14 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
             Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
             disarm(event.getTarget());
             swiping = true;
-            pressX = lastX = sceneX;
+            pressX = sceneX;
             spring.stop();
             easing.stop();
             swipeFrom = selectedIndex();
         } else {
             event.consume();
         }
-        long now = nanoTime.getAsLong();
-        double seconds = (now - lastNanos) / 1e9;
-        if (seconds > 0) {
-            // pixels per second, smoothed over the last few events
-            velocity = SAMPLE_WEIGHT * (sceneX - lastX) / seconds + (1 - SAMPLE_WEIGHT) * velocity;
-        }
-        lastX = sceneX;
-        lastNanos = now;
+        finger.add(nanoTime.getAsLong(), sceneX);
         double next = swipeFrom - (sceneX - pressX) / Math.max(1, getSkinnable().getWidth());
         // a neighbour at most, as a pager
         double neighbours = Math.max(swipeFrom - 1, Math.min(swipeFrom + 1, next));
@@ -419,8 +412,8 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         swiping = false;
         event.consume();
         disarm(event.getTarget());
-        double still = (nanoTime.getAsLong() - lastNanos) / 1e9;
-        double release = still > STILL_SECONDS ? 0 : velocity;
+        // [px/s] of the finger, positive to the right
+        double release = finger.lift(nanoTime.getAsLong(), Motion.Style.ANDROID);
         int index;
         if (Math.abs(release) > MIN_FLING) {
             index = (int) (release < 0 ? Math.ceil(position) : Math.floor(position));
@@ -517,10 +510,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     private Point2D pressedAt;
     private double pressX = Double.NaN;
     private double pressY;
-    private double lastX;
-    private long lastNanos;
-    // [px/s] of the finger, positive to the right
-    private double velocity;
+    private final DragVelocity finger = new DragVelocity(Orientation.HORIZONTAL);
     private boolean swiping;
     private int swipeFrom;
     // System.nanoTime, a test's own clock in its place
@@ -530,9 +520,6 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     private static final double PRECISION = 0.001;
     // [px/s] RecyclerView's minimum fling velocity, 50 dp/s
     private static final double MIN_FLING = 50;
-    // as CarouselSkin: the newest drag event's part of the velocity, and a finger held still this long lets go without one
-    private static final double SAMPLE_WEIGHT = 0.6;
-    private static final double STILL_SECONDS = 0.1;
     private static final Span DEFAULT_SPAN = Motion.ANDROID ? Span.LABEL : Span.TAB;
     private static final Mode DEFAULT_MODE = Motion.ANDROID ? Mode.FIXED : Mode.SCROLLABLE;
     // [px] TabPaneSkin's SPACER

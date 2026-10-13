@@ -11,6 +11,7 @@ import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
 import javafx.event.Event;
+import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -26,6 +27,7 @@ import javafx.util.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.LongSupplier;
 
 /**
  * A panel ("panel") from a side of the host over a scrim, inside the scene: Material 3's modal side sheet
@@ -142,18 +144,12 @@ public class SideSheet extends StackPane implements Overlay {
         closing = false;
         dragOrigin = sceneX;
         dragFrom = progress.get();
-        dragX = sceneX;
-        dragNanos = System.nanoTime();
-        dragVelocity = 0;
+        // where the finger left the touch slop is its first place
+        finger.press(nanoTime.getAsLong(), sceneX);
     }
 
     void dragTo(double sceneX) {
-        long now = System.nanoTime();
-        if (now > dragNanos) {
-            dragVelocity = opening(sceneX - dragX) / ((now - dragNanos) * 1E-9);
-        }
-        dragX = sceneX;
-        dragNanos = now;
+        finger.add(nanoTime.getAsLong(), sceneX);
         if (panel.getWidth() > 0) {
             progress.set(Math.max(0, Math.min(1, dragFrom + opening(sceneX - dragOrigin) / panel.getWidth())));
         }
@@ -161,8 +157,8 @@ public class SideSheet extends StackPane implements Overlay {
 
     // a fling decides, otherwise whether more than half of it shows, as DrawerLayout does
     void dragReleased() {
-        // a finger that stopped before it lifted has no speed left
-        double velocity = System.nanoTime() - dragNanos > HOLD_NANOS ? 0 : dragVelocity;
+        // [px/s] towards opening, none left of a finger that stopped before it lifted
+        double velocity = opening(finger.lift(nanoTime.getAsLong(), motion.get()));
         boolean open = Math.abs(velocity) >= MIN_FLING_VELOCITY ? velocity > 0 : progress.get() > 0.5;
         closing = !open;
         settle(open ? 1 : 0, velocity);
@@ -352,15 +348,13 @@ public class SideSheet extends StackPane implements Overlay {
     private boolean dragging;
     private double dragOrigin;
     private double dragFrom;
-    private double dragX;
-    private long dragNanos;
-    // [px/s] towards opening
-    private double dragVelocity;
+    private final DragVelocity finger = new DragVelocity(Orientation.HORIZONTAL);
+    // System.nanoTime, a test's own clock in its place
+    LongSupplier nanoTime = System::nanoTime;
 
     private static final double PRECISION = 0.001;
     // DrawerLayout's minimum fling, in dp/s
     private static final double MIN_FLING_VELOCITY = 400;
-    private static final long HOLD_NANOS = 100_000_000;
 
     private static final CssMetaData<SideSheet, Motion.Style> MOTION = Motion.styleMetaData(sheet -> sheet.motion);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;

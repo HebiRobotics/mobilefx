@@ -4,7 +4,9 @@ import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.event.Event;
 import javafx.event.EventHandler;
+import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuButton;
@@ -16,7 +18,8 @@ import javafx.stage.Window;
  * The phones' touch on a MenuButton in place of the stock behavior's press and release, which opens the menu
  * at the press and closes it at a lift beside the button. For -mobile-motion ios the menu opens at the press
  * as UIMenu does and takes that finger: it no longer scrolls the page, lights the row it slides over, chooses
- * the row it lifts on and leaves the menu open at a lift anywhere else. For android the button is armed while
+ * the row it lifts on and leaves the menu open at a lift anywhere else. A MenuButton's menu lies over the
+ * button there, as {@link DropDownChoiceBoxSkin}'s. For android the button is armed while
  * held and opens the menu when the finger lifts on it, as a View's click. Either way the menu keeps the
  * drop-downs' margin from the sides of the screen.
  *
@@ -126,18 +129,41 @@ final class MenuTouch {
         if (left != shown) {
             menu.setAnchorX(left);
         }
+        layOver(menu, box, area);
     }
 
-    // Also when the menu gets its width after it showed, where the stock fix moves it to the edge again
+    // UIMenu lies over its button, from the button's far edge toward the middle of the screen, as
+    // DropDownChoiceBoxSkin's menu. The stock skin drops it below the button, where Android's stays, and a
+    // SplitMenuButton's, whose label is a button beside the arrow.
+    private void layOver(ContextMenu menu, Bounds box, Rectangle2D area) {
+        // the window's root has the menu's new height when the window reports it, the menu itself a layout later
+        double height = menu.getScene().getRoot().getLayoutBounds().getHeight();
+        // one taller than the safe area stays where the stock fix has it
+        if (motion.getValue() != Motion.Style.IOS || opener != button || height > area.getHeight()) {
+            return;
+        }
+        boolean down = box.getCenterY() < area.getMinY() + area.getHeight() / 2;
+        double top = Math.max(area.getMinY(), Math.min(down ? box.getMinY() : box.getMaxY() - height, area.getMaxY() - height));
+        // glass puts a window on whole px of the screen and reports that as a move, which is none to undo
+        if (Math.abs(top - menu.getAnchorY()) >= 1) {
+            menu.setAnchorY(top);
+        }
+    }
+
+    // Also when the menu gets its size after it showed, where the stock fix moves it to the edge again
     private void follow(ContextMenu menu) {
         if (followed != null) {
             followed.anchorXProperty().removeListener(onMenuMoved);
+            followed.anchorYProperty().removeListener(onMenuMoved);
             followed.widthProperty().removeListener(onMenuMoved);
+            followed.heightProperty().removeListener(onMenuMoved);
         }
         followed = menu;
         if (menu != null) {
             menu.anchorXProperty().addListener(onMenuMoved);
+            menu.anchorYProperty().addListener(onMenuMoved);
             menu.widthProperty().addListener(onMenuMoved);
+            menu.heightProperty().addListener(onMenuMoved);
         }
         keepFromTheEdges();
     }

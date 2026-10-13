@@ -27,6 +27,7 @@ import javafx.css.StyleableObjectProperty;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleAction;
@@ -53,6 +54,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
+import java.util.function.LongSupplier;
 
 /**
  * Root of the app: bottom tabs for destinations, a page stack per tab, and an overlay for bottom
@@ -806,7 +808,8 @@ public class Shell extends StackPane {
             return;
         }
         edgeStart = new Point2D(event.getSceneX(), event.getSceneY());
-        edgeNanos = System.nanoTime();
+        edgeNanos = nanoTime.getAsLong();
+        edgeFinger.press(edgeNanos, event.getSceneX());
     }
 
     private void edgeDragged(MouseEvent event) {
@@ -819,7 +822,7 @@ public class Shell extends StackPane {
                 return;
             }
             // a control that the finger rested on keeps it, as from a scroller
-            boolean kept = !isMaterial() && Gestures.isKeptByControl(event.getTarget(), pages, System.nanoTime() - edgeNanos);
+            boolean kept = !isMaterial() && Gestures.isKeptByControl(event.getTarget(), pages, nanoTime.getAsLong() - edgeNanos);
             if (x - edgeStart.getX() <= Math.abs(event.getSceneY() - edgeStart.getY()) || kept) {
                 edgeStart = null;
                 return;
@@ -831,12 +834,7 @@ public class Shell extends StackPane {
             return;
         }
         event.consume();
-        long now = System.nanoTime();
-        if (now > edgeNanos) {
-            edgeVelocity = (x - edgeX) / ((now - edgeNanos) * 1E-9);
-        }
-        edgeX = x;
-        edgeNanos = now;
+        edgeFinger.add(nanoTime.getAsLong(), x);
         // the page follows the finger from where the swipe started
         slide(Move.BACK, edgeUnder, shownView, (x - edgeOrigin) / pages.getWidth());
     }
@@ -846,9 +844,7 @@ public class Shell extends StackPane {
         var under = current.stack.stream().skip(1).findFirst().orElseThrow();
         edgeUnder = createView(under);
         edgeOrigin = x;
-        edgeX = x;
-        edgeNanos = System.nanoTime();
-        edgeVelocity = 0;
+        edgeFinger.add(nanoTime.getAsLong(), x);
         pages.getChildren().addAll(0, List.of(edgeUnder, pageDim));
         slide(Move.BACK, edgeUnder, shownView, 0);
     }
@@ -871,8 +867,8 @@ public class Shell extends StackPane {
         double width = pages.getWidth();
         double progress = shownView.getTranslateX() / width;
         // a finger that stopped before it lifted has no speed left
-        boolean held = System.nanoTime() - edgeNanos > EDGE_HOLD_NANOS;
-        double velocity = held ? 0 : Math.max(-MAX_EDGE_VELOCITY, Math.min(MAX_EDGE_VELOCITY, edgeVelocity)) / width;
+        double fingerPixelsPerSecond = edgeFinger.lift(nanoTime.getAsLong(), Motion.Style.IOS);
+        double velocity = Math.max(-MAX_EDGE_VELOCITY, Math.min(MAX_EDGE_VELOCITY, fingerPixelsPerSecond)) / width;
         var outgoing = shownView;
         // where the page would coast to, as UIKit decides it. A page that handles back itself stays.
         if (progress + velocity * EDGE_PROJECTION_SECONDS <= 0.5 || getCurrentPage().onBack()) {
@@ -1229,9 +1225,11 @@ public class Shell extends StackPane {
     // the page that an edge swipe uncovers, null while there is none
     private VBox edgeUnder;
     private double edgeOrigin;
-    private double edgeX;
+    // of the press
     private long edgeNanos;
-    private double edgeVelocity;
+    private final DragVelocity edgeFinger = new DragVelocity(Orientation.HORIZONTAL);
+    // System.nanoTime, a test's own clock in its place
+    LongSupplier nanoTime = System::nanoTime;
     private Animation sheetMotion;
     private SpringTransition sheetProgress;
     private Runnable sheetMotionEnd;
@@ -1256,7 +1254,6 @@ public class Shell extends StackPane {
     // DrawerLayout's drag starts within 20 dp
     private static final double EDGE_WIDTH = 20;
     private static final double EDGE_PROJECTION_SECONDS = 0.15;
-    private static final long EDGE_HOLD_NANOS = 100_000_000;
     // [px/s] a faster flick would only shorten the spring to nothing
     private static final double MAX_EDGE_VELOCITY = 5000;
     // Material's shared axis moves the pages only 30 dp, and fade through grows the new tab from 92 %

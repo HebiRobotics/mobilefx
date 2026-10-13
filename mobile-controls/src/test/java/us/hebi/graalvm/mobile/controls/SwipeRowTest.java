@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * A swiped row settles by the theme and not by the system: Material's 200 ms curve in the Android theme
  * and the sheet's spring, which takes about twice as long, in the iOS one, also after the theme of a
- * showing scene changed
+ * showing scene changed. A flick opens it by the speed of the finger's samples, with the row's clock the test's.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -211,6 +211,137 @@ public class SwipeRowTest {
         }
     }
 
+    // let go short of half of the actions, a flick of more than 600 px/s opens the row and a slower finger leaves it shut
+    @Test
+    public void flickDecidesByTheSpeedOfTheRelease() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                for (double[] release : RELEASES) {
+                    var swipe = swipeRow(platform);
+                    flick(swipe, release[0], (int) release[1], 1, 0, 0);
+                    assertEquals(release[2] == 1, swipe.isOpen(), platform + " at " + release[0] + " px/s");
+                }
+                // a finger that stopped before it lifted has no speed left
+                var held = swipeRow(platform);
+                flick(held, RELEASES[1][0], (int) RELEASES[1][1], 1, 0, STILL_NANOS);
+                assertFalse(held.isOpen(), platform + " held still");
+            }
+        });
+    }
+
+    // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
+    @Test
+    public void queuedDragsFlickAsOneAFrame() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                for (double[] release : RELEASES) {
+                    for (long gapNanos : new long[]{0, 20_000}) {
+                        var swipe = swipeRow(platform);
+                        flick(swipe, release[0], (int) release[1], 3, gapNanos, 0);
+                        assertEquals(release[2] == 1, swipe.isOpen(),
+                                platform + " at " + release[0] + " px/s, three drags a frame, " + gapNanos + " ns apart");
+                    }
+                }
+            }
+        });
+    }
+
+    @Test
+    public void flicksAtTheSpeedOfTheSystemsSamples() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                double[] slow = RELEASES[0];
+                double[] fast = RELEASES[1];
+                var touch = new TouchSamples[1];
+                try {
+                    MobileTheme.setSystemTouch(() -> touch[0]);
+                    // a flick whose drags are all handled with the last one
+                    var swipe = swipeRow(platform);
+                    touch[0] = sampled(swipe, fast[0], (int) fast[1], 0);
+                    flick(swipe, fast[0], (int) fast[1], (int) fast[1], 0, 0);
+                    assertTrue(swipe.isOpen(), platform + " by the system's samples");
+
+                    // drags handled 20 us apart look like a flick, the system saw a slow finger
+                    var queued = swipeRow(platform);
+                    touch[0] = sampled(queued, slow[0], (int) slow[1], 0);
+                    flick(queued, slow[0], (int) slow[1], 3, 20_000, 0);
+                    assertFalse(queued.isOpen(), platform + " a slow finger by the system's samples");
+
+                    // the handlers see the flick, the system a finger that rested for 50 ms before it lifted
+                    var rested = swipeRow(platform);
+                    touch[0] = sampled(rested, fast[0], (int) fast[1], 50_000_000);
+                    flick(rested, fast[0], (int) fast[1], 1, 0, 0);
+                    assertFalse(rested.isOpen(), platform + " after a rest");
+
+                    // a finger that went down since is not the one of this release, which leaves the handlers' times
+                    var pressedAgain = swipeRow(platform);
+                    touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
+                    flick(pressedAgain, fast[0], (int) fast[1], 1, 0, 0);
+                    assertTrue(pressedAgain.isOpen(), platform + " with another finger down");
+                } finally {
+                    MobileTheme.setSystemTouch(null);
+                }
+            }
+        });
+    }
+
+    // a row with one action in a scene that jumps, so a release shows at once how it settles
+    private static SwipeRow swipeRow(MobileOs platform) {
+        var swipe = new SwipeRow(new ListRow()).action(Icons.CLOSE, "Delete", "delete", () -> {
+        });
+        var root = new VBox(swipe);
+        var scene = new Scene(root, 393, 600);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        root.applyCss();
+        root.layout();
+        double width = ((Region) swipe.lookup(".swipe-actions")).prefWidth(-1);
+        assertTrue(width >= 76, platform + " actions " + width + " px wide");
+        return swipe;
+    }
+
+    /**
+     * Presses the row and drags it to the left at a steady speed, which the screen reports every 8 ms, then lifts
+     *
+     * @param batch     drags that the row handles together, when the last of them happens
+     * @param gapNanos  between the drags of a batch
+     * @param restNanos between the last drag and the lift
+     */
+    private static void flick(SwipeRow swipe, double pixelsPerSecond, int drags, int batch, long gapNanos, long restNanos) {
+        long[] nanos = {0};
+        swipe.nanoTime = () -> nanos[0];
+        fire(swipe, MouseEvent.MOUSE_PRESSED, finger(pixelsPerSecond, 0));
+        for (int i = 1; i <= drags; i++) {
+            int last = Math.min(drags, (i + batch - 1) / batch * batch);
+            nanos[0] = last * TOUCH_NANOS - (last - i) * gapNanos;
+            fire(swipe, MouseEvent.MOUSE_DRAGGED, finger(pixelsPerSecond, i));
+        }
+        nanos[0] += gapNanos + restNanos;
+        fire(swipe, MouseEvent.MOUSE_RELEASED, finger(pixelsPerSecond, drags));
+    }
+
+    // [scene px] where the finger of a flick is after a number of drags
+    private static double finger(double pixelsPerSecond, int drags) {
+        return 300 - pixelsPerSecond * drags * TOUCH_NANOS * 1E-9;
+    }
+
+    /**
+     * The system's samples of the finger of {@link #flick}, on a clock of their own
+     *
+     * @param restNanos between its last move and its lift
+     */
+    private static TouchSamples sampled(SwipeRow swipe, double pixelsPerSecond, int drags, long restNanos) {
+        long[] nanos = new long[drags + 1];
+        double[] x = new double[drags + 1];
+        double[] y = new double[drags + 1];
+        for (int i = 0; i <= drags; i++) {
+            nanos[i] = UPTIME_NANOS + i * TOUCH_NANOS;
+            x[i] = finger(pixelsPerSecond, i);
+            y[i] = swipe.localToScene(0, swipe.getHeight() / 2).getY();
+        }
+        return new TouchSamples(nanos[drags] + restNanos, nanos, x, y);
+    }
+
     // a finger from one scene x to the other in steps of 20 px, still down
     private static void drag(Region row, double fromX, double toX) {
         fire(row, MouseEvent.MOUSE_PRESSED, fromX);
@@ -261,5 +392,14 @@ public class SwipeRowTest {
 
     // Motion.MEDIUM and a few pulses
     private static final int SAMPLE_MILLIS = 260;
+    private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
+    // between two drags of a 120 Hz screen
+    private static final long TOUCH_NANOS = 8_000_000;
+    // longer than a finger may rest before its lift still counts as a flick
+    private static final long STILL_NANOS = 150_000_000;
+    // the system's clock for touches when the finger went down, which is not the row's
+    private static final long UPTIME_NANOS = 123_456_789_000_000L;
+    // [px/s, drags of 8 ms, 1 when it opens] of fingers that lift 28.8 and 32 px out, short of half of the action
+    private static final double[][] RELEASES = {{300, 12, 0}, {800, 5, 1}};
 
 }

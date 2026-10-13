@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * the track behind the tabs, sliding with the emphasized curve or springing, jumping under reduced
  * motion, Android's tabs sharing the header's width, the ripple of a pressed tab on Android, its selection when the finger lifts, and on Android a sideways swipe on the content to the
  * next or previous tab that the indicator follows, which leaves vertical drags and controls that follow a
- * finger alone
+ * finger alone and goes on by the speed of the finger's samples
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -373,6 +373,103 @@ public class IndicatorTabPaneSkinTest {
         }
     }
 
+    // PagerSnapHelper goes on in the direction of a fling of 50 dp/s or more, a slower finger leaves the nearer tab
+    @Test
+    public void androidSwipeDecidesByTheSpeedOfTheRelease() throws Exception {
+        for (double[] release : RELEASES) {
+            assertEquals(release[2], swipe(release[0], (int) release[1], 1, 0), release[0] + " px/s");
+        }
+    }
+
+    // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
+    @Test
+    public void queuedDragsSwipeAsOneAFrame() throws Exception {
+        for (double[] release : RELEASES) {
+            for (long gapNanos : new long[]{0, 20_000}) {
+                assertEquals(release[2], swipe(release[0], (int) release[1], 3, gapNanos),
+                        release[0] + " px/s, three drags a frame, " + gapNanos + " ns apart");
+            }
+        }
+    }
+
+    @Test
+    public void swipesAtTheSpeedOfTheSystemsSamples() throws Exception {
+        double[] slow = RELEASES[0];
+        double[] fast = RELEASES[1];
+        // a quick release whose drags are all handled with the last one tells the handlers no speed
+        assertEquals(0, swipe(fast[0], (int) fast[1], (int) fast[1], 0), "by the handlers' times");
+
+        var touch = new TouchSamples[1];
+        try {
+            MobileTheme.setSystemTouch(() -> touch[0]);
+            touch[0] = sampled(fast[0], (int) fast[1], 0);
+            assertEquals(1, swipe(fast[0], (int) fast[1], (int) fast[1], 0), "by the system's samples");
+
+            // drags handled 20 us apart look like a fling, the system saw a slow finger
+            touch[0] = sampled(slow[0], (int) slow[1], 0);
+            assertEquals(0, swipe(slow[0], (int) slow[1], 3, 20_000), "a slow finger by the system's samples");
+
+            // the handlers see the quick release, the system a finger that rested for 50 ms before it lifted
+            touch[0] = sampled(fast[0], (int) fast[1], 50_000_000);
+            assertEquals(0, swipe(fast[0], (int) fast[1], 1, 0), "after a rest");
+
+            // a finger that went down since is not the one of this release, which leaves the handlers' times
+            touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
+            assertEquals(1, swipe(fast[0], (int) fast[1], 1, 0), "with another finger down");
+        } finally {
+            MobileTheme.setSystemTouch(null);
+        }
+    }
+
+    /**
+     * Presses the first tab's content and drags it to the left at a steady speed, which the screen reports every
+     * 8 ms, then lifts with the last drag
+     *
+     * @param batch    drags that the skin handles together, when the last of them happens
+     * @param gapNanos between the drags of a batch
+     * @return the tab that it leaves selected
+     */
+    private static int swipe(double pixelsPerSecond, int drags, int batch, long gapNanos) throws Exception {
+        var tabs = tabPane();
+        show(MobileOs.ANDROID, true, tabs);
+        return FxPlatform.runAndWait(() -> {
+            long[] nanos = {0};
+            ((IndicatorTabPaneSkin) tabs.getSkin()).nanoTime = () -> nanos[0];
+            var content = content(tabs);
+            fire(content, MouseEvent.MOUSE_PRESSED, finger(pixelsPerSecond, 0), 200);
+            for (int i = 1; i <= drags; i++) {
+                int last = Math.min(drags, (i + batch - 1) / batch * batch);
+                nanos[0] = last * TOUCH_NANOS - (last - i) * gapNanos;
+                fire(content, MouseEvent.MOUSE_DRAGGED, finger(pixelsPerSecond, i), 200);
+            }
+            nanos[0] += gapNanos;
+            fire(content, MouseEvent.MOUSE_RELEASED, finger(pixelsPerSecond, drags), 200);
+            return tabs.getSelectionModel().getSelectedIndex();
+        });
+    }
+
+    // [scene px] where the finger of a swipe is after a number of drags
+    private static double finger(double pixelsPerSecond, int drags) {
+        return 300 - pixelsPerSecond * drags * TOUCH_NANOS * 1E-9;
+    }
+
+    /**
+     * The system's samples of the finger of {@link #swipe}, on a clock of their own
+     *
+     * @param restNanos between its last move and its lift
+     */
+    private static TouchSamples sampled(double pixelsPerSecond, int drags, long restNanos) {
+        long[] nanos = new long[drags + 1];
+        double[] x = new double[drags + 1];
+        double[] y = new double[drags + 1];
+        for (int i = 0; i <= drags; i++) {
+            nanos[i] = UPTIME_NANOS + i * TOUCH_NANOS;
+            x[i] = finger(pixelsPerSecond, i);
+            y[i] = 200;
+        }
+        return new TouchSamples(nanos[drags] + restNanos, nanos, x, y);
+    }
+
     // the selected tab's content area
     private static Node content(TabPane tabs) {
         return tabs.lookupAll(".tab-content-area").stream().filter(Node::isVisible).findFirst().orElseThrow();
@@ -500,5 +597,11 @@ public class IndicatorTabPaneSkinTest {
     private static final long FRAME_NANOS = 16_000_000;
     // past the skin's 100 ms
     private static final long STILL_NANOS = 150_000_000;
+    // between two drags of a 120 Hz screen
+    private static final long TOUCH_NANOS = 8_000_000;
+    // the system's clock for touches when the finger went down, which is not the skin's
+    private static final long UPTIME_NANOS = 123_456_789_000_000L;
+    // [px/s, drags of 8 ms, the tab it leaves selected] of swipes that end less than a tenth of the way to the second tab
+    private static final double[][] RELEASES = {{45, 60, 0}, {120, 30, 1}};
 
 }

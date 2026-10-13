@@ -1,15 +1,18 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.animation.Animation;
+import javafx.collections.FXCollections;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.RadioButton;
@@ -19,19 +22,25 @@ import javafx.scene.control.Spinner;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.transform.Scale;
+import javafx.scene.transform.Translate;
 import org.junit.jupiter.api.Test;
+
+import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The curves past an edge: UIScrollView's rubber band and its inverse, Android 12's stretch, and
  * the springs that bring either back, and the press that a scroll cancels, or that a control which the finger
- * rested on keeps on iOS
+ * rested on keeps on iOS. A flicked page goes on as far and as long as UIScrollView's and RecyclerView's, at the
+ * speed of the finger's samples. The scroller's clock is the test's and its fling is played by hand.
  *
  * @author Florian Enner
  * @since 09 Oct 2026
@@ -292,6 +301,416 @@ public class ScrollingTest {
         });
     }
 
+    // UIScrollView: tau 0.4995 s at every speed, over at about 10 pt/s. RecyclerView: OverScroller's spline, which
+    // ends at rest. Either a frame at a time, where the content follows the curve's place and no summed up speed.
+    @Test
+    public void flingGoesAsFarAsThePlatforms() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            assertEquals(494.5, nativeDistance(MobileOs.IOS, 1000), 0.05);
+            assertEquals(2.30, nativeSeconds(MobileOs.IOS, 1000), 0.005);
+            assertEquals(194.3, nativeDistance(MobileOs.ANDROID, 1000), 0.05);
+            assertEquals(0.555, nativeSeconds(MobileOs.ANDROID, 1000), 0.0005);
+            for (MobileOs platform : PLATFORMS) {
+                for (double speed : new double[]{500, 1000, 3000, 8000, -1000}) {
+                    String name = platform + " at " + speed + " px/s";
+                    var scroll = longPage(platform);
+                    scrollTo(scroll, 10000);
+                    var fling = flick(scroll, speed, 16, 1, 0).fling;
+                    double released = Scrolling.getOffset(scroll);
+                    assertEquals(Animation.Status.RUNNING, fling.getStatus(), name);
+                    double seconds = fling.getCycleDuration().toSeconds();
+                    assertEquals(nativeSeconds(platform, speed), seconds, 1E-3, name);
+
+                    // from the speed of the release, slower with every frame
+                    double previous = released, step = Double.MAX_VALUE;
+                    for (double t = FRAME_SECONDS; t < seconds; t += FRAME_SECONDS) {
+                        fling.interpolate(t / seconds);
+                        double moved = (Scrolling.getOffset(scroll) - previous) * Math.signum(speed);
+                        assertTrue(moved > 0 && moved < step, name + " after " + t + " s: " + moved);
+                        if (step == Double.MAX_VALUE) {
+                            double first = Math.abs(speed) * FRAME_SECONDS;
+                            assertEquals(first, moved, 0.05 * first, name + " in the first frame");
+                        }
+                        step = moved;
+                        previous = Scrolling.getOffset(scroll);
+                    }
+                    fling.interpolate(1);
+                    assertEquals(released + nativeDistance(platform, speed), Scrolling.getOffset(scroll), WAY_TOLERANCE, name);
+                    assertEquals(platform == MobileOs.IOS ? 10 : 0, Math.abs(fling.velocity), platform == MobileOs.IOS ? 0.05 : 1,
+                            name + " at the end");
+                    assertEquals(Animation.Status.STOPPED, fling.getStatus(), name);
+                    assertFalse(fling.running, name);
+                }
+            }
+        });
+    }
+
+    @Test
+    public void flingRestsInThePulses() throws Exception {
+        var scene = FxPlatform.showScene(() -> longPage(MobileOs.ANDROID).getScene(), 300, 400);
+        FxPlatform.waitForEvents();
+        var scroll = (ScrollPane) scene.getRoot();
+        var fling = FxPlatform.runAndWait(() -> Scrolling.install(scroll).fling);
+        double released = FxPlatform.runAndWait(() -> {
+            flick(scroll, 1000, 16, 1, 0);
+            assertTrue(fling.running, "flung");
+            return Scrolling.getOffset(scroll);
+        });
+        FxPlatform.waitFor(3, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !fling.running));
+        FxPlatform.runAndWait(() -> {
+            assertEquals(Animation.Status.STOPPED, fling.getStatus());
+            assertEquals(released + nativeDistance(MobileOs.ANDROID, 1000), Scrolling.getOffset(scroll), WAY_TOLERANCE);
+        });
+    }
+
+    // UIScrollView was not measured below 304 pt/s. ViewConfiguration: 50 to 8000 dp/s, as measured on the S20.
+    @Test
+    public void flingsWithinThePlatformsSpeeds() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                boolean ios = platform == MobileOs.IOS;
+                var scroll = longPage(platform);
+                var fling = flick(scroll, ios ? 200 : 40, 40, 1, 0).fling;
+                assertTrue(Scrolling.getOffset(scroll) > 0, platform + " scrolled under the finger");
+                assertEquals(Animation.Status.STOPPED, fling.getStatus(), platform + " stays after a slow release");
+
+                flick(scroll, ios ? 400 : 200, 16, 1, 0);
+                assertEquals(ios ? 194.8 : 11.9, land(scroll), 0.05, platform + " goes on after a faster one");
+            }
+            var scroll = longPage(MobileOs.ANDROID);
+            flick(scroll, 12000, 16, 1, 0);
+            assertEquals(nativeDistance(MobileOs.ANDROID, 8000), land(scroll), WAY_TOLERANCE, "no faster than 8000 px/s");
+        });
+    }
+
+    // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
+    @Test
+    public void queuedDragsFlingAsFar() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                long[] gaps = {0, 0, 20_000};
+                for (int i = 0; i < gaps.length; i++) {
+                    var scroll = longPage(platform);
+                    flick(scroll, 1000, 18, i == 0 ? 1 : 3, gaps[i]);
+                    assertEquals(nativeDistance(platform, 1000), land(scroll), WAY_TOLERANCE,
+                            platform + ", " + (i == 0 ? "a drag" : "three drags") + " a frame, " + gaps[i] + " ns apart");
+                }
+            }
+        });
+    }
+
+    @Test
+    public void flingsAtTheSpeedOfTheSystemsSamples() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                // a flick at 1000 px/s whose drags are all handled with the last one tells the handlers no speed
+                var bunched = longPage(platform);
+                var stays = flick(bunched, 1000, 18, 18, 0).fling;
+                assertEquals(Animation.Status.STOPPED, stays.getStatus(), platform + " by the handlers' times");
+
+                var touch = new TouchSamples[1];
+                try {
+                    MobileTheme.setSystemTouch(() -> touch[0]);
+                    var scroll = longPage(platform);
+                    touch[0] = sampled(false, 1000, 18, 0);
+                    flick(scroll, 1000, 18, 18, 0);
+                    assertEquals(nativeDistance(platform, 1000), land(scroll), WAY_TOLERANCE, platform + " by the system's samples");
+
+                    // the handlers see the flick, the system a finger that rested for 50 ms before it lifted
+                    touch[0] = sampled(false, 1000, 18, 50_000_000);
+                    var rested = flick(scroll, 1000, 18, 1, 0).fling;
+                    assertEquals(Animation.Status.STOPPED, rested.getStatus(), platform + " after a rest");
+
+                    // a finger that went down since is not the one of this release, which leaves the handlers' times
+                    touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
+                    flick(scroll, 1000, 18, 1, 0);
+                    assertEquals(nativeDistance(platform, 1000), land(scroll), WAY_TOLERANCE, platform + " with another finger down");
+
+                    // a row of chips takes the x of the samples, whose y stands still
+                    var chips = widePage(platform);
+                    touch[0] = sampled(true, 1000, 18, 0);
+                    var sideways = flick(chips, chips.getContent(), true, 1000, 18, 18, 0).fling;
+                    assertEquals(Animation.Status.RUNNING, sideways.getStatus(), platform + " sideways");
+                    double released = chips.getHvalue();
+                    sideways.interpolate(1);
+                    double range = chips.getContent().getLayoutBounds().getWidth() - chips.getViewportBounds().getWidth();
+                    assertEquals(nativeDistance(platform, 1000), (chips.getHvalue() - released) * range, WAY_TOLERANCE, platform + " sideways");
+                } finally {
+                    MobileTheme.setSystemTouch(null);
+                }
+            }
+        });
+    }
+
+    // a list moves its cells by the pixels of every frame, at the end of a fling by parts of one
+    @Test
+    public void listFlingsAsFarAsAPage() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, 500).mapToObj(i -> "Row " + i).toList()));
+                var scene = new Scene(list, 300, 400);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getPreferences().setReducedMotion(false);
+                list.applyCss();
+                list.applyCss();
+                list.layout();
+                var flow = (VirtualFlow<?>) list.lookup(".virtual-flow");
+                var fling = flick(flow, flow, false, 1000, 16, 1, 0).fling;
+                list.layout();
+                double released = offset(flow);
+                assertTrue(released > 100, platform + " scrolled under the finger: " + released);
+                assertEquals(Animation.Status.RUNNING, fling.getStatus(), platform.name());
+                double seconds = fling.getCycleDuration().toSeconds();
+                for (double t = FRAME_SECONDS; t < seconds; t += FRAME_SECONDS) {
+                    fling.interpolate(t / seconds);
+                    assertEquals(Animation.Status.RUNNING, fling.getStatus(), platform + " after " + t + " s");
+                }
+                fling.interpolate(1);
+                list.layout();
+                // the cells lie on whole pixels
+                assertEquals(released + nativeDistance(platform, 1000), offset(flow), 1, platform.name());
+            }
+        });
+    }
+
+    // [px] a list of rows of one height is scrolled
+    private static double offset(VirtualFlow<?> flow) {
+        var first = flow.getFirstVisibleCell();
+        return first.getIndex() * first.getHeight() - first.getLayoutY();
+    }
+
+    // stops in the frame of the touch and is no tap, as measured on both platforms. A page that barely moves any
+    // more leaves the press to what is under it.
+    @Test
+    public void pressCatchesAFling() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                int[] taps = new int[1];
+                var row = new ListRow();
+                row.getTitle().setText("Row");
+                row.gestures().onTap(() -> taps[0]++);
+                var scroll = longPage(platform, row);
+                var scrolling = flick(scroll, 1000, 16, 1, 0);
+                scrolling.fling.interpolate(0.1);
+                assertTrue(scrolling.fling.velocity > 300, platform + " still at " + scrolling.fling.velocity + " px/s");
+                double caught = Scrolling.getOffset(scroll);
+                // the row is where the page took it, a synthesized press reaches it there
+                scroll.layout();
+                double y = centerY(row.getTitle());
+                fire(row.getTitle(), MouseEvent.MOUSE_PRESSED, y);
+                assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
+                assertTrue(scrolling.scrolledSincePress(), platform.name());
+                fire(row.getTitle(), MouseEvent.MOUSE_RELEASED, y);
+                assertEquals(caught, Scrolling.getOffset(scroll), 0, platform + " where the press caught it");
+                assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
+                assertEquals(0, taps[0], platform + " taps of the press that stopped it");
+
+                flick(scroll, 1000, 16, 1, 0);
+                scrolling.fling.interpolate(0.9);
+                assertTrue(scrolling.fling.velocity < 100, platform + " down to " + scrolling.fling.velocity + " px/s");
+                scroll.layout();
+                y = centerY(row.getTitle());
+                fire(row.getTitle(), MouseEvent.MOUSE_PRESSED, y);
+                assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
+                fire(row.getTitle(), MouseEvent.MOUSE_RELEASED, y);
+                assertEquals(1, taps[0], platform + " taps of a press on a page that is nearly at rest");
+            }
+        });
+    }
+
+    // the content passes the end with the speed the fling has there: UIScrollView's goes out and back on a spring
+    // from that speed, EdgeEffect's onAbsorb takes 13 times it for its stretch
+    @Test
+    public void flingIntoTheEndCarriesItsSpeed() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                boolean ios = platform == MobileOs.IOS;
+                var scroll = page(platform);
+                var content = scroll.getContent();
+                double viewport = scroll.getViewportBounds().getHeight();
+                double range = content.getLayoutBounds().getHeight() - viewport;
+                scrollTo(scroll, range - 400);
+                var scrolling = flick(scroll, 2000, 16, 1, 0);
+                var fling = scrolling.fling;
+                double left = range - Scrolling.getOffset(scroll);
+                assertTrue(left > 100 && left < Math.abs(nativeDistance(platform, 2000)), platform + " released " + left + " px before the end");
+
+                double seconds = fling.getCycleDuration().toSeconds();
+                double before = Scrolling.getOffset(scroll), frame = 0;
+                for (double t = FRAME_SECONDS; fling.getStatus() == Animation.Status.RUNNING; t += FRAME_SECONDS) {
+                    assertTrue(t < seconds, platform + " reaches the end");
+                    frame = Scrolling.getOffset(scroll) - before;
+                    before = Scrolling.getOffset(scroll);
+                    fling.interpolate(t / seconds);
+                }
+                assertEquals(range, Scrolling.getOffset(scroll), 0, platform + " at the end");
+                // of the frame before, in which a fling loses up to 3 % of its speed
+                assertEquals(frame / FRAME_SECONDS, fling.velocity, 0.05 * fling.velocity, platform + " at the speed it has there");
+                assertTrue(fling.velocity < 1900, platform + " slower than the release: " + fling.velocity);
+
+                var bounce = scrolling.bounce;
+                assertEquals(Animation.Status.RUNNING, bounce.getStatus(), platform + " goes on past the end");
+                var spring = ios ? Motion.BOUNCE : Motion.STRETCH;
+                double handed = ios ? fling.velocity : fling.velocity * Scrolling.ABSORB_VELOCITY_FACTOR;
+                double cycle = bounce.getCycleDuration().toSeconds();
+                double peak = 0, expected = 0;
+                for (double s = 0; s < cycle; s += 0.001) {
+                    bounce.interpolate(s / cycle);
+                    peak = Math.max(peak, pastTheEdge(content));
+                    expected = Math.max(expected, spring.displacement(0, handed, s));
+                }
+                if (ios) {
+                    assertEquals(expected, peak, 1E-6, "the content's way past the end");
+                } else {
+                    assertEquals(Scrolling.stretch(Math.min(expected, viewport), viewport), peak, 1E-6, "the stretch");
+                }
+                assertTrue(peak > 0, platform.name());
+                bounce.interpolate(1);
+                assertEquals(0, pastTheEdge(content), 0, platform + " back at the end");
+                assertEquals(range, Scrolling.getOffset(scroll), 0, platform.name());
+                bounce.stop();
+            }
+        });
+    }
+
+    /**
+     * [px] of the platform's fling: UIScrollView's as measured, the speed less the 10 px/s it ends at times
+     * 0.4995 s, and Scroller.getSplineFlingDistance at a density of 1 for no more than 8000 px/s
+     */
+    private static double nativeDistance(MobileOs platform, double pixelsPerSecond) {
+        double speed = Math.abs(pixelsPerSecond);
+        if (platform == MobileOs.IOS) {
+            return Math.signum(pixelsPerSecond) * (speed - 10) * 0.4995;
+        }
+        return Math.signum(pixelsPerSecond) * SPLINE_DECELERATION
+                * Math.pow(0.35 * Math.min(speed, 8000) / SPLINE_DECELERATION, SPLINE_RATE / (SPLINE_RATE - 1));
+    }
+
+    // [s] UIScrollView's from the speed down to 10 px/s, and Scroller.getSplineFlingDuration
+    private static double nativeSeconds(MobileOs platform, double pixelsPerSecond) {
+        double speed = Math.abs(pixelsPerSecond);
+        return platform == MobileOs.IOS
+                ? 0.4995 * Math.log(speed / 10)
+                : Math.pow(0.35 * Math.min(speed, 8000) / SPLINE_DECELERATION, 1 / (SPLINE_RATE - 1));
+    }
+
+    // a page of the theme's scroller under the nodes that is long enough for any fling
+    private static ScrollPane longPage(MobileOs platform, Node... nodes) {
+        var filler = new Region();
+        filler.setMinHeight(20000);
+        var all = new Node[nodes.length + 1];
+        System.arraycopy(nodes, 0, all, 0, nodes.length);
+        all[nodes.length] = filler;
+        return page(platform, all);
+    }
+
+    // a pane in the theme's scroller that scrolls sideways, e.g. a row of chips
+    private static ScrollPane widePage(MobileOs platform) {
+        var wide = new Region();
+        wide.setMinSize(20000, 100);
+        var scroll = new ScrollPane(wide);
+        var scene = new Scene(scroll, 300, 400);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(false);
+        Scrolling.installHorizontal(scroll);
+        scroll.applyCss();
+        scroll.applyCss();
+        scroll.layout();
+        return scroll;
+    }
+
+    private static void scrollTo(ScrollPane scroll, double offset) {
+        scroll.setVvalue(offset / (scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight()));
+        scroll.layout();
+    }
+
+    private static Scrolling flick(ScrollPane scroll, double pixelsPerSecond, int drags, int batch, long gapNanos) {
+        return flick(scroll, scroll.getContent(), false, pixelsPerSecond, drags, batch, gapNanos);
+    }
+
+    /**
+     * Presses the target and drags it at a steady speed, which the screen reports every 8 ms, then lifts with
+     * the last drag
+     *
+     * @param scroller        the pane or the flow of a list, with the clock the drags are handled by
+     * @param pixelsPerSecond of the content toward its end, so of a finger that moves up or to the left
+     * @param batch           drags that the scroller handles together, when the last of them happens
+     * @param gapNanos        between the drags of a batch
+     */
+    private static Scrolling flick(Node scroller, Node target, boolean sideways, double pixelsPerSecond, int drags, int batch, long gapNanos) {
+        var scrolling = (Scrolling) scroller.getProperties().get(Scrolling.class);
+        long[] nanos = {0};
+        scrolling.nanoTime = () -> nanos[0];
+        fire(target, MouseEvent.MOUSE_PRESSED, finger(sideways, pixelsPerSecond, 0));
+        for (int i = 1; i <= drags; i++) {
+            int last = Math.min(drags, (i + batch - 1) / batch * batch);
+            nanos[0] = last * TOUCH_NANOS - (last - i) * gapNanos;
+            fire(target, MouseEvent.MOUSE_DRAGGED, finger(sideways, pixelsPerSecond, i));
+        }
+        nanos[0] += gapNanos;
+        fire(target, MouseEvent.MOUSE_RELEASED, finger(sideways, pixelsPerSecond, drags));
+        return scrolling;
+    }
+
+    // where in the scene the finger of a flick is after a number of drags
+    private static Point2D finger(boolean sideways, double pixelsPerSecond, int drags) {
+        double at = FINGER - pixelsPerSecond * drags * TOUCH_NANOS * 1E-9;
+        return sideways ? new Point2D(at, 50) : new Point2D(150, at);
+    }
+
+    /**
+     * The system's samples of the finger of {@link #flick}, on a clock of their own
+     *
+     * @param restNanos between its last move and its lift
+     */
+    private static TouchSamples sampled(boolean sideways, double pixelsPerSecond, int drags, long restNanos) {
+        long[] nanos = new long[drags + 1];
+        double[] x = new double[drags + 1];
+        double[] y = new double[drags + 1];
+        for (int i = 0; i <= drags; i++) {
+            var scene = finger(sideways, pixelsPerSecond, i);
+            nanos[i] = UPTIME_NANOS + i * TOUCH_NANOS;
+            x[i] = scene.getX();
+            y[i] = scene.getY();
+        }
+        return new TouchSamples(nanos[drags] + restNanos, nanos, x, y);
+    }
+
+    // plays a fling to its end, [px] that it took the page
+    private static double land(ScrollPane scroll) {
+        var fling = ((Scrolling) scroll.getProperties().get(Scrolling.class)).fling;
+        assertEquals(Animation.Status.RUNNING, fling.getStatus(), "flung");
+        double released = Scrolling.getOffset(scroll);
+        fling.interpolate(1);
+        assertEquals(Animation.Status.STOPPED, fling.getStatus(), "over");
+        return Scrolling.getOffset(scroll) - released;
+    }
+
+    // [px] the rubber band shows the content past an edge or the part the stretch makes it longer by, 0 at rest
+    private static double pastTheEdge(Node content) {
+        double past = 0;
+        for (var transform : content.getTransforms()) {
+            if (transform instanceof Translate shift) {
+                past += Math.abs(shift.getY());
+            } else if (transform instanceof Scale stretch) {
+                past += stretch.getY() - 1;
+            }
+        }
+        return past;
+    }
+
+    private static void fire(Node target, EventType<MouseEvent> type, Point2D scene) {
+        Event.fireEvent(target, new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
     // the nodes and rows to scroll under them in the theme's scroller
     private static ScrollPane page(MobileOs platform, Node... nodes) {
         var rows = new VBox(nodes);
@@ -410,5 +829,20 @@ public class ScrollingTest {
         double stretchSettle = Motion.STRETCH.settleTime(400, 0, 0.5);
         assertTrue(stretchSettle > 0.2 && stretchSettle < 0.5, "stretch recedes in " + stretchSettle + " s");
     }
+
+    private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
+    // between two drags and between two pulses of a 120 Hz screen
+    private static final long TOUCH_NANOS = 8_000_000;
+    private static final double FRAME_SECONDS = 1 / 120.0;
+    // [scene px] where a flick starts along its axis
+    private static final double FINGER = 300;
+    // [px] the speed is the slope of a line through samples that lie on one and the content is put where the fling's
+    // curve is, so a fling misses its end only by the rounding of some hundred steps
+    private static final double WAY_TOLERANCE = 1E-6;
+    // the system's clock for touches when the finger went down, a day and a half after the phone started
+    private static final long UPTIME_NANOS = 123_456_789_000_000L;
+    // Scroller.java at a density of 1: mFlingFriction * mPhysicalCoeff [px/s2] and DECELERATION_RATE
+    private static final double SPLINE_DECELERATION = 0.015 * 9.80665 * 39.37 * 160 * 0.84;
+    private static final double SPLINE_RATE = Math.log(0.78) / Math.log(0.9);
 
 }

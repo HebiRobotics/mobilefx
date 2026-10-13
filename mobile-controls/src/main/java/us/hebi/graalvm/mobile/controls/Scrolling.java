@@ -1,9 +1,10 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.animation.Animation;
-import javafx.animation.AnimationTimer;
 import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
 import javafx.animation.PauseTransition;
+import javafx.animation.Transition;
 import javafx.beans.InvalidationListener;
 import javafx.beans.value.ChangeListener;
 import javafx.event.Event;
@@ -31,7 +32,7 @@ import java.util.function.LongSupplier;
 /**
  * Finger scrolling for a ScrollPane, or a ListView's cells through {@link ScrollingListViewSkin},
  * on mouse drags, which is what JavaFX synthesizes from touch:
- * starts once a drag along the axis passes the touch slop, keeps going with the release velocity and
+ * starts once a drag along the axis passes the touch slop, keeps going like the platform's fling and
  * shows the scroll bar only while moving. Direct (touch) scroll events are dropped so they do not
  * scroll a second time, the mouse wheel still works. A press during a fling stops it and does not
  * count as a tap, a pressed row or button lets go once the drag scrolls ({@link Gestures#CANCELED}).
@@ -147,6 +148,7 @@ public class Scrolling {
         this.scroll = scroll;
         this.horizontal = horizontal;
         this.target = target;
+        finger = new DragVelocity(horizontal ? Orientation.HORIZONTAL : Orientation.VERTICAL);
         settle = new SpringTransition(BOUNCE_PRECISION, offset -> target.move(offset - target.offset()));
         scroll.getProperties().put(Scrolling.class, this);
         if (scroll instanceof Control control) {
@@ -227,8 +229,7 @@ public class Scrolling {
         scrolled = wasFlinging;
         pulled = 0;
         pressNanos = nanoTime.getAsLong();
-        sampleCount = 0;
-        sample(start);
+        finger.press(pressNanos, start);
         if (wasFlinging) {
             event.consume();
         }
@@ -257,7 +258,7 @@ public class Scrolling {
         }
         scrollBy(lastY - y, true);
         lastY = y;
-        sample(y);
+        finger.add(nanoTime.getAsLong(), y);
     }
 
     private void released(MouseEvent event) {
@@ -272,20 +273,25 @@ public class Scrolling {
             return;
         }
         dragging = false;
-        sample(along(event));
-        double velocity = velocity();
+        // [px/s] of the content, positive when scrolling down
+        double velocity = -finger.lift(nanoTime.getAsLong(), android ? Motion.Style.ANDROID : Motion.Style.IOS);
         if (pulled > 0) {
             double pixels = pulled;
             pulled = 0;
             pull.released(pixels, -velocity);
         } else if (overscroll != 0) {
             settleOverscroll(velocity);
-        } else if (Math.abs(velocity) > MIN_FLING) {
+        } else if (Math.abs(velocity) > minFling()) {
             fling.start(Math.max(-MAX_FLING, Math.min(MAX_FLING, velocity)));
         } else {
             rest(velocity);
             hideBar.playFromStart();
         }
+    }
+
+    // [px/s] a slower release leaves the content where it is
+    private double minFling() {
+        return android ? Motion.SCROLL_SPLINE_MIN : Motion.SCROLL_DECAY_MIN;
     }
 
     /**
@@ -490,7 +496,7 @@ public class Scrolling {
             double velocity = bounce.getVelocity();
             bounce.stop();
             showOverscroll(0);
-            if (Math.abs(velocity) > MIN_FLING) {
+            if (Math.abs(velocity) > minFling()) {
                 fling.start(Math.max(-MAX_FLING, Math.min(MAX_FLING, velocity)));
             }
         } else if (android && Math.abs(value) > viewport()) {
@@ -615,33 +621,6 @@ public class Scrolling {
         return horizontal ? event.getSceneY() : event.getSceneX();
     }
 
-    // a ring of the newest samples within the velocity window, the oldest is overwritten when full
-    private void sample(double y) {
-        long now = nanoTime.getAsLong();
-        int newest = (sampleStart + sampleCount) % SAMPLES;
-        sampleTimes[newest] = now;
-        samplePositions[newest] = y;
-        if (sampleCount < SAMPLES) {
-            sampleCount++;
-        } else {
-            sampleStart = (sampleStart + 1) % SAMPLES;
-        }
-        while (now - sampleTimes[sampleStart] > VELOCITY_WINDOW_NANOS) {
-            sampleStart = (sampleStart + 1) % SAMPLES;
-            sampleCount--;
-        }
-    }
-
-    /**
-     * Content pixels per second over the last few drag events, positive when scrolling down
-     */
-    private double velocity() {
-        int first = sampleStart;
-        int last = (sampleStart + sampleCount - 1) % SAMPLES;
-        double seconds = (sampleTimes[last] - sampleTimes[first]) * 1E-9;
-        return seconds <= 0 ? 0 : (samplePositions[first] - samplePositions[last]) / seconds;
-    }
-
     private void showBar() {
         hideBar.stop();
         fade(bar(), 1, BAR_FADE_IN);
@@ -701,15 +680,27 @@ public class Scrolling {
     }
 
     /**
-     * Decelerates like the platforms do, a velocity that falls to 1/e in about a third of a second
+     * Takes the content along the way of the platform's fling, {@link Motion#SCROLL_DECAY} for
+     * -mobile-motion ios and {@link Motion#SCROLL_SPLINE} for android, until the way is over or the
+     * content is at an edge, which it passes with the speed it has there where it bounces
      */
-    private class Fling extends AnimationTimer {
+    final class Coast extends Transition {
 
+        Coast() {
+            setInterpolator(Interpolator.LINEAR);
+        }
+
+        /**
+         * @param velocity [px/s] of the content at the release, positive toward the end
+         */
         void start(double velocity) {
+            curve = android ? Motion.SCROLL_SPLINE : Motion.SCROLL_DECAY;
+            way = curve.distance(velocity);
+            done = 0;
             this.velocity = velocity;
-            last = System.nanoTime();
+            setCycleDuration(Duration.seconds(curve.seconds(way)));
+            playFromStart();
             running = true;
-            start();
         }
 
         @Override
@@ -722,25 +713,38 @@ public class Scrolling {
         }
 
         @Override
-        public void handle(long now) {
-            double seconds = (now - last) * 1E-9;
-            last = now;
-            boolean moved = scroll.getScene() != null && scrollBy(velocity * seconds, false);
-            if (moved && target.atEdge(velocity) && bouncesAt(velocity)) {
+        protected void interpolate(double fraction) {
+            double seconds = fraction * getCycleDuration().toSeconds();
+            double at = curve.position(way, seconds);
+            double step = at - done;
+            // two pulses of one time are no stop
+            if (step == 0 && fraction < 1) {
+                return;
+            }
+            done = at;
+            velocity = (at - curve.position(way, seconds - SPEED_SECONDS)) / SPEED_SECONDS;
+            boolean moved = scroll.getScene() != null && scrollBy(step, false);
+            if (moved && target.atEdge(way) && bouncesAt(way)) {
                 stop();
                 absorb(velocity);
                 return;
             }
-            velocity *= Math.exp(-seconds / FLING_TIME_CONSTANT_SECONDS);
-            if (!moved || Math.abs(velocity) < MIN_FLING_END) {
+            if (!moved || fraction >= 1) {
                 stop();
                 rest(moved ? velocity : 0);
             }
         }
 
+        private Fling curve;
+        // [px] to where the fling ends, and how far along it the content is
+        private double way;
+        private double done;
+        // [px/s] as of the last pulse
         double velocity;
-        long last;
         boolean running;
+
+        // over which the speed is taken from the curve
+        private static final double SPEED_SECONDS = 0.001;
 
     }
 
@@ -940,18 +944,16 @@ public class Scrolling {
             bar.setOpacity(0);
         }
     };
-    private final Fling fling = new Fling();
-    private final SpringTransition bounce = new SpringTransition(BOUNCE_PRECISION, this::bounced);
+    // package-private for the tests, which play them by hand
+    final Coast fling = new Coast();
+    final SpringTransition bounce = new SpringTransition(BOUNCE_PRECISION, this::bounced);
     // to where the content rests, see onRest
     private final SpringTransition settle;
     private final Translate shift = new Translate();
     private final Scale stretch = new Scale();
     private final FadeTransition barFade = new FadeTransition();
     private final PauseTransition hideBar = new PauseTransition(BAR_VISIBLE_AFTER);
-    private final long[] sampleTimes = new long[SAMPLES];
-    private final double[] samplePositions = new double[SAMPLES];
-    private int sampleStart;
-    private int sampleCount;
+    private final DragVelocity finger;
     // System.nanoTime, a test's own clock in its place
     LongSupplier nanoTime = System::nanoTime;
     private long pressNanos;
@@ -977,14 +979,8 @@ public class Scrolling {
     private boolean scrolled;
     private boolean canceling;
 
-    private static final long VELOCITY_WINDOW_NANOS = 100_000_000;
-    // drag events within the window, a 120 Hz screen delivers about 12
-    private static final int SAMPLES = 32;
-    private static final double MIN_FLING = 300;
     private static final double MAX_FLING = 8000;
-    private static final double MIN_FLING_END = 20;
     private static final double TAP_STOPS_FLING = 100;
-    static final double FLING_TIME_CONSTANT_SECONDS = 0.325;
     private static final Duration BAR_FADE_IN = Motion.SHORT;
     private static final Duration BAR_FADE_OUT = Motion.LONG;
     private static final Duration BAR_VISIBLE_AFTER = Duration.millis(600);

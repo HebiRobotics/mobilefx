@@ -28,7 +28,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The navigation rail in place of the tab bar from the medium width on Android, the drawer opened by its
- * button and the edge swipe and closed by the scrim, back and a swipe, the side sheet that a navigation
+ * button and the edge swipe and closed by the scrim, back and a swipe, which a fling at the speed of the
+ * finger's samples decides, the side sheet that a navigation
  * closes, the order of back, the jump under reduced motion and on finishTransitions, the drawer's close as
  * measured on Android, what a screen reader sees, and the back icon of the theme
  *
@@ -136,6 +137,142 @@ public class ShellNavigationTest {
                 assertFalse(shell.getChildren().contains(drawer));
             });
         }
+    }
+
+    // DrawerLayout: a release of 400 dp/s or more goes on that way, a slower one to the nearer end
+    @Test
+    public void sideSheetSwipesDecideByTheSpeedOfTheRelease() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                for (double[] release : RELEASES) {
+                    boolean flung = release[2] == 1;
+                    String what = platform + " at " + release[0] + " px/s";
+                    assertEquals(flung, swipesTheDrawerOpen(platform, release, 1, 0), what + " from the edge");
+
+                    // towards its edge on the open drawer
+                    var shell = shell(platform, 393, true);
+                    var drawer = drawer(shell);
+                    shell.openDrawer();
+                    long[] nanos = {0};
+                    drawer.nanoTime = () -> nanos[0];
+                    var item = drawer.lookup("#drawer-second");
+                    var start = item.localToScene(100, 10);
+                    swipe(item, nanos, start.getX(), start.getY(), -release[0], (int) release[1], 1, 0);
+                    assertEquals(!flung, drawer.isShowing(), what + " on the open drawer");
+
+                    // and away from the start edge on a side sheet, which is at the end
+                    var side = new SideSheet("Filters", new Label("Content"));
+                    side.show(shell);
+                    side.nanoTime = () -> nanos[0];
+                    var at = side.getPanel().localToScene(20, 100);
+                    swipe(side.getPanel(), nanos, at.getX(), at.getY(), release[0], (int) release[1], 1, 0);
+                    assertEquals(!flung, side.isShowing(), what + " on the side sheet");
+                }
+            });
+        }
+    }
+
+    // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
+    @Test
+    public void queuedDragsSwipeTheDrawerAsOneAFrame() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                for (double[] release : RELEASES) {
+                    for (long gapNanos : new long[]{0, 20_000}) {
+                        assertEquals(release[2] == 1, swipesTheDrawerOpen(platform, release, 3, gapNanos),
+                                platform + " at " + release[0] + " px/s, three drags a frame, " + gapNanos + " ns apart");
+                    }
+                }
+            });
+        }
+    }
+
+    @Test
+    public void drawerSwipesAtTheSpeedOfTheSystemsSamples() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                double[] slow = RELEASES[0];
+                double[] fast = RELEASES[1];
+                // a quick release whose drags are all handled with the last one tells the handlers no speed
+                assertFalse(swipesTheDrawerOpen(platform, fast, (int) fast[1], 0), platform + " by the handlers' times");
+
+                var touch = new TouchSamples[1];
+                try {
+                    MobileTheme.setSystemTouch(() -> touch[0]);
+                    touch[0] = sampled(fast, 0);
+                    assertTrue(swipesTheDrawerOpen(platform, fast, (int) fast[1], 0), platform + " by the system's samples");
+
+                    // drags handled 20 us apart look like a fling, the system saw a slow finger
+                    touch[0] = sampled(slow, 0);
+                    assertFalse(swipesTheDrawerOpen(platform, slow, 3, 20_000), platform + " a slow finger by the system's samples");
+
+                    // the handlers see the quick release, the system a finger that rested for 50 ms before it lifted
+                    touch[0] = sampled(fast, 50_000_000);
+                    assertFalse(swipesTheDrawerOpen(platform, fast, 1, 0), platform + " after a rest");
+
+                    // a finger that went down since is not the one of this release, which leaves the handlers' times
+                    touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
+                    assertTrue(swipesTheDrawerOpen(platform, fast, 1, 0), platform + " with another finger down");
+                } finally {
+                    MobileTheme.setSystemTouch(null);
+                }
+            });
+        }
+    }
+
+    /**
+     * Swipes from the start edge of a tab's first page under reduced motion, so the drawer is where it settles
+     *
+     * @param release  [px/s, drags of 8 ms] of the finger
+     * @param batch    drags that are handled together, when the last of them happens
+     * @param gapNanos between the drags of a batch
+     * @return whether it leaves the drawer open
+     */
+    private static boolean swipesTheDrawerOpen(MobileOs platform, double[] release, int batch, long gapNanos) {
+        var shell = shell(platform, 393, true);
+        var drawer = drawer(shell);
+        long[] nanos = {0};
+        drawer.nanoTime = () -> nanos[0];
+        var content = shell.getCurrentPage().getContent();
+        swipe(content, nanos, EDGE, EDGE_Y, release[0], (int) release[1], batch, gapNanos);
+        return drawer.isShowing();
+    }
+
+    /**
+     * Presses the target and drags it sideways at a steady speed, which the screen reports every 8 ms, then
+     * lifts with the last drag
+     *
+     * @param nanos           the clock of what follows the finger
+     * @param pixelsPerSecond of the finger, positive to the right
+     */
+    private static void swipe(Node target, long[] nanos, double sceneX, double sceneY, double pixelsPerSecond, int drags, int batch, long gapNanos) {
+        nanos[0] = 0;
+        Event.fireEvent(target, mouse(MouseEvent.MOUSE_PRESSED, sceneX, sceneY));
+        for (int i = 1; i <= drags; i++) {
+            int last = Math.min(drags, (i + batch - 1) / batch * batch);
+            nanos[0] = last * TOUCH_NANOS - (last - i) * gapNanos;
+            Event.fireEvent(target, mouse(MouseEvent.MOUSE_DRAGGED, sceneX + pixelsPerSecond * i * TOUCH_NANOS * 1E-9, sceneY));
+        }
+        nanos[0] += gapNanos;
+        Event.fireEvent(target, mouse(MouseEvent.MOUSE_RELEASED, sceneX + pixelsPerSecond * drags * TOUCH_NANOS * 1E-9, sceneY));
+    }
+
+    /**
+     * The system's samples of the finger of a swipe from the start edge, on a clock of their own
+     *
+     * @param restNanos between its last move and its lift
+     */
+    private static TouchSamples sampled(double[] release, long restNanos) {
+        int drags = (int) release[1];
+        long[] nanos = new long[drags + 1];
+        double[] x = new double[drags + 1];
+        double[] y = new double[drags + 1];
+        for (int i = 0; i <= drags; i++) {
+            nanos[i] = UPTIME_NANOS + i * TOUCH_NANOS;
+            x[i] = EDGE + release[0] * i * TOUCH_NANOS * 1E-9;
+            y[i] = EDGE_Y;
+        }
+        return new TouchSamples(nanos[drags] + restNanos, nanos, x, y);
     }
 
     @Test
@@ -498,5 +635,15 @@ public class ShellNavigationTest {
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false,
                 picked == null ? null : new PickResult(picked, sceneX, sceneY));
     }
+
+    // between two drags of a 120 Hz screen
+    private static final long TOUCH_NANOS = 8_000_000;
+    // the system's clock for touches when the finger went down, which is not the drawer's
+    private static final long UPTIME_NANOS = 123_456_789_000_000L;
+    // [scene px] where a swipe from the start edge goes down
+    private static final double EDGE = 5;
+    private static final double EDGE_Y = 200;
+    // [px/s, drags of 8 ms, 1 for a fling] of fingers that lift about 40 px from where they left the touch slop
+    private static final double[][] RELEASES = {{300, 20, 0}, {520, 12, 1}};
 
 }

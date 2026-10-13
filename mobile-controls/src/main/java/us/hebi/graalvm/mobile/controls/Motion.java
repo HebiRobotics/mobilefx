@@ -119,6 +119,11 @@ public class Motion {
     public static final Duration STEPPER_REPEAT_FAST = Duration.millis(100);
     // UIScrollView back to the edge after a pull or a fling past it, not measured, 99 % in 0.42 s
     public static final Spring BOUNCE = new Spring(0.40, 1.0);
+    // a flung page: UIScrollView's time constant and end speed [px/s], measured on a UITableView as the same from
+    // 304 to 7766 pt/s
+    public static final Fling SCROLL_DECAY = Fling.decay(0.4995, 10);
+    // [px/s] a slower release does not fling, not measured
+    public static final double SCROLL_DECAY_MIN = 300;
     // a banner in and out from the top edge, not measured
     public static final Spring BANNER = new Spring(0.40, 0.85);
     // UIAlertController's present and dismiss: the dim and the alpha, on the way in also the scale from 1.2
@@ -209,6 +214,12 @@ public class Motion {
     public static final Interpolator FAST_OUT_SLOW_IN = Interpolator.SPLINE(0.4, 0, 0.2, 1);
     // EdgeEffect's stretch recedes with NATURAL_FREQUENCY 24.657 rad/s and DAMPING_RATIO 0.98 (AOSP, Android 12)
     public static final Spring STRETCH = new Spring(2 * Math.PI / 24.657, 0.98);
+    // a flung page: OverScroller's fling with ViewConfiguration's scroll friction and maximum fling velocity [dp/s],
+    // from AOSP's source, measured on the Android 16 phone's RecyclerView as the same way at 11 speeds. One UI's goes
+    // farther when slow and less far when fast
+    public static final Fling SCROLL_SPLINE = Fling.spline(0.015, 8000);
+    // [px/s] ViewConfiguration's minimum fling velocity, a slower release does not fling
+    public static final double SCROLL_SPLINE_MIN = 50;
     // a flicked NumberPicker: Scroller's fling with ViewConfiguration's scroll friction, at most an eighth of its
     // 8000 dp/s (SELECTOR_MAX_FLING_VELOCITY_ADJUSTMENT), from AOSP's source, as measured on One UI's NumberPicker
     public static final Fling WHEEL_SPLINE = Fling.spline(0.015, 8000 / 8.0);

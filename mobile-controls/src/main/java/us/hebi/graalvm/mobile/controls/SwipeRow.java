@@ -10,6 +10,7 @@ import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
 import javafx.event.EventHandler;
 import javafx.event.EventTarget;
+import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleRole;
@@ -28,6 +29,7 @@ import javafx.scene.shape.Rectangle;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.LongSupplier;
 
 /**
  * A row that a finger drags to the left to uncover actions behind it, like the mail lists of both
@@ -141,9 +143,8 @@ public class SwipeRow extends StackPane {
         startX = event.getSceneX();
         startY = event.getSceneY();
         startOffset = row.getTranslateX();
-        lastX = startX;
-        lastNanos = System.nanoTime();
-        velocity = 0;
+        pressNanos = nanoTime.getAsLong();
+        finger.press(pressNanos, startX);
         // a tap on the open row closes it instead of reaching the row
         closing = open && row.localToScene(row.getBoundsInLocal()).contains(event.getSceneX(), event.getSceneY());
         if (closing) {
@@ -165,7 +166,7 @@ public class SwipeRow extends StackPane {
                 return;
             }
             // a control in the row that the finger rested on keeps it, as from a scroller
-            if (style.get() == Motion.Style.IOS && Gestures.isKeptByControl(event.getTarget(), this, System.nanoTime() - lastNanos)) {
+            if (style.get() == Motion.Style.IOS && Gestures.isKeptByControl(event.getTarget(), this, nanoTime.getAsLong() - pressNanos)) {
                 startX = Double.NaN;
                 return;
             }
@@ -173,12 +174,7 @@ public class SwipeRow extends StackPane {
             // not before the actions show whole, e.g. three of them in a narrow row
             fullSwipeAt = Math.max(FULL_SWIPE * getWidth(), actionsWidth());
         }
-        long now = System.nanoTime();
-        if (now > lastNanos) {
-            velocity = (event.getSceneX() - lastX) / ((now - lastNanos) * 1E-9);
-        }
-        lastX = event.getSceneX();
-        lastNanos = now;
+        finger.add(nanoTime.getAsLong(), event.getSceneX());
 
         // Free up to the actions, then at a third of the finger's speed. UIKit's row goes on with the finger, and
         // past the threshold of a full swipe the action at the edge takes the place of the others.
@@ -215,6 +211,8 @@ public class SwipeRow extends StackPane {
             return;
         }
         double width = actionsWidth();
+        // [px/s] of the finger, negative to the left
+        double velocity = finger.lift(nanoTime.getAsLong(), style.get());
         boolean flick = Math.abs(velocity) > FLICK_VELOCITY;
         settle(flick ? velocity < 0 : row.getTranslateX() < -width / 2,
                 Math.max(-MAX_SETTLE_VELOCITY, Math.min(MAX_SETTLE_VELOCITY, velocity)));
@@ -352,9 +350,10 @@ public class SwipeRow extends StackPane {
     private double startX = Double.NaN;
     private double startY;
     private double startOffset;
-    private double lastX;
-    private long lastNanos;
-    private double velocity;
+    private long pressNanos;
+    private final DragVelocity finger = new DragVelocity(Orientation.HORIZONTAL);
+    // System.nanoTime, a test's own clock in its place
+    LongSupplier nanoTime = System::nanoTime;
 
     private static final PseudoClass OPEN = PseudoClass.getPseudoClass("open");
     private static final PseudoClass SWIPEABLE = PseudoClass.getPseudoClass("swipeable");

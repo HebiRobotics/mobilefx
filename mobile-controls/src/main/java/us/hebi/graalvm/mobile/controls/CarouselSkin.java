@@ -277,11 +277,11 @@ public class CarouselSkin extends MotionSkin<Carousel> {
             // a press catches a moving carousel where it is
             spring.stop();
             glide.stop();
-            pressX = lastX = event.getSceneX();
+            pressX = event.getSceneX();
             pressY = event.getSceneY();
             pressPosition = position;
-            lastNanos = nanoTime.getAsLong();
-            velocity = 0;
+            pressNanos = nanoTime.getAsLong();
+            finger.press(pressNanos, pressX);
             tracking = false;
         } else if (event.getEventType() == MouseEvent.MOUSE_DRAGGED) {
             dragged(event);
@@ -293,8 +293,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
                 event.consume();
                 disarm(event.getTarget());
             }
-            double still = (nanoTime.getAsLong() - lastNanos) / 1e9;
-            settle(!wasTracking || still > STILL_SECONDS ? 0 : -velocity / stride);
+            settle(wasTracking ? -finger.lift(nanoTime.getAsLong(), getMotion()) / stride : 0);
         }
     }
 
@@ -310,7 +309,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
                 return;
             }
             boolean kept = getMotion() == Motion.Style.IOS
-                    && Gestures.isKeptByControl(event.getTarget(), getSkinnable(), nanoTime.getAsLong() - lastNanos);
+                    && Gestures.isKeptByControl(event.getTarget(), getSkinnable(), nanoTime.getAsLong() - pressNanos);
             if (dx <= dy || kept) {
                 // the page's, which scrolls, or that of a control in an item
                 pressX = Double.NaN;
@@ -322,20 +321,12 @@ public class CarouselSkin extends MotionSkin<Carousel> {
             Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
             disarm(event.getTarget());
             tracking = true;
-            pressX = lastX = sceneX;
+            pressX = sceneX;
             pressPosition = position;
         } else {
             event.consume();
         }
-        long now = nanoTime.getAsLong();
-        double seconds = (now - lastNanos) / 1e9;
-        if (seconds > 0) {
-            // pixels per second, smoothed over the last few events
-            double sample = (sceneX - lastX) / seconds;
-            velocity = SAMPLE_WEIGHT * sample + (1 - SAMPLE_WEIGHT) * velocity;
-        }
-        lastX = sceneX;
-        lastNanos = now;
+        finger.add(nanoTime.getAsLong(), sceneX);
         double next = pressPosition - (sceneX - pressX) / stride;
         show(getMotion() == Motion.Style.IOS && isAnimated() ? next : clamp(next));
     }
@@ -410,7 +401,8 @@ public class CarouselSkin extends MotionSkin<Carousel> {
     }
 
     /**
-     * Uncontained, the fling of a scroll view that stops at the edges
+     * Uncontained, the fling of the platform's page, {@link Motion#SCROLL_DECAY} for -mobile-motion ios and
+     * {@link Motion#SCROLL_SPLINE} for android, which stops at the edges
      */
     private void glide(double velocity) {
         double at = position;
@@ -419,16 +411,17 @@ public class CarouselSkin extends MotionSkin<Carousel> {
             moveTo(rest, velocity);
             return;
         }
-        double tau = Scrolling.FLING_TIME_CONSTANT_SECONDS;
-        double end = clamp(at + velocity * tau);
+        Fling curve = getMotion() == Motion.Style.ANDROID ? Motion.SCROLL_SPLINE : Motion.SCROLL_DECAY;
+        // [px] to where the fling ends
+        double way = curve.distance(velocity * stride);
+        double end = clamp(at + way / stride);
         if (!isAnimated()) {
             show(end);
             select(end);
             return;
         }
-        double seconds = tau * Math.log(Math.abs(velocity * stride) / MIN_GLIDE_END);
         heading = end;
-        glide.play(seconds, t -> clamp(at + velocity * tau * (1 - Math.exp(-t / tau))), end);
+        glide.play(curve.seconds(way), t -> clamp(at + curve.position(way, t) / stride), end);
     }
 
     /**
@@ -558,7 +551,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
     /**
      * Moves the position along a path over the seconds since the start, e.g. a curve or a fling's decay
      */
-    private class Glide extends Transition {
+    final class Glide extends Transition {
 
         Glide() {
             setInterpolator(Interpolator.LINEAR);
@@ -566,6 +559,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
 
         void play(double seconds, DoubleUnaryOperator path, double rest) {
             this.path = path;
+            this.rest = rest;
             setCycleDuration(Duration.seconds(seconds));
             setOnFinished(event -> {
                 show(rest);
@@ -577,15 +571,22 @@ public class CarouselSkin extends MotionSkin<Carousel> {
         @Override
         protected void interpolate(double fraction) {
             show(path.applyAsDouble(fraction * getCycleDuration().toSeconds()));
+            // a fling that an edge stopped is over
+            if (position == rest && fraction < 1) {
+                stop();
+                select(rest);
+            }
         }
 
         private DoubleUnaryOperator path;
+        private double rest;
 
     }
 
     private final List<Item> items = new ArrayList<>();
     private final SpringTransition spring = new SpringTransition(PRECISION, this::show);
-    private final Glide glide = new Glide();
+    // package-private for the tests, which play it by hand
+    final Glide glide = new Glide();
     private final EventHandler<MouseEvent> onMouse = this::handle;
     private final EventHandler<Event> onCanceled = event -> canceled();
     private final EventHandler<KeyEvent> onKey = this::handle;
@@ -616,9 +617,8 @@ public class CarouselSkin extends MotionSkin<Carousel> {
     private double pressX = Double.NaN;
     private double pressY;
     private double pressPosition;
-    private double lastX;
-    private long lastNanos;
-    private double velocity;
+    private long pressNanos;
+    private final DragVelocity finger = new DragVelocity(Orientation.HORIZONTAL);
     // System.nanoTime, a test's own clock in its place
     LongSupplier nanoTime = System::nanoTime;
     private double x;
@@ -630,17 +630,11 @@ public class CarouselSkin extends MotionSkin<Carousel> {
     private static final double PAGING_DECELERATION_SECONDS = 0.099;
     // [px/s] RecyclerView's minimum fling velocity, 50 dp/s
     private static final double MIN_FLING = 50;
-    // [px/s] where an uncontained glide stops, as Scrolling's fling
-    private static final double MIN_GLIDE_END = 20;
     // CarouselSnapHelper's 100 ms per inch of 160 dp, and LinearSmoothScroller's time to decelerate over the way
     private static final double SNAP_MILLIS_PER_PIXEL = 100.0 / 160;
     private static final double SNAP_DECELERATION = 0.3356;
     // DecelerateInterpolator's 1 - (1 - t)^2
     private static final Interpolator DECELERATE = Interpolator.SPLINE(1 / 3.0, 2 / 3.0, 2 / 3.0, 1);
-    // of the newest drag event in the velocity, the earlier ones fade by the rest
-    private static final double SAMPLE_WEIGHT = 0.6;
-    // a finger that held still this long before lifting lets go without velocity
-    private static final double STILL_SECONDS = 0.1;
     // of the position in items
     private static final double PRECISION = 0.002;
     // Material 3's 8 dp between items and its small items of 40 to 56 dp

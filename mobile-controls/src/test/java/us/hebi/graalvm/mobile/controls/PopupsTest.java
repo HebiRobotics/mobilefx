@@ -72,7 +72,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The stock popups as an installed theme shows them: a tap beside one or in the room for its shadow that only
- * closes it, a MenuButton's menu that takes the finger that opened it on iOS and opens at the lift on Android,
+ * closes it, a MenuButton's menu that takes the finger that opened it and lies over the button on iOS and opens at the lift on Android,
  * a ChoiceBox's menu and a ComboBox's list below the box, on iOS both over it as a UIMenu,
  * or above it and clear of the system bars and a landscape cutout, the box as wide as -mobile-width says, the list on its selected item, no CSS warnings inside the popups,
  * a DatePicker's CalendarView that a pick closes and that opens without the keyboard as an editable ComboBox's
@@ -1232,6 +1232,107 @@ public class PopupsTest {
         }
     }
 
+    // UIKit's pull-down button: the menu lies over the button like a ChoiceBox's, down from the button's top in the
+    // upper half and up from its bottom in the lower one, inside the safe area, also once the open motion is over,
+    // the button was measured again and the menu grew. A tap where the button was is then one on a row. Android's
+    // drops below the button as before, and so does a SplitMenuButton's.
+    @Test
+    public void iosMenuButtonMenuLiesOverTheButton() throws Exception {
+        var safeArea = new Insets(59, 0, 34, 0);
+        FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(safeArea)));
+        try {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                for (var animations : List.of(MobileTheme.Animations.OFF, MobileTheme.Animations.ON)) {
+                    for (String kind : List.of("MenuButton", "SplitMenuButton")) {
+                        // in the upper half, in the lower half, and in the upper half without the room for its menu
+                        for (double spacer : new double[]{100, 500, 300}) {
+                            boolean over = platform == MobileOs.IOS && kind.equals("MenuButton");
+                            boolean many = spacer == 300;
+                            if (many && !over) {
+                                continue;
+                            }
+                            var fired = new ArrayList<String>();
+                            var button = FxPlatform.runAndWait(() -> {
+                                MobileTheme.setPlatform(platform);
+                                MobileTheme.animationsProperty().set(animations);
+                                var created = (MenuButton) dropDown(kind);
+                                if (many) {
+                                    created.getItems().addAll(IntStream.range(0, 12).mapToObj(i -> new MenuItem("Item " + i)).toList());
+                                }
+                                created.getItems().forEach(item -> item.setOnAction(event -> fired.add(item.getText())));
+                                return created;
+                            });
+                            var space = FxPlatform.runAndWait(Region::new);
+                            FxPlatform.runAndWait(() -> space.setMinHeight(spacer));
+                            var page = FxPlatform.runAndWait(() -> new VBox(space, button));
+                            FxPlatform.runAndWait(() -> page.setPadding(new Insets(0, 16, 0, 16)));
+                            var scene = FxPlatform.showScene(() -> new Scene(page), 393, 852);
+                            // an iPhone's height, whole on the headless screen
+                            FxPlatform.runAndWait(() -> scene.getWindow().setY(Screen.getPrimary().getVisualBounds().getMinY()));
+                            FxPlatform.waitForEvents();
+                            FxPlatform.runAndWait(button::show);
+                            var menu = FxPlatform.runAndWait(() -> (PopupControl) showingPopup());
+                            var root = FxPlatform.runAndWait(() -> menu.getScene().getRoot());
+                            for (String when : List.of("at the show", "measured again", "with another item")) {
+                                FxPlatform.runAndWait(() -> {
+                                    if (when.startsWith("measured")) {
+                                        button.requestLayout();
+                                    } else if (when.startsWith("with")) {
+                                        button.getItems().add(new MenuItem("Another"));
+                                    }
+                                });
+                                FxPlatform.waitForEvents();
+                                // at rest, where nothing reads the popup's place any more
+                                FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> scale(root) == null));
+                                FxPlatform.runAndWait(() -> {
+                                    var what = platform + " " + kind + " animations " + animations + " at " + spacer + " " + when;
+                                    var box = button.localToScreen(button.getLayoutBounds());
+                                    var content = menu.getSkin().getNode();
+                                    var shown = content.localToScreen(content.getLayoutBounds());
+                                    double top = scene.getWindow().getY() + scene.getY() + safeArea.getTop();
+                                    double bottom = scene.getWindow().getY() + scene.getY() + scene.getHeight() - safeArea.getBottom();
+                                    if (!over) {
+                                        assertEquals(box.getMaxY(), shown.getMinY(), 1, what + ": below the button");
+                                        return;
+                                    }
+                                    assertTrue(shown.getMinY() >= top - 1 && shown.getMaxY() <= bottom + 1, what + ": inside the safe area " + shown);
+                                    assertEquals(box.getMinX(), shown.getMinX(), 1, what + ": at the button's left edge");
+                                    if (many) {
+                                        assertTrue(shown.getMinY() < box.getMinY() - 1, what + ": more rows than fit below the button's top");
+                                        assertEquals(bottom, shown.getMaxY(), 1, what + ": up to the safe area's bottom");
+                                    } else if (spacer < 300) {
+                                        assertEquals(box.getMinY(), shown.getMinY(), 1, what + ": down from the button's top");
+                                    } else {
+                                        assertEquals(box.getMaxY(), shown.getMaxY(), 1, what + ": up from the button's bottom");
+                                    }
+                                });
+                            }
+                            if (over && spacer == 100) {
+                                FxPlatform.runAndWait(() -> {
+                                    var what = "animations " + animations + ": a tap where the button was";
+                                    var popupScene = menu.getScene();
+                                    var onButton = button.localToScreen(button.getLayoutBounds().getCenterX(), button.getLayoutBounds().getCenterY());
+                                    var inMenu = new Point2D(onButton.getX() - menu.getX() - popupScene.getX(), onButton.getY() - menu.getY() - popupScene.getY());
+                                    glass(popupScene, MouseEvent.MOUSE_ENTERED, inMenu);
+                                    glass(popupScene, MouseEvent.MOUSE_PRESSED, inMenu);
+                                    glass(popupScene, MouseEvent.MOUSE_RELEASED, inMenu);
+                                    assertEquals(List.of("One"), fired, what + " picks the row under it");
+                                    assertFalse(button.isShowing(), what + " closes the menu");
+                                });
+                            }
+                            hidePopups();
+                        }
+                    }
+                }
+            }
+        } finally {
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
+                MobileTheme.setSystemSafeArea(null);
+            });
+        }
+    }
+
     // UIMenu of iOS 27 has 42 pt rows with no line between them and 10 pt above the first and below the last,
     // Material's menu 48 dp rows in 8 dp, in the menus and in a ComboBox's list alike
     @Test
@@ -1394,10 +1495,12 @@ public class PopupsTest {
                         return box.contains(box.getCenterX(), y) ? new Point2D(box.getCenterX(), y) : null;
                     });
                     if (point == null) {
-                        assertTrue(platform == MobileOs.IOS && (kind.equals("ComboBox") || kind.equals("ChoiceBox")), what + ": over the box");
+                        assertTrue(platform == MobileOs.IOS && !kind.equals("DatePicker"), what + ": over the box");
                         FxPlatform.runAndWait(() -> {
                             if (control instanceof ChoiceBox<?> choice) {
                                 choice.hide();
+                            } else if (control instanceof MenuButton button) {
+                                button.hide();
                             } else {
                                 ((ComboBoxBase<?>) control).hide();
                             }
