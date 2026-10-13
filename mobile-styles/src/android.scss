@@ -171,7 +171,8 @@
 );
 @use "mobile/color-grid" with (
   $swatch-size: 28px,
-  $ring-width: 2px
+  $ring-width: 2px,
+  $outline-width: 1px
 );
 @use "mobile/date-time-picker";
 // Material 3's date picker: 40 dp days in 48 dp targets, today outlined, the month and year with a drop-down
@@ -185,6 +186,7 @@
   $title-font-weight: normal,
   $weekday-height: 48px,
   $weekday-role: body,
+  $weekday-style: narrow-standalone,
   $day-role: body,
   $selected-font-weight: normal,
   $today-border-width: 1px,

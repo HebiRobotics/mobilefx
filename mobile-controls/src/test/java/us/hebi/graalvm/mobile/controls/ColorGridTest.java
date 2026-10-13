@@ -5,6 +5,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
@@ -39,6 +40,18 @@ public class ColorGridTest {
             assertEquals(30, swatches[0].getLayoutBounds().getWidth());
             assertEquals(30, swatches[0].getLayoutBounds().getHeight());
             assertEquals(10 * 30, grid.getHeight());
+            var outline = (Region) grid.lookup(".outline");
+            assertEquals(0, grid.getChildrenUnmodifiable().indexOf(outline), "under the swatches");
+            assertEquals(12 * 30, outline.getWidth());
+            assertEquals(10 * 30, outline.getHeight());
+            assertTrue(outline.getBorder().getOutsets().getLeft() > 0, "a line outside the swatches");
+            // a grid that is wider than its cells need
+            grid.resize(360, 150);
+            grid.layout();
+            assertEquals(12 * 15, outline.getWidth());
+            assertEquals(10 * 15, outline.getHeight());
+            grid.resize(360, 300);
+            grid.layout();
 
             var swatch = swatches[2 * ColorGrid.COLUMNS + 5];
             swatch.fireEvent(mouse(swatch, MouseEvent.MOUSE_PRESSED));

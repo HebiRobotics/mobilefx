@@ -2,7 +2,9 @@
 // mobile-controls (from Scope Mobile's mobile.scss) and their transitions
 @use "sass:math";
 @use "settings/config" as cfg;
+@use "settings/icons";
 @use "type" as *;
+@use "components/button";
 
 $platform: ios !default;
 
@@ -20,6 +22,8 @@ $button-release: 240ms cubic-bezier(0.41, 0.1, 0.58, 1.04) !default;
 $switch-thumb-held-width: 34px !default;
 // Material's state layer around a pressed check box, radio button or switch handle, which are 20, 22 and 28 px
 $state-layer-size: 40px !default;
+// UISlider's track, as thick as AtlantaFX draws the stock slider's
+$slider-track-size: 8px !default;
 // the value indicator of Material's discrete slider
 $value-indicator-width: 48px !default;
 $value-indicator-height: 44px !default;
@@ -129,6 +133,18 @@ $rail-item-gap: 4px !default;
     -fx-underline: false;
   }
 
+  // UIKit's pull-down button marks its menu with chevron.down where it marks it at all, AtlantaFX's
+  // style class no-arrow still leaves it out
+  .menu-button, .split-menu-button {
+    &:openvertically > .arrow-button > .arrow {
+      @include icons.get("expand-more", false);
+    }
+  }
+
+  .menu-button.no-arrow > .arrow-button > .arrow {
+    -fx-shape: none;
+  }
+
   // a link is text in the tint without an underline, dimmed while pressed like a button
   .hyperlink {
     -fx-underline: false;
@@ -140,7 +156,7 @@ $rail-item-gap: 4px !default;
 
   // UIKit has no check box, a multi-select list's circle stands in: an empty grey ring, filled with the
   // tint and a white mark when selected
-  .check-box, .radio-button {
+  .check-box {
     -fx-label-padding: 0 0 0 10px;
   }
 
@@ -154,7 +170,14 @@ $rail-item-gap: 4px !default;
     -fx-background-color: -color-accent;
   }
 
-  // nor a radio button, a single choice is a checkmark in the tint beside the selected option
+  // nor a radio button, a single choice is a checkmark in the tint at the trailing edge of the selected row
+  // (CheckmarkRadioButtonSkin), which is as wide as its parent lets it
+  .radio-button {
+    -fx-skin: "us.hebi.graalvm.mobile.controls.CheckmarkRadioButtonSkin";
+    -fx-max-width: infinity;
+    -fx-label-padding: 0 10px 0 0;
+  }
+
   .radio-button > .radio, .radio-button > .radio:hover, .radio-button:selected > .radio {
     -fx-background-color: transparent;
     -fx-padding: 2px;
@@ -200,9 +223,26 @@ $rail-item-gap: 4px !default;
     -fx-background-color: -color-border-default, -color-bg-default;
   }
 
-  // UISlider through CupertinoSliderSkin: only the thumb moves the value, a value set by code springs it
+  // UISlider through CupertinoSliderSkin: only the thumb moves the value, a value set by code springs it,
+  // the track in the tint from its minimum up to the thumb
   .slider {
     -fx-skin: "us.hebi.graalvm.mobile.controls.CupertinoSliderSkin";
+
+    > .active-track {
+      -fx-min-width: $slider-track-size;
+      -fx-max-width: $slider-track-size;
+      -fx-min-height: $slider-track-size;
+      -fx-max-height: $slider-track-size;
+      -fx-background-color: -color-slider-track-progress;
+    }
+  }
+
+  .slider:horizontal > .active-track {
+    -fx-background-radius: cfg.$border-radius 0 0 cfg.$border-radius;
+  }
+
+  .slider:vertical > .active-track {
+    -fx-background-radius: 0 0 cfg.$border-radius cfg.$border-radius;
   }
 
   // UIStepper: minus and plus in the label colour on the gray fill, 94 x 32 pt with a separator, the value as
@@ -476,6 +516,16 @@ $rail-item-gap: 4px !default;
 
   .button.flat:hover {
     -fx-underline: false;
+  }
+
+  // Material 3's dialogs end in text buttons, the confirming one last (MaterialButtonBarSkin)
+  .dialog-pane > .button-bar {
+    -fx-skin: "us.hebi.graalvm.mobile.controls.MaterialButtonBarSkin";
+
+    > .container > .button {
+      @include button.flat();
+      -fx-padding: 0 12px;
+    }
   }
 
   // Material 3 has no link, an underlined text in the accent that keeps its underline while pressed

@@ -16,6 +16,8 @@ $title-role: body !default;
 $title-font-weight: bold !default;
 $weekday-height: 20px !default;
 $weekday-role: section !default;
+// how the weekdays are named, short-standalone as "MON" or narrow-standalone as "M"
+$weekday-style: short-standalone !default;
 $day-role: body !default;
 $selected-font-weight: bold !default;
 // the ring of today, 0 marks it by the colour of its number alone
@@ -29,6 +31,7 @@ $chevron-rotate-expanded: 90 !default;
 
 .calendar-view {
   -color-calendar-nav: $nav-color;
+  -mobile-weekday-style: $weekday-style;
   -fx-padding: $padding;
 
   > .title {

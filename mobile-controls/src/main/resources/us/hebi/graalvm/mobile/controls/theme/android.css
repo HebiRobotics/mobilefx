@@ -5498,6 +5498,7 @@ Text {
 }
 
 /*! @module:tooltip:end */
+/*! @module:button:start */
 * {
   -mobile-motion: android;
 }
@@ -5670,6 +5671,26 @@ Text {
 
 .button.flat:hover {
   -fx-underline: false;
+}
+
+.dialog-pane > .button-bar {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.MaterialButtonBarSkin";
+}
+.dialog-pane > .button-bar > .container > .button {
+  -color-button-bg: transparent;
+  -color-button-fg: -color-accent-fg;
+  -color-button-border: transparent;
+  -color-button-bg-hover: transparent;
+  -color-button-fg-hover: -color-button-fg;
+  -color-button-border-hover: transparent;
+  -color-button-bg-focused: -color-button-bg;
+  -color-button-fg-focused: -color-button-fg;
+  -color-button-border-focused: -color-button-bg;
+  -color-button-bg-pressed: -color-button-bg;
+  -color-button-fg-pressed: -color-button-fg;
+  -color-button-border-pressed: transparent;
+  -fx-effect: none;
+  -fx-padding: 0 12px;
 }
 
 .hyperlink:armed {
@@ -7010,6 +7031,12 @@ Text {
   -fx-font-size: 24px;
 }
 
+.color-grid > .outline {
+  -fx-border-color: -color-border-default;
+  -fx-border-width: 1px;
+  -fx-border-insets: -1px;
+}
+
 .color-grid > .swatch {
   -fx-pref-width: 28px;
   -fx-pref-height: 28px;
@@ -7034,6 +7061,7 @@ Text {
 
 .calendar-view {
   -color-calendar-nav: -color-fg-muted;
+  -mobile-weekday-style: narrow-standalone;
   -fx-padding: 0 12px;
 }
 .calendar-view > .title {

@@ -5497,6 +5497,7 @@ Text {
 }
 
 /*! @module:tooltip:end */
+/*! @module:button:start */
 * {
   -mobile-motion: ios;
 }
@@ -5566,6 +5567,15 @@ Text {
   -fx-underline: false;
 }
 
+.menu-button:openvertically > .arrow-button > .arrow, .split-menu-button:openvertically > .arrow-button > .arrow {
+  -fx-shape: "M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z";
+  -fx-scale-shape: false;
+}
+
+.menu-button.no-arrow > .arrow-button > .arrow {
+  -fx-shape: none;
+}
+
 .hyperlink {
   -fx-underline: false;
 }
@@ -5573,7 +5583,7 @@ Text {
   -fx-opacity: 0.6;
 }
 
-.check-box, .radio-button {
+.check-box {
   -fx-label-padding: 0 0 0 10px;
 }
 
@@ -5585,6 +5595,12 @@ Text {
 
 .check-box:indeterminate > .box, .check-box:selected > .box {
   -fx-background-color: -color-accent;
+}
+
+.radio-button {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.CheckmarkRadioButtonSkin";
+  -fx-max-width: infinity;
+  -fx-label-padding: 0 10px 0 0;
 }
 
 .radio-button > .radio, .radio-button > .radio:hover, .radio-button:selected > .radio {
@@ -5627,6 +5643,21 @@ Text {
 
 .slider {
   -fx-skin: "us.hebi.graalvm.mobile.controls.CupertinoSliderSkin";
+}
+.slider > .active-track {
+  -fx-min-width: 8px;
+  -fx-max-width: 8px;
+  -fx-min-height: 8px;
+  -fx-max-height: 8px;
+  -fx-background-color: -color-slider-track-progress;
+}
+
+.slider:horizontal > .active-track {
+  -fx-background-radius: 10px 0 0 10px;
+}
+
+.slider:vertical > .active-track {
+  -fx-background-radius: 0 0 10px 10px;
 }
 
 .spinner, .spinner:focused, .spinner:contains-focus, .spinner:focused:contains-focus {
@@ -6981,6 +7012,12 @@ Text {
   -fx-font-size: 22px;
 }
 
+.color-grid > .outline {
+  -fx-border-color: -color-border-default;
+  -fx-border-width: 0.5px;
+  -fx-border-insets: -0.5px;
+}
+
 .color-grid > .swatch {
   -fx-pref-width: 28px;
   -fx-pref-height: 28px;
@@ -7005,6 +7042,7 @@ Text {
 
 .calendar-view {
   -color-calendar-nav: -color-accent-fg;
+  -mobile-weekday-style: short-standalone;
   -fx-padding: 0 8px;
 }
 .calendar-view > .title {

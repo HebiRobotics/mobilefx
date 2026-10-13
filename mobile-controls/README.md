@@ -12,10 +12,13 @@ MobileTheme.setSystemTouch(() -> {
     var touch = MobileFxPlatform.getTouch();
     return new TouchSamples(touch.liftNanos(), touch.nanos(), touch.x(), touch.y());
 });
+MobileTheme.setSystemKeyboard((node, keys) -> MobileFxPlatform.setKeyboardType(node, keyboardType(keys)));
 MobileTheme.install();
 ```
 
 The safe area given to `setSystemSafeArea` keeps a `Shell` without one of its own and the stock popups clear of the status bar, a cutout and the home indicator or navigation bar. `setSystemTouch` gives the controls the finger as the system sampled it, with the time and the unrounded place of every sample, which JavaFX's mouse events do not have. A `WheelPicker` takes the speed of a release from them the way the platform does, and without them from the times its handlers run at, which come in bunches while the FX thread is busy.
+
+Through `setSystemKeyboard` an editable `Spinner` and a `DatePicker` ask for the keys their text is typed with, a `MobileTheme.Keys`: digits for a spinner of integers, with the decimal separator for one of doubles and with a sign for a negative minimum, and the digits and separators of a date. The controls ask when their skins are made, so the app sets it before `install()`. `keyboardType` above is the app's own choice of a `KeyboardType` of `mobile-platform-jfx` for each, null for the text keyboard, as in `MobileSampler` of `mobile-sampler`. `KeyboardType` has no keyboard for a date, so the sampler gives a date `SIGNED_DECIMAL` on iOS, where that is the numbers page of the full keyboard, and the text keyboard on Android. A keyboard only offers its keys, the editors take any text as before.
 
 The root of each scene carries `:ios` or `:android` for the app's own rules. The icons in the snippets are the `Icons` enum, line icons whose `create()` gives a 24x24 node in the theme's colours. `mobile-sampler` shows every control below in both themes, and its `SamplerPages` has more examples.
 
@@ -126,7 +129,7 @@ var extended = new FloatingActionButton(Icons.ADD, "Record", this::record);
 
 ### Button and ToggleButton
 
-Plain `Button` and `ToggleButton` take the theme's touch size and shapes, and AtlantaFX's variants `accent`, `success`, `danger` and `flat` as style classes. On Android they get `RippleButtonSkin` and `RippleToggleButtonSkin`, which play Android's touch ripple from the touch point, on iOS a press dims them. `CheckBox`, `RadioButton`, `MenuButton`, `SplitMenuButton` and `Hyperlink` are themed the same way, a hyperlink on Android as an underlined text in the accent since Material 3 has no links.
+Plain `Button` and `ToggleButton` take the theme's touch size and shapes, and AtlantaFX's variants `accent`, `success`, `danger` and `flat` as style classes. On Android they get `RippleButtonSkin` and `RippleToggleButtonSkin`, which play Android's touch ripple from the touch point, on iOS a press dims them. `CheckBox`, `RadioButton`, `MenuButton`, `SplitMenuButton` and `Hyperlink` are themed the same way, a hyperlink on Android as an underlined text in the accent since Material 3 has no links. On iOS a `RadioButton` gets `CheckmarkRadioButtonSkin` and is a row of a list with a single choice: as wide as its parent lets it, the text at the start and a checkmark at the end of the selected one.
 
 ### TextButton and IconButton
 
@@ -172,7 +175,7 @@ new ActionSheet("Arm", "3 modules")
 
 ### SceneDialog
 
-A `DialogPane` over a scrim inside the scene, instead of the window that `Dialog` and `Alert` open, so it moves like the platform's alert and stays within the app's bounds on the phones. On iOS it is UIAlertController's alert, 270 pt wide, which fades in while it shrinks from 120 %. On Android it is Material 3's basic dialog, which grows from 80 %, and a tap on the scrim cancels it as well. A button closes it with its `ButtonType`, back with the cancel button's type or null. `setCancelable(false)` leaves only the buttons. The stock `Dialog` and `Alert` still work and get the theme, in a window of their own.
+A `DialogPane` over a scrim inside the scene, instead of the window that `Dialog` and `Alert` open, so it moves like the platform's alert and stays within the app's bounds on the phones. On iOS it is UIAlertController's alert, 270 pt wide, which fades in while it shrinks from 120 %. On Android it is Material 3's basic dialog, which grows from 80 %, and a tap on the scrim cancels it as well. A button closes it with its `ButtonType`, back with the cancel button's type or null. `setCancelable(false)` leaves only the buttons. The stock `Dialog` and `Alert` still work and get the theme, in a window of their own. On Android every `DialogPane` ends in text buttons with the dismissing action before the confirming one, through `MaterialButtonBarSkin`, unless the app sets the button bar's own order.
 
 ```java
 SceneDialog.message("Delete arm?", "Its modules stay connected.", ButtonType.OK, ButtonType.CANCEL)
@@ -241,7 +244,7 @@ wifi.setOnAction(event -> setWifi(wifi.isSelected()));
 
 ### Slider
 
-A plain `Slider`. On iOS it gets `CupertinoSliderSkin`, a UISlider where only the thumb moves the value, a tap on the track does nothing and a value set by code springs the thumb there. On Android it gets `MaterialSliderSkin`, Material 3's slider with the active track up to the handle, a gap on either side of it and a stop dot at the end. There a tap on the track jumps the value, and a slider that snaps to its ticks shows the value in a bubble over the pressed handle.
+A plain `Slider`. On iOS it gets `CupertinoSliderSkin`, a UISlider where only the thumb moves the value, a tap on the track does nothing, a value set by code springs the thumb there and the track is tinted from its minimum up to the thumb. On Android it gets `MaterialSliderSkin`, Material 3's slider with the active track up to the handle, a gap on either side of it and a stop dot at the end. There a tap on the track jumps the value, and a slider that snaps to its ticks shows the value in a bubble over the pressed handle.
 
 ### RangeSlider
 
@@ -254,7 +257,7 @@ range.lowProperty().addListener(obs -> filter(range.getLow(), range.getHigh()));
 
 ### Spinner
 
-A plain `Spinner`. It gets `StepperSkin` with the value at the start and both buttons side by side at the end, a button disabled while the value sits at its bound. On iOS that is a UIStepper with minus and plus. Material 3 has no stepper, so on Android it stays an outlined field with its arrow buttons, each a 48 dp target. An editable spinner types its value on both.
+A plain `Spinner`. It gets `StepperSkin` with the value at the start and both buttons side by side at the end, a button disabled while the value sits at its bound. On iOS that is a UIStepper with minus and plus. Material 3 has no stepper, so on Android it stays an outlined field with its arrow buttons, each a 48 dp target. On iOS a tap steps when the finger lifts and a held button repeats with UIStepper's delays, on Android a button steps at the press and repeats with the spinner's `initialDelay` and `repeatDelay`. An editable spinner types its value on both, with the number keys it asks `MobileTheme.setSystemKeyboard` for. A finger on a button leaves the focus where it is, so the keyboard comes up only for a tap on the value.
 
 ### SegmentedControl
 
@@ -311,7 +314,7 @@ date.setMax(LocalDate.now());
 
 ### CalendarView
 
-A month of days to pick a date from, one implementation for both platforms in the look of UICalendarView and the inline UIDatePicker on iOS and of Material 3's date picker on Android. The chevrons and a sideways swipe change the month, which slides over, and a tap on the month and year shows wheels for both. Days outside `min` and `max` are disabled. The action runs when the user picks a day, also the one already picked.
+A month of days to pick a date from, one implementation for both platforms in the look of UICalendarView and the inline UIDatePicker on iOS and of Material 3's date picker on Android. The chevrons and a sideways swipe change the month, which slides over, and a tap on the month and year shows wheels for both. Days outside `min` and `max` are disabled. The weeks start on the first day of the format locale's week, with the weekdays named as UIKit does on iOS (MON) and as Material does on Android (M), which `-mobile-weekday-style: short-standalone` or `narrow-standalone` changes per calendar. The action runs when the user picks a day, also the one already picked.
 
 ```java
 var calendar = new CalendarView(LocalDate.now());
@@ -321,11 +324,11 @@ calendar.setOnAction(event -> book(calendar.getValue()));
 
 ### DatePicker
 
-A plain `DatePicker` gets `CalendarDatePickerSkin`, which shows a `CalendarView` in its popup instead of the stock calendar. The popup drops below the field where it fits, else above it, and stays clear of the system bars given to `MobileTheme.setSystemSafeArea`. A pick closes it. A date picker with a day cell factory or another chronology keeps the stock calendar, which knows them, and the calendar has no week numbers.
+A plain `DatePicker` gets `CalendarDatePickerSkin`, which shows a `CalendarView` in its popup instead of the stock calendar. The popup drops below the field where it fits, else above it, and stays clear of the system bars given to `MobileTheme.setSystemSafeArea`. A pick closes it. Its field asks `MobileTheme.setSystemKeyboard` for the keys of a date. A date picker with a day cell factory or another chronology keeps the stock calendar, which knows them, and the calendar has no week numbers.
 
 ### ColorGrid
 
-A colour picked from a grid of swatches like the grid of UIColorPickerViewController, on both platforms: a row of grays from white to black over the hues from dark to light, 12 per row. `SWATCHES` lists the colours row by row and `SWATCH_NAMES` what a screen reader says for each. A colour that is not a swatch shows no selection.
+A colour picked from a grid of swatches like the grid of UIColorPickerViewController, on both platforms: a row of grays from white to black over the hues from dark to light, 12 per row, inside a hairline so the white and the black swatch show on a page of their colour. `SWATCHES` lists the colours row by row and `SWATCH_NAMES` what a screen reader says for each. A colour that is not a swatch shows no selection.
 
 ```java
 var colour = new ColorGrid();
@@ -413,7 +416,7 @@ Android's touch ripple spreads from the touch point of a pressed button, toggle 
 
 ## Menus and popups
 
-`ChoiceBox`, `ComboBox`, `MenuButton`, `SplitMenuButton` and `ContextMenu` stay the stock controls. On iOS their menus look like UIMenu, with 44 pt rows, hairlines between them, a band between groups and a checkmark before the selected item, and open with UIMenu's spring from the control. On Android they are Material 3's menus, with 48 dp rows, a divider between groups and the selected item in a container colour, and open with Material's vertical expansion. On both a finger that moves in a menu scrolls it and picks nothing when it lifts. A `ChoiceBox` gets `DropDownChoiceBoxSkin`, whose menu drops below the box like a combo box's instead of lying over it, or opens above it without room below, and stays clear of the system bars. A `ComboBox` gets `ScrollingComboBoxSkin`, whose list a finger can scroll without closing it. The closed box of both is as wide as its selected item on iOS, like UIKit's pop-up button, and as wide as its longest item on Android, like a Spinner, which an app changes per control with `-mobile-width: selected` or `longest`. An editable `ComboBox` keeps the width of its longest item on both. An app without a shell closes the topmost of these popups on back with `MobileTheme.hidePopup(window)`.
+`ChoiceBox`, `ComboBox`, `MenuButton`, `SplitMenuButton` and `ContextMenu` stay the stock controls. On iOS their menus look like UIMenu, with 44 pt rows, hairlines between them, a band between groups and a checkmark before the selected item, and open with UIMenu's spring from the control. On Android they are Material 3's menus, with 48 dp rows, a divider between groups and the selected item in a container colour, and open with Material's vertical expansion. On both a finger that moves in a menu scrolls it and picks nothing when it lifts. A `ChoiceBox` gets `DropDownChoiceBoxSkin`, whose menu drops below the box like a combo box's instead of lying over it, or opens above it without room below, and stays clear of the system bars. A `ComboBox` gets `ScrollingComboBoxSkin`, whose list a finger can scroll without closing it. The closed box of both is as wide as its selected item on iOS, like UIKit's pop-up button, and as wide as its longest item on Android, like a Spinner, which an app changes per control with `-mobile-width: selected` or `longest`. An editable `ComboBox` keeps the width of its longest item on both. An app without a shell closes the topmost of these popups on back with `MobileTheme.hidePopup(window)`. A `MenuButton` and a `SplitMenuButton` mark their menu with a chevron on iOS, which AtlantaFX's style class `no-arrow` removes as on UIKit's plain pull-down button, and with Material's caret on Android.
 
 ## Building blocks
 

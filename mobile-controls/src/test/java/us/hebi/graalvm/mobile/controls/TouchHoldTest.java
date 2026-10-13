@@ -27,7 +27,6 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
-import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -365,7 +364,7 @@ public class TouchHoldTest {
         });
     }
 
-    // SpinnerSkin starts over on any press, with a step and its initial delay, and stops only on a release
+    // StepperSkin's hold starts over on a press and stops only on a release, on the skin's clock, which is the test's
     @Test
     public void stepperRepeatsUntilTheLift() throws Exception {
         var spinner = FxPlatform.runAndWait(() -> new Spinner<Integer>(0, 1_000_000, 0));
@@ -373,31 +372,45 @@ public class TouchHoldTest {
         var finger = FxPlatform.runAndWait(() -> new Finger(scene));
         var increment = FxPlatform.runAndWait(() -> spinner.lookup(".increment-arrow-button"));
         FxPlatform.runAndWait(() -> {
-            spinner.setInitialDelay(Duration.millis(1));
-            spinner.setRepeatDelay(Duration.millis(1));
+            var skin = (StepperSkin<?>) spinner.getSkin();
+            long[] nanos = {0};
+            skin.nanoTime = () -> nanos[0];
             finger.down(center(increment));
-            assertEquals(1, spinner.getValue(), "a step at the press");
-        });
-        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> spinner.getValue() > 3));
-        int held = FxPlatform.runAndWait(() -> {
-            int before = spinner.getValue();
+            assertEquals(0, spinner.getValue(), "UIStepper has no step at the press");
+            nanos[0] = (long) (Motion.STEPPER_HOLD.toMillis() * 1E6);
+            skin.held();
+            assertEquals(1, spinner.getValue(), "held");
             finger.longPress();
-            assertEquals(before, spinner.getValue(), "no step of the long press's own");
+            assertEquals(1, spinner.getValue(), "no step of the long press's own");
             assertTrue(increment.isPressed(), "pressed while held");
-            return before;
-        });
-        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> spinner.getValue() > held + 3));
-        int lifted = FxPlatform.runAndWait(() -> {
+            nanos[0] += (long) (Motion.STEPPER_REPEAT.toMillis() * 1E6);
+            skin.held();
+            assertEquals(2, spinner.getValue(), "on at its pace, the long press did not start it over");
             finger.lift();
             assertFalse(increment.isPressed());
-            return spinner.getValue();
+            assertEquals(2, spinner.getValue(), "no step for the lift after a hold");
+            nanos[0] += (long) (10 * Motion.STEPPER_REPEAT.toMillis() * 1E6);
+            skin.held();
+            assertEquals(2, spinner.getValue(), "stopped at the lift");
         });
-        // a repeat of 1 ms that still ran would step in every pulse
-        for (int i = 0; i < 3; i++) {
-            FxPlatform.waitForEvents();
-        }
-        int after = FxPlatform.runAndWait(spinner::getValue);
-        assertEquals(lifted, after, "stopped at the lift");
+    }
+
+    // the release that glass leaves out after its long press is the tap's, which UIStepper steps on
+    @Test
+    public void stepperStepsAtTheLiftOfAHeldTap() throws Exception {
+        var spinner = FxPlatform.runAndWait(() -> new Spinner<Integer>(0, 10, 3));
+        var scene = show(MobileOs.IOS, spinner);
+        var finger = FxPlatform.runAndWait(() -> new Finger(scene));
+        var increment = FxPlatform.runAndWait(() -> spinner.lookup(".increment-arrow-button"));
+        FxPlatform.runAndWait(() -> {
+            // stands still, so the hold has not come to its first step
+            ((StepperSkin<?>) spinner.getSkin()).nanoTime = () -> 0;
+            finger.down(center(increment));
+            finger.longPress();
+            assertEquals(3, spinner.getValue());
+            finger.lift();
+            assertEquals(4, spinner.getValue());
+        });
     }
 
     // TextTouch's own long press comes first, its menu comes up at the lift and takes the click that follows

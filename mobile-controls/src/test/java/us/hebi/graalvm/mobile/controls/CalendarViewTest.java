@@ -171,11 +171,21 @@ public class CalendarViewTest {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.IOS, calendar);
             assertEquals("Sunday", weekdays(calendar).get(0).getAccessibleText());
-            assertEquals(List.of("S", "M", "T", "W", "T", "F", "S"), weekdays(calendar).stream().map(Label::getText).toList());
+            assertEquals(List.of("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"), weekdays(calendar).stream().map(Label::getText).toList());
             // Thursday 1 October, in the fifth column
             assertEquals(4, column(calendar, day(calendar, 1)));
         });
+        FxPlatform.runAndWait(() -> {
+            var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
+            layOut(MobileOs.ANDROID, calendar);
+            assertEquals(List.of("S", "M", "T", "W", "T", "F", "S"), weekdays(calendar).stream().map(Label::getText).toList());
+        });
         Locale.setDefault(Locale.Category.FORMAT, Locale.GERMANY);
+        FxPlatform.runAndWait(() -> {
+            var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
+            layOut(MobileOs.IOS, calendar);
+            assertEquals(List.of("MO", "DI", "MI", "DO", "FR", "SA", "SO"), weekdays(calendar).stream().map(Label::getText).toList());
+        });
         FxPlatform.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.ANDROID, calendar);

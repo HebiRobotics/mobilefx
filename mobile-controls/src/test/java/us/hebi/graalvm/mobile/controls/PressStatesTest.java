@@ -7,13 +7,16 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Hyperlink;
+import javafx.scene.control.MenuButton;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.SplitMenuButton;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.SVGPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * link without an underline and both dimmed while pressed like a button, fading back after the release,
  * on Android an underlined link and the ripple on the plain toggle button but not on chips and segments,
  * a state layer around a pressed check box or radio button and on a split button. No visited colour.
+ * On iOS a radio button's mark at the trailing edge of its row.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -122,6 +126,34 @@ public class PressStatesTest {
     }
 
     @Test
+    public void iosRadioMarkAtTheTrailingEdge() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var chosen = new RadioButton("chosen");
+                chosen.setSelected(true);
+                var other = new RadioButton("another option");
+                layOut(platform, chosen, other);
+                boolean ios = platform == MobileOs.IOS;
+                for (RadioButton radio : new RadioButton[]{chosen, other}) {
+                    var mark = radio.lookup(".radio").getBoundsInParent();
+                    var text = radio.lookup(".text").getBoundsInParent();
+                    String what = platform.name() + " " + radio.getText();
+                    if (ios) {
+                        assertInstanceOf(CheckmarkRadioButtonSkin.class, radio.getSkin());
+                        assertEquals(393, radio.getWidth(), what + ", a row of the list");
+                        assertEquals(radio.getWidth() - radio.snappedRightInset(), mark.getMaxX(), 0.5, what);
+                        assertEquals(radio.snappedLeftInset(), text.getMinX(), 0.5, what);
+                        assertTrue(text.getMaxX() < mark.getMinX(), what);
+                    } else {
+                        assertTrue(mark.getMaxX() < text.getMinX(), what);
+                        assertTrue(radio.getWidth() < 393, what + ", as wide as its text");
+                    }
+                }
+            });
+        }
+    }
+
+    @Test
     public void androidStateLayerOnSplitMenuButtonLabel() throws Exception {
         FxPlatform.runAndWait(() -> {
             var split = new SplitMenuButton();
@@ -135,6 +167,27 @@ public class PressStatesTest {
             split.applyCss();
             assertEquals(rest, fill(split.getBackground()));
         });
+    }
+
+    @Test
+    public void menuButtonGlyphFollowsThePlatform() throws Exception {
+        var glyphs = new ArrayList<String>();
+        for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
+            FxPlatform.runAndWait(() -> {
+                var menu = new MenuButton("menu");
+                var split = new SplitMenuButton();
+                var bare = new MenuButton("bare");
+                bare.getStyleClass().add("no-arrow");
+                var combo = new ComboBox<String>();
+                layOut(platform, menu, split, bare, combo);
+                assertEquals(glyph(menu), glyph(split), platform.name());
+                assertNull(glyph(bare), platform.name() + " no-arrow");
+                // Material's caret as the exposed dropdown's, UIKit's chevron.down unlike the pop-up button's
+                assertEquals(platform == MobileOs.ANDROID, glyph(menu).equals(glyph(combo)), platform.name());
+                glyphs.add(glyph(menu));
+            });
+        }
+        assertNotEquals(glyphs.get(0), glyphs.get(1), "no caret on iOS");
     }
 
     @Test
@@ -182,6 +235,11 @@ public class PressStatesTest {
 
     private static Node ripple(Node node) {
         return node.lookup(".ripple");
+    }
+
+    // the path of the arrow's shape, null without one
+    private static String glyph(Node control) {
+        return ((Region) control.lookup(".arrow")).getShape() instanceof SVGPath path ? path.getContent() : null;
     }
 
     // of the box with the fills that reach beyond it

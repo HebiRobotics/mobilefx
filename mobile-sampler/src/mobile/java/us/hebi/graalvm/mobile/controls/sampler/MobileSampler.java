@@ -22,9 +22,11 @@ import us.hebi.graalvm.mobile.controls.MobileOs;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
 import us.hebi.graalvm.mobile.controls.MobileTheme.Animations;
 import us.hebi.graalvm.mobile.controls.MobileTheme.Appearance;
+import us.hebi.graalvm.mobile.controls.MobileTheme.Keys;
 import us.hebi.graalvm.mobile.controls.Motion;
 import us.hebi.graalvm.mobile.controls.Shell;
 import us.hebi.graalvm.mobile.controls.TouchSamples;
+import us.hebi.graalvm.mobile.platform.jfx.KeyboardType;
 import us.hebi.graalvm.mobile.platform.jfx.MobileFxPlatform;
 
 import java.time.LocalDateTime;
@@ -56,6 +58,7 @@ public class MobileSampler extends Application {
             var touch = MobileFxPlatform.getTouch();
             return new TouchSamples(touch.liftNanos(), touch.nanos(), touch.x(), touch.y());
         });
+        MobileTheme.setSystemKeyboard((node, keys) -> MobileFxPlatform.setKeyboardType(node, keyboardType(keys)));
         MobileTheme.install();
 
         var page = new StackPane();
@@ -105,6 +108,21 @@ public class MobileSampler extends Application {
         if (probe != null && !probe.isBlank()) {
             PopupProbe.start(probe, pages, switches, root);
         }
+    }
+
+    // The platform library's keyboard for what a control takes, null for its default. It has none for a date:
+    // on iOS SIGNED_DECIMAL is the numbers page of the full keyboard, which has the separators. Android's number
+    // pad was not checked for a slash, so a date keeps the text keyboard there.
+    private static KeyboardType keyboardType(Keys keys) {
+        if (keys == null) {
+            return null;
+        }
+        return switch (keys) {
+            case NUMBER -> KeyboardType.NUMBER;
+            case DECIMAL -> KeyboardType.DECIMAL;
+            case SIGNED_DECIMAL -> KeyboardType.SIGNED_DECIMAL;
+            case DATE -> MobileOs.family() == MobileOs.IOS ? KeyboardType.SIGNED_DECIMAL : null;
+        };
     }
 
     // A page with a shell fills the area below the switches as an app's would, instead of the desktop's

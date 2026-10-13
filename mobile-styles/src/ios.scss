@@ -29,6 +29,7 @@
 @use "mobile/controls" with (
   $platform: ios,
   $switch-thumb-held-width: 34px,
+  $slider-track-size: 8px,
   // UITextView's selection, not measured
   $selection-opacity: 0.2,
   $handle-stem-width: 2px,
@@ -164,7 +165,8 @@
 );
 @use "mobile/color-grid" with (
   $swatch-size: 28px,
-  $ring-width: 2px
+  $ring-width: 2px,
+  $outline-width: 0.5px
 );
 @use "mobile/date-time-picker";
 // UICalendarView and the inline UIDatePicker: the title in Headline with a tint chevron that turns down for
@@ -178,6 +180,7 @@
   $title-font-weight: bold,
   $weekday-height: 20px,
   $weekday-role: section,
+  $weekday-style: short-standalone,
   $day-role: body,
   $selected-font-weight: bold,
   $today-border-width: 0,

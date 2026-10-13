@@ -16,7 +16,8 @@ import java.util.List;
 
 /**
  * The swatches ("swatch") of a {@link ColorGrid} in square cells as wide as the control allows, the
- * picked one :selected. A tap picks a swatch. The swatch's fill is its colour, everything else of
+ * picked one :selected, over a part as large as all of them ("outline") for the theme's line around
+ * the grid. A tap picks a swatch. The swatch's fill is its colour, everything else of
  * it, e.g. the ring of the selection, comes from the theme as a border. A screen reader sees the
  * swatches as radio buttons with their {@link ColorGrid#SWATCH_NAMES}.
  *
@@ -53,7 +54,10 @@ public class ColorGridSkin extends SkinBase<ColorGrid> {
             Gestures.install(swatch).onTap(() -> control.setValue(color));
             swatches.add(swatch);
         }
-        getChildren().setAll(swatches);
+        outline.getStyleClass().add("outline");
+        outline.setMouseTransparent(true);
+        getChildren().add(outline);
+        getChildren().addAll(swatches);
         registerChangeListener(control.valueProperty(), obs -> updateSelection());
         updateSelection();
     }
@@ -72,6 +76,8 @@ public class ColorGridSkin extends SkinBase<ColorGrid> {
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
         double cell = Math.min(width / ColorGrid.COLUMNS, height / rows());
+        outline.resizeRelocate(snapPositionX(x), snapPositionY(y),
+                snapPositionX(x + ColorGrid.COLUMNS * cell) - snapPositionX(x), snapPositionY(y + rows() * cell) - snapPositionY(y));
         for (int i = 0; i < swatches.size(); i++) {
             double left = snapPositionX(x + (i % ColorGrid.COLUMNS) * cell);
             double top = snapPositionY(y + (i / ColorGrid.COLUMNS) * cell);
@@ -104,6 +110,7 @@ public class ColorGridSkin extends SkinBase<ColorGrid> {
     }
 
     private final List<Region> swatches = new ArrayList<>();
+    private final Region outline = new Region();
 
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
 

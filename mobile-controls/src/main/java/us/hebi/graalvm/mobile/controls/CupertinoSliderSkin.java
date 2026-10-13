@@ -13,7 +13,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 /**
  * Slider's own skin as a UISlider: only the thumb moves the value, a tap on the track does nothing. A
  * press on the track within half a touch target of the thumb grabs the thumb, which then follows the
- * finger from where it was grabbed. A value set by code or keys springs the thumb there.
+ * finger from where it was grabbed. A value set by code or keys springs the thumb there. The track is
+ * tinted from its minimum up to the thumb (style class "active-track").
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -23,8 +24,12 @@ public class CupertinoSliderSkin extends SliderSkin {
 
     public CupertinoSliderSkin(Slider control) {
         super(control);
+        active.getStyleClass().add("active-track");
+        active.setManaged(false);
+        active.setMouseTransparent(true);
         track = Skins.part(this, "track");
         thumb = Skins.part(this, "thumb");
+        addActiveTrack();
         track.addEventFilter(MouseEvent.ANY, onTrackMouse);
         // SliderSkin moves the thumb without a layout pass when the value changes
         thumb.layoutXProperty().addListener(onThumbMoved);
@@ -40,6 +45,7 @@ public class CupertinoSliderSkin extends SliderSkin {
         motion.stop();
         thumb.setTranslateX(0);
         thumb.setTranslateY(0);
+        getChildren().remove(active);
         getSkinnable().getProperties().remove(Drag.class);
         super.dispose();
     }
@@ -52,6 +58,8 @@ public class CupertinoSliderSkin extends SliderSkin {
         } finally {
             inLayout = false;
         }
+        addActiveTrack();
+        placeActiveTrack();
     }
 
     // a layout places the thumb at once, a value springs it unless a finger holds it
@@ -71,6 +79,29 @@ public class CupertinoSliderSkin extends SliderSkin {
         boolean horizontal = horizontal();
         thumb.setTranslateX(horizontal ? position - thumb.getLayoutX() : 0);
         thumb.setTranslateY(horizontal ? 0 : position - thumb.getLayoutY());
+        placeActiveTrack();
+    }
+
+    // from the track's minimum end, the left or the bottom, to the middle of the thumb where it shows
+    private void placeActiveTrack() {
+        if (horizontal()) {
+            double size = Skins.height(active);
+            double end = thumb.getLayoutX() + thumb.getTranslateX() + thumb.getWidth() / 2;
+            active.resizeRelocate(track.getLayoutX(), snapPositionY(track.getLayoutY() + (track.getHeight() - size) / 2),
+                    Math.max(0, end - track.getLayoutX()), size);
+        } else {
+            double size = Skins.width(active);
+            double start = thumb.getLayoutY() + thumb.getTranslateY() + thumb.getHeight() / 2;
+            active.resizeRelocate(snapPositionX(track.getLayoutX() + (track.getWidth() - size) / 2), start,
+                    size, Math.max(0, track.getLayoutY() + track.getHeight() - start));
+        }
+    }
+
+    // SliderSkin replaces its children when the tick marks come or go, the part goes above its track
+    private void addActiveTrack() {
+        if (!getChildren().contains(active)) {
+            getChildren().add(getChildren().indexOf(track) + 1, active);
+        }
     }
 
     // SliderSkin's handlers on the thumb drag it from where it was grabbed, called directly so filters see the press once
@@ -108,6 +139,7 @@ public class CupertinoSliderSkin extends SliderSkin {
 
     private final Region track;
     private final Region thumb;
+    private final Region active = new Region();
     // the thumb's position along the slider, layoutX or layoutY plus the translate
     private final SpringTransition motion = new SpringTransition(PRECISION, this::showThumb);
     private final EventHandler<MouseEvent> onTrackMouse = this::handleTrack;

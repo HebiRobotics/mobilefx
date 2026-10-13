@@ -98,20 +98,24 @@ final class DragVelocity {
                 n++;
             }
             // LeastSquaresVelocityTrackerStrategy::getVelocity lowers the degree for two samples and has none for one
-            return n > 2 ? parabolaSlope(nanos, positions, n) : lineSlope(nanos, positions, n);
+            return n > 2 ? parabolaSlope(nanos, positions, n) : lineSlope(nanos, positions, newest, n);
+        }
+        // UIKit repeats the finger's last place in a sample at the lift, logged on the iPhone, which is no move
+        if (newest > 0 && touch.liftNanos - nanos[newest] < LIFT_SAMPLE_NANOS
+                && touch.x[newest] == touch.x[newest - 1] && touch.y[newest] == touch.y[newest - 1]) {
+            newest--;
         }
         while (n <= newest && nanos[newest] - nanos[newest - n] <= IOS_WINDOW_NANOS) {
             n++;
         }
-        return lineSlope(nanos, positions, n);
+        return lineSlope(nanos, positions, newest, n);
     }
 
-    // of the least-squares line through the newest n samples
-    private static double lineSlope(long[] nanos, double[] positions, int n) {
+    // of the least-squares line through the n samples up to the newest
+    private static double lineSlope(long[] nanos, double[] positions, int newest, int n) {
         if (n < 2) {
             return 0;
         }
-        int newest = nanos.length - 1;
         double sx = 0, sy = 0, sxx = 0, sxy = 0;
         for (int i = newest - n + 1; i <= newest; i++) {
             double x = -(nanos[newest] - nanos[i]) * 1E-9;
@@ -204,6 +208,8 @@ final class DragVelocity {
     // are there once the drags arrive at the screen's rate.
     private static final long IOS_WINDOW_NANOS = 40_000_000;
     private static final int IOS_SAMPLES = 4;
+    // the repeated sample came 0 to 0.12 ms before the lift, a move 8.33 ms
+    private static final long LIFT_SAMPLE_NANOS = 1_000_000;
     // half a frame at 120 Hz, a touch screen reports every 4 to 8 ms
     private static final long SAMPLE_NANOS = 4_000_000;
     // a window of samples

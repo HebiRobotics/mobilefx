@@ -19,7 +19,7 @@ import java.time.chrono.IsoChronology;
  * above it where it fits, else on the side with more room, clear of the system bars like
  * {@link DropDownChoiceBoxSkin}'s menu. A DatePicker with a day cell factory or another
  * chronology keeps the stock calendar, which is the one that knows them, and the calendar has no week
- * numbers.
+ * numbers. The field asks for the keys of a date ({@link MobileTheme#setSystemKeyboard}).
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -29,6 +29,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
 
     public CalendarDatePickerSkin(DatePicker control) {
         super(control);
+        MobileTheme.setKeys(control, MobileTheme.Keys.DATE);
     }
 
     @Override

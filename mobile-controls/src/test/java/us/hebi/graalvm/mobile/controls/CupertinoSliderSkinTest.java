@@ -111,6 +111,43 @@ public class CupertinoSliderSkinTest {
         });
     }
 
+    @Test
+    public void trackIsTintedUpToTheThumb() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var slider = new Slider(0, 100, 40);
+            layOut(slider, true);
+            var track = part(slider, "track");
+            var thumb = part(slider, "thumb");
+            var active = part(slider, "active-track");
+            assertNotNull(active, "the minimum side of the track");
+            assertEquals(8, active.getHeight(), "from the theme");
+            assertEquals(track.getLayoutX(), active.getLayoutX(), 0.5);
+            assertEquals(thumb.getLayoutX() + thumb.getWidth() / 2, active.getLayoutX() + active.getWidth(), 0.5);
+            slider.setValue(80);
+            assertEquals(thumb.getLayoutX() + thumb.getWidth() / 2, active.getLayoutX() + active.getWidth(), 0.5);
+            // SliderSkin replaces its children for the ticks
+            slider.setShowTickMarks(true);
+            slider.getParent().layout();
+            var children = slider.getChildrenUnmodifiable();
+            assertEquals(children.indexOf(track) + 1, children.indexOf(active), "over the track");
+            assertTrue(children.indexOf(active) < children.indexOf(thumb), "under the thumb");
+        });
+    }
+
+    @Test
+    public void tintFollowsTheSpringingThumb() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var slider = new Slider(0, 100, 40);
+            layOut(slider, false);
+            var thumb = part(slider, "thumb");
+            var active = part(slider, "active-track");
+            double end = active.getLayoutX() + active.getWidth();
+            slider.setValue(80);
+            assertTrue(thumb.getTranslateX() < 0, "still where it was");
+            assertEquals(end, active.getLayoutX() + active.getWidth(), 0.5);
+        });
+    }
+
     private static void layOut(Slider slider, boolean reducedMotion) {
         var root = new StackPane(slider);
         var scene = new Scene(root, 300, 300);

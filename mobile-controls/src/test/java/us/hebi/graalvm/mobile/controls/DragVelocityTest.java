@@ -224,6 +224,18 @@ public class DragVelocityTest {
     }
 
     @Test
+    public void systemSamplesWithTheLiftsRepeat() {
+        // logged on the iPhone: the newest sample at the lift's time in the place of the move 8 ms before it,
+        // which read 1000 pt/s as 650 and 3000 as 2400
+        assertEquals(1000, lift(Motion.Style.IOS, 48, 0, 0, 8, 8, 16, 16, 24, 24, 32, 32, 40, 40, 48, 40), 1E-6,
+                "the repeat is no move");
+        assertEquals(1000, lift(Motion.Style.IOS, 48, 0, 0, 8, 8, 16, 16, 24, 24, 32, 32, 40, 40, 48, 48), 1E-6,
+                "a move at the lift counts");
+        double slowed = lift(Motion.Style.IOS, 56, 0, 0, 8, 8, 16, 16, 24, 24, 32, 32, 40, 40, 48, 40, 56, 40);
+        assertEquals(857.14, slowed, 0.01, "a finger that stopped for two samples slowed down");
+    }
+
+    @Test
     public void systemSamplesAfterAStop() {
         // VelocityTracker forgets what came before 40 ms without a move, and the line on iOS does not reach that far
         for (Motion.Style style : Motion.Style.values()) {

@@ -1,6 +1,12 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
+import javafx.css.SimpleStyleableObjectProperty;
+import javafx.css.StyleConverter;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
+import javafx.css.StyleableProperty;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
@@ -30,14 +36,16 @@ import java.time.format.TextStyle;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.WeekFields;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.IntStream;
 
 /**
  * The month and year ("title") of a {@link CalendarView} with the chevrons to the months before and after
- * ("previous", "next") on the trailing side, the initials of the weekdays ("weekday") from the format
- * locale's first day of the week, and six rows of days ("day") in a "month". A day is :selected, :today,
+ * ("previous", "next") on the trailing side, the weekdays ("weekday") from the format locale's first day
+ * of the week, named as -mobile-weekday-style says, UICalendarView's "MON" (short-standalone) or Material's
+ * "M" (narrow-standalone), and six rows of days ("day") in a "month". A day is :selected, :today,
  * :disabled outside min and max, and :keyboard-focus where the arrow keys are. The month slides sideways
  * after a chevron and follows a finger's swipe, it jumps under reduced motion. A tap on the title shows
  * month and year wheels ("wheel-picker") under a band ("selection") instead of the days, the title is
@@ -66,11 +74,12 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
         next.setAccessibleText("Next month");
         for (int i = 0; i < 7; i++) {
             DayOfWeek day = firstDayOfWeek.plus(i);
-            var weekday = new Label(day.getDisplayName(TextStyle.NARROW_STANDALONE, locale));
+            var weekday = new Label();
             weekday.getStyleClass().add("weekday");
             weekday.setAccessibleText(day.getDisplayName(TextStyle.FULL_STANDALONE, locale));
             weekdays.add(weekday);
         }
+        nameWeekdays();
 
         var clip = new Rectangle();
         clip.widthProperty().bind(pages.widthProperty());
@@ -118,6 +127,15 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
         registerChangeListener(months.selectedIndexProperty(), obs -> pickWheels());
         registerChangeListener(years.selectedIndexProperty(), obs -> pickWheels());
         control.addEventHandler(KeyEvent.KEY_PRESSED, onKey);
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
     }
 
     @Override
@@ -188,6 +206,14 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
 
     private double headerHeight() {
         return Math.max(title.prefHeight(-1), next.prefHeight(-1));
+    }
+
+    // in upper case like UIKit's "MON", which Material's initials are as well
+    private void nameWeekdays() {
+        for (int i = 0; i < weekdays.size(); i++) {
+            var name = firstDayOfWeek.plus(i).getDisplayName(weekdayStyle.get(), locale);
+            weekdays.get(i).setText(name.toUpperCase(locale));
+        }
     }
 
     // a neighbouring month slides in from the side it is on, any other jumps
@@ -488,6 +514,12 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
     private final IconButton previous = new IconButton(Icons.BACK, () -> getSkinnable().setDisplayedMonth(month().minusMonths(1)));
     private final IconButton next = new IconButton(Icons.CHEVRON, () -> getSkinnable().setDisplayedMonth(month().plusMonths(1)));
     private final List<Label> weekdays = new ArrayList<>();
+    private final StyleableObjectProperty<TextStyle> weekdayStyle = new SimpleStyleableObjectProperty<>(WEEKDAY_STYLE, this, "weekdayStyle", DEFAULT_WEEKDAY_STYLE) {
+        @Override
+        protected void invalidated() {
+            nameWeekdays();
+        }
+    };
     private final Pane pages = new Pane() {
         @Override
         protected void layoutChildren() {
@@ -527,5 +559,27 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
     private static final PseudoClass TODAY = PseudoClass.getPseudoClass("today");
     private static final PseudoClass KEYBOARD_FOCUS = PseudoClass.getPseudoClass("keyboard-focus");
     private static final PseudoClass EXPANDED = PseudoClass.getPseudoClass("expanded");
+    // UICalendarView's "MON" and Material's "M", by default the phone's system's
+    private static final TextStyle DEFAULT_WEEKDAY_STYLE = Motion.ANDROID ? TextStyle.NARROW_STANDALONE : TextStyle.SHORT_STANDALONE;
+
+    private static final CssMetaData<CalendarView, TextStyle> WEEKDAY_STYLE = new CssMetaData<>("-mobile-weekday-style",
+            StyleConverter.getEnumConverter(TextStyle.class), DEFAULT_WEEKDAY_STYLE) {
+        @Override
+        public boolean isSettable(CalendarView control) {
+            return control.getSkin() instanceof CalendarViewSkin skin && !skin.weekdayStyle.isBound();
+        }
+
+        @Override
+        public StyleableProperty<TextStyle> getStyleableProperty(CalendarView control) {
+            return ((CalendarViewSkin) control.getSkin()).weekdayStyle;
+        }
+    };
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(MotionSkin.getClassCssMetaData());
+        list.add(WEEKDAY_STYLE);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
 
 }

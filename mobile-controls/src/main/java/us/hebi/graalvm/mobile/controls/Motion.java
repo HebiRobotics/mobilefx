@@ -111,6 +111,12 @@ public class Motion {
     public static final Spring SEGMENT_TAP = new Spring(0.63, 0.70);
     // UISlider's thumb to a value set by code, not measured
     public static final Spring SLIDER = new Spring(0.40, 0.85);
+    // UIStepper while held: the first step 0.654 s after the press, five more 0.50 s apart, then one every 0.10 s,
+    // measured on iOS 27 as 14 steps in a 4.0 s hold
+    public static final Duration STEPPER_HOLD = Duration.millis(654);
+    public static final Duration STEPPER_REPEAT = Duration.millis(500);
+    public static final int STEPPER_REPEATS = 5;
+    public static final Duration STEPPER_REPEAT_FAST = Duration.millis(100);
     // UIScrollView back to the edge after a pull or a fling past it, not measured, 99 % in 0.42 s
     public static final Spring BOUNCE = new Spring(0.40, 1.0);
     // a banner in and out from the top edge, not measured

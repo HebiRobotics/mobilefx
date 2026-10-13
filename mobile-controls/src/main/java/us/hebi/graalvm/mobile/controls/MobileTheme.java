@@ -27,6 +27,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
 /**
@@ -268,6 +269,46 @@ public final class MobileTheme {
         return systemTouch == null ? null : systemTouch.get();
     }
 
+    /**
+     * What a control's text is typed with, for a software keyboard that offers those keys
+     */
+    public enum Keys {
+        /**
+         * Digits
+         */
+        NUMBER,
+        /**
+         * Digits and the decimal separator
+         */
+        DECIMAL,
+        /**
+         * Digits, the decimal separator and a sign
+         */
+        SIGNED_DECIMAL,
+        /**
+         * Digits and the separators of a date
+         */
+        DATE
+    }
+
+    /**
+     * The software keyboard for the controls whose text is a number or a date, an editable Spinner and a
+     * DatePicker, which get the keyboard for text otherwise. Their skins ask when they are made, so set it
+     * before {@link #install} (MobileFxPlatform.setKeyboardType of mobile-platform-jfx).
+     *
+     * @param keyboard gets the control, which is the node that has the focus while its editor is typed in,
+     *                 and its keys, null for text. Null for none, as on the desktop
+     */
+    public static void setSystemKeyboard(BiConsumer<Node, Keys> keyboard) {
+        systemKeyboard = keyboard;
+    }
+
+    static void setKeys(Node node, Keys keys) {
+        if (systemKeyboard != null) {
+            systemKeyboard.accept(node, keys);
+        }
+    }
+
     // the node's shell's, else the system's
     static Insets getSafeArea(Node node) {
         for (Node parent = node; parent != null; parent = parent.getParent()) {
@@ -370,6 +411,7 @@ public final class MobileTheme {
     private static ObservableBooleanValue systemReducedMotion;
     private static final ObjectProperty<Insets> systemSafeArea = new SimpleObjectProperty<>();
     private static Supplier<TouchSamples> systemTouch;
+    private static BiConsumer<Node, Keys> systemKeyboard;
     private static final InvalidationListener systemListener = obs -> Window.getWindows().forEach(MobileTheme::follow);
 
     private static final PseudoClass IOS = PseudoClass.getPseudoClass("ios");
