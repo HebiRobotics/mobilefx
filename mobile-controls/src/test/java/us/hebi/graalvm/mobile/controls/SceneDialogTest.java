@@ -14,6 +14,8 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.control.skin.ButtonBarSkin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -28,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -37,6 +40,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * length whole. On Android it and a plain DialogPane end in text buttons with the confirming one last,
  * each as wide as its label. On iOS it is UIAlertController's card with the actions as capsules, Cancel the
  * first of two and the last of a stack. The pane of a Dialog or Alert has no header band and no desktop icon.
+ * A closed dialog gives the focus back to the node that had it and leaves a scrolled page where it is.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -539,6 +543,150 @@ public class SceneDialogTest {
         });
         FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !results.isEmpty()));
         assertEquals(List.of(ButtonType.OK), FxPlatform.runAndWait(() -> List.copyOf(results)));
+    }
+
+    // JavaFX gives a focus that left the scene with the dialog to the scene's first control in the next pulse
+    @Test
+    public void givesTheFocusBackHoweverItCloses() throws Exception {
+        var first = FxPlatform.runAndWait(() -> new TextField());
+        var opener = FxPlatform.runAndWait(() -> new Button("Delete"));
+        var shell = FxPlatform.runAndWait(Shell::new);
+        var scene = FxPlatform.showScene(() -> {
+            var created = new Scene(new VBox(first, opener, shell));
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            return created;
+        }, 393, 700);
+        // after the show, a theme that another test class installed sets the scene's preference when it shows
+        FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+        FxPlatform.waitForEvents();
+
+        assertFocusBack("a button", shell, opener, dialog -> ((Button) dialog.getDialogPane().lookupButton(ButtonType.OK)).fire());
+        assertFocusBack("cancel()", shell, opener, SceneDialog::cancel);
+        assertFocusBack("back", shell, opener, dialog -> shell.back());
+        assertFocusBack("the scrim", shell, opener, dialog -> {
+            shell.applyCss();
+            shell.layout();
+            var scrim = dialog.lookup(".scrim");
+            scrim.fireEvent(mouse(scrim, MouseEvent.MOUSE_PRESSED));
+            scrim.fireEvent(mouse(scrim, MouseEvent.MOUSE_RELEASED));
+        });
+
+        // a dialog in the place of another passes it on
+        FxPlatform.runAndWait(() -> {
+            opener.requestFocus();
+            shown(SceneDialog.message(null, "Delete?", ButtonType.OK), shell);
+            var second = SceneDialog.message(null, "With its modules?", ButtonType.OK);
+            assertSame(second.getDialogPane().lookupButton(ButtonType.OK), shown(second, shell).getScene().getFocusOwner());
+            second.cancel();
+        });
+        FxPlatform.waitForEvents();
+        assertSame(opener, FxPlatform.runAndWait(scene::getFocusOwner), "after the second of two");
+
+        // and so does one that shows again while it fades out
+        FxPlatform.runAndWait(() -> {
+            scene.getPreferences().setReducedMotion(false);
+            opener.requestFocus();
+            var dialog = SceneDialog.message(null, "Again?", ButtonType.OK, ButtonType.CANCEL);
+            shown(dialog, shell);
+            dialog.close(ButtonType.OK);
+            assertTrue(shell.getChildren().contains(dialog), "fades out");
+            shown(dialog, shell);
+            scene.getPreferences().setReducedMotion(true);
+            dialog.cancel();
+            assertFalse(shell.getChildren().contains(dialog));
+        });
+        FxPlatform.waitForEvents();
+        assertSame(opener, FxPlatform.runAndWait(scene::getFocusOwner), "after it showed twice");
+    }
+
+    // The page as a phone scrolls it, with a text field as its first control
+    @Test
+    public void scrolledPageStaysAndItsFirstFieldGetsNoFocus() throws Exception {
+        var first = FxPlatform.runAndWait(() -> new TextField());
+        var opener = FxPlatform.runAndWait(() -> new Button("Delete"));
+        var slot = FxPlatform.runAndWait(() -> new StackPane(opener));
+        var host = FxPlatform.runAndWait(() -> new StackPane());
+        // shown before its host is in a scene, so there is no focus to give back
+        var sample = FxPlatform.runAndWait(() -> shown(SceneDialog.message(null, "A sample", ButtonType.OK, ButtonType.CANCEL), host));
+        var scroll = FxPlatform.runAndWait(() -> {
+            var filler = new Region();
+            filler.setMinHeight(1200);
+            slot.setMinHeight(60);
+            host.setMinHeight(300);
+            var created = new ScrollPane(new VBox(first, filler, slot, host));
+            created.setFitToWidth(true);
+            return created;
+        });
+        var scene = FxPlatform.showScene(() -> {
+            var created = new Scene(new StackPane(scroll));
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            return created;
+        }, 393, 600);
+        FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> scroll.setVvalue(1));
+        FxPlatform.waitForEvents();
+
+        // a press focuses the button that it closes with
+        FxPlatform.runAndWait(() -> {
+            var cancel = (Button) sample.lookupButton(ButtonType.CANCEL);
+            cancel.requestFocus();
+            cancel.fire();
+        });
+        assertStays("without a focus before", scroll, first, host);
+
+        FxPlatform.runAndWait(() -> {
+            opener.requestFocus();
+            ((Button) shown(SceneDialog.message(null, "Delete?", ButtonType.OK), host).lookupButton(ButtonType.OK)).fire();
+        });
+        assertStays("with the focus on a button", scroll, first, opener);
+
+        // the page under the dialog changed
+        FxPlatform.runAndWait(() -> {
+            opener.requestFocus();
+            var pane = shown(SceneDialog.message(null, "Delete?", ButtonType.OK), host);
+            opener.setDisable(true);
+            ((Button) pane.lookupButton(ButtonType.OK)).fire();
+        });
+        assertStays("with the focus on a button that is disabled now", scroll, first, host);
+        FxPlatform.runAndWait(() -> {
+            opener.setDisable(false);
+            opener.requestFocus();
+            var pane = shown(SceneDialog.message(null, "Delete?", ButtonType.OK), host);
+            slot.getChildren().clear();
+            ((Button) pane.lookupButton(ButtonType.OK)).fire();
+        });
+        assertStays("with the focus on a button that is gone now", scroll, first, host);
+    }
+
+    // After the pulse in which JavaFX looks for a focus owner
+    private static void assertStays(String at, ScrollPane scroll, Node first, Node focused) {
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertEquals(1, scroll.getVvalue(), at + ", the page stays at its end");
+            assertNotSame(first, scroll.getScene().getFocusOwner(), at + ", the page's first field");
+            assertSame(focused, scroll.getScene().getFocusOwner(), at);
+        });
+    }
+
+    // Shows a message and then an Alert while the opener has the focus, closes each and looks where the focus went
+    private static void assertFocusBack(String how, Shell shell, Node opener, Consumer<SceneDialog> close) {
+        for (boolean adapted : new boolean[]{false, true}) {
+            String at = how + (adapted ? " of an Alert" : "");
+            FxPlatform.runAndWait(() -> {
+                opener.requestFocus();
+                var dialog = adapted ? SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), shell, null)
+                        : SceneDialog.message(null, "Delete?", ButtonType.OK, ButtonType.CANCEL);
+                if (!adapted) {
+                    shown(dialog, shell);
+                }
+                assertSame(dialog.getDialogPane().lookupButton(ButtonType.OK), shell.getScene().getFocusOwner(), at + ", in the dialog");
+                close.accept(dialog);
+                assertFalse(shell.getChildren().contains(dialog), at);
+            });
+            FxPlatform.waitForEvents();
+            assertSame(opener, FxPlatform.runAndWait(() -> shell.getScene().getFocusOwner()), at);
+        }
     }
 
     private static FadeTransition fade(ParallelTransition motion, Node node) {

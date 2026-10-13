@@ -82,7 +82,6 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Base64;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
@@ -423,15 +422,14 @@ public class SamplerPages {
         });
         var host = new StackPane();
         host.setPrefHeight(300);
-        var alert = new Button("Open an alert");
-        // A closed dialog takes the focused button out of the scene, JavaFX then focuses the page's first control
-        // and the scroll pane jumps to it. The focus on this button keeps the page where it is.
-        Consumer<ButtonType> closed = result -> alert.requestFocus();
         SceneDialog.message("SceneDialog", "In the scene over a scrim, instead of a window.", ButtonType.OK, ButtonType.CANCEL)
-                .show(host, closed);
+                .show(host, result -> {
+                });
         // an app's Alert in the scene, in the place of the sample
+        var alert = new Button("Open an alert");
         alert.setOnAction(event -> SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Its content, with the buttons below."),
-                host, closed));
+                host, result -> {
+                }));
         return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), flow(open, alert), pane,
                 section("SceneDialog"), host);
     }

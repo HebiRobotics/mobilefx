@@ -3,10 +3,12 @@ package us.hebi.graalvm.mobile.controls.sampler;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.PopupWindow;
@@ -86,16 +88,22 @@ public class SamplerBackTest {
     @Test
     public void cancelsTheAlertInTheSceneOfAPageWithoutShell() throws Exception {
         var host = FxPlatform.runAndWait(() -> new StackPane());
-        var page = FxPlatform.runAndWait(() -> new StackPane(new VBox(host)));
+        var first = FxPlatform.runAndWait(() -> new TextField());
+        var opener = FxPlatform.runAndWait(() -> new Button("Delete"));
+        var page = FxPlatform.runAndWait(() -> new StackPane(new VBox(first, opener, host)));
         show(page);
         FxPlatform.runAndWait(() -> {
             var results = new ArrayList<ButtonType>();
+            opener.requestFocus();
             SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), host, results::add);
+            assertNotSame(opener, page.getScene().getFocusOwner(), "in the alert");
             assertTrue(Sampler.back(page));
             assertEquals(List.of(ButtonType.CANCEL), results);
             assertTrue(host.getChildren().isEmpty());
             assertFalse(Sampler.back(page), "nothing left, the app leaves");
         });
+        FxPlatform.waitForEvents();
+        assertSame(opener, FxPlatform.runAndWait(() -> page.getScene().getFocusOwner()), "the focus is back, not on the page's first field");
     }
 
     @Test

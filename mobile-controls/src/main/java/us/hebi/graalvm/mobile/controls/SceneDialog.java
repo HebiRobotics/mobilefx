@@ -33,6 +33,7 @@ import java.util.function.Consumer;
  * it moves like the platform's alert and stays inside the app's bounds on the phones. A button
  * closes it with its ButtonType, back or Escape through {@link Shell#back} with the cancel button's or
  * null without one, and on Android also a tap on the scrim, both unless it is not cancelable. The
+ * focus goes back to the node that had it before the show, or to the host without one. The
  * layer ("scene-dialog") fills the host, the scrim ("scrim") lies under the pane. An app's own Dialog
  * or Alert shows in one through {@link #show(Dialog, StackPane, Consumer)} and closes by its own rules.
  *
@@ -131,6 +132,7 @@ public class SceneDialog extends StackPane {
                 previous.stopMotion();
                 previous.closing = false;
                 host.getChildren().remove(previous);
+                previous.returnFocus(host);
                 if (previous.onResult != null && previous != this) {
                     previous.onResult.accept(null);
                 }
@@ -138,6 +140,7 @@ public class SceneDialog extends StackPane {
         }
         closing = false;
         this.onResult = onResult;
+        focusBefore = host.getScene() == null ? null : host.getScene().getFocusOwner();
         host.getChildren().add(this);
         applyCss();
         stopMotion();
@@ -203,6 +206,7 @@ public class SceneDialog extends StackPane {
         Runnable done = () -> {
             closing = false;
             host.getChildren().remove(this);
+            returnFocus(host);
             if (onResult != null) {
                 onResult.accept(result);
             }
@@ -283,6 +287,18 @@ public class SceneDialog extends StackPane {
         }
     }
 
+    // JavaFX gives a focus that left with the dialog to the scene's first control, which scrolls a page to it and
+    // brings up a text field's keyboard. The host takes it, then the node that had it before the show.
+    private void returnFocus(StackPane host) {
+        var scene = host.getScene();
+        if (scene != null && (scene.getFocusOwner() == null || scene.getFocusOwner().getScene() != scene)) {
+            host.requestFocus();
+            if (focusBefore != null && focusBefore.getScene() == scene) {
+                focusBefore.requestFocus();
+            }
+        }
+    }
+
     private Button defaultButton() {
         for (ButtonType type : pane.getButtonTypes()) {
             if (type.getButtonData().isDefaultButton() && pane.lookupButton(type) instanceof Button button) {
@@ -343,6 +359,8 @@ public class SceneDialog extends StackPane {
     private final BooleanProperty cancelable = new SimpleBooleanProperty(this, "cancelable", true);
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private Consumer<ButtonType> onResult;
+    // the scene's focus owner when it was shown
+    private Node focusBefore;
     // on the way in or out, also for the tests
     Animation current;
     private boolean closing;
