@@ -129,10 +129,10 @@
   $shadow-radius: 12px,
   $shadow-offset-y: 4px
 );
-// UIEditMenuInteraction's bar, not measured
+// UIEditMenuInteraction's bar: 45 pt tall on iOS 27, the rest not measured
 @use "mobile/text-menu" with (
   $platform: ios,
-  $height: 38px,
+  $height: 45px,
   $radius: shape.$radius-medium,
   $padding-x: 14px,
   $hairline: 0.5px,

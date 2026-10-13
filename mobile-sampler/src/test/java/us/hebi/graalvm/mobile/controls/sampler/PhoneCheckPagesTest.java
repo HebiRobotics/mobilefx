@@ -408,7 +408,8 @@ public class PhoneCheckPagesTest {
     }
 
     // On the iPhone the start handle took no press more than 10 pt above its knob (part 24): the edit menu's window,
-    // larger than its bar by the shadow, lay over the target. The scene picks a handle all over both targets.
+    // larger than its bar by the shadow, lay over the target. The menu is on the root's menu layer now and its shadow
+    // takes no press: the scene picks a handle all over both targets.
     @Test
     public void textHandlesTakeAPressAllOverTheirTargets() throws Exception {
         for (Phone phone : Phone.values()) {
@@ -434,15 +435,10 @@ public class PhoneCheckPagesTest {
                 });
                 FxPlatform.waitForEvents();
                 FxPlatform.runAndWait(() -> {
-                    var menu = Window.getWindows().stream().filter(window -> window instanceof PopupWindow && window.isShowing()
-                            && window.getScene().getRoot().lookup(".text-menu") != null).findFirst().orElseThrow();
-                    var bar = menu.getScene().getRoot().lookup(".text-menu");
+                    // on the root's menu layer, where its shadow takes no press
+                    var bar = control.getScene().getRoot().lookup(".text-menu");
+                    assertNotNull(bar, name + " menu in the scene");
                     var targets = List.of(shownHandle(control, "start").lookup(".target"), shownHandle(control, "end").lookup(".target"));
-                    for (Node target : targets) {
-                        var onScreen = target.localToScreen(target.getBoundsInLocal());
-                        assertTrue(menu.getY() + menu.getHeight() <= onScreen.getMinY() + 0.5 || menu.getY() >= onScreen.getMaxY() - 0.5,
-                                name + " menu window from " + menu.getY() + " to " + (menu.getY() + menu.getHeight()) + " beside the target " + onScreen);
-                    }
                     var selected = control.lookup(".selection-highlight");
                     assertTrue(bar.localToScreen(bar.getLayoutBounds()).getMaxY() <= selected.localToScreen(selected.getLayoutBounds()).getMinY() - 8,
                             name + " menu above the selected text");

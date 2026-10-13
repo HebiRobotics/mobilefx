@@ -1,7 +1,12 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.animation.FadeTransition;
+import javafx.event.EventHandler;
 import javafx.geometry.Bounds;
+import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.TextInputControl;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.stage.Popup;
@@ -11,8 +16,10 @@ import java.util.Map;
 /**
  * The edit menu of a text control in a row above its selection or caret, or below it where the row does not
  * fit: UIKit's edit menu on iOS, a dark bar with hairlines between the items, or Material's floating text
- * selection toolbar on Android (style class "text-menu", items "item", lines "hairline"). A Popup, so back
- * and a tap elsewhere close it like the stock menus, and the tap still reaches what it hit.
+ * selection toolbar on Android (style class "text-menu", items "item", lines "hairline"). It shows on the menu
+ * layer of the control's {@link MobileRoot}, above the text handles and below the lens, where its shadow takes
+ * no press and a handle beside it stays the finger's. A tap elsewhere, back and a navigation close it, and the
+ * tap still reaches what it hit. Without a root it is a Popup, which keeps its window clear of the handles.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -21,20 +28,21 @@ final class TextMenu {
 
     TextMenu() {
         bar.getStyleClass().add("text-menu");
-        popup.getContent().add(bar);
+        fade.setNode(bar);
         popup.setAutoHide(true);
         popup.setHideOnEscape(true);
         popup.setConsumeAutoHidingEvents(false);
     }
 
     /**
-     * @param anchor  [screen px] what the menu keeps clear of
+     * @param line    [control px] the lines of the selection's ends or of the caret
+     * @param around  [control px] the same with the handles on them, which the menu keeps clear of
      * @param items   the labels and their actions in their order, none hides it
-     * @param ios     with hairlines between the items
+     * @param ios     with hairlines between the items, UIKit's distances and its fade
      */
-    void show(TextInputControl control, Bounds anchor, Map<String, Runnable> items, boolean ios) {
+    void show(TextInputControl control, Bounds line, Bounds around, Map<String, Runnable> items, boolean ios) {
         var scene = control.getScene();
-        if (items.isEmpty() || scene == null || scene.getWindow() == null || anchor == null) {
+        if (items.isEmpty() || scene == null || scene.getWindow() == null || line == null || around == null) {
             hide();
             return;
         }
@@ -54,6 +62,67 @@ final class TextMenu {
             });
             bar.getChildren().add(label);
         }
+        var root = MobileRoot.of(control);
+        if (root == null) {
+            showInWindow(control, control.localToScreen(around));
+        } else {
+            showOnLayer(root, control, line, around, ios);
+        }
+    }
+
+    private void showOnLayer(MobileRoot root, TextInputControl control, Bounds line, Bounds around, boolean ios) {
+        boolean appears = this.root != root;
+        if (appears) {
+            hide();
+            this.root = root;
+            owner = control;
+            popup.getContent().clear();
+            // on its bounds a node is picked all over its shadow
+            bar.setPickOnBounds(false);
+            host.set(bar);
+            root.show(MobileRoot.Layer.MENU, host);
+            filtered = control.getScene();
+            filtered.addEventFilter(MouseEvent.MOUSE_PRESSED, pressedInScene);
+        }
+        var layer = root.getLayer(MobileRoot.Layer.MENU);
+        bar.applyCss();
+        bar.autosize();
+        Bounds text = layer.sceneToLocal(control.localToScene(line));
+        Bounds handles = layer.sceneToLocal(control.localToScene(around));
+        double width = bar.getWidth();
+        double height = bar.getHeight();
+        double top = Math.max(MARGIN, layer.sceneToLocal(0, MobileTheme.getSafeArea(control).getTop() + MARGIN).getY());
+        // clear of the line and of the handles, whichever is farther
+        double y = Math.min(text.getMinY() - (ios ? IOS_LINE_ABOVE : ANDROID_ABOVE), handles.getMinY() - (ios ? IOS_HANDLE_ABOVE : ANDROID_ABOVE)) - height;
+        if (y < top) {
+            y = Math.max(text.getMaxY() + (ios ? IOS_LINE_BELOW : ANDROID_BELOW), handles.getMaxY() + (ios ? IOS_HANDLE_BELOW : ANDROID_BELOW));
+        }
+        double x = Math.max(MARGIN, Math.min(handles.getCenterX() - width / 2, layer.getWidth() - MARGIN - width));
+        bar.relocate(layer.snapPositionX(x), layer.snapPositionY(y));
+        fade.stop();
+        if (appears && ios && Motion.isOn(control)) {
+            bar.setOpacity(0);
+            fade.setDuration(Motion.IOS_TEXT_MENU_FADE);
+            fade.setFromValue(0);
+            fade.setToValue(1);
+            root.play(fade);
+        } else {
+            bar.setOpacity(1);
+        }
+    }
+
+    // as before the root's layers: a window that is larger than the bar by the shadow and takes the presses there
+    private void showInWindow(TextInputControl control, Bounds anchor) {
+        if (root != null) {
+            hide();
+        }
+        var scene = control.getScene();
+        if (!popup.getContent().contains(bar)) {
+            host.set(null);
+            bar.setPickOnBounds(true);
+            bar.setOpacity(1);
+            popup.getContent().add(bar);
+        }
         if (!popup.isShowing()) {
             popup.show(control, anchor.getCenterX(), anchor.getMinY());
         }
@@ -65,7 +134,6 @@ final class TextMenu {
         double width = bar.getWidth();
         double height = bar.getHeight();
         double top = sceneY + MobileTheme.getSafeArea(control).getTop() + MARGIN;
-        // the popup's window is larger than the bar by the shadow and takes the presses there, e.g. on a handle
         var drawn = bar.getBoundsInLocal();
         double y = anchor.getMinY() - Math.max(GAP, drawn.getMaxY() - height) - height;
         if (y < top) {
@@ -81,17 +149,85 @@ final class TextMenu {
         if (popup.isShowing()) {
             popup.hide();
         }
+        if (root != null) {
+            fade.stop();
+            filtered.removeEventFilter(MouseEvent.MOUSE_PRESSED, pressedInScene);
+            filtered = null;
+            root.hide(MobileRoot.Layer.MENU, host);
+            root = null;
+            owner = null;
+        }
     }
 
     boolean isShowing() {
-        return popup.isShowing();
+        return popup.isShowing() || root != null;
+    }
+
+    // A tap elsewhere closes the menu and goes on to what it hit. One on the text or on a handle is TextTouch's,
+    // which closes the menu itself and knows that it was showing.
+    private void pressedInScene(MouseEvent event) {
+        for (Node node = event.getTarget() instanceof Node target ? target : null; node != null; node = node.getParent()) {
+            if (node == bar || node == owner || node.getStyleClass().contains("text-handle")) {
+                return;
+            }
+        }
+        hide();
+    }
+
+    // fills the menu layer, picked only on the bar
+    private final class Host extends Region implements Overlay {
+
+        Host() {
+            setPickOnBounds(false);
+        }
+
+        void set(Node content) {
+            if (content == null) {
+                getChildren().clear();
+            } else {
+                getChildren().setAll(content);
+            }
+        }
+
+        // the bar is placed with the menu
+        @Override
+        protected void layoutChildren() {
+        }
+
+        @Override
+        public boolean isShowing() {
+            return root != null;
+        }
+
+        @Override
+        public void close() {
+            hide();
+        }
+
     }
 
     private final Popup popup = new Popup();
     private final HBox bar = new HBox();
+    private final Host host = new Host();
+    private final FadeTransition fade = new FadeTransition();
+    private final EventHandler<MouseEvent> pressedInScene = this::pressedInScene;
+    // while it shows on a layer
+    private MobileRoot root;
+    private TextInputControl owner;
+    private Scene filtered;
 
-    // between the menu and the text or a handle, and from the edges of the scene
+    // between the window and the text or a handle
     private static final double GAP = 8;
+    // from the edges of the scene
     static final double MARGIN = 8;
+    // UIKit's edit menu of iOS 27: 14.67 pt above the line and about 1 pt above the start's dot, and with no room
+    // above 15 pt below the line and on the end's dot
+    private static final double IOS_LINE_ABOVE = 14.67;
+    private static final double IOS_HANDLE_ABOVE = 1;
+    private static final double IOS_LINE_BELOW = 15;
+    private static final double IOS_HANDLE_BELOW = 0;
+    // Material's toolbar, not measured: where the window was, from the line above and from the handles below
+    private static final double ANDROID_ABOVE = 10;
+    private static final double ANDROID_BELOW = 8;
 
 }

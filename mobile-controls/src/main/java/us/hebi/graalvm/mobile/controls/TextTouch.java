@@ -58,6 +58,11 @@ final class TextTouch {
         this.motion = motion;
         magnifier = new Magnifier(control, handles.text());
         longPress.setOnFinished(event -> longPressed());
+        caretMenu.setOnFinished(event -> {
+            if (mode == Mode.NONE && control.getSelection().getLength() == 0) {
+                showMenu();
+            }
+        });
         insertionTimeout.setOnFinished(event -> handles.setInsertionShown(false));
         edgeScroll.setCycleCount(Animation.INDEFINITE);
         control.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
@@ -284,8 +289,9 @@ final class TextTouch {
         } else if (isMaterial()) {
             showInsertion(control.getLength() > 0 && control.getSelection().getLength() == 0);
         } else if (wasFocused && !hadRange && !menuWasShowing && control.getCaretPosition() == caretBefore) {
-            // a tap on the caret
-            showMenu();
+            // A tap on the caret, unless a second one makes it a double tap for the word: UIKit's bar comes about
+            // 0.45 s after the finger went down (part 28)
+            caretMenu.playFromStart();
         }
     }
 
@@ -450,9 +456,12 @@ final class TextTouch {
                 items.put("Select All", this::selectAll);
             }
         }
-        var anchor = handles.anchor();
-        var local = anchor != null ? anchor : control.getLayoutBounds();
-        menu.show(control, control.localToScreen(local), items, !material);
+        var around = handles.anchor();
+        if (around == null) {
+            around = control.getLayoutBounds();
+        }
+        var line = handles.lines();
+        menu.show(control, line != null ? line : around, around, items, !material);
         menuSelection = control.getSelection();
         shownText = control.getText();
     }
@@ -584,6 +593,7 @@ final class TextTouch {
         handles.setHeld(false);
         magnifier.hide();
         longPress.stop();
+        caretMenu.stop();
         edgeScroll.stop();
         insertionTimeout.stop();
     }
@@ -596,6 +606,7 @@ final class TextTouch {
     private final Magnifier magnifier;
     private final PauseTransition longPress = new PauseTransition(Gestures.LONG_PRESS);
     private final PauseTransition insertionTimeout = new PauseTransition(INSERTION_SHOWN);
+    private final PauseTransition caretMenu = new PauseTransition(Duration.millis(DOUBLE_TAP_NANOS / 1e6));
     // the text moved under a finger that holds still past the edge, so the same place is further on
     private final Timeline edgeScroll = new Timeline(new KeyFrame(EDGE_SCROLL_STEP, event -> follow()));
 

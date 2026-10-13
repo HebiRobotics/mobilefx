@@ -13,6 +13,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -794,6 +795,7 @@ public class TextTouchTest {
         show(MobileOs.IOS, field);
         focus(field, 4);
         tap(field, at(field, 4));
+        awaitMenu();
         assertEquals(List.of("Paste", "Select", "Select All"), menuItems());
         Thread.sleep(400);
         tap(field, at(field, 4));
@@ -880,6 +882,7 @@ public class TextTouchTest {
         show(MobileOs.IOS, field);
         focus(field, 4);
         tap(field, at(field, 4));
+        awaitMenu();
         assertEquals(List.of("Paste", "Select", "Select All"), menuItems());
     }
 
@@ -1274,42 +1277,260 @@ public class TextTouchTest {
         }
     }
 
-    // the menu keeps clear of the handles, which are in the layer's coordinates under a root
+    // Under a root the menu is a node on its menu layer and no window, whose shadow margin took the presses on a
+    // handle beside it. Without a root it is the Popup.
     @Test
-    public void menuAboveTheStartKnobWithAndWithoutARoot() throws Exception {
+    public void editMenuIsOnTheMenuLayerUnderARoot() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            double[] gaps = new double[2];
-            for (int i = 0; i < 2; i++) {
-                boolean rooted = i == 1;
-                String name = platform + (rooted ? " under a root" : " without a root");
-                var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
-                var page = FxPlatform.runAndWait(() -> {
-                    var box = new VBox(field);
-                    box.setPadding(new Insets(150, 20, 20, 20));
-                    return box;
-                });
-                var scene = rooted ? showInRoot(platform, page) : show(platform, page);
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var scene = showInRoot(platform, FxPlatform.runAndWait(() -> {
+                var box = new VBox(field);
+                box.setPadding(new Insets(150, 20, 20, 20));
+                return box;
+            }));
+            select(field, 4, 8);
+            FxPlatform.runAndWait(() -> {
+                Point2D grab = center(shownHandle(scene, "start").lookup(".knob"));
+                touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                touch(scene, MouseEvent.MOUSE_RELEASED, grab);
+            });
+            assertFalse(menuItems().isEmpty(), platform + " menu shown");
+            FxPlatform.runAndWait(() -> {
+                assertTrue(Window.getWindows().stream().noneMatch(window -> window instanceof PopupWindow), platform + " no window");
+                var layer = ((MobileRoot) scene.getRoot()).getLayer(MobileRoot.Layer.MENU);
+                assertEquals(1, layer.children().size(), platform + " on the menu layer");
+                var bar = layer.lookup(".text-menu");
+                assertNotNull(bar, platform.name());
+                assertFalse(layer.children().get(0).isPickOnBounds(), platform + " picked on the bar only");
+                // the end's knob beside the bar is still the finger's
+                Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
+                touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                assertTrue(layer.children().isEmpty(), platform + " hidden under a finger on a handle");
+                touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(30, 0));
+                touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(200, 0));
+                touch(scene, MouseEvent.MOUSE_RELEASED, grab.add(200, 0));
+                assertEquals(new IndexRange(4, 12), field.getSelection(), platform.name());
+                assertSame(bar, layer.lookup(".text-menu"), platform + " back at the lift");
+                // its shadow takes no press
+                var targets = new ArrayList<Object>();
+                EventHandler<MouseEvent> onPressed = event -> targets.add(event.getTarget());
+                scene.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+                Point2D shadow = new Point2D(sceneBounds(bar).getCenterX(), sceneBounds(bar).getMaxY() + 2);
+                touch(scene, MouseEvent.MOUSE_PRESSED, shadow);
+                touch(scene, MouseEvent.MOUSE_RELEASED, shadow);
+                scene.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+                for (Node node = (Node) targets.get(0); node != null; node = node.getParent()) {
+                    assertNotSame(bar, node, platform + " a press under the bar is not the bar's");
+                }
+            });
+
+            // without a root as before
+            var plain = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            show(platform, plain);
+            select(plain, 4, 8);
+            dragHandle(plain, "end", at(plain, 8), at(plain, 12));
+            assertFalse(menuItems().isEmpty(), platform + " menu without a root");
+            assertTrue(FxPlatform.runAndWait(() -> Window.getWindows().stream().anyMatch(window -> window instanceof Popup popup
+                    && popup.isShowing() && popup.getScene().getRoot().lookup(".text-menu") != null)), platform + " in a Popup");
+            hidePopups();
+        }
+    }
+
+    // UIKit's edit menu of iOS 27 (part 27): 45 pt tall, 14.67 pt above the line and 1 pt above the start's handle,
+    // with no room above 15 pt below the line and on the end's handle. Android keeps the window's 10 and 8.
+    @Test
+    public void editMenuKeepsItsDistances() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            boolean ios = platform == MobileOs.IOS;
+            for (boolean above : new boolean[]{true, false}) {
+                for (boolean word : new boolean[]{true, false}) {
+                    String name = platform + (above ? " above" : " below") + (word ? " a word" : " a caret");
+                    var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+                    var scene = showInRoot(platform, FxPlatform.runAndWait(() -> {
+                        var box = new VBox(field);
+                        box.setPadding(new Insets(above ? 150 : 0, 20, 20, 20));
+                        return box;
+                    }));
+                    if (word) {
+                        select(field, 4, 12);
+                        FxPlatform.runAndWait(() -> {
+                            Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
+                            touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                            touch(scene, MouseEvent.MOUSE_RELEASED, grab);
+                        });
+                    } else {
+                        focus(field, 4);
+                        tap(field, at(field, 4));
+                        if (!ios) {
+                            FxPlatform.runAndWait(() -> {
+                                Point2D grab = center(shownHandle(scene, "insertion").lookup(".knob"));
+                                touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                                touch(scene, MouseEvent.MOUSE_RELEASED, grab);
+                            });
+                        }
+                    }
+                    awaitMenu();
+                    FxPlatform.runAndWait(() -> {
+                        ((MobileRoot) scene.getRoot()).finishTransitions();
+                        var bar = sceneBounds(textMenu());
+                        var line = sceneBounds(field.lookup(".text"));
+                        double top = line.getMinY();
+                        double bottom = line.getMaxY();
+                        for (Node handle : scene.getRoot().lookupAll(".text-handle")) {
+                            if (handle.isVisible()) {
+                                var box = handle.localToScene(handle.getBoundsInLocal());
+                                top = Math.min(top, box.getMinY());
+                                bottom = Math.max(bottom, box.getMaxY());
+                            }
+                        }
+                        if (ios) {
+                            assertEquals(45, bar.getHeight(), 0.01, name);
+                        }
+                        if (above) {
+                            assertEquals(ios ? Math.min(line.getMinY() - 14.67, top - 1) : line.getMinY() - 10, bar.getMaxY(), 0.51, name);
+                        } else {
+                            assertEquals(ios ? Math.max(line.getMaxY() + 15, bottom) : bottom + 8, bar.getMinY(), 0.51, name);
+                        }
+                        assertTrue(bar.getMinX() >= 8 && bar.getMaxX() <= scene.getWidth() - 8, name + " inside the root's margins");
+                    });
+                }
+            }
+        }
+    }
+
+    @Test
+    public void editMenuClosesWithATapElsewhereTypingScrollingFocusLossNavigationAndBack() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var other = FxPlatform.runAndWait(() -> new Button("other"));
+            var scroll = FxPlatform.runAndWait(() -> {
+                var box = new VBox(40, field, other);
+                box.setPadding(new Insets(150, 20, 20, 20));
+                box.setMinHeight(1200);
+                var pane = new ScrollPane(box);
+                pane.setFitToWidth(true);
+                return pane;
+            });
+            // below the page a bar that takes no focus
+            var scene = showInRoot(platform, FxPlatform.runAndWait(() -> {
+                var bar = new Region();
+                bar.setMinHeight(60);
+                var page = new VBox(scroll, bar);
+                VBox.setVgrow(scroll, Priority.ALWAYS);
+                return page;
+            }));
+            var root = FxPlatform.runAndWait(() -> (MobileRoot) scene.getRoot());
+            Runnable open = () -> {
                 select(field, 4, 12);
-                var start = FxPlatform.runAndWait(() -> shownHandle(scene, "start"));
-                assertEquals(rooted, FxPlatform.runAndWait(() -> start.getParent() != field), name);
-                // a tap on a handle shows the menu
                 FxPlatform.runAndWait(() -> {
-                    Point2D grab = center(start.lookup(".knob"));
+                    Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
                     touch(scene, MouseEvent.MOUSE_PRESSED, grab);
                     touch(scene, MouseEvent.MOUSE_RELEASED, grab);
                 });
-                assertFalse(menuItems().isEmpty(), name + " menu shown");
-                gaps[i] = FxPlatform.runAndWait(() -> {
-                    var bar = Window.getWindows().stream().filter(window -> window instanceof Popup popup && popup.isShowing())
-                            .map(window -> window.getScene().getRoot().lookup(".text-menu")).filter(Objects::nonNull).findFirst().orElseThrow();
-                    var target = start.lookup(".target");
-                    return target.localToScreen(target.getBoundsInLocal()).getMinY() - bar.localToScreen(bar.getLayoutBounds()).getMaxY();
-                });
-                assertTrue(gaps[i] >= 8 - 0.5, name + " the bar ends " + gaps[i] + " above the start handle");
-                hidePopups();
-            }
-            assertEquals(gaps[0], gaps[1], 1, platform + " the same distance in both hosts");
+                assertFalse(menuItems().isEmpty(), platform + " menu shown");
+            };
+
+            open.run();
+            FxPlatform.runAndWait(() -> {
+                Point2D beside = new Point2D(scene.getWidth() - 30, scene.getHeight() - 30);
+                touch(scene, MouseEvent.MOUSE_PRESSED, beside);
+                touch(scene, MouseEvent.MOUSE_RELEASED, beside);
+            });
+            assertTrue(menuItems().isEmpty(), platform + " a tap elsewhere");
+            assertEquals(new IndexRange(4, 12), FxPlatform.runAndWait(field::getSelection), platform + " which leaves the selection");
+
+            open.run();
+            FxPlatform.runAndWait(() -> field.replaceSelection("x"));
+            assertTrue(menuItems().isEmpty(), platform + " typing");
+            FxPlatform.runAndWait(() -> field.setText("Ada Lovelace"));
+
+            open.run();
+            FxPlatform.runAndWait(() -> scroll.setVvalue(0.02));
+            assertTrue(menuItems().isEmpty(), platform + " scrolling");
+            FxPlatform.runAndWait(() -> scroll.setVvalue(0));
+
+            open.run();
+            FxPlatform.runAndWait(other::requestFocus);
+            assertTrue(menuItems().isEmpty(), platform + " the focus loss");
+
+            open.run();
+            FxPlatform.runAndWait(root::closeForNavigation);
+            assertTrue(menuItems().isEmpty(), platform + " a navigation");
+
+            open.run();
+            assertTrue(FxPlatform.runAndWait(root::back), platform + " back takes it");
+            assertTrue(menuItems().isEmpty(), platform + " back");
+            assertFalse(FxPlatform.runAndWait(root::back), platform + " and nothing else");
         }
+    }
+
+    // UIKit's bar after a tap on the caret comes about 0.45 s after the finger went down and fades in (parts 27 and
+    // 28): ours waits out the double tap, which selects the word without the caret's bar in between
+    @Test
+    public void iosCaretMenuWaitsOutADoubleTap() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var scene = showInRoot(MobileOs.IOS, FxPlatform.runAndWait(() -> {
+            var box = new VBox(field);
+            box.setPadding(new Insets(150, 20, 20, 20));
+            return box;
+        }));
+        var root = FxPlatform.runAndWait(() -> (MobileRoot) scene.getRoot());
+        FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(false));
+        focus(field, 6);
+        Point2D caret = at(field, 6);
+        FxPlatform.runAndWait(() -> {
+            fire(field, MouseEvent.MOUSE_PRESSED, caret);
+            fire(field, MouseEvent.MOUSE_RELEASED, caret);
+            assertNull(textMenu(), "not with the tap");
+        });
+        awaitMenu();
+        assertEquals(List.of("Paste", "Select", "Select All"), menuItems());
+        FxPlatform.runAndWait(() -> {
+            root.finishTransitions();
+            assertEquals(1, textMenu().getOpacity());
+            // a tap elsewhere closes it
+            touch(scene, MouseEvent.MOUSE_PRESSED, new Point2D(150, 350));
+            touch(scene, MouseEvent.MOUSE_RELEASED, new Point2D(150, 350));
+            assertNull(textMenu());
+        });
+
+        // two taps on the caret
+        Thread.sleep(400);
+        FxPlatform.runAndWait(() -> {
+            fire(field, MouseEvent.MOUSE_PRESSED, caret);
+            fire(field, MouseEvent.MOUSE_RELEASED, caret);
+            assertNull(textMenu(), "not with the first tap");
+            fire(field, MouseEvent.MOUSE_PRESSED, caret);
+            fire(field, MouseEvent.MOUSE_RELEASED, caret);
+            assertEquals(new IndexRange(4, 12), field.getSelection(), "the word");
+            // the word's menu at once, fading in
+            assertEquals(0, textMenu().getOpacity(), "faint at first");
+            root.finishTransitions();
+            assertEquals(1, textMenu().getOpacity());
+        });
+        assertEquals(List.of("Cut", "Copy", "Paste"), menuItems());
+        // the caret's bar does not come later either
+        Thread.sleep(400);
+        assertEquals(List.of("Cut", "Copy", "Paste"), menuItems());
+    }
+
+    // Material's toolbar appears at once
+    @Test
+    public void androidEditMenuDoesNotFade() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var scene = showInRoot(MobileOs.ANDROID, FxPlatform.runAndWait(() -> {
+            var box = new VBox(field);
+            box.setPadding(new Insets(150, 20, 20, 20));
+            return box;
+        }));
+        FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(false));
+        select(field, 4, 12);
+        FxPlatform.runAndWait(() -> {
+            Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
+            touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+            touch(scene, MouseEvent.MOUSE_RELEASED, grab);
+            assertEquals(1, textMenu().getOpacity());
+        });
     }
 
     // UIKit's loupe of iOS 27 (parts 24 and 27, desk M-T5): a capsule of 117 x 86 pt from the press of a knob on, grown
@@ -1681,31 +1902,41 @@ public class TextTouchTest {
         });
     }
 
+    // the menu's bar, in its Popup or on a root's menu layer, null while it is hidden
+    private static Node textMenu() {
+        for (Window window : Window.getWindows()) {
+            if (window.isShowing() && window.getScene() != null && window.getScene().getRoot().lookup(".text-menu") instanceof Node bar) {
+                return bar;
+            }
+        }
+        return null;
+    }
+
     // the menu's items, none while it is hidden
     private static List<String> menuItems() {
         FxPlatform.waitForEvents();
-        return FxPlatform.runAndWait(() -> {
-            for (Window window : Window.getWindows()) {
-                if (window instanceof Popup popup && popup.isShowing() && !popup.getContent().isEmpty()
-                        && popup.getContent().get(0).getStyleClass().contains("text-menu")) {
-                    return ((javafx.scene.Parent) popup.getContent().get(0)).getChildrenUnmodifiable().stream()
-                            .filter(node -> node instanceof Label)
-                            .map(node -> ((Label) node).getText())
-                            .toList();
-                }
-            }
-            return List.of();
-        });
+        return FxPlatform.runAndWait(() -> textMenu() instanceof Parent bar ? bar.getChildrenUnmodifiable().stream()
+                .filter(node -> node instanceof Label)
+                .map(node -> ((Label) node).getText())
+                .toList() : List.<String>of());
+    }
+
+    // until the menu shows, e.g. iOS's after a tap on the caret, which waits out a double tap
+    private static void awaitMenu() throws Exception {
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> textMenu() != null));
     }
 
     private static void tapItem(String text) {
+        try {
+            awaitMenu();
+        } catch (Exception e) {
+            throw new AssertionError("no menu with " + text, e);
+        }
         var item = FxPlatform.runAndWait(() -> {
-            for (Window window : Window.getWindows()) {
-                if (window instanceof Popup popup && popup.isShowing() && !popup.getContent().isEmpty()) {
-                    for (Node node : ((javafx.scene.Parent) popup.getContent().get(0)).getChildrenUnmodifiable()) {
-                        if (node instanceof Label label && label.getText().equals(text)) {
-                            return label;
-                        }
+            if (textMenu() instanceof Parent bar) {
+                for (Node node : bar.getChildrenUnmodifiable()) {
+                    if (node instanceof Label label && label.getText().equals(text)) {
+                        return label;
                     }
                 }
             }

@@ -195,6 +195,8 @@ public class Motion {
     // UIMenu's dismissal shrinks to its control and speeds up, 100 to 135 ms at 30 fps on iOS 27
     public static final Duration IOS_MENU_CLOSE = SHORT;
     public static final Interpolator IOS_MENU_CLOSING = Interpolator.SPLINE(0.4, 0, 1, 1);
+    // UIKit's edit menu over a text fades in, 130 to 140 ms at 30 fps on iOS 27
+    public static final Duration IOS_TEXT_MENU_FADE = Duration.millis(130);
     // MaterialSwitch's thumb, with which the themes fade the track and the handle's colour
     public static final Duration SWITCH_SLIDE = Duration.millis(250);
     // its handle to the pressed size before it leaves, in the themes, measured on the S20 as about 70 ms

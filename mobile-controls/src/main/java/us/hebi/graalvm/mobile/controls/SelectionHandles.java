@@ -278,16 +278,23 @@ final class SelectionHandles {
     }
 
     /**
+     * The lines of the selection's ends or of the caret in the control's coordinates, null with none of them in view
+     */
+    Bounds lines() {
+        var selection = control.getSelection();
+        Bounds visible = visibleBox(text);
+        return selection.getLength() > 0
+                ? union(inView(lineBounds(text.caretShape(selection.getStart(), true)), visible),
+                inView(lineBounds(text.caretShape(selection.getEnd() - 1, false)), visible))
+                : inView(lineBounds(caretShape(control.getCaretPosition())), visible);
+    }
+
+    /**
      * The selection's ends or the caret with the handles on them, in the control's coordinates, for a menu
      * above or below them, or null with none of them in view
      */
     Bounds anchor() {
-        var selection = control.getSelection();
-        Bounds visible = visibleBox(text);
-        Bounds bounds = selection.getLength() > 0
-                ? union(inView(lineBounds(text.caretShape(selection.getStart(), true)), visible),
-                inView(lineBounds(text.caretShape(selection.getEnd() - 1, false)), visible))
-                : inView(lineBounds(caretShape(control.getCaretPosition())), visible);
+        Bounds bounds = lines();
         for (Handle handle : List.of(start, end, insertion)) {
             if (handle.pane.isVisible()) {
                 bounds = union(bounds, handle.bounds());

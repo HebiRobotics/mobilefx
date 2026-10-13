@@ -6758,14 +6758,14 @@ Text {
   -fx-background-radius: 10px;
   -fx-effect: dropshadow(gaussian, -color-shadow-default, 16px, 0, 0, 4px);
   -fx-alignment: center;
-  -fx-pref-height: 38px;
+  -fx-pref-height: 45px;
 }
 .text-menu > .item {
   -fx-font-size: 15px;
   -fx-text-fill: -color-text-menu-fg;
   -fx-padding: 0 14px;
-  -fx-min-height: 38px;
-  -fx-pref-height: 38px;
+  -fx-min-height: 45px;
+  -fx-pref-height: 45px;
   -fx-alignment: center;
 }
 .text-menu > .item:active {
@@ -6777,7 +6777,7 @@ Text {
   -fx-min-width: 0.5px;
   -fx-pref-width: 0.5px;
   -fx-max-width: 0.5px;
-  -fx-pref-height: 38px;
+  -fx-pref-height: 45px;
 }
 
 .segmented-control {
