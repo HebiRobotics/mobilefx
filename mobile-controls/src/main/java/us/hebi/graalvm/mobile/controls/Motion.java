@@ -186,6 +186,11 @@ public class Motion {
     public static final Duration SIDE_SHEET_CLOSE = Duration.millis(200);
     // a menu expands from its edge at the control while it fades in, not measured
     public static final Duration MENU_EXPAND = Duration.millis(250);
+    // a menu fades out without a scale, a box's list of values faster, measured on the S20
+    public static final Duration MENU_CLOSE = Duration.millis(230);
+    public static final Duration DROPDOWN_CLOSE = Duration.millis(85);
+    // UIMenu's dismissal, not measured: the open's scale and fade backward
+    public static final Duration IOS_MENU_CLOSE = SHORT;
     // MaterialSwitch's thumb, with which the themes fade the track and the handle's colour
     public static final Duration SWITCH_SLIDE = Duration.millis(250);
     // its handle to the pressed size before it leaves, in the themes, measured on the S20 as about 70 ms

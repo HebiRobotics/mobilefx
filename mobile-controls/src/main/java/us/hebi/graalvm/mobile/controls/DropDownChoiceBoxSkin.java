@@ -11,6 +11,11 @@ import javafx.scene.Node;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.RadioMenuItem;
+import javafx.scene.control.Separator;
+import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.skin.ChoiceBoxSkin;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
@@ -41,8 +46,19 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         super(control);
         label = (Label) Skins.part(this, "label");
         openButton = Skins.part(this, "open-button");
-        // after the stock skin's, which has shown the menu over the box
+        // The stock skin's shows its menu in a window over the box, which then drops. With a MobileRoot above the
+        // box the menu shows in the scene instead.
+        var stock = unregisterChangeListeners(control.showingProperty());
         registerChangeListener(control.showingProperty(), observable -> {
+            var root = control.isShowing() ? MobileRoot.of(control) : null;
+            if (root != null) {
+                showInScene(root);
+                return;
+            }
+            if (sceneMenu != null) {
+                sceneMenu.hide();
+            }
+            stock.accept(observable);
             if (control.isShowing()) {
                 drop();
             }
@@ -68,6 +84,9 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
         longest.dispose();
+        if (sceneMenu != null) {
+            sceneMenu.hide();
+        }
         super.dispose();
     }
 
@@ -113,6 +132,46 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
     protected void layoutChildren(double x, double y, double w, double h) {
         super.layoutChildren(x, y, w, h);
         label.resize(Math.max(0, w - openButton.prefWidth(-1)), h);
+    }
+
+    private void showInScene(MobileRoot root) {
+        var control = getSkinnable();
+        if (sceneMenu == null) {
+            sceneMenu = new SceneMenu(control, true, control::hide);
+        }
+        var selection = control.getSelectionModel();
+        sceneMenu.show(root, items(), selection == null ? -1 : selection.getSelectedIndex(), motion.get() == Motion.Style.IOS);
+    }
+
+    // The box's items as the rows of the stock skin's menu, which keeps its own private
+    private List<MenuItem> items() {
+        var control = getSkinnable();
+        var selection = control.getSelectionModel();
+        var group = new ToggleGroup();
+        var items = new ArrayList<MenuItem>();
+        for (int i = 0; i < control.getItems().size(); i++) {
+            T value = control.getItems().get(i);
+            if (value instanceof SeparatorMenuItem separator) {
+                items.add(separator);
+            } else if (value instanceof Separator) {
+                items.add(new SeparatorMenuItem());
+            } else {
+                var converter = control.getConverter();
+                var item = new RadioMenuItem(converter != null ? converter.toString(value) : value == null ? "" : value.toString());
+                item.setId("choice-box-menu-item");
+                item.setMnemonicParsing(false);
+                item.setToggleGroup(group);
+                item.setSelected(selection != null && selection.getSelectedIndex() == i);
+                int index = i;
+                item.setOnAction(event -> {
+                    if (control.getSelectionModel() != null) {
+                        control.getSelectionModel().select(index);
+                    }
+                });
+                items.add(item);
+            }
+        }
+        return items;
     }
 
     // Below the box where the menu fits, else above where it fits, else on the side with more room and as
@@ -211,6 +270,8 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
     private final EventHandler<MouseEvent> onPressed = event -> openAtPress = getSkinnable().isShowing();
     private final EventHandler<MouseEvent> onReleased = this::released;
     private boolean openAtPress;
+    // the menu in the scene, once it showed there
+    private SceneMenu sceneMenu;
 
     // the property is the skin's, which only the current skin of a control has
     private static final CssMetaData<ChoiceBox<?>, BoxWidth> WIDTH = BoxWidth.metaData(

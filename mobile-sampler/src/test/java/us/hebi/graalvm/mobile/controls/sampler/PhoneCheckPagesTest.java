@@ -160,6 +160,9 @@ public class PhoneCheckPagesTest {
                     var menu = menuOnScreen(control);
                     assertTrue(menu.getHeight() > box.getHeight(), what + " open " + menu);
                     assertTrue(menu.getMinY() < box.getMinY() && menu.getMaxY() <= box.getMaxY() + 1, what + " upward " + menu + " from " + box);
+                    assertEquals(control instanceof ComboBox, Window.getWindows().stream().anyMatch(window -> window instanceof PopupWindow),
+                            what + ": in the scene under the sampler's root, a ComboBox's list still in a window");
+                    close(control);
                 });
                 hidePopups();
                 FxPlatform.waitForEvents();
@@ -383,10 +386,24 @@ public class PhoneCheckPagesTest {
         }
     }
 
+    private static void close(Control control) {
+        if (control instanceof MenuButton button) {
+            button.hide();
+        } else if (control instanceof ChoiceBox<?> box) {
+            box.hide();
+        } else {
+            ((ComboBox<?>) control).hide();
+        }
+    }
+
     // the menu or the list itself on the screen, without the shadow around it
     private static Bounds menuOnScreen(Control control) {
         if (control.getSkin() instanceof ComboBoxListViewSkin<?> skin) {
             return skin.getPopupContent().localToScreen(skin.getPopupContent().getLayoutBounds());
+        }
+        // in the scene, on the layer of the root above the control
+        if (MobileRoot.of(control).lookup(".scene-menu .context-menu") instanceof Region card) {
+            return card.localToScreen(card.getLayoutBounds());
         }
         for (Window window : Window.getWindows()) {
             if (window instanceof ContextMenu menu && menu.getOwnerNode() == control) {

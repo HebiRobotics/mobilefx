@@ -5,6 +5,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import us.hebi.graalvm.mobile.controls.FxPlatform;
 import us.hebi.graalvm.mobile.controls.Icons;
 import us.hebi.graalvm.mobile.controls.MobileOs;
+import us.hebi.graalvm.mobile.controls.MobileRoot;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
 import us.hebi.graalvm.mobile.controls.Page;
 import us.hebi.graalvm.mobile.controls.SceneDialog;
@@ -66,6 +68,27 @@ public class SamplerBackTest {
             assertTrue(Sampler.back(page));
             assertFalse(combo.isShowing(), "told by its onAutoHide");
             assertFalse(Sampler.back(page), "nothing left, the app leaves");
+        });
+    }
+
+    // the phone sampler's area is the root of its pages, where a ChoiceBox's menu shows in the scene
+    @Test
+    public void closesTheSceneMenuOfAPageWithoutShell() throws Exception {
+        var choice = FxPlatform.runAndWait(() -> {
+            var created = new ChoiceBox<String>();
+            created.getItems().addAll("One", "Two");
+            return created;
+        });
+        var area = FxPlatform.runAndWait(() -> new MobileRoot(new VBox(choice)));
+        show(new StackPane(area));
+        FxPlatform.runAndWait(choice::show);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertTrue(choice.isShowing());
+            assertTrue(Window.getWindows().stream().noneMatch(window -> window instanceof PopupWindow), "in the scene");
+            assertTrue(Sampler.back(area));
+            assertFalse(choice.isShowing());
+            assertFalse(Sampler.back(area), "nothing left, the app leaves");
         });
     }
 

@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.beans.InvalidationListener;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.event.Event;
@@ -10,9 +11,12 @@ import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Window;
+
+import java.util.List;
 
 /**
  * The phones' touch on a MenuButton in place of the stock behavior's press and release, which opens the menu
@@ -39,13 +43,19 @@ final class MenuTouch {
         opener.addEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         opener.addEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
         opener.addEventHandler(Gestures.CANCELED, onCanceled);
+        // before the stock skin's, which shows the menu's window: a property tells those that listen for a change last
+        button.showingProperty().addListener(beforeShowing);
         // after the stock skin's, which has shown the menu
         button.showingProperty().addListener(onShowing);
     }
 
     void dispose() {
+        button.showingProperty().removeListener(beforeShowing);
         button.showingProperty().removeListener(onShowing);
         follow(null);
+        if (sceneMenu != null) {
+            sceneMenu.hide();
+        }
         opener.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         opener.removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         opener.removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
@@ -85,7 +95,9 @@ final class MenuTouch {
             // a finger that rests on the button is not on a row of a menu that opened over it
             sliding = sliding || start.distance(event.getScreenX(), event.getScreenY()) > Gestures.TOUCH_SLOP;
             var menu = menu();
-            if (sliding && menu != null) {
+            if (sliding && inScene) {
+                sceneMenu.slideOver(event.getSceneX(), event.getSceneY());
+            } else if (sliding && menu != null) {
                 MenuDrag.slideOver(menu, event.getScreenX(), event.getScreenY());
             }
         } else if (!isOn(event)) {
@@ -104,12 +116,53 @@ final class MenuTouch {
         if (opened) {
             opened = false;
             var menu = menu();
-            if (sliding && menu != null) {
+            if (sliding && inScene) {
+                sceneMenu.liftOver(event.getSceneX(), event.getSceneY());
+            } else if (sliding && menu != null) {
                 MenuDrag.liftOver(menu, event.getScreenX(), event.getScreenY());
             }
         } else if (clicked && motion.getValue() == Motion.Style.ANDROID) {
             button.show();
         }
+    }
+
+    // With a MobileRoot above the button the menu shows in the scene (SceneMenu). The stock skin shows its window
+    // from a listener of its own that it keeps private, and ContextMenu.show returns for a menu without items:
+    // its menu is empty while the stock skin is told.
+    // TODO: a SplitMenuButton's menu is still a window (B.57 step 3)
+    private void beforeShowing() {
+        root = button.isShowing() && opener == button ? MobileRoot.of(button) : null;
+        if (root == null) {
+            return;
+        }
+        for (MenuItem item : button.getItems()) {
+            if (item.getParentPopup() != null) {
+                stock = item.getParentPopup();
+                stockItems = List.copyOf(stock.getItems());
+                stock.getItems().clear();
+                return;
+            }
+        }
+    }
+
+    private void showing(boolean showing) {
+        if (stock != null) {
+            // the stock skin keeps them in step with the button's by index
+            stock.getItems().setAll(stockItems);
+            stock = null;
+            stockItems = null;
+        }
+        inScene = showing && root != null && !button.getItems().isEmpty();
+        if (inScene) {
+            if (sceneMenu == null) {
+                sceneMenu = new SceneMenu(button, false, button::hide);
+            }
+            sceneMenu.show(root, button.getItems(), -1, motion.getValue() == Motion.Style.IOS);
+        } else if (sceneMenu != null) {
+            sceneMenu.hide();
+        }
+        root = null;
+        follow(showing && !inScene ? menu() : null);
     }
 
     // The stock fix only keeps the menu on the screen, where its side lies on the screen's edge or in a cutout.
@@ -194,10 +247,19 @@ final class MenuTouch {
     private final EventHandler<MouseEvent> onDragged = this::dragged;
     private final EventHandler<MouseEvent> onReleased = this::released;
     private final EventHandler<Event> onCanceled = this::canceled;
-    private final ChangeListener<Boolean> onShowing = (observable, old, showing) -> follow(showing ? menu() : null);
+    private final InvalidationListener beforeShowing = observable -> beforeShowing();
+    private final ChangeListener<Boolean> onShowing = (observable, old, showing) -> showing(showing);
     private final ChangeListener<Number> onMenuMoved = (observable, old, value) -> keepFromTheEdges();
-    // the menu while it shows
+    // the menu's window while it shows
     private ContextMenu followed;
+    // the menu in the scene, once it showed there
+    private SceneMenu sceneMenu;
+    private boolean inScene;
+    // of the show that is being told
+    private MobileRoot root;
+    // the stock skin's menu and its items while it is empty
+    private ContextMenu stock;
+    private List<MenuItem> stockItems;
     // this touch opened the menu
     private boolean opened;
     // [screen px]

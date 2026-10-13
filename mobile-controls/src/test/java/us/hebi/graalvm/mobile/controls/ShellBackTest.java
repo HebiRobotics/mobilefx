@@ -110,7 +110,7 @@ public class ShellBackTest {
         FxPlatform.runAndWait(() -> inner.show(menu.getScene().getRoot(), 20, 20));
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
-            assertEquals(2, showingPopups());
+            assertEquals(2, showingPopups(shell));
             escape(shell.getScene());
             assertFalse(inner.isShowing());
             assertTrue(menu.isShowing());
@@ -299,10 +299,10 @@ public class ShellBackTest {
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
             assertTrue(showing.getAsBoolean(), what);
-            assertEquals(1, showingPopups(), what);
+            assertEquals(1, showingPopups(shell), what);
             back(shell, escape);
             assertFalse(showing.getAsBoolean(), what);
-            assertEquals(0, showingPopups(), what);
+            assertEquals(0, showingPopups(shell), what);
             assertSame(page, shell.getCurrentPage(), what + " keeps the page");
             back(shell, escape);
             assertNotSame(page, shell.getCurrentPage(), what + " pops the page");
@@ -352,8 +352,11 @@ public class ShellBackTest {
         }
     }
 
-    private static long showingPopups() {
-        return Window.getWindows().stream().filter(window -> window instanceof PopupWindow).count();
+    // the stock popups' windows and the menus in the scene
+    private static long showingPopups(Shell shell) {
+        return Window.getWindows().stream().filter(window -> window instanceof PopupWindow).count()
+                + MobileRoot.overlays(MobileRoot.of(shell).getLayer(MobileRoot.Layer.MENU)).stream()
+                .filter(overlay -> overlay instanceof Overlay menu && menu.isShowing()).count();
     }
 
     // as the keyboard sends it, to the focus owner or the scene

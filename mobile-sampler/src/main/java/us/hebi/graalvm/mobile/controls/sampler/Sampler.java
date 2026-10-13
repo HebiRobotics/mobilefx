@@ -47,6 +47,8 @@ public class Sampler extends Application {
         page.setAlignment(Pos.TOP_CENTER);
         var phone = new ScrollPane(page);
         phone.setFitToWidth(true);
+        // a short page's root as tall as the window, like a phone's, so its menus have their room
+        phone.setFitToHeight(true);
         phone.setMaxWidth(SamplerPages.PHONE_WIDTH + 16);
         pages.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) -> {
             phone.setMaxWidth(selected.getWidth() + 16);
@@ -98,6 +100,10 @@ public class Sampler extends Application {
             return shell.back();
         }
         if (page.getScene() != null && MobileTheme.hidePopup(page.getScene().getWindow())) {
+            return true;
+        }
+        // a menu in the scene, on the root of a page without a shell
+        if (MobileRoot.of(page) instanceof MobileRoot root && root.back()) {
             return true;
         }
         if (page.lookup(".scene-dialog") instanceof SceneDialog dialog) {

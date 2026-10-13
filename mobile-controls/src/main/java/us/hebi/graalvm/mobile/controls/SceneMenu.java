@@ -1,0 +1,357 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.animation.Animation;
+import javafx.animation.Interpolator;
+import javafx.animation.Transition;
+import javafx.beans.InvalidationListener;
+import javafx.event.EventHandler;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
+import javafx.scene.AccessibleRole;
+import javafx.scene.CacheHint;
+import javafx.scene.Group;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.MenuItem;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.transform.Scale;
+
+import java.util.List;
+
+/**
+ * A menu in the scene, on the menu layer of the {@link MobileRoot} above the control that opens it, in place
+ * of the stock ContextMenu's window: UIMenu over its button on iOS, Material 3's menu below it on Android, or
+ * above it without room, inside the root, the safe area and above the keyboard, and scrolling where it is
+ * taller than that. It follows its control when a page scrolls. A press beside it closes it and goes no
+ * further, except beside a box's list of values in the Android theme, which passes it on as the exposed
+ * dropdown menu does. The menu takes no focus. The container's fill and shadow are a node of their own under
+ * the rows that renders once per size, so a row that lights up repaints no shadow.
+ *
+ * @author Florian Enner
+ * @since 13 Oct 2026
+ */
+final class SceneMenu extends Region implements Overlay {
+
+    /**
+     * @param opener   the control the menu belongs to and is placed at
+     * @param dropDown a box's list of values, at least as wide as the box, instead of a menu of actions
+     * @param onClose  when the menu closes other than through {@link #hide}, for the control to follow
+     */
+    SceneMenu(Region opener, boolean dropDown, Runnable onClose) {
+        this.opener = opener;
+        this.dropDown = dropDown;
+        this.onClose = onClose;
+        getStyleClass().add("scene-menu");
+        // a press beside the card goes to what is under it unless the scrim takes it
+        setPickOnBounds(false);
+        scrim.getStyleClass().add("scrim");
+        // UIKit's "Dismiss popup" over the dimming view, a screen reader cannot tap outside
+        scrim.setAccessibleRole(AccessibleRole.BUTTON);
+        scrim.setAccessibleText("Dismiss popup");
+        scrim.addEventHandler(MouseEvent.MOUSE_PRESSED, event -> {
+            event.consume();
+            close();
+        });
+        // a finger from the scrim does not scroll the page
+        scrim.addEventHandler(ScrollEvent.ANY, ScrollEvent::consume);
+        surface.getStyleClass().add("menu-surface");
+        surface.setCache(true);
+        surface.setCacheHint(CacheHint.SPEED);
+        surface.setMouseTransparent(true);
+        card.getStyleClass().add("context-menu");
+        card.setAccessibleRole(AccessibleRole.CONTEXT_MENU);
+        frame.setAutoSizeChildren(false);
+        frame.getTransforms().add(scale);
+        getChildren().addAll(scrim, frame);
+    }
+
+    /**
+     * Shows the items on the root's menu layer in place of the menu that shows there
+     *
+     * @param selected the index of the item in the middle of a menu that scrolls, -1 for its start
+     * @param over     lies over the opener from the edge of what the theme draws of it, as UIMenu, instead of
+     *                 below or above it
+     */
+    void show(MobileRoot root, List<? extends MenuItem> items, int selected, boolean over) {
+        for (Node overlay : List.copyOf(MobileRoot.overlays(root.getLayer(MobileRoot.Layer.MENU)))) {
+            if (overlay instanceof SceneMenu menu && menu != this) {
+                menu.close();
+            }
+        }
+        if (this.root != null) {
+            // still on its way out
+            closed();
+        }
+        this.root = root;
+        this.over = over;
+        showing = true;
+        android = MobileTheme.getPlatform() == MobileOs.ANDROID;
+        // Android's exposed dropdown menu passes a tap beside it on, a scrim would take it
+        scrim.setVisible(!(android && dropDown));
+        rows.setItems(items);
+        rows.reveal(selected);
+        requestLayout();
+        root.show(MobileRoot.Layer.MENU, this);
+        var layer = root.getLayer(MobileRoot.Layer.MENU);
+        // placed now, for a finger that slides from the opener onto a row in the same touch
+        layer.applyCss();
+        layer.layout();
+        opener.localToSceneTransformProperty().addListener(openerMoved);
+        opener.layoutBoundsProperty().addListener(openerMoved);
+        if (!scrim.isVisible()) {
+            getScene().addEventFilter(MouseEvent.MOUSE_PRESSED, pressedInScene);
+            filtered = getScene();
+        }
+        open();
+    }
+
+    @Override
+    public boolean isShowing() {
+        return showing;
+    }
+
+    /**
+     * As back, a navigation and a press beside the menu close it
+     */
+    @Override
+    public void close() {
+        if (showing) {
+            hide();
+            onClose.run();
+        }
+    }
+
+    /**
+     * Fades out on Android, shrinks back toward its control on iOS, and leaves the layer
+     */
+    void hide() {
+        if (!showing) {
+            return;
+        }
+        showing = false;
+        // what is under a menu that leaves takes the next touch
+        setMouseTransparent(true);
+        opener.localToSceneTransformProperty().removeListener(openerMoved);
+        opener.layoutBoundsProperty().removeListener(openerMoved);
+        if (filtered != null) {
+            filtered.removeEventFilter(MouseEvent.MOUSE_PRESSED, pressedInScene);
+            filtered = null;
+        }
+        stopMotion();
+        if (!Motion.isOn(this)) {
+            closed();
+            return;
+        }
+        double from = frame.getOpacity();
+        var fade = new Transition() {
+            {
+                setCycleDuration(android ? dropDown ? Motion.DROPDOWN_CLOSE : Motion.MENU_CLOSE : Motion.IOS_MENU_CLOSE);
+                setInterpolator(Interpolator.LINEAR);
+            }
+
+            @Override
+            protected void interpolate(double fraction) {
+                apply(android ? 1 : 1 - fraction, from * (1 - fraction));
+            }
+        };
+        play(fade, this::closed);
+    }
+
+    /**
+     * Lights the row under a finger that went down outside the menu, e.g. on the button that opened it
+     *
+     * @param sceneX of the finger, as sceneY
+     */
+    void slideOver(double sceneX, double sceneY) {
+        rows.slideOver(sceneX, sceneY);
+    }
+
+    /**
+     * Chooses the row that such a finger lifts on, like a tap on it
+     */
+    void liftOver(double sceneX, double sceneY) {
+        rows.liftOver(sceneX, sceneY);
+    }
+
+    // the container with its padding, as large as the stock menu
+    Region getCard() {
+        return card;
+    }
+
+    private void closed() {
+        stopMotion();
+        rows.dispose();
+        if (root != null) {
+            root.hide(MobileRoot.Layer.MENU, this);
+            root = null;
+        }
+        setMouseTransparent(false);
+        apply(1, 1);
+    }
+
+    // The tap beside a menu without a scrim. Not one on the opener, whose own press and lift close the menu.
+    private void pressedInScene(MouseEvent event) {
+        for (Node node = event.getTarget() instanceof Node target ? target : null; node != null; node = node.getParent()) {
+            if (node == this || node == opener) {
+                return;
+            }
+        }
+        close();
+    }
+
+    // UIMenu's spring from its control, Material 3's expansion from the edge at the control (PopupMotion)
+    private void open() {
+        stopMotion();
+        if (!Motion.isOn(this)) {
+            apply(1, 1);
+            return;
+        }
+        if (android) {
+            var expand = new Transition() {
+                {
+                    setCycleDuration(Motion.MENU_EXPAND);
+                    setInterpolator(Motion.ENTER);
+                }
+
+                @Override
+                protected void interpolate(double fraction) {
+                    apply(fraction, fraction);
+                }
+            };
+            apply(0, 0);
+            play(expand, this::stopMotion);
+        } else {
+            var spring = new SpringTransition(PRECISION, value -> apply(value, value));
+            spring.set(0);
+            spring.animateTo(Motion.MENU, 1);
+            apply(0, 0);
+            play(spring, this::stopMotion);
+        }
+    }
+
+    private void play(Animation animation, Runnable onFinished) {
+        motion = animation;
+        // a scaled menu repaints every row each frame (~15 ms for 26 rows on the S20), a cached one scales a texture
+        frame.setCacheHint(CacheHint.SCALE);
+        frame.setCache(true);
+        animation.setOnFinished(event -> onFinished.run());
+        animation.play();
+    }
+
+    private void stopMotion() {
+        if (motion != null) {
+            motion.setOnFinished(null);
+            motion.stop();
+            motion = null;
+        }
+        frame.setCache(false);
+        frame.setCacheHint(CacheHint.DEFAULT);
+    }
+
+    /**
+     * @param size    from the start (0) to the rest (1), may pass it with the spring
+     * @param opacity of the menu
+     */
+    private void apply(double size, double opacity) {
+        double from = android ? MATERIAL_FROM : IOS_FROM;
+        double factor = from + (1 - from) * size;
+        scale.setX(android ? 1 : factor);
+        scale.setY(factor);
+        frame.setOpacity(Math.min(1, Math.max(0, opacity)));
+    }
+
+    // The root without what the system bars and the keyboard cover
+    private Bounds area() {
+        double minX = 0;
+        double minY = 0;
+        double maxX = getWidth();
+        double maxY = getHeight();
+        var scene = getScene();
+        var safe = MobileTheme.getSafeArea(opener);
+        if (scene != null) {
+            var inScene = localToScene(getLayoutBounds());
+            minX += Math.max(0, safe.getLeft() - inScene.getMinX());
+            minY += Math.max(0, safe.getTop() - inScene.getMinY());
+            maxX -= Math.max(0, inScene.getMaxX() - (scene.getWidth() - safe.getRight()));
+            maxY -= Math.max(0, inScene.getMaxY() - (scene.getHeight() - safe.getBottom()));
+        }
+        if (root != null) {
+            maxY = Math.min(maxY, getHeight() - root.getKeyboard());
+        }
+        return new BoundingBox(minX, minY, Math.max(0, maxX - minX), Math.max(0, maxY - minY));
+    }
+
+    // Over the opener from its far edge toward the middle of the area, as UIMenu. Else below it where the menu
+    // fits, else above where it fits, else on the side with more room and as tall as that room, where it scrolls.
+    @Override
+    protected void layoutChildren() {
+        scrim.resizeRelocate(0, 0, getWidth(), getHeight());
+        // read, so the next move invalidates it again
+        opener.getLocalToSceneTransform();
+        if (opener.getScene() != getScene() || getScene() == null) {
+            return;
+        }
+        var box = sceneToLocal(opener.localToScene(opener.getLayoutBounds()));
+        var drawn = sceneToLocal(opener.localToScene(Skins.drawn(opener)));
+        var area = area();
+        // a list at least as wide as its box, as a ComboBox's, up to the theme's max width
+        double width = Math.max(card.minWidth(-1), Math.min(Math.max(card.prefWidth(-1), dropDown ? box.getWidth() : 0), card.maxWidth(-1)));
+        double height = card.prefHeight(-1);
+        double below = area.getMaxY() - box.getMaxY();
+        double above = box.getMinY() - area.getMinY();
+        boolean down = over ? box.getCenterY() < area.getMinY() + area.getHeight() / 2
+                : height <= below || height > above && below >= above;
+        height = Math.min(height, over ? area.getHeight() : Math.max(0, down ? below : above));
+        double x = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(box.getMinX(), area.getMaxX() - TextMenu.MARGIN - width));
+        double y = down ? box.getMaxY() : box.getMinY() - height;
+        if (over) {
+            y = Math.max(area.getMinY(), Math.min(down ? drawn.getMinY() : drawn.getMaxY() - height, area.getMaxY() - height));
+        }
+        x = snapPositionX(x);
+        y = snapPositionY(y);
+        width = snapSizeX(width);
+        height = snapSizeY(height);
+        surface.resizeRelocate(0, 0, width, height);
+        card.resizeRelocate(0, 0, width, height);
+        frame.setLayoutX(x);
+        frame.setLayoutY(y);
+        rows.setCornerRadius(Math.max(0, cornerRadius() - card.snappedBottomInset()));
+        // grows from the control: its middle along the menu, the menu's edge that is at it
+        scale.setPivotX(Math.min(width, Math.max(0, box.getCenterX() - x)));
+        scale.setPivotY(box.getCenterY() - y > height / 2 ? height : 0);
+    }
+
+    private double cornerRadius() {
+        var background = surface.getBackground();
+        return background == null || background.getFills().isEmpty() ? 0
+                : background.getFills().get(0).getRadii().getBottomLeftHorizontalRadius();
+    }
+
+    private final Region opener;
+    private final boolean dropDown;
+    private final Runnable onClose;
+    private final Region scrim = new Region();
+    private final Region surface = new Region();
+    private final MenuRows rows = new MenuRows(item -> close());
+    private final StackPane card = new StackPane(rows);
+    // what the open and close motion moves
+    private final Group frame = new Group(surface, card);
+    private final Scale scale = new Scale();
+    private final InvalidationListener openerMoved = observable -> requestLayout();
+    private final EventHandler<MouseEvent> pressedInScene = this::pressedInScene;
+    private MobileRoot root;
+    // the scene that has the filter while the menu shows without a scrim
+    private Scene filtered;
+    private boolean showing;
+    private boolean over;
+    private boolean android;
+    private Animation motion;
+
+    private static final double IOS_FROM = 0.6;
+    private static final double MATERIAL_FROM = 0.5;
+    private static final double PRECISION = 0.002;
+
+}

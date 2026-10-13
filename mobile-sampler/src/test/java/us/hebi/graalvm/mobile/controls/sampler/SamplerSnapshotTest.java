@@ -14,6 +14,7 @@ import javafx.scene.control.Control;
 import javafx.scene.control.MenuButton;
 import javafx.scene.image.Image;
 import javafx.scene.image.PixelFormat;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.PopupWindow;
@@ -98,8 +99,11 @@ public class SamplerSnapshotTest {
                 var images = new LinkedHashMap<String, BufferedImage>();
                 for (var page : SamplerPages.all()) {
                     var content = FxPlatform.runAndWait(page::create);
-                    // in a frame as the sampler's
-                    var root = new VBox(new MobileRoot(content));
+                    // in a frame as the sampler's, as tall as the stage like a phone's, so a menu has its room
+                    // below a short page
+                    var frame = new MobileRoot(new VBox(content));
+                    VBox.setVgrow(frame, Priority.ALWAYS);
+                    var root = new VBox(frame);
                     root.setPrefWidth(page.getWidth());
                     FxPlatform.showScene(() -> {
                         var scene = new Scene(root);
@@ -162,6 +166,10 @@ public class SamplerSnapshotTest {
         double bottom = content.getHeight();
         for (var popup : popups) {
             bottom = Math.max(bottom, popup.getY() + popup.getScene().getRoot().getBoundsInParent().getMaxY() - origin.getY());
+        }
+        // a menu in the scene with its shadow, which the snapshot of the scene has
+        for (Node surface : root.lookupAll(".scene-menu .menu-surface")) {
+            bottom = Math.max(bottom, root.sceneToLocal(surface.localToScene(surface.getBoundsInLocal())).getMaxY());
         }
         var image = toBufferedImage(snapshot(root, root.getWidth(), bottom));
         var graphics = image.createGraphics();

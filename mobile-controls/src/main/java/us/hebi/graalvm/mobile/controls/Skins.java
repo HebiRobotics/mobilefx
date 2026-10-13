@@ -42,6 +42,11 @@ final class Skins {
      * @return [screen px] null for a control that is not in a window
      */
     static Bounds drawnOnScreen(Region control) {
+        return control.localToScreen(drawn(control));
+    }
+
+    // the same in the control's own coordinates
+    static Bounds drawn(Region control) {
         var bounds = control.getLayoutBounds();
         var background = control.getBackground();
         if (background != null && !background.getFills().isEmpty()) {
@@ -49,7 +54,7 @@ final class Skins {
             bounds = new BoundingBox(bounds.getMinX() + insets.getLeft(), bounds.getMinY() + insets.getTop(),
                     bounds.getWidth() - insets.getLeft() - insets.getRight(), bounds.getHeight() - insets.getTop() - insets.getBottom());
         }
-        return control.localToScreen(bounds);
+        return bounds;
     }
 
     private Skins() {
