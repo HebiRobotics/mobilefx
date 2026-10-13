@@ -160,8 +160,8 @@ public class PhoneCheckPagesTest {
                     var menu = menuOnScreen(control);
                     assertTrue(menu.getHeight() > box.getHeight(), what + " open " + menu);
                     assertTrue(menu.getMinY() < box.getMinY() && menu.getMaxY() <= box.getMaxY() + 1, what + " upward " + menu + " from " + box);
-                    assertEquals(control instanceof ComboBox, Window.getWindows().stream().anyMatch(window -> window instanceof PopupWindow),
-                            what + ": in the scene under the sampler's root, a ComboBox's list still in a window");
+                    assertTrue(Window.getWindows().stream().noneMatch(window -> window instanceof PopupWindow),
+                            what + ": in the scene under the sampler's root");
                     close(control);
                 });
                 hidePopups();

@@ -17,23 +17,37 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Control;
+import javafx.scene.control.DateCell;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.PopupControl;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.SplitMenuButton;
+import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.skin.ComboBoxListViewSkin;
+import javafx.scene.control.skin.DatePickerSkin;
+import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
 import javafx.stage.PopupWindow;
@@ -45,6 +59,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.graalvm.mobile.controls.MobileRoot.Layer;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -99,7 +114,7 @@ public class SceneMenuTest {
     @Test
     public void rootShowsTheMenuInTheSceneAndNoRootInAWindow() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (String kind : KINDS) {
+            for (String kind : IN_SCENE) {
                 var what = platform + " " + kind;
                 var plain = control(platform, kind);
                 FxPlatform.showScene(() -> new Scene(new VBox(plain)), 393, 700);
@@ -195,13 +210,526 @@ public class SceneMenuTest {
         }
     }
 
+    // A ComboBox's list under a root is the list of its window, as large, at the same place from the box and with
+    // the same rows. The container's fill and shadow are the menu's, and the box keeps the focus, which it would
+    // hide its list without.
+    @Test
+    public void comboBoxListAsInItsWindow() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var what = platform + " ComboBox";
+            var plain = (ComboBox<?>) control(platform, "ComboBox");
+            FxPlatform.showScene(() -> {
+                var pane = new Pane(plain);
+                plain.relocate(100, 60);
+                return new Scene(pane);
+            }, 393, 700);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(plain::show);
+            FxPlatform.waitForEvents();
+            var stock = FxPlatform.runAndWait(() -> {
+                assertNotNull(window(plain), what + ": the stock window without a root");
+                var shape = listShape(plain, true);
+                plain.hide();
+                return shape;
+            });
+
+            var combo = (ComboBox<?>) control(platform, "ComboBox");
+            var page = page(combo, 100, 60);
+            FxPlatform.runAndWait(() -> {
+                combo.requestFocus();
+                combo.show();
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var list = list(combo);
+                var menu = menu(page.root);
+                assertSame(menu.getCard(), list.getParent(), what + ": the box's own list in the menu");
+                assertEquals(stock, listShape(combo, false), what);
+                assertEquals(list.localToScene(list.getLayoutBounds()), menu.getCard().localToScene(menu.getCard().getLayoutBounds()), what + ": the container is the list's");
+                var surface = (Region) menu.lookup(".menu-surface");
+                assertNotNull(surface.getEffect(), what + ": the shadow");
+                assertFalse(surface.getBackground().getFills().isEmpty(), what + ": the fill");
+                assertEquals(surface.getLayoutBounds(), menu.getCard().getLayoutBounds(), what + ": under the list");
+                assertNull(list.getEffect(), what + ": no second shadow");
+                assertTrue(list.getBackground() == null || list.getBackground().getFills().stream().allMatch(fill -> Color.TRANSPARENT.equals(fill.getFill())),
+                        what + ": no second fill");
+                assertSame(combo, page.scene.getFocusOwner(), what + ": the box keeps the focus");
+                combo.hide();
+                assertNull(menu(page.root), what + ": gone with the hide");
+                assertSame(menu.getCard(), list.getParent(), what + ": the list stays the menu's");
+            });
+        }
+    }
+
+    // A tap on a row picks it and closes the list. The list takes no focus, from the box, an editor or another control.
+    @Test
+    public void comboBoxTapPicksWithoutTheFocus() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            for (boolean editable : new boolean[]{false, true}) {
+                var what = platform + (editable ? " editable" : "") + " ComboBox";
+                @SuppressWarnings("unchecked")
+                var combo = (ComboBox<String>) control(platform, "ComboBox");
+                FxPlatform.runAndWait(() -> combo.setEditable(editable));
+                var page = page(combo, 100, 60);
+                var onArrow = FxPlatform.runAndWait(() -> sceneCenter(combo.lookup(".arrow-button")));
+                touch(page.scene, platform == MobileOs.IOS, onArrow, onArrow);
+                FxPlatform.waitForEvents();
+                var focused = FxPlatform.runAndWait(() -> {
+                    assertTrue(combo.isShowing(), what + ": a tap on the arrow opens");
+                    assertNotNull(menu(page.root), what + ": in the scene");
+                    assertTrue(Window.getWindows().stream().noneMatch(window -> window instanceof PopupWindow), what);
+                    return page.scene.getFocusOwner();
+                });
+                var onRow = FxPlatform.runAndWait(() -> sceneCenter(cell(list(combo), 2)));
+                touch(page.scene, platform == MobileOs.IOS, onRow, onRow);
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    assertEquals("Three", combo.getValue(), what + ": picked");
+                    assertFalse(combo.isShowing(), what + ": closed by the pick");
+                    assertNull(menu(page.root), what);
+                    assertSame(focused, page.scene.getFocusOwner(), what + ": the focus stayed where it was");
+                    assertFalse(list(combo).isFocused(), what);
+                    if (editable) {
+                        assertEquals("Three", combo.getEditor().getText(), what);
+                        assertEquals(5, combo.getEditor().getCaretPosition(), what + ": the caret behind the picked text");
+                    }
+                });
+            }
+        }
+    }
+
+    // A list longer than its ten rows opens on the selected item, scrolls under a finger that picks nothing, and is
+    // as tall as the room that the keyboard leaves
+    @Test
+    public void comboBoxListScrollsInItsRoom() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var what = platform + " ComboBox";
+            var fired = new ArrayList<String>();
+            var combo = (ComboBox<?>) tall(platform, "ComboBox", fired);
+            var page = page(combo, 100, 60);
+            FxPlatform.runAndWait(combo::show);
+            FxPlatform.waitForEvents();
+            var onRow = FxPlatform.runAndWait(() -> {
+                var card = cardBounds(page.root);
+                assertTrue(card.getMinY() >= 0 && card.getMaxY() <= page.root.getHeight(), what + ": inside the root " + card);
+                var selected = cell(list(combo), 20);
+                assertEquals(card.getMinY() + card.getHeight() / 2, sceneCenter(selected).getY(), selected.getHeight(), what + ": opens on the selected item");
+                return sceneCenter(selected);
+            });
+            FxPlatform.runAndWait(() -> {
+                long[] nanos = {0};
+                ((ScrollingListViewSkin<?>) list(combo).getSkin()).scrolling().nanoTime = () -> nanos[0];
+                glass(page.scene, MouseEvent.MOUSE_PRESSED, onRow);
+                for (int i = 1; i <= 10; i++) {
+                    nanos[0] += TOUCH_NANOS;
+                    glass(page.scene, MouseEvent.MOUSE_DRAGGED, onRow.add(0, -10 * i));
+                }
+                // held still before the lift, which then flings nothing
+                nanos[0] += 200_000_000;
+                glass(page.scene, MouseEvent.MOUSE_RELEASED, onRow.add(0, -100));
+                assertTrue(sceneCenter(cell(list(combo), 20)).getY() < onRow.getY() - Gestures.TOUCH_SLOP, what + ": scrolled");
+                assertTrue(combo.isShowing(), what + ": open after the drag");
+                assertEquals(List.of(), fired, what + ": a drag picks nothing");
+                page.root.setKeyboard(450, Duration.ZERO, null);
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var card = cardBounds(page.root);
+                assertTrue(card.getMinY() >= 0 && card.getMaxY() <= page.root.getHeight() - 450 + 0.5, what + ": above the keyboard " + card);
+                assertEquals(card.getHeight(), list(combo).getHeight(), 0.5, what + ": the list is as tall as its room");
+                page.root.setKeyboard(0, Duration.ZERO, null);
+                combo.hide();
+            });
+        }
+    }
+
+    // PopupsTest.comboBoxKeepsItsWidthWhenItOpens for a list in the scene, which the box does not measure itself by
+    @Test
+    public void comboBoxKeepsItsWidthWhenItOpens() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            // a row much wider than the box, and rows about as wide as it
+            for (var items : List.of(List.of("Buttons", "Navigation", "A page with a much longer name"), List.of("Apple", "Banana", "Cherry"), List.of("longest"))) {
+                // the last as wide as its longest item in either theme, where the list's rows count
+                boolean longest = items.size() == 1;
+                var combo = FxPlatform.runAndWait(() -> {
+                    MobileTheme.setPlatform(platform);
+                    var created = new ComboBox<String>();
+                    created.getItems().addAll(longest ? List.of("Buttons", "Navigation", "A page with a much longer name") : items);
+                    created.getSelectionModel().select(1);
+                    created.setStyle(longest ? "-mobile-width: longest" : null);
+                    return created;
+                });
+                FxPlatform.showScene(() -> new Scene(new MobileRoot(new VBox(combo))), 393, 600);
+                FxPlatform.waitForEvents();
+                var what = platform + " " + items;
+                double closed = FxPlatform.runAndWait(combo::getWidth);
+                FxPlatform.runAndWait(combo::show);
+                FxPlatform.waitForEvents();
+                // the box is measured again at its next layout, as after a pick
+                FxPlatform.runAndWait(combo::requestLayout);
+                FxPlatform.waitForEvents();
+                double open = FxPlatform.runAndWait(combo::getWidth);
+                assertNotNull(FxPlatform.runAndWait(() -> menu(MobileRoot.of(combo))), what + ": in the scene");
+                // UIMenu's 300 pt at most, under a box of a longer item
+                assertTrue(longest || FxPlatform.runAndWait(() -> list(combo).getWidth()) >= closed, what + " a list as wide as the box or wider");
+                FxPlatform.runAndWait(combo::hide);
+                FxPlatform.runAndWait(combo::requestLayout);
+                FxPlatform.waitForEvents();
+                assertEquals(closed, open, 1E-6, what + " open");
+                assertEquals(closed, FxPlatform.runAndWait(combo::getWidth), 1E-6, what + " closed again");
+            }
+        }
+    }
+
+    // A box that moves out from under its root shows the same list or calendar in the stock window, and in the
+    // scene again when it is back, whichever of the two showed it first
+    @Test
+    public void listAndCalendarMoveBetweenTheSceneAndTheirWindow() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            for (String kind : List.of("ComboBox", "ComboBox window first", "DatePicker", "DatePicker window first")) {
+                boolean windowFirst = kind.endsWith("window first");
+                var what = platform + " " + kind;
+                var combo = (ComboBoxBase<?>) control(platform, kind.split(" ")[0]);
+                var plain = FxPlatform.runAndWait(() -> new VBox());
+                var rooted = FxPlatform.runAndWait(() -> new VBox());
+                var root = FxPlatform.runAndWait(() -> new MobileRoot(rooted));
+                FxPlatform.showScene(() -> {
+                    var both = new VBox(plain, root);
+                    VBox.setVgrow(root, Priority.ALWAYS);
+                    (windowFirst ? plain : rooted).getChildren().add(combo);
+                    return new Scene(both);
+                }, 393, 700);
+                FxPlatform.waitForEvents();
+                var steps = windowFirst ? List.of(plain, rooted, plain, rooted) : List.of(rooted, plain, rooted);
+                for (int i = 0; i < steps.size(); i++) {
+                    var parent = steps.get(i);
+                    var step = what + " step " + i;
+                    FxPlatform.runAndWait(() -> {
+                        if (combo.getParent() != parent) {
+                            parent.getChildren().add(combo);
+                        }
+                    });
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(combo::show);
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(() -> {
+                        var list = (Region) (combo.getSkin() instanceof DatePickerSkin skin ? skin.getPopupContent() : list((ComboBox<?>) combo));
+                        assertTrue(combo.isShowing(), step);
+                        assertEquals(parent == plain, window(combo) != null && window(combo).isShowing(), step + ": a window only without a root");
+                        assertEquals(parent == rooted, menu(root) != null, step + ": on the menu layer only under a root");
+                        assertSame(parent == plain ? window(combo).getScene() : root.getScene(), list.getScene(), step + ": it shows there");
+                        assertTrue(list.getWidth() >= combo.getWidth() && list.getHeight() > 2 * combo.getHeight(), step + ": laid out " + list.getLayoutBounds());
+                        assertTrue(list.lookupAll(combo instanceof ComboBox ? ".list-cell:filled" : ".day").size() >= 4, step + ": its rows or days");
+                        combo.hide();
+                        assertFalse(combo.isShowing(), step);
+                    });
+                    FxPlatform.waitForEvents();
+                }
+            }
+        }
+    }
+
+    // A DatePicker's calendar under a root is the calendar of its window, as large and at the same place from the
+    // field, with the menu's fill and shadow. A chevron keeps it open, a pick sets the date and closes it, and the
+    // focus stays where it was.
+    @Test
+    public void datePickerCalendarAsInItsWindow() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var what = platform + " DatePicker";
+            var plain = (DatePicker) control(platform, "DatePicker");
+            FxPlatform.showScene(() -> {
+                var pane = new Pane(plain);
+                plain.relocate(20, 60);
+                return new Scene(pane);
+            }, 393, 700);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(plain::show);
+            FxPlatform.waitForEvents();
+            var stock = FxPlatform.runAndWait(() -> {
+                var calendar = window(plain).getSkin().getNode();
+                var shape = describe(calendar.localToScreen(calendar.getLayoutBounds()), plain.localToScreen(plain.getLayoutBounds()));
+                plain.hide();
+                return shape;
+            });
+
+            var date = (DatePicker) control(platform, "DatePicker");
+            var page = page(date, 20, 60);
+            var other = FxPlatform.runAndWait(() -> {
+                var created = new ToggleButton("Other");
+                page.content.getChildren().add(created);
+                created.relocate(20, 600);
+                created.requestFocus();
+                return created;
+            });
+            FxPlatform.runAndWait(date::show);
+            FxPlatform.waitForEvents();
+            var calendar = FxPlatform.runAndWait(() -> {
+                var menu = menu(page.root);
+                var shown = (CalendarView) menu.getCard().lookup(".calendar-view");
+                assertSame(menu.getCard(), shown.getParent(), what + ": the picker's calendar in the menu");
+                assertTrue(Window.getWindows().stream().noneMatch(window -> window instanceof PopupWindow), what + ": no window");
+                assertEquals(stock, describe(shown.localToScene(shown.getLayoutBounds()), date.localToScene(date.getLayoutBounds())), what);
+                assertEquals(LocalDate.of(2026, 10, 12), shown.getValue(), what);
+                var surface = (Region) menu.lookup(".menu-surface");
+                assertNotNull(surface.getEffect(), what + ": the shadow");
+                assertFalse(surface.getBackground().getFills().isEmpty(), what + ": the fill");
+                assertEquals(surface.getLayoutBounds(), menu.getCard().getLayoutBounds(), what + ": under the calendar");
+                assertNull(shown.getEffect(), what + ": no second shadow");
+                assertTrue(shown.getBackground() == null || shown.getBackground().getFills().stream().allMatch(fill -> Color.TRANSPARENT.equals(fill.getFill())),
+                        what + ": no second fill");
+                assertSame(other, page.scene.getFocusOwner(), what + ": the calendar takes no focus");
+                return shown;
+            });
+            var onNext = FxPlatform.runAndWait(() -> sceneCenter(calendar.lookup(".next")));
+            touch(page.scene, platform == MobileOs.IOS, onNext, onNext);
+            FxPlatform.waitForEvents();
+            var onDay = FxPlatform.runAndWait(() -> {
+                assertTrue(date.isShowing(), what + ": a chevron keeps it open");
+                assertSame(other, page.scene.getFocusOwner(), what + ": nor does its chevron");
+                return sceneCenter(CalendarViewTest.day(calendar, 20));
+            });
+            touch(page.scene, platform == MobileOs.IOS, onDay, onDay);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertEquals(LocalDate.of(2026, 11, 20), date.getValue(), what + ": picked");
+                assertFalse(date.isShowing(), what + ": a pick closes it");
+                assertNull(menu(page.root), what);
+                assertSame(other, page.scene.getFocusOwner(), what + ": the focus stayed where it was");
+            });
+        }
+    }
+
+    // A calendar cannot shrink: without room on either side of its field it keeps its height and lies over the
+    // field, inside the root and above the keyboard. In a root narrower than it its days shrink to the root's width
+    // less the margins. A picker with a day cell factory keeps the stock calendar in its window.
+    @Test
+    public void datePickerCalendarKeepsItsHeight() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var what = platform + " DatePicker";
+            var date = (DatePicker) control(platform, "DatePicker");
+            var page = page(date, 20, 250);
+            FxPlatform.runAndWait(() -> {
+                page.root.setKeyboard(300, Duration.ZERO, null);
+                date.show();
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var card = cardBounds(page.root);
+                var box = date.localToScene(date.getLayoutBounds());
+                var calendar = (CalendarView) menu(page.root).getCard().lookup(".calendar-view");
+                assertTrue(calendar.prefHeight(-1) > 250 && calendar.prefHeight(-1) <= 400, what + ": no room above or below, but in the area " + calendar.prefHeight(-1));
+                assertEquals(calendar.prefHeight(-1), card.getHeight(), 1, what + ": keeps its height");
+                assertTrue(card.getMinY() >= 0 && card.getMaxY() <= 400, what + ": inside the root above the keyboard " + card);
+                assertTrue(card.getMinY() < box.getMaxY() && card.getMaxY() > box.getMinY(), what + ": over its field " + card);
+                page.root.setKeyboard(0, Duration.ZERO, null);
+                date.hide();
+            });
+
+            var narrow = (DatePicker) control(platform, "DatePicker");
+            FxPlatform.showScene(() -> new Scene(new MobileRoot(new Pane(narrow))), 280, 700);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(narrow::show);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var root = MobileRoot.of(narrow);
+                var card = cardBounds(root);
+                var calendar = (CalendarView) menu(root).getCard().lookup(".calendar-view");
+                assertTrue(calendar.prefWidth(-1) > root.getWidth() - 16, what + ": wider than the root " + calendar.prefWidth(-1) + " in " + root.getWidth());
+                assertEquals(8, card.getMinX(), 0.5, what + ": inside the margins");
+                assertEquals(root.getWidth() - 8, card.getMaxX(), 0.5, what);
+                assertEquals(card.getWidth(), calendar.getWidth(), 0.5, what + ": its days shrink");
+                narrow.hide();
+            });
+
+            var factory = (DatePicker) control(platform, "DatePicker");
+            var factoryPage = page(factory, 20, 60);
+            FxPlatform.runAndWait(() -> {
+                factory.setDayCellFactory(picker -> new DateCell());
+                factory.show();
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertTrue(factory.isShowing(), what);
+                assertNull(menu(factoryPage.root), what + ": the stock calendar is not in the scene");
+                assertTrue(window(factory) != null && window(factory).isShowing(), what + ": but in its window");
+                factory.hide();
+            });
+        }
+    }
+
+    // An app's ContextMenu on a control below a root: a request shows its items in the scene at the request's point
+    // and opens no window, the menu's own onShowing, onShown, onHiding and onHidden run in that order, back and a
+    // chosen row close it, and its control leaving the scene takes it along. Without a root the stock window shows.
+    @Test
+    public void contextMenuOfAControlShowsInTheScene() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var what = platform + " ContextMenu";
+            var events = new ArrayList<String>();
+            var fired = new ArrayList<String>();
+            var menu = FxPlatform.runAndWait(() -> {
+                MobileTheme.setPlatform(platform);
+                return contextMenu(events, fired);
+            });
+            var button = FxPlatform.runAndWait(() -> {
+                var created = new Button("Held");
+                created.setContextMenu(menu);
+                return created;
+            });
+            var page = page(button, 100, 300);
+            var at = FxPlatform.runAndWait(() -> sceneCenter(button));
+            FxPlatform.runAndWait(() -> {
+                request(button, at);
+                assertEquals(List.of("showing", "shown"), events, what);
+                assertFalse(menu.isShowing(), what + ": its window does not show");
+                assertTrue(Window.getWindows().stream().noneMatch(window -> window instanceof PopupWindow), what + ": no window");
+                assertNotNull(menu(page.root), what + ": on the menu layer");
+                assertEquals(List.of("Copy", "Share", "Delete"), rows(page.root).stream().map(SceneMenuTest::text).toList(), what);
+                var card = cardBounds(page.root);
+                assertEquals(at.getX(), card.getMinX(), 1, what + ": from the request's point");
+                assertEquals(at.getY(), card.getMinY(), 1, what + ": down in the upper half");
+                assertTrue(page.root.back(), what + ": back takes it");
+                assertNull(menu(page.root), what);
+                assertEquals(List.of("showing", "shown", "hiding", "hidden"), events, what);
+                events.clear();
+                request(button, at);
+            });
+            FxPlatform.waitForEvents();
+            var onShare = FxPlatform.runAndWait(() -> sceneCenter(rows(page.root).get(1)));
+            touch(page.scene, platform == MobileOs.IOS, onShare, onShare);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertEquals(List.of("Share"), fired, what + ": a row fires its item once");
+                assertNull(menu(page.root), what + ": and closes the menu");
+                assertEquals(List.of("showing", "shown", "hiding", "hidden"), events, what);
+                events.clear();
+
+                // in the lower half it opens upward, and a press beside it only closes it
+                button.relocate(100, 600);
+            });
+            FxPlatform.waitForEvents();
+            var low = FxPlatform.runAndWait(() -> sceneCenter(button));
+            FxPlatform.runAndWait(() -> request(button, low));
+            FxPlatform.waitForEvents();
+            var beside = FxPlatform.runAndWait(() -> {
+                var card = cardBounds(page.root);
+                assertEquals(low.getY(), card.getMaxY(), 1, what + ": up in the lower half");
+                return new Point2D(card.getMaxX() + 10, card.getMinY() - 10);
+            });
+            touch(page.scene, platform == MobileOs.IOS, beside, beside);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertNull(menu(page.root), what + ": closed by the press beside it");
+                assertEquals(List.of("showing", "shown", "hiding", "hidden"), events, what);
+                events.clear();
+
+                // shown again while it is on its way out: hidden before the next showing
+                MobileTheme.animationsProperty().set(MobileTheme.Animations.ON);
+                request(button, low);
+                assertTrue(page.root.back(), what);
+                assertEquals(List.of("showing", "shown", "hiding"), events, what + ": still fading");
+                request(button, low);
+                assertEquals(List.of("showing", "shown", "hiding", "hidden", "showing", "shown"), events, what);
+                MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
+                events.clear();
+                page.content.getChildren().remove(button);
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertNull(menu(page.root), what + ": gone with its control");
+                assertEquals(List.of("hiding", "hidden"), events, what);
+                events.clear();
+            });
+
+            // a text field keeps the request for its edit menu
+            var field = FxPlatform.runAndWait(() -> {
+                var created = new TextField("Text");
+                created.setContextMenu(menu);
+                page.content.getChildren().add(created);
+                created.relocate(100, 100);
+                return created;
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                request(field, sceneCenter(field));
+                assertNull(menu(page.root), what + ": not a text field's");
+                assertEquals(List.of(), events, what);
+            });
+
+            var plain = FxPlatform.runAndWait(() -> {
+                var created = new Button("Held");
+                created.setContextMenu(menu);
+                return created;
+            });
+            FxPlatform.showScene(() -> new Scene(new VBox(plain)), 393, 700);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> request(plain, sceneCenter(plain)));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertTrue(menu.isShowing(), what + ": the stock window without a root");
+                menu.hide();
+            });
+        }
+    }
+
+    // What an app calls in place of menu.show(node, x, y): any node below a root, at a point of the scene. An empty
+    // menu shows nothing, as the stock one, and without a root the stock window shows.
+    @Test
+    public void appShowsAContextMenuInTheScene() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var what = platform + " SceneMenu.show";
+            var events = new ArrayList<String>();
+            var fired = new ArrayList<String>();
+            var menu = FxPlatform.runAndWait(() -> {
+                MobileTheme.setPlatform(platform);
+                return contextMenu(events, fired);
+            });
+            var holder = FxPlatform.runAndWait(() -> new ToggleButton("Row"));
+            var page = page(holder, 100, 60);
+            FxPlatform.runAndWait(() -> {
+                // a node that is no control
+                var node = holder.lookup(".text");
+                SceneMenu.show(menu, node, 90, 200);
+                var card = cardBounds(page.root);
+                assertEquals(90, card.getMinX(), 0.5, what + ": at the point");
+                assertEquals(200, card.getMinY(), 0.5, what);
+                assertEquals(List.of("showing", "shown"), events, what);
+                assertFalse(menu.isShowing(), what + ": no window");
+                // follows its node, as a page that scrolls
+                holder.relocate(120, 100);
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var card = cardBounds(page.root);
+                assertEquals(110, card.getMinX(), 0.5, what + ": follows its node");
+                assertEquals(240, card.getMinY(), 0.5, what);
+                assertTrue(page.root.back(), what);
+                events.clear();
+
+                SceneMenu.show(new ContextMenu(), holder, 150, 200);
+                assertNull(menu(page.root), what + ": nothing for a menu without items");
+            });
+
+            var plain = FxPlatform.runAndWait(() -> new ToggleButton("Row"));
+            FxPlatform.showScene(() -> new Scene(new VBox(plain)), 393, 700);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> SceneMenu.show(menu, plain, 20, 30));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertTrue(menu.isShowing(), what + ": the stock window without a root");
+                assertEquals(List.of("showing", "shown"), events, what);
+                menu.hide();
+            });
+        }
+    }
+
     // plan B.57 section 4 (a) to (c) for a menu, on real pulses
     @Test
     public void menuNeverLaysOutOrRestylesThePageOrAnotherLayer() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (String kind : KINDS) {
+            for (String kind : IN_SCENE) {
                 var what = platform + " " + kind;
-                var control = control(platform, kind);
+                // a list that scrolls, so the finger that leaves its row picks none
+                var control = kind.equals("ComboBox") ? tall(platform, kind, new ArrayList<>()) : control(platform, kind);
                 var page = page(control, 100, 60);
                 var other = FxPlatform.runAndWait(CountingRegion::new);
                 FxPlatform.runAndWait(() -> page.root.show(Layer.POPOVER, other));
@@ -220,6 +748,21 @@ public class SceneMenuTest {
                 int otherLayouts = other.layouts;
                 int otherStyled = other.styled;
                 int rootLayouts = page.root.layouts;
+                // A DatePicker of the iOS theme asks its page for a layout whenever it is restyled, as for :showing,
+                // also without a calendar: the stock skin rounds the arrow's padding after each CSS pass and its
+                // editor's skin follows the font
+                boolean restyleLaysOut = false;
+                if (kind.equals("DatePicker")) {
+                    for (boolean state : new boolean[]{true, false}) {
+                        FxPlatform.runAndWait(() -> control.pseudoClassStateChanged(PseudoClass.getPseudoClass("showing"), state));
+                        FxPlatform.waitForEvents();
+                    }
+                    restyleLaysOut = page.content.layouts > layouts;
+                    assertEquals(platform == MobileOs.IOS, restyleLaysOut, what + ": its own restyle lays out the page");
+                    assertEquals(styled, page.counted.styled, what);
+                    layouts = page.content.layouts;
+                    rootLayouts = page.root.layouts;
+                }
 
                 FxPlatform.runAndWait(() -> show(control));
                 FxPlatform.waitForEvents();
@@ -253,11 +796,13 @@ public class SceneMenuTest {
                 FxPlatform.runAndWait(() -> hide(control));
                 FxPlatform.waitForEvents();
 
-                assertEquals(layouts, page.content.layouts, what + ": the page was not laid out");
+                if (!restyleLaysOut) {
+                    assertEquals(layouts, page.content.layouts, what + ": the page was not laid out");
+                    assertEquals(rootLayouts, page.root.layouts, what + ": the root was not laid out");
+                }
                 assertEquals(styled, page.counted.styled, what + ": no CSS pass over the page");
                 assertEquals(otherLayouts, other.layouts, what + ": the other layer was not laid out");
                 assertEquals(otherStyled, other.styled, what + ": no CSS pass over the other layer");
-                assertEquals(rootLayouts, page.root.layouts, what + ": the root was not laid out");
 
                 // At rest the menu listens to nothing: a control that moves asks a showing menu for a layout
                 FxPlatform.runAndWait(() -> {
@@ -282,9 +827,11 @@ public class SceneMenuTest {
     @Test
     public void placedAtItsControlInsideTheRoot() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (String kind : KINDS) {
+            for (String kind : IN_SCENE) {
                 boolean ios = isOver(platform, kind);
                 var what = platform + " " + kind;
+                // [px] one that leaves a calendar its height, which it keeps
+                double keyboard = kind.equals("DatePicker") ? 200 : 300;
                 var control = control(platform, kind);
                 var page = page(control, 100, 60);
                 // upper half, lower half, at the right and at the left edge
@@ -306,7 +853,9 @@ public class SceneMenuTest {
                         }
                         assertTrue(card.getMinX() >= 8 && card.getMaxX() <= page.root.getWidth() - 8, where + ": 8 px from the sides " + card);
                         if (at.getX() == 100) {
-                            assertEquals(box.getMinX(), card.getMinX(), 0.5, where + ": from the control's left");
+                            // a calendar is too wide for that
+                            assertEquals(left(box, card, page.root), card.getMinX(), 0.5, where + ": from the control's left");
+                            assertTrue(kind.equals("DatePicker") || card.getMinX() == box.getMinX(), where);
                         } else {
                             assertEquals(at.getX() == 0 ? 8 : page.root.getWidth() - 8, at.getX() == 0 ? card.getMinX() : card.getMaxX(), 0.5, where);
                         }
@@ -326,7 +875,8 @@ public class SceneMenuTest {
                 FxPlatform.waitForEvents();
                 FxPlatform.runAndWait(() -> {
                     var after = cardBounds(page.root);
-                    assertEquals(before.getMinX() + 30, after.getMinX(), 0.5, what + ": follows its control");
+                    assertEquals(left(control.localToScene(control.getLayoutBounds()), after, page.root), after.getMinX(), 0.5, what + ": follows its control");
+                    assertTrue(kind.equals("DatePicker") || after.getMinX() == before.getMinX() + 30, what);
                     assertEquals(before.getMinY() + 40, after.getMinY(), 0.5, what);
                     hide(control);
                 });
@@ -347,20 +897,20 @@ public class SceneMenuTest {
                     hide(control);
                     // above the keyboard as a page keeps it, without room for the menu on either side
                     control.relocate(100, 250);
-                    page.root.setKeyboard(300, Duration.ZERO, null);
+                    page.root.setKeyboard(keyboard, Duration.ZERO, null);
                     show(control);
                 });
                 FxPlatform.waitForEvents();
                 FxPlatform.runAndWait(() -> {
                     var card = cardBounds(page.root);
-                    assertTrue(card.getMaxY() <= page.root.getHeight() - 300, what + ": above the keyboard " + card);
+                    assertTrue(card.getMaxY() <= page.root.getHeight() - keyboard, what + ": above the keyboard " + card);
                     assertTrue(card.getMinY() >= 59, what + ": in the safe area " + card);
                     page.root.setKeyboard(0, Duration.ZERO, null);
                 });
                 FxPlatform.waitForEvents();
                 FxPlatform.runAndWait(() -> {
                     var card = cardBounds(page.root);
-                    assertTrue(card.getMaxY() > page.root.getHeight() - 300, what + ": back down with the keyboard " + card);
+                    assertTrue(card.getMaxY() > page.root.getHeight() - keyboard, what + ": back down with the keyboard " + card);
                     hide(control);
                     MobileTheme.setSystemSafeArea(null);
                 });
@@ -579,8 +1129,8 @@ public class SceneMenuTest {
     @Test
     public void outsideTapOnlyCloses() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (String kind : KINDS) {
-                boolean passesOn = platform == MobileOs.ANDROID && kind.equals("ChoiceBox");
+            for (String kind : IN_SCENE) {
+                boolean passesOn = passesOn(platform, kind);
                 var clicks = new ArrayList<String>();
                 var control = control(platform, kind);
                 var toggle = FxPlatform.runAndWait(() -> new ToggleButton("Other"));
@@ -637,8 +1187,8 @@ public class SceneMenuTest {
     @Test
     public void pressTenPixelsBesideTheMenu() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (String kind : KINDS) {
-                boolean passesOn = platform == MobileOs.ANDROID && kind.equals("ChoiceBox");
+            for (String kind : IN_SCENE) {
+                boolean passesOn = passesOn(platform, kind);
                 var what = platform + " " + kind;
                 var control = control(platform, kind);
                 var page = page(control, 100, 60);
@@ -651,6 +1201,11 @@ public class SceneMenuTest {
                 FxPlatform.waitForEvents();
                 var beside = FxPlatform.runAndWait(() -> {
                     var card = cardBounds(page.root);
+                    if (card.getMaxX() + 100 > page.root.getWidth()) {
+                        // a calendar leaves no room at its side
+                        toggle.resizeRelocate(card.getMinX() + 20, card.getMaxY(), 100, 48);
+                        return new Point2D(card.getMinX() + 70, card.getMaxY() + 10);
+                    }
                     toggle.resizeRelocate(card.getMaxX(), card.getMinY() + 60, 100, 48);
                     return new Point2D(card.getMaxX() + 10, card.getMinY() + 84);
                 });
@@ -669,10 +1224,10 @@ public class SceneMenuTest {
     @Test
     public void tapOnTheBoxOfAnOpenMenuCloses() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (String kind : KINDS) {
+            for (String kind : IN_SCENE) {
                 var control = control(platform, kind);
                 var page = page(control, 100, 60);
-                var onBox = FxPlatform.runAndWait(() -> sceneCenter(opener(control)));
+                var onBox =FxPlatform.runAndWait(() -> sceneCenter(opener(control)));
                 FxPlatform.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_MOVED, new Point2D(300, 500)));
                 for (String step : List.of("opens", "closes", "opens again", "closes again")) {
                     touch(page.scene, platform == MobileOs.IOS, onBox, onBox);
@@ -853,7 +1408,7 @@ public class SceneMenuTest {
     @Test
     public void backEscapeAndANavigationCloseIt() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (String kind : KINDS) {
+            for (String kind : IN_SCENE) {
                 var what = platform + " " + kind;
                 var control = control(platform, kind);
                 var page = page(control, 100, 60);
@@ -884,7 +1439,7 @@ public class SceneMenuTest {
     @Test
     public void closesWhenItsControlLeavesTheScene() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (String kind : KINDS) {
+            for (String kind : IN_SCENE) {
                 for (String leaves : List.of("the control", "its page")) {
                     var what = platform + " " + kind + " without " + leaves;
                     var control = control(platform, kind);
@@ -931,7 +1486,7 @@ public class SceneMenuTest {
     @Test
     public void opensAndClosesWithMotionUnlessReduced() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (String kind : KINDS) {
+            for (String kind : IN_SCENE) {
                 boolean ios = platform == MobileOs.IOS;
                 var what = platform + " " + kind;
                 var control = control(platform, kind);
@@ -1057,6 +1612,15 @@ public class SceneMenuTest {
                 choice.getSelectionModel().select(1);
                 return choice;
             }
+            if (kind.equals("ComboBox")) {
+                var combo = new ComboBox<String>();
+                combo.getItems().addAll("One", "Two", "Three", "Four");
+                combo.getSelectionModel().select(1);
+                return combo;
+            }
+            if (kind.equals("DatePicker")) {
+                return new DatePicker(LocalDate.of(2026, 10, 12));
+            }
             var button = kind.equals("SplitMenuButton") ? new SplitMenuButton() : new MenuButton();
             button.setText("Menu");
             button.getItems().addAll(new MenuItem("One"), new MenuItem("Two"), new MenuItem("Three"), new MenuItem("Four"));
@@ -1074,6 +1638,13 @@ public class SceneMenuTest {
                 choice.getSelectionModel().select(20);
                 choice.valueProperty().addListener((observable, old, value) -> fired.add(value));
                 return choice;
+            }
+            if (kind.equals("ComboBox")) {
+                var combo = new ComboBox<String>();
+                combo.getItems().addAll(IntStream.range(0, 40).mapToObj(i -> "Item " + i).toList());
+                combo.getSelectionModel().select(20);
+                combo.valueProperty().addListener((observable, old, value) -> fired.add(value));
+                return combo;
             }
             var button = kind.equals("SplitMenuButton") ? new SplitMenuButton() : new MenuButton();
             button.setText("Menu");
@@ -1155,14 +1726,20 @@ public class SceneMenuTest {
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
-    // what a finger opens the menu on, a SplitMenuButton's arrow
+    // what a finger opens the menu on, the arrow of a SplitMenuButton and of a DatePicker, whose field types
     private static Node opener(Control control) {
-        return control instanceof SplitMenuButton ? control.lookup(".arrow-button") : control;
+        return control instanceof SplitMenuButton || control instanceof DatePicker ? control.lookup(".arrow-button") : control;
     }
 
-    // UIMenu lies over its control, but drops below a SplitMenuButton, whose label is a button
+    // UIMenu lies over its control, but drops below a SplitMenuButton, whose label is a button, as a calendar
+    // below its field
     private static boolean isOver(MobileOs platform, String kind) {
-        return platform == MobileOs.IOS && !kind.equals("SplitMenuButton");
+        return platform == MobileOs.IOS && !kind.equals("SplitMenuButton") && !kind.equals("DatePicker");
+    }
+
+    // [px] where the container starts: at its control's left, 8 px inside the root's sides
+    private static double left(Bounds box, Bounds card, MobileRoot root) {
+        return Math.max(8, Math.min(box.getMinX(), root.getWidth() - 8 - card.getWidth()));
     }
 
     // The control at a place of a page that counts its layouts, with a node that counts its CSS passes, in a root
@@ -1263,8 +1840,64 @@ public class SceneMenuTest {
         return root.sceneToLocal(card.localToScene(card.getLayoutBounds()));
     }
 
+    // a list's are its cells with an item, a calendar's the days of its month
     private static List<Node> rows(MobileRoot root) {
-        return List.copyOf(menu(root).getCard().lookupAll(".menu-item"));
+        var card = menu(root).getCard();
+        if (card.lookup(".calendar-view") != null) {
+            return card.lookupAll(".day").stream().filter(day -> day.isVisible() && day.getParent().getTranslateX() == 0).toList();
+        }
+        return List.copyOf(card.lookupAll(card.lookup(".list-view") == null ? ".menu-item" : ".list-cell:filled"));
+    }
+
+    // Android's exposed dropdown menu passes a tap beside it on to what is under it
+    private static boolean passesOn(MobileOs platform, String kind) {
+        return platform == MobileOs.ANDROID && (kind.equals("ChoiceBox") || kind.equals("ComboBox"));
+    }
+
+    // three items and a separator, which write down what fires and what the menu is told as its window would tell it
+    private static ContextMenu contextMenu(List<String> events, List<String> fired) {
+        var menu = new ContextMenu(new MenuItem("Copy"), new MenuItem("Share"), new SeparatorMenuItem(), new MenuItem("Delete"));
+        menu.getItems().forEach(item -> item.setOnAction(event -> fired.add(item.getText())));
+        menu.setOnShowing(event -> events.add("showing"));
+        menu.setOnShown(event -> events.add("shown"));
+        menu.setOnHiding(event -> events.add("hiding"));
+        menu.setOnHidden(event -> events.add("hidden"));
+        return menu;
+    }
+
+    // a long press or a right click on the node, as the scene sends it
+    private static void request(Node target, Point2D scene) {
+        Event.fireEvent(target, new ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED, scene.getX(), scene.getY(),
+                scene.getX(), scene.getY(), false, null));
+    }
+
+    private static ListView<?> list(ComboBox<?> combo) {
+        return (ListView<?>) ((ComboBoxListViewSkin<?>) combo.getSkin()).getPopupContent();
+    }
+
+    private static ListCell<?> cell(ListView<?> list, int index) {
+        for (Node node : list.lookupAll(".list-cell")) {
+            if (node instanceof ListCell<?> cell && cell.getIndex() == index && cell.isVisible()
+                    && cell.getParent() != null && cell.getParent().getStyleClass().contains("sheet")) {
+                return cell;
+            }
+        }
+        throw new AssertionError("no cell " + index);
+    }
+
+    // the list and its rows relative to the box, on the screen for a window
+    private static List<String> listShape(ComboBox<?> combo, boolean onScreen) {
+        var list = list(combo);
+        var box = onScreen ? combo.localToScreen(combo.getLayoutBounds()) : combo.localToScene(combo.getLayoutBounds());
+        var shape = new ArrayList<String>();
+        shape.add(describe(onScreen ? list.localToScreen(list.getLayoutBounds()) : list.localToScene(list.getLayoutBounds()), box));
+        shape.add("padding " + list.getPadding());
+        for (int i = 0; i < combo.getItems().size(); i++) {
+            var cell = cell(list, i);
+            shape.add(cell.getStyleClass() + " " + describe(onScreen ? cell.localToScreen(cell.getLayoutBounds()) : cell.localToScene(cell.getLayoutBounds()), box)
+                    + " " + cell.getText() + " " + cell.getFont().getSize() + (cell.isSelected() ? " selected" : ""));
+        }
+        return shape;
     }
 
     private static String text(Node row) {
@@ -1289,11 +1922,12 @@ public class SceneMenuTest {
         return frame.getTransforms().stream().filter(transform -> transform instanceof Scale).map(transform -> (Scale) transform).findFirst().orElseThrow();
     }
 
-    // the stock menu's window of the control, null without one
-    private static ContextMenu window(Node owner) {
+    // the stock menu's or list's window of the control, null without one
+    private static PopupControl window(Node owner) {
         for (Window window : Window.getWindows()) {
-            if (window instanceof ContextMenu menu && menu.getOwnerNode() == owner) {
-                return menu;
+            if (window instanceof ContextMenu menu && menu.getOwnerNode() == owner
+                    || window instanceof PopupControl popup && popup.getSkin() != null && popup.getSkin().getSkinnable() == owner) {
+                return (PopupControl) window;
             }
         }
         return null;
@@ -1302,6 +1936,8 @@ public class SceneMenuTest {
     private static void show(Control control) {
         if (control instanceof MenuButton button) {
             button.show();
+        } else if (control instanceof ComboBoxBase<?> box) {
+            box.show();
         } else {
             ((ChoiceBox<?>) control).show();
         }
@@ -1310,13 +1946,16 @@ public class SceneMenuTest {
     private static void hide(Control control) {
         if (control instanceof MenuButton button) {
             button.hide();
+        } else if (control instanceof ComboBoxBase<?> box) {
+            box.hide();
         } else {
             ((ChoiceBox<?>) control).hide();
         }
     }
 
     private static boolean isShowing(Control control) {
-        return control instanceof MenuButton button ? button.isShowing() : ((ChoiceBox<?>) control).isShowing();
+        return control instanceof MenuButton button ? button.isShowing()
+                : control instanceof ComboBoxBase<?> box ? box.isShowing() : ((ChoiceBox<?>) control).isShowing();
     }
 
     private static Point2D sceneCenter(Node node) {
@@ -1357,7 +1996,10 @@ public class SceneMenuTest {
     }
 
     private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
+    // the menus of rows
     private static final List<String> KINDS = List.of("MenuButton", "SplitMenuButton", "ChoiceBox");
+    // all that show on the menu layer, a ComboBox's list and a DatePicker's calendar among them
+    private static final List<String> IN_SCENE = List.of("MenuButton", "SplitMenuButton", "ChoiceBox", "ComboBox", "DatePicker");
     private static final List<String> STATES = List.of("checked", "disabled");
     private static final double DRAG = 100;
     // between two samples of a touch screen

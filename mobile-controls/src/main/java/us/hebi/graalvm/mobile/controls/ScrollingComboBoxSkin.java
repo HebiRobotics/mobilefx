@@ -15,6 +15,7 @@ import javafx.scene.control.ScrollBar;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.stage.PopupWindow;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
@@ -29,8 +30,9 @@ import java.util.List;
  * list on every release, so the end of a drag that scrolled it closed it. The row under a finger that
  * has not moved is {@link Gestures#ACTIVE}, as in {@link MenuDrag}, since a touch leaves :hover on the
  * row it lifted from. The list drops like {@link DropDownChoiceBoxSkin}'s menu, clear of the system bars,
- * and opens on the selected item. For -mobile-motion ios it lies over the box as UIMenu over its button. The
- * closed box is as wide as -mobile-width says ({@link BoxWidth}).
+ * and opens on the selected item. For -mobile-motion ios it lies over the box as UIMenu over its button. With
+ * a {@link MobileRoot} above the box it shows in the scene ({@link SceneMenu}), else in the stock popup's
+ * window. The closed box is as wide as -mobile-width says ({@link BoxWidth}).
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -44,6 +46,8 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         getPopupContent().addEventHandler(MouseEvent.MOUSE_PRESSED, onPressed);
         getPopupContent().addEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         getPopupContent().addEventHandler(MouseEvent.MOUSE_RELEASED, onReleased);
+        control.addEventFilter(MouseEvent.MOUSE_PRESSED, onBoxPressed);
+        control.addEventFilter(MouseEvent.MOUSE_RELEASED, onBoxReleased);
         registerChangeListener(control.showingProperty(), obs -> {
             activate(null);
             if (!control.isShowing()) {
@@ -73,7 +77,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         double stock = super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
         var list = getPopupContent();
-        boolean closed = list.getScene() == null || !(list.getScene().getWindow() instanceof PopupWindow);
+        boolean closed = !shownInScene && (list.getScene() == null || !(list.getScene().getWindow() instanceof PopupWindow));
         if (closed) {
             closedListWidth = list.prefWidth(height);
         }
@@ -100,7 +104,12 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         getPopupContent().removeEventHandler(MouseEvent.MOUSE_PRESSED, onPressed);
         getPopupContent().removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         getPopupContent().removeEventHandler(MouseEvent.MOUSE_RELEASED, onReleased);
+        getSkinnable().removeEventFilter(MouseEvent.MOUSE_PRESSED, onBoxPressed);
+        getSkinnable().removeEventFilter(MouseEvent.MOUSE_RELEASED, onBoxReleased);
         getSkinnable().localToSceneTransformProperty().removeListener(onBoxMoved);
+        if (sceneMenu != null) {
+            sceneMenu.hide();
+        }
         if (placed != null) {
             placed.anchorXProperty().removeListener(onPopupMoved);
             placed.anchorYProperty().removeListener(onPopupMoved);
@@ -115,9 +124,21 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     @Override
     public void show() {
         var list = (ListView<?>) getPopupContent();
+        var root = MobileRoot.of(getSkinnable());
+        if (root != null) {
+            showInScene(root, list);
+            return;
+        }
         // before its first show, the list is in the combo's own scene
         if (list.getScene() != null && list.getScene().getWindow() instanceof PopupWindow popup && popup.isShowing()) {
             return;
+        }
+        if (shownInScene) {
+            // back from the menu in the scene, a popup that showed before no longer has the list
+            list.setManaged(false);
+            if (placed != null && placed.getScene().getRoot() instanceof Pane bridge && list.getParent() != bridge) {
+                bridge.getChildren().setAll(list);
+            }
         }
         super.show();
         if (list.getScene().getWindow() instanceof PopupWindow popup && popup != placed) {
@@ -135,6 +156,50 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         // The stock skin follows the box's own layout only. A page that scrolls under the open list moves the box
         // too, as when the keyboard that lifted the page goes at the tap that opened the list.
         getSkinnable().localToSceneTransformProperty().addListener(onBoxMoved);
+    }
+
+    @Override
+    public void hide() {
+        if (sceneMenu != null) {
+            sceneMenu.hide();
+        }
+        super.hide();
+    }
+
+    // With a MobileRoot above the box the list shows in the scene, in place of the stock popup's window. It takes
+    // no focus as it does in its window: a box that loses the focus hides its list.
+    private void showInScene(MobileRoot root, ListView<?> list) {
+        var control = getSkinnable();
+        if (sceneMenu == null) {
+            sceneMenu = new SceneMenu(control, true, control::hide);
+        }
+        if (sceneMenu.isShowing()) {
+            return;
+        }
+        shownInScene = true;
+        // Out of the box first, where the stock skin keeps it unmanaged (JDK-8115587): the box and its page are not
+        // laid out for it. The menu sizes it as its child.
+        getChildren().remove(list);
+        list.setManaged(true);
+        list.setMinHeight(Region.USE_COMPUTED_SIZE);
+        list.setPrefHeight(Region.USE_COMPUTED_SIZE);
+        sceneMenu.show(root, list, motion.get() == Motion.Style.IOS);
+        revealSelected(list);
+    }
+
+    private void boxPressed(MouseEvent event) {
+        openAtPress = sceneMenu != null && sceneMenu.isShowing();
+    }
+
+    // The stock behavior opens the list at any release that finds it closed and leaves an open one open: in a
+    // window the press beside it has closed it before the box sees the touch (JDK-8118434)
+    private void boxReleased(MouseEvent event) {
+        if (openAtPress) {
+            openAtPress = false;
+            getSkinnable().disarm();
+            getSkinnable().hide();
+            event.consume();
+        }
     }
 
     private void boxMoved() {
@@ -281,6 +346,8 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     private final EventHandler<MouseEvent> onPressed = this::pressed;
     private final EventHandler<MouseEvent> onDragged = this::dragged;
     private final EventHandler<MouseEvent> onReleased = this::released;
+    private final EventHandler<MouseEvent> onBoxPressed = this::boxPressed;
+    private final EventHandler<MouseEvent> onBoxReleased = this::boxReleased;
     private final InvalidationListener onMoved = observable -> placeAgain();
     private final ChangeListener<Number> onPopupMoved = (observable, old, value) -> placeAgain();
     private final InvalidationListener onBoxMoved = observable -> boxMoved();
@@ -292,6 +359,11 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     private double closedListWidth;
     private PopupWindow placed;
     private boolean placing;
+    // the menu in the scene, once the list showed there
+    private SceneMenu sceneMenu;
+    // from then on the list is the menu's or the popup's, never the box's again
+    private boolean shownInScene;
+    private boolean openAtPress;
     private Point2D start;
     private Node activeCell;
 

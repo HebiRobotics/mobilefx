@@ -6625,7 +6625,7 @@ Text {
   -fx-padding: 10px 0;
   -fx-effect: dropshadow(gaussian, -color-shadow-default, 32px, 0, 0, 8px);
 }
-.scene-menu .context-menu {
+.scene-menu .context-menu, .scene-menu .combo-box-popup > .list-view, .scene-menu .combo-box-popup > .calendar-view {
   -fx-background-color: transparent;
   -fx-effect: none;
 }

@@ -11,6 +11,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
@@ -67,6 +68,7 @@ import us.hebi.graalvm.mobile.controls.Popover;
 import us.hebi.graalvm.mobile.controls.PullToRefresh;
 import us.hebi.graalvm.mobile.controls.RangeSlider;
 import us.hebi.graalvm.mobile.controls.SceneDialog;
+import us.hebi.graalvm.mobile.controls.SceneMenu;
 import us.hebi.graalvm.mobile.controls.SearchField;
 import us.hebi.graalvm.mobile.controls.SegmentedControl;
 import us.hebi.graalvm.mobile.controls.Shell;
@@ -154,6 +156,7 @@ public class SamplerPages {
                 new SamplerPage("Open combo box", SamplerPages::openComboBox),
                 new SamplerPage("Menus at the bottom", SamplerPages::menusAtTheBottom),
                 new SamplerPage("Long menus", SamplerPages::longMenus),
+                new SamplerPage("Context menu", SamplerPages::contextMenu),
                 new SamplerPage("Lists", SamplerPages::lists),
                 new SamplerPage("Long list", SamplerPages::longList),
                 new SamplerPage("Navigation", SamplerPages::navigation),
@@ -398,6 +401,20 @@ public class SamplerPages {
         var choice = new ChoiceBox<>(FXCollections.observableArrayList(IntStream.rangeClosed(1, 40).mapToObj(i -> "Item " + i).toList()));
         choice.getSelectionModel().select(0);
         return column(section("MenuButton and ChoiceBox with 40 items"), flow(menu, choice));
+    }
+
+    // An app's ContextMenu, which shows in the scene: asked for by a long press or a right click on the first
+    // button, shown by the second one's action at its left bottom corner
+    private static Region contextMenu() {
+        var menu = new ContextMenu(new MenuItem("Copy"), new MenuItem("Share"), new SeparatorMenuItem(), new MenuItem("Delete"));
+        var held = new Button("Press and hold");
+        held.setContextMenu(menu);
+        var shows = new Button("Show the menu");
+        shows.setOnAction(event -> {
+            var corner = shows.localToScene(0, shows.getHeight());
+            SceneMenu.show(menu, shows, corner.getX(), corner.getY());
+        });
+        return column(section("ContextMenu of a control"), held, section("ContextMenu, shown by the app"), shows);
     }
 
     private static Region lists() {

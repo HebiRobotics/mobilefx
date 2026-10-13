@@ -17,6 +17,9 @@ import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.control.Control;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
@@ -62,6 +65,8 @@ public class MobileRoot extends Region {
             }
         });
         keyboard.addListener(obs -> applyKeyboard());
+        // before Control's own handler, which shows the menu in a window
+        addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, this::onContextMenuRequested);
         // on the scene, since without a focus owner the key event targets the scene and never reaches the root
         sceneProperty().addListener((obs, previous, scene) -> {
             if (previous != null) {
@@ -316,6 +321,21 @@ public class MobileRoot extends Region {
     private void onFocusOwner() {
         if (keyboard.get() > 0) {
             revealFocusOwner();
+        }
+    }
+
+    // The ContextMenu of the innermost control that has one, as a menu in the scene at the request's point. A text
+    // field keeps the request for its edit menu (TextTouch).
+    private void onContextMenuRequested(ContextMenuEvent event) {
+        for (Node node = event.getTarget() instanceof Node target ? target : null; node != null && node != this; node = node.getParent()) {
+            if (node instanceof TextInputControl) {
+                return;
+            }
+            if (node instanceof Control control && control.getContextMenu() != null) {
+                SceneMenu.show(control.getContextMenu(), control, event.getSceneX(), event.getSceneY());
+                event.consume();
+                return;
+            }
         }
     }
 

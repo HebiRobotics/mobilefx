@@ -4,20 +4,24 @@ import javafx.animation.Animation;
 import javafx.animation.Interpolator;
 import javafx.animation.Transition;
 import javafx.beans.InvalidationListener;
+import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
+import javafx.geometry.Point2D;
 import javafx.scene.AccessibleRole;
 import javafx.scene.CacheHint;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.transform.Scale;
+import javafx.stage.WindowEvent;
 
 import java.util.List;
 
@@ -27,13 +31,50 @@ import java.util.List;
  * above it without room, inside the root, the safe area and above the keyboard, and scrolling where it is
  * taller than that. It follows its control when a page scrolls. A press beside it closes it and goes no
  * further, except beside a box's list of values in the Android theme, which passes it on as the exposed
- * dropdown menu does. The menu takes no focus. The container's fill and shadow are a node of their own under
+ * dropdown menu does. The menu takes no focus. A ComboBox's list and a DatePicker's calendar show in it in
+ * place of rows, and an app's ContextMenu at a point of a node ({@link #show(ContextMenu, Node, double, double)}),
+ * which is the one thing an app calls here. The container's fill and shadow are a node of their own under
  * the rows that renders once per size, so a row that lights up repaints no shadow.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
  */
-final class SceneMenu extends Region implements Overlay {
+public final class SceneMenu extends Region implements Overlay {
+
+    /**
+     * Shows a ContextMenu's items as a menu in the scene, at a point of a node below a {@link MobileRoot}. It is
+     * what the root shows for the ContextMenu of a control, and what an app calls in place of
+     * {@code menu.show(anchor, screenX, screenY)}, which still opens the stock window. The menu's onShowing,
+     * onShown, onHiding and onHidden run as for its window, its isShowing() stays false. Without a root above the
+     * node the stock window shows.
+     *
+     * @param sceneX [scene px] where the menu starts, e.g. a ContextMenuEvent's, as sceneY
+     */
+    public static void show(ContextMenu menu, Node anchor, double sceneX, double sceneY) {
+        var root = MobileRoot.of(anchor);
+        if (root == null) {
+            var onScreen = anchor.localToScreen(anchor.sceneToLocal(sceneX, sceneY));
+            if (onScreen != null) {
+                menu.show(anchor, onScreen.getX(), onScreen.getY());
+            }
+            return;
+        }
+        // as the stock show
+        if (menu.getItems().isEmpty()) {
+            return;
+        }
+        // its last one tells onHidden before the next onShowing, also on its way out
+        if (menu.getProperties().get(SceneMenu.class) instanceof SceneMenu last && last.root != null) {
+            last.hide();
+            last.closed();
+        }
+        var shown = new SceneMenu(anchor, false, () -> {
+        }, menu, anchor.sceneToLocal(sceneX, sceneY));
+        menu.getProperties().put(SceneMenu.class, shown);
+        Event.fireEvent(menu, new WindowEvent(menu, WindowEvent.WINDOW_SHOWING));
+        shown.show(root, menu.getItems(), -1, MobileTheme.getPlatform() == MobileOs.IOS);
+        Event.fireEvent(menu, new WindowEvent(menu, WindowEvent.WINDOW_SHOWN));
+    }
 
     /**
      * @param opener   the control the menu belongs to and is placed at
@@ -41,9 +82,15 @@ final class SceneMenu extends Region implements Overlay {
      * @param onClose  when the menu closes other than through {@link #hide}, for the control to follow
      */
     SceneMenu(Region opener, boolean dropDown, Runnable onClose) {
+        this(opener, dropDown, onClose, null, null);
+    }
+
+    private SceneMenu(Node opener, boolean dropDown, Runnable onClose, ContextMenu model, Point2D at) {
         this.opener = opener;
         this.dropDown = dropDown;
         this.onClose = onClose;
+        this.model = model;
+        this.at = at;
         getStyleClass().add("scene-menu");
         // a press beside the card goes to what is under it unless the scrim takes it
         setPickOnBounds(false);
@@ -76,23 +123,46 @@ final class SceneMenu extends Region implements Overlay {
      *                 below or above it
      */
     void show(MobileRoot root, List<? extends MenuItem> items, int selected, boolean over) {
+        replace(root);
+        rows.setItems(items);
+        rows.reveal(selected);
+        showOn(root, over);
+    }
+
+    /**
+     * Shows a ComboBox's list or a DatePicker's calendar in place of rows, in the container of their stock
+     * popup. The node stays in the menu after the hide until something else takes it, e.g. the stock popup.
+     */
+    void show(MobileRoot root, Region content, boolean over) {
+        replace(root);
+        this.content = content;
+        if (content.getParent() != card) {
+            // the themes' rules for a list and a calendar hang on the stock popup's style class
+            card.getStyleClass().setAll("combo-box-popup");
+            card.getChildren().setAll(content);
+        }
+        showOn(root, over);
+    }
+
+    // one menu per root, and this one again while it is still on its way out
+    private void replace(MobileRoot root) {
         for (Node overlay : List.copyOf(root.getLayer(MobileRoot.Layer.MENU).children())) {
             if (overlay instanceof SceneMenu menu && menu != this) {
                 menu.close();
             }
         }
         if (this.root != null) {
-            // still on its way out
             closed();
         }
+    }
+
+    private void showOn(MobileRoot root, boolean over) {
         this.root = root;
         this.over = over;
         showing = true;
         android = MobileTheme.getPlatform() == MobileOs.ANDROID;
         // Android's exposed dropdown menu passes a tap beside it on, a scrim would take it
         scrim.setVisible(!(android && dropDown));
-        rows.setItems(items);
-        rows.reveal(selected);
         requestLayout();
         root.show(MobileRoot.Layer.MENU, this);
         var layer = root.getLayer(MobileRoot.Layer.MENU);
@@ -134,6 +204,9 @@ final class SceneMenu extends Region implements Overlay {
             return;
         }
         showing = false;
+        if (model != null) {
+            Event.fireEvent(model, new WindowEvent(model, WindowEvent.WINDOW_HIDING));
+        }
         // what is under a menu that leaves takes the next touch
         setMouseTransparent(true);
         opener.localToSceneTransformProperty().removeListener(openerMoved);
@@ -190,6 +263,10 @@ final class SceneMenu extends Region implements Overlay {
         if (root != null) {
             root.hide(MobileRoot.Layer.MENU, this);
             root = null;
+            if (model != null) {
+                model.getProperties().remove(SceneMenu.class, this);
+                Event.fireEvent(model, new WindowEvent(model, WindowEvent.WINDOW_HIDDEN));
+            }
         }
         setMouseTransparent(false);
         apply(1, 1);
@@ -306,19 +383,25 @@ final class SceneMenu extends Region implements Overlay {
         if (opener.getScene() != getScene() || getScene() == null) {
             return;
         }
-        var box = sceneToLocal(opener.localToScene(opener.getLayoutBounds()));
-        var drawn = sceneToLocal(opener.localToScene(Skins.drawn(opener)));
+        // a ContextMenu starts at its point, which moves with its node
+        var box = sceneToLocal(opener.localToScene(at != null ? new BoundingBox(at.getX(), at.getY(), 0, 0) : opener.getLayoutBounds()));
+        var drawn = at == null && opener instanceof Region control ? sceneToLocal(opener.localToScene(Skins.drawn(control))) : box;
         var area = area();
-        // a list at least as wide as its box, as a ComboBox's, up to the theme's max width
-        double width = Math.max(card.minWidth(-1), Math.min(Math.max(card.prefWidth(-1), dropDown ? box.getWidth() : 0), card.maxWidth(-1)));
+        // a list at least as wide as its box, as a ComboBox's, up to the theme's max width, which a list or a
+        // calendar has itself
+        double maxWidth = content == null ? card.maxWidth(-1) : card.snappedLeftInset() + content.maxWidth(-1) + card.snappedRightInset();
+        double width = Math.max(card.minWidth(-1), Math.min(Math.max(card.prefWidth(-1), dropDown ? box.getWidth() : 0), maxWidth));
+        // inside the area's margins, where a calendar's days shrink
+        width = Math.min(width, Math.max(0, area.getWidth() - 2 * TextMenu.MARGIN));
         double height = card.prefHeight(-1);
         double below = area.getMaxY() - box.getMaxY();
         double above = box.getMinY() - area.getMinY();
         boolean down = over ? box.getCenterY() < area.getMinY() + area.getHeight() / 2
                 : height <= below || height > above && below >= above;
-        height = Math.min(height, over ? area.getHeight() : Math.max(0, down ? below : above));
+        // rows and a list scroll in their room, a calendar cannot shrink and lies over its field rather than the bars
+        height = Math.max(Math.min(height, over ? area.getHeight() : Math.max(0, down ? below : above)), card.minHeight(-1));
         double x = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(box.getMinX(), area.getMaxX() - TextMenu.MARGIN - width));
-        double y = down ? box.getMaxY() : box.getMinY() - height;
+        double y = Math.max(area.getMinY(), Math.min(down ? box.getMaxY() : box.getMinY() - height, area.getMaxY() - height));
         if (over) {
             y = Math.max(area.getMinY(), Math.min(down ? drawn.getMinY() : drawn.getMaxY() - height, area.getMaxY() - height));
         }
@@ -342,9 +425,13 @@ final class SceneMenu extends Region implements Overlay {
                 : background.getFills().get(0).getRadii().getBottomLeftHorizontalRadius();
     }
 
-    private final Region opener;
+    private final Node opener;
     private final boolean dropDown;
     private final Runnable onClose;
+    // the ContextMenu whose items show, which is told as its window would tell it, null for a control's own menu
+    private final ContextMenu model;
+    // where it starts in the opener's coordinates, null for the opener's bounds
+    private final Point2D at;
     private final Region scrim = new Region();
     private final Region surface = new Region();
     private final MenuRows rows = new MenuRows(item -> close());
@@ -355,6 +442,8 @@ final class SceneMenu extends Region implements Overlay {
     private final InvalidationListener openerMoved = observable -> openerMoved();
     private final EventHandler<MouseEvent> pressedInScene = this::pressedInScene;
     private MobileRoot root;
+    // the list or calendar in place of the rows, null for a menu of items
+    private Region content;
     // the scene that has the filter while the menu shows without a scrim
     private Scene filtered;
     private boolean showing;

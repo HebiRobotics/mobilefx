@@ -127,7 +127,8 @@ $list-max-width: null !default;
     @include container();
   }
 
-  .context-menu {
+  // a ComboBox's list and a DatePicker's calendar are the container in their stock popup
+  .context-menu, .combo-box-popup > .list-view, .combo-box-popup > .calendar-view {
     -fx-background-color: transparent;
     -fx-effect: none;
   }
