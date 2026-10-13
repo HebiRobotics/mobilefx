@@ -4,8 +4,10 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -276,6 +278,113 @@ public class ShellKeyboardTest {
                 layOut(shell);
                 assertEquals(0, frame.getTranslateY(), platform + " back down");
                 assertEquals(0, bounds(bar).getMinY(), platform.name());
+            });
+        }
+    }
+
+    // A UIStackView of six rows of 60 pt with a UITextField last keeps every frame while the keyboard covers the field
+    // (iPhone 14 Pro, iOS 27), and the S20's window pans at its full height. So rows that could shrink keep their
+    // heights, also while the keyboard leaves after the field lost the focus.
+    @Test
+    public void pageThatCannotScrollKeepsItsRows() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var content = new VBox(8);
+                for (int i = 0; i < 6; i++) {
+                    var row = new Region();
+                    row.setPrefHeight(60);
+                    content.getChildren().add(row);
+                }
+                var last = new TextField("Last");
+                content.getChildren().add(last);
+                var shell = new Shell();
+                shell.addTab("First", Icons.CHECK, new Page("First") {
+                    @Override
+                    public Node getContent() {
+                        return content;
+                    }
+                });
+                var scene = new Scene(new MobileRoot(shell), PHONE_WIDTH, HEIGHT);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getPreferences().setReducedMotion(true);
+                MobileRoot.of(shell).resize(PHONE_WIDTH, HEIGHT);
+                layOut(shell);
+                var frame = shell.lookup(".frame");
+                var rows = content.getChildren();
+                var rest = rows.stream().map(ShellKeyboardTest::bounds).toList();
+                for (Bounds row : rest.subList(0, 6)) {
+                    assertEquals(60, row.getHeight(), platform + " row at its height");
+                }
+                last.requestFocus();
+                double overlap = bounds(last).getMaxY() - (HEIGHT - KEYBOARD);
+                assertTrue(overlap > 0 && bounds(last).getMaxY() < HEIGHT, platform + " where the keyboard will be: " + bounds(last));
+                double pan = platform == MobileOs.IOS ? 0 : -overlap;
+
+                // on its way up, up, and on its way down once return gave the focus to the shell
+                for (double keyboard : new double[]{KEYBOARD / 2, KEYBOARD, -KEYBOARD / 2}) {
+                    if (keyboard < 0) {
+                        shell.requestFocus();
+                        assertSame(shell, scene.getFocusOwner(), platform.name());
+                    }
+                    MobileRoot.of(shell).setKeyboard(Math.abs(keyboard), Duration.ZERO, Motion.STANDARD);
+                    layOut(shell);
+                    String message = platform + " with the keyboard at " + keyboard;
+                    for (int i = 0; i < rows.size(); i++) {
+                        assertEquals(rest.get(i).getHeight(), bounds(rows.get(i)).getHeight(), message + ", height of row " + i);
+                        assertEquals(rest.get(i).getMinY() + frame.getTranslateY(), bounds(rows.get(i)).getMinY(), 0.01, message + ", row " + i);
+                    }
+                    if (keyboard == KEYBOARD) {
+                        assertEquals(pan, frame.getTranslateY(), 0.01, message);
+                    }
+                }
+
+                MobileRoot.of(shell).setKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                layOut(shell);
+                assertEquals(0, frame.getTranslateY(), platform + " back down");
+                assertEquals(rest, rows.stream().map(ShellKeyboardTest::bounds).toList(), platform + " as before the keyboard");
+            });
+        }
+    }
+
+    // A scroller anywhere in the page keeps the padding, also for a field outside it: a search field over a table
+    // ends its rows above the keyboard on both platforms
+    @Test
+    public void fieldAboveAListKeepsThePadding() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var search = new TextField("Search");
+                var list = new ListView<String>();
+                for (int i = 1; i <= 100; i++) {
+                    list.getItems().add("Row " + i);
+                }
+                VBox.setVgrow(list, Priority.ALWAYS);
+                var content = new VBox(search, list);
+                var shell = new Shell();
+                shell.addTab("First", Icons.CHECK, new Page("First") {
+                    @Override
+                    public Node getContent() {
+                        return content;
+                    }
+                });
+                var scene = new Scene(new MobileRoot(shell), PHONE_WIDTH, HEIGHT);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getPreferences().setReducedMotion(true);
+                MobileRoot.of(shell).resize(PHONE_WIDTH, HEIGHT);
+                layOut(shell);
+                var before = bounds(list);
+                assertTrue(before.getMaxY() > HEIGHT - KEYBOARD, platform + " where the keyboard will be: " + before);
+                search.requestFocus();
+                assertSame(search, scene.getFocusOwner(), platform.name());
+
+                MobileRoot.of(shell).setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                layOut(shell);
+                assertTrue(((Region) shell.lookup(".pages")).getPadding().getBottom() > 0, platform + " pages padded");
+                assertTrue(bounds(list).getMaxY() <= HEIGHT - KEYBOARD + 0.5, platform + " list ends above the keyboard at " + bounds(list));
+                assertEquals(0, shell.lookup(".frame").getTranslateY(), platform + " no pan");
+
+                MobileRoot.of(shell).setKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                layOut(shell);
+                assertEquals(before, bounds(list), platform + " as before the keyboard");
             });
         }
     }

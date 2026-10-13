@@ -153,7 +153,7 @@ public final class KeyboardLift {
     }
 
     // a text control, or one that keeps the focus for its editor
-    private static boolean takesText(Node focused) {
+    static boolean takesText(Node focused) {
         return focused instanceof TextInputControl
                 || focused instanceof ComboBoxBase<?> box && box.isEditable()
                 || focused instanceof Spinner<?> spinner && spinner.isEditable();

@@ -37,6 +37,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -849,19 +850,37 @@ public class Shell extends StackPane {
         chrome.padSnackbar(snackbar);
     }
 
-    // Pads the pages from the bottom up to the keyboard, which covers the tab bar. The root moves the overlays.
+    // Pads the pages from the bottom up to the keyboard, which covers the tab bar. The root moves the overlays. Not a
+    // page without a scroller, which keeps its height: a UIStackView's rows keep their frames under the keyboard
+    // (iPhone 14 Pro, iOS 27), and Android resizes a window with a scroll container anywhere in it, else it pans.
     private void applyKeyboard() {
         double height = getKeyboard();
-        if (height <= 0 && pages.getPadding().getBottom() == 0) {
+        var frame = chrome.getFrame();
+        if (height <= 0 && pages.getPadding().getBottom() == 0 && panTo == 0 && frame.getTranslateY() == 0) {
+            keyboardCovers = false;
             return;
+        }
+        var focused = getScene() == null ? null : getScene().getFocusOwner();
+        if (height <= 0) {
+            keyboardCovers = false;
+        } else if (isPageField(focused)) {
+            keyboardCovers = !hasScroller(pageOf(focused));
         }
         // measured without the last lift, a taller keyboard's pushed the tab bar off the screen
         pages.setPadding(Insets.EMPTY);
         layout();
-        double belowPages = getHeight() - chrome.getFrame().getLayoutY() - chrome.getBody().getBoundsInParent().getMaxY();
+        if (keyboardCovers) {
+            pan(isPageField(focused) ? focused : null, false);
+            return;
+        }
+        double belowPages = getHeight() - frame.getLayoutY() - chrome.getBody().getBoundsInParent().getMaxY();
         pages.setPadding(new Insets(0, 0, Math.max(0, height - belowPages), 0));
         layout();
         pan(KeyboardLift.revealFocusOwner(this), false);
+    }
+
+    private boolean isPageField(Node focused) {
+        return KeyboardLift.takesText(focused) && isInPages(focused);
     }
 
     // Android's adjustPan: the frame goes up, bars and all, until the bottom of a field that nothing scrolls sits on
@@ -891,6 +910,31 @@ public class Shell extends StackPane {
         for (Node parent = node; parent != null; parent = parent.getParent()) {
             if (parent == pages) {
                 return true;
+            }
+        }
+        return false;
+    }
+
+    // the page's view around the node, null outside the pages
+    private Node pageOf(Node node) {
+        for (Node parent = node; parent != null; parent = parent.getParent()) {
+            if (parent.getParent() == pages) {
+                return parent;
+            }
+        }
+        return null;
+    }
+
+    // a ScrollPane or ListView anywhere in it, but not the one inside a text control, e.g. a TextArea's
+    private static boolean hasScroller(Node node) {
+        if (node instanceof ScrollPane || node instanceof ListView<?>) {
+            return true;
+        }
+        if (node instanceof Parent parent && !(node instanceof TextInputControl)) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                if (hasScroller(child)) {
+                    return true;
+                }
             }
         }
         return false;
@@ -1034,6 +1078,9 @@ public class Shell extends StackPane {
     private final Timeline panMotion = new Timeline();
     // [px] the frame's translateY, where it is or is on its way to
     private double panTo;
+    // the keyboard is up over a page without a scroller, which it covers (iOS) or Android pans at its full height,
+    // see applyKeyboard
+    private boolean keyboardCovers;
     // null without one, the shell then has no keyboard
     private MobileRoot keyboardRoot;
     private Tab current;

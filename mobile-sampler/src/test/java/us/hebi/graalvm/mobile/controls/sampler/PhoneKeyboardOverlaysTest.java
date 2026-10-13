@@ -164,7 +164,8 @@ public class PhoneKeyboardOverlaysTest {
             assertEquals(-overlap, frame.getTranslateY(), 0.01, phone + " up by what the keyboard covered of the field");
             assertEquals(phone.keyboardTop(), bounds(note).getMaxY(), 0.01, phone + " field's bottom on the keyboard");
             assertEquals(phone.pageTop - overlap, bounds(bar).getMinY(), 0.01, phone + " top bar along");
-            // the page keeps its height, so the padding for the keyboard has pushed the tab bar down first
+            // the page keeps its height and nothing pads it, so the tab bar comes along as the window's own would
+            assertEquals(tabsRest.getMinY() - overlap, bounds(tabs).getMinY(), 0.01, phone + " tab bar along");
             assertTrue(bounds(tabs).getMinY() >= phone.keyboardTop(), phone + " tab bar under the keyboard " + bounds(tabs));
         });
 
