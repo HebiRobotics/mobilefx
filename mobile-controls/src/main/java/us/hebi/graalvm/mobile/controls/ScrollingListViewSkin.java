@@ -14,7 +14,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * ListView's own skin whose cells a finger scrolls like a Shell page ({@link Scrolling}), and a tap
- * selects its cell even when the finger moved a little
+ * selects its cell even when the finger moved a little. As a {@link Page}'s content its rows show on under a
+ * bar that floats over its end and the last one scrolls clear of the bar.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -37,6 +38,14 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDrag);
         scrolling.uninstall();
         super.dispose();
+    }
+
+    // UIScrollView's adjustedContentInset: the flow ends above the page's floating bar and shows its rows on under it
+    @Override
+    protected void layoutChildren(double x, double y, double w, double h) {
+        double inset = Math.min(h, Page.contentInset(getSkinnable()));
+        flow().setEndInset(inset);
+        super.layoutChildren(x, y, w, h - inset);
     }
 
     @Override

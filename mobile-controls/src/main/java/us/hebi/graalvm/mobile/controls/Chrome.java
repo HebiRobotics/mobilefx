@@ -13,8 +13,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The frame of a {@link Shell} around its pages: the tab bar or a page's bottom bar, Material's navigation
- * rail, the FAB or its twins, and their paddings for the safe area
+ * The frame of a {@link Shell} around its pages: the tab bar or a page's bottom bar, below the pages or
+ * floating over their end as UIKit's, Material's navigation rail, the FAB or its twins, and their paddings
+ * for the safe area
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -24,7 +25,10 @@ class Chrome {
     Chrome(Shell shell, StackPane pages) {
         this.shell = shell;
         frame.getStyleClass().add("frame");
-        frame.setCenter(pages);
+        // the pages take the touches above the bar
+        floating.setPickOnBounds(false);
+        body.getChildren().addAll(pages, floating);
+        frame.setCenter(body);
         tabBar.getStyleClass().add("tab-bar");
         frame.setBottom(tabBar);
         rail.getStyleClass().add("rail");
@@ -37,6 +41,17 @@ class Chrome {
 
     BorderPane getFrame() {
         return frame;
+    }
+
+    // the pages and the bar that floats over them, in the frame
+    StackPane getBody() {
+        return body;
+    }
+
+    // [px] how far the bar covers the end of the pages, 0 for one below them
+    double getFloatingHeight() {
+        var bar = floating.getBottom();
+        return bar != null && bar.isVisible() ? floating.snapSizeY(bar.prefHeight(-1)) : 0;
     }
 
     void addTab(Node button) {
@@ -59,10 +74,16 @@ class Chrome {
     void apply(Page page) {
         var bottomBar = page.getBottomBar();
         Region bottom = bottomBar != null ? bottomBar : tabBar;
-        if (frame.getBottom() != bottom) {
-            frame.setBottom(bottom);
-        }
         boolean material = shell.isMaterial();
+        // UIKit's bars float over the end of the page, which scrolls on under them, except in landscape
+        boolean compact = shell.compactProperty().get();
+        boolean floats = !material && !compact;
+        var slot = floats ? floating : frame;
+        var other = floats ? frame : floating;
+        if (slot.getBottom() != bottom) {
+            other.setBottom(null);
+            slot.setBottom(bottom);
+        }
         // the tabs on Material's navigation rail from the medium width on, iOS keeps the tab bar as UITabBar does
         boolean showRail = material && shell.widthClassProperty().get() != Shell.WidthClass.COMPACT;
         if (showRail != railShown) {
@@ -91,9 +112,7 @@ class Chrome {
                 visible ? 0 : insets.getTop(), insets.getRight(),
                 bottomVisible ? 0 : insets.getBottom(), insets.getLeft()));
         // UIKit's bars float over the home indicator where the stylesheet puts them, the tab bar except in landscape
-        boolean compact = shell.compactProperty().get();
-        boolean floating = !material && !compact;
-        tabBar.setStyle(none || floating ? "" : compact
+        tabBar.setStyle(none || floats ? "" : compact
                 ? padding(0, 0, Math.max(2, insets.getBottom()), 0)
                 : padding(4, 0, Math.max(8, insets.getBottom()), 0));
         if (bottomBar != null) {
@@ -117,6 +136,7 @@ class Chrome {
         var insets = shell.getAppliedSafeArea() == null ? Insets.EMPTY : shell.getAppliedSafeArea();
         if (shell.isMaterial()) {
             double below = insets.getBottom();
+            // Material's bar never floats
             var bottom = (Region) frame.getBottom();
             if (bottom.isVisible()) {
                 // with the padding applyChrome may have set a moment ago
@@ -145,6 +165,9 @@ class Chrome {
 
     private final Shell shell;
     private final BorderPane frame = new BorderPane();
+    private final StackPane body = new StackPane();
+    // holds the bottom bar while it floats over the pages, the frame's own slot holds it otherwise
+    private final BorderPane floating = new BorderPane();
     private final HBox tabBar = new HBox();
     // takes the tab buttons from the tab bar while it shows
     private final VBox rail = new VBox();

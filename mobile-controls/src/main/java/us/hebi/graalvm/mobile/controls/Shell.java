@@ -32,7 +32,9 @@ import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
@@ -81,6 +83,8 @@ public class Shell extends StackPane {
         pages.getStyleClass().add("pages");
         chrome = new Chrome(this, pages);
         getChildren().add(chrome.getFrame());
+        // a page that cannot shrink above the keyboard keeps its top bar in place, the keyboard covers its end
+        setAlignment(chrome.getFrame(), Pos.TOP_CENTER);
         // slides stay inside, e.g. out of the side insets of a phone in landscape
         var pagesClip = new Rectangle();
         pagesClip.widthProperty().bind(pages.widthProperty());
@@ -633,7 +637,38 @@ public class Shell extends StackPane {
         var view = new VBox(page.getTopBar(), content);
         view.getStyleClass().add("page");
         VBox.setVgrow(content, Priority.ALWAYS);
+        inset(view, page);
         return view;
+    }
+
+    // A scroller as the content takes the page's inset in its skin, other content ends above the floating bar
+    private static void inset(VBox view, Page page) {
+        var content = page.getContent();
+        if (content instanceof ScrollPane || content instanceof ListView<?>) {
+            content.getProperties().put(Page.class, page);
+            ((Parent) content).requestLayout();
+        } else {
+            view.setPadding(new Insets(0, 0, page.getContentInset(), 0));
+        }
+    }
+
+    // What the floating bar covers of the current page, less the keyboard's lift, which takes the page off the bar
+    @Override
+    protected void layoutChildren() {
+        var page = getCurrentPage();
+        double inset = Math.max(0, chrome.getFloatingHeight() - pages.getPadding().getBottom());
+        if (page != null && page.getContentInset() != inset) {
+            page.setContentInset(inset);
+            inset(shownView, page);
+        }
+        super.layoutChildren();
+    }
+
+    // Without the keyboard's padding of the pages. A parent that keeps the minimum would grow the shell below the
+    // scene for a page that cannot shrink, where the keyboard covers more of it, without an end.
+    @Override
+    protected double computeMinHeight(double width) {
+        return super.computeMinHeight(width) - pages.getPadding().getBottom();
     }
 
     /* iOS edge swipe back, from the left edge and never over a control that follows a finger itself */
@@ -822,7 +857,7 @@ public class Shell extends StackPane {
         // measured without the last lift, a taller keyboard's pushed the tab bar off the screen
         pages.setPadding(Insets.EMPTY);
         layout();
-        double belowPages = getHeight() - chrome.getFrame().getLayoutY() - pages.getBoundsInParent().getMaxY();
+        double belowPages = getHeight() - chrome.getFrame().getLayoutY() - chrome.getBody().getBoundsInParent().getMaxY();
         pages.setPadding(new Insets(0, 0, Math.max(0, height - belowPages), 0));
         layout();
         KeyboardLift.revealFocusOwner(this);
@@ -965,7 +1000,7 @@ public class Shell extends StackPane {
     // null without one, the shell then has no keyboard
     private MobileRoot keyboardRoot;
     private Tab current;
-    private Node shownView;
+    private VBox shownView;
     // the sheet of showSheet until it closes
     private ModalSheet sheet;
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);

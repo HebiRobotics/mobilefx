@@ -236,14 +236,17 @@ public class SceneDialog extends StackPane {
         return CSS_META_DATA;
     }
 
-    // the scrim over everything, the pane in the middle at a width that fits and the height for that width
+    // the scrim over everything, the pane in the middle of what the keyboard leaves, at a width that fits and the
+    // height for that width
     @Override
     protected void layoutChildren() {
         scrim.resizeRelocate(0, 0, getWidth(), getHeight());
         double x = snappedLeftInset();
         double y = snappedTopInset();
         double width = getWidth() - x - snappedRightInset();
-        double height = getHeight() - y - snappedBottomInset();
+        var root = MobileRoot.of(this);
+        double keyboard = root == null ? 0 : root.getKeyboard();
+        double height = Math.max(0, getHeight() - y - snappedBottomInset() - keyboard);
         double paneWidth = snapSizeX(Math.min(width, Math.max(pane.minWidth(-1), Math.min(pane.prefWidth(-1), pane.maxWidth(-1)))));
         double paneHeight = snapSizeY(Math.min(height, pane.prefHeight(paneWidth)));
         pane.resizeRelocate(snapPositionX(x + (width - paneWidth) / 2), snapPositionY(y + (height - paneHeight) / 2),

@@ -1,0 +1,359 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.collections.FXCollections;
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollBar;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
+import javafx.scene.control.skin.VirtualFlow;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * A page's ScrollPane or ListView runs on under UITabBar's capsule and UIToolbar's discs to the shell's bottom
+ * and rests its end above them, also on a pushed page. Other content, an iPhone in landscape, hidden bars and
+ * Material's bars leave the page as it was, and the keyboard over the bar takes the inset.
+ *
+ * @author Florian Enner
+ * @since 13 Oct 2026
+ */
+public class ShellContentInsetTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @Test
+    public void scrollPaneRunsOnUnderTheCapsule() {
+        FxPlatform.runAndWait(() -> {
+            var rows = rows(40);
+            var scroll = new ScrollPane(rows);
+            var page = page(scroll);
+            var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page);
+            double capsuleTop = inScene(shell.lookup(".tab-bar")).getMinY();
+            assertEquals(HEIGHT - 21 - 62, capsuleTop);
+            assertEquals(HEIGHT - capsuleTop, page.getContentInset());
+            assertEquals(HEIGHT, inScene(scroll).getMaxY(), "to the shell's bottom");
+            var viewport = scroll.lookup(".viewport");
+            assertEquals(capsuleTop, inScene(viewport).getMaxY(), "the room that scrolls");
+            assertEquals(HEIGHT, viewport.localToScene(viewport.getClip().getLayoutBounds()).getMaxY(), "rows show under the capsule");
+            assertEquals(capsuleTop, inScene(bar(scroll)).getMaxY(), "the indicator ends above it");
+
+            // a finger takes the content to its end
+            for (int i = 0; i < 6; i++) {
+                drag(rows, 600, 100);
+            }
+            assertEquals(1, scroll.getVvalue());
+            assertEquals(capsuleTop, inScene(rows.getChildren().getLast()).getMaxY(), 0.5, "the last row rests above the capsule");
+        });
+    }
+
+    @Test
+    public void listViewRunsOnUnderTheCapsule() {
+        FxPlatform.runAndWait(() -> {
+            var list = list(100);
+            var page = page(list);
+            var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page);
+            double capsuleTop = inScene(shell.lookup(".tab-bar")).getMinY();
+            assertEquals(HEIGHT, inScene(list).getMaxY(), "to the shell's bottom");
+            assertEquals(capsuleTop, inScene(list.lookup(".virtual-flow")).getMaxY(), "the room that scrolls");
+            assertEquals(capsuleTop, inScene(bar(list)).getMaxY(), "the indicator ends above it");
+            assertRowsFollow(cells(list), 0);
+            var clip = list.lookup(".clipped-container");
+            assertEquals(HEIGHT, clip.localToScene(clip.getClip().getLayoutBounds()).getMaxY());
+
+            // they move with the rows above them
+            var flow = (VirtualFlow<?>) list.lookup(".virtual-flow");
+            flow.scrollPixels(130);
+            layOut(shell);
+            var first = cells(list).getFirst();
+            assertEquals(inScene(flow).getMinY() - 130, inScene(first).getMinY() - first.getIndex() * first.getHeight(), 0.5);
+            assertRowsFollow(cells(list), first.getIndex());
+
+            list.scrollTo(99);
+            layOut(shell);
+            var cells = cells(list);
+            assertEquals(99, cells.getLast().getIndex());
+            assertEquals(capsuleTop, inScene(cells.getLast()).getMaxY(), 0.5, "the last row rests above the capsule");
+
+            // back up, the rows under the capsule come back
+            list.scrollTo(0);
+            layOut(shell);
+            assertTrue(inScene(cells(list).getLast()).getMaxY() >= HEIGHT);
+        });
+    }
+
+    @Test
+    public void pushedPageAndToolbar() {
+        FxPlatform.runAndWait(() -> {
+            var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page(new ScrollPane(rows(40))));
+            var rows = rows(40);
+            var scroll = new ScrollPane(rows);
+            shell.push(page(scroll));
+            layOut(shell);
+            double capsuleTop = inScene(shell.lookup(".tab-bar")).getMinY();
+            assertEquals(HEIGHT, inScene(scroll).getMaxY(), "pushed, under the capsule");
+            scroll.setVvalue(1);
+            layOut(shell);
+            assertEquals(capsuleTop, inScene(rows.getChildren().getLast()).getMaxY(), 0.5);
+
+            // UIToolbar's discs float over the page's end like the capsule
+            var toolbarRows = rows(40);
+            var toolbarScroll = new ScrollPane(toolbarRows);
+            var toolbarPage = page(toolbarScroll);
+            var toolbar = new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
+            }), new IconButton(Icons.REFRESH, () -> {
+            }));
+            toolbarPage.setBottomBar(toolbar);
+            shell.push(toolbarPage);
+            layOut(shell);
+            assertNull(shell.lookup(".tab-bar"));
+            assertEquals(HEIGHT, inScene(toolbar).getMaxY());
+            assertEquals(toolbar.getHeight(), toolbarPage.getContentInset());
+            assertEquals(HEIGHT, inScene(toolbarScroll).getMaxY(), "under the discs");
+            toolbarScroll.setVvalue(1);
+            layOut(shell);
+            assertEquals(inScene(toolbar).getMinY(), inScene(toolbarRows.getChildren().getLast()).getMaxY(), 0.5, "the last row rests above the bar's row");
+
+            // back on the page before, which kept its inset
+            shell.back();
+            layOut(shell);
+            assertEquals(capsuleTop, inScene(rows.getChildren().getLast()).getMaxY(), 0.5);
+        });
+    }
+
+    @Test
+    public void otherPagesKeepTheirLayout() {
+        FxPlatform.runAndWait(() -> {
+            // content that does not scroll ends above the capsule
+            var content = new StackPane();
+            var plain = page(content);
+            var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, plain);
+            double capsuleTop = inScene(shell.lookup(".tab-bar")).getMinY();
+            assertEquals(capsuleTop, inScene(content).getMaxY());
+            assertEquals(HEIGHT, inScene(shell.lookup(".pages")).getMaxY());
+
+            // hidden bars leave the page above the home indicator
+            var scroll = new ScrollPane(rows(40));
+            var page = page(scroll);
+            shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page);
+            shell.setChromeVisible(false);
+            layOut(shell);
+            assertEquals(0, page.getContentInset());
+            assertEquals(HEIGHT - 34, inScene(scroll).getMaxY());
+            assertEquals(HEIGHT - 34, inScene(scroll.lookup(".viewport")).getMaxY());
+            shell.setChromeVisible(true);
+            layOut(shell);
+            assertEquals(HEIGHT - capsuleTop, page.getContentInset());
+
+            // an iPhone in landscape keeps the page above its bar from edge to edge
+            scroll = new ScrollPane(rows(40));
+            page = page(scroll);
+            shell = phone(MobileOs.IOS, HEIGHT, WIDTH, new Insets(0, 59, 21, 59), page);
+            assertEquals(0, page.getContentInset());
+            assertEquals(inScene(shell.lookup(".tab-bar")).getMinY(), inScene(scroll).getMaxY());
+        });
+    }
+
+    @Test
+    public void materialBarsStayBelowThePage() {
+        FxPlatform.runAndWait(() -> {
+            var rows = rows(40);
+            var scroll = new ScrollPane(rows);
+            var list = list(100);
+            var listPage = page(list);
+            var page = page(scroll);
+            var shell = phone(MobileOs.ANDROID, WIDTH, HEIGHT, page, listPage);
+            var tabBar = shell.lookup(".tab-bar");
+            assertEquals(HEIGHT, inScene(tabBar).getMaxY());
+            assertEquals(0, page.getContentInset());
+            assertEquals(inScene(tabBar).getMinY(), inScene(scroll).getMaxY(), "the page ends above the bar");
+            var viewport = scroll.lookup(".viewport");
+            assertEquals(inScene(viewport), viewport.localToScene(viewport.getClip().getLayoutBounds()));
+            scroll.setVvalue(1);
+            layOut(shell);
+            assertEquals(inScene(tabBar).getMinY(), inScene(rows.getChildren().getLast()).getMaxY(), 0.5);
+
+            shell.select("Two");
+            layOut(shell);
+            assertEquals(0, listPage.getContentInset());
+            assertEquals(inScene(tabBar).getMinY(), inScene(list).getMaxY());
+            assertEquals(inScene(list).getMaxY() - list.snappedBottomInset(), inScene(list.lookup(".virtual-flow")).getMaxY());
+            var cells = cells(list);
+            assertTrue(inScene(cells.getLast()).getMinY() < inScene(tabBar).getMinY(), "no rows below the list");
+            var clip = list.lookup(".clipped-container");
+            assertEquals(inScene(clip), clip.localToScene(clip.getClip().getLayoutBounds()));
+
+            var toolbarScroll = new ScrollPane(rows(40));
+            var toolbarPage = page(toolbarScroll);
+            var toolbar = new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
+            }));
+            toolbarPage.setBottomBar(toolbar);
+            shell.push(toolbarPage);
+            layOut(shell);
+            assertEquals(0, toolbarPage.getContentInset());
+            assertEquals(inScene(toolbar).getMinY(), inScene(toolbarScroll).getMaxY());
+        });
+    }
+
+    // the keyboard covers the capsule, so the page ends at the keyboard and comes back to rest above the capsule
+    @Test
+    public void keyboardTakesTheInset() {
+        FxPlatform.runAndWait(() -> {
+            var fields = new VBox(8);
+            for (int i = 0; i < 30; i++) {
+                fields.getChildren().add(new TextField("Field " + i));
+            }
+            var scroll = new ScrollPane(fields);
+            scroll.setFitToWidth(true);
+            var page = page(scroll);
+            var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page);
+            double capsuleTop = inScene(shell.lookup(".tab-bar")).getMinY();
+            var last = fields.getChildren().getLast();
+            last.requestFocus();
+            assertSame(last, shell.getScene().getFocusOwner());
+
+            MobileRoot.of(shell).setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+            layOut(shell);
+            assertEquals(0, page.getContentInset());
+            assertEquals(HEIGHT - KEYBOARD, inScene(scroll.lookup(".viewport")).getMaxY(), 0.5, "the page ends at the keyboard");
+            assertTrue(inScene(last).getMaxY() <= HEIGHT - KEYBOARD, "above the keyboard at " + inScene(last));
+
+            // lower than the capsule, which still covers the rest
+            MobileRoot.of(shell).setKeyboard(50, Duration.ZERO, Motion.STANDARD);
+            layOut(shell);
+            assertEquals(HEIGHT - capsuleTop - 50, page.getContentInset());
+            assertEquals(capsuleTop, inScene(scroll.lookup(".viewport")).getMaxY(), 0.5);
+
+            MobileRoot.of(shell).setKeyboard(0, Duration.ZERO, Motion.STANDARD);
+            layOut(shell);
+            assertEquals(HEIGHT - capsuleTop, page.getContentInset());
+            assertEquals(HEIGHT, inScene(scroll).getMaxY());
+            assertEquals(capsuleTop, inScene(last).getMaxY(), 0.5, "at its end above the capsule");
+        });
+    }
+
+    private static Shell phone(MobileOs platform, double width, double height, Page... pages) {
+        return phone(platform, width, height, new Insets(59, 0, 34, 0), pages);
+    }
+
+    // a tab per page on a phone's screen with its safe area, under reduced motion, so nothing bounces or slides
+    private static Shell phone(MobileOs platform, double width, double height, Insets safeArea, Page... pages) {
+        var shell = new Shell();
+        String[] names = {"One", "Two"};
+        for (int i = 0; i < pages.length; i++) {
+            shell.addTab(names[i], Icons.CHECK, pages[i]);
+        }
+        var scene = new Scene(new MobileRoot(shell), width, height);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        shell.safeAreaProperty().set(safeArea);
+        // the chrome that changed with the height of the first layout
+        for (int i = 0; i < 2; i++) {
+            MobileRoot.of(shell).applyCss();
+            MobileRoot.of(shell).resize(width, height);
+            MobileRoot.of(shell).layout();
+        }
+        return shell;
+    }
+
+    private static void layOut(Shell shell) {
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).layout();
+    }
+
+    private static Page page(Node content) {
+        return new Page("Page") {
+            @Override
+            public Node getContent() {
+                return content;
+            }
+        };
+    }
+
+    private static VBox rows(int count) {
+        var rows = new VBox();
+        for (int i = 0; i < count; i++) {
+            var row = new Region();
+            row.setPrefHeight(50);
+            rows.getChildren().add(row);
+        }
+        return rows;
+    }
+
+    private static ListView<String> list(int rows) {
+        return new ListView<>(FXCollections.observableArrayList(IntStream.range(0, rows).mapToObj(i -> "Row " + i).toList()));
+    }
+
+    // each row once, one below the other down to the shell's bottom
+    private static void assertRowsFollow(List<ListCell<?>> cells, int first) {
+        assertEquals(IntStream.range(first, first + cells.size()).boxed().toList(), cells.stream().map(ListCell::getIndex).toList());
+        for (int i = 1; i < cells.size(); i++) {
+            assertEquals(inScene(cells.get(i - 1)).getMaxY(), inScene(cells.get(i)).getMinY(), 0.5, "row " + (first + i) + " follows");
+            assertEquals("Row " + (first + i), cells.get(i).getText());
+        }
+        assertTrue(inScene(cells.getLast()).getMaxY() >= HEIGHT, "rows show under the capsule down to " + inScene(cells.getLast()));
+    }
+
+    // the showing rows from the top
+    private static List<ListCell<?>> cells(ListView<?> list) {
+        return list.lookupAll(".list-cell").stream()
+                .filter(node -> node.isVisible() && node.getParent() != null && node.getParent().getStyleClass().contains("sheet"))
+                .<ListCell<?>>map(node -> (ListCell<?>) node)
+                .filter(cell -> cell.getIndex() >= 0 && !cell.isEmpty())
+                .sorted((a, b) -> Double.compare(inScene(a).getMinY(), inScene(b).getMinY()))
+                .toList();
+    }
+
+    private static ScrollBar bar(Node scroller) {
+        return scroller.lookupAll(".scroll-bar").stream()
+                .map(ScrollBar.class::cast)
+                .filter(bar -> bar.getOrientation() == Orientation.VERTICAL && bar.getParent() != null)
+                .findFirst().orElseThrow();
+    }
+
+    private static Bounds inScene(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
+    // a finger from one scene height to the other, past the slop
+    private static void drag(Node target, double fromY, double toY) {
+        fire(target, MouseEvent.MOUSE_PRESSED, fromY);
+        double step = Math.signum(toY - fromY) * 10;
+        for (double y = fromY + step; Math.abs(y - fromY) <= Math.abs(toY - fromY); y += step) {
+            fire(target, MouseEvent.MOUSE_DRAGGED, y);
+        }
+        fire(target, MouseEvent.MOUSE_RELEASED, toY);
+    }
+
+    // synthesized, as JavaFX makes them from touch
+    private static void fire(Node target, EventType<MouseEvent> type, double y) {
+        Event.fireEvent(target, new MouseEvent(type, 150, y, 150, y, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    private static final double WIDTH = 393;
+    private static final double HEIGHT = 852;
+    private static final double KEYBOARD = 300;
+
+}

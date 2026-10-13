@@ -7,6 +7,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ScrollPane.ScrollBarPolicy;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.skin.ScrollPaneSkin;
+import javafx.scene.shape.Rectangle;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -18,7 +19,8 @@ import java.util.List;
  * ScrollPane's own skin that a finger scrolls like a Shell page ({@link Scrolling}), sideways when
  * only the horizontal bar may show by the policies the skin is created with. A pane that scrolls
  * already keeps its own, e.g. a sheet's, and a text area's stays stock since its drags select text.
- * Either goes past an edge by the skin's -mobile-motion.
+ * Either goes past an edge by the skin's -mobile-motion. As a {@link Page}'s content it shows on under a bar
+ * that floats over its end and scrolls the end clear of the bar.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -49,6 +51,26 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         return motion.get();
     }
 
+    // UIScrollView's adjustedContentInset: the viewport ends above the page's floating bar, and with it the way
+    // the content scrolls and the bar's indicator, and the clip lets the content show on under the bar
+    @Override
+    protected void layoutChildren(double x, double y, double w, double h) {
+        double inset = Math.min(h, Page.contentInset(getSkinnable()));
+        super.layoutChildren(x, y, w, h - inset);
+        if (inset <= 0) {
+            return;
+        }
+        if (viewportClip == null) {
+            for (var child : getChildren()) {
+                if (child.getStyleClass().contains("viewport") && child.getClip() instanceof Rectangle clip) {
+                    viewportClip = clip;
+                }
+            }
+        }
+        // which the layout above set to the viewport
+        viewportClip.setHeight(viewportClip.getHeight() + inset);
+    }
+
     @Override
     public void dispose() {
         if (scrolling != null) {
@@ -58,6 +80,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     }
 
     private Scrolling scrolling;
+    private Rectangle viewportClip;
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
 
     private static final CssMetaData<ScrollPane, Motion.Style> MOTION = Motion.styleMetaData(

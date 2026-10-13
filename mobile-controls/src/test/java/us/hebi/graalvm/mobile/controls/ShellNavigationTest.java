@@ -100,9 +100,9 @@ public class ShellNavigationTest {
             assertEquals(62, capsule.getHeight());
             assertEquals(999, tabBar.getBackground().getFills().getLast().getRadii().getTopLeftHorizontalRadius());
             assertEquals(0, tabBar.snappedTopInset() - tabBar.getPadding().getTop(), "no hairline");
-            // the page's last row rests above the capsule
-            var pages = shell.lookup(".pages");
-            assertEquals(capsule.getMinY(), pages.localToScene(pages.getLayoutBounds()).getMaxY());
+            // the pages lie under the capsule, content that does not scroll rests above it
+            assertEquals(852, inScene(shell.lookup(".pages")).getMaxY());
+            assertEquals(capsule.getMinY(), inScene(shell.getCurrentPage().getContent()).getMaxY());
 
             var one = (Region) shell.lookup("#tab-one");
             var two = (Region) shell.lookup("#tab-two");

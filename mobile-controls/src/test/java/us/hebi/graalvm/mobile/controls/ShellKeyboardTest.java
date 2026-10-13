@@ -208,7 +208,10 @@ public class ShellKeyboardTest {
                 MobileRoot.of(shell).setKeyboard(0, Duration.ZERO, Motion.STANDARD);
                 layOut(shell);
                 assertEquals(end, offset(scroll), 0.5, platform + " at its end");
-                assertEquals(bounds(scroll).getMaxY() - scroll.snappedBottomInset(), bounds(last).getMaxY(), 0.5, platform + " no room under the last field");
+                // above UITabBar's capsule, which floats over the page's end
+                double inset = shell.getCurrentPage().getContentInset();
+                assertEquals(platform == MobileOs.IOS, inset > 0, platform.name());
+                assertEquals(bounds(scroll).getMaxY() - scroll.snappedBottomInset() - inset, bounds(last).getMaxY(), 0.5, platform + " no room under the last field");
             });
         }
     }

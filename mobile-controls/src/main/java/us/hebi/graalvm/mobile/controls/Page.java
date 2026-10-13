@@ -68,6 +68,24 @@ public abstract class Page {
     }
 
     /**
+     * [px] how far the shell's bar floats over the bottom of the content, as UIKit's adjustedContentInset. A
+     * ScrollPane or ListView as the content shows under the bar and scrolls its end clear of it, other content
+     * ends above the bar.
+     */
+    public double getContentInset() {
+        return contentInset;
+    }
+
+    void setContentInset(double contentInset) {
+        this.contentInset = contentInset;
+    }
+
+    // of the page whose content the scroller is, 0 for any other
+    static double contentInset(Node scroller) {
+        return scroller.getProperties().get(Page.class) instanceof Page page ? page.contentInset : 0;
+    }
+
+    /**
      * The content of a single column page, centered at a readable width on tablets, where full width
      * rows put the name and its value far apart. Goes into the page's ScrollPane.
      */
@@ -88,6 +106,7 @@ public abstract class Page {
     private final TopBar topBar;
     private FloatingActionButton fab;
     private BottomAppBar bottomBar;
+    private double contentInset;
 
     public static final double COLUMN_WIDTH = 720;
 
