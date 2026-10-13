@@ -134,6 +134,9 @@ public class TextSkinsTest {
                     assertEquals(lineHeight, part(end, "knob").getBoundsInParent().getMinY(), 0.5, name);
                     assertEquals(0, part(start, "knob").getBoundsInParent().getCenterX(), 0.5, name);
                     assertEquals(2, part(start, "stem").getWidth(), name);
+                    // UITextField's of iOS 27
+                    assertEquals(16, part(start, "knob").getWidth(), name);
+                    assertEquals(16, part(end, "knob").getHeight(), name);
                 } else {
                     // both drops under the line, pointing at their end from outside the selection
                     assertEquals(lineHeight, part(start, "knob").getBoundsInParent().getMinY(), 0.5, name);

@@ -529,7 +529,8 @@ public class SamplerPages {
         dialog.gestures().onTap(() -> {
             var pane = new DialogPane();
             pane.setHeaderText("Dialog with field");
-            pane.setContent(nameField());
+            // in a pane, which takes the dialog's content padding around the field
+            pane.setContent(new VBox(nameField()));
             pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
             new SceneDialog(pane).show(shell, result -> {
             });

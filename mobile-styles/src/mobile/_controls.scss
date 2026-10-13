@@ -48,6 +48,11 @@ $handle-stem-width: 2px !default;
 $handle-knob-size: 10px !default;
 // the knob's corner on the end of the selection, square for Material's teardrop
 $handle-point-radius: 5px !default;
+// where a finger takes a handle: a box around the knob, moved along the stem
+$handle-target-width: $min-target !default;
+$handle-target-height: $min-target !default;
+$handle-start-target-offset-y: 0 !default;
+$handle-end-target-offset-y: 0 !default;
 // UITextField's rounded rect, lower than the minimum target that the field keeps around it: its height, corner
 // radius, outline and the text's inset
 $field-box-height: 34px !default;
@@ -819,8 +824,20 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 
     // where a finger takes the handle, around the knob
     > .target {
-      -fx-pref-width: $min-target;
-      -fx-pref-height: $min-target;
+      -fx-pref-width: $handle-target-width;
+      -fx-pref-height: $handle-target-height;
+    }
+
+    @if $handle-start-target-offset-y != 0 {
+      &.start > .target {
+        -fx-translate-y: $handle-start-target-offset-y;
+      }
+    }
+
+    @if $handle-end-target-offset-y != 0 {
+      &.end > .target {
+        -fx-translate-y: $handle-end-target-offset-y;
+      }
     }
   }
 }

@@ -258,10 +258,12 @@ public class AttachFeature implements Feature {
     private static String sampleManifest(String image, boolean jfx) {
         String activity = jfx
                 ? """
-                        <!-- JavaFX renders into this activity, the value is your javafx.application.Application subclass -->
+                        <!-- JavaFX renders into this activity, the value is your javafx.application.Application subclass.
+                             singleTask keeps it the only one when another app opens a file with yours -->
                         <activity
                             android:name="%s"
                             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+                            android:launchMode="singleTask"
                             android:exported="true">
                             <meta-data android:name="us.hebi.graalvm.mobile.jfx.application" android:value="com.example.MainApplication" />
                 """.formatted(FX_ACTIVITY.replace('/', '.'))

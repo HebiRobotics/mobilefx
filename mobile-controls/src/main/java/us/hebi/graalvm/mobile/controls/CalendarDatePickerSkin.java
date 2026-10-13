@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.event.Event;
 import javafx.scene.Node;
@@ -22,7 +23,8 @@ import java.time.chrono.IsoChronology;
  * {@link DropDownChoiceBoxSkin}'s menu. With a {@link MobileRoot} above the field it shows in the scene
  * ({@link SceneMenu}), else in the stock popup's window. A DatePicker with a day cell factory or another
  * chronology keeps the stock calendar in its window, which is the one that knows them, and the calendar has no
- * week numbers. The field asks for the keys of a date ({@link MobileTheme#setSystemKeyboard}).
+ * week numbers. The field asks for the keys of a date ({@link MobileTheme#setSystemKeyboard}). In the Android
+ * theme the calendar in the scene takes the keyboard down ({@link MobileTheme#setSystemFocusWithoutKeyboard}).
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -117,6 +119,16 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         }
         if (!sceneMenu.isShowing()) {
             sceneMenu.show(root, calendar, false);
+            // Material's date picker is a dialog, over which no keyboard shows: the keyboard goes and the field keeps
+            // the focus. After the touch that opened it, whose click on the field's button asks for the keyboard.
+            var owner = control.getScene() == null ? null : control.getScene().getFocusOwner();
+            if (owner != null && MobileTheme.getPlatform() == MobileOs.ANDROID) {
+                Platform.runLater(() -> {
+                    if (sceneMenu.isShowing() && owner.getScene() != null && owner.getScene().getFocusOwner() == owner) {
+                        MobileTheme.focusWithoutKeyboard(owner);
+                    }
+                });
+            }
         }
     }
 

@@ -21,6 +21,9 @@ import java.nio.file.Path;
  */
 class Smoke {
 
+    /**
+     * @param area where a page without a shell shows, as the second one
+     */
     static void start(Path marker, ChoiceBox<?> pages, Parent area) {
         if (!Files.exists(marker)) {
             return;
@@ -33,15 +36,15 @@ class Smoke {
         after(() -> {
             pages.show();
             after(() -> {
-                if (!pages.isShowing() || popups() == 0) {
-                    failed("the page picker did not open, popups " + popups());
+                if (!pages.isShowing() || popups(pages) == 0) {
+                    failed("the page picker did not open, popups " + popups(pages));
                     return;
                 }
                 pages.getSelectionModel().select(1);
                 pages.hide();
                 after(() -> {
-                    if (pages.isShowing() || popups() != 0) {
-                        failed("the page picker did not close, popups " + popups());
+                    if (pages.isShowing() || popups(pages) != 0) {
+                        failed("the page picker did not close, popups " + popups(pages));
                     } else if (pages.getSelectionModel().getSelectedIndex() != 1 || area.lookup(".label") == null) {
                         failed("the second page does not show");
                     } else {
@@ -57,8 +60,10 @@ class Smoke {
         System.out.println("sampler: smoke FAILED: " + what);
     }
 
-    private static long popups() {
-        return Window.getWindows().stream().filter(window -> window instanceof PopupWindow && window.isShowing()).count();
+    // the picker's menu in the scene under the sampler's root, or a popup's window
+    private static long popups(ChoiceBox<?> pages) {
+        return pages.getScene().getRoot().lookupAll(".scene-menu").size()
+                + Window.getWindows().stream().filter(window -> window instanceof PopupWindow && window.isShowing()).count();
     }
 
     private static void after(Runnable action) {

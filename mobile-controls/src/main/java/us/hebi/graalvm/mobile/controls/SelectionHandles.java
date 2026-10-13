@@ -24,9 +24,9 @@ import java.util.List;
  * skin: UIKit's lollipops, a bar over the line with a dot above the start and below the end, or Material's
  * teardrops under both ends (style class "text-handle" with "start" or "end", parts "stem" and "knob"), and
  * Material's insertion handle, a drop under the caret ("insertion"), while {@link TextTouch} shows it. A
- * finger takes them by their "target", a touch-sized area around the knob. They follow the text as it
- * scrolls and hide with their end out of view. The highlight under the selected text gets the style class
- * "selection-highlight".
+ * finger takes them by their "target", a touch-sized area around the knob, which the theme moves along the
+ * stem. They follow the text as it scrolls and hide with their end out of view. The highlight under the
+ * selected text gets the style class "selection-highlight".
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -127,9 +127,14 @@ final class SelectionHandles {
      * @param local the finger in the control's coordinates
      */
     Kind handleAt(Node picked, Point2D local) {
+        var handles = List.of(start, end, insertion);
+        if (handles.stream().noneMatch(handle -> isWithin(picked, handle.pane))) {
+            return null;
+        }
         Handle nearest = null;
-        for (Handle handle : List.of(start, end, insertion)) {
-            if (handle.pane.isVisible() && isWithin(picked, handle.pane)
+        for (Handle handle : handles) {
+            // the scene picks only the topmost of the targets over the finger
+            if (handle.pane.isVisible() && (isWithin(picked, handle.pane) || handle.isOnTarget(local))
                     && (nearest == null || handle.knobCenter().distance(local) < nearest.knobCenter().distance(local))) {
                 nearest = handle;
             }
@@ -219,6 +224,10 @@ final class SelectionHandles {
         Point2D knobCenter() {
             var knobBounds = knob.getBoundsInParent();
             return new Point2D(pane.getLayoutX() + knobBounds.getCenterX(), pane.getLayoutY() + knobBounds.getCenterY());
+        }
+
+        boolean isOnTarget(Point2D local) {
+            return target.getBoundsInParent().contains(local.getX() - pane.getLayoutX(), local.getY() - pane.getLayoutY());
         }
 
         final Kind kind;

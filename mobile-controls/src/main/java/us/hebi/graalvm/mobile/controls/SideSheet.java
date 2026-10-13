@@ -172,7 +172,7 @@ public class SideSheet extends StackPane implements Overlay {
         var host = MobileRoot.host(MobileRoot.Layer.SHEET, from);
         if (getParent() != host) {
             var overlays = host.children();
-            focusBefore = host.getScene() == null ? null : host.getScene().getFocusOwner();
+            focusBefore = MobileRoot.focusOwner(host);
             for (var node : List.copyOf(overlays)) {
                 if (node instanceof SideSheet previous) {
                     previous.stopMotion();

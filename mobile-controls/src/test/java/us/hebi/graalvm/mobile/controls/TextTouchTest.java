@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import com.sun.javafx.scene.SceneHelper;
 import javafx.application.ColorScheme;
 import javafx.collections.FXCollections;
 import javafx.event.Event;
@@ -190,18 +191,72 @@ public class TextTouchTest {
             });
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
-                double min = platform == MobileOs.IOS ? 44 : 48;
                 for (String end : List.of("start", "end")) {
+                    String name = platform + " " + end;
                     var handle = field.lookup(".text-handle." + end);
                     var target = handle.lookup(".target").getBoundsInParent();
                     var knob = handle.lookup(".knob").getBoundsInParent();
-                    assertEquals(min, target.getWidth(), platform + " " + end);
-                    assertEquals(min, target.getHeight(), platform + " " + end);
-                    assertEquals(knob.getCenterX(), target.getCenterX(), 0.5, platform + " " + end + " around the knob");
-                    assertEquals(knob.getCenterY(), target.getCenterY(), 0.5, platform + " " + end + " around the knob");
+                    assertEquals(knob.getCenterX(), target.getCenterX(), 0.5, name + " beside the knob");
+                    if (platform == MobileOs.ANDROID) {
+                        assertEquals(48, target.getWidth(), name);
+                        assertEquals(48, target.getHeight(), name);
+                        assertEquals(knob.getCenterY(), target.getCenterY(), 0.5, name + " around the knob");
+                        continue;
+                    }
+                    // UITextField's of iOS 27, measured from the knob's middle: 8.5 pt away from the text, 33.5 pt over it
+                    var stem = handle.lookup(".stem").getBoundsInParent();
+                    double sign = end.equals("start") ? 1 : -1;
+                    assertEquals(61, target.getWidth(), name);
+                    assertEquals(42, target.getHeight(), name);
+                    assertEquals(knob.getCenterY() + sign * 12.5, target.getCenterY(), 0.01, name + " along the stem");
+                    assertEquals(33.5 - knob.getHeight() / 2, end.equals("start") ? target.getMaxY() - stem.getMinY() : stem.getMaxY() - target.getMinY(),
+                            0.01, name + " over the stem " + stem + " in " + target);
+                    assertTrue(target.getMinY() <= knob.getMinY() + 0.01 && target.getMaxY() >= knob.getMaxY() - 0.01,
+                            name + " over the knob " + knob + " in " + target);
                 }
             });
         }
+    }
+
+    // Between the knobs of a short word both targets lie under the finger, and the scene picks the end's, the later node
+    @Test
+    public void nearerKnobTakesAPressOnBothTargets() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var scene = show(MobileOs.IOS, FxPlatform.runAndWait(() -> new Label("above")), field);
+        FxPlatform.runAndWait(field::requestFocus);
+        FxPlatform.waitForEvents();
+        int[] contested = new int[2];
+        for (int dx = -36; dx <= 66; dx += 6) {
+            for (int dy = -12; dy <= 60; dy += 6) {
+                Point2D offset = new Point2D(dx, dy);
+                FxPlatform.runAndWait(() -> {
+                    field.selectRange(0, 3);
+                    Node[] knobs = {field.lookup(".text-handle.start > .knob"), field.lookup(".text-handle.end > .knob")};
+                    Node[] targets = {field.lookup(".text-handle.start > .target"), field.lookup(".text-handle.end > .target")};
+                    Point2D finger = center(knobs[0]).add(offset);
+                    boolean onStart = targets[0].localToScene(targets[0].getBoundsInLocal()).contains(finger);
+                    boolean onEnd = targets[1].localToScene(targets[1].getBoundsInLocal()).contains(finger);
+                    double toStart = center(knobs[0]).distance(finger);
+                    double toEnd = center(knobs[1]).distance(finger);
+                    if (!onStart && !onEnd || onStart && onEnd && Math.abs(toStart - toEnd) < 1) {
+                        return;
+                    }
+                    boolean start = onStart && (!onEnd || toStart < toEnd);
+                    // the start handle stops one character before the end, the end handle goes on
+                    touch(scene, MouseEvent.MOUSE_PRESSED, finger);
+                    touch(scene, MouseEvent.MOUSE_DRAGGED, finger.add(20, 0));
+                    touch(scene, MouseEvent.MOUSE_DRAGGED, finger.add(40, 0));
+                    var dragged = field.getSelection();
+                    touch(scene, MouseEvent.MOUSE_RELEASED, finger.add(40, 0));
+                    assertEquals(start ? "start" : "end", dragged.getStart() > 0 ? "start" : dragged.getEnd() > 3 ? "end" : "none",
+                            offset + " from the start's knob, " + toStart + " from it and " + toEnd + " from the end's: " + dragged);
+                    if (onStart && onEnd) {
+                        contested[start ? 0 : 1]++;
+                    }
+                });
+            }
+        }
+        assertTrue(contested[0] >= 8 && contested[1] >= 8, "on both targets: " + contested[0] + " nearer to the start, " + contested[1] + " to the end");
     }
 
     @Test
@@ -685,6 +740,12 @@ public class TextTouchTest {
         Event.fireEvent(target, new MouseEvent(type, x, y, screenX, screenY, MouseButton.PRIMARY, 1,
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false,
                 new PickResult(target, x, y)));
+    }
+
+    // a finger's, picked by the scene as the glass sends it
+    private static void touch(Scene scene, EventType<MouseEvent> type, Point2D at) {
+        SceneHelper.processMouseEvent(scene, new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(), MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
     private static void touchReleased(Node target, Point2D scene) {

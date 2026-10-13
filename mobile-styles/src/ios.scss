@@ -34,8 +34,14 @@
   // UITextView's selection, not measured
   $selection-opacity: 0.2,
   $handle-stem-width: 2px,
-  $handle-knob-size: 10px,
-  $handle-point-radius: 5px,
+  $handle-knob-size: 16px,
+  $handle-point-radius: 8px,
+  // a handle of UITextField of iOS 27, with its knob of 16 pt, is taken within 61 x 42 pt, from the knob's far
+  // edge over the line of text
+  $handle-target-width: 61px,
+  $handle-target-height: 42px,
+  $handle-start-target-offset-y: 12.5px,
+  $handle-end-target-offset-y: -12.5px,
   // UITextField's rounded rect of iOS 27: 34 pt, radius 5, the text 7 pt in, its outline one pixel at 3x, which
   // JavaFX draws as a lighter line of one pixel at 2x and 1x. The outline of a FormField's problem is half a point.
   $field-box-height: 34px,

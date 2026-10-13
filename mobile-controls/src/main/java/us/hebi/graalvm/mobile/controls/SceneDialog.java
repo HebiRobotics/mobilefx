@@ -145,7 +145,7 @@ public class SceneDialog extends StackPane {
         }
         closing = false;
         this.onResult = onResult;
-        focusBefore = host.getScene() == null ? null : host.getScene().getFocusOwner();
+        focusBefore = MobileRoot.focusOwner(host);
         host.show(this);
         applyCss();
         stopMotion();

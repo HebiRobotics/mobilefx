@@ -1,7 +1,9 @@
 package us.hebi.graalvm.mobile.controls.sampler;
 
+import com.sun.javafx.scene.SceneHelper;
 import javafx.application.Application;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -12,18 +14,20 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.Priority;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
 import javafx.stage.PopupWindow;
 import javafx.stage.Screen;
 import javafx.stage.Window;
@@ -38,6 +42,7 @@ import us.hebi.graalvm.mobile.controls.MobileRoot;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
 import us.hebi.graalvm.mobile.controls.Shell;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -177,11 +182,12 @@ public class PhoneCheckPagesTest {
             var list = showInThePhoneSampler(phone, "Long list");
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
-                var frame = sceneBounds(MobileRoot.of(list));
+                var scroll = (ScrollPane) list.getScene().lookup(".scroll-pane");
+                var frame = sceneBounds(scroll);
+                assertEquals(phone.pageTop, frame.getMinY(), phone + " the page's area");
                 assertEquals(phone.height - phone.safeArea.getBottom(), frame.getMaxY(), phone + " the page's area");
                 assertEquals(frame.getMinY(), sceneBounds(list).getMinY(), phone + " from the top of the page");
                 assertEquals(frame.getMaxY(), sceneBounds(list).getMaxY(), phone + " to its end");
-                var scroll = (ScrollPane) MobileRoot.of(list).getContent();
                 assertEquals(scroll.getViewportBounds().getHeight(), scroll.getContent().getLayoutBounds().getHeight(),
                         phone + " the page has nothing to scroll");
             });
@@ -308,8 +314,135 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    // The page in the phone's theme below the phone sampler's bar, at the bottom of the headless screen: a shell
-    // fills the area, another page lies at the top of the scroll pane
+    // The sampler's bar is content of its root as an app's own bars, so the scrim of a calendar or a dialog covers
+    // it: a press on a switch with the calendar open closes the calendar and switches nothing
+    @Test
+    public void overlaysCoverTheSamplersBar() throws Exception {
+        for (Phone phone : Phone.values()) {
+            var content = showInThePhoneSampler(phone, "Calendar");
+            var picker = FxPlatform.runAndWait(() -> (DatePicker) content.lookup(".date-picker"));
+            var chrome = FxPlatform.runAndWait(() -> (ToggleButton) content.getScene().lookup("#" + CHROME));
+            FxPlatform.runAndWait(picker::show);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var root = MobileRoot.of(picker);
+                assertSame(root, MobileRoot.of(chrome), phone + " the bar in the sampler's root");
+                assertNotNull(root.lookup(".scene-menu .calendar-view"), phone + " calendar in the scene");
+                press(content.getScene(), sceneBounds(chrome).getCenterX(), sceneBounds(chrome).getCenterY());
+                assertFalse(picker.isShowing(), phone + " a press on the bar closes the calendar");
+                assertFalse(chrome.isSelected(), phone + " and goes no further");
+                press(content.getScene(), sceneBounds(chrome).getCenterX(), sceneBounds(chrome).getCenterY());
+                assertTrue(chrome.isSelected(), phone + " the next one is the switch's");
+            });
+
+            var overlays = showInThePhoneSampler(phone, "Overlays");
+            FxPlatform.runAndWait(() -> button(overlays, "Open a dialog").fire());
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var root = MobileRoot.of(overlays);
+                // not the page's own sample of one
+                var dialog = root.getChildrenUnmodifiable().get(DIALOGS).lookup(".scene-dialog");
+                assertNotNull(dialog, phone + " dialog on the sampler's root");
+                var bar = sceneBounds(overlays.getScene().lookup("#" + CHROME).getParent());
+                assertEquals(phone.safeArea.getTop(), bar.getMinY(), phone + " bar below the status bar");
+                assertEquals(phone.pageTop, bar.getMaxY(), phone + " bar above the page");
+                assertEquals(sceneBounds(root), sceneBounds(dialog), phone + " dialog with its scrim over the root");
+                assertTrue(sceneBounds(dialog).contains(bar), phone + " and so over the bar " + bar);
+                assertTrue(back(overlays), phone.name());
+            });
+        }
+    }
+
+    // On the S20 two presses beside the open calendar left it open (part 23): each one beside its card closes it,
+    // above it, on either side, below it and on the sampler's bar
+    @Test
+    public void pressBesideTheCalendarClosesIt() throws Exception {
+        for (Phone phone : Phone.values()) {
+            var content = showInThePhoneSampler(phone, "Calendar");
+            var picker = FxPlatform.runAndWait(() -> (DatePicker) content.lookup(".date-picker"));
+            for (int i = 0; i < 7; i++) {
+                int point = i;
+                FxPlatform.runAndWait(picker::show);
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var card = sceneBounds(MobileRoot.of(picker).lookup(".scene-menu .combo-box-popup"));
+                    assertTrue(card.getMinY() > phone.pageTop && card.getMaxY() <= phone.height - phone.safeArea.getBottom(),
+                            phone + " calendar whole on the page " + card);
+                    double[][] beside = {
+                            // as on the S20: on the sampler's bar, and 13 dp above the card near its right edge
+                            {300, 100}, {333, card.getMinY() - 13},
+                            {card.getCenterX(), card.getMinY() - 2}, {card.getMinX() - 2, card.getCenterY()},
+                            {card.getMaxX() + 2, card.getCenterY()}, {phone.width - 1, card.getMinY() + 1},
+                            {card.getCenterX(), card.getMaxY() + 2}};
+                    var date = picker.getValue();
+                    press(content.getScene(), beside[point][0], beside[point][1]);
+                    assertFalse(picker.isShowing(), phone + " closed by a press at " + beside[point][0] + ", " + beside[point][1] + " beside " + card);
+                    assertEquals(date, picker.getValue(), phone + " nothing picked");
+                });
+            }
+        }
+    }
+
+    // On the iPhone the start handle took no press more than 10 pt above its knob (part 24): the edit menu's window,
+    // larger than its bar by the shadow, lay over the target. The scene picks a handle all over both targets.
+    @Test
+    public void textHandlesTakeAPressAllOverTheirTargets() throws Exception {
+        for (Phone phone : Phone.values()) {
+            var content = showInThePhoneSampler(phone, "Text input");
+            var field = FxPlatform.runAndWait(() -> content.lookupAll(".text-field").stream().map(TextInputControl.class::cast)
+                    .filter(control -> "Ada Lovelace".equals(control.getText())).findFirst().orElseThrow());
+            var area = FxPlatform.runAndWait(() -> (TextInputControl) content.lookup(".text-area"));
+            for (TextInputControl control : List.of(field, area)) {
+                String name = phone + " " + control.getClass().getSimpleName();
+                var picked = new ArrayList<Node>();
+                EventHandler<MouseEvent> onPressed = event -> picked.add(event.getPickResult().getIntersectedNode());
+                FxPlatform.runAndWait(() -> {
+                    control.requestFocus();
+                    // "Lovelace" and "lines"
+                    control.selectRange(control == field ? 4 : 8, control == field ? 12 : 13);
+                    control.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+                });
+                FxPlatform.waitForEvents();
+                // a tap on a handle shows the menu
+                FxPlatform.runAndWait(() -> {
+                    var knob = sceneBounds(control.lookup(".text-handle.start > .knob"));
+                    press(control.getScene(), knob.getCenterX(), knob.getCenterY());
+                });
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var menu = Window.getWindows().stream().filter(window -> window instanceof PopupWindow && window.isShowing()
+                            && window.getScene().getRoot().lookup(".text-menu") != null).findFirst().orElseThrow();
+                    var bar = menu.getScene().getRoot().lookup(".text-menu");
+                    var targets = List.of(control.lookup(".text-handle.start > .target"), control.lookup(".text-handle.end > .target"));
+                    for (Node target : targets) {
+                        var onScreen = target.localToScreen(target.getBoundsInLocal());
+                        assertTrue(menu.getY() + menu.getHeight() <= onScreen.getMinY() + 0.5 || menu.getY() >= onScreen.getMaxY() - 0.5,
+                                name + " menu window from " + menu.getY() + " to " + (menu.getY() + menu.getHeight()) + " beside the target " + onScreen);
+                    }
+                    var selected = control.lookup(".selection-highlight");
+                    assertTrue(bar.localToScreen(bar.getLayoutBounds()).getMaxY() <= selected.localToScreen(selected.getLayoutBounds()).getMinY() - 8,
+                            name + " menu above the selected text");
+                    // the S20's page ends in the area's end handle
+                    var page = sceneBounds(control.getScene().lookup(".scroll-pane"));
+                    for (Node target : targets) {
+                        var inScene = target.localToScene(target.getBoundsInLocal());
+                        for (double x = inScene.getMinX() + 1; x < inScene.getMaxX(); x += 6) {
+                            for (double y = inScene.getMinY() + 1; y < Math.min(inScene.getMaxY(), page.getMaxY()); y += 4) {
+                                picked.clear();
+                                press(control.getScene(), x, y);
+                                assertTrue(picked.size() == 1 && picked.get(0).getParent().getStyleClass().contains("text-handle"),
+                                        name + " a handle at " + x + ", " + y + " of " + inScene + ": " + picked);
+                            }
+                        }
+                    }
+                    control.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+                });
+            }
+        }
+    }
+
+    // The page in the phone's theme in the phone sampler's root, below its bar, at the bottom of the headless
+    // screen: a shell fills the area, another page lies at the top of the scroll pane
     private static Region showInThePhoneSampler(Phone phone, String name) throws Exception {
         var content = FxPlatform.runAndWait(() -> {
             MobileTheme.setPlatform(phone.platform);
@@ -317,8 +450,12 @@ public class PhoneCheckPagesTest {
             return SamplerPages.all().stream().filter(page -> page.getName().equals(name)).findFirst().orElseThrow().create();
         });
         var scene = FxPlatform.showScene(() -> {
-            var bar = new Region();
+            // one of the sampler's switches
+            var chrome = new ToggleButton("Dark");
+            chrome.setId(CHROME);
+            var bar = new StackPane(chrome);
             bar.setMinHeight(phone.pageTop - phone.safeArea.getTop());
+            bar.setMaxHeight(phone.pageTop - phone.safeArea.getTop());
             Region area;
             if (content.lookup(".shell") instanceof Shell shell) {
                 shell.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
@@ -331,10 +468,11 @@ public class PhoneCheckPagesTest {
                 scroll.setFitToWidth(true);
                 area = scroll;
             }
-            // the phone sampler's area is the page's root
-            var frame = new MobileRoot(area);
-            VBox.setVgrow(frame, Priority.ALWAYS);
-            var root = new VBox(bar, frame);
+            // the phone sampler's root holds its bar and the page, the page after the bar
+            var frame = new BorderPane();
+            frame.setTop(bar);
+            frame.setCenter(area);
+            var root = new StackPane(new MobileRoot(frame));
             root.setPadding(phone.safeArea);
             return new Scene(root);
         }, phone.width, phone.height);
@@ -379,6 +517,14 @@ public class PhoneCheckPagesTest {
 
     private static Bounds sceneBounds(Node node) {
         return node.localToScene(node.getLayoutBounds());
+    }
+
+    // a touch that goes down and lifts at the point, picked by the scene as the glass sends it
+    private static void press(Scene scene, double x, double y) {
+        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+            SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1,
+                    false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+        }
     }
 
     private static void tap(Node node) {
@@ -435,6 +581,7 @@ public class PhoneCheckPagesTest {
     // the tests' one stage, once a test moved it
     private static Window stage;
 
+    private static final String CHROME = "chrome";
     private static final List<String> STACKED_ROWS = List.of("Snackbar", "Sheet with field", "Dialog with field", "Popover", "Side sheet");
     // the root's layers of sheets, dialogs and snackbars among its children, its content is the first
     private static final int SHEETS = 1;

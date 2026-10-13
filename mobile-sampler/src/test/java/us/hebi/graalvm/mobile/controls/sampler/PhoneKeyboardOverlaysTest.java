@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls.sampler;
 
+import com.sun.javafx.scene.SceneHelper;
 import javafx.animation.Interpolator;
 import javafx.application.Application;
 import javafx.beans.property.SimpleObjectProperty;
@@ -13,6 +14,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -32,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The overlays of the "Stacked overlays" page with a focused field while the phone's keyboard comes up, in the
- * phone sampler's frame: its bar above its root, which is padded by the safe area and holds the page's own root.
+ * phone sampler's frame: its root in the safe area, which holds its bar and below that the page's own root.
  * The keyboard moves with motion on, as the phone sends it to both roots. Both roots stay where they are, the
  * sheet, the dialog's field and buttons and the side sheet's body end above the keyboard, the page keeps its top
  * bar, and everything is back in its place once the keyboard has gone. For a field of the "Keyboard pan" page,
@@ -90,6 +92,12 @@ public class PhoneKeyboardOverlaysTest {
         for (Phone phone : Phone.values()) {
             var sampler = new PhoneSampler(phone, "Stacked overlays");
             var open = sampler.openAndFocus("Dialog with field", ".scene-dialog .dialog-pane");
+            FxPlatform.runAndWait(() -> {
+                var title = bounds(sampler.root.lookup(".scene-dialog .header-panel .label"));
+                var field = bounds(sampler.field(".scene-dialog"));
+                assertTrue(field.getMinY() >= title.getMaxY(), phone + " field below the title " + field + " under " + title);
+                assertTrue(field.getMinX() > open.getMinX() && field.getMaxX() < open.getMaxX(), phone + " inside the card's sides " + field);
+            });
             sampler.showKeyboard();
             FxPlatform.runAndWait(() -> {
                 sampler.assertRootsAndPageInPlace();
@@ -98,11 +106,14 @@ public class PhoneKeyboardOverlaysTest {
                 var field = bounds(sampler.field(".scene-dialog"));
                 assertTrue(field.getMinY() >= card.getMinY() && field.getMaxY() <= phone.keyboardTop(),
                         phone + " field in the card above the keyboard " + field);
+                // the S20 leaves 192 dp between the sampler's bar and the keyboard, less than the card and its margins:
+                // the card ends under the keyboard, with the upper part of its buttons still above it
+                boolean fits = phone == Phone.IPHONE_14_PRO;
                 for (Node button : sampler.root.lookupAll(".scene-dialog .button-bar .button")) {
-                    assertTrue(bounds(button).getMaxY() <= phone.keyboardTop(), phone + " button above the keyboard " + bounds(button));
+                    assertTrue((fits ? bounds(button).getMaxY() : bounds(button).getCenterY()) <= phone.keyboardTop(),
+                            phone + " button above the keyboard " + bounds(button));
                 }
-                if (phone == Phone.IPHONE_14_PRO) {
-                    // the S20 leaves 192 dp between the sampler's bar and the keyboard, less than the card and its margins
+                if (fits) {
                     assertTrue(card.getMaxY() <= phone.keyboardTop(), phone + " whole card above the keyboard " + card);
                 }
             });
@@ -156,8 +167,21 @@ public class PhoneKeyboardOverlaysTest {
             assertTrue(bounds(tabs).getMinY() >= phone.keyboardTop(), phone + " tab bar under the keyboard " + bounds(tabs));
         });
 
-        // the keyboard stays up for the next field, which is above it
-        var name = sampler.focus("Name");
+        // The keyboard stays up for the next field, which is above it. The panned page lies over the sampler's bar,
+        // so a touch on the field there is the field's (part 23: the bar took it).
+        var name = FxPlatform.runAndWait(() -> {
+            var field = sampler.root.lookupAll(".text-field").stream().map(TextField.class::cast)
+                    .filter(each -> "Name".equals(each.getPromptText())).findFirst().orElseThrow();
+            var shown = bounds(field);
+            assertTrue(shown.getMinY() > phone.safeArea.getTop() && shown.getMaxY() < phone.pageTop, phone + " Name over the sampler's bar " + shown);
+            for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+                SceneHelper.processMouseEvent(field.getScene(), new MouseEvent(type, shown.getCenterX(), shown.getCenterY(),
+                        shown.getCenterX(), shown.getCenterY(), MouseButton.PRIMARY, 1, false, false, false, false,
+                        type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+            }
+            assertSame(field, field.getScene().getFocusOwner(), phone + " a touch on Name focuses it");
+            return field;
+        });
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> frame.getTranslateY() == 0));
         FxPlatform.runAndWait(() -> {
             assertEquals(phone.pageTop, bounds(bar).getMinY(), phone + " top bar back");
@@ -241,8 +265,8 @@ public class PhoneKeyboardOverlaysTest {
         }
     }
 
-    // MobileSampler's scene with the page in the phone's theme: the bar on top and its root in the centre of a
-    // BorderPane that is padded by the safe area, the page's own root as that root's content
+    // MobileSampler's scene with the page in the phone's theme: its root in the scene's padding for the safe area,
+    // with the bar and after it the page's own root as that root's content
     private static final class PhoneSampler {
 
         PhoneSampler(Phone phone, String page) throws Exception {
@@ -253,15 +277,19 @@ public class PhoneKeyboardOverlaysTest {
                 return SamplerPages.all().stream().filter(sample -> sample.getName().equals(page)).findFirst().orElseThrow().create();
             });
             shell = (Shell) FxPlatform.runAndWait(() -> root.lookup(".shell"));
-            area = FxPlatform.runAndWait(() -> new MobileRoot(root));
+            area = FxPlatform.runAndWait(() -> new MobileRoot());
             FxPlatform.showScene(() -> {
                 var bar = new Region();
                 bar.setMinHeight(phone.pageTop - phone.safeArea.getTop());
                 shell.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
                 shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-                var frame = new BorderPane(area, bar, null, null, null);
-                frame.setPadding(phone.safeArea);
-                return new Scene(frame);
+                var frame = new BorderPane();
+                frame.setTop(bar);
+                frame.setCenter(root);
+                area.setContent(frame);
+                var padded = new StackPane(area);
+                padded.setPadding(phone.safeArea);
+                return new Scene(padded);
             }, phone.width, phone.height);
             FxPlatform.waitForEvents();
         }
@@ -330,8 +358,9 @@ public class PhoneKeyboardOverlaysTest {
         // neither root grows below the scene for the page, which cannot shrink above the keyboard
         void assertRootsInPlace() {
             double bottom = phone.height - phone.safeArea.getBottom();
+            assertEquals(phone.safeArea.getTop(), bounds(area).getMinY(), phone + " sampler's root below the status bar");
+            assertEquals(phone.pageTop, bounds(root).getMinY(), phone + " page's root below the sampler's bar");
             for (MobileRoot each : new MobileRoot[]{area, root}) {
-                assertEquals(phone.pageTop, bounds(each).getMinY(), phone + " root below the sampler's bar");
                 assertEquals(bottom, bounds(each).getMaxY(), phone + " root to the system's bar");
                 assertEquals(phone.keyboard - phone.safeArea.getBottom(), each.getKeyboard(), phone + " keyboard over the root");
             }

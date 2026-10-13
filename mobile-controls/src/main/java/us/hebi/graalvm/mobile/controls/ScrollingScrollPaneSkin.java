@@ -61,6 +61,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         super.layoutChildren(x, y, w, h - inset);
         if (touch) {
             showVerticalBar(w, h - inset);
+            showHorizontalBar(w, h - inset);
         }
         if (inset <= 0) {
             return;
@@ -94,6 +95,24 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         bar.setVisible(true);
         bar.resizeRelocate(snappedLeftInset() + w - width + (right < 1 ? 0 : right - 1), snappedTopInset() - top,
                 width, h + top + snapSizeY(padding.getBottom()));
+    }
+
+    // the same for the bar of a pane that scrolls sideways (determineHorizontalSBVisible)
+    private void showHorizontalBar(double w, double h) {
+        var control = getSkinnable();
+        var bar = getHorizontalScrollBar();
+        boolean overflows = bar.getVisibleAmount() > 0 && bar.getVisibleAmount() * (bar.getMax() - bar.getMin()) < 1;
+        if (bar.isVisible() || !overflows || control.getHbarPolicy() == ScrollBarPolicy.NEVER) {
+            return;
+        }
+        var padding = control.getPadding();
+        double bottom = snapSizeY(padding.getBottom());
+        double left = snapSizeX(padding.getLeft());
+        double height = snapSizeY(bar.prefHeight(-1));
+        bar.setMouseTransparent(true);
+        bar.setVisible(true);
+        bar.resizeRelocate(snappedLeftInset() - left, snappedTopInset() + h - height + (bottom < 1 ? 0 : bottom - 1),
+                w + left + snapSizeX(padding.getRight()), height);
     }
 
     @Override

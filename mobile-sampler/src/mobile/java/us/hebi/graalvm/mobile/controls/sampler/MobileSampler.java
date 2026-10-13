@@ -72,12 +72,14 @@ public class MobileSampler extends Application {
         page.setAlignment(Pos.TOP_CENTER);
         var scroll = new ScrollPane(page);
         scroll.setFitToWidth(true);
-        var area = new MobileRoot(scroll);
+        // the switches as an app's own bar in its root: an overlay of the page covers them
+        var frame = new BorderPane();
+        var area = new MobileRoot(frame);
 
         var pages = new ChoiceBox<SamplerPages.SamplerPage>();
         pages.getItems().setAll(SamplerPages.all());
         pages.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) ->
-                show(selected.create(), page, scroll, area));
+                show(selected.create(), page, scroll, frame));
         var platform = Sampler.choice(new String[]{"iOS", "Android"}, MobileTheme.getPlatform() == MobileOs.IOS ? 0 : 1,
                 index -> MobileTheme.setPlatform(index == 0 ? MobileOs.IOS : MobileOs.ANDROID));
         var appearance = Sampler.choice(new String[]{"System", "Light", "Dark"}, MobileTheme.appearanceProperty().get().ordinal(),
@@ -87,8 +89,11 @@ public class MobileSampler extends Application {
         var switches = new FlowPane(8, 8, platform, appearance, animations);
         var bar = new VBox(8, pages, switches);
         bar.setStyle("-fx-padding: 8 12 8 12");
+        // the page after the bar, so that one that pans up with the keyboard lies over it as a window's top leaves the screen
+        frame.setTop(bar);
+        frame.setCenter(scroll);
 
-        var root = new BorderPane(area, bar, null, null, null);
+        var root = new StackPane(area);
         root.paddingProperty().bind(MobileFxPlatform.safeAreaProperty());
         var scene = new Scene(root);
         stage.setScene(scene);
@@ -115,7 +120,7 @@ public class MobileSampler extends Application {
         logLocale();
 
         StallWatchdog.start();
-        Smoke.start(MobilePlatform.getFilesDirectory().resolve("smoke"), pages, area);
+        Smoke.start(MobilePlatform.getFilesDirectory().resolve("smoke"), pages, page);
         var probe = System.getenv("SAMPLER_POPUP");
         if (probe != null && !probe.isBlank()) {
             PopupProbe.start(probe, pages, switches, root);
@@ -138,16 +143,16 @@ public class MobileSampler extends Application {
 
     // A page with a shell fills the area below the switches as an app's would, instead of the desktop's
     // phone-sized one in the scrolling page, whose tab bar would end below the screen
-    private static void show(Region content, StackPane page, ScrollPane scroll, MobileRoot area) {
+    private static void show(Region content, StackPane page, ScrollPane scroll, BorderPane frame) {
         logMenuItems(content);
         if (content.lookup(".shell") instanceof Shell shell) {
             shell.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
             shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
             page.getChildren().clear();
-            area.setContent(content);
+            frame.setCenter(content);
         } else {
             page.getChildren().setAll(content);
-            area.setContent(scroll);
+            frame.setCenter(scroll);
         }
     }
 

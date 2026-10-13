@@ -65,12 +65,13 @@ final class TextMenu {
         double width = bar.getWidth();
         double height = bar.getHeight();
         double top = sceneY + MobileTheme.getSafeArea(control).getTop() + MARGIN;
-        double y = anchor.getMinY() - GAP - height;
+        // the popup's window is larger than the bar by the shadow and takes the presses there, e.g. on a handle
+        var drawn = bar.getBoundsInLocal();
+        double y = anchor.getMinY() - Math.max(GAP, drawn.getMaxY() - height) - height;
         if (y < top) {
-            y = anchor.getMaxY() + GAP;
+            y = anchor.getMaxY() + Math.max(GAP, -drawn.getMinY());
         }
         double x = Math.max(sceneX + MARGIN, Math.min(anchor.getCenterX() - width / 2, sceneX + scene.getWidth() - MARGIN - width));
-        // the popup's window around the bar is larger by the shadow
         var shown = bar.localToScreen(0, 0);
         popup.setAnchorX(popup.getAnchorX() + x - shown.getX());
         popup.setAnchorY(popup.getAnchorY() + y - shown.getY());

@@ -355,7 +355,7 @@ public class ScrollingSkinsTest {
     }
 
     // The showing bars of the three scrollers, two down and one sideways. With JavaFX's touch input the stock skins
-    // hide theirs at rest: the list's shows from a press on, the sideways pane's only by its skin's timeline.
+    // hide theirs at rest: the list's shows from a press on, the panes' through ScrollingScrollPaneSkin.
     private static List<ScrollBar> bars(Parent root) {
         if (FxPlatform.isTouch()) {
             var cell = cell((ListView<?>) root.lookup(".list-view"), 0);
@@ -367,8 +367,7 @@ public class ScrollingSkinsTest {
                 .map(ScrollBar.class::cast)
                 .filter(bar -> bar.isVisible() && bar.getParent() != null)
                 .toList();
-        assertEquals(FxPlatform.isTouch() ? List.of(Orientation.VERTICAL, Orientation.VERTICAL)
-                        : List.of(Orientation.VERTICAL, Orientation.VERTICAL, Orientation.HORIZONTAL),
+        assertEquals(List.of(Orientation.VERTICAL, Orientation.VERTICAL, Orientation.HORIZONTAL),
                 bars.stream().map(ScrollBar::getOrientation).toList());
         return bars;
     }

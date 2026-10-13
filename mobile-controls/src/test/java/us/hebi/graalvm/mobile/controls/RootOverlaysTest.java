@@ -304,6 +304,37 @@ public class RootOverlaysTest {
         }
     }
 
+    // A text field that gets the focus other than by a touch selects all its text (S20, part 22). The focus that a
+    // sheet, a side sheet or a dialog gives back comes with the caret where it was.
+    @Test
+    public void returnedFocusKeepsTheCaret() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var field = new TextField("Ada Lovelace");
+                var content = new VBox(new TextField("First"), field);
+                var root = root(platform, content);
+                var scene = root.getScene();
+                field.requestFocus();
+                field.positionCaret(3);
+                ModalSheet.show(content, new BottomSheet("Sheet"), null).close();
+                assertSame(field, scene.getFocusOwner(), platform + " back after the sheet");
+                assertEquals(3, field.getCaretPosition(), platform + " caret after the sheet");
+                assertEquals(0, field.getSelection().getLength(), platform + " nothing selected after the sheet");
+                var side = new SideSheet("Filters", new Label("Content"));
+                side.show(content);
+                side.close();
+                assertEquals(3, field.getCaretPosition(), platform + " caret after the side sheet");
+                assertEquals(0, field.getSelection().getLength(), platform + " nothing selected after the side sheet");
+                var dialog = SceneDialog.message("Saved", null, ButtonType.CLOSE);
+                dialog.show(content, result -> {
+                });
+                dialog.cancel();
+                assertEquals(3, field.getCaretPosition(), platform + " caret after the dialog");
+                assertEquals(0, field.getSelection().getLength(), platform + " nothing selected after the dialog");
+            });
+        }
+    }
+
     // a sheet's list is not below the shell, whose finishTransitions ends its bounce through the root
     @Test
     public void sheetsBounceEndsWithTheShellsTransitions() {

@@ -90,7 +90,8 @@ final class TextInput {
         });
     }
 
-    // The focus for the node with the keyboard down until a tap on the node asks for it
+    // The focus for the node with the keyboard down until a tap on the node asks for it. For the node that has the
+    // focus and the keyboard, the keyboard goes.
     static void focusWithoutKeyboard(Node owner) {
         Scene scene = owner.getScene();
         if (scene != null && scene.getFocusOwner() != owner) {
@@ -98,6 +99,9 @@ final class TextInput {
             if (scene.getFocusOwner() == owner) {
                 scene.getProperties().put(WITHOUT_KEYBOARD, owner);
             }
+        } else if (owner == node) {
+            asked = false;
+            textInput(KeyboardType.NONE.ordinal());
         }
     }
 

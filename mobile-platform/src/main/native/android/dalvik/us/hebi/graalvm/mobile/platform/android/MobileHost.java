@@ -36,9 +36,11 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
 import java.util.UUID;
 
@@ -260,8 +262,9 @@ public final class MobileHost {
         new Thread(new Runnable() {
             @Override
             public void run() {
+                Set<String> names = new HashSet<>();
                 for (int i = 0; i < uris.size(); i++) {
-                    final File copy = copyOpened(uris.get(i), i);
+                    final File copy = copyOpened(uris.get(i), i, names);
                     if (copy != null) {
                         main.post(new Runnable() {
                             @Override
@@ -303,7 +306,7 @@ public final class MobileHost {
     }
 
     // Staged next to "opened", which only ever has whole files, then moved over one of the same name
-    private static File copyOpened(Uri uri, int index) {
+    private static File copyOpened(Uri uri, int index, Set<String> names) {
         ContentResolver resolver = app.getContentResolver();
         File opened = new File(app.getCacheDir(), "opened");
         File staged = new File(app.getCacheDir(), "opened-" + UUID.randomUUID() + ".part");
@@ -318,7 +321,14 @@ public final class MobileHost {
             staged.delete();
             return null;
         }
-        File copy = new File(opened, nameOf(resolver, uri, index));
+        // Two files of one name in one intent both stay, the second as name-1.txt
+        String original = nameOf(resolver, uri, index);
+        String name = original;
+        int dot = original.lastIndexOf('.');
+        for (int n = 1; !names.add(name); n++) {
+            name = dot > 0 ? original.substring(0, dot) + '-' + n + original.substring(dot) : original + '-' + n;
+        }
+        File copy = new File(opened, name);
         if (!opened.isDirectory() && !opened.mkdirs() || copy.exists() && !copy.delete() || !staged.renameTo(copy)) {
             Log.e(TAG, "could not move " + uri + " into " + opened);
             staged.delete();

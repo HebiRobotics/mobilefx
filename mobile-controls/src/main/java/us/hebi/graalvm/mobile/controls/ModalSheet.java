@@ -50,8 +50,8 @@ class ModalSheet extends StackPane implements Overlay {
                 }
             }
         }
-        if (focusBefore == null && host.getScene() != null) {
-            focusBefore = host.getScene().getFocusOwner();
+        if (focusBefore == null) {
+            focusBefore = MobileRoot.focusOwner(host);
         }
         var sheet = new ModalSheet(from, host, content, onClose);
         sheet.focusBefore = focusBefore;

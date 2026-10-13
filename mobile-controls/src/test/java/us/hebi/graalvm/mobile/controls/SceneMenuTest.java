@@ -343,6 +343,76 @@ public class SceneMenuTest {
         }
     }
 
+    // A finger on a list that a fling took past its end catches it there and picks nothing, the next tap picks
+    @Test
+    public void comboBoxListCaughtPastItsEndPicksNothing() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var what = platform + " ComboBox";
+            var fired = new ArrayList<String>();
+            var combo = (ComboBox<?>) tall(platform, "ComboBox", fired);
+            var page = page(combo, 100, 60);
+            FxPlatform.runAndWait(() -> {
+                // the cells go past an end only with motion
+                MobileTheme.animationsProperty().set(MobileTheme.Animations.ON);
+                combo.show();
+            });
+            var menu = FxPlatform.runAndWait(() -> menu(page.root));
+            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !menu.lookup(".menu-surface").getParent().isCache()));
+            FxPlatform.runAndWait(() -> {
+                var list = list(combo);
+                var scrolling = ((ScrollingListViewSkin<?>) list.getSkin()).scrolling();
+                var onRow = sceneCenter(cell(list, 20));
+                long[] nanos = {0};
+                scrolling.nanoTime = () -> nanos[0];
+                glass(page.scene, MouseEvent.MOUSE_PRESSED, onRow);
+                var at = onRow;
+                for (int i = 1; i <= 8; i++) {
+                    nanos[0] += TOUCH_NANOS;
+                    at = onRow.add(0, -24 * i);
+                    glass(page.scene, MouseEvent.MOUSE_DRAGGED, at);
+                }
+                glass(page.scene, MouseEvent.MOUSE_RELEASED, at);
+                var fling = scrolling.fling;
+                assertEquals(Animation.Status.RUNNING, fling.getStatus(), what + ": flung toward the end");
+                double seconds = fling.getCycleDuration().toSeconds();
+                for (double t = FRAME_SECONDS; fling.getStatus() == Animation.Status.RUNNING; t += FRAME_SECONDS) {
+                    assertTrue(t < seconds, what + ": reaches the end");
+                    fling.interpolate(t / seconds);
+                }
+                var bounce = scrolling.bounce;
+                assertEquals(Animation.Status.RUNNING, bounce.getStatus(), what + ": goes on past the end");
+                // to its turn, where the cells stand still past the end
+                double cycle = bounce.getCycleDuration().toSeconds();
+                double s = 0.001;
+                bounce.interpolate(s / cycle);
+                while (Math.abs(bounce.getVelocity()) > 50) {
+                    s += 0.001;
+                    assertTrue(s < cycle, what + ": turns");
+                    bounce.interpolate(s / cycle);
+                }
+                assertTrue(pastTheEdge(list.lookup(".sheet")) > 0, what + ": past the end at its turn");
+                list.layout();
+                var card = cardBounds(page.root);
+                var onCell = new Point2D(onRow.getX(), card.getMinY() + card.getHeight() / 2);
+                glass(page.scene, MouseEvent.MOUSE_PRESSED, onCell);
+                glass(page.scene, MouseEvent.MOUSE_RELEASED, onCell);
+                assertTrue(combo.isShowing(), what + ": open after the catch");
+                assertEquals(List.of(), fired, what + ": the catch picks nothing");
+
+                // back at the end
+                bounce.interpolate(1);
+                bounce.stop();
+                assertEquals(0, pastTheEdge(list.lookup(".sheet")), 0, what + ": back at the end");
+                glass(page.scene, MouseEvent.MOUSE_PRESSED, onCell);
+                glass(page.scene, MouseEvent.MOUSE_RELEASED, onCell);
+                assertEquals(1, fired.size(), what + ": picked by the next tap");
+                assertFalse(combo.isShowing(), what + ": closed by the pick");
+                MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
+            });
+            FxPlatform.waitForEvents();
+        }
+    }
+
     // PopupsTest.comboBoxKeepsItsWidthWhenItOpens for a list in the scene, which the box does not measure itself by
     @Test
     public void comboBoxKeepsItsWidthWhenItOpens() throws Exception {
@@ -553,6 +623,110 @@ public class SceneMenuTest {
                 assertNull(menu(factoryPage.root), what + ": the stock calendar is not in the scene");
                 assertTrue(window(factory) != null && window(factory).isShowing(), what + ": but in its window");
                 factory.hide();
+            });
+        }
+    }
+
+    // Material's date picker is a dialog, over which no keyboard shows: in the Android theme the calendar takes the
+    // keyboard down through the app's hook, the field keeps the focus and the calendar has the room below it. On iOS
+    // the keyboard stays and the calendar lies above it.
+    @Test
+    public void androidCalendarTakesTheKeyboardDown() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var what = platform + " DatePicker";
+            var date = (DatePicker) control(platform, "DatePicker");
+            var page = page(date, 20, 200);
+            var withoutKeyboard = new ArrayList<Node>();
+            FxPlatform.runAndWait(() -> {
+                // as the phone's host, whose keyboard goes for the node
+                MobileTheme.setSystemFocusWithoutKeyboard(node -> {
+                    withoutKeyboard.add(node);
+                    page.root.setKeyboard(0, Duration.ZERO, null);
+                });
+                date.requestFocus();
+                page.root.setKeyboard(300, Duration.ZERO, null);
+                date.show();
+            });
+            try {
+                FxPlatform.waitForEvents();
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var card = cardBounds(page.root);
+                    var box = date.localToScene(date.getLayoutBounds());
+                    assertTrue(date.isShowing(), what + ": open");
+                    assertSame(date, page.scene.getFocusOwner(), what + ": the field keeps the focus");
+                    if (platform == MobileOs.ANDROID) {
+                        assertEquals(List.of(date), withoutKeyboard, what + ": the keyboard goes for the field");
+                        assertEquals(box.getMaxY(), card.getMinY(), 1, what + ": below its field, where the keyboard was " + card);
+                        assertTrue(card.getMaxY() > 400 && card.getMaxY() <= page.root.getHeight(), what + ": whole in the root " + card);
+                    } else {
+                        assertEquals(List.of(), withoutKeyboard, what + ": the keyboard stays");
+                        assertTrue(card.getMinY() >= 0 && card.getMaxY() <= 400, what + ": above the keyboard " + card);
+                    }
+                    page.root.setKeyboard(0, Duration.ZERO, null);
+                    date.hide();
+                });
+            } finally {
+                FxPlatform.runAndWait(() -> MobileTheme.setSystemFocusWithoutKeyboard(null));
+            }
+        }
+    }
+
+    // A finger that rests on a control with a ContextMenu opens it in the scene at the finger, once, also when the
+    // glass asks for it too, and its lift fires nothing. A tap fires the control and opens nothing, and a text
+    // field keeps the long press for its own menu.
+    @Test
+    public void longPressOpensAControlsContextMenu() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var what = platform + " long press";
+            var events = new ArrayList<String>();
+            var fired = new ArrayList<String>();
+            var button = FxPlatform.runAndWait(() -> {
+                MobileTheme.setPlatform(platform);
+                var created = new Button("Held");
+                created.setContextMenu(contextMenu(events, fired));
+                created.setOnAction(event -> fired.add("action"));
+                return created;
+            });
+            var page = page(button, 100, 300);
+            var at = FxPlatform.runAndWait(() -> sceneCenter(button));
+            touch(page.scene, platform == MobileOs.IOS, at, at);
+            FxPlatform.runAndWait(() -> {
+                assertEquals(List.of("action"), fired, what + ": a tap fires the button");
+                assertNull(menu(page.root), what + ": and opens no menu");
+                fired.clear();
+                glass(page.scene, MouseEvent.MOUSE_PRESSED, at);
+            });
+            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> menu(page.root) != null));
+            FxPlatform.runAndWait(() -> {
+                assertEquals(List.of("showing", "shown"), events, what);
+                assertTrue(Window.getWindows().stream().noneMatch(window -> window instanceof PopupWindow), what + ": no window");
+                var card = cardBounds(page.root);
+                assertEquals(at.getX(), card.getMinX(), 1, what + ": from the finger");
+                assertEquals(at.getY(), card.getMinY(), 1, what + ": down in the upper half");
+                assertFalse(button.isArmed(), what + ": the button lets go");
+                // the glass's own request for the same touch
+                request(button, at);
+                assertEquals(List.of("showing", "shown"), events, what + ": once");
+                glass(page.scene, MouseEvent.MOUSE_RELEASED, at);
+                assertEquals(List.of(), fired, what + ": the lift fires nothing");
+                assertNotNull(menu(page.root), what + ": and leaves the menu open");
+                assertTrue(page.root.back(), what);
+                // a right click after it asks as before
+                request(button, at);
+                assertEquals(List.of("showing", "shown", "hiding", "hidden", "showing", "shown"), events, what + ": the next request shows it again");
+                assertTrue(page.root.back(), what);
+            });
+
+            var field = FxPlatform.runAndWait(() -> {
+                var created = new TextField("Text");
+                created.setContextMenu(contextMenu(events, fired));
+                return created;
+            });
+            var fieldPage = page(field, 100, 300);
+            FxPlatform.runAndWait(() -> {
+                assertSame(button, page.root.contextMenuOwner(button), what);
+                assertNull(fieldPage.root.contextMenuOwner(field.lookup(".text")), what + ": a text field's long press is its own");
             });
         }
     }

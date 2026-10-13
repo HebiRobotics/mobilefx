@@ -18,6 +18,7 @@ import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Control;
+import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.KeyCode;
@@ -227,6 +228,7 @@ public class MobileRoot extends Region {
     // Android's motion without its keyboard: the S20 leaves it down after a sheet until a tap on the field.
     static void returnFocus(LayerRegion host, Node before, Motion.Style style) {
         var scene = host.getScene();
+        var caret = before == null ? null : before.getProperties().remove(MobileRoot.class);
         if (scene != null && (scene.getFocusOwner() == null || scene.getFocusOwner().getScene() != scene)) {
             of(host).requestFocus();
             if (before != null && before.getScene() == scene) {
@@ -235,8 +237,21 @@ public class MobileRoot extends Region {
                 } else {
                     before.requestFocus();
                 }
+                if (before instanceof TextField field && caret instanceof Integer position && scene.getFocusOwner() == field) {
+                    field.positionCaret(position);
+                }
             }
         }
+    }
+
+    // The scene's focus owner for returnFocus, with a text field's caret: the field drops it with the focus and
+    // selects all its text when the focus comes back other than by a touch (TextFieldBehavior)
+    static Node focusOwner(LayerRegion host) {
+        var owner = host.getScene() == null ? null : host.getScene().getFocusOwner();
+        if (owner instanceof TextField field) {
+            field.getProperties().put(MobileRoot.class, field.getCaretPosition());
+        }
+        return owner;
     }
 
     // a navigation takes the sheets, popovers and menus of the page it leaves with it, a dialog stays
@@ -327,16 +342,27 @@ public class MobileRoot extends Region {
     // The ContextMenu of the innermost control that has one, as a menu in the scene at the request's point. A text
     // field keeps the request for its edit menu (TextTouch).
     private void onContextMenuRequested(ContextMenuEvent event) {
-        for (Node node = event.getTarget() instanceof Node target ? target : null; node != null && node != this; node = node.getParent()) {
+        var control = contextMenuOwner(event.getTarget() instanceof Node target ? target : null);
+        if (control != null) {
+            // a long press that the glass reports too has opened it
+            if (!contextMenuPress.isShown()) {
+                SceneMenu.show(control.getContextMenu(), control, event.getSceneX(), event.getSceneY());
+            }
+            event.consume();
+        }
+    }
+
+    // the innermost control with a ContextMenu at or above the node, none inside a text control
+    Control contextMenuOwner(Node from) {
+        for (Node node = from; node != null && node != this; node = node.getParent()) {
             if (node instanceof TextInputControl) {
-                return;
+                return null;
             }
             if (node instanceof Control control && control.getContextMenu() != null) {
-                SceneMenu.show(control.getContextMenu(), control, event.getSceneX(), event.getSceneY());
-                event.consume();
-                return;
+                return control;
             }
         }
+        return null;
     }
 
     private void onKeyReleased(KeyEvent event) {
@@ -440,6 +466,7 @@ public class MobileRoot extends Region {
     private final Map<Layer, LayerRegion> layers = new EnumMap<>(Layer.class);
     private final List<Animation> animations = new ArrayList<>();
     private final DoubleProperty keyboard = new SimpleDoubleProperty();
+    private final ContextMenuPress contextMenuPress = ContextMenuPress.follow(this);
     private final EventHandler<KeyEvent> escape = this::onKeyReleased;
     private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
     private Timeline keyboardMotion;

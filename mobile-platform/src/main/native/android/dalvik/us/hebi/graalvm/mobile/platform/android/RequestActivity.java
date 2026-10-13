@@ -58,4 +58,20 @@ public final class RequestActivity extends Activity {
         finish();
     }
 
+    // A new intent for a singleTask activity below finishes this one without an answer. After an answer
+    // nobody waits for the request any more
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (!isFinishing()) {
+            return;
+        }
+        long request = getIntent().getLongExtra(REQUEST, 0);
+        if (getIntent().hasExtra(PERMISSIONS)) {
+            MobileHost.permissionResult(request, false);
+        } else {
+            MobileHost.activityResult(request, RESULT_CANCELED, null);
+        }
+    }
+
 }
