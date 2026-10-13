@@ -26,6 +26,7 @@ import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.stage.PopupWindow;
@@ -194,6 +195,23 @@ public class PhoneCheckPagesTest {
         }
     }
 
+    // the one place to see the horizontal bar of a ScrollPane on a phone
+    @Test
+    public void listsHaveAStripToScrollSideways() throws Exception {
+        for (Phone phone : Phone.values()) {
+            var content = showInThePhoneSampler(phone, "Lists");
+            FxPlatform.runAndWait(() -> {
+                var strip = content.lookupAll(".scroll-pane").stream().map(ScrollPane.class::cast)
+                        .filter(scroll -> scroll.getContent() instanceof HBox).findFirst().orElseThrow();
+                var viewport = strip.getViewportBounds();
+                var columns = strip.getContent().getLayoutBounds();
+                assertTrue(sceneBounds(strip).getMinX() >= 0 && sceneBounds(strip).getMaxX() <= phone.width, phone + " on the screen " + sceneBounds(strip));
+                assertTrue(columns.getWidth() > 2 * viewport.getWidth(), phone + " wider than the phone " + columns);
+                assertTrue(columns.getHeight() <= viewport.getHeight(), phone + " only sideways " + columns + " in " + viewport);
+            });
+        }
+    }
+
     @Test
     public void stackedOverlaysRowsFitWithoutScrolling() throws Exception {
         for (Phone phone : Phone.values()) {
@@ -348,6 +366,12 @@ public class PhoneCheckPagesTest {
                 assertEquals(phone.pageTop, bar.getMaxY(), phone + " bar above the page");
                 assertEquals(sceneBounds(root), sceneBounds(dialog), phone + " dialog with its scrim over the root");
                 assertTrue(sceneBounds(dialog).contains(bar), phone + " and so over the bar " + bar);
+                var scrim = sceneBounds(dialog.lookup(".scrim"));
+                assertEquals(0, scrim.getMinY(), phone + " scrim from the screen's top, over the status bar");
+                assertEquals(phone.height, scrim.getMaxY(), phone + " to its end, over the system's bar");
+                assertEquals(phone.width, scrim.getWidth(), phone + " scrim's width");
+                var card = sceneBounds(dialog.lookup(".dialog-pane"));
+                assertEquals(phone.height / 2, card.getCenterY(), 0.5, phone + " card in the middle of the screen");
                 assertTrue(back(overlays), phone.name());
             });
         }
@@ -473,13 +497,13 @@ public class PhoneCheckPagesTest {
                 scroll.setFitToWidth(true);
                 area = scroll;
             }
-            // the phone sampler's root holds its bar and the page, the page after the bar
+            // the phone sampler's root is the scene's and holds its bar and the page between the system's bars, the
+            // page after the bar
             var frame = new BorderPane();
+            frame.setPadding(phone.safeArea);
             frame.setTop(bar);
             frame.setCenter(area);
-            var root = new StackPane(new MobileRoot(frame));
-            root.setPadding(phone.safeArea);
-            return new Scene(root);
+            return new Scene(new MobileRoot(frame));
         }, phone.width, phone.height);
         FxPlatform.runAndWait(() -> {
             stage = scene.getWindow();

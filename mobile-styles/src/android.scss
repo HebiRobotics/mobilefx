@@ -79,6 +79,17 @@
   $shadow-offset-y: 2px,
   $box-width: longest
 );
+// android.widget.Magnifier on a Samsung S20 (Android 13): 100 x 48 dp, its lower edge 19 dp above the line's
+// middle, the corner's 1.5 dp read off one frame
+@use "mobile/text-magnifier" with (
+  $width: 100px,
+  $height: 48px,
+  $radius: 1.5px,
+  $gap: 19px,
+  $highlight-opacity: 0.4,
+  $shadow-radius: 8px,
+  $shadow-offset-y: 2px
+);
 // FloatingToolbar's selection toolbar, not measured
 @use "mobile/text-menu" with (
   $platform: android,

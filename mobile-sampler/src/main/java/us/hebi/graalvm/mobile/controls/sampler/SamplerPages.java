@@ -427,7 +427,15 @@ public class SamplerPages {
         }
         var scroll = new ScrollPane(lines);
         scroll.setPrefHeight(160);
-        return column(section("ListView"), list, section("ScrollPane"), scroll);
+        // wider than a phone, for the bar of a sideways scroll
+        var strip = new HBox(8);
+        for (int i = 1; i <= 12; i++) {
+            strip.getChildren().add(new Button("Column " + i));
+        }
+        var sideways = new ScrollPane(strip);
+        // with room for the desktop's bar below the buttons, which would scroll them up and down
+        sideways.setPrefHeight(64);
+        return column(section("ListView"), list, section("ScrollPane"), scroll, section("ScrollPane, sideways"), sideways);
     }
 
     // A fling of more than a second on a phone. As tall as the shells' pages, or as the viewport of the sampler's

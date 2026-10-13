@@ -117,7 +117,7 @@ final class SelectionHandles {
     void layout() {
         var selection = control.getSelection();
         boolean shown = control.getScene() != null && control.isFocused() && !control.isDisabled() && (displayed == null || displayed.get());
-        boolean ranged = shown && selection.getLength() > 0;
+        boolean ranged = shown && !held && selection.getLength() > 0;
         boolean material = motion.getValue() == Motion.Style.ANDROID;
         host(shown ? MobileRoot.of(control) : null);
         // read, or the property tells of no further move
@@ -129,7 +129,7 @@ final class SelectionHandles {
         start.place(ranged ? lineBounds(text.caretShape(selection.getStart(), true)) : null, material, visible);
         end.place(ranged ? lineBounds(text.caretShape(selection.getEnd() - 1, false)) : null, material, visible);
         // no caret to move in a text that cannot be typed, e.g. a spinner's value
-        insertion.place(shown && material && insertionShown && control.isEditable() && selection.getLength() == 0
+        insertion.place(shown && !held && material && insertionShown && control.isEditable() && selection.getLength() == 0
                 ? lineBounds(caretShape(control.getCaretPosition())) : null, material, visible);
     }
 
@@ -168,6 +168,43 @@ final class SelectionHandles {
 
     boolean isInsertionShown() {
         return insertionShown;
+    }
+
+    /**
+     * No handle shows under a finger that rests on the text, they come back when it lifts
+     */
+    void setHeld(boolean value) {
+        if (held != value) {
+            held = value;
+            layout();
+        }
+    }
+
+    /**
+     * Whether the finger is on the text and not on the empty space after or below it: within the touch slop of
+     * the characters on either side of its insertion index
+     *
+     * @param local the finger in the control's coordinates
+     * @param index the insertion index under the finger
+     */
+    boolean isOnText(Point2D local, int index) {
+        Bounds line = line(index);
+        if (line == null) {
+            return false;
+        }
+        // a finger in the middle of a wide character is farther than the slop from the caret next to it
+        int length = text.getText() == null ? 0 : text.getText().length();
+        double minX = line.getMinX();
+        double maxX = line.getMinX();
+        for (int beside : new int[]{index - 1, index + 1}) {
+            Bounds other = beside < 0 || beside > length ? null : line(beside);
+            if (other != null && other.getMinY() == line.getMinY()) {
+                minX = Math.min(minX, other.getMinX());
+                maxX = Math.max(maxX, other.getMinX());
+            }
+        }
+        return local.getX() >= minX - Gestures.TOUCH_SLOP && local.getX() <= maxX + Gestures.TOUCH_SLOP
+                && local.getY() >= line.getMinY() - Gestures.TOUCH_SLOP && local.getY() <= line.getMaxY() + Gestures.TOUCH_SLOP;
     }
 
     /**
@@ -212,6 +249,20 @@ final class SelectionHandles {
             }
         }
         return nearest == null ? null : nearest.kind;
+    }
+
+    /**
+     * The skin's text, with the control's as it shows
+     */
+    Text text() {
+        return text;
+    }
+
+    /**
+     * The line of the caret at the index in the control's coordinates, null without one
+     */
+    Bounds line(int index) {
+        return lineBounds(caretShape(index));
     }
 
     /**
@@ -493,6 +544,7 @@ final class SelectionHandles {
     // [scene px] where the handles are drawn, null for all of them
     private Bounds cut;
     private boolean insertionShown;
+    private boolean held;
     private final InvalidationListener update = obs -> layout();
 
     // the caret at the end of a field's text sits on the edge of its clip

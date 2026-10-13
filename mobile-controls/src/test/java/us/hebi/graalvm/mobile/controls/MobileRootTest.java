@@ -57,11 +57,12 @@ public class MobileRootTest {
                 assertNull(region.getBackground(), layer + " draws nothing");
                 assertNull(region.getBorder(), layer.toString());
                 assertTrue(region.getChildrenUnmodifiable().isEmpty(), layer.toString());
-                assertEquals(layer == Layer.TOOLTIP, region.isMouseTransparent(), layer.toString());
+                assertEquals(layer == Layer.TOOLTIP || layer == Layer.MAGNIFIER, region.isMouseTransparent(), layer.toString());
             }
-            assertArrayEquals(new Layer[]{Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.SNACKBAR, Layer.TEXT_HANDLE, Layer.MENU, Layer.TOOLTIP},
+            assertArrayEquals(new Layer[]{Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.SNACKBAR, Layer.TEXT_HANDLE, Layer.MENU, Layer.TOOLTIP,
+                            Layer.MAGNIFIER},
                     Layer.values());
-            // the text handles are no overlay
+            // the text handles and the lens over a text are no overlays
             assertArrayEquals(new Layer[]{Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.SNACKBAR, Layer.MENU, Layer.TOOLTIP},
                     MobileRoot.OVERLAYS);
 
@@ -129,20 +130,22 @@ public class MobileRootTest {
         });
     }
 
-    // a text handle keeps the size and place its control gave it, and no overlay code sees it
+    // a text handle and the lens over a text keep the size and place their control gave them, and no overlay code sees them
     @Test
-    public void textHandleLayerLeavesItsNodesAlone() {
+    public void textLayersLeaveTheirNodesAlone() {
         FxPlatform.runAndWait(() -> {
-            var root = new MobileRoot(new Region());
-            var handle = new Region();
-            handle.setManaged(false);
-            handle.resizeRelocate(40, 50, 10, 20);
-            root.getLayer(Layer.TEXT_HANDLE).children().add(handle);
-            root.resize(300, 600);
-            root.layout();
-            assertEquals(new BoundingBox(40, 50, 10, 20), handle.getBoundsInParent());
-            assertTrue(root.overlays().isEmpty());
-            assertFalse(root.back());
+            for (Layer layer : new Layer[]{Layer.TEXT_HANDLE, Layer.MAGNIFIER}) {
+                var root = new MobileRoot(new Region());
+                var handle = new Region();
+                handle.setManaged(false);
+                handle.resizeRelocate(40, 50, 10, 20);
+                root.getLayer(layer).children().add(handle);
+                root.resize(300, 600);
+                root.layout();
+                assertEquals(new BoundingBox(40, 50, 10, 20), handle.getBoundsInParent(), layer.toString());
+                assertTrue(root.overlays().isEmpty(), layer.toString());
+                assertFalse(root.back(), layer.toString());
+            }
         });
     }
 
@@ -313,7 +316,7 @@ public class MobileRootTest {
         var pressed = new ArrayList<Object>();
         FxPlatform.runAndWait(() -> root.getScene().addEventFilter(MouseEvent.MOUSE_PRESSED, event -> pressed.add(event.getTarget())));
 
-        // seven empty layers over the content
+        // eight empty layers over the content
         press(root, 60, 60);
         assertEquals(List.of(content), pressed);
 

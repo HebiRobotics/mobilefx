@@ -111,6 +111,9 @@ public class Motion {
     public static final Spring SEGMENT_TAP = new Spring(0.63, 0.70);
     // under Reduce Motion it does not slide and fades in at the new segment, measured on iOS 27 as about 0.13 s
     public static final Duration SEGMENT_DISSOLVE = Duration.millis(130);
+    // UIKit's loupe over the text under a finger: from about a third of its size past it, 109 % at 0.4 s, settled at
+    // 0.8 s, fitted to its width per frame on iOS 27 with an rms of 0.015 (Magnifier has the start)
+    public static final Spring IOS_MAGNIFIER = new Spring(0.78, 0.64);
     // UISlider's thumb to a value set by code, not measured
     public static final Spring SLIDER = new Spring(0.40, 0.85);
     // UIStepper while held: the first step 0.654 s after the press, five more 0.50 s apart, then one every 0.10 s,
@@ -196,6 +199,8 @@ public class Motion {
     public static final Duration SWITCH_SLIDE = Duration.millis(250);
     // its handle to the pressed size before it leaves, in the themes, measured on the S20 as about 70 ms
     public static final Duration SWITCH_HANDLE_GROW = Duration.millis(70);
+    // the text in the lens of UIKit's loupe and Android's Magnifier, measured as 1.23 to 1.27 on both
+    public static final double MAGNIFIER_ZOOM = 1.25;
     // Android's text handle to its size under the finger that drags it and back at the lift, 170 to 180 ms and
     // 190 to 225 ms on the S20 (Android 13), both easing out
     public static final Duration TEXT_HANDLE_GROW = Duration.millis(175);

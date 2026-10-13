@@ -72,8 +72,10 @@ public class MobileSampler extends Application {
         page.setAlignment(Pos.TOP_CENTER);
         var scroll = new ScrollPane(page);
         scroll.setFitToWidth(true);
-        // the switches as an app's own bar in its root: an overlay of the page covers them
+        // The switches as an app's own bar in its root: an overlay of the page covers them. The root is the scene's and
+        // the frame keeps out of the system's bars, so a scrim dims the whole screen.
         var frame = new BorderPane();
+        frame.paddingProperty().bind(MobileFxPlatform.safeAreaProperty());
         var area = new MobileRoot(frame);
 
         var pages = new ChoiceBox<SamplerPages.SamplerPage>();
@@ -93,9 +95,7 @@ public class MobileSampler extends Application {
         frame.setTop(bar);
         frame.setCenter(scroll);
 
-        var root = new StackPane(area);
-        root.paddingProperty().bind(MobileFxPlatform.safeAreaProperty());
-        var scene = new Scene(root);
+        var scene = new Scene(area);
         stage.setScene(scene);
         stage.show();
         MobileFxPlatform.setBackHandler(() -> Sampler.back(area));
@@ -123,7 +123,7 @@ public class MobileSampler extends Application {
         Smoke.start(MobilePlatform.getFilesDirectory().resolve("smoke"), pages, page);
         var probe = System.getenv("SAMPLER_POPUP");
         if (probe != null && !probe.isBlank()) {
-            PopupProbe.start(probe, pages, switches, root);
+            PopupProbe.start(probe, pages, switches, area);
         }
     }
 

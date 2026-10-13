@@ -253,8 +253,9 @@ public class SceneDialog extends StackPane {
         return CSS_META_DATA;
     }
 
-    // the scrim over everything, the pane in the middle of what the keyboard leaves, at a width that fits and the
-    // height for that width
+    // The scrim over everything, the pane in the middle of what the keyboard leaves, at a width that fits and the
+    // height for that width. One taller than that room gives up its margins and then its top, so that its
+    // buttons end above the keyboard.
     @Override
     protected void layoutChildren() {
         scrim.resizeRelocate(0, 0, getWidth(), getHeight());
@@ -265,9 +266,12 @@ public class SceneDialog extends StackPane {
         double keyboard = root == null ? 0 : root.getKeyboard();
         double height = Math.max(0, getHeight() - y - snappedBottomInset() - keyboard);
         double paneWidth = snapSizeX(Math.min(width, Math.max(pane.minWidth(-1), Math.min(pane.prefWidth(-1), pane.maxWidth(-1)))));
-        double paneHeight = snapSizeY(Math.min(height, pane.prefHeight(paneWidth)));
-        pane.resizeRelocate(snapPositionX(x + (width - paneWidth) / 2), snapPositionY(y + (height - paneHeight) / 2),
-                paneWidth, paneHeight);
+        pane.resize(paneWidth, snapSizeY(Math.min(height, pane.prefHeight(paneWidth))));
+        // a DialogPane that gets less than its preferred height takes it back in its own layout (JavaFX 27)
+        pane.layout();
+        double paneHeight = pane.getHeight();
+        pane.relocate(snapPositionX(x + (width - paneWidth) / 2),
+                snapPositionY(y + Math.min((height - paneHeight) / 2, height + snappedBottomInset() - paneHeight)));
     }
 
     private void closeOnButtons() {

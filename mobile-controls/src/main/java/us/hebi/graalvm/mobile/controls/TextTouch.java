@@ -9,6 +9,7 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.value.ObservableValue;
 import javafx.event.Event;
 import javafx.event.EventHandler;
+import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.IndexRange;
@@ -31,10 +32,11 @@ import java.util.function.BiFunction;
 
 /**
  * The phones' touch editing over the stock behaviour of a text skin, which places the caret on a tap: a
- * long press moves the caret under the finger on iOS and selects the word there on Android, a double tap
- * selects the word, the {@link SelectionHandles} drag the ends of a selection, past the other end to its far
- * side, and Android's insertion handle, shown for a few seconds after a tap, the caret. The {@link TextMenu} comes up when the finger
- * lifts, on iOS also for a tap on the caret, and goes on typing, scrolling, a tap elsewhere and the focus
+ * long press moves the caret under the finger on iOS, unless it rests near the caret, and on Android
+ * selects the word there or puts the caret on the empty space after the text. A double tap selects the word, the {@link SelectionHandles} drag the ends of a selection, past the other end to its far
+ * side, and Android's insertion handle, shown for a few seconds after a tap, the caret. The {@link Magnifier}
+ * shows the text under a held finger, on iOS also under a dragged end. The {@link TextMenu} comes up when the finger
+ * lifts, on iOS from a long press only where that left the caret in its place, and also for a tap on the caret, and goes on typing, scrolling, a tap elsewhere and the focus
  * loss. Dragged past the edge of the text, it scrolls. A finger focuses a field when it lifts as a tap, where
  * the stock behaviour does at the press, so a scroll that starts on a field leaves the keyboard down. iOS's
  * glass turns a long press into a right press and leaves out the release, so the touch's release ends a
@@ -54,6 +56,7 @@ final class TextTouch {
         this.handles = handles;
         this.hit = hit;
         this.motion = motion;
+        magnifier = new Magnifier(control, handles.text());
         longPress.setOnFinished(event -> longPressed());
         insertionTimeout.setOnFinished(event -> handles.setInsertionShown(false));
         edgeScroll.setCycleCount(Animation.INDEFINITE);
@@ -155,6 +158,7 @@ final class TextTouch {
             handles.setDragged(dragged);
             fixed = dragged == SelectionHandles.Kind.START ? control.getSelection().getEnd() : control.getSelection().getStart();
             grab = handles.point(dragged).subtract(finger);
+            magnify();
             insertionTimeout.stop();
             event.consume();
             cancelOthers();
@@ -201,6 +205,8 @@ final class TextTouch {
         }
         if (moved) {
             follow();
+        } else {
+            magnify();
         }
     }
 
@@ -292,19 +298,32 @@ final class TextTouch {
         if (!control.isFocused()) {
             control.requestFocus();
         }
+        handles.setHeld(true);
         showInsertion(false);
         int index = index(finger);
+        heldWord = false;
+        grab = Point2D.ZERO;
         if (!isMaterial()) {
-            control.positionCaret(index);
-        } else if (control.getLength() > 0) {
+            // UIKit leaves the caret alone under a finger that rests near it, and a drag then moves the caret by as
+            // much as the finger (part 28). A mouse's press has moved it from there.
+            Bounds caret = wasFocused && !hadRange ? handles.line(caretBefore) : null;
+            Bounds line = handles.line(index);
+            boolean near = caret != null && line != null && line.getMinY() == caret.getMinY()
+                    && Math.abs(finger.getX() - caret.getMinX()) <= IOS_CARET_REACH;
+            control.positionCaret(near ? caretBefore : index);
+            if (near) {
+                grab = new Point2D(caret.getMinX(), caret.getCenterY()).subtract(finger);
+            }
+        } else if (control.getLength() > 0 && handles.isOnText(finger, index)) {
             selectWord(index);
             wordStart = control.getSelection().getStart();
             wordEnd = control.getSelection().getEnd();
-            showMenu();
+            heldWord = true;
         } else {
-            wordStart = wordEnd = 0;
-            showMenu();
+            // Android's caret on the empty space after the text and in an empty field (part 26)
+            control.positionCaret(index);
         }
+        magnify();
     }
 
     // the finger's lift, a handle that it only tapped toggles the menu, Android's insertion handle shows it only then
@@ -317,21 +336,30 @@ final class TextTouch {
             if (!moved && !menuWasShowing) {
                 showMenu();
             }
-        } else if (was == Mode.LONG_PRESS || moved || !menuWasShowing) {
+        } else if (was != Mode.LONG_PRESS) {
+            if (moved || !menuWasShowing) {
+                showMenu();
+            }
+        } else if (isMaterial()) {
+            // Android's handles and toolbar come with the lift, at a caret its insertion handle with the popup
+            if (control.getSelection().getLength() == 0) {
+                showInsertion(true);
+            }
+            showMenu();
+        } else if (wasFocused && !hadRange && !moved && control.getCaretPosition() == caretBefore) {
+            // UIKit's bar after a hold that left the caret where it was
             showMenu();
         }
     }
 
     // the long press's caret or word, or the dragged handle, under the finger and on past the edge
     private void follow() {
-        Point2D at = mode == Mode.HANDLE ? finger.add(grab) : finger;
+        Point2D at = finger.add(grab);
         int index = index(at);
-        if (mode == Mode.LONG_PRESS && !isMaterial() || mode == Mode.HANDLE && dragged == SelectionHandles.Kind.INSERTION) {
+        if (mode == Mode.LONG_PRESS && !heldWord || mode == Mode.HANDLE && dragged == SelectionHandles.Kind.INSERTION) {
             control.positionCaret(index);
         } else if (mode == Mode.LONG_PRESS) {
-            if (control.getLength() > 0) {
-                control.selectRange(index < wordStart ? wordEnd : wordStart, index < wordStart ? index : Math.max(index, wordEnd));
-            }
+            control.selectRange(index < wordStart ? wordEnd : wordStart, index < wordStart ? index : Math.max(index, wordEnd));
         } else {
             // On the other end a handle keeps one character, on the side it came from. Past it the selection is on
             // the far side of that end and the handle is the other kind, as UIKit's and Android's (parts 26 and 27).
@@ -351,6 +379,29 @@ final class TextTouch {
         } else {
             edgeScroll.stop();
         }
+        magnify();
+    }
+
+    // UIKit's loupe over a held finger and a dragged end of a selection, with its lower edge above the finger.
+    // Android's Magnifier over a held finger only, above the line (AOSP's Editor).
+    private void magnify() {
+        boolean material = isMaterial();
+        boolean end = mode == Mode.HANDLE && dragged != SelectionHandles.Kind.INSERTION && !material;
+        Bounds line = mode == Mode.LONG_PRESS ? handles.line(material ? index(finger) : control.getCaretPosition()) : null;
+        if (!end && line == null || !material && isBesideText()) {
+            magnifier.hide();
+            return;
+        }
+        Point2D shown = end ? handles.point(dragged) : new Point2D(finger.getX(), line.getCenterY());
+        magnifier.show(shown, material ? shown : new Point2D(shown.getX(), finger.getY()), end, !material);
+    }
+
+    // UIKit drops the loupe with the finger a line below the text (part 27), built for above it too, not measured
+    private boolean isBesideText() {
+        Bounds first = handles.line(0);
+        Bounds last = handles.line(control.getLength());
+        return first == null || last == null || finger.getY() < first.getMinY() - first.getHeight()
+                || finger.getY() > last.getMaxY() + last.getHeight();
     }
 
     private void showMenu() {
@@ -387,15 +438,16 @@ final class TextTouch {
                 items.put("Select all", this::selectAll);
             }
         } else {
+            // UIKit's order at a caret
+            if (paste) {
+                items.put("Paste", control::paste);
+            }
             if (control.getLength() > 0) {
                 items.put("Select", () -> {
                     selectWord(control.getCaretPosition());
                     showMenu();
                 });
                 items.put("Select All", this::selectAll);
-            }
-            if (paste) {
-                items.put("Paste", control::paste);
             }
         }
         var anchor = handles.anchor();
@@ -529,6 +581,8 @@ final class TextTouch {
 
     private void stop() {
         handles.setDragged(null);
+        handles.setHeld(false);
+        magnifier.hide();
         longPress.stop();
         edgeScroll.stop();
         insertionTimeout.stop();
@@ -539,6 +593,7 @@ final class TextTouch {
     private final BiFunction<Double, Double, HitInfo> hit;
     private final ObservableValue<Motion.Style> motion;
     private final TextMenu menu = new TextMenu();
+    private final Magnifier magnifier;
     private final PauseTransition longPress = new PauseTransition(Gestures.LONG_PRESS);
     private final PauseTransition insertionTimeout = new PauseTransition(INSERTION_SHOWN);
     // the text moved under a finger that holds still past the edge, so the same place is further on
@@ -549,7 +604,8 @@ final class TextTouch {
     // [scene px] where the finger went down
     private Point2D start;
     private Node pressTarget;
-    // [control px] the finger now, and from it to the line's middle at the handle's end
+    // [control px] the finger now, and from it to the line's middle at the handle's end or at the caret that a held
+    // finger left in its place
     private Point2D finger;
     private Point2D grab;
     // the end of the selection that the dragged handle is not on
@@ -566,6 +622,8 @@ final class TextTouch {
     // the one whose next click is taken
     private Window clickWindow;
     private boolean canceling;
+    // Android's long press selected a word, from which a drag extends
+    private boolean heldWord;
     private int wordStart;
     private int wordEnd;
     private Point2D lastTap;
@@ -593,5 +651,8 @@ final class TextTouch {
     // Android's double tap timeout, about UIKit's
     private static final long DOUBLE_TAP_NANOS = 300_000_000L;
     private static final double DOUBLE_TAP_SLOP = 32;
+    // [px] how far from the caret a held finger leaves it in its place: between 39 and 43 pt on iOS 27, sideways on
+    // the caret's line, a radius is not measured
+    private static final double IOS_CARET_REACH = 41;
 
 }

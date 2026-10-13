@@ -116,6 +116,18 @@
   $list-min-width: 250px,
   $list-max-width: 300px
 );
+// UIKit's loupe of iOS 27: a capsule of 117 x 86 pt, its middle 76.5 pt above a held finger and 61 pt above
+// the finger on a selection's knob
+@use "mobile/text-magnifier" with (
+  $width: 117px,
+  $height: 86px,
+  $radius: 43px,
+  $gap: 33.5px,
+  $handle-gap: 18px,
+  $highlight-opacity: 0.2,
+  $shadow-radius: 12px,
+  $shadow-offset-y: 4px
+);
 // UIEditMenuInteraction's bar, not measured
 @use "mobile/text-menu" with (
   $platform: ios,

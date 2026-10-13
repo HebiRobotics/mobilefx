@@ -6683,6 +6683,23 @@ Text {
   -mobile-width: longest;
 }
 
+.text-magnifier {
+  -color-text-magnifier-bg: -color-bg-default;
+  -fx-background-color: -color-text-magnifier-bg;
+  -fx-background-radius: 1.5px;
+  -fx-effect: dropshadow(gaussian, -color-shadow-default, 8px, 0, 0, 2px);
+  -fx-pref-width: 100px;
+  -fx-pref-height: 48px;
+  -fx-translate-y: -19px;
+}
+.text-magnifier .highlight {
+  -fx-fill: -color-accent;
+  -fx-opacity: 0.4;
+}
+.text-magnifier .caret {
+  -fx-stroke: -color-accent;
+}
+
 .text-menu {
   -color-text-menu-bg: -color-bg-overlay;
   -color-text-menu-fg: -color-fg-default;

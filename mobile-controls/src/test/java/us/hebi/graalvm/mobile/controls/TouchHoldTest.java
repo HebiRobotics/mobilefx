@@ -906,6 +906,9 @@ public class TouchHoldTest {
             scene.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> clicks.incrementAndGet());
             // which its long press makes the scrollers around it let go with
             field.addEventHandler(Gestures.CANCELED, event -> longPresses.incrementAndGet());
+            // the finger comes down after the text with the caret on its end, which the hold leaves there with the menu
+            field.requestFocus();
+            field.positionCaret(field.getLength());
             finger.down(center(field));
         });
         FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> longPresses.get() > 0);

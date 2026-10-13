@@ -39,7 +39,8 @@ import java.util.Map;
  * through to the content. A control finds its root with {@link #of}, and a sheet, dialog, popover or snackbar
  * that is shown from a node without one throws. Escape closes the overlay that was shown last as {@link #back}
  * does, and a sheet or a dialog gives the focus back when it closes. The handles of the focused text control
- * have a layer between the snackbars and the menus ({@link SelectionHandles}).
+ * have a layer between the snackbars and the menus ({@link SelectionHandles}), the lens over its text one above
+ * all others ({@link Magnifier}).
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -47,17 +48,18 @@ import java.util.Map;
 public class MobileRoot extends Region {
 
     // bottom to top
-    enum Layer {SHEET, DIALOG, POPOVER, SNACKBAR, TEXT_HANDLE, MENU, TOOLTIP}
+    enum Layer {SHEET, DIALOG, POPOVER, SNACKBAR, TEXT_HANDLE, MENU, TOOLTIP, MAGNIFIER}
 
     public MobileRoot() {
         getStyleClass().add("mobile-root");
         for (Layer layer : Layer.values()) {
-            var region = new LayerRegion(layer != Layer.TEXT_HANDLE);
+            var region = new LayerRegion(layer != Layer.TEXT_HANDLE && layer != Layer.MAGNIFIER);
             layers.put(layer, region);
             getChildren().add(region);
         }
-        // a tooltip never takes a tap
+        // a tooltip never takes a tap, nor the lens over a finger
         layers.get(Layer.TOOLTIP).setMouseTransparent(true);
+        layers.get(Layer.MAGNIFIER).setMouseTransparent(true);
         content.addListener((obs, old, node) -> {
             if (old != null) {
                 getChildren().remove(old);
@@ -427,7 +429,7 @@ public class MobileRoot extends Region {
     static final class LayerRegion extends Region {
 
         /**
-         * @param fills false for the layer of nodes that keep their own size and place, e.g. a text handle
+         * @param fills false for a layer of nodes that keep their own size and place, e.g. a text handle
          */
         LayerRegion(boolean fills) {
             this.fills = fills;
