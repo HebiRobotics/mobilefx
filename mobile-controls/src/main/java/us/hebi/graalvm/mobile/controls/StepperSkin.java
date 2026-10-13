@@ -31,7 +31,8 @@ import java.util.function.LongSupplier;
  * focus where it is, so the keyboard of an editable spinner stays down. A button is disabled while
  * the value sits at its bound and does not wrap around, for the value factories with a known range.
  * The spinner gets :editable while its value can be typed, and asks for the keys of a number
- * ({@link MobileTheme#setSystemKeyboard}).
+ * ({@link MobileTheme#setSystemKeyboard}), whose characters are all that its editor takes
+ * unless the app gave it a formatter.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -43,6 +44,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
         super(control);
         increment = Skins.part(this, "increment-arrow-button");
         decrement = Skins.part(this, "decrement-arrow-button");
+        numbers = new NumberFilter<>(control);
         // in place of SpinnerSkin's, which focus the spinner at the press
         increment.setOnMousePressed(event -> pressed(event, true));
         decrement.setOnMousePressed(event -> pressed(event, false));
@@ -76,6 +78,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
         stopHold();
         getSkinnable().pseudoClassStateChanged(EDITABLE, false);
         watch(null);
+        numbers.dispose();
         increment.setDisable(false);
         decrement.setDisable(false);
         super.dispose();
@@ -179,7 +182,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
         increment.setDisable(bounded && isAtBound(factory, false));
     }
 
-    // the keys that the factory's own converter reads, a list's items are text
+    // the keys that the factory's own converter reads and no other characters, a list's items are text
     private void updateKeys() {
         MobileTheme.setKeys(getSkinnable(), switch (getSkinnable().getValueFactory()) {
             case SpinnerValueFactory.IntegerSpinnerValueFactory integers ->
@@ -188,6 +191,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
                     doubles.getMin() < 0 ? MobileTheme.Keys.SIGNED_DECIMAL : MobileTheme.Keys.DECIMAL;
             case null, default -> null;
         });
+        numbers.update();
     }
 
     // the range and the wrap around, which change without a change of the value
@@ -226,6 +230,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
 
     private final Region increment;
     private final Region decrement;
+    private final NumberFilter<T> numbers;
     private final InvalidationListener onRangeChanged = obs -> {
         updateBounds();
         updateKeys();

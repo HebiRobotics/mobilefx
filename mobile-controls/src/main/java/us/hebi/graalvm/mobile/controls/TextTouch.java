@@ -26,12 +26,15 @@ import javafx.stage.Window;
 import javafx.util.Duration;
 
 import java.text.BreakIterator;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.BiFunction;
 
 /**
- * The phones' touch editing over the stock behaviour of a text skin, which places the caret on a tap: a
+ * The phones' touch editing over the stock behaviour of a text skin, which places the caret on a tap, on iOS
+ * a finger's at the start or the end of the word as UIKit does: a
  * long press moves the caret under the finger on iOS, unless it rests near the caret, and on Android
  * selects the word there or puts the caret on the empty space after the text. A double tap selects the word, the {@link SelectionHandles} drag the ends of a selection, past the other end to its far
  * side, and Android's insertion handle, shown for a few seconds after a tap, the caret. The {@link Magnifier}
@@ -69,6 +72,10 @@ final class TextTouch {
         control.addEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         control.addEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
         control.addEventHandler(MouseEvent.MOUSE_RELEASED, onTapped);
+        for (Node node = handles.text().getParent(); node != null && node != control; node = node.getParent()) {
+            node.addEventHandler(MouseEvent.MOUSE_RELEASED, onTappedBelow);
+            below.add(node);
+        }
         control.addEventFilter(TouchEvent.TOUCH_RELEASED, onLifted);
         control.addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, onMenuRequested);
         control.addEventFilter(Gestures.CANCELED, onCanceled);
@@ -95,6 +102,9 @@ final class TextTouch {
         control.removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         control.removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
         control.removeEventHandler(MouseEvent.MOUSE_RELEASED, onTapped);
+        for (Node node : below) {
+            node.removeEventHandler(MouseEvent.MOUSE_RELEASED, onTappedBelow);
+        }
         control.removeEventFilter(TouchEvent.TOUCH_RELEASED, onLifted);
         control.removeEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, onMenuRequested);
         control.removeEventFilter(Gestures.CANCELED, onCanceled);
@@ -145,6 +155,7 @@ final class TextTouch {
         stop();
         liftedByTouch = false;
         stopTakingClick();
+        tap = false;
         menuWasShowing = menu.isShowing();
         menu.hide();
         mode = Mode.NONE;
@@ -154,6 +165,7 @@ final class TextTouch {
         start = new Point2D(event.getSceneX(), event.getSceneY());
         pressTarget = event.getTarget() instanceof Node node ? node : control;
         finger = local(event);
+        byFinger = event.isSynthesized();
         moved = false;
         dragged = control.isFocused() ? handles.handleAt(event.getPickResult().getIntersectedNode(), finger) : null;
         log("press at " + finger + " handle " + dragged + " focused " + control.isFocused() + " selection " + control.getSelection()
@@ -228,6 +240,18 @@ final class TextTouch {
             event.consume();
             takeClick();
             lifted();
+        } else if (mode == Mode.PRESSED) {
+            // The press ends here, since not every release comes on to tapped(): one on a handle on the root's layer
+            // does not pass the control
+            stop();
+            mode = Mode.NONE;
+            tap = true;
+            long now = System.nanoTime();
+            // the scene's own count, within Monocle's 500 ms and 20 px, or a finger's second tap that missed those
+            doubleTap = event.getClickCount() == 2
+                    || lastTap != null && now - lastTapNanos < DOUBLE_TAP_NANOS && lastTap.distance(start) < DOUBLE_TAP_SLOP;
+            lastTap = doubleTap ? null : start;
+            lastTapNanos = now;
         }
     }
 
@@ -260,28 +284,27 @@ final class TextTouch {
         }
     }
 
-    // after the behaviour placed the caret, which it does on the release with INPUT_TOUCH
+    // After the behaviour placed the caret, which it does on the release with INPUT_TOUCH: on the control, or on the
+    // node below it that consumed the release, as TextAreaSkin's content does after its behaviour
     private void tapped(MouseEvent event) {
         boolean focuses = unfocused;
         unfocused = false;
-        if (mode != Mode.PRESSED || event.getButton() != MouseButton.PRIMARY) {
+        if (!tap || event.getButton() != MouseButton.PRIMARY) {
             return;
         }
-        stop();
-        mode = Mode.NONE;
-        long now = System.nanoTime();
-        // the scene's own count, within Monocle's 500 ms and 20 px, or a finger's second tap that missed those
-        boolean doubleTap = event.getClickCount() == 2
-                || lastTap != null && now - lastTapNanos < DOUBLE_TAP_NANOS && lastTap.distance(start) < DOUBLE_TAP_SLOP;
-        lastTap = doubleTap ? null : start;
-        lastTapNanos = now;
+        tap = false;
         // what the behaviour does at the press and release of a tap that it sees
         if (focuses) {
             control.requestFocus();
-            control.positionCaret(index(new Point2D(event.getX(), event.getY())));
+            control.positionCaret(index(local(event)));
         }
         if (!control.isFocused()) {
             return;
+        }
+        // UIKit puts the caret of a tap on an end of the word, a held finger takes it to a character (part 28). Not
+        // in a password, whose words a tap would show.
+        if (!isMaterial() && byFinger && !doubleTap && !(control instanceof PasswordField)) {
+            control.positionCaret(wordEdge(finger));
         }
         if (doubleTap && control.getLength() > 0) {
             selectWord(index(finger));
@@ -361,7 +384,7 @@ final class TextTouch {
     // the long press's caret or word, or the dragged handle, under the finger and on past the edge
     private void follow() {
         Point2D at = finger.add(grab);
-        int index = index(at);
+        int index = index(onLines(at));
         if (mode == Mode.LONG_PRESS && !heldWord || mode == Mode.HANDLE && dragged == SelectionHandles.Kind.INSERTION) {
             control.positionCaret(index);
         } else if (mode == Mode.LONG_PRESS) {
@@ -386,6 +409,17 @@ final class TextTouch {
             edgeScroll.stop();
         }
         magnify();
+    }
+
+    // The point at its x on the nearest line. Below the lines a hit test finds only the end of the text, where the
+    // platforms keep a dragged end under the finger's x (part 26).
+    private Point2D onLines(Point2D local) {
+        Bounds first = handles.line(0);
+        Bounds last = handles.line(control.getLength());
+        if (first == null || last == null) {
+            return local;
+        }
+        return new Point2D(local.getX(), Math.max(first.getCenterY(), Math.min(local.getY(), last.getCenterY())));
     }
 
     // UIKit's loupe over a held finger and a dragged end of a selection, with its lower edge above the finger.
@@ -477,6 +511,39 @@ final class TextTouch {
     private void selectAll() {
         control.selectAll();
         showMenu();
+    }
+
+    // The start of the word under the finger in its first part and its end in the rest, and the start of the next
+    // word on the space before it. A word narrower than twice that part is split in its middle, a mark between
+    // words counts as a word, and after the text or the end of a line it is the index there (those not measured).
+    private int wordEdge(Point2D local) {
+        String text = control.getText();
+        int index = index(local);
+        Bounds caret = handles.line(index);
+        if (text == null || text.isEmpty() || caret == null || !handles.isOnText(local, index)) {
+            return index;
+        }
+        int at = local.getX() < caret.getMinX() ? index - 1 : index;
+        if (at < 0 || at >= text.length() || text.charAt(at) == '\n') {
+            return index;
+        }
+        var words = BreakIterator.getWordInstance();
+        words.setText(text);
+        int end = words.following(at);
+        if (end == BreakIterator.DONE) {
+            end = text.length();
+        }
+        int begin = words.preceding(end);
+        if (Character.isWhitespace(text.charAt(at))) {
+            return end;
+        }
+        Bounds first = handles.line(begin);
+        Bounds last = handles.line(end);
+        if (first == null || first.getMinY() != caret.getMinY()) {
+            return end;
+        }
+        double part = last != null && last.getMinY() == first.getMinY() ? Math.min(IOS_WORD_START, (last.getMinX() - first.getMinX()) / 2) : IOS_WORD_START;
+        return local.getX() - first.getMinX() < part ? begin : end;
     }
 
     // the word at the index, or the one that ends there
@@ -602,6 +669,8 @@ final class TextTouch {
     private final SelectionHandles handles;
     private final BiFunction<Double, Double, HitInfo> hit;
     private final ObservableValue<Motion.Style> motion;
+    // the text's parents inside the control
+    private final List<Node> below = new ArrayList<>();
     private final TextMenu menu = new TextMenu();
     private final Magnifier magnifier;
     private final PauseTransition longPress = new PauseTransition(Gestures.LONG_PRESS);
@@ -622,6 +691,8 @@ final class TextTouch {
     // the end of the selection that the dragged handle is not on
     private int fixed;
     private boolean moved;
+    // a finger's press, synthesized from its touch, and not a mouse's
+    private boolean byFinger;
     // a finger's press on the control without the focus, which the behaviour has not seen
     private boolean unfocused;
     private boolean wasFocused;
@@ -637,6 +708,9 @@ final class TextTouch {
     private boolean heldWord;
     private int wordStart;
     private int wordEnd;
+    // a release that ended a press as a tap, for tapped() after the behaviour, and whether it was the second of two
+    private boolean tap;
+    private boolean doubleTap;
     private Point2D lastTap;
     private long lastTapNanos;
     private IndexRange menuSelection;
@@ -647,6 +721,11 @@ final class TextTouch {
     private final EventHandler<MouseEvent> onDragged = this::dragged;
     private final EventHandler<MouseEvent> onReleased = this::released;
     private final EventHandler<MouseEvent> onTapped = this::tapped;
+    private final EventHandler<MouseEvent> onTappedBelow = event -> {
+        if (event.isConsumed()) {
+            tapped(event);
+        }
+    };
     private final EventHandler<MouseEvent> onClicked = this::clicked;
     private final EventHandler<TouchEvent> onLifted = this::lifted;
     private final EventHandler<ContextMenuEvent> onMenuRequested = this::menuRequested;
@@ -665,5 +744,8 @@ final class TextTouch {
     // [px] how far from the caret a held finger leaves it in its place: between 39 and 43 pt on iOS 27, sideways on
     // the caret's line, a radius is not measured
     private static final double IOS_CARET_REACH = 41;
+    // [px] the first part of a word, where a tap puts the caret on its start: the result flips 12 to 16 pt into three
+    // words of a UITextField and 10 to 13 pt into one of a UITextView on iOS 27
+    private static final double IOS_WORD_START = 14;
 
 }
