@@ -44,8 +44,10 @@ import java.util.zip.ZipOutputStream;
  *                              classes.jar, dalvik/precompiled/classes of all jars and the
  *                              classes of the .aar files they carry
  *                              AndroidManifest.xml, the permissions of all
- *                              dalvik/android-permissions.txt and of those .aar files, and the
- *                              library name as the application meta-data us.hebi.graalvm.mobile.library
+ *                              dalvik/android-permissions.txt and of those .aar files, the
+ *                              library name as the application meta-data us.hebi.graalvm.mobile.library,
+ *                              and what all dalvik/android-manifest.xml have inside their
+ *                              &lt;application&gt;: the providers, services and meta-data of a module
  *                              proguard.txt, a keep rule for each of those classes and the rules
  *                              of those .aar files, which R8 applies to the app
  * &lt;name&gt;.aar.libs/             the .aar files that have more than classes and permissions,
@@ -65,6 +67,11 @@ public class AttachFeature implements Feature {
 
     private static final String SUBSTRATE = "META-INF/substrate/";
     private static final String PRECOMPILED_CLASSES = "dalvik/precompiled/classes/";
+    // Not a name of Substrate, whose modules bring components in an .aar of their own
+    private static final String MANIFEST_PART = "dalvik/android-manifest.xml";
+    private static final Pattern APPLICATION = Pattern.compile("<application\\b([^>]*)>(.*)</application>", Pattern.DOTALL);
+    private static final Pattern ANDROID_NAMESPACE = Pattern.compile("(\\s+xmlns:android=\"[^\"]*\")?\\s*");
+    private static final Pattern XML_COMMENT = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
     private static final Set<String> BULK_KEYS = Set.of("allDeclaredConstructors", "allPublicConstructors",
             "allDeclaredMethods", "allPublicMethods", "allDeclaredFields", "allPublicFields",
             "allDeclaredClasses", "allPublicClasses");
@@ -166,23 +173,17 @@ public class AttachFeature implements Feature {
                 permissions.add(permission.group(1));
             }
         }
-        StringBuilder manifest = new StringBuilder("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
-                .append("<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"us.hebi.graalvm.mobile.image.")
-                .append(name.replaceAll("[^A-Za-z0-9_]", "_")).append("\">\n")
-                // Without one the manifest merger takes the library for a relic and adds storage and phone permissions
-                .append("    <uses-sdk android:minSdkVersion=\"").append(androidApi()).append("\" />\n");
-        for (String permission : permissions) {
-            manifest.append("    <uses-permission android:name=\"").append(permission).append("\" />\n");
+        Map<String, String> components = new TreeMap<>();
+        for (Map.Entry<String, Map<String, byte[]>> source : sources.entrySet()) {
+            byte[] part = source.getValue().get(MANIFEST_PART);
+            if (part != null) {
+                String file = source.getKey() + "!" + SUBSTRATE + MANIFEST_PART;
+                components.put(source.getKey(), applicationChildren(file, new String(part, StandardCharsets.UTF_8)));
+            }
         }
-        manifest.append("    <application>\n        <meta-data android:name=\"us.hebi.graalvm.mobile.library\" android:value=\"")
-                .append(name).append("\" />\n")
-                // No window of its own, the system's question or the activity it starts shows over the app's activity
-                .append("        <activity android:name=\"").append(REQUEST_ACTIVITY)
-                .append("\" android:theme=\"@android:style/Theme.Translucent.NoTitleBar\" android:exported=\"false\" />\n")
-                .append("    </application>\n</manifest>\n");
 
         Map<String, byte[]> library = new LinkedHashMap<>();
-        library.put("AndroidManifest.xml", manifest.toString().getBytes(StandardCharsets.UTF_8));
+        library.put("AndroidManifest.xml", androidManifest(name, androidApi(), permissions, components).getBytes(StandardCharsets.UTF_8));
         library.put("classes.jar", zip(classes));
         library.put("proguard.txt", keepRules(classes.keySet()).append(mergedRules).toString().getBytes(StandardCharsets.UTF_8));
         library.put("jni/arm64-v8a/" + fileName, Files.readAllBytes(image));
@@ -201,6 +202,44 @@ public class AttachFeature implements Feature {
         } else {
             System.out.println("AttachFeature: the app has to depend on " + libraries.keySet() + " in " + directory + " itself");
         }
+    }
+
+    // Module name to the children of <application> it brings, in the order of the names
+    static String androidManifest(String name, String minSdk, Set<String> permissions, Map<String, String> components) {
+        StringBuilder manifest = new StringBuilder("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
+                .append("<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"us.hebi.graalvm.mobile.image.")
+                .append(name.replaceAll("[^A-Za-z0-9_]", "_")).append("\">\n")
+                // Without one the manifest merger takes the library for a relic and adds storage and phone permissions
+                .append("    <uses-sdk android:minSdkVersion=\"").append(minSdk).append("\" />\n");
+        for (String permission : permissions) {
+            manifest.append("    <uses-permission android:name=\"").append(permission).append("\" />\n");
+        }
+        manifest.append("    <application>\n        <meta-data android:name=\"us.hebi.graalvm.mobile.library\" android:value=\"")
+                .append(name).append("\" />\n")
+                // No window of its own, the system's question or the activity it starts shows over the app's activity
+                .append("        <activity android:name=\"").append(REQUEST_ACTIVITY)
+                .append("\" android:theme=\"@android:style/Theme.Translucent.NoTitleBar\" android:exported=\"false\" />\n");
+        components.forEach((module, children) -> {
+            manifest.append("        <!-- ").append(module).append(" -->\n");
+            children.lines().forEach(line -> manifest.append(line.isBlank() ? "" : "        " + line).append('\n'));
+        });
+        return manifest.append("    </application>\n</manifest>\n").toString();
+    }
+
+    // What a module's dalvik/android-manifest.xml has inside its <application>, which only makes the file a
+    // document. Comments are dropped, ${applicationId} stays for the app's build
+    static String applicationChildren(String file, String content) {
+        Matcher application = APPLICATION.matcher(XML_COMMENT.matcher(content).replaceAll(""));
+        if (!application.find()) {
+            throw new IllegalStateException(file + " has no <application> ... </application> around what the module adds to the app's");
+        }
+        // The generated manifest declares the android namespace and no other
+        if (!ANDROID_NAMESPACE.matcher(application.group(1)).matches()) {
+            throw new IllegalStateException(file + " has more than xmlns:android on <application>, whose attributes are the app's:"
+                    + application.group(1));
+        }
+        // stripIndent counts the closing tag's line even when it is blank
+        return application.group(2).stripTrailing().stripIndent().strip();
     }
 
     // Native code finds these classes and their members by name, which R8 does not see

@@ -145,6 +145,17 @@ public final class MobileFxPlatform {
     }
 
     /**
+     * For an app with its own light or dark setting: the icons of the status and the navigation
+     * bar on Android, on iOS the style of the window, which its status bar, the keyboard and the
+     * system's sheets follow. darkProperty keeps telling what the system is set to
+     *
+     * @param dark null follows the system, as without a call
+     */
+    public static void setAppDark(Boolean dark) {
+        appDark(dark == null ? -1 : dark ? 1 : 0);
+    }
+
+    /**
      * The software keyboard a node gets from the next time it has the focus, null for the default:
      * text, or the password keyboard for a password field
      */
@@ -255,6 +266,10 @@ public final class MobileFxPlatform {
     // mobile_jfx.c and mobile_jfx.m
     @CFunction("mobile_jfx_keep_screen_on")
     private static native void keepScreenOn(int on);
+
+    // mobile_jfx.c and mobile_jfx.m: 1 dark, 0 light, -1 as the system
+    @CFunction("mobile_jfx_app_dark")
+    private static native void appDark(int dark);
 
     // mobile_jfx.c and mobile_jfx.m: the host sends the safe area now and from then on what changes.
     // On iOS the FX thread is the host's main thread, which the reports arrive on

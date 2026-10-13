@@ -11,6 +11,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
@@ -19,12 +20,19 @@ import us.hebi.graalvm.mobile.platform.jfx.KeyboardType;
 import us.hebi.graalvm.mobile.platform.jfx.MobileFxPlatform;
 import us.hebi.graalvm.mobile.stub.inimage.InImageStub;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.List;
+
 /**
  * A JavaFX scene in a library the host app loads: what the runtime says about itself, a value
  * that comes from the OS through a module, a button that proves touches arrive, one that asks
  * for a permission when it is pressed, a text field for the keyboard and a spinner for its
- * digits, and what MobileFxPlatform says about the window. Android's back clears the tap count first and leaves the app once it is
- * zero.
+ * digits, what MobileFxPlatform says about the window, a button for each further call of
+ * the base, and the text files other apps open with it. Android's back clears the tap count
+ * first and leaves the app once it is zero.
  *
  * @author Florian Enner
  * @since 10 Oct 2026
@@ -62,6 +70,57 @@ public class HelloFx extends Application {
             System.out.println("hellofx: location " + granted);
         }, Platform::runLater));
 
+        Button documents = new Button("Documents");
+        documents.setOnAction(event -> {
+            Path file = MobilePlatform.getDocumentsDirectory().resolve("hellofx.txt");
+            try {
+                Files.writeString(file, "Written by HelloFx at " + Instant.now() + '\n');
+                say("documents wrote " + file + ", " + Files.size(file) + " bytes");
+            } catch (IOException e) {
+                say("documents failed " + e);
+            }
+        });
+        Button power = new Button("Power");
+        power.setOnAction(event -> say(power()));
+        MobilePlatform.addPowerListener(() -> say("changed " + power()));
+
+        Button tap = new Button("Tap haptic");
+        tap.setOnAction(event -> {
+            MobilePlatform.tapHaptic();
+            say("tap haptic");
+        });
+        Button vibrate = new Button("Vibrate");
+        vibrate.setOnAction(event -> {
+            MobilePlatform.vibrate();
+            say("vibrate");
+        });
+
+        Button settings = new Button("App settings");
+        settings.setOnAction(event -> {
+            MobilePlatform.openAppSettings();
+            say("app settings");
+        });
+
+        Button bars = new Button("Dark bars");
+        bars.setOnAction(event -> {
+            appDark = appDark == null ? Boolean.TRUE : appDark ? Boolean.FALSE : null;
+            MobileFxPlatform.setAppDark(appDark);
+            bars.getScene().getRoot().setStyle(appDark == null ? null : appDark ? "-fx-base: #303030; -fx-background: #202020" : "-fx-background: white");
+            say("app dark " + appDark);
+        });
+
+        // No button: another app opens or shares a text file with this one
+        MobilePlatform.addOpenListener(file -> Platform.runLater(() -> {
+            try {
+                say("opened " + file + ", " + Files.size(file) + " bytes");
+            } catch (IOException e) {
+                say("opened " + file + " failed " + e);
+            }
+        }));
+
+        FlowPane additions = new FlowPane(12, 12, documents, power, tap, vibrate, settings, bars);
+        said.setWrapText(true);
+
         Label window = new Label();
         window.textProperty().bind(Bindings.createStringBinding(HelloFx::window, MobileFxPlatform.safeAreaProperty(),
                 MobileFxPlatform.keyboardProperty(), MobileFxPlatform.darkProperty(), MobileFxPlatform.landscapeProperty(),
@@ -84,7 +143,7 @@ public class HelloFx extends Application {
         MobileFxPlatform.setKeyboardType(count, KeyboardType.NUMBER);
         count.valueProperty().addListener((property, old, value) -> System.out.println("hellofx: count " + value));
 
-        VBox root = new VBox(24, label, button, location, field, count, window, landscape, screenOn);
+        VBox root = new VBox(24, label, button, location, field, count, window, landscape, screenOn, additions, said);
         root.paddingProperty().bind(Bindings.createObjectBinding(() -> {
             Insets safeArea = MobileFxPlatform.safeAreaProperty().get();
             return new Insets(safeArea.getTop() + 24, safeArea.getRight() + 24, safeArea.getBottom() + 24, safeArea.getLeft() + 24);
@@ -92,6 +151,16 @@ public class HelloFx extends Application {
         Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
         stage.setScene(new Scene(root, bounds.getWidth(), bounds.getHeight()));
         stage.show();
+
+        // Where a test cannot tap: HELLOFX_PRESS=Power,Vibrate in the environment presses those additions once
+        String press = System.getenv("HELLOFX_PRESS");
+        if (press != null) {
+            List<String> names = List.of(press.split(","));
+            Platform.runLater(() -> additions.getChildren().stream()
+                    .map(Button.class::cast)
+                    .filter(pressed -> names.contains(pressed.getText()))
+                    .forEach(Button::fire));
+        }
         MobilePlatform.addAppStateListener(state -> System.out.println("hellofx: app state " + state));
     }
 
@@ -104,6 +173,17 @@ public class HelloFx extends Application {
                 + ", app state " + MobileFxPlatform.appStateProperty().get();
     }
 
+    // What a button of the additions did, for the console and for a screenshot
+    private void say(String text) {
+        System.out.println("hellofx: " + text);
+        said.setText(text);
+    }
+
+    private static String power() {
+        return "battery " + MobilePlatform.getBatteryLevel() + " %, " + MobilePlatform.getBatteryTemperature() + " C, thermal state "
+                + MobilePlatform.getThermalState();
+    }
+
     private static String battery() {
         try {
             return String.valueOf(InImageStub.batteryLevel());
@@ -113,6 +193,8 @@ public class HelloFx extends Application {
     }
 
     private int taps;
+    private Boolean appDark; // null as the system
+    private final Label said = new Label();
 
     private static final String LOCATION = "android.permission.ACCESS_COARSE_LOCATION";
 

@@ -73,6 +73,10 @@ void mobile_jfx_keep_screen_on(int on) {
     callActivity("keepScreenOn", "(Z)V", on != 0);
 }
 
+void mobile_jfx_app_dark(int dark) {
+    callActivity("appDark", "(I)V", dark);
+}
+
 // TextInput in the image calls these directly, on the FX thread
 void mobile_jfx_text_input(int kind) {
     callActivity("textInput", "(I)V", kind);

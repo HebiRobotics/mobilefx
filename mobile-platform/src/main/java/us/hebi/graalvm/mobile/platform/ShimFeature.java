@@ -120,7 +120,7 @@ public class ShimFeature implements Feature {
         } else {
             archives.forEach(archive -> options.add("-Wl,-force_load," + archive));
             // ld64 fails on a listed name without a wildcard that no archive defines
-            write(exports, "_JNI_OnLoad*\n_Java_*\n_mobile_platform_start\n_mobile_platform_thread\n_mobile_platform_add_start_param\n");
+            write(exports, "_JNI_OnLoad*\n_Java_*\n_mobile_platform_start\n_mobile_platform_thread\n_mobile_platform_add_start_param\n_mobile_platform_open_url\n");
             options.add("-Wl,-exported_symbols_list," + exports);
         }
         ((BeforeImageWriteAccessImpl) access).registerLinkerInvocationTransformer(linkerInvocation -> {

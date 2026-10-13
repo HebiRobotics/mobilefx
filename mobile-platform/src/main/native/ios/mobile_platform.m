@@ -2,11 +2,14 @@
 // device, the display and the app state itself, so the host only calls mobile_platform_start.
 
 #import <UIKit/UIKit.h>
+#import <AudioToolbox/AudioToolbox.h>
 #include <sys/sysctl.h>
 #include "mobile_platform_isolate.h"
 
 // Entry points of the image, whose header does not exist yet when this compiles
 void mobile_platform_app_state(void *thread, int state);
+void mobile_platform_opened(void *thread, char *path);
+void mobile_platform_power(void *thread, double batteryPercent, double batteryCelsius, int thermalState);
 void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version);
 void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark,
         int reducedMotion);
@@ -63,9 +66,10 @@ graal_isolatethread_t *mobile_platform_start(void) {
         });
         NSString *files = NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES).firstObject;
         NSString *cache = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject;
+        NSString *documents = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
         NSString *frameworks = NSBundle.mainBundle.privateFrameworksPath ?: NSBundle.mainBundle.bundlePath;
         return mobile_platform_start_isolate(NSTemporaryDirectory().UTF8String, files.UTF8String, cache.UTF8String,
-                frameworks.UTF8String);
+                documents.UTF8String, frameworks.UTF8String);
     }
 }
 
@@ -132,6 +136,104 @@ static void observeAppState(NSNotificationName name, int state) {
     }];
 }
 
+// iOS does not tell the battery's temperature. The thermal state is MobilePlatform's scale
+static void sendPower(void) {
+    float level = UIDevice.currentDevice.batteryLevel; // -1 while unknown
+    mobile_platform_power(mobile_platform_thread(), level < 0 ? NAN : level * 100.0, NAN,
+            (int) NSProcessInfo.processInfo.thermalState);
+}
+
+static void observePower(NSNotificationName name) {
+    [NSNotificationCenter.defaultCenter addObserverForName:name object:nil
+                                                     queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+        sendPower();
+    }];
+}
+
+// Main thread only, kept prepared so the next press ticks without the engine's wake up delay
+static UIImpactFeedbackGenerator *tapGenerator;
+
+// MobilePlatform.tapHaptic (0) and vibrate (1) in the image call this directly
+void mobile_platform_haptic(int kind) {
+    if (kind != 0) {
+        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate);
+        return;
+    }
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (tapGenerator == nil) {
+            tapGenerator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
+        }
+        [tapGenerator impactOccurred];
+        [tapGenerator prepare];
+    });
+}
+
+// MobilePlatform.openAppSettings in the image calls this directly
+void mobile_platform_open_app_settings(void) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSURL *settings = [NSURL URLWithString:UIApplicationOpenSettingsURLString];
+        [UIApplication.sharedApplication openURL:settings options:@{} completionHandler:nil];
+    });
+}
+
+// Staged in tmp, so "opened" only ever has whole files, then moved over one of the same name
+static NSString *copyOpened(NSURL *url, bool inPlace) {
+    NSFileManager *files = NSFileManager.defaultManager;
+    NSString *opened = [NSTemporaryDirectory() stringByAppendingPathComponent:@"opened"];
+    NSURL *staged = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString]];
+    __block BOOL copied = NO;
+    __block NSError *error = nil;
+    if (inPlace) {
+        // The original of Files or iCloud, which the coordinator downloads first if it has to
+        BOOL scoped = [url startAccessingSecurityScopedResource];
+        NSError *coordinatorError = nil;
+        [[[NSFileCoordinator alloc] initWithFilePresenter:nil] coordinateReadingItemAtURL:url options:0 error:&coordinatorError
+                                                                               byAccessor:^(NSURL *readable) {
+            NSError *copyError = nil;
+            copied = [files copyItemAtURL:readable toURL:staged error:&copyError];
+            error = copyError;
+        }];
+        if (scoped) {
+            [url stopAccessingSecurityScopedResource];
+        }
+        if (coordinatorError != nil) {
+            error = coordinatorError;
+        }
+    } else {
+        NSError *moveError = nil;
+        copied = [files moveItemAtURL:url toURL:staged error:&moveError];
+        error = moveError;
+    }
+    if (!copied) {
+        NSLog(@"mobile-platform: could not copy %@: %@", url, error);
+        return nil;
+    }
+    NSString *copy = [opened stringByAppendingPathComponent:url.lastPathComponent];
+    [files createDirectoryAtPath:opened withIntermediateDirectories:YES attributes:nil error:nil];
+    [files removeItemAtPath:copy error:nil];
+    if (![files moveItemAtURL:staged toURL:[NSURL fileURLWithPath:copy] error:&error]) {
+        NSLog(@"mobile-platform: could not move %@ into %@: %@", url, opened, error);
+        [files removeItemAtURL:staged error:nil];
+        return nil;
+    }
+    return copy;
+}
+
+void mobile_platform_open_url(NSURL *url, bool inPlace) {
+    if (!url.isFileURL) {
+        return;
+    }
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        NSString *copy = copyOpened(url, inPlace);
+        if (copy == nil) {
+            return;
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            mobile_platform_opened(mobile_platform_thread(), (char *) copy.UTF8String);
+        });
+    });
+}
+
 // MobilePlatform.init in the image calls this directly, on the thread that started the isolate
 void mobile_platform_observe(void *thread) {
     if (!NSThread.isMainThread) {
@@ -159,6 +261,11 @@ void mobile_platform_observe(void *thread) {
 
         observeWindowScene();
         sendDisplay();
+
+        UIDevice.currentDevice.batteryMonitoringEnabled = YES;
+        observePower(UIDeviceBatteryLevelDidChangeNotification);
+        observePower(NSProcessInfoThermalStateDidChangeNotification);
+        sendPower();
 
         // Before iOS 16 and 17 the only moment that tells: a changed setting is seen when the app comes back
         [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil

@@ -2,6 +2,7 @@ package us.hebi.graalvm.mobile.platform.jfx.android;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -54,7 +55,9 @@ import java.util.List;
  * reaches below the system bars and a display cutout on every Android version, as it does since
  * Android 15, so the application keeps what matters inside MobileFxPlatform's safe area. It covers the
  * window with the window background of its theme until JavaFX rendered its first frame, as the
- * SurfaceView shows black until then.
+ * SurfaceView shows black until then. Files of the VIEW and SEND intent filters that the app gives
+ * it go to the open listeners of MobilePlatform, for which it needs the launchMode singleTask: a
+ * running app then takes them in onNewIntent, in the place of a second activity in the other app's task.
  *
  * @author Florian Enner
  * @since 10 Oct 2026
@@ -82,6 +85,9 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             MobileHost.start(this);
         } else {
             MobileHost.start(this, library);
+        }
+        if (savedInstanceState == null) {
+            MobileHost.opened(getIntent());
         }
 
         requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -122,6 +128,12 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        MobileHost.opened(intent);
+    }
+
+    @Override
     public void onBackPressed() {
         nativeBack();
     }
@@ -152,9 +164,12 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     }
 
     // Dark icons unless the system is set to its dark appearance, which is what the application's scene
-    // is expected to follow. Before Android 11 the same flags also lay the window out below the bars
+    // is expected to follow, or the app said which of the two it shows. Before Android 11 the same flags
+    // also lay the window out below the bars
     private void showBarIcons(Configuration configuration) {
-        boolean dark = (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        boolean dark = appDark < 0
+                ? (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+                : appDark != 0;
         if (Build.VERSION.SDK_INT >= 30) {
             int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
             getWindow().getInsetsController().setSystemBarsAppearance(dark ? 0 : light, light);
@@ -209,6 +224,18 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                     activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
                 }
                 activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            }
+        });
+    }
+
+    // MobileFxPlatform in the image, from its FX thread: 1 dark, 0 light, -1 as the system
+    static void appDark(final int dark) {
+        final FxActivity activity = instance;
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                appDark = dark;
+                activity.showBarIcons(activity.getResources().getConfiguration());
             }
         });
     }
@@ -853,6 +880,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     private static boolean launched;
     private static volatile FxActivity instance;
+    private static int appDark = -1; // 1 dark, 0 light, -1 as the system. Main thread, kept when the activity starts again
     private static View cover; // UI thread only
     private static boolean covered;
     private String application;

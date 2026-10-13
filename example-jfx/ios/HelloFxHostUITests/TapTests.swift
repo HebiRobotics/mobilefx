@@ -2,6 +2,7 @@ import XCTest
 
 // Real touches on the JavaFX button, which has no accessibility element, so the test taps a point.
 // TAP_X and TAP_Y are fractions of the screen, set as TEST_RUNNER_TAP_X and TEST_RUNNER_TAP_Y for xcodebuild.
+// TAP_COUNT is 1 for a button that leaves the app.
 final class TapTests: XCTestCase {
 
     func testTapButtonTwice() {
@@ -14,7 +15,7 @@ final class TapTests: XCTestCase {
         let x = Double(environment["TAP_X"] ?? "") ?? 0.15
         let y = Double(environment["TAP_Y"] ?? "") ?? 0.2
         let button = app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
-        for _ in 1...2 {
+        for _ in 1...(Int(environment["TAP_COUNT"] ?? "") ?? 2) {
             button.tap()
             sleep(1)
         }

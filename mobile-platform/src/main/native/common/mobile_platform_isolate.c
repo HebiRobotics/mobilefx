@@ -35,7 +35,7 @@ int mobile_platform_attach_thread(void *isolate, graal_isolatethread_t **thread)
 int mobile_platform_detach_thread(graal_isolatethread_t *thread);
 
 // Entry point of MobilePlatform.java
-void mobile_platform_init(graal_isolatethread_t *thread, char *tmp, char *files, char *cache, char *nativeLibDir);
+void mobile_platform_init(graal_isolatethread_t *thread, char *tmp, char *files, char *cache, char *documents, char *nativeLibDir);
 
 // One isolate per process. Each thread that calls into it gets its handle on first use and gives it
 // back when it exits
@@ -83,7 +83,7 @@ int mobile_platform_has_start_param(const char *prefix) {
 }
 
 // Called with the lock held
-static void createIsolate(const char *tmp, const char *files, const char *cache, const char *nativeLibDir) {
+static void createIsolate(const char *tmp, const char *files, const char *cache, const char *documents, const char *nativeLibDir) {
     create_isolate_params_t params = {0};
     params.version = 4;
     if (startParamCount > 0) {
@@ -107,15 +107,16 @@ static void createIsolate(const char *tmp, const char *files, const char *cache,
     pthread_key_create(&attachedThread, detachThread);
     pthread_setspecific(attachedThread, thread);
     isolateThread = thread;
-    mobile_platform_init(thread, (char *) tmp, (char *) files, (char *) cache, (char *) nativeLibDir);
+    mobile_platform_init(thread, (char *) tmp, (char *) files, (char *) cache, (char *) documents, (char *) nativeLibDir);
     // Other threads get in from here on, once the image knows its directories
     atomic_store(&isolate, created);
 }
 
-graal_isolatethread_t *mobile_platform_start_isolate(const char *tmp, const char *files, const char *cache, const char *nativeLibDir) {
+graal_isolatethread_t *mobile_platform_start_isolate(const char *tmp, const char *files, const char *cache, const char *documents,
+        const char *nativeLibDir) {
     pthread_mutex_lock(&startLock);
     if (atomic_load(&isolate) == NULL && !startFailed) {
-        createIsolate(tmp, files, cache, nativeLibDir);
+        createIsolate(tmp, files, cache, documents, nativeLibDir);
     }
     pthread_mutex_unlock(&startLock);
     return atomic_load(&isolate) == NULL ? NULL : mobile_platform_thread();

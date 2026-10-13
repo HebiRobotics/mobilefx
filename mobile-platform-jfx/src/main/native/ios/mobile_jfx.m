@@ -159,6 +159,18 @@ __attribute__((constructor)) static void focusWithoutKeyboard(void) {
     class_replaceMethod(window, selector, (IMP) keyboardGone, method_getTypeEncoding(hidden));
 }
 
+/* Opened files */
+
+// Glass makes itself the app delegate, and a second open of a running app (iOS 27 simulator) ended it with "Application
+// has LSSupportsOpeningDocumentsInPlace key, but doesn't implement application:openURL:options: on delegate"
+static BOOL openedByScene(id delegate, SEL _cmd, UIApplication *application, NSURL *url, NSDictionary *options) {
+    return YES;
+}
+
+__attribute__((constructor)) static void openUrlWithScene(void) {
+    class_addMethod(objc_getClass("GlassApplication"), @selector(application:openURL:options:), (IMP) openedByScene, "B@:@@@");
+}
+
 /* Touches */
 
 // MobileFxPlatform.java
@@ -343,6 +355,29 @@ void mobile_jfx_keep_screen_on(int on) {
     });
 }
 
+// The app's own light or dark from mobile_jfx_app_dark, unspecified follows the phone. Main thread only
+static UIUserInterfaceStyle appStyle = UIUserInterfaceStyleUnspecified;
+
+// The status bar, the keyboard and the system's sheets follow the window's style
+static void applyAppStyle(UIWindow *window) {
+    window.overrideUserInterfaceStyle = appStyle;
+    [window.rootViewController setNeedsStatusBarAppearanceUpdate];
+}
+
+// MobileFxPlatform in the image calls this directly, on the FX thread: 1 dark, 0 light, -1 as the system
+void mobile_jfx_app_dark(int dark) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        appStyle = dark < 0 ? UIUserInterfaceStyleUnspecified : dark ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
+        for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+            if ([scene isKindOfClass:UIWindowScene.class]) {
+                for (UIWindow *window in ((UIWindowScene *) scene).windows) {
+                    applyAppStyle(window);
+                }
+            }
+        }
+    });
+}
+
 // MobileFxPlatform in the image calls this directly, on the FX thread
 void mobile_jfx_observe(void *thread) {
     fxThread = thread;
@@ -355,6 +390,9 @@ void mobile_jfx_observe(void *thread) {
         [NSNotificationCenter.defaultCenter addObserverForName:shown object:nil
                                                          queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
             watchTouches(notification.object);
+            if ([notification.object isKindOfClass:UIWindow.class]) {
+                applyAppStyle(notification.object);
+            }
         }];
     }
     watchTouches(glassWindow());

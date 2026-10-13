@@ -16,6 +16,8 @@
 // Entry points of the image, whose header does not exist yet when this compiles
 void mobile_platform_app_state(void *thread, int state);
 void mobile_platform_permission_result(void *thread, long long request, int granted);
+void mobile_platform_opened(void *thread, char *path);
+void mobile_platform_power(void *thread, double batteryPercent, double batteryCelsius, int thermalState);
 void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version);
 void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark,
         int reducedMotion);
@@ -64,7 +66,8 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_n
 }
 
 JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeStart(
-        JNIEnv *env, jclass type, jobject appContext, jstring tmp, jstring files, jstring cache, jstring nativeLibDir, jboolean logOutput) {
+        JNIEnv *env, jclass type, jobject appContext, jstring tmp, jstring files, jstring cache, jstring documents, jstring nativeLibDir,
+        jboolean logOutput) {
     context = (*env)->NewGlobalRef(env, appContext);
     hostClass = (*env)->NewGlobalRef(env, type);
     if (logOutput) {
@@ -73,11 +76,13 @@ JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHo
     const char *tmpChars = (*env)->GetStringUTFChars(env, tmp, NULL);
     const char *filesChars = (*env)->GetStringUTFChars(env, files, NULL);
     const char *cacheChars = (*env)->GetStringUTFChars(env, cache, NULL);
+    const char *documentsChars = (*env)->GetStringUTFChars(env, documents, NULL);
     const char *nativeLibDirChars = (*env)->GetStringUTFChars(env, nativeLibDir, NULL);
-    void *thread = mobile_platform_start_isolate(tmpChars, filesChars, cacheChars, nativeLibDirChars);
+    void *thread = mobile_platform_start_isolate(tmpChars, filesChars, cacheChars, documentsChars, nativeLibDirChars);
     (*env)->ReleaseStringUTFChars(env, tmp, tmpChars);
     (*env)->ReleaseStringUTFChars(env, files, filesChars);
     (*env)->ReleaseStringUTFChars(env, cache, cacheChars);
+    (*env)->ReleaseStringUTFChars(env, documents, documentsChars);
     (*env)->ReleaseStringUTFChars(env, nativeLibDir, nativeLibDirChars);
     return thread != NULL;
 }
@@ -104,6 +109,13 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_n
     mobile_platform_permission_result(mobile_platform_thread(), request, granted);
 }
 
+JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeOpened(
+        JNIEnv *env, jclass type, jstring path) {
+    const char *pathChars = (*env)->GetStringUTFChars(env, path, NULL);
+    mobile_platform_opened(mobile_platform_thread(), (char *) pathChars);
+    (*env)->ReleaseStringUTFChars(env, path, pathChars);
+}
+
 JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeDevice(
         JNIEnv *env, jclass type, jstring kind, jstring model, jstring os, jstring version) {
     const char *kindChars = (*env)->GetStringUTFChars(env, kind, NULL);
@@ -121,6 +133,11 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_n
         JNIEnv *env, jclass type, jint widthPixels, jint heightPixels, jdouble density, jboolean landscape, jboolean dark,
         jboolean reducedMotion) {
     mobile_platform_display(mobile_platform_thread(), widthPixels, heightPixels, density, landscape, dark, reducedMotion);
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativePower(
+        JNIEnv *env, jclass type, jdouble batteryPercent, jdouble batteryCelsius, jint thermalState) {
+    mobile_platform_power(mobile_platform_thread(), batteryPercent, batteryCelsius, thermalState);
 }
 
 // MobilePlatform.requestPermissions in the image calls this directly. The return value is
@@ -144,6 +161,34 @@ int mobile_platform_request_permissions(char **names, int count, long long reque
     }
     mobile_platform_detach_dalvik(env, attached);
     return state;
+}
+
+// MobilePlatform.tapHaptic and vibrate in the image call this directly
+void mobile_platform_haptic(int kind) {
+    int attached;
+    JNIEnv *env = mobile_platform_attach_dalvik(&attached);
+    if (env == NULL) {
+        return;
+    }
+    jmethodID method = (*env)->GetStaticMethodID(env, hostClass, "haptic", "(I)V");
+    if (method != NULL) {
+        (*env)->CallStaticVoidMethod(env, hostClass, method, (jint) kind);
+    }
+    mobile_platform_detach_dalvik(env, attached);
+}
+
+// MobilePlatform.openAppSettings in the image calls this directly
+void mobile_platform_open_app_settings(void) {
+    int attached;
+    JNIEnv *env = mobile_platform_attach_dalvik(&attached);
+    if (env == NULL) {
+        return;
+    }
+    jmethodID method = (*env)->GetStaticMethodID(env, hostClass, "openAppSettings", "()V");
+    if (method != NULL) {
+        (*env)->CallStaticVoidMethod(env, hostClass, method);
+    }
+    mobile_platform_detach_dalvik(env, attached);
 }
 
 /* For the other archives in the image */

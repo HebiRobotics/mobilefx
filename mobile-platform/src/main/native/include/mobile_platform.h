@@ -24,6 +24,18 @@ void mobile_platform_add_start_param(const char *param);
 // image knows the device and the display when this returns, from any other thread once the main
 // thread gets to it. Returns the calling thread's handle, NULL if there is no isolate.
 graal_isolatethread_t *mobile_platform_start(void);
+
+#ifdef __OBJC__
+#import <Foundation/Foundation.h>
+
+// Hands a file that another app opened this one with to the image's open listeners, see
+// MobilePlatform.addOpenListener: the URL of a UIOpenURLContext, of a scene's openURLContexts or of its
+// connection options after a start by the open, with the context's options.openInPlace. Copies the
+// original under its security scope, or moves the copy the system left in Documents/Inbox, into the
+// tmp directory's "opened" and calls the entry point mobile_platform_opened with the result. Returns
+// at once, on any thread.
+void mobile_platform_open_url(NSURL *url, bool inPlace);
+#endif
 #endif
 
 // Android only from here: the image and Dalvik are two VMs in one process, and these are the way

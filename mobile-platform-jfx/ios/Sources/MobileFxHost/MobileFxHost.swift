@@ -6,6 +6,7 @@ import UIKit
 ///     MobileFxHost.run(application: "com.example.MyApplication")
 ///
 /// and its Info.plist needs a scene manifest (INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES).
+/// Files of the document types that the Info.plist lists go to the open listeners of MobilePlatform.
 /// The entry points are found by name in the frameworks the app embeds, so the host fits every image
 /// that contains mobile-platform-jfx.
 public enum MobileFxHost {
@@ -48,6 +49,17 @@ public enum MobileFxHost {
         launcher.start()
     }
 
+    // Files another app opened this one with, which MobilePlatform's open listeners get as copies
+    fileprivate static func opened(_ contexts: Set<UIOpenURLContext>) {
+        if contexts.isEmpty {
+            return
+        }
+        let openUrl: OpenUrl = symbol("mobile_platform_open_url")
+        for context in contexts {
+            openUrl(context.url as NSURL, context.options.openInPlace)
+        }
+    }
+
     // An entry point of the image, which is loaded with the app
     private static func symbol<T>(_ name: String) -> T {
         let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2)
@@ -59,6 +71,7 @@ public enum MobileFxHost {
 
     private typealias IsolateThread = @convention(c) () -> OpaquePointer?
     private typealias Launch = @convention(c) (OpaquePointer?, UnsafeMutablePointer<CChar>?) -> Void
+    private typealias OpenUrl = @convention(c) (NSURL, Bool) -> Void
 
 }
 
@@ -79,6 +92,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         MobileFxHost.start()
+        MobileFxHost.opened(options.urlContexts)
+    }
+
+    func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
+        MobileFxHost.opened(contexts)
     }
 
 }

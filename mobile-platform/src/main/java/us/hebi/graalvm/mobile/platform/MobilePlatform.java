@@ -10,12 +10,14 @@ import org.graalvm.nativeimage.c.type.CCharPointerPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 /**
@@ -31,6 +33,9 @@ public final class MobilePlatform {
 
     /** App states as mobile_platform_app_state takes them */
     public static final int ACTIVE = 0, INACTIVE = 1, BACKGROUND = 2;
+
+    /** Thermal states on the scale of iOS's NSProcessInfoThermalState */
+    public static final int THERMAL_NOMINAL = 0, THERMAL_FAIR = 1, THERMAL_SERIOUS = 2, THERMAL_CRITICAL = 3;
 
     public static Path getTmpDirectory() {
         return tmpDirectory;
@@ -48,6 +53,15 @@ public final class MobilePlatform {
      */
     public static Path getCacheDirectory() {
         return cacheDirectory;
+    }
+
+    /**
+     * Storage for the user's files: Documents on iOS, which the Files app shows when the app's
+     * Info.plist has UIFileSharingEnabled and LSSupportsOpeningDocumentsInPlace. Android has no
+     * such folder for an app, there it is the files directory
+     */
+    public static Path getDocumentsDirectory() {
+        return documentsDirectory;
     }
 
     /**
@@ -150,6 +164,81 @@ public final class MobilePlatform {
     }
 
     /**
+     * @return [%] charge of the battery from 0 to 100, NaN while the system does not tell, as in a simulator
+     */
+    public static double getBatteryLevel() {
+        return batteryLevel;
+    }
+
+    /**
+     * @return [degC] temperature of the battery on Android, NaN on iOS, which does not tell
+     */
+    public static double getBatteryTemperature() {
+        return batteryTemperature;
+    }
+
+    /**
+     * How far the system is into slowing the phone down for its heat. Android's light and moderate
+     * are fair, its severe is serious and all above is critical. Nominal before Android 10
+     *
+     * @return THERMAL_NOMINAL to THERMAL_CRITICAL
+     */
+    public static int getThermalState() {
+        return thermalState;
+    }
+
+    /**
+     * @param listener called on the host's main thread after the battery or the thermal state
+     *                 changed, with the getters already updated
+     */
+    public static void addPowerListener(Runnable listener) {
+        powerListeners.add(listener);
+    }
+
+    /**
+     * A light tick under a press. On Android it follows the system's touch feedback setting
+     */
+    public static void tapHaptic() {
+        haptic(0);
+    }
+
+    /**
+     * A vibration that calls for attention: the system's vibration on iOS. On Android it is the
+     * feedback of a long press, a short tick that needs no VIBRATE permission and follows the
+     * system's touch feedback setting
+     */
+    public static void vibrate() {
+        haptic(1);
+    }
+
+    /**
+     * Opens the app's page of the system's settings, where the user grants a permission that an
+     * earlier question was denied
+     */
+    public static void openAppSettings() {
+        openSettings();
+    }
+
+    /**
+     * Files that another app hands to this one: Open with and Share on Android, Open in and AirDrop
+     * on iOS, for the types the app's manifest or Info.plist takes. The host copies each into the
+     * tmp directory's "opened" while the system lets it read the original, under the original's
+     * name, so a later file of that name replaces it. The copy is the listener's to move or delete.
+     *
+     * @param listener called with the copy on the host's main thread. Files that arrived before the
+     *                 first listener, as the one the app was started with, go to that one right here
+     */
+    public static void addOpenListener(Consumer<Path> listener) {
+        List<Path> waiting;
+        synchronized (openedBefore) {
+            openListeners.add(listener);
+            waiting = List.copyOf(openedBefore);
+            openedBefore.clear();
+        }
+        waiting.forEach(listener);
+    }
+
+    /**
      * Asks the user for Android runtime permissions such as android.permission.CAMERA, which the
      * app's manifest has to list as well (a module's android-permissions.txt does that). Only
      * what is not granted yet shows a question, over whichever activity the app has in front.
@@ -177,10 +266,12 @@ public final class MobilePlatform {
     }
 
     @CEntryPoint(name = "mobile_platform_init")
-    static void init(IsolateThread thread, CCharPointer tmp, CCharPointer files, CCharPointer cache, CCharPointer nativeLibDir) {
+    static void init(IsolateThread thread, CCharPointer tmp, CCharPointer files, CCharPointer cache, CCharPointer documents,
+                     CCharPointer nativeLibDir) {
         tmpDirectory = Path.of(CTypeConversion.toJavaString(tmp));
         filesDirectory = Path.of(CTypeConversion.toJavaString(files));
         cacheDirectory = Path.of(CTypeConversion.toJavaString(cache));
+        documentsDirectory = Path.of(CTypeConversion.toJavaString(documents));
         nativeLibraryDirectory = Path.of(CTypeConversion.toJavaString(nativeLibDir));
         // Android has no /tmp an app can write. The JDK's temp files keep the value from startup, which
         // System.setProperty does not change
@@ -217,11 +308,42 @@ public final class MobilePlatform {
         }
     }
 
+    @CEntryPoint(name = "mobile_platform_power")
+    static void power(IsolateThread thread, double batteryPercent, double batteryCelsius, int thermal) {
+        // compare treats NaN as equal to itself
+        boolean changed = Double.compare(batteryPercent, batteryLevel) != 0 || Double.compare(batteryCelsius, batteryTemperature) != 0
+                || thermal != thermalState;
+        batteryLevel = batteryPercent;
+        batteryTemperature = batteryCelsius;
+        thermalState = thermal;
+        if (changed) {
+            for (Runnable listener : powerListeners) {
+                listener.run();
+            }
+        }
+    }
+
     @CEntryPoint(name = "mobile_platform_app_state")
     static void appState(IsolateThread thread, int state) {
         appState = state;
         for (IntConsumer listener : appStateListeners) {
             listener.accept(state);
+        }
+    }
+
+    // A host that takes the files itself calls it with a copy in the app's own storage, the others
+    // leave it to MobileHost.opened and mobile_platform_open_url
+    @CEntryPoint(name = "mobile_platform_opened")
+    static void opened(IsolateThread thread, CCharPointer path) {
+        Path file = Path.of(CTypeConversion.toJavaString(path));
+        synchronized (openedBefore) {
+            if (openListeners.isEmpty()) {
+                openedBefore.add(file);
+                return;
+            }
+        }
+        for (Consumer<Path> listener : openListeners) {
+            listener.accept(file);
         }
     }
 
@@ -237,6 +359,14 @@ public final class MobilePlatform {
     @CFunction("mobile_platform_request_permissions")
     private static native int requestPermissions(CCharPointerPointer names, int count, long request);
 
+    // mobile_platform.c and .m: 0 the tap, 1 the vibration, from any thread
+    @CFunction("mobile_platform_haptic")
+    private static native void haptic(int kind);
+
+    // mobile_platform.c and .m, from any thread
+    @CFunction("mobile_platform_open_app_settings")
+    private static native void openSettings();
+
     // mobile_platform.m: reports the device and the display on the main thread, the display again when it changes
     @CFunction("mobile_platform_observe")
     private static native void observe(IsolateThread thread);
@@ -247,6 +377,7 @@ public final class MobilePlatform {
     private static volatile Path tmpDirectory;
     private static volatile Path filesDirectory;
     private static volatile Path cacheDirectory;
+    private static volatile Path documentsDirectory;
     private static volatile Path nativeLibraryDirectory;
     private static volatile int appState = ACTIVE;
     private static volatile String deviceKind;
@@ -259,8 +390,14 @@ public final class MobilePlatform {
     private static volatile boolean landscape;
     private static volatile boolean dark;
     private static volatile boolean reducedMotion;
+    private static volatile double batteryLevel = Double.NaN;
+    private static volatile double batteryTemperature = Double.NaN;
+    private static volatile int thermalState = THERMAL_NOMINAL;
     private static final List<Runnable> displayListeners = new CopyOnWriteArrayList<>();
     private static final List<IntConsumer> appStateListeners = new CopyOnWriteArrayList<>();
+    private static final List<Runnable> powerListeners = new CopyOnWriteArrayList<>();
+    private static final List<Consumer<Path>> openListeners = new CopyOnWriteArrayList<>();
+    private static final List<Path> openedBefore = new ArrayList<>(); // guarded by itself, as is the first listener's arrival
     private static final Map<Long, CompletableFuture<Boolean>> permissionRequests = new ConcurrentHashMap<>();
     private static final AtomicLong lastPermissionRequest = new AtomicLong();
 

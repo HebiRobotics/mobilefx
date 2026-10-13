@@ -2,28 +2,45 @@ package us.hebi.graalvm.mobile.platform.android;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.BroadcastReceiver;
 import android.content.ComponentCallbacks;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.database.ContentObserver;
+import android.database.Cursor;
+import android.net.Uri;
 import android.hardware.display.DisplayManager;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Parcelable;
+import android.os.PowerManager;
+import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.text.format.DateFormat;
 import android.util.DisplayMetrics;
+import android.util.Log;
 import android.view.Display;
+import android.view.HapticFeedbackConstants;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
+import java.util.UUID;
 
 /**
  * Starts a native-image built library in an Android app and keeps it informed about the app state
@@ -112,8 +129,10 @@ public final class MobileHost {
         for (String param : startParams) {
             nativeAddStartParam(param);
         }
-        if (!nativeStart(app, app.getCacheDir().getAbsolutePath(), app.getFilesDir().getAbsolutePath(),
-                app.getCacheDir().getAbsolutePath(), app.getApplicationInfo().nativeLibraryDir, logOutput)) {
+        // An app has no folder of the user's on Android, so its documents are its files
+        String files = app.getFilesDir().getAbsolutePath();
+        if (!nativeStart(app, app.getCacheDir().getAbsolutePath(), files, app.getCacheDir().getAbsolutePath(), files,
+                app.getApplicationInfo().nativeLibraryDir, logOutput)) {
             throw new IllegalStateException("lib" + libraryName + ".so did not start, logcat has the reason under mobile-platform");
         }
         started = true;
@@ -138,6 +157,29 @@ public final class MobileHost {
                         sendDisplay(app.getResources().getConfiguration());
                     }
                 });
+        // Sticky, so the current level arrives right away
+        app.registerReceiver(new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+                int tenthsCelsius = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Integer.MIN_VALUE);
+                batteryPercent = level < 0 || scale <= 0 ? Double.NaN : 100.0 * level / scale;
+                batteryCelsius = tenthsCelsius == Integer.MIN_VALUE ? Double.NaN : tenthsCelsius / 10.0;
+                nativePower(batteryPercent, batteryCelsius, thermalState);
+            }
+        }, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        // The current status right away, then every change
+        if (Build.VERSION.SDK_INT >= 29) {
+            ((PowerManager) app.getSystemService(Context.POWER_SERVICE)).addThermalStatusListener(
+                    new PowerManager.OnThermalStatusChangedListener() {
+                        @Override
+                        public void onThermalStatusChanged(int status) {
+                            thermalState = thermalState(status);
+                            nativePower(batteryPercent, batteryCelsius, thermalState);
+                        }
+                    });
+        }
         if (context instanceof Activity) {
             current = (Activity) context;
             nativeActivity(current);
@@ -192,6 +234,116 @@ public final class MobileHost {
         }
     }
 
+    /**
+     * Hands the files of an intent that another app started an activity with to the open listeners
+     * of MobilePlatform in the image: the data of a VIEW, the streams of a SEND or SEND_MULTIPLE.
+     * Call after start with getIntent() in onCreate, unless the activity is recreated, and in
+     * onNewIntent. The files are copied into "opened" of the cache directory, the image's tmp
+     * directory, on a thread of their own. A copy that still runs when the activity finishes
+     * fails, as the permission to read the file ends with the activity. An intent without files
+     * does nothing.
+     */
+    public static void opened(Intent intent) {
+        if (!started) {
+            throw new IllegalStateException("The library has not started, call start before opened");
+        }
+        // An activity that comes back from the recents gets the intent of its first start again
+        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            return;
+        }
+        final List<Uri> uris = urisOf(intent);
+        if (uris.isEmpty()) {
+            return;
+        }
+        final Handler main = new Handler(Looper.getMainLooper());
+        // A document may come from the network
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                for (int i = 0; i < uris.size(); i++) {
+                    final File copy = copyOpened(uris.get(i), i);
+                    if (copy != null) {
+                        main.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                nativeOpened(copy.getAbsolutePath());
+                            }
+                        });
+                    }
+                }
+            }
+        }, "mobile-platform-opened").start();
+    }
+
+    private static List<Uri> urisOf(Intent intent) {
+        List<Uri> uris = new ArrayList<>();
+        String action = intent.getAction();
+        try {
+            if (Intent.ACTION_SEND.equals(action)) {
+                Parcelable stream = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (stream instanceof Uri) {
+                    uris.add((Uri) stream);
+                }
+            } else if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
+                ArrayList<Parcelable> streams = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                if (streams != null) {
+                    for (Parcelable stream : streams) {
+                        if (stream instanceof Uri) {
+                            uris.add((Uri) stream);
+                        }
+                    }
+                }
+            } else if (Intent.ACTION_VIEW.equals(action) && intent.getData() != null) {
+                uris.add(intent.getData());
+            }
+        } catch (RuntimeException e) { // any app can send extras of a class this one does not have
+            Log.e(TAG, "could not read the files of " + intent, e);
+        }
+        return uris;
+    }
+
+    // Staged next to "opened", which only ever has whole files, then moved over one of the same name
+    private static File copyOpened(Uri uri, int index) {
+        ContentResolver resolver = app.getContentResolver();
+        File opened = new File(app.getCacheDir(), "opened");
+        File staged = new File(app.getCacheDir(), "opened-" + UUID.randomUUID() + ".part");
+        try (InputStream in = resolver.openInputStream(uri);
+             OutputStream out = new FileOutputStream(staged)) {
+            byte[] buffer = new byte[64 * 1024];
+            for (int n = in.read(buffer); n != -1; n = in.read(buffer)) {
+                out.write(buffer, 0, n);
+            }
+        } catch (IOException | RuntimeException e) { // a SecurityException, or no stream at all
+            Log.e(TAG, "could not copy " + uri, e);
+            staged.delete();
+            return null;
+        }
+        File copy = new File(opened, nameOf(resolver, uri, index));
+        if (!opened.isDirectory() && !opened.mkdirs() || copy.exists() && !copy.delete() || !staged.renameTo(copy)) {
+            Log.e(TAG, "could not move " + uri + " into " + opened);
+            staged.delete();
+            return null;
+        }
+        return copy;
+    }
+
+    // What the sender calls the file, which a content URI's path does not have to end with
+    private static String nameOf(ContentResolver resolver, Uri uri, int index) {
+        String name = null;
+        if ("file".equals(uri.getScheme())) {
+            name = uri.getLastPathSegment();
+        } else {
+            try (Cursor cursor = resolver.query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                if (cursor != null && cursor.moveToFirst()) {
+                    name = cursor.getString(0);
+                }
+            } catch (RuntimeException e) {
+                // a provider without the column, the copy tells whether it can be read
+            }
+        }
+        return name == null || name.isEmpty() ? "opened-" + index : name.replace('/', '_');
+    }
+
     // MobilePlatform.requestPermissions in the image, on any of its threads: 1 when all are granted, -1 when
     // no activity could show the question, 0 when RequestActivity answers later
     static int requestPermissions(String[] permissions, long request) {
@@ -207,6 +359,33 @@ public final class MobileHost {
                 .putExtra(RequestActivity.PERMISSIONS, permissions)
                 .putExtra(RequestActivity.REQUEST, request));
         return 0;
+    }
+
+    // MobilePlatform.tapHaptic (0) and vibrate (1) in the image, on any of its threads. A view's feedback needs no
+    // permission, which a Vibrator does
+    static void haptic(int kind) {
+        final Activity activity = current;
+        if (activity == null) {
+            return;
+        }
+        final int feedback = kind == 0 ? HapticFeedbackConstants.KEYBOARD_TAP : HapticFeedbackConstants.LONG_PRESS;
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                activity.getWindow().getDecorView().performHapticFeedback(feedback);
+            }
+        });
+    }
+
+    // MobilePlatform.openAppSettings in the image, on any of its threads
+    static void openAppSettings() {
+        Intent settings = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.getPackageName(), null));
+        Activity activity = current;
+        if (activity != null) {
+            activity.startActivity(settings);
+        } else {
+            app.startActivity(settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        }
     }
 
     // A process that Android restarted under the question has no library yet and nobody who waits
@@ -280,6 +459,21 @@ public final class MobileHost {
                 Settings.Global.getFloat(app.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1) == 0);
     }
 
+    // The ints of MobilePlatform in the image, iOS's NSProcessInfoThermalState: light and moderate are fair, severe is serious
+    private static int thermalState(int status) {
+        switch (status) {
+            case PowerManager.THERMAL_STATUS_NONE:
+                return 0;
+            case PowerManager.THERMAL_STATUS_LIGHT:
+            case PowerManager.THERMAL_STATUS_MODERATE:
+                return 1;
+            case PowerManager.THERMAL_STATUS_SEVERE:
+                return 2;
+            default:
+                return 3;
+        }
+    }
+
     private static void setCurrent(Activity activity) {
         if (activity != current) {
             current = activity;
@@ -289,7 +483,8 @@ public final class MobileHost {
 
     private static native void nativeAddStartParam(String param);
 
-    private static native boolean nativeStart(Context context, String tmp, String files, String cache, String nativeLibDir, boolean logOutput);
+    private static native boolean nativeStart(Context context, String tmp, String files, String cache, String documents, String nativeLibDir,
+                                              boolean logOutput);
 
     private static native void nativeAppState(int state);
 
@@ -297,18 +492,27 @@ public final class MobileHost {
 
     private static native void nativePermissionResult(long request, boolean granted);
 
+    private static native void nativeOpened(String path);
+
     private static native void nativeDevice(String kind, String model, String os, String version);
 
     private static native void nativeDisplay(int widthPixels, int heightPixels, double density, boolean landscape, boolean dark,
                                              boolean reducedMotion);
 
+    private static native void nativePower(double batteryPercent, double batteryCelsius, int thermalState);
+
     private MobileHost() {
     }
+
+    private static final String TAG = "mobile-platform";
 
     private static boolean started;
     private static Context app;
     private static final List<String> startParams = new ArrayList<>();
     private static volatile Activity current;
+    private static double batteryPercent = Double.NaN; // these three on the main thread
+    private static double batteryCelsius = Double.NaN;
+    private static int thermalState;
     private static final Map<Long, ActivityResult> activityResults = new HashMap<>();
     private static long lastActivityRequest; // guarded by activityResults
 
