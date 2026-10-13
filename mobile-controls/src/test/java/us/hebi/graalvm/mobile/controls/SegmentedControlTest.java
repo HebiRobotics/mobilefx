@@ -18,7 +18,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Equal segments at the theme's height, the indicator under the selection, springing on iOS and
  * jumping on Android, a pressed segment that dims in its shape, a selection that a tap cannot clear, and
- * on iOS a drag of the selected segment that takes the indicator along and selects where it lifts
+ * on iOS a drag of the selected segment that takes the indicator along and selects where it lifts, and one
+ * from another segment that leaves the indicator until then
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -94,9 +95,12 @@ public class SegmentedControlTest {
                     assertFalse(isFilled(segment), name + " at rest");
                     segment.arm();
                     control.applyCss();
-                    // UIKit dims only the others
-                    assertEquals(!ios || i != 1, isFilled(segment), name);
-                    if (!ios) {
+                    if (ios) {
+                        // UIKit dims the label, and only the others'
+                        assertFalse(isFilled(segment), name);
+                        assertEquals(i != 1, segment.getOpacity() < 1, name + " label");
+                    } else {
+                        assertTrue(isFilled(segment), name);
                         var radii = segment.getBackground().getFills().get(0).getRadii();
                         assertEquals(i == 0, radii.getTopLeftHorizontalRadius() > 0, name + " rounded at the control's end");
                         assertEquals(i == 2, radii.getTopRightHorizontalRadius() > 0, name + " rounded at the control's end");
@@ -104,6 +108,7 @@ public class SegmentedControlTest {
                     segment.disarm();
                     control.applyCss();
                     assertFalse(isFilled(segment), name + " released");
+                    assertEquals(1, segment.getOpacity(), name + " released");
                 }
             });
         }
@@ -200,12 +205,13 @@ public class SegmentedControlTest {
             fire(second, MouseEvent.MOUSE_PRESSED, middleX(second), y);
             assertTrue(second.isArmed());
             fire(second, MouseEvent.MOUSE_DRAGGED, middleX(second) + 20, y + 2);
-            assertFalse(second.isArmed(), "the pressed segment lets go");
             fire(second, MouseEvent.MOUSE_DRAGGED, middleX(last), y);
+            assertFalse(second.isArmed(), "the pressed segment lets go");
             assertEquals(0, control.getSelectedIndex(), "until it lifts");
             fire(second, MouseEvent.MOUSE_RELEASED, middleX(last), y);
             assertEquals(2, control.getSelectedIndex());
             assertEquals(last.getLayoutX(), indicator(control).getLayoutX());
+            assertFalse(last.isArmed(), "fired by the skin, not the button");
 
             // lifted on the selected one selects nothing new
             fire(second, MouseEvent.MOUSE_PRESSED, middleX(second), y);
@@ -219,6 +225,55 @@ public class SegmentedControlTest {
             fire(first, MouseEvent.MOUSE_RELEASED, middleX(first) + 20, y);
             assertEquals(0, control.getSelectedIndex());
             assertEquals(first.getLayoutX(), indicator(control).getLayoutX());
+        });
+    }
+
+    // UISegmentedControl leaves the indicator where it is until the lift and dims the label under the finger
+    @Test
+    public void iosDragFromAnotherSegmentMovesTheIndicatorAtTheLift() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new SegmentedControl("Day", "Week", "Month");
+            control.select(1);
+            layOut(MobileOs.IOS, true, control);
+            var day = control.getSegments().get(0);
+            var week = control.getSegments().get(1);
+            var month = control.getSegments().get(2);
+            double y = middleY(day);
+            fire(day, MouseEvent.MOUSE_PRESSED, middleX(day), y);
+            assertTrue(hasState(day, "armed"), "pressed");
+            fire(day, MouseEvent.MOUSE_DRAGGED, middleX(day) + 20, y + 2);
+            assertTrue(hasState(day, "armed"), "under the finger as the drag starts");
+            fire(day, MouseEvent.MOUSE_DRAGGED, middleX(week), y);
+            assertTrue(hasState(week, "armed"), "moves with the finger");
+            assertFalse(hasState(day, "armed"));
+            // below the control too
+            fire(day, MouseEvent.MOUSE_DRAGGED, middleX(month), y + 60);
+            assertTrue(hasState(month, "armed"));
+            assertFalse(hasState(week, "armed"));
+            control.applyCss();
+            control.layout();
+            assertTrue(month.getOpacity() < 1, "the label under the finger dims");
+            assertFalse(isFilled(month));
+            assertEquals(week.getLayoutX(), indicator(control).getLayoutX(), "the indicator stays");
+            assertEquals(1, control.getSelectedIndex(), "until it lifts");
+            fire(day, MouseEvent.MOUSE_RELEASED, middleX(month), y + 60);
+            assertEquals(2, control.getSelectedIndex());
+            control.applyCss();
+            control.layout();
+            assertEquals(month.getLayoutX(), indicator(control).getLayoutX());
+            for (var segment : control.getSegments()) {
+                assertFalse(hasState(segment, "armed"), segment.getText() + " after the lift");
+                assertEquals(1, segment.getOpacity(), segment.getText() + " after the lift");
+            }
+
+            // another gesture takes the finger on its way
+            fire(day, MouseEvent.MOUSE_PRESSED, middleX(day), y);
+            fire(day, MouseEvent.MOUSE_DRAGGED, middleX(week), y);
+            assertTrue(hasState(week, "armed"));
+            Event.fireEvent(day, new Event(Gestures.CANCELED));
+            assertFalse(hasState(week, "armed"), "canceled");
+            fire(day, MouseEvent.MOUSE_RELEASED, middleX(week), y);
+            assertEquals(2, control.getSelectedIndex(), "canceled");
         });
     }
 

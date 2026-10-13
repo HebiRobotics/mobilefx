@@ -78,15 +78,27 @@ $padding-x: 12px !default;
       -fx-font-weight: bold;
     }
 
-    // UIKit dims only the others
+    // UIKit dims the label of a pressed segment and of one that a finger dragged onto, without a fill, and only
+    // the others. To about 20 % in about 0.4 s, read off the frames of a recording of UISegmentedControl.
+    > .segment:armed {
+      -fx-background-color: transparent;
+      -fx-opacity: 0.2;
+    }
+
     > .segment:selected:armed {
       -fx-background-color: transparent;
+      -fx-opacity: 1;
     }
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .segmented-control > .separator {
       transition: -fx-opacity 200ms ease-out;
+    }
+
+    // slower than a button, which dims in one frame
+    .segmented-control > .segment:armed {
+      transition: -fx-opacity 400ms ease-out;
     }
   }
 } @else {

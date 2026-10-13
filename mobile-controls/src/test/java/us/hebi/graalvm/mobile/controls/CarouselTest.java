@@ -155,6 +155,39 @@ public class CarouselTest {
         });
     }
 
+    // as in a UIScrollView, see ScrollingTest
+    @Test
+    public void restedPressStaysWithAButtonOnIos() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                for (long restMillis : new long[]{50, 120}) {
+                    String name = platform + " after " + restMillis + " ms";
+                    boolean kept = platform == MobileOs.IOS && restMillis == 120;
+                    var taps = new AtomicInteger();
+                    var button = new Button("Open");
+                    button.setOnAction(event -> taps.incrementAndGet());
+                    var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
+                    carousel.getItems().set(0, new StackPane(button));
+                    layOut(platform, carousel);
+                    // the skin's motion comes with the second pass
+                    carousel.applyCss();
+                    long[] nanos = new long[1];
+                    ((CarouselSkin) carousel.getSkin()).nanoTime = () -> nanos[0];
+                    var before = lefts(carousel);
+                    var at = button.localToScene(button.getWidth() / 2, button.getHeight() / 2);
+                    fire(button, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
+                    nanos[0] += restMillis * 1_000_000;
+                    fire(button, MouseEvent.MOUSE_DRAGGED, at.getX() - 20, at.getY());
+                    fire(button, MouseEvent.MOUSE_DRAGGED, at.getX() - 60, at.getY());
+                    assertEquals(kept, before.equals(lefts(carousel)), name + " the carousel stays");
+                    assertEquals(kept, button.isArmed(), name + " armed");
+                    fire(button, MouseEvent.MOUSE_RELEASED, at.getX() - 60, at.getY());
+                    assertEquals(kept ? 1 : 0, taps.get(), name + " fires at the lift");
+                }
+            }
+        });
+    }
+
     @Test
     public void springsOntoTheItem() throws Exception {
         var carousel = FxPlatform.runAndWait(() -> carousel(Carousel.Layout.MULTI_BROWSE));

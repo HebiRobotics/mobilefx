@@ -3,15 +3,18 @@ package us.hebi.graalvm.mobile.controls;
 import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.DialogPane;
+import javafx.scene.control.skin.ButtonBarSkin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +27,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * A button closes the dialog with its type, back cancels, the scrim cancels only on Android, and the
  * pane has the platform's width. On Android it and a plain DialogPane end in text buttons with the
- * confirming one last.
+ * confirming one last, each as wide as its label. The pane of a Dialog or Alert has no header band
+ * and no desktop icon.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -119,6 +123,104 @@ public class SceneDialogTest {
     }
 
     @Test
+    public void androidButtonsHugTheirLabelsAtTheTrailingEdge() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var dialog = SceneDialog.message("Save?", "The arm", ButtonType.OK, ButtonType.CANCEL);
+                var host = new StackPane();
+                var scene = new Scene(host, 393, 400);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getPreferences().setReducedMotion(true);
+                dialog.show(host, result -> {
+                });
+                // the first pass creates the skins
+                host.applyCss();
+                host.applyCss();
+                host.layout();
+
+                var pane = dialog.getDialogPane();
+                var bar = (ButtonBar) pane.lookup(".button-bar");
+                var ok = (Button) pane.lookupButton(ButtonType.OK);
+                var cancel = (Button) pane.lookupButton(ButtonType.CANCEL);
+                if (platform == MobileOs.IOS) {
+                    assertEquals(ok.getWidth(), cancel.getWidth(), "as before");
+                    return;
+                }
+                assertEquals(MaterialButtonBarSkin.BUTTON_MIN_WIDTH, ok.getWidth(), "Material's least width");
+                assertEquals(cancel.prefWidth(-1), cancel.getWidth(), 1, "its label and padding");
+                assertTrue(cancel.getWidth() > ok.getWidth(), cancel.getWidth() + " > " + ok.getWidth());
+                double paneEnd = pane.localToScene(pane.getLayoutBounds()).getMaxX();
+                assertEquals(24, paneEnd - ok.localToScene(ok.getLayoutBounds()).getMaxX(), "from the card's edge");
+                assertEquals(MaterialButtonBarSkin.BUTTON_SPACING, sceneX(ok) - sceneX(cancel) - cancel.getWidth(), "between them");
+
+                // another skin gets the bar as ButtonBar had it
+                double minWidth = new ButtonBar().getButtonMinWidth();
+                bar.setSkin(new ButtonBarSkin(bar));
+                assertTrue(ButtonBar.isButtonUniformSize(ok));
+                assertEquals(minWidth, bar.getButtonMinWidth());
+                host.layout();
+                assertEquals(ok.getWidth(), cancel.getWidth());
+            });
+        }
+    }
+
+    @Test
+    public void dialogsAndAlertsWithoutHeaderBandAndIcon() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var own = new StackPane();
+                var adapted = new StackPane();
+                var marked = new StackPane();
+                var root = new VBox(own, adapted, marked);
+                root.getChildren().forEach(host -> ((StackPane) host).setMinHeight(300));
+                var scene = new Scene(root, 393, 900);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getPreferences().setReducedMotion(true);
+
+                var message = SceneDialog.message("Delete?", "The arm and its 3 modules", ButtonType.OK, ButtonType.CANCEL);
+                message.show(own, result -> {
+                });
+                var alert = new Alert(Alert.AlertType.CONFIRMATION, "The arm and its 3 modules");
+                alert.setHeaderText("Delete?");
+                SceneDialog.show(alert, adapted, result -> {
+                });
+                var warning = new Alert(Alert.AlertType.WARNING, "The arm and its 3 modules");
+                var mark = new Region();
+                warning.setGraphic(mark);
+                SceneDialog.show(warning, marked, result -> {
+                });
+                // the first pass creates the skins
+                root.applyCss();
+                root.applyCss();
+                root.layout();
+
+                var pane = alert.getDialogPane();
+                var header = (Region) pane.lookup(".header-panel");
+                var title = (Region) message.getDialogPane().lookup(".header-panel");
+                assertNull(pane.getGraphic(), platform + " no desktop icon");
+                assertFalse(hasFill(header), platform + " no band");
+                assertEquals(title.getBoundsInParent(), header.getBoundsInParent(), platform + " where a SceneDialog has its title");
+                assertEquals(message.getDialogPane().getHeight(), pane.getHeight(), platform.name());
+                assertFalse(hasFill((Region) warning.getDialogPane().lookup(".header-panel")), platform + " no band");
+                assertSame(mark, warning.getDialogPane().getGraphic(), platform + " the app's own");
+
+                // the window of a Dialog keeps the header's padding
+                var stock = new Alert(Alert.AlertType.INFORMATION, "The arm and its 3 modules");
+                var stockPane = stock.getDialogPane();
+                stockPane.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                stock.show();
+                stockPane.applyCss();
+                var stockHeader = (Region) stockPane.lookup(".header-panel");
+                assertNull(stockPane.getGraphic(), platform + " no desktop icon");
+                assertFalse(hasFill(stockHeader), platform + " no band");
+                assertTrue(stockHeader.getPadding().getLeft() > 0, platform + " off the window's edge");
+                ((Button) stockPane.lookupButton(ButtonType.OK)).fire();
+                assertFalse(stock.isShowing());
+            });
+        }
+    }
+
+    @Test
     public void backWithoutCancelButton() throws Exception {
         FxPlatform.runAndWait(() -> {
             var shell = new Shell();
@@ -179,8 +281,13 @@ public class SceneDialogTest {
         return fills.get(fills.size() - 1).getFill();
     }
 
+    private static boolean hasFill(Region region) {
+        return region.getBackground() != null && region.getBackground().getFills().stream()
+                .anyMatch(fill -> !Color.TRANSPARENT.equals(fill.getFill()));
+    }
+
     // near the scrim's top left corner, outside the pane
-    private static MouseEvent mouse(Node node, EventType<MouseEvent> type) {
+    static MouseEvent mouse(Node node, EventType<MouseEvent> type) {
         var scene = node.localToScene(5, 5);
         return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
                 false, false, false, false, true, false, false, true, false, false, null);

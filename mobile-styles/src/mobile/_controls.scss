@@ -95,6 +95,13 @@ $rail-item-gap: 4px !default;
   }
 }
 
+// AtlantaFX's desktop header band on the pane of a Dialog or an Alert, which neither platform's alert has
+.dialog-pane:header, .dialog-pane.information, .dialog-pane.warning, .dialog-pane.error {
+  > .header-panel {
+    -fx-background-color: transparent;
+  }
+}
+
 // a tap on the calendar or list button opens it without the keyboard, a tap on the text still types
 .date-picker, .combo-box:editable {
   -fx-focus-traversable: false;

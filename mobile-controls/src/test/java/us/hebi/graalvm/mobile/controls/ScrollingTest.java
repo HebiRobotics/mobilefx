@@ -8,7 +8,17 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Slider;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
@@ -20,7 +30,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The curves past an edge: UIScrollView's rubber band and its inverse, Android 12's stretch, and
- * the springs that bring either back, and the press that a scroll cancels
+ * the springs that bring either back, and the press that a scroll cancels, or that a control which the finger
+ * rested on keeps on iOS
  *
  * @author Florian Enner
  * @since 09 Oct 2026
@@ -194,6 +205,117 @@ public class ScrollingTest {
             assertEquals(1, taps[0], "row taps");
             assertEquals(1, fired[0], "button actions");
         });
+    }
+
+    // UIScrollView: 0.0 pt of scroll and the control acts at the lift after a rest of 0.10 s, it scrolls after 0.05 s
+    @Test
+    public void restedPressStaysWithAControlOnIos() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                for (long restMillis : new long[]{50, 120}) {
+                    String name = platform + " after " + restMillis + " ms";
+                    boolean kept = platform == MobileOs.IOS && restMillis == 120;
+                    int[] fired = new int[1];
+                    var button = new Button("Button");
+                    button.setOnAction(event -> fired[0]++);
+                    // tall enough that the finger lifts on it
+                    button.setMinHeight(200);
+                    var scroll = page(platform, button);
+                    long[] nanos = clock(scroll);
+                    double y = centerY(button);
+                    fire(button, MouseEvent.MOUSE_PRESSED, y);
+                    nanos[0] += restMillis * 1_000_000;
+                    for (double to = y - 10; to >= y - 80; to -= 10) {
+                        fire(button, MouseEvent.MOUSE_DRAGGED, to);
+                    }
+                    assertEquals(kept, Scrolling.getOffset(scroll) == 0, name + " the page stays at " + Scrolling.getOffset(scroll));
+                    assertEquals(kept, button.isArmed(), name + " armed");
+                    fire(button, MouseEvent.MOUSE_RELEASED, y - 80);
+                    assertEquals(kept ? 1 : 0, fired[0], name + " fires at the lift");
+                }
+            }
+        });
+    }
+
+    @Test
+    public void restedPressOnARowScrolls() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            int[] taps = new int[1];
+            var row = new ListRow();
+            row.getTitle().setText("Row");
+            row.gestures().onTap(() -> taps[0]++);
+            var scroll = page(MobileOs.IOS, row);
+            long[] nanos = clock(scroll);
+            double y = centerY(row.getTitle());
+            fire(row.getTitle(), MouseEvent.MOUSE_PRESSED, y);
+            nanos[0] += 120_000_000;
+            for (double to = y - 10; to >= y - 80; to -= 10) {
+                fire(row.getTitle(), MouseEvent.MOUSE_DRAGGED, to);
+            }
+            assertTrue(Scrolling.getOffset(scroll) > 0, "scrolled");
+            assertFalse(isPressed(row));
+            fire(row.getTitle(), MouseEvent.MOUSE_RELEASED, y - 80);
+            assertEquals(0, taps[0]);
+        });
+    }
+
+    @Test
+    public void controlsThatKeepARestedPress() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            var segments = new SegmentedControl("One", "Two");
+            var spinner = new Spinner<Integer>(0, 10, 3);
+            var row = new ListRow();
+            var inRow = new CheckBox();
+            row.getTrailing().getChildren().add(inRow);
+            var area = new TextArea("Area");
+            var scroll = page(MobileOs.IOS, new Button("Button"), new ToggleButton("Toggle"), new CheckBox("Check"),
+                    new RadioButton("Radio"), new MenuButton("Menu"), new Chip("Chip"), new Switch(), segments, spinner, new TextField("Field"), new PasswordField(), row, area,
+                    new Label("Label"), new Slider());
+            long rest = Gestures.CONTROL_REST_NANOS;
+            for (Node node : ((VBox) scroll.getContent()).getChildren()) {
+                boolean control = node instanceof ButtonBase || node instanceof TextField
+                        || node == segments || node == spinner;
+                assertEquals(control, Gestures.isKeptByControl(node, scroll, rest), node.toString());
+                assertFalse(Gestures.isKeptByControl(node, scroll, rest - 1), "sooner " + node);
+            }
+            for (Node part : new Node[]{segments.getSegments().get(1), spinner.lookup(".increment-arrow-button"),
+                    spinner.lookup(".decrement-arrow-button"), spinner.getEditor(), inRow}) {
+                assertTrue(Gestures.isKeptByControl(part, scroll, rest), part.toString());
+            }
+            assertFalse(Gestures.isKeptByControl(row.getTitle(), scroll, rest), "a row's own press");
+            assertNotNull(area.lookup(".content"));
+            assertFalse(Gestures.isKeptByControl(area.lookup(".content"), scroll, rest), "inside a text area");
+            assertFalse(Gestures.isKeptByControl(scroll.getContent(), scroll, rest), "the page");
+        });
+    }
+
+    // the nodes and rows to scroll under them in the theme's scroller
+    private static ScrollPane page(MobileOs platform, Node... nodes) {
+        var rows = new VBox(nodes);
+        for (int i = 0; i < 40; i++) {
+            rows.getChildren().add(new ListRow());
+        }
+        var scroll = new ScrollPane(rows);
+        scroll.setFitToWidth(true);
+        var scene = new Scene(scroll, 300, 400);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(false);
+        Scrolling.install(scroll);
+        // the first pass creates the skins
+        scroll.applyCss();
+        scroll.applyCss();
+        scroll.layout();
+        return scroll;
+    }
+
+    // the scroller's clock, which stands still unless the test moves it
+    private static long[] clock(ScrollPane scroll) {
+        long[] nanos = new long[1];
+        Scrolling.install(scroll).nanoTime = () -> nanos[0];
+        return nanos;
     }
 
     private static double centerY(Node node) {

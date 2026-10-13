@@ -11,9 +11,12 @@ import javafx.collections.ListChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
+import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.DialogEvent;
 import javafx.scene.control.DialogPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -29,7 +32,8 @@ import java.util.function.Consumer;
  * it moves like the platform's alert and stays inside the app's bounds on the phones. A button
  * closes it with its ButtonType, back or Escape through {@link Shell#back} with the cancel button's or
  * null without one, and on Android also a tap on the scrim, both unless it is not cancelable. The
- * layer ("scene-dialog") fills the host, the scrim ("scrim") lies under the pane.
+ * layer ("scene-dialog") fills the host, the scrim ("scrim") lies under the pane. An app's own Dialog
+ * or Alert shows in one through {@link #show(Dialog, StackPane, Consumer)} and closes by its own rules.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -37,7 +41,12 @@ import java.util.function.Consumer;
 public class SceneDialog extends StackPane {
 
     public SceneDialog(DialogPane pane) {
+        this(pane, null);
+    }
+
+    private SceneDialog(DialogPane pane, Dialog<?> dialog) {
         this.pane = pane;
+        this.dialog = dialog;
         getStyleClass().add("scene-dialog");
         scrim.getStyleClass().add("scrim");
         Gestures.area(scrim).onTap(() -> {
@@ -46,7 +55,7 @@ public class SceneDialog extends StackPane {
             }
         });
         getChildren().addAll(scrim, pane);
-        pane.getButtonTypes().addListener((ListChangeListener<ButtonType>) change -> closeOnButtons());
+        pane.getButtonTypes().addListener(buttonsChanged);
         closeOnButtons();
     }
 
@@ -61,6 +70,31 @@ public class SceneDialog extends StackPane {
         pane.setContentText(message);
         pane.getButtonTypes().addAll(buttons);
         return new SceneDialog(pane);
+    }
+
+    /**
+     * Shows an app's Dialog or Alert in the scene instead of its window, with its pane, buttons, result
+     * converter and filters, and gives the pane back afterwards. dialog.isShowing() stays false, the pane's
+     * window is the app's, and there is no showAndWait().
+     *
+     * @param onResult receives the Dialog's result once it closed, null when another dialog replaced it
+     */
+    public static <R> SceneDialog show(Dialog<R> dialog, StackPane host, Consumer<R> onResult) {
+        var pane = dialog.getDialogPane();
+        // JavaFX leaves a root that moves into a parent as its scene's root, and the Dialog's close would then
+        // take the pane out of the host's scene
+        if (pane.getScene() != null && pane.getScene().getRoot() == pane) {
+            pane.getScene().setRoot(new Region());
+        }
+        var shown = new SceneDialog(pane, dialog);
+        dialog.addEventHandler(DialogEvent.DIALOG_HIDDEN, shown.dialogHidden);
+        shown.show(host, ignored -> {
+            shown.release();
+            if (onResult != null) {
+                onResult.accept(shown.hidden ? dialog.getResult() : null);
+            }
+        });
+        return shown;
     }
 
     public DialogPane getDialogPane() {
@@ -124,13 +158,20 @@ public class SceneDialog extends StackPane {
     }
 
     /**
-     * Closes it with the cancel button's type, or with null without one, like Android's back
+     * Closes it with the cancel button's type, or with null without one, like Android's back. A Dialog
+     * closes by its own rule, which keeps one that has several buttons and no cancel button.
      *
-     * @return false when it is not cancelable, it then stays
+     * @return false when it is not cancelable or its Dialog keeps it, it then stays
      */
     public boolean cancel() {
         if (!isCancelable()) {
             return false;
+        }
+        if (dialog != null) {
+            if (getParent() != null && !closing) {
+                closeDialog();
+            }
+            return closing || getParent() == null;
         }
         for (ButtonType type : pane.getButtonTypes()) {
             if (type.getButtonData().isCancelButton()) {
@@ -190,9 +231,40 @@ public class SceneDialog extends StackPane {
     private void closeOnButtons() {
         for (ButtonType type : pane.getButtonTypes()) {
             if (pane.lookupButton(type) instanceof Button button) {
-                button.setOnAction(event -> close(type));
+                // a Dialog's pane closes it through its own handler, after the app's filters on the button
+                if (dialog == null) {
+                    button.setOnAction(event -> close(type));
+                }
                 // Escape comes through Shell.back on its release, a press must not close the dialog before
                 button.setCancelButton(false);
+            }
+        }
+    }
+
+    // As the close button of the Dialog's window, by JavaFX's rule: the cancel button's type, or it stays
+    // without one. A result left from an earlier show would close it again as it is, clearing it closes
+    // by the same rule.
+    private void closeDialog() {
+        if (dialog.getResult() != null) {
+            dialog.setResult(null);
+        } else {
+            dialog.close();
+        }
+    }
+
+    // The pane back as its Dialog had it, without a parent for the Dialog's own show
+    private void release() {
+        dialog.removeEventHandler(DialogEvent.DIALOG_HIDDEN, dialogHidden);
+        pane.getButtonTypes().removeListener(buttonsChanged);
+        // not when the Dialog shows in the next one already
+        if (pane.getParent() != this) {
+            return;
+        }
+        stopMotion();
+        getChildren().remove(pane);
+        for (ButtonType type : pane.getButtonTypes()) {
+            if (pane.lookupButton(type) instanceof Button button) {
+                button.setCancelButton(type.getButtonData().isCancelButton());
             }
         }
     }
@@ -231,6 +303,14 @@ public class SceneDialog extends StackPane {
     }
 
     private final DialogPane pane;
+    // the Dialog whose pane it shows, which then decides about closing, otherwise null
+    private final Dialog<?> dialog;
+    private final EventHandler<DialogEvent> dialogHidden = event -> {
+        hidden = true;
+        close(null);
+    };
+    private boolean hidden;
+    private final ListChangeListener<ButtonType> buttonsChanged = change -> closeOnButtons();
     private final Region scrim = new Region();
     private final BooleanProperty cancelable = new SimpleBooleanProperty(this, "cancelable", true);
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);

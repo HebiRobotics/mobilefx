@@ -20,8 +20,9 @@ import java.util.List;
  * The segments side by side at equal widths over an indicator ("indicator") under the selected one,
  * with a separator ("separator") between two segments. The indicator springs to a new selection on
  * iOS, UISegmentedControl's softer spring after a tap, and jumps on Android as Material's segmented
- * buttons do. On iOS a finger that drags sideways takes the indicator to the segment under it and selects
- * where it lifts, on whichever segment it went down, as UISegmentedControl. The indicator and the end segments
+ * buttons do. On iOS a finger that drags sideways selects where it lifts, on whichever segment it went down,
+ * as UISegmentedControl: from the selected segment it takes the indicator along, from another one the segment
+ * under it is :armed and the indicator moves at the lift. The indicator and the end segments
  * have :first and :last at the ends, a separator :beside-selected next to the selection, so a theme can
  * round the ends or hide the separators by CSS alone.
  *
@@ -156,13 +157,19 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
             Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
             pressed.disarm();
             dragging = true;
-            under = getSkinnable().getSelectedIndex();
+            // UISegmentedControl's indicator goes along only with a finger that went down on it
+            following = pressed.isSelected();
+            under = following ? getSkinnable().getSelectedIndex() : -1;
         }
         event.consume();
         int index = segmentAt(event);
         if (index != under) {
             under = index;
-            position.animateTo(index, Motion.SEGMENT_TAP);
+            if (following) {
+                position.animateTo(index, Motion.SEGMENT_TAP);
+            } else {
+                armOnly(index);
+            }
         }
     }
 
@@ -175,6 +182,9 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         dragging = false;
         event.consume();
         int index = segmentAt(event);
+        if (!following) {
+            armOnly(-1);
+        }
         if (index == getSkinnable().getSelectedIndex()) {
             position.animateTo(index, Motion.SEGMENT_TAP);
         } else {
@@ -189,7 +199,23 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         grab = null;
         if (dragging) {
             dragging = false;
+            if (!following) {
+                armOnly(-1);
+            }
             position.animateTo(Math.max(0, getSkinnable().getSelectedIndex()));
+        }
+    }
+
+    // The segment under a finger that came from another one looks pressed like the one a press went down on,
+    // -1 for none. The release is the skin's, so an armed segment does not fire.
+    private void armOnly(int index) {
+        var segments = getSkinnable().getSegments();
+        for (int i = 0; i < segments.size(); i++) {
+            if (i == index) {
+                segments.get(i).arm();
+            } else {
+                segments.get(i).disarm();
+            }
         }
     }
 
@@ -246,6 +272,8 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     // where a press went down on iOS, until it drags or lifts
     private Point2D grab;
     private boolean dragging;
+    // whether the drag takes the indicator along, which one from the selected segment does
+    private boolean following;
     // the segment under a dragging finger
     private int under;
     private double x;

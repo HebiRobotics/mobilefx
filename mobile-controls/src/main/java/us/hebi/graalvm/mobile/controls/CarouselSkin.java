@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.DoubleUnaryOperator;
+import java.util.function.LongSupplier;
 
 /**
  * The items ("item") of a {@link Carousel} side by side, on keylines as Material Components'
@@ -279,7 +280,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
             pressX = lastX = event.getSceneX();
             pressY = event.getSceneY();
             pressPosition = position;
-            lastNanos = System.nanoTime();
+            lastNanos = nanoTime.getAsLong();
             velocity = 0;
             tracking = false;
         } else if (event.getEventType() == MouseEvent.MOUSE_DRAGGED) {
@@ -292,7 +293,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
                 event.consume();
                 disarm(event.getTarget());
             }
-            double still = (System.nanoTime() - lastNanos) / 1e9;
+            double still = (nanoTime.getAsLong() - lastNanos) / 1e9;
             settle(!wasTracking || still > STILL_SECONDS ? 0 : -velocity / stride);
         }
     }
@@ -308,8 +309,10 @@ public class CarouselSkin extends MotionSkin<Carousel> {
             if (Math.max(dx, dy) <= Gestures.TOUCH_SLOP) {
                 return;
             }
-            if (dx <= dy) {
-                // the page's, which scrolls
+            boolean kept = getMotion() == Motion.Style.IOS
+                    && Gestures.isKeptByControl(event.getTarget(), getSkinnable(), nanoTime.getAsLong() - lastNanos);
+            if (dx <= dy || kept) {
+                // the page's, which scrolls, or that of a control in an item
                 pressX = Double.NaN;
                 settle(0);
                 return;
@@ -324,7 +327,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
         } else {
             event.consume();
         }
-        long now = System.nanoTime();
+        long now = nanoTime.getAsLong();
         double seconds = (now - lastNanos) / 1e9;
         if (seconds > 0) {
             // pixels per second, smoothed over the last few events
@@ -616,6 +619,8 @@ public class CarouselSkin extends MotionSkin<Carousel> {
     private double lastX;
     private long lastNanos;
     private double velocity;
+    // System.nanoTime, a test's own clock in its place
+    LongSupplier nanoTime = System::nanoTime;
     private double x;
     private double y;
     private double width;

@@ -41,6 +41,14 @@ $ios: $platform == ios;
   $color-cell-bg-selected: -color-bg-hover
 );
 
+// no desktop icon in an Alert, a TextInputDialog or a ChoiceDialog, an app's own graphic stays
+@forward "components/dialog" as dialog-* with (
+  $image-info: none,
+  $image-warning: none,
+  $image-error: none,
+  $image-confirm: none
+);
+
 @forward "components/html-editor" as html-editor-* with (
   $color-button-bg-selected: -color-bg-hover
 );

@@ -164,6 +164,11 @@ public class SwipeRow extends StackPane {
             if (Math.abs(dx) <= Gestures.TOUCH_SLOP || Math.abs(dx) <= Math.abs(event.getSceneY() - startY)) {
                 return;
             }
+            // a control in the row that the finger rested on keeps it, as from a scroller
+            if (style.get() == Motion.Style.IOS && Gestures.isKeptByControl(event.getTarget(), this, System.nanoTime() - lastNanos)) {
+                startX = Double.NaN;
+                return;
+            }
             tracking = true;
             // not before the actions show whole, e.g. three of them in a narrow row
             fullSwipeAt = Math.max(FULL_SWIPE * getWidth(), actionsWidth());

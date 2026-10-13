@@ -19,6 +19,7 @@ import javafx.stage.Stage;
 import us.hebi.graalvm.mobile.controls.MobileOs;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
 import us.hebi.graalvm.mobile.controls.MobileTheme.Appearance;
+import us.hebi.graalvm.mobile.controls.SceneDialog;
 import us.hebi.graalvm.mobile.controls.Shell;
 
 import java.util.function.Consumer;
@@ -88,12 +89,19 @@ public class Sampler extends Application {
         return box;
     }
 
-    // Android's back on the phone: the page's shell goes back, otherwise an open popup closes
+    // Android's back on the phone: the page's shell goes back, otherwise an open popup closes, then a SceneDialog
     static boolean back(Parent page) {
         if (page.lookup(".shell") instanceof Shell shell) {
             return shell.back();
         }
-        return page.getScene() != null && MobileTheme.hidePopup(page.getScene().getWindow());
+        if (page.getScene() != null && MobileTheme.hidePopup(page.getScene().getWindow())) {
+            return true;
+        }
+        if (page.lookup(".scene-dialog") instanceof SceneDialog dialog) {
+            dialog.cancel();
+            return true;
+        }
+        return false;
     }
 
 }

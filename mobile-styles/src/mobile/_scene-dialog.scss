@@ -25,5 +25,10 @@ $padding: 8px !default;
     -fx-background-color: -color-scene-dialog-bg;
     -fx-background-radius: $radius;
     -fx-padding: $padding;
+
+    // a Dialog's header text where the title of a pane without a Dialog is
+    &:header > .header-panel {
+      -fx-padding: 0;
+    }
   }
 }

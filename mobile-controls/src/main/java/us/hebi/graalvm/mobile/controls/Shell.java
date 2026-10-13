@@ -805,6 +805,7 @@ public class Shell extends StackPane {
             return;
         }
         edgeStart = new Point2D(event.getSceneX(), event.getSceneY());
+        edgeNanos = System.nanoTime();
     }
 
     private void edgeDragged(MouseEvent event) {
@@ -816,7 +817,9 @@ public class Shell extends StackPane {
             if (edgeStart.distance(x, event.getSceneY()) <= Gestures.TOUCH_SLOP) {
                 return;
             }
-            if (x - edgeStart.getX() <= Math.abs(event.getSceneY() - edgeStart.getY())) {
+            // a control that the finger rested on keeps it, as from a scroller
+            boolean kept = !isMaterial() && Gestures.isKeptByControl(event.getTarget(), pages, System.nanoTime() - edgeNanos);
+            if (x - edgeStart.getX() <= Math.abs(event.getSceneY() - edgeStart.getY()) || kept) {
                 edgeStart = null;
                 return;
             }

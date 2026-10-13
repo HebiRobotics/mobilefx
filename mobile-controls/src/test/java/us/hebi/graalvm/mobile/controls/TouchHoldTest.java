@@ -344,9 +344,12 @@ public class TouchHoldTest {
             finger.move(center(segments.get(0)).add(20, 0));
             finger.move(center(segments.get(1)).add(0, 60));
             assertEquals(2, control.getSelectedIndex(), "not before the lift");
+            assertEquals(segments.get(2).getLayoutX(), control.lookup(".indicator").getLayoutX(), 0.5, "the indicator waits");
+            assertTrue(segments.get(1).isArmed(), "under the finger");
             finger.lift();
             assertEquals(1, control.getSelectedIndex(), "from another segment");
             assertFalse(segments.get(0).isArmed());
+            assertFalse(segments.get(1).isArmed());
 
             // the same without the hold
             finger.down(center(segments.get(2)));
@@ -409,6 +412,8 @@ public class TouchHoldTest {
         var scene = showScrolling(control);
         FxPlatform.runAndWait(() -> {
             var scroll = (ScrollPane) scene.getRoot();
+            // stands still, so the finger did not rest on the switch
+            Scrolling.install(scroll).nanoTime = () -> 0;
             var thumb = control.lookup(".thumb");
             Point2D start = center(thumb);
             var finger = new Finger(scene);
@@ -420,6 +425,42 @@ public class TouchHoldTest {
             finger.lift();
             assertFalse(control.isSelected());
             assertEquals(0, thumb.getTranslateX());
+        });
+    }
+
+    // UIScrollView leaves a finger that rested 0.10 s on a control to it, by the scroller's clock, which is the test's
+    @Test
+    public void restedButtonInAScrollingPageKeepsTheTouch() throws Exception {
+        var fired = new AtomicInteger();
+        var button = button(fired);
+        var scene = showScrolling(button);
+        FxPlatform.runAndWait(() -> {
+            var scroll = (ScrollPane) scene.getRoot();
+            long[] nanos = {0};
+            Scrolling.install(scroll).nanoTime = () -> nanos[0];
+            Point2D start = center(button);
+            var finger = new Finger(scene);
+            finger.down(start);
+            nanos[0] += 120_000_000;
+            finger.move(start.add(0, -40));
+            finger.move(start.add(0, -80));
+            assertEquals(0, Scrolling.getOffset(scroll), "the page stays");
+            assertTrue(button.isPressed(), "still the button's");
+            assertFalse(button.isArmed(), "off the button, as a stock button");
+            finger.move(start);
+            assertTrue(button.isArmed(), "back on it");
+            finger.lift();
+            assertEquals(1, fired.get(), "at the lift");
+
+            // a finger that moves on sooner scrolls the page
+            finger.down(start);
+            nanos[0] += 50_000_000;
+            finger.move(start.add(0, -40));
+            finger.move(start.add(0, -80));
+            assertTrue(Scrolling.getOffset(scroll) > 0, "the page scrolls");
+            assertFalse(button.isArmed(), "the button lets go");
+            finger.lift();
+            assertEquals(1, fired.get(), "no action after a scroll");
         });
     }
 

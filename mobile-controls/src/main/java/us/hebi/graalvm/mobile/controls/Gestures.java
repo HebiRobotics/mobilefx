@@ -3,12 +3,17 @@ package us.hebi.graalvm.mobile.controls;
 import javafx.animation.PauseTransition;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
+import javafx.event.EventTarget;
 import javafx.event.EventType;
 import javafx.geometry.Point2D;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
@@ -91,6 +96,26 @@ public class Gestures {
         };
         label.setAccessibleRole(AccessibleRole.BUTTON);
         return label;
+    }
+
+    /**
+     * Whether a press stays with the control under it, as a touch that rested on a UIControl in a UIScrollView:
+     * a button, switch, segment, stepper or text field, not a row or a text area
+     *
+     * @param below     the scroller around it, which then leaves the touch alone for good
+     * @param restNanos from the press to the drag that left the touch slop
+     */
+    static boolean isKeptByControl(EventTarget pressed, Node below, long restNanos) {
+        if (restNanos < CONTROL_REST_NANOS) {
+            return false;
+        }
+        for (var node = pressed instanceof Node hit ? hit : null; node != null && node != below; node = node.getParent()) {
+            if (node instanceof ButtonBase || node instanceof SegmentedControl || node instanceof Spinner
+                    || node instanceof TextInputControl && !(node instanceof TextArea)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Gestures(Node node) {
@@ -218,6 +243,9 @@ public class Gestures {
     public static final Duration LONG_PRESS = Duration.millis(450);
     // the platforms use about 8 dp before a touch counts as a drag
     public static final double TOUCH_SLOP = 8;
+    // measured on UIScrollView: a finger that rests 0.10 s on a control leaves a 10 pt slop after about 0.14 s and
+    // keeps the touch, one that rests 0.05 s leaves it after about 0.09 s and scrolls
+    static final long CONTROL_REST_NANOS = 100_000_000;
     private static final double SWIPE_DISTANCE = 48;
 
 }

@@ -26,6 +26,7 @@ import javafx.scene.transform.Translate;
 import javafx.util.Duration;
 
 import java.util.function.DoubleUnaryOperator;
+import java.util.function.LongSupplier;
 
 /**
  * Finger scrolling for a ScrollPane, or a ListView's cells through {@link ScrollingListViewSkin},
@@ -34,6 +35,7 @@ import java.util.function.DoubleUnaryOperator;
  * shows the scroll bar only while moving. Direct (touch) scroll events are dropped so they do not
  * scroll a second time, the mouse wheel still works. A press during a fling stops it and does not
  * count as a tap, a pressed row or button lets go once the drag scrolls ({@link Gestures#CANCELED}).
+ * With -mobile-motion ios a control that the finger rested on keeps the touch, as in a UIScrollView.
  * A list of the same direction inside scrolls by itself when it overflows, e.g. the one in a sheet, a
  * shorter one leaves the drag to the outer one.
  * <p>
@@ -222,6 +224,7 @@ public class Scrolling {
         dragging = false;
         scrolled = wasFlinging;
         pulled = 0;
+        pressNanos = nanoTime.getAsLong();
         sampleCount = 0;
         sample(start);
         if (wasFlinging) {
@@ -237,6 +240,11 @@ public class Scrolling {
         if (!dragging) {
             double dy = Math.abs(y - start);
             if (dy <= Gestures.TOUCH_SLOP || dy < Math.abs(across(event) - startAcross)) {
+                return;
+            }
+            // the control's from here on, unless the press stopped a fling and never reached it
+            if (!android && !scrolled && Gestures.isKeptByControl(event.getTarget(), scroll, nanoTime.getAsLong() - pressNanos)) {
+                canceled();
                 return;
             }
             dragging = true;
@@ -599,7 +607,7 @@ public class Scrolling {
 
     // a ring of the newest samples within the velocity window, the oldest is overwritten when full
     private void sample(double y) {
-        long now = System.nanoTime();
+        long now = nanoTime.getAsLong();
         int newest = (sampleStart + sampleCount) % SAMPLES;
         sampleTimes[newest] = now;
         samplePositions[newest] = y;
@@ -933,6 +941,9 @@ public class Scrolling {
     private final double[] samplePositions = new double[SAMPLES];
     private int sampleStart;
     private int sampleCount;
+    // System.nanoTime, a test's own clock in its place
+    LongSupplier nanoTime = System::nanoTime;
+    private long pressNanos;
     private ScrollBar bar;
     private Skin<?> barSkin;
     private Pull pull;

@@ -4,6 +4,7 @@ import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
@@ -422,7 +423,12 @@ public class SamplerPages {
         SceneDialog.message("SceneDialog", "In the scene over a scrim, instead of a window.", ButtonType.OK, ButtonType.CANCEL)
                 .show(host, result -> {
                 });
-        return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), open, pane,
+        // an app's Alert in the scene, in the place of the sample
+        var alert = new Button("Open an alert");
+        alert.setOnAction(event -> SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Its content, with the buttons below."),
+                host, result -> {
+                }));
+        return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), flow(open, alert), pane,
                 section("SceneDialog"), host);
     }
 

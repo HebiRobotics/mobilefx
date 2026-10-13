@@ -2,6 +2,7 @@ package us.hebi.graalvm.mobile.controls.sampler;
 
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
@@ -18,15 +19,17 @@ import us.hebi.graalvm.mobile.controls.Icons;
 import us.hebi.graalvm.mobile.controls.MobileOs;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
 import us.hebi.graalvm.mobile.controls.Page;
+import us.hebi.graalvm.mobile.controls.SceneDialog;
 import us.hebi.graalvm.mobile.controls.Shell;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Android's back in the phone sampler: a page's shell goes back, a page without one closes an open
- * popup or dialog, and with nothing open the app leaves
+ * popup or dialog, also one in the scene, and with nothing open the app leaves
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -81,6 +84,21 @@ public class SamplerBackTest {
     }
 
     @Test
+    public void cancelsTheAlertInTheSceneOfAPageWithoutShell() throws Exception {
+        var host = FxPlatform.runAndWait(() -> new StackPane());
+        var page = FxPlatform.runAndWait(() -> new StackPane(new VBox(host)));
+        show(page);
+        FxPlatform.runAndWait(() -> {
+            var results = new ArrayList<ButtonType>();
+            SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), host, results::add);
+            assertTrue(Sampler.back(page));
+            assertEquals(List.of(ButtonType.CANCEL), results);
+            assertTrue(host.getChildren().isEmpty());
+            assertFalse(Sampler.back(page), "nothing left, the app leaves");
+        });
+    }
+
+    @Test
     public void shellGoesBack() throws Exception {
         var shell = FxPlatform.runAndWait(Shell::new);
         var detail = FxPlatform.runAndWait(() -> page(new Label("Detail")));
@@ -101,9 +119,10 @@ public class SamplerBackTest {
         FxPlatform.showScene(() -> {
             var scene = new Scene(page);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
-            scene.getPreferences().setReducedMotion(true);
             return scene;
         }, 393, 700);
+        // after the show, a theme that another test class installed sets the scene's preference when it shows
+        FxPlatform.runAndWait(() -> page.getScene().getPreferences().setReducedMotion(true));
         FxPlatform.waitForEvents();
     }
 
