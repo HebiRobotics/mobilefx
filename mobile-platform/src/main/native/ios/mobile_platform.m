@@ -43,6 +43,15 @@ static void addLocaleParams(void) {
     // "en" alone gets the region of the current locale, as in the JDK's java_props_macosx.c
     addLocalePart(@"country", display.countryCode ?: format.countryCode ?: @"", format.countryCode ?: @"");
     addLocalePart(@"script", display.scriptCode ?: @"", format.scriptCode ?: @"");
+    // 24-Hour Time is no part of the locale's names. Its "j" pattern follows the setting, "HH 'Uhr'" or "h a",
+    // and becomes the format locale's hour cycle. An app's user.extensions stands for the format one too
+    if (!mobile_platform_has_start_param("-Duser.extensions=")) {
+        NSString *hours = [NSDateFormatter dateFormatFromTemplate:@"j" options:0 locale:format] ?: @"";
+        hours = [hours stringByReplacingOccurrencesOfString:@"'[^']*'" withString:@"" options:NSRegularExpressionSearch
+                                                      range:NSMakeRange(0, hours.length)];
+        BOOL twelve = [hours rangeOfString:@"[hK]" options:NSRegularExpressionSearch].location != NSNotFound;
+        addProperty(@"user.extensions.format", twelve ? @"u-hc-h12" : @"u-hc-h23");
+    }
 }
 
 graal_isolatethread_t *mobile_platform_start(void) {

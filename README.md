@@ -116,7 +116,7 @@ mobile_platform_add_start_param("-Xmx256m")
 mobile_platform_add_start_param("-Dhello.host=HelloApp")
 ```
 
-The host passes the phone's time zone and locale the same way, as `user.timezone`, `user.language`, `user.country` and `user.script`, and a parameter the app adds for one of them takes its place. Which locales the image can format is the app's choice at build time: it has English (US) unless the build names more with `-H:IncludeLocales`, as `mobile-sampler/pom.xml` does, and a locale outside of them formats as its language if that is in, with plain patterns such as 2026-10-14 if not.
+The host passes the phone's time zone and language the same way, as `user.timezone`, `user.language`, `user.country` and `user.script`, and the phone's regional preferences as `user.extensions.format`, so `Locale.getDefault()` stays the plain language and the format locale carries them, as `en-US-u-hc-h23` on a phone set to the 24 hour clock. A parameter the app adds for one of them takes its place, `user.extensions` for the format one too. The JDK's own formats do not follow the hour cycle, the `TimePicker` of `mobile-controls` does. Which locales the image can format is the app's choice at build time: it has English (US) unless the build names more with `-H:IncludeLocales`, as `mobile-sampler/pom.xml` does, and a locale outside of them formats as its language if that is in, with plain patterns such as 2026-10-14 if not.
 
 ## Native code in a module
 

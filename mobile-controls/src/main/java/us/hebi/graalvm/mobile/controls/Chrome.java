@@ -93,11 +93,14 @@ class Chrome {
         frame.setPadding(none ? Insets.EMPTY : new Insets(
                 visible ? 0 : insets.getTop(), insets.getRight(),
                 bottomVisible ? 0 : insets.getBottom(), insets.getLeft()));
-        tabBar.setStyle(none ? "" : shell.compactProperty().get()
+        // UIKit's bars float over the home indicator where the stylesheet puts them, the tab bar except in landscape
+        boolean compact = shell.compactProperty().get();
+        boolean floating = !material && !compact;
+        tabBar.setStyle(none || floating ? "" : compact
                 ? padding(0, 0, Math.max(2, insets.getBottom()), 0)
                 : padding(4, 0, Math.max(8, insets.getBottom()), 0));
         if (bottomBar != null) {
-            bottomBar.setStyle(none ? "" : padding(0, 0, insets.getBottom(), 0));
+            bottomBar.setStyle(none || !material ? "" : padding(0, 0, insets.getBottom(), 0));
         }
         page.getTopBar().setStyle(none ? "" : padding(insets.getTop(), 4, 0, 4));
         rail.setStyle(none ? "" : padding(insets.getTop(), 0, 0, 0));

@@ -129,12 +129,12 @@ final class MenuTouch {
         if (left != shown) {
             menu.setAnchorX(left);
         }
-        layOver(menu, box, area);
+        layOver(menu, Skins.drawnOnScreen(button), area);
     }
 
-    // UIMenu lies over its button, from the button's far edge toward the middle of the screen, as
-    // DropDownChoiceBoxSkin's menu. The stock skin drops it below the button, where Android's stays, and a
-    // SplitMenuButton's, whose label is a button beside the arrow.
+    // UIMenu lies over its button, from the far edge of the capsule that the theme draws toward the middle of the
+    // screen, as DropDownChoiceBoxSkin's menu. The stock skin drops it below the button, where Android's stays,
+    // and a SplitMenuButton's, whose label is a button beside the arrow.
     private void layOver(ContextMenu menu, Bounds box, Rectangle2D area) {
         // the window's root has the menu's new height when the window reports it, the menu itself a layout later
         double height = menu.getScene().getRoot().getLayoutBounds().getHeight();

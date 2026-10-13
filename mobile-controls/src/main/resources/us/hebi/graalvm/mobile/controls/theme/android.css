@@ -6740,7 +6740,7 @@ Text {
 }
 .tab-pane > .tab-header-area > .indicator {
   -fx-background-color: -color-tab-indicator;
-  -fx-background-insets: 0;
+  -fx-background-insets: 0 2px;
   -fx-background-radius: 3px 3px 0 0;
   -fx-min-width: 24px;
   -fx-pref-height: 3px;
@@ -7274,10 +7274,6 @@ Text {
   -fx-min-height: 80px;
   -fx-padding: 0 16px 0 4px;
   -fx-spacing: 0;
-}
-
-.shell:ios .bottom-app-bar {
-  -fx-padding: 0 0 0 0;
 }
 
 .large-title {

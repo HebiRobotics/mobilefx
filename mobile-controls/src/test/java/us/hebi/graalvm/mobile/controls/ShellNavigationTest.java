@@ -4,6 +4,9 @@ import javafx.animation.Timeline;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.Event;
 import javafx.event.EventType;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
@@ -27,7 +30,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The navigation rail in place of the tab bar from the medium width on Android, the drawer opened by its
+ * The navigation rail in place of the tab bar from the medium width on Android, UITabBar's capsule on an
+ * iPhone in portrait and the bar from edge to edge elsewhere, the drawer opened by its
  * button and the edge swipe and closed by the scrim, back and a swipe, which a fling at the speed of the
  * finger's samples decides, the side sheet that a navigation
  * closes, the order of back, the jump under reduced motion and on finishTransitions, the drawer's close as
@@ -79,6 +83,69 @@ public class ShellNavigationTest {
                 });
             }
         }
+    }
+
+    // UITabBar of iOS 27 as measured on an iPhone 14 Pro, whose points the JVM lays out on whole pixels
+    @Test
+    public void tabBarFloatsAsCapsuleOnIos() {
+        FxPlatform.runAndWait(() -> {
+            var shell = phone(MobileOs.IOS, 393, 852, new Insets(59, 0, 34, 0));
+            var tabBar = (Region) shell.lookup(".tab-bar");
+            var capsule = fill(tabBar);
+            assertEquals(21, capsule.getMinX(), "from the left");
+            assertEquals(393 - 21, capsule.getMaxX(), "from the right");
+            assertEquals(852 - 21, capsule.getMaxY(), "over the home indicator");
+            assertEquals(62, capsule.getHeight());
+            assertEquals(999, tabBar.getBackground().getFills().getLast().getRadii().getTopLeftHorizontalRadius());
+            assertEquals(0, tabBar.snappedTopInset() - tabBar.getPadding().getTop(), "no hairline");
+            // the page's last row rests above the capsule
+            var pages = shell.lookup(".pages");
+            assertEquals(capsule.getMinY(), pages.localToScene(pages.getLayoutBounds()).getMaxY());
+
+            var one = (Region) shell.lookup("#tab-one");
+            var two = (Region) shell.lookup("#tab-two");
+            var selected = fill(one);
+            assertEquals(21 + 4, selected.getMinX(), 1, "inside the capsule");
+            assertEquals(95.67, selected.getWidth(), 1, "into the next item");
+            assertEquals(capsule.getMinY() + 4, selected.getMinY());
+            assertEquals(54, selected.getHeight());
+            assertNull(two.getBackground(), "only the selected one");
+            assertEquals(82.33, inScene(two).getCenterX() - inScene(one).getCenterX(), 1, "four share the capsule");
+            var icon = inScene(one.lookup(".icon"));
+            assertEquals(selected.getCenterX(), icon.getCenterX(), 1);
+            assertEquals(selected.getMinY() + 20, icon.getCenterY(), 1);
+            assertEquals(icon.getMaxY() + 2, inScene(one.lookup(".label")).getMinY(), 1);
+
+            fire(two);
+            shell.applyCss();
+            assertEquals("Two", shell.getCurrentTab());
+            assertNull(one.getBackground());
+            assertEquals(95.67, fill(two).getWidth(), 1);
+        });
+    }
+
+    // Material's bar and the bar of an iPhone in landscape, from edge to edge above the safe area
+    @Test
+    public void tabBarFromEdgeToEdge() {
+        FxPlatform.runAndWait(() -> {
+            var android = phone(MobileOs.ANDROID, 393, 852, new Insets(59, 0, 34, 0));
+            var bar = (Region) android.lookup(".tab-bar");
+            assertEquals(inScene(bar), fill(bar));
+            assertEquals(393, bar.getWidth());
+            assertEquals(34, bar.getPadding().getBottom(), "the safe area");
+
+            var landscape = phone(MobileOs.IOS, 852, 393, new Insets(0, 59, 21, 59));
+            bar = (Region) landscape.lookup(".tab-bar");
+            assertEquals(inScene(bar), fill(bar));
+            assertEquals(59, inScene(bar).getMinX());
+            assertEquals(852 - 59, inScene(bar).getMaxX());
+            assertEquals(393, inScene(bar).getMaxY());
+            assertEquals(21, bar.getPadding().getBottom(), "the safe area");
+            assertEquals(1, bar.snappedTopInset() - bar.getPadding().getTop(), "the hairline");
+            var one = (Region) landscape.lookup("#tab-one");
+            assertEquals(one.getLayoutBounds(), one.getBoundsInLocal(), "no capsule into the next item");
+            assertEquals(64, ((Region) one.lookup(".pill")).getWidth(), "the pill behind the icon");
+        });
     }
 
     @Test
@@ -594,6 +661,37 @@ public class ShellNavigationTest {
         scene.getPreferences().setReducedMotion(reducedMotion);
         layOut(shell, width);
         return shell;
+    }
+
+    // four tabs on a phone's screen with its safe area
+    private static Shell phone(MobileOs platform, double width, double height, Insets safeArea) {
+        var shell = new Shell();
+        for (String name : new String[]{"One", "Two", "Three", "Four"}) {
+            shell.addTab(name, Icons.CHECK, page(name));
+        }
+        var scene = new Scene(shell, width, height);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        shell.safeAreaProperty().set(safeArea);
+        // the chrome that changed with the height of the first layout
+        for (int i = 0; i < 2; i++) {
+            shell.applyCss();
+            shell.resize(width, height);
+            shell.layout();
+        }
+        return shell;
+    }
+
+    private static Bounds inScene(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
+    // what the topmost fill of its background covers, in the scene
+    private static Bounds fill(Region region) {
+        var bounds = inScene(region);
+        var insets = region.getBackground().getFills().getLast().getInsets();
+        return new BoundingBox(bounds.getMinX() + insets.getLeft(), bounds.getMinY() + insets.getTop(),
+                bounds.getWidth() - insets.getLeft() - insets.getRight(), bounds.getHeight() - insets.getTop() - insets.getBottom());
     }
 
     private static void layOut(Shell shell, double width) {

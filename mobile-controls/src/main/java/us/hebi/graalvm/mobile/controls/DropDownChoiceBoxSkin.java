@@ -151,7 +151,9 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         menu.setAnchorX(Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(box.getMinX(), area.getMaxX() - TextMenu.MARGIN - width)));
         double top = down ? box.getMaxY() : box.getMinY() - height;
         if (over) {
-            top = Math.max(area.getMinY(), Math.min(down ? box.getMinY() : box.getMaxY() - height, area.getMaxY() - height));
+            // UIMenu's edge is the capsule's, which the theme draws inside the box
+            var drawn = Skins.drawnOnScreen(getSkinnable());
+            top = Math.max(area.getMinY(), Math.min(down ? drawn.getMinY() : drawn.getMaxY() - height, area.getMaxY() - height));
         }
         menu.setAnchorY(top);
     }

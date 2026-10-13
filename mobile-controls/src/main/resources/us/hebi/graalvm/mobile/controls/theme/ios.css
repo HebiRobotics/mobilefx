@@ -5670,14 +5670,14 @@ Text {
   -fx-text-fill: -color-accent;
 }
 
-.combo-box:editable, .combo-box:editable:focused, .combo-box:editable:hover, .combo-box:editable:showing {
+.combo-box:editable, .combo-box:editable:focused, .combo-box:editable:hover, .combo-box:editable:showing, .date-picker, .date-picker:focused, .date-picker:hover, .date-picker:showing {
   -fx-background-color: -color-border-default, -color-bg-default;
-  -fx-background-insets: 5px 0, 5.5px 0.5px;
-  -fx-background-radius: 5px, 4.5px;
+  -fx-background-insets: 5px 0, 5.3333333333px 0.3333333333px;
+  -fx-background-radius: 5px, 4.6666666667px;
 }
 
-.date-picker:focused {
-  -fx-background-color: -color-border-default, -color-bg-default;
+.combo-box-base.date-picker > .text-field:readonly, .combo-box-base.date-picker > .text-field:readonly:focused {
+  -fx-background-color: transparent;
 }
 
 .slider {
@@ -5738,8 +5738,8 @@ Text {
 
 .spinner:editable > .text-field, .spinner:editable > .text-field:focused {
   -fx-background-color: -color-border-default, -color-bg-default;
-  -fx-background-insets: 4px 0, 4.5px 0.5px;
-  -fx-background-radius: 5px, 4.5px;
+  -fx-background-insets: 4px 0, 4.3333333333px 0.3333333333px;
+  -fx-background-radius: 5px, 4.6666666667px;
   -fx-padding: 0 6px;
 }
 
@@ -5776,13 +5776,9 @@ Text {
 }
 
 .text-field {
-  -fx-background-insets: 5px 0, 5.5px 0.5px;
-  -fx-background-radius: 5px, 4.5px;
+  -fx-background-insets: 5px 0, 5.3333333333px 0.3333333333px;
+  -fx-background-radius: 5px, 4.6666666667px;
   -fx-padding: 10px 6px;
-}
-
-.date-picker > .text-field {
-  -fx-padding: 10px 14px;
 }
 
 .text-input:focused {
@@ -5869,10 +5865,6 @@ Text {
   -fx-padding: 59px 4px 0 4px;
 }
 
-.shell:ios .tab-bar {
-  -fx-padding: 4px 0 34px 0;
-}
-
 .shell:ios .bottom-sheet {
   -fx-padding: 8px 0 34px 0;
 }
@@ -5918,6 +5910,35 @@ Text {
   -fx-stroke: -color-fg-muted;
 }
 
+.tab-bar {
+  -fx-background-color: -color-border-default, -color-bg-overlay;
+  -fx-background-insets: -0.6666666667px 20.3333333333px 20.3333333333px 20.3333333333px, 0 21px 21px 21px;
+  -fx-background-radius: 999px;
+  -fx-border-width: 0;
+  -fx-padding: 4px 31.6666666667px 25px 31.6666666667px;
+}
+
+.tab-bar .tab {
+  -fx-alignment: top-center;
+  -fx-spacing: 2px;
+  -fx-min-height: 54px;
+  -fx-padding: 7px 0 0 0;
+  -fx-background-insets: 0 -6.6666666667px;
+  -fx-background-radius: 999px;
+}
+.tab-bar .tab .pill {
+  -fx-padding: 0;
+}
+.tab-bar .tab:selected {
+  -fx-background-color: -color-accent-subtle;
+}
+.tab-bar .tab:active {
+  -fx-background-color: -color-bg-pressed;
+}
+.tab-bar .tab:selected .pill, .tab-bar .tab:active .pill {
+  -fx-background-color: transparent;
+}
+
 .shell:compact .tab-bar .tab {
   -fx-min-height: 44px;
   -fx-padding: 2px 0 0 0;
@@ -5928,6 +5949,25 @@ Text {
 }
 .shell:compact .tab-bar {
   -fx-padding: 0 0 2px 0;
+}
+.shell:compact .tab-bar {
+  -fx-background-color: -color-bg-default;
+  -fx-background-insets: 0;
+  -fx-background-radius: 0;
+  -fx-border-width: 1px;
+}
+.shell:compact .tab-bar .tab {
+  -fx-alignment: center;
+  -fx-background-insets: 0;
+}
+.shell:compact .tab-bar .tab:selected, .shell:compact .tab-bar .tab:active {
+  -fx-background-color: transparent;
+}
+.shell:compact .tab-bar .tab:selected .pill {
+  -fx-background-color: -color-accent-subtle;
+}
+.shell:compact .tab-bar .tab:active .pill {
+  -fx-background-color: -color-bg-pressed;
 }
 .shell:compact .top-bar .title {
   -fx-min-height: 44px;
@@ -6208,6 +6248,8 @@ Text {
 }
 .form-field .text-field:invalid {
   -fx-background-color: -color-danger-fg, -color-bg-default;
+  -fx-background-insets: 5px 0, 5.5px 0.5px;
+  -fx-background-radius: 5px, 4.5px;
 }
 .form-field .problem {
   -fx-font-size: 13px;
@@ -6395,6 +6437,15 @@ Text {
     transition: all 0ms;
   }
   .pagination .toggle-button {
+    transition: all 0ms;
+  }
+  .tab-bar .tab .pill {
+    transition: all 0ms;
+  }
+  .shell:compact .tab-bar .tab .pill {
+    transition: -fx-background-color 200ms ease-out;
+  }
+  .shell:compact .tab-bar .tab:active .pill {
     transition: all 0ms;
   }
   .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .bottom-sheet .action:active,
@@ -7288,17 +7339,28 @@ Text {
   -color-bottom-app-bar-bg: -color-bg-overlay;
   -fx-background-color: -color-bottom-app-bar-bg;
   -fx-border-color: -color-border-default transparent transparent transparent;
-  -fx-border-width: 1px 0 0 0;
+  -fx-border-width: 0 0 0 0;
 }
 .bottom-app-bar > .items {
   -fx-alignment: center-left;
-  -fx-min-height: 49px;
-  -fx-padding: 0 8px;
+  -fx-min-height: 83px;
+  -fx-padding: 7px 28px 28px 28px;
   -fx-spacing: 0;
 }
 
-.shell:ios .bottom-app-bar {
-  -fx-padding: 0 0 34px 0;
+.bottom-app-bar {
+  -fx-background-color: transparent;
+}
+.bottom-app-bar > .items > .icon-button {
+  -fx-min-width: 48px;
+  -fx-min-height: 48px;
+  -fx-max-width: 48px;
+  -fx-max-height: 48px;
+  -fx-background-color: -color-border-default, -color-bottom-app-bar-bg, transparent;
+  -fx-background-insets: -0.6666666667px, 0, 0;
+}
+.bottom-app-bar > .items > .icon-button:active {
+  -fx-background-color: -color-border-default, -color-bottom-app-bar-bg, -color-bg-pressed;
 }
 
 .large-title {

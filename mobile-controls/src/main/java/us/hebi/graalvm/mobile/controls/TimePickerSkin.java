@@ -5,7 +5,9 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.time.LocalTime;
+import java.time.chrono.IsoChronology;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +39,10 @@ public class TimePickerSkin extends WheelsSkin<TimePicker> {
         var periods = DateTimeFormatter.ofPattern("a", locale);
         period.getItems().setAll(periods.format(LocalTime.MIDNIGHT), periods.format(LocalTime.NOON));
         var pattern = TimePicker.localizedPattern(null, FormatStyle.SHORT);
+        // a 24 hour locale has AM/PM in its 12 hour pattern only, "ah:mm" in China
+        if (pattern.contains("H") || pattern.contains("k")) {
+            pattern = DateTimeFormatterBuilder.getLocalizedDateTimePattern("hm", IsoChronology.INSTANCE, locale).replaceAll("'[^']*'", "");
+        }
         periodFirst = pattern.matches("[^hHkK]*a.*");
         rebuild();
         registerChangeListener(control.use24HourProperty(), obs -> rebuild());

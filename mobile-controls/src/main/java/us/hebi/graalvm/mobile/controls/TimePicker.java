@@ -54,7 +54,8 @@ public class TimePicker extends Control {
     }
 
     /**
-     * Hours 0 to 23 without an AM/PM wheel, by default as the format locale writes times
+     * Hours 0 to 23 without an AM/PM wheel, by default the hour cycle of the format locale ("-u-hc-h23")
+     * and as it writes times when it has none
      */
     public final BooleanProperty use24HourProperty() {
         return use24Hour;
@@ -99,7 +100,15 @@ public class TimePicker extends Control {
         return pattern.replaceAll("'[^']*'", "");
     }
 
+    // The hc extension is the phone's 24 hour setting, which the JDK's patterns do not follow
     private static boolean localeUses24Hour() {
+        var hourCycle = Locale.getDefault(Locale.Category.FORMAT).getUnicodeLocaleType("hc");
+        if ("h23".equals(hourCycle) || "h24".equals(hourCycle)) {
+            return true;
+        }
+        if ("h12".equals(hourCycle) || "h11".equals(hourCycle)) {
+            return false;
+        }
         var pattern = localizedPattern(null, FormatStyle.SHORT);
         return pattern.contains("H") || pattern.contains("k");
     }

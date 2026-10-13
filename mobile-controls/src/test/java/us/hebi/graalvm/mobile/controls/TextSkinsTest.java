@@ -23,6 +23,8 @@ import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -313,7 +315,8 @@ public class TextSkinsTest {
         });
     }
 
-    // UITextField's rounded rect of iOS 27: 34 pt inside the 44 pt target, radius 5, a hairline, the text 7 pt in
+    // UITextField's rounded rect of iOS 27: 34 pt inside the 44 pt target, radius 5, an outline of one pixel at 3x,
+    // the text 7 pt in
     @Test
     public void iosRectInsideTheTarget() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -321,12 +324,13 @@ public class TextSkinsTest {
         var area = FxPlatform.runAndWait(() -> new TextArea("Several lines\nof text"));
         var combo = FxPlatform.runAndWait(() -> new ComboBox<String>());
         var spinner = FxPlatform.runAndWait(() -> new Spinner<Integer>(0, 10, 3));
+        var plainForm = FxPlatform.runAndWait(() -> new FormField("Name", "Ada"));
         var form = FxPlatform.runAndWait(() -> new FormField("Address", "10.0.0."));
         show(MobileOs.IOS, FxPlatform.runAndWait(() -> {
             combo.setEditable(true);
             spinner.setEditable(true);
             form.setProblem("Not an IP address");
-            return new VBox(field, password, area, combo, spinner, form);
+            return new VBox(field, password, area, combo, spinner, plainForm, form);
         }));
         FxPlatform.runAndWait(() -> {
             field.requestFocus();
@@ -342,9 +346,9 @@ public class TextSkinsTest {
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
             // the node with the rect, the one with the target around it, and the text
-            var rects = new Region[]{field, password, combo, spinner.getEditor(), form.getField()};
-            var targets = new Region[]{field, password, combo, spinner, form.getField()};
-            var texts = new TextField[]{field, password, combo.getEditor(), spinner.getEditor(), form.getField()};
+            var rects = new Region[]{field, password, combo, spinner.getEditor(), plainForm.getField(), form.getField()};
+            var targets = new Region[]{field, password, combo, spinner, plainForm.getField(), form.getField()};
+            var texts = new TextField[]{field, password, combo.getEditor(), spinner.getEditor(), plainForm.getField(), form.getField()};
             for (int i = 0; i < rects.length; i++) {
                 String name = targets[i].getClass().getSimpleName() + " " + i;
                 assertEquals(44, targets[i].getHeight(), name + " target");
@@ -354,13 +358,15 @@ public class TextSkinsTest {
                 assertEquals(5, node.getMinY() + outline.getInsets().getTop(), name + " top");
                 assertEquals(34, node.getHeight() - outline.getInsets().getTop() - outline.getInsets().getBottom(), name + " height");
                 assertEquals(5, outline.getRadii().getTopLeftHorizontalRadius(), name + " radius");
-                assertEquals(0.5, fill.getInsets().getTop() - outline.getInsets().getTop(), name + " outline");
-                assertEquals(0.5, fill.getInsets().getLeft() - outline.getInsets().getLeft(), name + " outline");
+                // a third of a pixel, the outline of a problem stays wider
+                double width = targets[i] == form.getField() ? 0.5 : 1 / 3.0;
+                assertEquals(width, fill.getInsets().getTop() - outline.getInsets().getTop(), 1e-6, name + " outline");
+                assertEquals(width, fill.getInsets().getLeft() - outline.getInsets().getLeft(), 1e-6, name + " outline");
                 var text = texts[i].lookup(".text");
                 Bounds line = text.localToScene(text.getLayoutBounds());
                 assertEquals(22, targets[i].sceneToLocal(line).getCenterY(), 0.5, name + " text in the middle");
                 // a FormField's text has its own inset
-                if (targets[i] != form.getField()) {
+                if (!(targets[i].getParent() instanceof FormField)) {
                     assertEquals(7, rects[i].sceneToLocal(line).getMinX() - outline.getInsets().getLeft(), 0.5, name + " text inset");
                 }
             }
@@ -372,6 +378,39 @@ public class TextSkinsTest {
             assertEquals(22, selection.getCenterY(), 0.5, "the selection in the middle");
             assertEquals(selection.getMinY(), handle(field, "start").getLayoutY(), 1, "the handles on the line");
             assertEquals(selection.getMinY(), handle(field, "end").getLayoutY(), 1, "the handles on the line");
+        });
+    }
+
+    // a DatePicker's field is the text field's rect, the calendar button at its end is as tall as the target
+    @Test
+    public void iosDatePickerInTheFieldsRect() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var field = new TextField("10/11/2026");
+            var date = new DatePicker(LocalDate.of(2026, 10, 11));
+            var fixed = new DatePicker(LocalDate.of(2026, 10, 11));
+            fixed.setEditable(false);
+            layOut(MobileOs.IOS, field, date, fixed);
+            var text = field.lookup(".text");
+            Bounds line = field.sceneToLocal(text.localToScene(text.getLayoutBounds()));
+            for (DatePicker picker : new DatePicker[]{date, fixed}) {
+                String name = picker.isEditable() ? "editable" : "not editable";
+                assertEquals(field.getHeight(), picker.getHeight(), name + " target");
+                for (int i = 0; i < 2; i++) {
+                    var expected = field.getBackground().getFills().get(i);
+                    var fill = picker.getBackground().getFills().get(i);
+                    assertEquals(expected.getInsets(), fill.getInsets(), name + " fill " + i);
+                    assertEquals(expected.getRadii(), fill.getRadii(), name + " fill " + i);
+                }
+                assertTrue(picker.getEditor().getBackground().getFills().stream().allMatch(fill -> Color.TRANSPARENT.equals(fill.getFill())),
+                        name + " without a second field around its text");
+                var pickerText = picker.getEditor().lookup(".text");
+                Bounds pickerLine = picker.sceneToLocal(pickerText.localToScene(pickerText.getLayoutBounds()));
+                assertEquals(line.getMinX(), pickerLine.getMinX(), 0.5, name + " text inset");
+                assertEquals(line.getCenterY(), pickerLine.getCenterY(), 0.5, name + " text in the middle");
+                var button = (Region) picker.lookup(".arrow-button");
+                assertEquals(picker.getHeight(), button.getHeight(), name + " calendar button");
+                assertEquals(picker.getWidth(), button.getBoundsInParent().getMaxX(), name + " calendar button");
+            }
         });
     }
 

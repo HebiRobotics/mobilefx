@@ -14,6 +14,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.text.format.DateFormat;
 import android.util.DisplayMetrics;
 import android.view.Display;
 
@@ -61,8 +62,8 @@ public final class MobileHost {
     /**
      * Adds a start parameter in Java command line form, "-Dname=value", "-Xmx256m" or
      * "-XX:Name=value". Call before start, one the library does not know fails the start.
-     * The start sets user.timezone, user.language, user.country and user.script to the phone's,
-     * unless a parameter does.
+     * The start sets user.timezone, user.language, user.country, user.script and
+     * user.extensions.format to the phone's, unless a parameter does.
      */
     public static void addStartParam(String param) {
         if (app != null) {
@@ -99,6 +100,15 @@ public final class MobileHost {
         nativeAddStartParam("-Duser.language=" + locale.getLanguage());
         nativeAddStartParam("-Duser.country=" + locale.getCountry());
         nativeAddStartParam("-Duser.script=" + locale.getScript());
+        // The 24 hour setting as the format locale's hour cycle, which an app's user.extensions replaces as
+        // well. The locale's own extension (fw, nu, ca since Android 14) is not passed yet
+        boolean extensions = false;
+        for (String param : startParams) {
+            extensions |= param.startsWith("-Duser.extensions=") || param.startsWith("-Duser.extensions.format=");
+        }
+        if (!extensions) {
+            nativeAddStartParam("-Duser.extensions.format=u-hc-" + (DateFormat.is24HourFormat(app) ? "h23" : "h12"));
+        }
         for (String param : startParams) {
             nativeAddStartParam(param);
         }

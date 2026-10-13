@@ -1,5 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.SkinBase;
 import javafx.scene.layout.Region;
@@ -31,6 +33,23 @@ final class Skins {
             }
         }
         throw new IllegalStateException(skin.getClass().getSuperclass().getSimpleName() + " has no ." + styleClass);
+    }
+
+    /**
+     * The control's first background fill, which the themes draw inside its bounds by the fill's insets, e.g.
+     * UIButton's capsule in the touch target. The bounds of a control without a background.
+     *
+     * @return [screen px] null for a control that is not in a window
+     */
+    static Bounds drawnOnScreen(Region control) {
+        var bounds = control.getLayoutBounds();
+        var background = control.getBackground();
+        if (background != null && !background.getFills().isEmpty()) {
+            var insets = background.getFills().get(0).getInsets();
+            bounds = new BoundingBox(bounds.getMinX() + insets.getLeft(), bounds.getMinY() + insets.getTop(),
+                    bounds.getWidth() - insets.getLeft() - insets.getRight(), bounds.getHeight() - insets.getTop() - insets.getBottom());
+        }
+        return control.localToScreen(bounds);
     }
 
     private Skins() {

@@ -13,7 +13,7 @@ import java.util.List;
  * Up to four actions of a page at the bottom, in place of the tab bar ({@link Page#setBottomBar}).
  * Material 3's bottom app bar on Android, the actions at the start and the page's FAB inset at the
  * end; a UIToolbar on iOS, the actions spread over the bar and the FAB's action as the last one. The
- * row ("items") carries the bar's height, the bar's own padding is the shell's safe area.
+ * row ("items") carries the bar's height, the bar's own padding is the shell's safe area on Android.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

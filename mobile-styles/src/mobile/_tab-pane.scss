@@ -17,6 +17,8 @@ $indicator: label !default;
 $indicator-height: 3px !default;
 $indicator-min-width: 24px !default;
 $indicator-radius: 3px 3px 0 0 !default;
+// a label's indicator is drawn this far inside both ends of the label, which the minimum width includes
+$indicator-label-inset: 0 !default;
 // between the track's edge and the indicator
 $inset: 0 !default;
 $radius: 0 !default;
@@ -49,7 +51,7 @@ $indicator-shadow-offset-y: 3 !default;
 
     > .indicator {
       -fx-background-color: -color-tab-indicator;
-      -fx-background-insets: $inset;
+      -fx-background-insets: if($indicator == label, 0 $indicator-label-inset, $inset);
       -fx-background-radius: $indicator-radius;
 
       @if $indicator == label {

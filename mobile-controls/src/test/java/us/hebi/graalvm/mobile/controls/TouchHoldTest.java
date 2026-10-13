@@ -21,6 +21,7 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
+import javafx.scene.control.SplitMenuButton;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
@@ -28,6 +29,7 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
 import javafx.stage.PopupWindow;
@@ -37,6 +39,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -130,14 +133,15 @@ public class TouchHoldTest {
         });
     }
 
-    // the release is the pressed button's wherever the finger lifts, which then fires only on the button
+    // the release is the pressed button's wherever the finger lifts, which then fires only on the button or close to
+    // it: the other one lies beyond UIControl's band
     @Test
     public void firesWhereItLifts() throws Exception {
         var fired = new AtomicInteger();
         var releases = new AtomicInteger();
         var button = button(fired);
         var other = button(fired);
-        var scene = show(MobileOs.IOS, button, other);
+        var scene = show(MobileOs.IOS, button, gap(), other);
         FxPlatform.runAndWait(() -> {
             button.addEventHandler(MouseEvent.MOUSE_RELEASED, event -> releases.incrementAndGet());
             var finger = new Finger(scene);
@@ -168,7 +172,7 @@ public class TouchHoldTest {
         var otherReleases = new AtomicInteger();
         var button = button(fired);
         var other = button(otherFired);
-        var scene = show(MobileOs.IOS, button, other);
+        var scene = show(MobileOs.IOS, button, gap(), other);
         FxPlatform.runAndWait(() -> {
             other.addEventHandler(MouseEvent.MOUSE_RELEASED, event -> otherReleases.incrementAndGet());
             var finger = new Finger(scene);
@@ -432,39 +436,218 @@ public class TouchHoldTest {
         });
     }
 
-    // UIScrollView leaves a finger that rested 0.10 s on a control to it, by the scroller's clock, which is the test's
+    // UIScrollView leaves a finger that rested 0.10 s on a control to it, by the scroller's clock, which is the
+    // test's. The control then has UIControl's band around it.
     @Test
     public void restedButtonInAScrollingPageKeepsTheTouch() throws Exception {
-        var fired = new AtomicInteger();
-        var button = button(fired);
-        var scene = showScrolling(button);
+        var fired = new ArrayList<String>();
+        var controls = stockButtons(fired);
+        var scene = showScrolling(controls.toArray(Node[]::new));
         FxPlatform.runAndWait(() -> {
             var scroll = (ScrollPane) scene.getRoot();
             long[] nanos = {0};
             Scrolling.install(scroll).nanoTime = () -> nanos[0];
-            Point2D start = center(button);
             var finger = new Finger(scene);
-            finger.down(start);
-            nanos[0] += 120_000_000;
-            finger.move(start.add(0, -40));
-            finger.move(start.add(0, -80));
-            assertEquals(0, Scrolling.getOffset(scroll), "the page stays");
-            assertTrue(button.isPressed(), "still the button's");
-            assertFalse(button.isArmed(), "off the button, as a stock button");
-            finger.move(start);
-            assertTrue(button.isArmed(), "back on it");
-            finger.lift();
-            assertEquals(1, fired.get(), "at the lift");
+            for (ButtonBase control : controls) {
+                String what = control.getText();
+                scroll.setVvalue(0);
+                scroll.layout();
+                Point2D start = center(control);
+                finger.down(start);
+                nanos[0] += 120_000_000;
+                finger.move(below(control, 20));
+                finger.move(below(control, 60));
+                assertEquals(0, Scrolling.getOffset(scroll), what + " the page stays");
+                assertTrue(control.isPressed(), what + " still the control's");
+                assertTrue(control.isArmed(), what + " shows its press 60 px below it");
+                finger.move(below(control, 100));
+                assertFalse(control.isArmed(), what + " lets go beyond the band");
+                finger.lift();
+                assertEquals(List.of(), fired, what + " no action at a lift beyond the band");
+                assertEquals(0, Scrolling.getOffset(scroll), what + " the page stays");
 
-            // a finger that moves on sooner scrolls the page
-            finger.down(start);
-            nanos[0] += 50_000_000;
-            finger.move(start.add(0, -40));
-            finger.move(start.add(0, -80));
-            assertTrue(Scrolling.getOffset(scroll) > 0, "the page scrolls");
-            assertFalse(button.isArmed(), "the button lets go");
+                finger.down(start);
+                nanos[0] += 120_000_000;
+                finger.move(below(control, 100));
+                finger.move(below(control, 60));
+                assertTrue(control.isArmed(), what + " back in the band");
+                finger.lift();
+                assertEquals(List.of(what), fired, what + " at the lift");
+                assertEquals(0, Scrolling.getOffset(scroll), what + " the page stays");
+                fired.clear();
+
+                // a finger that moves on sooner scrolls the page
+                finger.down(start);
+                nanos[0] += 50_000_000;
+                finger.move(start.add(0, -40));
+                finger.move(start.add(0, -80));
+                assertTrue(Scrolling.getOffset(scroll) > 0, what + " the page scrolls");
+                assertFalse(control.isArmed(), what + " lets go");
+                // at rest by the lift, a fling would take the press after it
+                nanos[0] += 500_000_000;
+                finger.lift();
+                assertEquals(List.of(), fired, what + " no action after a scroll");
+            }
+        });
+    }
+
+    // UIControl's band: a button shows its press and acts while the finger is within about 70 pt of it, the one
+    // under the finger does not. At once and after glass's long press, whose drags and release TouchHold sends on.
+    @Test
+    public void buttonActsAtALiftInTheBand() throws Exception {
+        for (boolean held : new boolean[]{false, true}) {
+            var fired = new ArrayList<String>();
+            var controls = stockButtons(fired);
+            var scene = show(MobileOs.IOS, controls.toArray(Node[]::new));
+            FxPlatform.runAndWait(() -> {
+                var finger = new Finger(scene);
+                for (ButtonBase control : controls) {
+                    String what = control.getText() + (held ? " held" : " at once");
+                    press(finger, control, held);
+                    finger.move(below(control, 40));
+                    assertTrue(control.isArmed(), what + " shows its press 40 px below it");
+                    assertEquals(List.of(control), controls.stream().filter(ButtonBase::isArmed).toList(), what + " and no other");
+                    finger.lift();
+                    assertEquals(List.of(control.getText()), fired, what + " acts at a lift in the band");
+                    assertFalse(control.isArmed(), what);
+                    assertFalse(control.isPressed(), what);
+                    fired.clear();
+
+                    press(finger, control, held);
+                    finger.move(below(control, 90));
+                    assertFalse(control.isArmed(), what + " lets go 90 px below it");
+                    assertTrue(control.isPressed(), what + " still the control's");
+                    finger.lift();
+                    assertEquals(List.of(), fired, what + " no action at a lift beyond the band");
+                    assertFalse(control.isPressed(), what);
+
+                    press(finger, control, held);
+                    finger.move(below(control, 90));
+                    finger.move(below(control, 40));
+                    assertTrue(control.isArmed(), what + " back in the band");
+                    finger.lift();
+                    assertEquals(List.of(control.getText()), fired, what + " acts after it came back");
+                    fired.clear();
+                }
+
+                // the band goes around the bounds
+                var button = controls.get(0);
+                var bounds = button.localToScene(button.getLayoutBounds());
+                String what = held ? "held" : "at once";
+                press(finger, button, held);
+                finger.move(new Point2D(bounds.getMaxX() + 40, bounds.getMinY() - 40));
+                assertTrue(button.isArmed(), what + " beside and above it");
+                finger.move(new Point2D(bounds.getMaxX() + 90, bounds.getCenterY()));
+                assertFalse(button.isArmed(), what + " 90 px beside it");
+                finger.lift();
+                assertEquals(List.of(), fired, what);
+            });
+        }
+    }
+
+    // a touch that the page's scroller took is not the button's any more, in the band around it either
+    @Test
+    public void scrollFromAButtonLeavesTheBandOff() throws Exception {
+        var fired = new ArrayList<String>();
+        var controls = stockButtons(fired);
+        var scene = showScrolling(controls.toArray(Node[]::new));
+        FxPlatform.runAndWait(() -> {
+            var scroll = (ScrollPane) scene.getRoot();
+            // stands still, so the finger did not rest on the control
+            Scrolling.install(scroll).nanoTime = () -> 0;
+            var finger = new Finger(scene);
+            for (ButtonBase control : controls) {
+                String what = control.getText();
+                // down at the top, where the page stays under the finger
+                finger.down(center(control));
+                finger.move(center(control).add(0, 10));
+                assertFalse(control.isArmed(), what + " lets go as the page takes the touch");
+                finger.move(below(control, 40));
+                assertEquals(0, Scrolling.getOffset(scroll), what + " the page is at its top");
+                assertFalse(control.isArmed(), what + " 40 px below it");
+                finger.lift();
+                assertEquals(List.of(), fired, what + " no action after a scroll");
+                assertFalse(control.isPressed(), what);
+
+                finger.down(center(control));
+                finger.lift();
+                assertEquals(List.of(what), fired, what + " a tap after it");
+                fired.clear();
+            }
+        });
+    }
+
+    // The band is the stock buttons': a switch and a segmented control follow the finger in their skins, a
+    // MenuButton has MenuTouch, and a text field takes a tap only
+    @Test
+    public void bandLeavesTheOtherControlsAlone() throws Exception {
+        var fired = new ArrayList<String>();
+        var first = button(new AtomicInteger());
+        var toggle = FxPlatform.runAndWait(Switch::new);
+        var segmented = FxPlatform.runAndWait(() -> new SegmentedControl("Day", "Week", "Month"));
+        var split = FxPlatform.runAndWait(() -> {
+            var created = new SplitMenuButton(new MenuItem("Item"));
+            created.setText("Split");
+            created.setOnAction(event -> fired.add("Split"));
+            return created;
+        });
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var scene = show(MobileOs.IOS, first, toggle, segmented, split, field);
+        FxPlatform.runAndWait(() -> {
+            var finger = new Finger(scene);
+            Point2D knob = center(toggle.lookup(".thumb"));
+            finger.down(knob);
+            finger.move(knob.add(30, 0));
+            finger.move(knob.add(30, 150));
+            assertTrue(toggle.isArmed(), "the knob stays with a finger far below the switch");
             finger.lift();
-            assertEquals(1, fired.get(), "no action after a scroll");
+            assertTrue(toggle.isSelected(), "and commits there");
+            finger.down(center(toggle));
+            finger.move(below(toggle, 40));
+            finger.lift();
+            assertTrue(toggle.isSelected(), "a drag off the switch is no tap");
+
+            segmented.select(1);
+            var day = segmented.getSegments().get(0);
+            finger.down(center(day));
+            finger.move(below(day, 40));
+            assertTrue(segmented.getSegments().stream().noneMatch(ToggleButton::isArmed), "no segment armed below the control");
+            finger.lift();
+            assertEquals(1, segmented.getSelectedIndex(), "a drag down off a segment selects nothing");
+
+            finger.down(center(split.lookup(".label")));
+            finger.move(below(split, 40));
+            assertFalse(split.isArmed(), "a split button lets go at its edge");
+            finger.lift();
+            assertEquals(List.of(), fired, "and does not act below it");
+            assertFalse(split.isShowing());
+
+            assertFalse(field.isFocused());
+            finger.down(center(field));
+            finger.move(below(field, 40));
+            finger.lift();
+            assertFalse(field.isFocused(), "a drag off a text field is no tap");
+        });
+    }
+
+    // a View's press is gone once the finger leaves it
+    @Test
+    public void androidButtonLetsGoAtItsEdge() throws Exception {
+        var fired = new ArrayList<String>();
+        var controls = stockButtons(fired);
+        var scene = show(MobileOs.ANDROID, controls.toArray(Node[]::new));
+        FxPlatform.runAndWait(() -> {
+            var finger = new Finger(scene);
+            for (ButtonBase control : controls) {
+                String what = control.getText();
+                finger.down(center(control));
+                assertTrue(control.isArmed(), what + " armed by the press");
+                finger.move(below(control, 40));
+                assertFalse(control.isArmed(), what + " 40 px below it");
+                finger.lift();
+                assertEquals(List.of(), fired, what + " no action at a lift off it");
+                assertFalse(control.isPressed(), what);
+            }
         });
     }
 
@@ -742,6 +925,37 @@ public class TouchHoldTest {
             button.setOnAction(event -> fired.incrementAndGet());
             return button;
         });
+    }
+
+    // the stock buttons, which share ButtonBehavior, each adds its text when it acts
+    private static List<ButtonBase> stockButtons(List<String> fired) {
+        return FxPlatform.runAndWait(() -> {
+            List<ButtonBase> all = List.of(new Button("Button"), new ToggleButton("Toggle"), new CheckBox("Check"), new RadioButton("Radio"));
+            all.forEach(control -> control.setOnAction(event -> fired.add(control.getText())));
+            return all;
+        });
+    }
+
+    // between two controls, so that one lies beyond UIControl's band around the other
+    private static Region gap() {
+        return FxPlatform.runAndWait(() -> {
+            var gap = new Region();
+            gap.setMinHeight(Gestures.LIFT_BAND);
+            return gap;
+        });
+    }
+
+    private static void press(Finger finger, Node node, boolean held) {
+        finger.down(center(node));
+        if (held) {
+            finger.longPress();
+        }
+    }
+
+    // [scene px] under the middle of the node's bottom edge
+    private static Point2D below(Node node, double distance) {
+        var bounds = node.localToScene(node.getLayoutBounds());
+        return new Point2D(bounds.getCenterX(), bounds.getMaxY() + distance);
     }
 
     // synthesized, as JavaFX makes them from touch, in the node's middle and straight to it, past the scene's picking

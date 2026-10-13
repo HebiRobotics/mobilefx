@@ -1,6 +1,7 @@
 /* generated from mobile-styles/src/ios.scss by the build, do not edit */
 // iOS: UIKit's system colours and SF (JavaFX's System font), 44 pt targets. Light by default, dark under
 // prefers-color-scheme, the accent is the one token -color-accent.
+@use "sass:math";
 @use "mobile/ios-palette" as palette;
 
 @forward "settings/config" with (
@@ -35,11 +36,13 @@
   $handle-stem-width: 2px,
   $handle-knob-size: 10px,
   $handle-point-radius: 5px,
-  // UITextField's rounded rect of iOS 27: 34 pt, radius 5, the text 7 pt in, its 0.33 pt outline as a hairline
+  // UITextField's rounded rect of iOS 27: 34 pt, radius 5, the text 7 pt in, its outline one pixel at 3x, which
+  // JavaFX draws as a lighter line of one pixel at 2x and 1x. The outline of a FormField's problem is half a point.
   $field-box-height: 34px,
   $field-box-radius: 5px,
-  $field-box-border-width: 0.5px,
+  $field-box-border-width: math.div(1px, 3),
   $field-box-padding-x: 7px,
+  $field-box-invalid-border-width: 0.5px,
   // UIStepper's halves
   $spinner-button-width: 47px,
   $spinner-button-height: 32px,
@@ -54,7 +57,19 @@
   $list-border-width: 0,
   $list-cell-height: 53px,
   $list-separator-width: 1px,
-  $list-separator-inset: 16px
+  $list-separator-inset: 16px,
+  // UITabBar of iOS 27 on an iPhone 14 Pro: a capsule of 351 x 62 pt, 21 pt from the sides and the bottom, its
+  // rim two pixels at 3x. The selected item's capsule of 95.67 x 54 pt lies 4 pt inside it and reaches 6.67 pt
+  // into the items beside it, four items are 82.33 pt apart. An icon's middle is 20 pt below the top of its
+  // item's capsule and the label's baseline 9.33 pt above its bottom, which the icon's box of 26 pt with its
+  // stroke and SF's 10 pt give.
+  $tab-capsule-margin: 21px,
+  $tab-capsule-outline-width: math.div(2px, 3),
+  $tab-capsule-inset: 4px,
+  $tab-capsule-item-height: 54px,
+  $tab-capsule-item-overlap: math.div(20px, 3),
+  $tab-capsule-icon-top: 7px,
+  $tab-capsule-label-gap: 2px
 );
 // UITableViewCell of iOS 27, 53 pt and 69.33 pt with a subtitle, a third line not measured. The title in the
 // regular weight, the 1 pt separator ends at the trailing margin. A plain list's section header is a 28 pt band.
@@ -247,12 +262,15 @@
   $radius-large: 28px,
   $elevation: dropshadow(gaussian, -color-shadow-default, 12, 0, 0, 4)
 );
-// UIToolbar
+// UIToolbar of iOS 27 on an iPhone 14 Pro: discs of 48 pt with a rim of two pixels at 3x, the first and the
+// last 28 pt from the sides, all 28 pt above the bottom. The row is as high as the 49 pt bar over the 34 pt
+// of the home indicator was, which is also where UITabBar's capsule begins.
 @use "mobile/bottom-app-bar" with (
-  $height: 49px,
-  $padding: 0 8px,
-  $border-width: 1px,
-  $bottom-inset: 34px
+  $height: 83px,
+  $padding: 7px 28px 28px 28px,
+  $border-width: 0,
+  $item-size: 48px,
+  $item-outline-width: math.div(2px, 3)
 );
 // UINavigationBar's large title, one size. SF Bold there, JavaFX's bold System font is SF Semibold.
 @use "mobile/large-title" with (

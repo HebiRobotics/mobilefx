@@ -6,6 +6,7 @@ import javafx.event.EventType;
 import javafx.geometry.Orientation;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -29,7 +30,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The indicator under the selected label on Android, at least 24 px wide, over the whole tab on iOS on
+ * The indicator under the selected label on Android, at least 24 px wide and drawn 2 px inside its ends, over the whole tab on iOS on
  * the track behind the tabs, sliding with the emphasized curve or springing, jumping under reduced
  * motion, Android's tabs sharing the header's width, the ripple of a pressed tab on Android, its selection when the finger lifts, and on Android a sideways swipe on the content to the
  * next or previous tab that the indicator follows, which leaves vertical drags and controls that follow a
@@ -59,6 +60,8 @@ public class IndicatorTabPaneSkinTest {
             assertEquals(inHeaderArea(tabs, header(tabs, 0)).getMaxY(), bounds.getMaxY(), 1);
             assertEquals(label.getMinX(), bounds.getMinX(), 1);
             assertEquals(label.getWidth(), bounds.getWidth(), 1);
+            // drawn 2 dp inside both ends of the label as TabLayout's
+            assertEquals(new Insets(0, 2, 0, 2), indicator.getBackground().getFills().getFirst().getInsets());
             tabs.getSelectionModel().select(2);
         });
         FxPlatform.waitForEvents();
@@ -102,6 +105,7 @@ public class IndicatorTabPaneSkinTest {
         FxPlatform.runAndWait(() -> {
             assertEquals(32, header(tabs, 1).getHeight());
             assertBounds(inHeaderArea(tabs, header(tabs, 1)), inHeaderArea(tabs, indicator(tabs)));
+            assertEquals(new Insets(2), indicator(tabs).getBackground().getFills().getFirst().getInsets(), "from the track's edge");
             var headers = (Region) tabs.lookup(".headers-region");
             assertBounds(inHeaderArea(tabs, headers), inHeaderArea(tabs, tabs.lookup(".tab-header-area > .track")));
         });

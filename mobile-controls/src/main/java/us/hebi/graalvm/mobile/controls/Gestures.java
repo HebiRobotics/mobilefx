@@ -246,6 +246,9 @@ public class Gestures {
     // measured on UIScrollView: a finger that rests 0.10 s on a control leaves a 10 pt slop after about 0.14 s and
     // keeps the touch, one that rests 0.05 s leaves it after about 0.09 s and scrolls
     static final long CONTROL_REST_NANOS = 100_000_000;
+    // [px] around a UIControl's bounds in which a lift still acts, about 70 pt: measured on an iPhone 14 Pro, where
+    // UIButton, UISwitch and UISegmentedControl act at a lift 63-66 pt from their edge
+    static final double LIFT_BAND = 70;
     private static final double SWIPE_DISTANCE = 48;
 
 }

@@ -96,6 +96,8 @@
   $indicator-height: 3px,
   $indicator-min-width: 24px,
   $indicator-radius: 3px 3px 0 0,
+  // TabLayout's indicator drawable of Material 1.13, 74 px under a label of 85 px at 3 px per dp
+  $indicator-label-inset: 2px,
   $divider: 1px,
   $mode: fixed
 );
@@ -208,8 +210,7 @@
 @use "mobile/bottom-app-bar" with (
   $height: 80px,
   $padding: 0 16px 0 4px,
-  $border-width: 0,
-  $bottom-inset: 0
+  $border-width: 0
 );
 // Material 3's medium and large top app bars, 112 and 152 dp with the 64 dp row. The medium title sits
 // 16 dp above the bottom instead of 24, which keeps its 32 dp line out of the row.

@@ -1,13 +1,14 @@
 // BottomAppBar: Material 3's bottom app bar on Android, 80 dp on the surface container with the actions
-// at the start and the FAB at the end; UIKit's toolbar on iOS, 49 pt over a hairline. Shell pads the bar
-// for the safe area and repeats the iOS default below it, the row ("items") carries the height. The
-// colour is -color-bottom-app-bar-bg.
+// at the start and the FAB at the end, which Shell pads for the safe area; UIKit's toolbar on iOS, since
+// iOS 27 an item on a disc of its own with no bar behind them, which float over the home indicator where
+// the row's padding puts them. The row ("items") carries the height. The colour is -color-bottom-app-bar-bg.
 $height: 80px !default;
 $padding: 0 16px 0 4px !default;
 $spacing: 0 !default;
 $border-width: 0 !default;
-// below the row on iOS without a safe area from the platform, the home indicator
-$bottom-inset: 0 !default;
+// the disc of an item where each has its own in place of the bar's surface, and its outline
+$item-size: null !default;
+$item-outline-width: 0 !default;
 
 .bottom-app-bar {
   -color-bottom-app-bar-bg: -color-bg-overlay;
@@ -23,6 +24,22 @@ $bottom-inset: 0 !default;
   }
 }
 
-.shell:ios .bottom-app-bar {
-  -fx-padding: 0 0 $bottom-inset 0;
+@if $item-size {
+  .bottom-app-bar {
+    -fx-background-color: transparent;
+
+    // the outline, the disc and a press over it
+    > .items > .icon-button {
+      -fx-min-width: $item-size;
+      -fx-min-height: $item-size;
+      -fx-max-width: $item-size;
+      -fx-max-height: $item-size;
+      -fx-background-color: -color-border-default, -color-bottom-app-bar-bg, transparent;
+      -fx-background-insets: -$item-outline-width, 0, 0;
+
+      &:active {
+        -fx-background-color: -color-border-default, -color-bottom-app-bar-bg, -color-bg-pressed;
+      }
+    }
+  }
 }

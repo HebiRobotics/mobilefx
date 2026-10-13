@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Material's sizes and the ripple, over the bottom right of a shell's page clear of the tab bar and
  * the safe area with a snackbar above it on Android and hidden with the chrome, a button of the top
  * bar on iOS; the bottom app bar in place of the tab bar with the FAB inset, or a toolbar with the
- * FAB's action on iOS
+ * FAB's action on iOS, its items on discs as UIToolbar's of iOS 27
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -176,10 +176,11 @@ public class FloatingActionButtonTest {
                 var shell = shell(page, platform);
                 assertNull(shell.lookup(".tab-bar"), platform.name());
                 assertEquals(700, inShell(bar).getMaxY(), platform.name());
-                assertEquals(34, bar.getPadding().getBottom(), platform.name());
                 boolean ios = platform == MobileOs.IOS;
+                // UIKit's items float over the home indicator, Material's bar ends above it
+                assertEquals(ios ? 0 : 34, bar.getPadding().getBottom(), platform.name());
                 var items = (Region) bar.lookup(".items");
-                assertEquals(ios ? 49 : 80, items.getHeight(), platform.name());
+                assertEquals(ios ? 83 : 80, items.getHeight(), platform.name());
                 var shown = ios ? page.getFab().toolbarButton() : page.getFab();
                 assertTrue(shown.isVisible(), platform.name());
                 assertSame(items, shown.getParent(), platform.name());
@@ -187,7 +188,7 @@ public class FloatingActionButtonTest {
                 assertNotSame(page.getTopBar().lookup(".actions"), page.getFab().toolbarButton().getParent(), platform.name());
                 // the FAB at the end, Material's actions at the start and UIKit's spread
                 var end = inShell(shown).getMaxX();
-                assertEquals(ios ? 393 - 8 : 393 - 16, end, platform.name());
+                assertEquals(ios ? 393 - 28 : 393 - 16, end, platform.name());
                 var second = inShell(items.getChildrenUnmodifiable().stream()
                         .filter(node -> node instanceof IconButton).skip(1).findFirst().orElseThrow());
                 if (ios) {
@@ -197,6 +198,34 @@ public class FloatingActionButtonTest {
                 }
             });
         }
+    }
+
+    // UIToolbar of iOS 27 as measured on an iPhone 14 Pro, whose points the JVM lays out on whole pixels
+    @Test
+    public void toolbarItemsOnDiscsOnIos() {
+        FxPlatform.runAndWait(() -> {
+            var page = page();
+            var bar = new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
+            }), new IconButton(Icons.REFRESH, () -> {
+            }), new IconButton(Icons.CHECK, () -> {
+            }));
+            page.setBottomBar(bar);
+            var shell = shell(page, MobileOs.IOS, 852);
+            var discs = bar.lookupAll(".icon-button").stream().filter(Node::isVisible).map(FloatingActionButtonTest::inShell).toList();
+            assertEquals(4, discs.size(), "the actions and the FAB's");
+            double[] centers = {52, 148.33, 244.67, 341};
+            for (int i = 0; i < 4; i++) {
+                assertEquals(48, discs.get(i).getWidth(), "disc " + i);
+                assertEquals(48, discs.get(i).getHeight(), "disc " + i);
+                assertEquals(centers[i], discs.get(i).getCenterX(), 1, "disc " + i);
+                assertEquals(852 - 52, discs.get(i).getCenterY(), "disc " + i);
+            }
+            var disc = (Region) bar.lookup(".icon-button");
+            assertEquals(999, disc.getBackground().getFills().getFirst().getRadii().getTopLeftHorizontalRadius());
+            assertEquals(0, bar.snappedTopInset(), "no hairline");
+            // the page ends where it does over UITabBar's capsule
+            assertEquals(852 - 83, inShell(bar).getMinY());
+        });
     }
 
     private static Page page() {
@@ -214,9 +243,13 @@ public class FloatingActionButtonTest {
     }
 
     private static Shell shell(Page page, MobileOs platform) {
+        return shell(page, platform, 700);
+    }
+
+    private static Shell shell(Page page, MobileOs platform, double height) {
         var shell = new Shell();
         shell.addTab("Page", Icons.CHECK, page);
-        var scene = new Scene(shell, 393, 700);
+        var scene = new Scene(shell, 393, height);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);
         shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));

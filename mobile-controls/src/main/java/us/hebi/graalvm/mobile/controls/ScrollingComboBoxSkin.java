@@ -175,7 +175,9 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
             var shown = list.localToScreen(list.getLayoutBounds());
             double top = down ? box.getMaxY() : box.getMinY() - height;
             if (over) {
-                top = Math.max(area.getMinY(), Math.min(down ? box.getMinY() : box.getMaxY() - height, area.getMaxY() - height));
+                // UIMenu's edge is the capsule's, which the theme draws inside the box
+                var drawn = Skins.drawnOnScreen(getSkinnable());
+                top = Math.max(area.getMinY(), Math.min(down ? drawn.getMinY() : drawn.getMaxY() - height, area.getMaxY() - height));
             }
             double left = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(shown.getMinX(), area.getMaxX() - TextMenu.MARGIN - shown.getWidth()));
             // glass puts a window on whole px of the screen and reports that as a move, which is none to undo

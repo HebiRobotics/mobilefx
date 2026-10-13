@@ -127,7 +127,7 @@ public class PopupsTest {
                 var box = choice.localToScreen(choice.getLayoutBounds());
                 var menu = menuBounds(choice);
                 if (platform == MobileOs.IOS) {
-                    assertEquals(box.getMinY(), menu.getMinY(), 1, platform.name() + " down from the box's top");
+                    assertEquals(capsule(choice).getMinY(), menu.getMinY(), 1, platform.name() + " down from the capsule's top");
                 } else {
                     assertEquals(box.getMaxY(), menu.getMinY(), 1, platform.name() + " below the box");
                 }
@@ -996,9 +996,9 @@ public class PopupsTest {
                         if (tall) {
                             assertEquals(sceneY + scene.getHeight() - safeArea.getBottom() - (sceneY + safeArea.getTop()), shown.getHeight(), 1, what + ": as tall as the safe area");
                         } else if (spacer < 300) {
-                            assertEquals(box.getMinY(), shown.getMinY(), 1, what + ": down from the box's top");
+                            assertEquals(capsule(combo).getMinY(), shown.getMinY(), 1, what + ": down from the capsule's top");
                         } else {
-                            assertEquals(box.getMaxY(), shown.getMaxY(), 1, what + ": up from the box's bottom");
+                            assertEquals(capsule(combo).getMaxY(), shown.getMaxY(), 1, what + ": up from the capsule's bottom");
                         }
                         assertNotEquals(Color.TRANSPARENT, fill(check), what + ": the selected row's checkmark");
                         var other = cell(list, 2);
@@ -1061,9 +1061,9 @@ public class PopupsTest {
                             var row = selected.localToScreen(selected.getLayoutBounds());
                             assertTrue(row.getMinY() >= menu.getMinY() && row.getMaxY() <= menu.getMaxY(), what + ": the selected row in the menu");
                         } else if (spacer < 300) {
-                            assertEquals(box.getMinY(), menu.getMinY(), 1, what + ": down from the box's top");
+                            assertEquals(capsule(choice).getMinY(), menu.getMinY(), 1, what + ": down from the capsule's top");
                         } else {
-                            assertEquals(box.getMaxY(), menu.getMaxY(), 1, what + ": up from the box's bottom");
+                            assertEquals(capsule(choice).getMaxY(), menu.getMaxY(), 1, what + ": up from the capsule's bottom");
                         }
                     });
                     hidePopups();
@@ -1116,9 +1116,9 @@ public class PopupsTest {
                         var list = popupList(combo);
                         var shown = list.localToScreen(list.getLayoutBounds());
                         if (spacer < 300) {
-                            assertEquals(box.getMinY(), shown.getMinY(), 1, what + ": down from the box's top");
+                            assertEquals(capsule(combo).getMinY(), shown.getMinY(), 1, what + ": down from the capsule's top");
                         } else {
-                            assertEquals(box.getMaxY(), shown.getMaxY(), 1, what + ": up from the box's bottom");
+                            assertEquals(capsule(combo).getMaxY(), shown.getMaxY(), 1, what + ": up from the capsule's bottom");
                         }
                         assertEquals(box.getMinX(), shown.getMinX(), 1, what + ": at the box's left edge");
                         combo.hide();
@@ -1301,9 +1301,9 @@ public class PopupsTest {
                                         assertTrue(shown.getMinY() < box.getMinY() - 1, what + ": more rows than fit below the button's top");
                                         assertEquals(bottom, shown.getMaxY(), 1, what + ": up to the safe area's bottom");
                                     } else if (spacer < 300) {
-                                        assertEquals(box.getMinY(), shown.getMinY(), 1, what + ": down from the button's top");
+                                        assertEquals(capsule(button).getMinY(), shown.getMinY(), 1, what + ": down from the capsule's top");
                                     } else {
-                                        assertEquals(box.getMaxY(), shown.getMaxY(), 1, what + ": up from the button's bottom");
+                                        assertEquals(capsule(button).getMaxY(), shown.getMaxY(), 1, what + ": up from the capsule's bottom");
                                     }
                                 });
                             }
@@ -1330,6 +1330,43 @@ public class PopupsTest {
                 MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
                 MobileTheme.setSystemSafeArea(null);
             });
+        }
+    }
+
+    // The capsule is what the theme draws of the control, the fill inside its bounds. One that an app styles to fill
+    // its bounds has the menu or list at its bounds.
+    @Test
+    public void iosMenuLiesOverWhatTheThemeDraws() throws Exception {
+        for (String kind : List.of("MenuButton", "ChoiceBox", "ComboBox")) {
+            // in the upper half, in the lower half
+            for (double spacer : new double[]{100, 500}) {
+                var control = FxPlatform.runAndWait(() -> {
+                    MobileTheme.setPlatform(MobileOs.IOS);
+                    var created = dropDown(kind);
+                    created.setStyle("-fx-background-insets: 0;");
+                    return created;
+                });
+                var space = FxPlatform.runAndWait(Region::new);
+                FxPlatform.runAndWait(() -> space.setMinHeight(spacer));
+                var scene = FxPlatform.showScene(() -> new Scene(new VBox(space, control)), 393, 852);
+                // an iPhone's height, whole on the headless screen
+                FxPlatform.runAndWait(() -> scene.getWindow().setY(Screen.getPrimary().getVisualBounds().getMinY()));
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> show(control));
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var what = kind + " at " + spacer;
+                    var box = control.localToScreen(control.getLayoutBounds());
+                    var content = ((PopupControl) showingPopup()).getSkin().getNode();
+                    var shown = content.localToScreen(content.getLayoutBounds());
+                    if (spacer < 300) {
+                        assertEquals(box.getMinY(), shown.getMinY(), 1, what + ": down from the top of its bounds");
+                    } else {
+                        assertEquals(box.getMaxY(), shown.getMaxY(), 1, what + ": up from the bottom of its bounds");
+                    }
+                });
+                hidePopups();
+            }
         }
     }
 
@@ -2529,6 +2566,13 @@ public class PopupsTest {
         node.applyCss();
         var background = ((Region) node).getBackground();
         return background == null || background.getFills().isEmpty() ? Color.TRANSPARENT : background.getFills().get(0).getFill();
+    }
+
+    // UIButton's capsule on the screen as the iOS theme draws it, 5 pt inside the top and the bottom of the control:
+    // 34 pt in the 44 pt touch target
+    private static Bounds capsule(Control control) {
+        var box = control.localToScreen(control.getLayoutBounds());
+        return new BoundingBox(box.getMinX(), box.getMinY() + 5, box.getWidth(), box.getHeight() - 10);
     }
 
     // the menu itself on the screen, without the shadow around it

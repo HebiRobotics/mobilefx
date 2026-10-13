@@ -265,6 +265,69 @@ public class TimePickerTest {
         }
     }
 
+    @Test
+    public void periodOfA24HourLocale() {
+        var format = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            for (Locale locale : new Locale[]{Locale.CHINA, Locale.JAPAN, Locale.GERMANY}) {
+                Locale.setDefault(Locale.Category.FORMAT, locale);
+                FxPlatform.runAndWait(() -> {
+                    var picker = new TimePicker(LocalTime.of(15, 0));
+                    assertTrue(picker.isUse24Hour(), locale.toString());
+                    picker.setUse24Hour(false);
+                    layOut(MobileOs.IOS, picker);
+                    // Chinese and Japanese write AM/PM before the hour on a 12 hour clock, German after it
+                    assertEquals(locale == Locale.GERMANY ? "Hour" : "AM/PM", wheels(picker).get(0).getAccessibleText(), locale.toString());
+                });
+            }
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, format);
+        }
+    }
+
+    // the phone's 24 hour setting, which the hosts pass as the hc extension of the locale
+    @Test
+    public void localeHourCycle() {
+        var format = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("en-US-u-hc-h23"));
+            FxPlatform.runAndWait(() -> {
+                var picker = new TimePicker(LocalTime.of(21, 41));
+                layOut(MobileOs.IOS, picker);
+                assertEquals(List.of("Hour", "Minute"), wheels(picker).stream().map(Node::getAccessibleText).toList(), "no AM/PM");
+                assertEquals(24, wheels(picker).get(0).getItems().size());
+                assertEquals("21", text(wheels(picker).get(0)));
+            });
+            Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("de-AT-u-hc-h12"));
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                FxPlatform.runAndWait(() -> {
+                    var picker = new TimePicker(LocalTime.of(11, 59));
+                    layOut(platform, picker);
+                    var wheels = wheels(picker);
+                    assertEquals(List.of("Hour", "Minute", "AM/PM"), wheels.stream().map(Node::getAccessibleText).toList());
+                    var hours = wheels.get(0);
+                    assertEquals(12, hours.getItems().size());
+                    assertEquals("AM", text(wheels.get(2)));
+                    lift(hours, drag(platform, hours, 1));
+                    assertEquals(1, hours.turns.get(), platform.name());
+                    assertEquals("PM", text(wheels.get(2)), platform.name());
+                    assertEquals(LocalTime.of(12, 59), picker.getValue(), platform + " 11 AM to 12");
+                });
+            }
+            // h11 and h24 number the same two clocks from 0 and to 24
+            Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("de-AT-u-hc-h11"));
+            assertFalse(FxPlatform.runAndWait(() -> new TimePicker().isUse24Hour()), "h11");
+            Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("en-US-u-hc-h24"));
+            assertTrue(FxPlatform.runAndWait(() -> new TimePicker().isUse24Hour()), "h24");
+            Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("en-US-u-fw-mon"));
+            assertFalse(FxPlatform.runAndWait(() -> new TimePicker().isUse24Hour()), "US without an hour cycle");
+            Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("de-AT-u-hc-h25"));
+            assertTrue(FxPlatform.runAndWait(() -> new TimePicker().isUse24Hour()), "Austria with an unknown one");
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, format);
+        }
+    }
+
     @SuppressWarnings("unchecked")
     static List<WheelPicker<Object>> wheels(Parent picker) {
         return picker.getChildrenUnmodifiable().stream()
