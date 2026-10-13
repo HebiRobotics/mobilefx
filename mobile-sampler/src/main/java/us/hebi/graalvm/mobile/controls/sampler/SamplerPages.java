@@ -152,6 +152,7 @@ public class SamplerPages {
                 new SamplerPage("Open menu button", SamplerPages::openMenuButton),
                 new SamplerPage("Open combo box", SamplerPages::openComboBox),
                 new SamplerPage("Menus at the bottom", SamplerPages::menusAtTheBottom),
+                new SamplerPage("Long menus", SamplerPages::longMenus),
                 new SamplerPage("Lists", SamplerPages::lists),
                 new SamplerPage("Long list", SamplerPages::longList),
                 new SamplerPage("Navigation", SamplerPages::navigation),
@@ -387,6 +388,15 @@ public class SamplerPages {
         var column = column(section("Menus that open upward"), space, flow(menu, choice, combo));
         column.setPrefHeight(LOW_PAGE_HEIGHT);
         return column;
+    }
+
+    // Menus taller than their room, which scroll
+    private static Region longMenus() {
+        var menu = new MenuButton("Menu");
+        menu.getItems().setAll(IntStream.rangeClosed(1, 40).mapToObj(i -> new MenuItem("Item " + i)).toList());
+        var choice = new ChoiceBox<>(FXCollections.observableArrayList(IntStream.rangeClosed(1, 40).mapToObj(i -> "Item " + i).toList()));
+        choice.getSelectionModel().select(0);
+        return column(section("MenuButton and ChoiceBox with 40 items"), flow(menu, choice));
     }
 
     private static Region lists() {

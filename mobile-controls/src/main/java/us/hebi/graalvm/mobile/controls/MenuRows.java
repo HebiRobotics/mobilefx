@@ -12,7 +12,6 @@ import javafx.geometry.Point2D;
 import javafx.geometry.VPos;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
-import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.CustomMenuItem;
@@ -28,7 +27,6 @@ import javafx.scene.input.TouchEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
-import javafx.scene.transform.Scale;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,8 +37,9 @@ import java.util.function.Consumer;
  * ContextMenu's rows, so the themes' rules for those apply: a check or radio mark, the graphic, the text and a
  * submenu's arrow, each column as wide as its widest part, and a SeparatorMenuItem's line as a row of its own.
  * The row under a finger that has not moved is lit and chosen at the lift, a finger that moves scrolls rows
- * taller than their room, past their ends by UIScrollView's rubber band in the iOS theme and stretched like
- * Android 12's EdgeEffect in the Android one. A Menu's row shows its items in place under a row that leads back.
+ * taller than their room as it scrolls a page ({@link Scrolling}): on with the platform's fling after the lift,
+ * past their ends by UIScrollView's rubber band in the iOS theme and stretched like Android 12's EdgeEffect in
+ * the Android one. A Menu's row shows its items in place under a row that leads back.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -55,11 +54,13 @@ final class MenuRows extends Region {
         box.setManaged(false);
         getChildren().add(box);
         setClip(clip);
+        // before the rows' own filters, which ask it whether a press caught the rows on their way
+        scrolling = Scrolling.install(this);
         addEventFilter(MouseEvent.MOUSE_PRESSED, this::pressed);
         addEventFilter(MouseEvent.MOUSE_DRAGGED, this::dragged);
         addEventFilter(MouseEvent.MOUSE_RELEASED, this::released);
         // iOS's glass turns a touch held still into a right press and leaves out its release
-        addEventFilter(TouchEvent.TOUCH_RELEASED, event -> lifted());
+        addEventFilter(TouchEvent.TOUCH_RELEASED, event -> activate(null));
         addEventFilter(ScrollEvent.ANY, this::scrolled);
     }
 
@@ -74,7 +75,6 @@ final class MenuRows extends Region {
 
     private void build() {
         clear();
-        android = MobileTheme.getPlatform() == MobileOs.ANDROID;
         if (!path.isEmpty()) {
             var back = new Row(path.get(path.size() - 1));
             back.back = true;
@@ -107,10 +107,7 @@ final class MenuRows extends Region {
     }
 
     private void clear() {
-        bounce.stop();
-        held = false;
-        past = 0;
-        showOverscroll(0);
+        scrolling.stop();
         activate(null);
         pressed = null;
         cleanup.forEach(Runnable::run);
@@ -169,132 +166,61 @@ final class MenuRows extends Region {
         }
         start = new Point2D(event.getSceneX(), event.getSceneY());
         moved = false;
-        // the finger catches a spring where it is
-        bounce.stop();
-        held = true;
-        past = android ? overscroll : Scrolling.rubberBandOvershoot(overscroll, getHeight());
-        pressed = rowAt(event.getSceneX(), event.getSceneY());
+        // none for a press that caught the rows on their way
+        pressed = scrolling.scrolledSincePress() ? null : rowAt(event.getSceneX(), event.getSceneY());
         activate(pressed);
     }
 
+    // the drag itself is the scroller's, also past the ends and on after the lift
     private void dragged(MouseEvent event) {
-        if (start == null) {
-            return;
-        }
-        if (!moved && start.distance(event.getSceneX(), event.getSceneY()) > Gestures.TOUCH_SLOP) {
+        if (start != null && !moved && start.distance(event.getSceneX(), event.getSceneY()) > Gestures.TOUCH_SLOP) {
             moved = true;
             activate(null);
-            lastY = event.getSceneY();
-        }
-        if (moved) {
-            scrollBy(lastY - event.getSceneY());
-            lastY = event.getSceneY();
         }
     }
 
     private void released(MouseEvent event) {
-        Row row = moved || start == null ? null : pressed;
+        Row row = moved || start == null || scrolling.scrolledSincePress() ? null : pressed;
         start = null;
         pressed = null;
-        lifted();
+        activate(null);
         if (row != null && event.getButton() == MouseButton.PRIMARY) {
             choose(row);
         }
     }
 
-    // springs the rows back to the edge from rest, jumps under reduced motion
-    private void lifted() {
-        activate(null);
-        if (!held) {
-            return;
-        }
-        held = false;
-        past = 0;
-        if (overscroll == 0) {
-            return;
-        }
-        if (!Motion.isOn(this)) {
-            showOverscroll(0);
-            return;
-        }
-        side = Math.signum(overscroll);
-        bounce.set(overscroll);
-        bounce.animateTo(android ? Motion.STRETCH : Motion.BOUNCE, 0, 0);
-    }
-
     // a touch screen's own would scroll the rows a second time, a mouse's wheel has no drag
     private void scrolled(ScrollEvent event) {
         if (!event.isDirect() && event.getEventType() == ScrollEvent.SCROLL && !event.isInertia()) {
-            double to = Math.max(0, Math.min(scroll - event.getDeltaY(), maxScroll()));
-            if (to != scroll) {
-                scroll = to;
-                requestLayout();
-            }
+            scrollPixels(-event.getDeltaY());
         }
         event.consume();
     }
 
-    // by the finger's pixels, positive toward the end, and past the edge where the rows stop
-    private void scrollBy(double pixels) {
-        if (past != 0) {
-            // back toward the rows takes the overscroll first
-            double next = past + pixels;
-            if (next * past > 0) {
-                past = next;
-                showOverscroll(android ? past : Scrolling.rubberBand(past, getHeight()));
-                return;
-            }
-            past = 0;
-            showOverscroll(0);
-            pixels = next;
-        }
+    /**
+     * Moves the rows as far as they go, for {@link Scrolling}
+     *
+     * @param pixels toward the end, negative toward the start
+     * @return the pixels past an end that they could not move
+     */
+    double scrollPixels(double pixels) {
         double wanted = scroll + pixels;
         double to = Math.max(0, Math.min(wanted, maxScroll()));
         if (to != scroll) {
             scroll = to;
             requestLayout();
         }
-        double rest = wanted - to;
-        if (rest != 0 && Motion.isOn(this) && getHeight() > 0) {
-            past = rest;
-            showOverscroll(android ? past : Scrolling.rubberBand(past, getHeight()));
-        }
+        return wanted - to;
     }
 
-    private void bounced(double value) {
-        // the stretch's spring passes the edge a little
-        if (value * side < 0) {
-            bounce.stop();
-            showOverscroll(0);
-        } else {
-            showOverscroll(value);
-        }
+    // [px] the rows' way up from rest
+    double getScroll() {
+        return scroll;
     }
 
-    /**
-     * @param value pixels past the end, negative past the start, the rows' offset on iOS and the stretch's
-     *              pull on Android
-     */
-    private void showOverscroll(double value) {
-        overscroll = value;
-        if (!android) {
-            box.setTranslateY(-value);
-            return;
-        }
-        if (value == 0) {
-            box.getTransforms().remove(stretch);
-            box.setCache(false);
-            box.setCacheHint(CacheHint.DEFAULT);
-            return;
-        }
-        if (!box.getTransforms().contains(stretch)) {
-            box.getTransforms().add(stretch);
-            // a stretch repaints the rows at each scale, cached ones scale a texture, see Scrolling.cache
-            box.setCacheHint(CacheHint.SCALE);
-            box.setCache(true);
-        }
-        stretch.setY(1 + Scrolling.stretch(value, getHeight()));
-        stretch.setPivotY(Scrolling.stretchPivot(value, scroll, getHeight()));
+    // what moves past an end
+    Node getContent() {
+        return box;
     }
 
     private void activate(Row row) {
@@ -346,7 +272,8 @@ final class MenuRows extends Region {
         build();
     }
 
-    private double maxScroll() {
+    // [px] how far the rows scroll, 0 for rows that fit
+    double maxScroll() {
         return Math.max(0, contentHeight() - getHeight());
     }
 
@@ -428,8 +355,9 @@ final class MenuRows extends Region {
             }
             reveal = -1;
         }
-        scroll = snapPositionY(Math.max(0, Math.min(scroll, content - height)));
-        box.resizeRelocate(0, -scroll, width, content);
+        // not snapped itself, the last steps of a fling are less than a pixel
+        scroll = Math.max(0, Math.min(scroll, content - height));
+        box.resizeRelocate(0, -snapPositionY(scroll), width, content);
         double y = 0;
         for (Node row : box.rows()) {
             if (row.isVisible()) {
@@ -602,12 +530,11 @@ final class MenuRows extends Region {
     private final Box box = new Box();
     private final Rectangle clip = new Rectangle();
     private final List<Runnable> cleanup = new ArrayList<>();
-    private final SpringTransition bounce = new SpringTransition(BOUNCE_PRECISION, this::bounced);
-    private final Scale stretch = new Scale();
+    // the finger's drag, the fling after it and the rubber band or stretch past the ends, as a page's
+    private final Scrolling scrolling;
     private List<? extends MenuItem> roots = List.of();
     // the submenus on the way to the one whose items show, none for the menu's own
     private final List<Menu> path = new ArrayList<>();
-    private boolean android;
     private double leftWidth;
     private double graphicWidth;
     private double labelWidth;
@@ -616,18 +543,11 @@ final class MenuRows extends Region {
     private double scroll;
     private int reveal = -1;
     private Point2D start;
-    private double lastY;
     private boolean moved;
-    private boolean held;
     private Row pressed;
     private Row active;
-    // finger pixels past the edge, positive past the end
-    private double past;
-    private double overscroll;
-    private double side;
 
     private static final PseudoClass CHECKED = PseudoClass.getPseudoClass("checked");
     private static final PseudoClass DISABLED = PseudoClass.getPseudoClass("disabled");
-    private static final double BOUNCE_PRECISION = 0.5;
 
 }

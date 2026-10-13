@@ -1,6 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
 import com.sun.javafx.scene.SceneHelper;
+import javafx.animation.Animation;
 import javafx.application.Application;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.CssMetaData;
@@ -24,6 +25,7 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.SplitMenuButton;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -33,6 +35,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.transform.Scale;
+import javafx.scene.transform.Translate;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 import javafx.util.Duration;
@@ -123,7 +126,7 @@ public class SceneMenuTest {
                     assertEquals(page.root.getWidth(), menu.getWidth(), what + ": fills the layer");
                     assertEquals(page.root.getHeight(), menu.getHeight(), what);
                     if (control instanceof MenuButton button) {
-                        // the stock skin's menu has its items again, which it keeps in step by index
+                        // the skin's stock menu, which shows without a root, keeps the button's items
                         assertEquals(button.getItems(), button.getItems().get(0).getParentPopup().getItems(), what);
                         button.getItems().add(new MenuItem("Later"));
                         assertEquals(button.getItems(), button.getItems().get(0).getParentPopup().getItems(), what);
@@ -280,7 +283,7 @@ public class SceneMenuTest {
     public void placedAtItsControlInsideTheRoot() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : KINDS) {
-                boolean ios = platform == MobileOs.IOS;
+                boolean ios = isOver(platform, kind);
                 var what = platform + " " + kind;
                 var control = control(platform, kind);
                 var page = page(control, 100, 60);
@@ -370,26 +373,10 @@ public class SceneMenuTest {
     public void tallMenuScrollsInItsRoom() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : KINDS) {
-                boolean ios = platform == MobileOs.IOS;
+                boolean ios = isOver(platform, kind);
                 var what = platform + " " + kind;
                 var fired = new ArrayList<String>();
-                var control = FxPlatform.runAndWait(() -> {
-                    MobileTheme.setPlatform(platform);
-                    if (kind.equals("ChoiceBox")) {
-                        var choice = new ChoiceBox<String>();
-                        choice.getItems().addAll(IntStream.range(0, 40).mapToObj(i -> "Item " + i).toList());
-                        choice.getSelectionModel().select(20);
-                        choice.valueProperty().addListener((observable, old, value) -> fired.add(value));
-                        return choice;
-                    }
-                    var button = new MenuButton("Menu");
-                    for (int i = 0; i < 40; i++) {
-                        var item = new MenuItem("Item " + i);
-                        item.setOnAction(event -> fired.add(item.getText()));
-                        button.getItems().add(item);
-                    }
-                    return (Control) button;
-                });
+                var control = tall(platform, kind, fired);
                 var page = page(control, 100, 200);
                 FxPlatform.runAndWait(() -> show(control));
                 FxPlatform.waitForEvents();
@@ -414,11 +401,16 @@ public class SceneMenuTest {
                             .findFirst().orElseThrow();
                 });
                 FxPlatform.runAndWait(() -> {
+                    long[] nanos = {0};
+                    scrolling(page.root).nanoTime = () -> nanos[0];
                     var onRow = sceneCenter(row);
                     glass(page.scene, MouseEvent.MOUSE_PRESSED, onRow);
                     for (int i = 1; i <= 10; i++) {
+                        nanos[0] += TOUCH_NANOS;
                         glass(page.scene, MouseEvent.MOUSE_DRAGGED, onRow.add(0, -10 * i));
                     }
+                    // held still before the lift, which then flings nothing
+                    nanos[0] += 200_000_000;
                     glass(page.scene, MouseEvent.MOUSE_RELEASED, onRow.add(0, -100));
                     assertTrue(isShowing(control), what + ": open after the drag");
                     assertEquals(List.of(), fired, what + ": a drag picks nothing");
@@ -429,6 +421,155 @@ public class SceneMenuTest {
                     assertEquals(-90, sceneCenter(row).getY() - (cardBounds(page.root).getMinY() + cardBounds(page.root).getHeight() / 2), 25, what + ": followed the finger");
                     hide(control);
                 });
+            }
+        }
+    }
+
+    // A flick goes on after the lift as far as the same flick takes a page of the theme, UIScrollView's decay or
+    // OverScroller's spline, also under reduced motion as a page's. A slow lift leaves the rows where they are.
+    @Test
+    public void flickCoastsAsFarAsAPage() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            for (String kind : KINDS) {
+                boolean ios = platform == MobileOs.IOS;
+                var what = platform + " " + kind;
+                var fired = new ArrayList<String>();
+                var control = tall(platform, kind, fired);
+                var page = page(control, 100, 200);
+                FxPlatform.runAndWait(() -> show(control));
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var rows = menuRows(page.root);
+                    var scrolling = scrolling(page.root);
+                    for (double speed : new double[]{1000, 3000, -1000}) {
+                        // from the middle, where either way has room
+                        rows.scrollPixels(rows.maxScroll() / 2 - rows.getScroll());
+                        menu(page.root).layout();
+                        var row = rows(page.root).get(20);
+                        flick(scrolling, row, sceneCenter(row), speed, 16);
+                        double released = rows.getScroll();
+                        assertEquals(Animation.Status.RUNNING, scrolling.fling.getStatus(), what + " at " + speed + ": goes on after the lift");
+                        scrolling.fling.interpolate(1);
+                        double page1 = pageFlingWay(speed, 16);
+                        double way = rows.getScroll() - released;
+                        // a menu shorter than a fast fling's way ends at its edge
+                        double room = speed > 0 ? rows.maxScroll() - released : -released;
+                        assertEquals(Math.abs(page1) < Math.abs(room) ? page1 : room, way, 0.5, what + " at " + speed + ": as far as a page");
+                        scrolling.stop();
+                    }
+                    rows.scrollPixels(rows.maxScroll() / 2 - rows.getScroll());
+                    menu(page.root).layout();
+                    var row = rows(page.root).get(20);
+                    flick(scrolling, row, sceneCenter(row), ios ? 200 : 40, 40);
+                    double released = rows.getScroll();
+                    assertTrue(released > rows.maxScroll() / 2, what + ": scrolled under the finger");
+                    assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), what + ": stays after a slow lift");
+                    assertEquals(0, pageFlingWay(ios ? 200 : 40, 40), 0, what + ": as a page");
+                    assertEquals(List.of(), fired, what + ": a flick picks nothing");
+                    assertTrue(isShowing(control), what + ": open after the flicks");
+                    hide(control);
+                });
+            }
+        }
+    }
+
+    // A press on rows that are on their way stops them where they are and chooses nothing, the next tap chooses
+    @Test
+    public void pressCatchesAFlingAndChoosesNothing() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            for (String kind : KINDS) {
+                var what = platform + " " + kind;
+                var fired = new ArrayList<String>();
+                var control = tall(platform, kind, fired);
+                var page = page(control, 100, 200);
+                FxPlatform.runAndWait(() -> show(control));
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var rows = menuRows(page.root);
+                    var scrolling = scrolling(page.root);
+                    rows.scrollPixels(-rows.getScroll());
+                    menu(page.root).layout();
+                    var first = rows(page.root).get(3);
+                    flick(scrolling, first, sceneCenter(first), 1000, 16);
+                    scrolling.fling.interpolate(0.1);
+                    assertTrue(scrolling.fling.velocity > 300, what + ": still at " + scrolling.fling.velocity + " px/s");
+                    double caught = rows.getScroll();
+                    menu(page.root).layout();
+                    var card = cardBounds(page.root);
+                    // not the ChoiceBox's selected one, whose choice changes no value
+                    var row = rows(page.root).stream().filter(candidate -> rows(page.root).indexOf(candidate) != 20
+                            && Math.abs(sceneCenter(candidate).getY() - (card.getMinY() + card.getHeight() / 2)) <= 48).findFirst().orElseThrow();
+                    var onRow = sceneCenter(row);
+                    fire(row, MouseEvent.MOUSE_PRESSED, onRow);
+                    assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), what + ": stopped by the press");
+                    assertFalse(row.getPseudoClassStates().contains(Gestures.ACTIVE), what + ": no row lit by that press");
+                    fire(row, MouseEvent.MOUSE_RELEASED, onRow);
+                    assertEquals(caught, rows.getScroll(), 0, what + ": where the press caught them");
+                    assertEquals(List.of(), fired, what + ": nothing chosen");
+                    assertTrue(isShowing(control), what + ": still open");
+
+                    fire(row, MouseEvent.MOUSE_PRESSED, onRow);
+                    assertTrue(row.getPseudoClassStates().contains(Gestures.ACTIVE), what + ": the next press is on the row");
+                    fire(row, MouseEvent.MOUSE_RELEASED, onRow);
+                    assertEquals(1, fired.size(), what + ": chosen by the next tap");
+                    assertFalse(isShowing(control), what + ": closed by the choice");
+                });
+            }
+        }
+    }
+
+    // A fling that reaches an end carries its speed past it: UIScrollView's bounce on iOS, EdgeEffect's stretch on
+    // Android, and back to the end
+    @Test
+    public void flingIntoAnEndBouncesOrStretches() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            for (String kind : KINDS) {
+                boolean ios = platform == MobileOs.IOS;
+                var what = platform + " " + kind;
+                var control = tall(platform, kind, new ArrayList<>());
+                var page = page(control, 100, 200);
+                FxPlatform.runAndWait(() -> {
+                    // the rows go past an end only with motion
+                    MobileTheme.animationsProperty().set(MobileTheme.Animations.ON);
+                    show(control);
+                });
+                var menu = FxPlatform.runAndWait(() -> menu(page.root));
+                FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !menu.lookup(".menu-surface").getParent().isCache()));
+                FxPlatform.runAndWait(() -> {
+                    var rows = menuRows(page.root);
+                    var scrolling = scrolling(page.root);
+                    rows.scrollPixels(200 - rows.getScroll());
+                    menu.layout();
+                    var row = rows(page.root).get(6);
+                    flick(scrolling, row, sceneCenter(row), -2000, 5);
+                    var fling = scrolling.fling;
+                    assertEquals(Animation.Status.RUNNING, fling.getStatus(), what + ": flung toward the start");
+                    assertTrue(rows.getScroll() > 100, what + ": released " + rows.getScroll() + " px before the start");
+                    double seconds = fling.getCycleDuration().toSeconds();
+                    for (double t = FRAME_SECONDS; fling.getStatus() == Animation.Status.RUNNING; t += FRAME_SECONDS) {
+                        assertTrue(t < seconds, what + ": reaches the start");
+                        fling.interpolate(t / seconds);
+                    }
+                    assertEquals(0, rows.getScroll(), 0, what + ": at the start");
+                    assertTrue(fling.velocity < -500, what + ": at the speed it has there, " + fling.velocity);
+
+                    var bounce = scrolling.bounce;
+                    assertEquals(Animation.Status.RUNNING, bounce.getStatus(), what + ": goes on past the start");
+                    double cycle = bounce.getCycleDuration().toSeconds();
+                    double peak = 0;
+                    for (double s = 0; s < cycle; s += 0.001) {
+                        bounce.interpolate(s / cycle);
+                        peak = Math.max(peak, pastTheEdge(rows.getContent()));
+                    }
+                    assertTrue(peak > (ios ? 10 : 0.005), what + ": " + (ios ? "the rows' way past the start " : "the stretch ") + peak);
+                    bounce.interpolate(1);
+                    assertEquals(0, pastTheEdge(rows.getContent()), 0, what + ": back at the start");
+                    assertEquals(0, rows.getScroll(), 0, what);
+                    bounce.stop();
+                    MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
+                    hide(control);
+                });
+                FxPlatform.waitForEvents();
             }
         }
     }
@@ -531,7 +672,7 @@ public class SceneMenuTest {
             for (String kind : KINDS) {
                 var control = control(platform, kind);
                 var page = page(control, 100, 60);
-                var onBox = FxPlatform.runAndWait(() -> sceneCenter(control));
+                var onBox = FxPlatform.runAndWait(() -> sceneCenter(opener(control)));
                 FxPlatform.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_MOVED, new Point2D(300, 500)));
                 for (String step : List.of("opens", "closes", "opens again", "closes again")) {
                     touch(page.scene, platform == MobileOs.IOS, onBox, onBox);
@@ -545,14 +686,23 @@ public class SceneMenuTest {
 
     // UIMenu opens at the press and takes that finger: the row it slides over is lit and the one it lifts on chosen,
     // and a lift beside the menu leaves it open (PopupsTest.iosMenuTakesTheFingerThatOpenedIt). Android's opens at
-    // the lift on the button.
+    // the lift on the button. A SplitMenuButton's arrow is that button.
     @Test
     public void menuButtonTouchAsWithTheWindow() throws Exception {
+        for (String kind : List.of("MenuButton", "SplitMenuButton")) {
+            menuButtonTouchAsWithTheWindow(kind);
+        }
+    }
+
+    private static void menuButtonTouchAsWithTheWindow(String kind) throws Exception {
         var fired = new ArrayList<String>();
-        var button = (MenuButton) control(MobileOs.IOS, "MenuButton");
-        FxPlatform.runAndWait(() -> button.getItems().forEach(item -> item.setOnAction(event -> fired.add(item.getText()))));
+        var button = (MenuButton) control(MobileOs.IOS, kind);
+        FxPlatform.runAndWait(() -> {
+            button.getItems().forEach(item -> item.setOnAction(event -> fired.add(item.getText())));
+            button.setOnAction(event -> fired.add("action"));
+        });
         var page = page(button, 100, 60);
-        var onButton = FxPlatform.runAndWait(() -> sceneCenter(button));
+        var onButton = FxPlatform.runAndWait(() -> sceneCenter(opener(button)));
         FxPlatform.runAndWait(() -> {
             glass(page.scene, MouseEvent.MOUSE_ENTERED, onButton);
             glass(page.scene, MouseEvent.MOUSE_PRESSED, onButton);
@@ -587,19 +737,68 @@ public class SceneMenuTest {
             button.hide();
         });
 
-        var material = (MenuButton) control(MobileOs.ANDROID, "MenuButton");
+        var material = (MenuButton) control(MobileOs.ANDROID, kind);
         var materialPage = page(material, 100, 60);
-        var onMaterial = FxPlatform.runAndWait(() -> sceneCenter(material));
+        var onMaterial = FxPlatform.runAndWait(() -> sceneCenter(opener(material)));
         FxPlatform.runAndWait(() -> {
             glass(materialPage.scene, MouseEvent.MOUSE_MOVED, onMaterial);
             glass(materialPage.scene, MouseEvent.MOUSE_PRESSED, onMaterial);
-            assertFalse(material.isShowing(), "closed while held");
-            assertTrue(material.isArmed(), "pressed while held");
+            assertFalse(material.isShowing(), kind + ": closed while held");
+            assertTrue(material.isArmed(), kind + ": pressed while held");
             glass(materialPage.scene, MouseEvent.MOUSE_RELEASED, onMaterial);
-            assertTrue(material.isShowing(), "open at the lift");
-            assertNotNull(menu(materialPage.root), "in the scene");
+            assertTrue(material.isShowing(), kind + ": open at the lift");
+            assertNotNull(menu(materialPage.root), kind + ": in the scene");
             material.hide();
         });
+    }
+
+    // A SplitMenuButton's label is a button: armed under the finger, it fires the action at the lift and opens no
+    // menu, and lets go of a finger that leaves it. The arrow opens the menu and fires nothing.
+    @Test
+    public void splitMenuButtonLabelFiresItsAction() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var fired = new ArrayList<String>();
+            var split = (SplitMenuButton) control(platform, "SplitMenuButton");
+            FxPlatform.runAndWait(() -> {
+                split.getItems().forEach(item -> item.setOnAction(event -> fired.add(item.getText())));
+                split.setOnAction(event -> fired.add("action"));
+            });
+            var page = page(split, 100, 60);
+            var onLabel = FxPlatform.runAndWait(() -> sceneCenter(split.lookup(".label")));
+            var onArrow = FxPlatform.runAndWait(() -> sceneCenter(split.lookup(".arrow-button")));
+            FxPlatform.runAndWait(() -> {
+                glass(page.scene, MouseEvent.MOUSE_MOVED, onLabel);
+                glass(page.scene, MouseEvent.MOUSE_PRESSED, onLabel);
+                assertTrue(split.isArmed(), platform + ": pressed while held");
+                assertFalse(split.isShowing(), platform + ": the label opens nothing");
+                glass(page.scene, MouseEvent.MOUSE_RELEASED, onLabel);
+                assertEquals(List.of("action"), fired, platform + ": fired at the lift, once");
+                assertFalse(split.isArmed(), platform.name());
+                assertFalse(split.isShowing(), platform.name());
+                assertNull(menu(page.root), platform.name());
+                fired.clear();
+
+                var beside = onLabel.add(0, 200);
+                glass(page.scene, MouseEvent.MOUSE_PRESSED, onLabel);
+                slide(page.scene, onLabel, beside);
+                assertFalse(split.isArmed(), platform + ": let go beside the button");
+                glass(page.scene, MouseEvent.MOUSE_RELEASED, beside);
+                assertEquals(List.of(), fired, platform + ": no action after sliding off");
+            });
+            touch(page.scene, platform == MobileOs.IOS, onArrow, onArrow);
+            FxPlatform.waitForEvents();
+            var onRow = FxPlatform.runAndWait(() -> {
+                assertTrue(split.isShowing(), platform + ": the arrow opens the menu");
+                assertNotNull(menu(page.root), platform + ": in the scene");
+                assertEquals(List.of(), fired, platform + ": the arrow fires nothing");
+                return sceneCenter(rows(page.root).get(1));
+            });
+            touch(page.scene, platform == MobileOs.IOS, onRow, onRow);
+            FxPlatform.runAndWait(() -> {
+                assertEquals(List.of("Two"), fired, platform + ": the row's own action");
+                assertFalse(split.isShowing(), platform + ": closed by the choice");
+            });
+        }
     }
 
     // a tap on a row acts once and closes, on a ChoiceBox it selects, and a disabled row does nothing
@@ -858,8 +1057,112 @@ public class SceneMenuTest {
                 choice.getSelectionModel().select(1);
                 return choice;
             }
-            return new MenuButton("Menu", null, new MenuItem("One"), new MenuItem("Two"), new MenuItem("Three"), new MenuItem("Four"));
+            var button = kind.equals("SplitMenuButton") ? new SplitMenuButton() : new MenuButton();
+            button.setText("Menu");
+            button.getItems().addAll(new MenuItem("One"), new MenuItem("Two"), new MenuItem("Three"), new MenuItem("Four"));
+            return button;
         });
+    }
+
+    // forty items, more than fit, the twenty-first selected in a ChoiceBox. An item that is chosen adds its text.
+    private static Control tall(MobileOs platform, String kind, List<String> fired) {
+        return FxPlatform.runAndWait(() -> {
+            MobileTheme.setPlatform(platform);
+            if (kind.equals("ChoiceBox")) {
+                var choice = new ChoiceBox<String>();
+                choice.getItems().addAll(IntStream.range(0, 40).mapToObj(i -> "Item " + i).toList());
+                choice.getSelectionModel().select(20);
+                choice.valueProperty().addListener((observable, old, value) -> fired.add(value));
+                return choice;
+            }
+            var button = kind.equals("SplitMenuButton") ? new SplitMenuButton() : new MenuButton();
+            button.setText("Menu");
+            for (int i = 0; i < 40; i++) {
+                var item = new MenuItem("Item " + i);
+                item.setOnAction(event -> fired.add(item.getText()));
+                button.getItems().add(item);
+            }
+            return (Control) button;
+        });
+    }
+
+    private static MenuRows menuRows(MobileRoot root) {
+        return (MenuRows) menu(root).getCard().getChildrenUnmodifiable().get(0);
+    }
+
+    // the scroller of the menu's rows, whose clock a test sets and whose fling it plays by hand
+    private static Scrolling scrolling(MobileRoot root) {
+        return (Scrolling) menuRows(root).getProperties().get(Scrolling.class);
+    }
+
+    /**
+     * A finger that goes down on the node at the point, moves at a steady speed in drags that the screen reports
+     * every 8 ms on the scroller's clock, and lifts with the last one
+     *
+     * @param pixelsPerSecond of the content toward its end, so of a finger that moves up
+     */
+    private static void flick(Scrolling scrolling, Node target, Point2D from, double pixelsPerSecond, int drags) {
+        long[] nanos = {0};
+        scrolling.nanoTime = () -> nanos[0];
+        fire(target, MouseEvent.MOUSE_PRESSED, from);
+        var at = from;
+        for (int i = 1; i <= drags; i++) {
+            nanos[0] = i * TOUCH_NANOS;
+            at = from.add(0, -pixelsPerSecond * i * TOUCH_NANOS * 1E-9);
+            fire(target, MouseEvent.MOUSE_DRAGGED, at);
+        }
+        fire(target, MouseEvent.MOUSE_RELEASED, at);
+    }
+
+    // [px] how far the same flick takes a page of the theme after the lift
+    private static double pageFlingWay(double pixelsPerSecond, int drags) {
+        var filler = new Region();
+        filler.setMinHeight(20000);
+        var scroll = new ScrollPane(filler);
+        new Scene(scroll, 300, 400);
+        var scrolling = Scrolling.install(scroll);
+        // the first pass creates the skin
+        scroll.applyCss();
+        scroll.applyCss();
+        scroll.layout();
+        // from the middle, where either way has room
+        scroll.setVvalue(0.5);
+        scroll.layout();
+        flick(scrolling, filler, new Point2D(150, 300), pixelsPerSecond, drags);
+        double released = Scrolling.getOffset(scroll);
+        if (scrolling.fling.getStatus() == Animation.Status.RUNNING) {
+            scrolling.fling.interpolate(1);
+        }
+        return Scrolling.getOffset(scroll) - released;
+    }
+
+    // [px] the rubber band shows the rows past an end, or the part the stretch makes them longer by, 0 at rest
+    private static double pastTheEdge(Node content) {
+        double past = 0;
+        for (var transform : content.getTransforms()) {
+            if (transform instanceof Translate shift) {
+                past += Math.abs(shift.getY());
+            } else if (transform instanceof Scale stretch) {
+                past += Math.abs(stretch.getY() - 1);
+            }
+        }
+        return past;
+    }
+
+    // at the node, synthesized as from a touch
+    private static void fire(Node target, EventType<MouseEvent> type, Point2D scene) {
+        Event.fireEvent(target, new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    // what a finger opens the menu on, a SplitMenuButton's arrow
+    private static Node opener(Control control) {
+        return control instanceof SplitMenuButton ? control.lookup(".arrow-button") : control;
+    }
+
+    // UIMenu lies over its control, but drops below a SplitMenuButton, whose label is a button
+    private static boolean isOver(MobileOs platform, String kind) {
+        return platform == MobileOs.IOS && !kind.equals("SplitMenuButton");
     }
 
     // The control at a place of a page that counts its layouts, with a node that counts its CSS passes, in a root
@@ -1054,9 +1357,12 @@ public class SceneMenuTest {
     }
 
     private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
-    private static final List<String> KINDS = List.of("MenuButton", "ChoiceBox");
+    private static final List<String> KINDS = List.of("MenuButton", "SplitMenuButton", "ChoiceBox");
     private static final List<String> STATES = List.of("checked", "disabled");
     private static final double DRAG = 100;
+    // between two samples of a touch screen
+    private static final long TOUCH_NANOS = 8_000_000;
+    private static final double FRAME_SECONDS = 1 / 120.0;
     private static final String COUNTED = "data:text/css,.counted { -fx-opacity: 1; } .counted:test { -fx-opacity: 0.5; }";
 
 }

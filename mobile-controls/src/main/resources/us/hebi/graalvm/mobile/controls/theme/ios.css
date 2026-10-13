@@ -6699,12 +6699,8 @@ Text {
   -fx-padding: 0 0 0 28px;
 }
 
-.menu-button {
+.menu-button, .split-menu-button {
   -fx-skin: "us.hebi.graalvm.mobile.controls.TouchMenuButtonSkin";
-}
-
-.split-menu-button {
-  -fx-skin: "us.hebi.graalvm.mobile.controls.TouchSplitMenuButtonSkin";
 }
 
 .combo-box, .choice-box {

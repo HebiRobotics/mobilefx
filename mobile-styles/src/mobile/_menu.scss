@@ -238,13 +238,10 @@ $list-max-width: null !default;
   }
 }
 
-// A MenuButton's menu takes the finger that opened it on iOS and opens when the finger lifts on Android
-.menu-button {
+// A MenuButton's menu takes the finger that opened it on iOS and opens when the finger lifts on Android, as a
+// SplitMenuButton's from its arrow
+.menu-button, .split-menu-button {
   -fx-skin: "us.hebi.graalvm.mobile.controls.TouchMenuButtonSkin";
-}
-
-.split-menu-button {
-  -fx-skin: "us.hebi.graalvm.mobile.controls.TouchSplitMenuButtonSkin";
 }
 
 // UIKit's pop-up button is as wide as its selected title, Android's Spinner as its longest item. An editable

@@ -32,8 +32,8 @@ import java.util.function.DoubleUnaryOperator;
 import java.util.function.LongSupplier;
 
 /**
- * Finger scrolling for a ScrollPane, or a ListView's cells through {@link ScrollingListViewSkin},
- * on mouse drags, which is what JavaFX synthesizes from touch:
+ * Finger scrolling for a ScrollPane, a ListView's cells through {@link ScrollingListViewSkin} or the rows of a
+ * menu in the scene ({@link MenuRows}), on mouse drags, which is what JavaFX synthesizes from touch:
  * starts once a drag along the axis passes the touch slop, keeps going like the platform's fling and
  * shows the scroll bar only while moving. Direct (touch) scroll events are dropped so they do not
  * scroll a second time, the mouse wheel still works. A press during a fling stops it and does not
@@ -87,6 +87,12 @@ public class Scrolling {
     static Scrolling install(ScrollingVirtualFlow<?> flow) {
         var installed = installed(flow, !flow.isVertical());
         return installed != null ? installed : new Scrolling(flow, !flow.isVertical(), new FlowTarget(flow));
+    }
+
+    // the rows of a menu in the scene
+    static Scrolling install(MenuRows rows) {
+        var installed = installed(rows, false);
+        return installed != null ? installed : new Scrolling(rows, false, new RowsTarget(rows));
     }
 
     private static Scrolling installed(Region scroll, boolean horizontal) {
@@ -198,6 +204,22 @@ public class Scrolling {
         scroll.removeEventFilter(Gestures.CANCELED, onCanceled);
         scroll.removeEventFilter(ScrollEvent.ANY, onScroll);
         target.dispose();
+    }
+
+    /**
+     * Ends a fling, a bounce and a finger's drag where they are, with the content back inside its edges, e.g. for a
+     * menu's rows that are replaced
+     */
+    void stop() {
+        fling.stop();
+        bounce.stop();
+        settle.stop();
+        start = Double.NaN;
+        dragging = false;
+        past = 0;
+        if (overscroll != 0) {
+            showOverscroll(0);
+        }
     }
 
     /**
@@ -945,6 +967,61 @@ public class Scrolling {
         }
 
         private final ScrollingVirtualFlow<?> flow;
+
+    }
+
+    private static class RowsTarget implements Target {
+
+        RowsTarget(MenuRows rows) {
+            this.rows = rows;
+        }
+
+        @Override
+        public double move(double pixels) {
+            return rows.scrollPixels(pixels);
+        }
+
+        @Override
+        public double position() {
+            return rows.getScroll();
+        }
+
+        @Override
+        public boolean atEdge(double side) {
+            return side > 0 ? rows.getScroll() >= rows.maxScroll() : rows.getScroll() <= 0;
+        }
+
+        @Override
+        public boolean overflows() {
+            return rows.maxScroll() > 0;
+        }
+
+        @Override
+        public double viewport() {
+            return rows.getHeight();
+        }
+
+        @Override
+        public double offset() {
+            return rows.getScroll();
+        }
+
+        @Override
+        public Node content() {
+            return rows.getContent();
+        }
+
+        // the theme's, a menu has no skin
+        @Override
+        public Motion.Style motion() {
+            return null;
+        }
+
+        @Override
+        public void dispose() {
+        }
+
+        private final MenuRows rows;
 
     }
 

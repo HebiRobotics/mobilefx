@@ -472,6 +472,43 @@ public class PopupsTest {
         }
     }
 
+    // A SplitMenuButton's label is a button: it fires the action at the lift and opens no menu. The arrow opens the
+    // menu, without a MobileRoot in the stock menu's window, and fires nothing.
+    @Test
+    public void splitMenuButtonLabelFiresItsAction() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var fired = new ArrayList<String>();
+            var split = FxPlatform.runAndWait(() -> {
+                MobileTheme.setPlatform(platform);
+                var created = (SplitMenuButton) dropDown("SplitMenuButton");
+                created.setOnAction(event -> fired.add("action"));
+                return created;
+            });
+            var scene = FxPlatform.showScene(() -> new Scene(new VBox(split)), 393, 600);
+            FxPlatform.waitForEvents();
+            var onLabel = FxPlatform.runAndWait(() -> sceneCenter(split.lookup(".label")));
+            var onArrow = FxPlatform.runAndWait(() -> sceneCenter(split.lookup(".arrow-button")));
+            FxPlatform.runAndWait(() -> {
+                glass(scene, MouseEvent.MOUSE_MOVED, onLabel);
+                glass(scene, MouseEvent.MOUSE_PRESSED, onLabel);
+                assertTrue(split.isArmed(), platform + ": pressed while held");
+                glass(scene, MouseEvent.MOUSE_RELEASED, onLabel);
+                assertEquals(List.of("action"), fired, platform + ": fired at the lift, once");
+                assertFalse(split.isArmed(), platform.name());
+                assertFalse(split.isShowing(), platform + ": the label opens nothing");
+                fired.clear();
+            });
+            touch(scene, platform == MobileOs.IOS, onArrow, onArrow);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertTrue(split.isShowing(), platform + ": the arrow opens the menu");
+                assertNotNull(menuItem(split, 1), platform + ": in its window");
+                assertEquals(List.of(), fired, platform + ": the arrow fires nothing");
+            });
+            hidePopups();
+        }
+    }
+
     @Test
     public void noCssWarningsInsidePopups() throws Exception {
         var warnings = new ArrayList<String>();
@@ -903,8 +940,7 @@ public class PopupsTest {
             var page = FxPlatform.runAndWait(() -> page(button));
             var scene = FxPlatform.showScene(() -> new Scene(page), 393, 600);
             FxPlatform.waitForEvents();
-            assertEquals(kind.equals("MenuButton") ? TouchMenuButtonSkin.class : TouchSplitMenuButtonSkin.class,
-                    FxPlatform.runAndWait(button::getSkin).getClass(), kind);
+            assertEquals(TouchMenuButtonSkin.class, FxPlatform.runAndWait(button::getSkin).getClass(), kind);
             var onButton = FxPlatform.runAndWait(() -> sceneCenter(kind.equals("MenuButton") ? button : button.lookup(".arrow-button")));
 
             FxPlatform.runAndWait(() -> {
