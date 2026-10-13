@@ -142,15 +142,17 @@ public class SceneDialog extends StackPane {
         applyCss();
         stopMotion();
         if (Motion.isOn(this)) {
-            boolean material = motion.get() == Motion.Style.ANDROID;
-            Duration duration = material ? Motion.DIALOG_IN : Motion.ALERT_IN;
-            var scale = new ScaleTransition(duration, pane);
-            scale.setFromX(material ? 0.8 : 1.2);
-            scale.setFromY(material ? 0.8 : 1.2);
-            scale.setToX(1);
-            scale.setToY(1);
-            scale.setInterpolator(material ? Motion.ENTER : Motion.STANDARD);
-            playMotion(new ParallelTransition(fade(scrim, 0, 1, duration), fade(pane, 0, 1, duration), scale));
+            if (motion.get() == Motion.Style.ANDROID) {
+                var scale = new ScaleTransition(Motion.DIALOG_IN, pane);
+                scale.setFromX(MATERIAL_FROM);
+                scale.setFromY(MATERIAL_FROM);
+                scale.setToX(1);
+                scale.setToY(1);
+                scale.setInterpolator(Motion.ENTER);
+                playMotion(new ParallelTransition(fade(scrim, 0, 1, Motion.DIALOG_SCRIM_IN), fade(pane, 0, 1, Motion.DIALOG_FADE_IN), scale));
+            } else {
+                current = spring(0, 1, IOS_FROM);
+            }
         }
         var button = defaultButton();
         if (button != null) {
@@ -209,9 +211,12 @@ public class SceneDialog extends StackPane {
             done.run();
             return;
         }
-        var exit = new ParallelTransition(fade(scrim, 1, 0, Motion.DIALOG_OUT), fade(pane, 1, 0, Motion.DIALOG_OUT));
-        exit.setOnFinished(event -> done.run());
-        playMotion(exit);
+        if (motion.get() == Motion.Style.ANDROID) {
+            playMotion(new ParallelTransition(fade(scrim, 1, 0, Motion.DIALOG_OUT), fade(pane, 1, 0, Motion.DIALOG_OUT)));
+        } else {
+            current = spring(1, 0, 1);
+        }
+        current.setOnFinished(event -> done.run());
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -295,6 +300,20 @@ public class SceneDialog extends StackPane {
         return fade;
     }
 
+    // UIAlertController's one spring for the dim and the alpha, on the way in also for the scale
+    private SpringTransition spring(double from, double to, double scaleFrom) {
+        var spring = new SpringTransition(PRECISION, shown -> {
+            double scale = scaleFrom + (1 - scaleFrom) * shown;
+            scrim.setOpacity(shown);
+            pane.setOpacity(shown);
+            pane.setScaleX(scale);
+            pane.setScaleY(scale);
+        });
+        spring.set(from);
+        spring.animateTo(Motion.ALERT, to);
+        return spring;
+    }
+
     private void playMotion(Animation animation) {
         current = animation;
         animation.play();
@@ -324,9 +343,15 @@ public class SceneDialog extends StackPane {
     private final BooleanProperty cancelable = new SimpleBooleanProperty(this, "cancelable", true);
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private Consumer<ButtonType> onResult;
-    private Animation current;
+    // on the way in or out, also for the tests
+    Animation current;
     private boolean closing;
 
+    // the pane's scale as it comes in, measured on UIAlertController and on MaterialAlertDialog (Material 1.13)
+    private static final double IOS_FROM = 1.2;
+    private static final double MATERIAL_FROM = 0.86;
+    // of the spring's way from 0 to 1
+    private static final double PRECISION = 0.002;
     private static final CssMetaData<SceneDialog, Motion.Style> MOTION = Motion.styleMetaData(dialog -> dialog.motion);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 

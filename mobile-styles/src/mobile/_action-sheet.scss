@@ -1,6 +1,6 @@
-// ActionSheet: UIAlertController's action sheet on iOS, two rounded groups that float above the
-// bottom with centred actions in the tint; Material's modal bottom sheet of rows on Android, without
-// Cancel. -color-action-sheet-bg is the groups' fill on iOS and the sheet's on Android.
+// ActionSheet: UIAlertController's action sheet of iOS 27 on iOS, the alert's card with the actions as
+// stacked capsules and Cancel as the last one; Material's modal bottom sheet of rows on Android, without
+// Cancel. -color-action-sheet-bg is the card's fill on iOS and the sheet's on Android.
 @use "type" as *;
 @use "shape";
 
@@ -13,10 +13,15 @@ $radius: shape.$radius-medium !default;
 $padding: 8px 0 16px 0 !default;
 $header-spacing: 4px !default;
 $header-padding: 14px 16px !default;
-// between the groups and beside them on iOS
-$group-spacing: 8px !default;
-$group-margin: 8px !default;
-$hairline: 0.5px !default;
+// the type roles of the title, the message and an action
+$title-role: section !default;
+$message-role: small !default;
+$action-role: action !default;
+// the card on iOS: its width, its padding around the header and the actions, between two actions and their corners
+$card-width: 320px !default;
+$card-padding: 22px 16px 16px 16px !default;
+$action-spacing: 8px !default;
+$action-radius: shape.$radius-full !default;
 // of the rows on Android
 $action-padding-x: 24px !default;
 
@@ -29,19 +34,19 @@ $action-padding-x: 24px !default;
   }
 
   .title {
-    @include type(section);
+    @include type($title-role);
     -fx-font-weight: bold;
     -fx-text-fill: -color-fg-muted;
   }
 
   .message {
-    @include type(small);
+    @include type($message-role);
     -fx-text-fill: -color-fg-muted;
   }
 
   .action, .cancel {
     -fx-min-height: $action-height;
-    @include type(action);
+    @include type($action-role);
 
     &:active {
       -fx-background-color: -color-bg-pressed;
@@ -55,47 +60,30 @@ $action-padding-x: 24px !default;
 
 @if $ios {
   .action-sheet {
-    > .body {
-      -fx-spacing: $group-spacing;
-      -fx-padding: 0 $group-margin;
-    }
+    -fx-alignment: center;
 
-    .group, .cancel {
+    > .body {
+      -fx-max-width: $card-width;
+      -fx-spacing: $action-spacing;
+      -fx-padding: $card-padding;
       -fx-background-color: -color-action-sheet-bg;
       -fx-background-radius: $radius;
     }
 
-    .header {
-      -fx-alignment: center;
-      -fx-padding: $header-padding;
+    .group {
+      -fx-spacing: $action-spacing;
     }
 
-    .title, .message {
-      -fx-text-alignment: center;
+    .header {
+      -fx-padding: $header-padding;
     }
 
     .action, .cancel {
       -fx-alignment: center;
       -fx-text-alignment: center;
       -fx-text-fill: -color-accent;
-    }
-
-    // a hairline above every action, the group's corners round the pressed state of the last one
-    .action {
-      -fx-border-color: -color-border-muted transparent transparent transparent;
-      -fx-border-width: $hairline 0 0 0;
-
-      &:active {
-        -fx-background-radius: 0;
-      }
-    }
-
-    .cancel {
-      -fx-font-weight: bold;
-
-      &:active {
-        -fx-background-color: -color-bg-pressed, -color-action-sheet-bg;
-      }
+      -fx-background-color: -color-neutral-muted;
+      -fx-background-radius: $action-radius;
     }
 
     .destructive {

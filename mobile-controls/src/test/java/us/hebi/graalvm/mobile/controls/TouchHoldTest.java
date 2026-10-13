@@ -13,13 +13,17 @@ import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBase;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.IndexRange;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.MouseButton;
@@ -464,6 +468,122 @@ public class TouchHoldTest {
         });
     }
 
+    // A stock button that is still pressed arms again when the finger comes back over it. Steps of nearly half
+    // the control: the finger is on it when the scroll starts, off it at the next step until the content has
+    // followed, and on it again at the lift. Past the top the content stays behind and the finger comes back to it.
+    @Test
+    public void scrollFromAButtonFiresNothing() throws Exception {
+        // the rubber band and the stretch need motion
+        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.ON));
+        try {
+            scrollFromAButton();
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
+        }
+    }
+
+    private void scrollFromAButton() throws Exception {
+        for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            var fired = new AtomicInteger();
+            List<ButtonBase> controls = FxPlatform.runAndWait(() -> {
+                var grouped = new ToggleButton("Grouped");
+                grouped.setToggleGroup(new ToggleGroup());
+                List<ButtonBase> all = List.of(new Button("Button"), new ToggleButton("Toggle"), new RadioButton("Radio"),
+                        grouped, new CheckBox("Check"));
+                all.forEach(control -> control.setOnAction(event -> fired.incrementAndGet()));
+                return all;
+            });
+            var scene = showScrolling(platform, controls.toArray(Node[]::new));
+            FxPlatform.runAndWait(() -> {
+                var scroll = (ScrollPane) scene.getRoot();
+                // stands still, so the finger did not rest on the control
+                Scrolling.install(scroll).nanoTime = () -> 0;
+                var finger = new Finger(scene);
+                for (ButtonBase control : controls) {
+                    String what = platform + " " + control.getText();
+                    scroll.setVvalue(0);
+                    scroll.layout();
+                    Point2D start = center(control);
+                    double step = Math.floor(control.getHeight() / 2) - 2;
+                    assertTrue(step > Gestures.TOUCH_SLOP, what + " is tall enough for the steps");
+                    finger.down(start);
+                    assertTrue(control.isArmed(), what + " armed by the press");
+                    finger.move(start.add(0, -step));
+                    assertFalse(control.isArmed(), what + " lets go as the page takes the touch");
+                    finger.move(start.add(0, -2 * step));
+                    assertEquals(step, Scrolling.getOffset(scroll), 0.5, what + " the page scrolls");
+                    finger.move(start.add(0, -2 * step));
+                    assertFalse(control.isArmed(), what + " back under the finger");
+                    finger.lift();
+                    assertEquals(0, fired.get(), what + " no action after a scroll");
+                    assertFalse(control.isArmed(), what);
+                    assertFalse(control.isPressed(), what);
+
+                    finger.down(center(control));
+                    finger.lift();
+                    assertEquals(1, fired.getAndSet(0), what + " a tap after it");
+                    assertFalse(control.isArmed(), what);
+                    assertFalse(control.isPressed(), what);
+
+                    scroll.setVvalue(0);
+                    scroll.layout();
+                    Point2D top = center(control);
+                    finger.down(top);
+                    finger.move(top.add(0, 10));
+                    assertFalse(control.isArmed(), what + " lets go at the top too");
+                    finger.move(top.add(0, 70));
+                    assertEquals(0, Scrolling.getOffset(scroll), what + " the page is at its top");
+                    finger.move(top.add(0, 10));
+                    assertFalse(control.isArmed(), what + " back from past the top");
+                    finger.lift();
+                    assertEquals(0, fired.get(), what + " no action after a pull past the top");
+                    assertFalse(control.isArmed(), what);
+                    assertFalse(control.isPressed(), what);
+                }
+            });
+        }
+    }
+
+    // the segments are stock toggle buttons: a finger that moved on 50 ms after the press, sooner than UIScrollView
+    // leaves it to the control, scrolls the page and is back over the segment at the lift
+    @Test
+    public void scrollFromASegmentSelectsNothing() throws Exception {
+        for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            var control = FxPlatform.runAndWait(() -> new SegmentedControl("Day", "Week", "Month"));
+            var scene = showScrolling(platform, control);
+            FxPlatform.runAndWait(() -> {
+                var scroll = (ScrollPane) scene.getRoot();
+                long[] nanos = {0};
+                Scrolling.install(scroll).nanoTime = () -> nanos[0];
+                control.select(1);
+                var segments = control.getSegments();
+                var day = segments.get(0);
+                Point2D start = center(day);
+                double step = Math.floor(day.getHeight() / 2) - 2;
+                assertTrue(step > Gestures.TOUCH_SLOP, platform + " is tall enough for the steps");
+                var finger = new Finger(scene);
+                finger.down(start);
+                assertTrue(day.isArmed(), platform + " armed by the press");
+                nanos[0] += 50_000_000;
+                finger.move(start.add(0, -step));
+                finger.move(start.add(0, -2 * step));
+                assertEquals(step, Scrolling.getOffset(scroll), 0.5, platform + " the page scrolls");
+                finger.move(start.add(0, -2 * step));
+                assertTrue(segments.stream().noneMatch(ToggleButton::isArmed), platform + " back under the finger");
+                // at rest by the lift, a fling would take the tap after it
+                nanos[0] += 500_000_000;
+                finger.lift();
+                assertEquals(1, control.getSelectedIndex(), platform + " no selection after a scroll");
+                assertTrue(segments.stream().noneMatch(ToggleButton::isArmed), platform.name());
+                assertFalse(day.isPressed(), platform.name());
+
+                finger.down(center(day));
+                finger.lift();
+                assertEquals(0, control.getSelectedIndex(), platform + " a tap after it");
+            });
+        }
+    }
+
     // the library's own tap, and its long press, which comes before glass's and is no tap
     @Test
     public void gesturesTapAtTheLift() throws Exception {
@@ -655,7 +775,11 @@ public class TouchHoldTest {
 
     // in a page taller than the window, which the theme's scroller moves, as the sampler's pages
     private static Scene showScrolling(Node... nodes) throws Exception {
-        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        return showScrolling(MobileOs.IOS, nodes);
+    }
+
+    private static Scene showScrolling(MobileOs platform, Node... nodes) throws Exception {
+        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
         var page = FxPlatform.runAndWait(() -> {
             var box = new VBox(24, nodes);
             box.setPadding(new Insets(100, 40, 40, 40));
@@ -675,7 +799,7 @@ public class TouchHoldTest {
      * 0.5 s on a finger that stayed within 10 pt, and takes the mouse off the touch when it ends, so that the
      * lift sends no release and no exit.
      */
-    private static final class Finger {
+    static final class Finger {
 
         Finger(Scene scene) {
             this.scene = scene;

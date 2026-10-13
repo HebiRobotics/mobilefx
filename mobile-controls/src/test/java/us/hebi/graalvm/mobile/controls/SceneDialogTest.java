@@ -1,5 +1,9 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
+import javafx.animation.ParallelTransition;
+import javafx.animation.ScaleTransition;
 import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -31,7 +35,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * A button closes the dialog with its type, back cancels with the button that closes a Dialog's window,
  * the scrim cancels only on Android, and the pane has the platform's width and shows a message of any
  * length whole. On Android it and a plain DialogPane end in text buttons with the confirming one last,
- * each as wide as its label. The pane of a Dialog or Alert has no header band and no desktop icon.
+ * each as wide as its label. On iOS it is UIAlertController's card with the actions as capsules, Cancel the
+ * first of two and the last of a stack. The pane of a Dialog or Alert has no header band and no desktop icon.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -60,7 +65,7 @@ public class SceneDialogTest {
                 shell.layout();
                 double width = dialog.getDialogPane().getWidth();
                 if (platform == MobileOs.IOS) {
-                    assertEquals(270, width);
+                    assertEquals(320, width);
                 } else {
                     assertTrue(width >= 280 && width <= 560, "Android at " + width);
                 }
@@ -108,11 +113,11 @@ public class SceneDialogTest {
 
                 var ok = inline.lookupButton(ButtonType.OK);
                 var cancel = inline.lookupButton(ButtonType.CANCEL);
+                assertTrue(sceneX(cancel) < sceneX(ok), platform + " the confirming action last");
                 if (platform == MobileOs.IOS) {
-                    assertEquals(new ButtonBar().getButtonOrder(), ((ButtonBar) inline.lookup(".button-bar")).getButtonOrder(), "as before");
+                    assertEquals(new ButtonBar().getButtonOrder(), ((ButtonBar) inline.lookup(".button-bar")).getButtonOrder(), "the bar's own");
                     assertNotEquals(fill(ok), fill(cancel), "as before");
                 } else {
-                    assertTrue(sceneX(cancel) < sceneX(ok), "the confirming action last");
                     assertEquals(fill(cancel), fill(ok), "both text buttons");
                     var pane = dialog.getDialogPane();
                     assertTrue(sceneX(pane.lookupButton(ButtonType.CANCEL)) < sceneX(pane.lookupButton(ButtonType.NO)));
@@ -165,6 +170,112 @@ public class SceneDialogTest {
                 assertEquals(ok.getWidth(), cancel.getWidth());
             });
         }
+    }
+
+    // UIAlertController of iOS 27 (gallery-Present-03.txt and -04.txt): 320 pt with a radius of 34, the title 22 pt
+    // below the top and 30 pt from the sides, the actions as capsules of 48 pt 16 pt from the sides and the bottom
+    @Test
+    public void iosCardAsUIAlertController() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var two = new StackPane();
+            var three = new StackPane();
+            var adapted = new StackPane();
+            var narrow = new StackPane();
+            narrow.setMaxWidth(336);
+            var inline = new DialogPane();
+            inline.setHeaderText("A dialog");
+            inline.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+            var hosts = List.of(two, three, adapted, narrow);
+            hosts.forEach(host -> host.setMinHeight(300));
+            var root = new VBox(two, three, adapted, narrow, inline);
+            var scene = new Scene(root, 393, 1500);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+
+            var delete = new ButtonType("Delete", ButtonBar.ButtonData.OK_DONE);
+            var keep = new ButtonType("Keep a copy");
+            var pane = shown(SceneDialog.message("A dialog", "Its content.", ButtonType.OK, ButtonType.CANCEL), two);
+            var stacked = shown(SceneDialog.message("Delete the arm?", "Three actions stack.", delete, keep, ButtonType.CANCEL), three);
+            var alert = new Alert(Alert.AlertType.CONFIRMATION, "Its content.");
+            alert.setHeaderText("A dialog");
+            SceneDialog.show(alert, adapted, result -> {
+            });
+            var squeezed = shown(SceneDialog.message("A dialog", "In a narrow host.", ButtonType.OK), narrow);
+            // the first pass creates the skins
+            root.applyCss();
+            root.applyCss();
+            root.layout();
+
+            assertEquals(320, pane.getWidth());
+            assertEquals(34, pane.getBackground().getFills().get(0).getRadii().getTopLeftHorizontalRadius(), "the card's corners");
+            assertEquals(336 - 2 * 16, squeezed.getWidth(), "the host's width less its margins");
+            var title = (Label) pane.lookup(".header-panel > .label");
+            var message = (Label) pane.lookup(".content");
+            var text = message.lookup(".text");
+            assertEquals(17, title.getFont().getSize());
+            assertTrue(title.getFont().getStyle().contains("Bold"), title.getFont().getStyle());
+            assertEquals(15, message.getFont().getSize());
+            assertEquals("Regular", message.getFont().getStyle());
+            assertEquals(30, sceneX(title) - sceneX(pane), "title");
+            assertEquals(30, sceneX(text) - sceneX(pane), 0.5, "message");
+            assertEquals(22, sceneY(title) - sceneY(pane), "above the title");
+            // 7.67 and 20.33 pt on the phone's pixels, whole ones here
+            assertEquals(7.67, sceneY(text) - sceneY(title) - title.getHeight(), 1, "between title and message");
+
+            // two side by side, Cancel first
+            var cancel = (Button) pane.lookupButton(ButtonType.CANCEL);
+            var ok = (Button) pane.lookupButton(ButtonType.OK);
+            assertEquals(20.33, sceneY(cancel) - sceneY(message) - message.getHeight(), 1, "between message and actions");
+            assertEquals(16, sceneX(cancel) - sceneX(pane), "from the card's side");
+            assertEquals(8, sceneX(ok) - sceneX(cancel) - cancel.getWidth(), "between them");
+            for (Button button : List.of(cancel, ok)) {
+                assertEquals(140, button.getWidth(), button.getText());
+                assertCapsule(button);
+                assertEquals(sceneY(pane) + pane.getHeight() - 16, sceneY(button) + button.getHeight(), button.getText() + " above the card's bottom");
+            }
+            for (ButtonType type : List.of(ButtonType.CANCEL, ButtonType.OK)) {
+                var button = (Button) alert.getDialogPane().lookupButton(type);
+                var twin = (Button) pane.lookupButton(type);
+                assertEquals(twin.getBoundsInParent(), button.getBoundsInParent(), "an Alert's " + button.getText());
+                assertCapsule(button);
+            }
+
+            // three stacked as the app has them, Cancel last
+            double y = sceneY(stacked.lookup(".button-bar > .container")) + 20.33;
+            for (ButtonType type : List.of(delete, keep, ButtonType.CANCEL)) {
+                var button = (Button) stacked.lookupButton(type);
+                assertEquals(16, sceneX(button) - sceneX(stacked), button.getText());
+                assertEquals(288, button.getWidth(), button.getText());
+                assertEquals(y, sceneY(button), 1, button.getText());
+                assertCapsule(button);
+                y += 48 + 8;
+            }
+            assertEquals(pane.getHeight() + 2 * (48 + 8), stacked.getHeight(), "two more rows");
+            stacked.getButtonTypes().setAll(ButtonType.YES, ButtonType.CANCEL, ButtonType.NO);
+            root.applyCss();
+            root.layout();
+            assertTrue(sceneY(stacked.lookupButton(ButtonType.YES)) < sceneY(stacked.lookupButton(ButtonType.NO)), "No after Yes");
+            assertTrue(sceneY(stacked.lookupButton(ButtonType.NO)) < sceneY(stacked.lookupButton(ButtonType.CANCEL)), "Cancel last");
+            assertEquals(288, ((Button) stacked.lookupButton(ButtonType.YES)).getWidth());
+
+            // a plain DialogPane has the title and the actions, the card is the SceneDialog's
+            var inlineTitle = (Label) inline.lookup(".header-panel > .label");
+            assertEquals(17, inlineTitle.getFont().getSize());
+            assertTrue(inlineTitle.getFont().getStyle().contains("Bold"), inlineTitle.getFont().getStyle());
+            var inlineCancel = (Button) inline.lookupButton(ButtonType.CANCEL);
+            var inlineOk = (Button) inline.lookupButton(ButtonType.OK);
+            assertEquals(8, sceneX(inlineOk) - sceneX(inlineCancel) - inlineCancel.getWidth(), "between them");
+            assertEquals(inlineCancel.getWidth(), inlineOk.getWidth(), 1, "halves of the pane's width");
+            assertCapsule(inlineCancel);
+            assertCapsule(inlineOk);
+
+            // another skin gets the buttons
+            var bar = (ButtonBar) inline.lookup(".button-bar");
+            bar.setSkin(new ButtonBarSkin(bar));
+            root.layout();
+            assertSame(bar, inlineOk.getParent().getParent());
+            assertSame(bar, inlineCancel.getParent().getParent());
+        });
     }
 
     @Test
@@ -256,7 +367,8 @@ public class SceneDialogTest {
                         var shown = (Text) content.lookup(".text");
                         String at = platform + (pane == alert.getDialogPane() ? " alert" : " message") + " up to '" + word + "'";
                         assertFalse(content.isTextTruncated(), at);
-                        assertEquals(8 + content.getFont().getSize(), sceneX(shown) - sceneX(pane), 0.5, at + ", from the pane's edge as before");
+                        double inset = platform == MobileOs.IOS ? 30 : 8 + content.getFont().getSize();
+                        assertEquals(inset, sceneX(shown) - sceneX(pane), 0.5, at + ", from the pane's edge");
                         assertEquals(text.toString(), shown.getText(), at);
                         assertTrue(content.getHeight() >= content.prefHeight(content.getWidth()), at + ": " + content.getHeight());
                     }
@@ -270,10 +382,11 @@ public class SceneDialogTest {
                 for (DialogPane pane : List.of(message.getDialogPane(), alert.getDialogPane())) {
                     String at = platform + (pane == alert.getDialogPane() ? " alert" : " message");
                     var title = pane.lookup(".header-panel > .label");
-                    assertEquals(8, sceneX(title) - sceneX(pane), 0, at + " title");
+                    assertEquals(platform == MobileOs.IOS ? 30 : 8, sceneX(title) - sceneX(pane), 0, at + " title");
                     var bar = pane.lookup(".button-bar > .container");
-                    assertEquals(8, sceneX(bar) - sceneX(pane), 0, at + " buttons");
-                    assertEquals(pane.getWidth() - 16, bar.getLayoutBounds().getWidth(), 0, at + " buttons");
+                    double barInset = platform == MobileOs.IOS ? 0 : 8;
+                    assertEquals(barInset, sceneX(bar) - sceneX(pane), 0, at + " buttons");
+                    assertEquals(pane.getWidth() - 2 * barInset, bar.getLayoutBounds().getWidth(), 0, at + " buttons");
                     assertFalse(((Label) pane.lookup(".content")).isTextTruncated(), at + " with a title");
                 }
             });
@@ -349,6 +462,93 @@ public class SceneDialogTest {
         assertEquals(List.of(ButtonType.CANCEL), FxPlatform.runAndWait(() -> List.copyOf(results)));
     }
 
+    // MaterialAlertDialog as measured on the S20 (motion-reference.md): the dim, the card's alpha and its scale
+    // each have their time, the card is within 1 % of its size after 166 ms, card and dim leave together
+    @Test
+    public void androidMovesAsMeasured() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var host = new StackPane();
+            var scene = new Scene(host, 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(false);
+            var dialog = SceneDialog.message("Delete?", "The arm and its 3 modules", ButtonType.OK, ButtonType.CANCEL);
+            dialog.show(host, result -> {
+            });
+            var pane = dialog.getDialogPane();
+            var scrim = dialog.lookup(".scrim");
+
+            var in = (ParallelTransition) dialog.current;
+            assertEquals(411, fade(in, scrim).getDuration().toMillis(), "the dim");
+            assertSame(Interpolator.LINEAR, fade(in, scrim).getInterpolator(), "the dim");
+            assertEquals(100, fade(in, pane).getDuration().toMillis(), "the card's alpha");
+            var grow = in.getChildren().stream().filter(ScaleTransition.class::isInstance).map(ScaleTransition.class::cast)
+                    .findFirst().orElseThrow();
+            assertSame(pane, grow.getNode());
+            assertEquals(0.86, grow.getFromX());
+            assertEquals(0.86, grow.getFromY());
+            assertEquals(1, grow.getToX());
+            double after166 = 0.86 + 0.14 * grow.getInterpolator().interpolate(0.0, 1.0, 166 / grow.getDuration().toMillis());
+            assertEquals(0.99, after166, 0.003, "the card's size 166 ms in");
+
+            dialog.close(ButtonType.OK);
+            var out = (ParallelTransition) dialog.current;
+            assertEquals(157, fade(out, scrim).getDuration().toMillis(), "the dim leaves");
+            assertEquals(157, fade(out, pane).getDuration().toMillis(), "the card leaves");
+            assertEquals(2, out.getChildren().size(), "no scale on the way out");
+            assertTrue(host.getChildren().contains(dialog), "until it has faded");
+        });
+    }
+
+    // UIAlertController as measured on iOS 27: one spring(0.275, 1.0) for the dim, the alpha and the scale from 1.2,
+    // the same spring for the dim and the alpha on the way out
+    @Test
+    public void iosMovesOnTheAlertSpring() throws Exception {
+        var results = new ArrayList<ButtonType>();
+        FxPlatform.runAndWait(() -> {
+            var host = new StackPane();
+            var scene = new Scene(host, 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(false);
+            var dialog = SceneDialog.message("Delete?", "The arm and its 3 modules", ButtonType.OK, ButtonType.CANCEL);
+            dialog.show(host, results::add);
+            var pane = dialog.getDialogPane();
+            var scrim = dialog.lookup(".scrim");
+            // of the way after 0.1 s
+            double shown = 1 + new Spring(0.275, 1.0).displacement(-1, 0, 0.1);
+
+            var in = (SpringTransition) dialog.current;
+            assertEquals(0, scrim.getOpacity());
+            assertEquals(0, pane.getOpacity());
+            assertEquals(1.2, pane.getScaleX());
+            in.interpolate(0.1 / in.getCycleDuration().toSeconds());
+            assertEquals(shown, scrim.getOpacity(), 1E-9, "the dim");
+            assertEquals(shown, pane.getOpacity(), 1E-9, "the alpha");
+            assertEquals(1.2 - 0.2 * shown, pane.getScaleX(), 1E-9, "the scale");
+            assertEquals(pane.getScaleX(), pane.getScaleY());
+            in.interpolate(1);
+            assertEquals(1, pane.getOpacity());
+            assertEquals(1, pane.getScaleX());
+
+            dialog.close(ButtonType.OK);
+            var out = (SpringTransition) dialog.current;
+            out.interpolate(0.1 / out.getCycleDuration().toSeconds());
+            assertEquals(1 - shown, scrim.getOpacity(), 1E-9, "the dim leaves");
+            assertEquals(1 - shown, pane.getOpacity(), 1E-9, "the alpha leaves");
+            assertEquals(1, pane.getScaleX(), "no scale on the way out");
+            assertTrue(host.getChildren().contains(dialog), "until it has faded");
+        });
+        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !results.isEmpty()));
+        assertEquals(List.of(ButtonType.OK), FxPlatform.runAndWait(() -> List.copyOf(results)));
+    }
+
+    private static FadeTransition fade(ParallelTransition motion, Node node) {
+        return motion.getChildren().stream()
+                .filter(child -> child instanceof FadeTransition fade && fade.getNode() == node)
+                .map(FadeTransition.class::cast)
+                .findFirst()
+                .orElseThrow();
+    }
+
     // what back closes a SceneDialog with these buttons with, which is what JavaFX closes a Dialog's window with
     private static ButtonType cancelled(Shell shell, ButtonType... buttons) {
         var results = new ArrayList<ButtonType>();
@@ -364,8 +564,29 @@ public class SceneDialogTest {
         return results.get(0);
     }
 
+    private static DialogPane shown(SceneDialog dialog, StackPane host) {
+        dialog.show(host, result -> {
+        });
+        return dialog.getDialogPane();
+    }
+
+    // 48 pt tall, a label of 17 pt in the regular weight, the fill over the whole height with round ends
+    private static void assertCapsule(Button button) {
+        assertEquals(48, button.getHeight(), button.getText());
+        assertEquals(17, button.getFont().getSize(), button.getText());
+        assertEquals("Regular", button.getFont().getStyle(), button.getText());
+        for (var fill : button.getBackground().getFills()) {
+            assertEquals(0, fill.getInsets().getTop(), button.getText());
+            assertTrue(fill.getRadii().getTopLeftHorizontalRadius() >= 24, button.getText() + " radius");
+        }
+    }
+
     private static double sceneX(Node node) {
         return node.localToScene(node.getLayoutBounds()).getMinX();
+    }
+
+    private static double sceneY(Node node) {
+        return node.localToScene(node.getLayoutBounds()).getMinY();
     }
 
     private static Object fill(Node button) {

@@ -5581,6 +5581,25 @@ Text {
   -fx-underline: false;
 }
 
+.dialog-pane > .header-panel > .label {
+  -fx-font-size: 17px;
+  -fx-font-weight: bold;
+}
+.dialog-pane > .content.label {
+  -fx-font-size: 15px;
+}
+.dialog-pane > .button-bar {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.CupertinoButtonBarSkin";
+}
+.dialog-pane > .button-bar > .container {
+  -fx-hgap: 8px;
+  -fx-vgap: 8px;
+}
+.dialog-pane > .button-bar > .container > .button {
+  -fx-min-height: 48px;
+  -fx-background-insets: 0;
+}
+
 .menu-button > .arrow-button {
   visibility: hidden;
   -fx-pref-width: 0;
@@ -6089,15 +6108,19 @@ Text {
   -fx-min-height: 40px;
   -fx-pref-width: 40px;
   -fx-pref-height: 40px;
-  -fx-background-color: -color-bg-default;
-  -fx-background-radius: 20px;
-  -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6, 0, 0, 1);
 }
-.pull-indicator .icon-shape {
-  -fx-stroke: -color-fg-muted;
+.pull-indicator > .icon {
+  visibility: hidden;
 }
-.pull-indicator:armed .icon-shape {
-  -fx-stroke: -color-accent;
+.pull-indicator > .progress-indicator {
+  -fx-pref-width: 30px;
+  -fx-pref-height: 30px;
+}
+.pull-indicator > .progress-indicator > .spoke {
+  -fx-min-width: 3.67px;
+  -fx-max-width: 3.67px;
+  -fx-min-height: 10px;
+  -fx-max-height: 10px;
 }
 
 .list-area {
@@ -6816,23 +6839,23 @@ Text {
 }
 .action-sheet {
   -color-action-sheet-bg: -color-bg-overlay;
-  -fx-padding: 8px 0 16px 0;
+  -fx-padding: 16px 0;
 }
 .action-sheet .header {
-  -fx-spacing: 4px;
+  -fx-spacing: 7.67px;
 }
 .action-sheet .title {
-  -fx-font-size: 13px;
+  -fx-font-size: 17px;
   -fx-font-weight: bold;
   -fx-text-fill: -color-fg-muted;
 }
 .action-sheet .message {
-  -fx-font-size: 13px;
+  -fx-font-size: 15px;
   -fx-text-fill: -color-fg-muted;
 }
 .action-sheet .action, .action-sheet .cancel {
-  -fx-min-height: 57px;
-  -fx-font-size: 20px;
+  -fx-min-height: 48px;
+  -fx-font-size: 17px;
 }
 .action-sheet .action:active, .action-sheet .cancel:active {
   -fx-background-color: -color-bg-pressed;
@@ -6841,38 +6864,28 @@ Text {
   -fx-text-fill: -color-danger-fg;
 }
 
-.action-sheet > .body {
-  -fx-spacing: 8px;
-  -fx-padding: 0 8px;
+.action-sheet {
+  -fx-alignment: center;
 }
-.action-sheet .group, .action-sheet .cancel {
+.action-sheet > .body {
+  -fx-max-width: 320px;
+  -fx-spacing: 8px;
+  -fx-padding: 22px 16px 16px 16px;
   -fx-background-color: -color-action-sheet-bg;
-  -fx-background-radius: 10px;
+  -fx-background-radius: 34px;
+}
+.action-sheet .group {
+  -fx-spacing: 8px;
 }
 .action-sheet .header {
-  -fx-alignment: center;
-  -fx-padding: 14px 16px;
-}
-.action-sheet .title, .action-sheet .message {
-  -fx-text-alignment: center;
+  -fx-padding: 0 14px 12.33px 14px;
 }
 .action-sheet .action, .action-sheet .cancel {
   -fx-alignment: center;
   -fx-text-alignment: center;
   -fx-text-fill: -color-accent;
-}
-.action-sheet .action {
-  -fx-border-color: -color-border-muted transparent transparent transparent;
-  -fx-border-width: 0.5px 0 0 0;
-}
-.action-sheet .action:active {
-  -fx-background-radius: 0;
-}
-.action-sheet .cancel {
-  -fx-font-weight: bold;
-}
-.action-sheet .cancel:active {
-  -fx-background-color: -color-bg-pressed, -color-action-sheet-bg;
+  -fx-background-color: -color-neutral-muted;
+  -fx-background-radius: 999px;
 }
 .action-sheet .destructive {
   -fx-text-fill: -color-danger-fg;
@@ -7056,36 +7069,39 @@ Text {
 
 .scene-dialog {
   -color-scene-dialog-bg: -color-bg-overlay;
-  -fx-padding: 24px;
+  -fx-padding: 16px;
 }
 .scene-dialog > .scrim {
   -fx-background-color: -color-scrim;
 }
 .scene-dialog > .dialog-pane {
   -fx-min-width: 270px;
-  -fx-pref-width: 270px;
-  -fx-max-width: 270px;
+  -fx-pref-width: 320px;
+  -fx-max-width: 320px;
   -fx-background-color: -color-scene-dialog-bg;
-  -fx-background-radius: 10px;
-  -fx-padding: 8px 0;
+  -fx-background-radius: 34px;
+  -fx-padding: 22px 0 0 0;
 }
 .scene-dialog > .dialog-pane > .header-panel {
-  -fx-padding: 0 8px;
+  -fx-padding: 0 30px;
 }
 .scene-dialog > .dialog-pane > * > .graphic-container {
   -fx-padding: 0 0 0 8px;
 }
 .scene-dialog > .dialog-pane:no-header > * > .graphic-container {
-  -fx-padding: 1em 0 0 25px;
+  -fx-padding: 1em 0 0 30px;
 }
 .scene-dialog > .dialog-pane > .content {
-  -fx-padding: 1em 25px 0 25px;
+  -fx-padding: 7.67px 30px 0 30px;
 }
 .scene-dialog > .dialog-pane > .expandable-content {
-  -fx-padding: 1em 25px;
+  -fx-padding: 1em 30px;
 }
 .scene-dialog > .dialog-pane > .button-bar {
-  -fx-padding: 0 8px;
+  -fx-padding: 0;
+}
+.scene-dialog > .dialog-pane > .button-bar > .container {
+  -fx-padding: 20.33px 16px 16px 16px;
 }
 
 .wheel-picker {

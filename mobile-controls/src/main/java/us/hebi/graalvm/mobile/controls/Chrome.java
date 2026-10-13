@@ -1,6 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
@@ -101,7 +102,9 @@ class Chrome {
         page.getTopBar().setStyle(none ? "" : padding(insets.getTop(), 4, 0, 4));
         rail.setStyle(none ? "" : padding(insets.getTop(), 0, 0, 0));
         if (sheet != null) {
-            sheet.getContent().setStyle(none ? "" : padding(8, 0, Math.max(16, insets.getBottom()), 0));
+            // a card in the middle stays out of the status bar as well
+            boolean centered = StackPane.getAlignment(sheet) == Pos.CENTER;
+            sheet.getContent().setStyle(none ? "" : padding(centered ? Math.max(16, insets.getTop()) : 8, 0, Math.max(16, insets.getBottom()), 0));
         }
         for (Node child : shell.getChildren()) {
             if (child instanceof Snackbar snackbar) {

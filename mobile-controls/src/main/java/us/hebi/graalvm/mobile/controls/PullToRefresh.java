@@ -3,9 +3,11 @@ package us.hebi.graalvm.mobile.controls;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.beans.binding.Bindings;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -45,6 +47,13 @@ public class PullToRefresh implements Scrolling.Pull {
         indicator.setTranslateY(-INDICATOR_SIZE);
         // hidden at rest, its shadow would show below the header
         indicator.visibleProperty().bind(indicator.translateYProperty().greaterThan(-INDICATOR_SIZE));
+        // UIRefreshControl's spinner where the theme has UIActivityIndicatorView's spokes, upright and turning
+        // while the indicator shows
+        spinner.visibleProperty().bind(spinner.skinProperty().map(ActivityIndicatorSkin.class::isInstance).orElse(false));
+        spinner.managedProperty().bind(spinner.visibleProperty());
+        spinner.progressProperty().bind(Bindings.when(indicator.visibleProperty())
+                .then(ProgressIndicator.INDETERMINATE_PROGRESS).otherwise(0));
+        spinner.rotateProperty().bind(indicator.rotateProperty().negate());
         StackPane.setAlignment(indicator, Pos.TOP_CENTER);
         area = new StackPane(scroll, indicator);
         area.getStyleClass().add("list-area");
@@ -117,7 +126,8 @@ public class PullToRefresh implements Scrolling.Pull {
     private final Node list;
     private final BooleanSupplier refresh;
     private final BooleanSupplier busy;
-    private final StackPane indicator = new StackPane(Icons.REFRESH.create());
+    private final ProgressIndicator spinner = new ProgressIndicator();
+    private final StackPane indicator = new StackPane(Icons.REFRESH.create(), spinner);
     private final StackPane area;
     private Timeline motion = new Timeline();
 

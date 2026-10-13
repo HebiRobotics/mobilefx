@@ -156,6 +156,7 @@ public class Scrolling {
         scroll.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         scroll.addEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         scroll.addEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
+        scroll.addEventFilter(MouseEvent.MOUSE_ENTERED_TARGET, onEntered);
         scroll.addEventFilter(Gestures.CANCELED, onCanceled);
         scroll.addEventFilter(ScrollEvent.ANY, onScroll);
         hideBar.setOnFinished(e -> fade(bar(), 0, BAR_FADE_OUT));
@@ -189,6 +190,7 @@ public class Scrolling {
         scroll.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         scroll.removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         scroll.removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
+        scroll.removeEventFilter(MouseEvent.MOUSE_ENTERED_TARGET, onEntered);
         scroll.removeEventFilter(Gestures.CANCELED, onCanceled);
         scroll.removeEventFilter(ScrollEvent.ANY, onScroll);
         target.dispose();
@@ -357,6 +359,14 @@ public class Scrolling {
             Event.fireEvent(target, new Event(Gestures.CANCELED));
         } finally {
             canceling = false;
+        }
+    }
+
+    // A stock button stays pressed until the release and arms again when the finger comes back over it, at the lift
+    // after a step that outran the content or on the way back from past an edge
+    private void entered(MouseEvent event) {
+        if (dragging) {
+            event.consume();
         }
     }
 
@@ -915,6 +925,7 @@ public class Scrolling {
     private final EventHandler<MouseEvent> onPressed = this::pressed;
     private final EventHandler<MouseEvent> onDragged = this::dragged;
     private final EventHandler<MouseEvent> onReleased = this::released;
+    private final EventHandler<MouseEvent> onEntered = this::entered;
     private final EventHandler<Event> onCanceled = event -> canceled();
     private final EventHandler<ScrollEvent> onScroll = event -> {
         if (event.isDirect()) {

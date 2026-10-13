@@ -43,6 +43,13 @@
   // UIStepper's halves
   $spinner-button-width: 47px,
   $spinner-button-height: 32px,
+  // UIAlertController's actions of iOS 27: capsules 48 pt tall, 8 pt apart
+  $alert-button-height: 48px,
+  $alert-button-spacing: 8px,
+  // UIRefreshControl of iOS 27: spokes of 3.67 x 10 pt that end 15 pt from the middle
+  $refresh-size: 30px,
+  $refresh-spoke-width: 3.67px,
+  $refresh-spoke-length: 10px,
   // a plain UITableView of iOS 27: no frame, 53 pt rows, the 1 pt separator and the text 16 pt from both edges
   $list-border-width: 0,
   $list-cell-height: 53px,
@@ -125,16 +132,23 @@
   $clear-size: 28px,
   $cancel-gap: 12px
 );
+// UIAlertController's action sheet of iOS 27 is the alert's card: 320 pt wide with a radius of 34, the title
+// 22 pt below the top and 30 pt from the sides, the message 7.67 pt below it, the actions as capsules of
+// 288 x 48 pt 8 pt apart, the first 20.33 pt below the message, the last 16 pt above the bottom
 @use "mobile/action-sheet" with (
   $platform: ios,
-  $action-height: 57px,
-  $radius: shape.$radius-medium,
-  $padding: 8px 0 16px 0,
-  $header-spacing: 4px,
-  $header-padding: 14px 16px,
-  $group-spacing: 8px,
-  $group-margin: 8px,
-  $hairline: 0.5px
+  $action-height: 48px,
+  $radius: 34px,
+  $padding: 16px 0,
+  $header-spacing: 7.67px,
+  $header-padding: 0 14px 12.33px 14px,
+  $title-role: title,
+  $message-role: secondary,
+  $action-role: button,
+  $card-width: 320px,
+  $card-padding: 22px 16px 16px 16px,
+  $action-spacing: 8px,
+  $action-radius: shape.$radius-full
 );
 @use "mobile/snackbar" with (
   $platform: ios,
@@ -168,13 +182,22 @@
   $track-gap: -13px,
   $stop-size: 0
 );
+// UIAlertController of iOS 27: 320 pt wide with a radius of 34, the title 22 pt below the top and 30 pt from
+// the sides, the message 7.67 pt below it, the actions 20.33 pt below that and 16 pt from the sides and the
+// bottom. The margin is UIKit's layout margin, the alert's own on a narrow screen is not measured.
 @use "mobile/scene-dialog" with (
-  $radius: shape.$radius-medium,
-  $margin: 24px,
+  $radius: 34px,
+  $margin: 16px,
   $min-width: 270px,
-  $pref-width: 270px,
-  $max-width: 270px,
-  $padding: 8px
+  $pref-width: 320px,
+  $max-width: 320px,
+  $padding: 8px,
+  $pane-padding: 22px 0 0 0,
+  $header-padding: 0 30px,
+  $bar-padding: 0,
+  $content-padding-top: 7.67px,
+  $content-padding-x: 30px,
+  $buttons-padding: 20.33px 16px 16px 16px
 );
 // UIPickerView: the row in the band in 23.5 pt, the others in 21 pt at alpha 0.35, the band a capsule,
 // measured on iOS 27

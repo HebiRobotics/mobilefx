@@ -1,4 +1,4 @@
-// SceneDialog: a DialogPane over the scrim, UIAlertController's 270 pt alert on iOS, Material 3's
+// SceneDialog: a DialogPane over the scrim, UIAlertController's 320 pt alert of iOS 27 on iOS, Material 3's
 // basic dialog on Android, 280 to 560 dp wide with large corners. -color-scene-dialog-bg is the pane's fill.
 @use "shape";
 @use "type" as *;
@@ -10,8 +10,15 @@ $min-width: 270px !default;
 $pref-width: 270px !default;
 $max-width: 270px !default;
 $padding: 8px !default;
-// beside the content: the pane's and AtlantaFX's 1em of the body's font
-$content-padding-x: $padding + size(body);
+// the pane's own above the title and below the buttons, the title's and the bar's at their sides
+$pane-padding: $padding 0 !default;
+$header-padding: 0 $padding !default;
+$bar-padding: 0 $padding !default;
+// above and beside the content: AtlantaFX's 1em of the body's font, at the sides with the pane's
+$content-padding-top: 1em !default;
+$content-padding-x: $padding + size(body) !default;
+// around the buttons in their bar where it is not AtlantaFX's
+$buttons-padding: null !default;
 
 .scene-dialog {
   -color-scene-dialog-bg: -color-bg-overlay;
@@ -29,12 +36,12 @@ $content-padding-x: $padding + size(body);
     -fx-background-radius: $radius;
     // The sides' padding is on the parts: DialogPane takes its height for its whole width and lays the parts out
     // between its insets (computePrefHeight, JavaFX 27), which cut the last line of a text that wraps only there
-    -fx-padding: $padding 0;
+    -fx-padding: $pane-padding;
 
     // the title, and in its place a Dialog's header text, which AtlantaFX pads: only a Dialog's pane is :header
     // or :no-header
     > .header-panel {
-      -fx-padding: 0 $padding;
+      -fx-padding: $header-padding;
     }
 
     // a graphic beside the content
@@ -47,7 +54,7 @@ $content-padding-x: $padding + size(body);
     }
 
     > .content {
-      -fx-padding: 1em $content-padding-x 0 $content-padding-x;
+      -fx-padding: $content-padding-top $content-padding-x 0 $content-padding-x;
     }
 
     > .expandable-content {
@@ -55,7 +62,13 @@ $content-padding-x: $padding + size(body);
     }
 
     > .button-bar {
-      -fx-padding: 0 $padding;
+      -fx-padding: $bar-padding;
+    }
+
+    @if $buttons-padding {
+      > .button-bar > .container {
+        -fx-padding: $buttons-padding;
+      }
     }
   }
 }

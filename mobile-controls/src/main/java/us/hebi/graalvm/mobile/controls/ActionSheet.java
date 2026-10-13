@@ -5,9 +5,10 @@ import javafx.scene.layout.VBox;
 
 /**
  * A choice among a few actions for what the user just did, shown by {@link Shell#showSheet}. On iOS
- * UIAlertController's action sheet: the title, the message and the actions in one rounded group and
- * Cancel apart below it. On Android Material's modal bottom sheet with the actions as rows, which the
- * scrim, a drag or back dismiss instead of Cancel. A tapped action closes the sheet, then runs.
+ * UIAlertController's action sheet of iOS 27: the alert's card in the middle with the title, the message
+ * and the actions as stacked capsules, Cancel the last. On Android Material's modal bottom sheet with the
+ * actions as rows, which the scrim, a drag or back dismiss instead of Cancel. A tapped action closes the
+ * sheet, then runs.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

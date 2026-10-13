@@ -164,7 +164,7 @@ shell.showSheet(new BottomSheet("Arm")
 
 ### ActionSheet
 
-A choice among a few actions for what the user just did. On iOS it is UIAlertController's action sheet, the title, the message and the actions centred in the tint in one rounded group, with Cancel apart below it. On Android it is Material's modal bottom sheet with the actions as rows and no Cancel, the scrim, a drag or back dismiss it instead. A tapped action closes the sheet, then runs.
+A choice among a few actions for what the user just did. On iOS it is UIAlertController's action sheet of iOS 27, the alert's card in the middle of the screen with the title, the message and the actions as stacked capsules, Cancel the last of them. On Android it is Material's modal bottom sheet with the actions as rows and no Cancel, the scrim, a drag or back dismiss it instead. A tapped action closes the sheet, then runs.
 
 ```java
 new ActionSheet("Arm", "3 modules")
@@ -175,7 +175,7 @@ new ActionSheet("Arm", "3 modules")
 
 ### SceneDialog
 
-A `DialogPane` over a scrim inside the scene, instead of the window that `Dialog` and `Alert` open, so it moves like the platform's alert and stays within the app's bounds on the phones. On iOS it is UIAlertController's alert, 270 pt wide, which fades in while it shrinks from 120 %. On Android it is Material 3's basic dialog, which grows from 80 %, and a tap on the scrim cancels it as well. A button closes it with its `ButtonType`, back with the cancel button's type or null. `setCancelable(false)` leaves only the buttons. An app's own `Dialog` or `Alert` shows the same way through `SceneDialog.show(dialog, host, result -> ...)`, with its pane, buttons, result converter and filters, and gets its result in the callback. Its stock `show()` and `showAndWait()` still open the desktop's window, which on a phone is a bare panel without scrim or motion. On Android every `DialogPane` ends in text buttons with the dismissing action before the confirming one, through `MaterialButtonBarSkin`, unless the app sets the button bar's own order.
+A `DialogPane` over a scrim inside the scene, instead of the window that `Dialog` and `Alert` open, so it moves like the platform's alert and stays within the app's bounds on the phones. On iOS it is UIAlertController's alert of iOS 27, a card 320 pt wide, which fades in while it shrinks from 120 %. On Android it is Material 3's basic dialog, which grows from 86 %, and a tap on the scrim cancels it as well. A button closes it with its `ButtonType`, back with the cancel button's type or null. `setCancelable(false)` leaves only the buttons. An app's own `Dialog` or `Alert` shows the same way through `SceneDialog.show(dialog, host, result -> ...)`, with its pane, buttons, result converter and filters, and gets its result in the callback. Its stock `show()` and `showAndWait()` still open the desktop's window, which on a phone is a bare panel without scrim or motion. On Android every `DialogPane` ends in text buttons with the dismissing action before the confirming one, through `MaterialButtonBarSkin`, unless the app sets the button bar's own order. On iOS its actions are capsules through `CupertinoButtonBarSkin`, two side by side with Cancel first, three or more stacked with Cancel last, with the same exception.
 
 ```java
 SceneDialog.message("Delete arm?", "Its modules stay connected.", ButtonType.OK, ButtonType.CANCEL)
@@ -363,7 +363,7 @@ var swipe = new SwipeRow(row)
 
 ### PullToRefresh
 
-Pulling a list down past its top shows a round refresh indicator, and letting go past the threshold refreshes. The list and the indicator follow the finger at half its speed, the same on both platforms. The refresh returns false when it cannot run right now, and the second constructor's `busy` keeps the indicator turning until a longer refresh is done. `getArea()` takes the place of the scroll pane in the layout, e.g. as what the page's `getContent()` returns, and `spin()` shows the indicator for a refresh that the page started itself.
+Pulling a list down past its top shows a refresh indicator, UIRefreshControl's plain spinner on iOS and Material's disc with an arrow on Android, and letting go past the threshold refreshes. The list and the indicator follow the finger at half its speed, the same on both platforms. The refresh returns false when it cannot run right now, and the second constructor's `busy` keeps the indicator turning until a longer refresh is done. `getArea()` takes the place of the scroll pane in the layout, e.g. as what the page's `getContent()` returns, and `spin()` shows the indicator for a refresh that the page started itself.
 
 ```java
 var scroll = new ScrollPane(rows);

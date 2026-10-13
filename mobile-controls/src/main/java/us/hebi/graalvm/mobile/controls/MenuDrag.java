@@ -156,6 +156,12 @@ final class MenuDrag {
             event.consume();
             return;
         }
+        if (event.isConsumed()) {
+            // in the room for the shadow, where the touch only closes the menu (OutsideTap)
+            start = null;
+            moved = false;
+            return;
+        }
         start = new Point2D(event.getSceneX(), event.getSceneY());
         moved = false;
         arrowTimer.stop();

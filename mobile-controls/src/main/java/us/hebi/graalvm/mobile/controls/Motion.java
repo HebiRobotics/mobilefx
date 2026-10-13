@@ -121,8 +121,8 @@ public class Motion {
     public static final Spring BOUNCE = new Spring(0.40, 1.0);
     // a banner in and out from the top edge, not measured
     public static final Spring BANNER = new Spring(0.40, 0.85);
-    // an alert fades in while it shrinks from 1.2, not measured
-    public static final Duration ALERT_IN = Duration.millis(300);
+    // UIAlertController's present and dismiss: the dim and the alpha, on the way in also the scale from 1.2
+    public static final Spring ALERT = new Spring(0.275, 1.0);
     // UIMenu grows from its button while it fades in, not measured
     public static final Spring MENU = new Spring(0.40, 0.85);
     // a wheel picker onto its row, not measured
@@ -185,9 +185,12 @@ public class Motion {
     // Snackbar's fade in with a scale from 0.8, and its fade out
     public static final Duration SNACKBAR_IN = Duration.millis(150);
     public static final Duration SNACKBAR_OUT = Duration.millis(75);
-    // a dialog fades in while it grows from 0.8 and fades out, on both platforms, not measured
-    public static final Duration DIALOG_IN = Duration.millis(150);
-    public static final Duration DIALOG_OUT = Duration.millis(75);
+    // MaterialAlertDialog's window animation as measured on the S20: the card grows from 0.86 with ENTER, within 1 %
+    // of its size after 166 ms (here 173), and fades in sooner, the dim is linear, card and dim fade out together
+    public static final Duration DIALOG_IN = Duration.millis(400);
+    public static final Duration DIALOG_FADE_IN = Duration.millis(100);
+    public static final Duration DIALOG_SCRIM_IN = Duration.millis(411);
+    public static final Duration DIALOG_OUT = Duration.millis(157);
     // the indeterminate progress indicators, four times grow and shrink of the circular one, two segments of the linear one
     public static final Duration CIRCULAR_INDETERMINATE = Duration.millis(5400);
     public static final Duration LINEAR_INDETERMINATE = Duration.millis(1800);

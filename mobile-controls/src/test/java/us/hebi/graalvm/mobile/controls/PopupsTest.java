@@ -1373,10 +1373,10 @@ public class PopupsTest {
                     MobileTheme.setPlatform(platform);
                     return dropDown(kind);
                 });
-                var scene = FxPlatform.showScene(() -> new Scene(new VBox(control)), 393, 600);
+                FxPlatform.showScene(() -> new Scene(new VBox(control)), 393, 600);
                 FxPlatform.waitForEvents();
                 var robot = FxPlatform.runAndWait(Robot::new);
-                for (String side : List.of("above", "below", "above, lifted on the box")) {
+                for (String side : List.of("above", "below")) {
                     var what = platform + " " + kind + " " + side;
                     FxPlatform.runAndWait(() -> show(control));
                     FxPlatform.waitForEvents();
@@ -1404,26 +1404,111 @@ public class PopupsTest {
                         });
                         continue;
                     }
-                    if (side.endsWith("box")) {
-                        // a system that sends the rest of the touch to the window under it once the menu's is gone
-                        FxPlatform.runAndWait(() -> {
-                            var popupScene = menu.getScene();
-                            glass(popupScene, MouseEvent.MOUSE_PRESSED, new Point2D(point.getX() - menu.getX() - popupScene.getX(), point.getY() - menu.getY() - popupScene.getY()));
-                            assertFalse(isShowing(control), what + ": closed at the press");
-                            var window = scene.getWindow();
-                            glass(scene, MouseEvent.MOUSE_RELEASED, new Point2D(point.getX() - window.getX() - scene.getX(), point.getY() - window.getY() - scene.getY()));
-                        });
-                    } else {
-                        FxPlatform.runAndWait(() -> {
-                            robot.mouseMove(point);
-                            robot.mousePress(MouseButton.PRIMARY);
-                            robot.mouseRelease(MouseButton.PRIMARY);
-                        });
-                    }
+                    FxPlatform.runAndWait(() -> {
+                        robot.mouseMove(point);
+                        robot.mousePress(MouseButton.PRIMARY);
+                        robot.mouseRelease(MouseButton.PRIMARY);
+                    });
                     FxPlatform.waitForEvents();
                     assertFalse(FxPlatform.runAndWait(() -> isShowing(control)), what + ": closed");
                 }
                 FxPlatform.runAndWait(() -> robot.mouseMove(0, 0));
+            }
+        }
+    }
+
+    // The popup stays while that finger is down and goes when it lifts. Nothing of the touch gets past the popup's
+    // window, and a menu taller than the screen does not scroll with it.
+    @Test
+    public void touchInAPopupsShadowClosesAtTheLift() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (String kind : List.of("ChoiceBox", "MenuButton", "ComboBox", "DatePicker", "tall ChoiceBox")) {
+                var what = platform + " " + kind;
+                FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
+                var control = kind.startsWith("tall") ? tallChoiceBox(2) : FxPlatform.runAndWait(() -> dropDown(kind));
+                FxPlatform.showScene(() -> new Scene(new VBox(control)), 393, 600);
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> show(control));
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var menu = (PopupControl) showingPopup();
+                    var popupScene = menu.getScene();
+                    var seen = new ArrayList<String>();
+                    popupScene.addEventFilter(MouseEvent.ANY, event -> {
+                        var type = event.getEventType();
+                        if (type == MouseEvent.MOUSE_PRESSED || type == MouseEvent.MOUSE_DRAGGED || type == MouseEvent.MOUSE_RELEASED || type == MouseEvent.MOUSE_CLICKED) {
+                            seen.add(type.getName());
+                        }
+                    });
+                    var content = menu.getSkin().getNode();
+                    var card = content.localToScene(content.getLayoutBounds());
+                    var from = new Point2D(card.getMinX() - 3, card.getCenterY());
+                    assertTrue(from.getX() > 0, what + ": in the popup's window");
+                    Node row = kind.startsWith("tall") ? menuItem(control, 5) : null;
+                    double rowY = row == null ? 0 : sceneY(row);
+
+                    glass(popupScene, platform == MobileOs.IOS ? MouseEvent.MOUSE_ENTERED : MouseEvent.MOUSE_MOVED, from);
+                    glass(popupScene, MouseEvent.MOUSE_PRESSED, from);
+                    assertTrue(isShowing(control), what + ": open while the finger is down");
+                    var to = from.add(0, -DRAG);
+                    slide(popupScene, from, to);
+                    assertTrue(isShowing(control), what + ": open while the finger moves");
+                    if (row != null) {
+                        assertEquals(rowY, sceneY(row), 1E-6, what + ": the rows stay");
+                    }
+                    glass(popupScene, MouseEvent.MOUSE_RELEASED, to);
+                    assertFalse(isShowing(control), what + ": closed at the lift");
+                    assertEquals(List.of(), seen, what + ": the touch past the popup's window");
+                });
+            }
+        }
+    }
+
+    // With the calls of iOS's glass, which sends a touch to the scene before its mouse press and nothing to a window
+    // that the press hid. The popup's scene then kept that finger and threw at every touch of a later show.
+    @Test
+    public void popupCountsItsTouchesAfterATapInItsShadow() throws Exception {
+        for (String kind : List.of("ChoiceBox", "MenuButton", "ComboBox", "DatePicker")) {
+            var control = FxPlatform.runAndWait(() -> {
+                MobileTheme.setPlatform(MobileOs.IOS);
+                return dropDown(kind);
+            });
+            FxPlatform.showScene(() -> new Scene(new VBox(control)), 393, 600);
+            FxPlatform.waitForEvents();
+            for (String tap : List.of("first", "second", "held")) {
+                var what = kind + ", " + tap + " tap in the shadow";
+                FxPlatform.runAndWait(() -> show(control));
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var menu = (PopupControl) showingPopup();
+                    var content = menu.getSkin().getNode();
+                    var card = content.localToScene(content.getLayoutBounds());
+                    // on the view of this show
+                    var finger = new TouchHoldTest.Finger(menu.getScene());
+                    assertDoesNotThrow(() -> {
+                        finger.down(new Point2D(card.getCenterX(), card.getMaxY() + 3));
+                        if (tap.equals("held")) {
+                            // past the long press, after which glass sends no mouse release (TouchHold)
+                            finger.longPress();
+                            assertTrue(isShowing(control), what + ": open while the finger is down");
+                        }
+                        finger.lift();
+                    }, what);
+                    assertFalse(isShowing(control), what + ": closed");
+                });
+            }
+            if (control instanceof ChoiceBox<?> choice) {
+                FxPlatform.runAndWait(choice::show);
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var row = menuItem(choice, 1);
+                    var finger = new TouchHoldTest.Finger(row.getScene());
+                    assertDoesNotThrow(() -> {
+                        finger.down(sceneCenter(row));
+                        finger.lift();
+                    }, kind + ", tap on a row");
+                    assertEquals("Two", choice.getValue(), kind + ": the row's tap picks");
+                });
             }
         }
     }
@@ -1897,6 +1982,52 @@ public class PopupsTest {
                 hidePopups();
             }
         } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(null));
+        }
+    }
+
+    // The calendar icon opens the calendar with the keyboard still up. Without room on either side of the lifted
+    // field the calendar lies over it, and the field moves down under it when the keyboard and the page's lift go.
+    @Test
+    public void datePickerCalendarFollowsItsFieldWhenTheKeyboardGoes() throws Exception {
+        var safeArea = new Insets(24, 0, 48, 0);
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(safeArea));
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+        });
+        try {
+            var date = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
+            var page = FxPlatform.runAndWait(() -> {
+                var above = new Region();
+                above.setMinHeight(900);
+                return new ScrollPane(new VBox(above, date));
+            });
+            FxPlatform.showScene(() -> new Scene(page), 393, 600);
+            FxPlatform.waitForEvents();
+            var lift = FxPlatform.runAndWait(() -> new KeyboardLift(page));
+            FxPlatform.runAndWait(() -> lift.setKeyboard(250, Duration.ZERO, Interpolator.LINEAR));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> page.setVvalue(1));
+            FxPlatform.waitForEvents();
+            double lifted = FxPlatform.runAndWait(() -> date.localToScreen(date.getLayoutBounds()).getMinY());
+            FxPlatform.runAndWait(date::show);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var calendar = showingPopup().getScene().getRoot().lookup(".calendar-view");
+                var shown = calendar.localToScreen(calendar.getLayoutBounds());
+                assertTrue(shown.getMaxY() > lifted, "over the lifted field, which has " + shown.getHeight() + " px on neither side");
+            });
+            FxPlatform.runAndWait(() -> lift.setKeyboard(0, Duration.ZERO, Interpolator.LINEAR));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var box = date.localToScreen(date.getLayoutBounds());
+                var calendar = showingPopup().getScene().getRoot().lookup(".calendar-view");
+                var shown = calendar.localToScreen(calendar.getLayoutBounds());
+                assertTrue(box.getMinY() > lifted + 100, "the field came down with the page, from " + lifted + " to " + box.getMinY());
+                assertEquals(box.getMinY(), shown.getMaxY(), 1, "above the field where it is now");
+            });
+        } finally {
+            hidePopups();
             FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(null));
         }
     }

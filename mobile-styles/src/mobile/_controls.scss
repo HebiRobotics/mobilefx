@@ -48,6 +48,13 @@ $field-box-text-padding: $field-box-padding-x - 1px;
 $spinner-button-width: 47px !default;
 $spinner-button-height: 32px !default;
 $spinner-target-padding: math.div($min-target - $spinner-button-height, 2);
+// an action of UIAlertController and the gap to the next one, beside or below it
+$alert-button-height: 48px !default;
+$alert-button-spacing: 8px !default;
+// UIRefreshControl's spinner and one of its spokes
+$refresh-size: 30px !default;
+$refresh-spoke-width: 3.67px !default;
+$refresh-spoke-length: 10px !default;
 // ListView: its frame where AtlantaFX's does not fit, the height of a row, and a line under each filled row
 // that ends this far from both edges, 0 for none
 $list-border-width: null !default;
@@ -173,6 +180,33 @@ $rail-item-gap: 4px !default;
 
   .button.flat:hover {
     -fx-underline: false;
+  }
+
+  // UIAlertController of iOS 27: the title in Headline over the message in Subheadline, the actions as capsules
+  // over their whole height, two side by side with Cancel first or more stacked (CupertinoButtonBarSkin)
+  .dialog-pane {
+    > .header-panel > .label {
+      @include type(title);
+      -fx-font-weight: bold;
+    }
+
+    > .content.label {
+      @include type(secondary);
+    }
+
+    > .button-bar {
+      -fx-skin: "us.hebi.graalvm.mobile.controls.CupertinoButtonBarSkin";
+
+      > .container {
+        -fx-hgap: $alert-button-spacing;
+        -fx-vgap: $alert-button-spacing;
+
+        > .button {
+          -fx-min-height: $alert-button-height;
+          -fx-background-insets: 0;
+        }
+      }
+    }
   }
 
   // UIKit's pull-down button is a plain capsule as with AtlantaFX's style class no-arrow, the style class
@@ -1129,16 +1163,36 @@ $rail-item-gap: 4px !default;
   -fx-min-height: 40px;
   -fx-pref-width: 40px;
   -fx-pref-height: 40px;
-  -fx-background-color: -color-bg-default;
-  -fx-background-radius: 20px;
-  -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6, 0, 0, 1);
 
-  .icon-shape {
-    -fx-stroke: -color-fg-muted;
-  }
+  // UIRefreshControl is the spokes of UIActivityIndicatorView alone, Material's a disc with an arrow
+  @if $ios {
+    > .icon {
+      visibility: hidden;
+    }
 
-  &:armed .icon-shape {
-    -fx-stroke: -color-accent;
+    > .progress-indicator {
+      -fx-pref-width: $refresh-size;
+      -fx-pref-height: $refresh-size;
+
+      > .spoke {
+        -fx-min-width: $refresh-spoke-width;
+        -fx-max-width: $refresh-spoke-width;
+        -fx-min-height: $refresh-spoke-length;
+        -fx-max-height: $refresh-spoke-length;
+      }
+    }
+  } @else {
+    -fx-background-color: -color-bg-default;
+    -fx-background-radius: 20px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6, 0, 0, 1);
+
+    .icon-shape {
+      -fx-stroke: -color-fg-muted;
+    }
+
+    &:armed .icon-shape {
+      -fx-stroke: -color-accent;
+    }
   }
 }
 

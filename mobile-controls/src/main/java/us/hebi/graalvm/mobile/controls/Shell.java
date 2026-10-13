@@ -314,7 +314,8 @@ public class Shell extends StackPane {
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scroll.setMaxWidth(MAX_SHEET_WIDTH);
-        StackPane.setAlignment(scroll, Pos.BOTTOM_CENTER);
+        // UIAlertController's action sheet of iOS 27 is a card in the middle
+        StackPane.setAlignment(scroll, content instanceof ActionSheet && !sheetMaterial ? Pos.CENTER : Pos.BOTTOM_CENTER);
         Scrolling.Pull pull = new Scrolling.Pull() {
 
             @Override

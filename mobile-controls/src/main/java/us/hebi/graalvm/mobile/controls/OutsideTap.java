@@ -24,7 +24,8 @@ import javafx.stage.WindowEvent;
  * dropdown menu does. The stock ContextMenu and ComboBox popup turn consumeAutoHidingEvents off. With it on,
  * JavaFX consumes the press that hides the popup and still sends that touch's drags, release and click to the
  * node under the finger, which are taken here. A popup's window is larger than its menu, list or calendar by
- * the room for the shadow, where a press went nowhere: it closes the popup like one beside the window.
+ * the room for the shadow, where a press went nowhere: a touch there closes the popup like one beside the window,
+ * when it lifts.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -86,37 +87,39 @@ final class OutsideTap {
 
     private void pressed(MouseEvent event) {
         if (taken && event.isSynthesized() && event.getButton() != MouseButton.PRIMARY) {
-            // iOS's long press, the finger that closed the popup is still down
+            // iOS's long press, the finger that closes the popup is still down
             event.consume();
             return;
         }
         taken = false;
         down = true;
-        if (window instanceof PopupControl popup && (popup instanceof ContextMenu || control(popup) != null) && isBeside(popup, event)) {
-            closeBeside(popup);
+        closing = window instanceof PopupControl popup && (popup instanceof ContextMenu || control(popup) != null) && isBeside(popup, event);
+        if (closing) {
+            // Not before the lift: a window hidden under its finger never sees that touch end, and its scene, which the
+            // next show uses again, keeps it in Scene.touchMap ("Too many touch points reported" at every later touch)
+            down = false;
+            taken = true;
+            box = null;
             event.consume();
         }
     }
 
-    // As its own Escape would, a list or calendar not through its onAutoHide (JDK-8118434). The system may send
-    // the rest of the touch to the window under the one that went.
-    private void closeBeside(PopupControl popup) {
-        down = false;
-        var owner = of(popup.getOwnerWindow());
+    // as its own Escape would, a list or calendar not through its onAutoHide (JDK-8118434)
+    private static void closeBeside(PopupControl popup) {
         if (control(popup) instanceof ComboBoxBase<?> box) {
             box.hide();
         } else {
             popup.hide();
-        }
-        if (owner != null) {
-            owner.taken = true;
-            owner.box = null;
         }
     }
 
     private void released(MouseEvent event) {
         down = false;
         take(event);
+        if (closing) {
+            closing = false;
+            closeBeside((PopupControl) window);
+        }
     }
 
     private void clicked(MouseEvent event) {
@@ -166,10 +169,12 @@ final class OutsideTap {
     }
 
     private final Window window;
-    // a press that the window saw is down, one that closed a popup is not
+    // a press that the window saw is down, one that closes a popup is not
     private boolean down;
-    // the touch whose press closed a popup, until its click or the next press
+    // the touch whose press closes a popup, until its click or the next press
     private boolean taken;
+    // a press in the room for this popup's shadow is down
+    private boolean closing;
     // the ComboBox or DatePicker of that popup
     private Node box;
 

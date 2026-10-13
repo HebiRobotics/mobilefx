@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.beans.InvalidationListener;
 import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.control.DatePicker;
@@ -30,6 +31,17 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
     public CalendarDatePickerSkin(DatePicker control) {
         super(control);
         MobileTheme.setKeys(control, MobileTheme.Keys.DATE);
+        registerChangeListener(control.showingProperty(), obs -> {
+            if (!control.isShowing()) {
+                control.localToSceneTransformProperty().removeListener(onBoxMoved);
+            }
+        });
+    }
+
+    @Override
+    public void dispose() {
+        getSkinnable().localToSceneTransformProperty().removeListener(onBoxMoved);
+        super.dispose();
     }
 
     @Override
@@ -64,6 +76,16 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         super.getPopupContent();
         super.show();
         if (getPopupContent() == calendar) {
+            place();
+            // as ScrollingComboBoxSkin's list, e.g. when the keyboard that lifted the page goes
+            getSkinnable().localToSceneTransformProperty().addListener(onBoxMoved);
+        }
+    }
+
+    private void boxMoved() {
+        // read, so that it reports the next move
+        getSkinnable().getLocalToSceneTransform();
+        if (getSkinnable().isShowing()) {
             place();
         }
     }
@@ -101,6 +123,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         popup.setY(y);
     }
 
+    private final InvalidationListener onBoxMoved = observable -> boxMoved();
     private CalendarView calendar;
 
 }
