@@ -49,7 +49,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         registerChangeListener(control.converterProperty(), obs -> rebuild());
         registerChangeListener(control.selectedIndexProperty(), obs -> {
             if (!settling && control.getSelectedIndex() >= 0) {
-                turnTo(control.getSelectedIndex(), 0, false);
+                turnTo(Motion.WHEEL, control.getSelectedIndex(), 0, false);
             }
         });
         control.addEventHandler(MouseEvent.ANY, onMouse);
@@ -83,6 +83,12 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         return topInset + VISIBLE_ROWS * rowHeight() + bottomInset;
     }
 
+    // SkinBase takes it from where the rows lie, which was the height of the wheel while each row lay at its place
+    @Override
+    protected double computeMinHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
+        return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
+    }
+
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
@@ -90,19 +96,40 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
 
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
-        this.x = x;
-        this.width = width;
         centerY = y + height / 2;
         double rowHeight = rowHeight();
-        selection.resizeRelocate(x, snapPositionY(centerY - rowHeight / 2), width, snapSizeY(rowHeight));
+        rowY = snapPositionY(centerY - rowHeight / 2);
+        selection.resizeRelocate(x, rowY, width, snapSizeY(rowHeight));
+        // every row in the band, from where a turn only translates it
+        for (Label row : rows) {
+            row.resizeRelocate(x, rowY, width, rowHeight);
+        }
         placeRows(offset.getValue());
     }
 
-    // each row at its angle on the wheel, flattened and faded towards the edges
+    /**
+     * Each row that shows at its angle on the wheel, flattened and faded towards the edges. Runs
+     * for every drag and pulse of a turn, so it touches the rows around the middle only and moves
+     * them by their transforms: relocating a row outside of a layout pass asks every parent up to
+     * the scene for a new layout.
+     * <p>
+     * The rows flatten in steps of the angle. Prism rasterizes text for the scale it is drawn at and
+     * keeps the glyphs of every scale (a font strike each, BaseContext's glyph caches), so a scale of
+     * its own per row and frame meant new glyphs for every row in every frame of a turn.
+     */
     private void placeRows(double at) {
         double rowHeight = rowHeight();
         double radius = rowHeight / ROW_ANGLE;
-        for (int i = 0; i < rows.size(); i++) {
+        int first = Math.max(0, (int) Math.floor(at - QUARTER_TURN_ROWS));
+        int last = Math.min(rows.size() - 1, (int) Math.ceil(at + QUARTER_TURN_ROWS));
+        for (int i = shownFirst; i <= shownLast; i++) {
+            if (i < first || i > last) {
+                rows.get(i).setVisible(false);
+            }
+        }
+        shownFirst = first;
+        shownLast = last;
+        for (int i = first; i <= last; i++) {
             Label row = rows.get(i);
             double angle = (i - at) * ROW_ANGLE;
             boolean visible = Math.abs(angle) < Math.PI / 2;
@@ -110,9 +137,14 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
             if (!visible) {
                 continue;
             }
-            row.resizeRelocate(x, snapPositionY(centerY + radius * Math.sin(angle) - rowHeight / 2), width, rowHeight);
-            row.setScaleY(Math.cos(angle));
-            row.setOpacity(Math.max(0, 1 - Math.abs(angle) / (Math.PI / 2)));
+            row.setTranslateY(snapPositionY(centerY + radius * Math.sin(angle) - rowHeight / 2) - rowY);
+            row.setScaleY(Math.cos(Math.min(Math.rint(Math.abs(angle) / FLATTEN_STEP), FLATTEN_STEPS - 1) * FLATTEN_STEP));
+            // The text and not the row: Prism draws a Region that is not opaque into a texture of its own
+            // first (NGRegion.hasOverlappingContents), one more render target per row and frame
+            double opacity = Math.max(0, 1 - Math.abs(angle) / (Math.PI / 2));
+            for (Node part : row.getChildrenUnmodifiable()) {
+                part.setOpacity(opacity);
+            }
         }
     }
 
@@ -127,8 +159,12 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
             var row = new Label(control.getConverter().toString(item));
             row.getStyleClass().add("item");
             row.setMaxWidth(Double.MAX_VALUE);
+            // until placeRows shows it
+            row.setVisible(false);
             rows.add(row);
         }
+        shownFirst = 0;
+        shownLast = -1;
         var children = new ArrayList<Node>();
         children.add(selection);
         children.addAll(rows);
@@ -165,8 +201,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
             offset.set(clamp(pressOffset - (event.getY() - pressY) / rowHeight()));
         } else if (event.getEventType() == MouseEvent.MOUSE_RELEASED) {
             if (dragged) {
-                finger.add(nanoTime.getAsLong(), event.getY());
-                release(-finger.get() / rowHeight());
+                release(-finger.lift(nanoTime.getAsLong(), getMotion()) / rowHeight());
             } else if (caught) {
                 settle(Math.round(offset.getValue()), 0);
             } else {
@@ -198,13 +233,19 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     /**
      * Lets go of the wheel, which goes on as far as the platform's fling and comes to rest on the row
      * nearest to that. One that would not leave its row springs onto it, as after a lift at rest.
+     * UIPickerView does not coast at all below a speed and snaps onto the row under the band.
      *
      * @param velocity [rows/s] of the wheel under the finger, positive toward the last row
      */
     private void release(double velocity) {
         double rowHeight = rowHeight();
         double from = offset.getValue();
-        var fling = getMotion() == Motion.Style.ANDROID ? Motion.WHEEL_SPLINE : Motion.WHEEL_DECAY;
+        boolean android = getMotion() == Motion.Style.ANDROID;
+        if (!android && Math.abs(velocity * rowHeight) < Motion.WHEEL_MIN_FLING) {
+            turnTo(Motion.WHEEL_SNAP, (int) clamp(Math.round(from)), velocity, true);
+            return;
+        }
+        var fling = android ? Motion.WHEEL_SPLINE : Motion.WHEEL_DECAY;
         double rest = Math.round(from + fling.distance(velocity * rowHeight) / rowHeight);
         if (!isAnimated() || rest == Math.round(from)) {
             settle(rest, velocity);
@@ -216,15 +257,15 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
 
     // springs onto the row and selects it once there
     private void settle(double row, double velocity) {
-        turnTo((int) clamp(row), velocity, true);
+        turnTo(Motion.WHEEL, (int) clamp(row), velocity, true);
     }
 
-    private void turnTo(int row, double velocity, boolean selectAtRest) {
+    private void turnTo(Spring spring, int row, double velocity, boolean selectAtRest) {
         spin.stop();
         target = row;
         offset.setOnFinished(selectAtRest ? event -> select(row) : null);
         if (isAnimated()) {
-            offset.animateTo(Motion.WHEEL, row, velocity);
+            offset.animateTo(spring, row, velocity);
         }
         if (offset.getStatus() != Animation.Status.RUNNING) {
             offset.set(row);
@@ -304,13 +345,22 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     private boolean caught;
     private double pressY;
     private double pressOffset;
-    private double x;
-    private double width;
     private double centerY;
+    // where layoutChildren puts every row
+    private double rowY;
+    // the rows placeRows left showing
+    private int shownFirst;
+    private int shownLast = -1;
 
     // rows above and below the middle that show, and the angle between two rows on the wheel
     private static final int VISIBLE_ROWS = 7;
     private static final double ROW_ANGLE = Math.PI / 9;
+    // rows from the middle to where the wheel turns out of sight
+    private static final double QUARTER_TURN_ROWS = Math.PI / 2 / ROW_ANGLE;
+    // the angles a row flattens at, a part of a row apart so that a wheel at rest shows each row at its own, and
+    // short of the edge, where the scale would be zero
+    private static final double FLATTEN_STEP = ROW_ANGLE / 8;
+    private static final int FLATTEN_STEPS = (int) Math.round(Math.PI / 2 / FLATTEN_STEP);
     // of the offset in rows
     private static final double PRECISION = 0.002;
 

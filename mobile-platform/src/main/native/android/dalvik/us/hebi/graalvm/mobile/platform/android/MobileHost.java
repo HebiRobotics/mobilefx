@@ -20,7 +20,9 @@ import android.view.Display;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
 
 /**
  * Starts a native-image built library in an Android app and keeps it informed about the app state
@@ -59,6 +61,8 @@ public final class MobileHost {
     /**
      * Adds a start parameter in Java command line form, "-Dname=value", "-Xmx256m" or
      * "-XX:Name=value". Call before start, one the library does not know fails the start.
+     * The start sets user.timezone, user.language, user.country and user.script to the phone's,
+     * unless a parameter does.
      */
     public static void addStartParam(String param) {
         if (app != null) {
@@ -88,6 +92,13 @@ public final class MobileHost {
         }
         System.loadLibrary(libraryName);
         app = context.getApplicationContext();
+        // The library's JDK finds neither on Android and starts in GMT and English. The app's parameters
+        // come after these, and the last one for a property counts
+        Locale locale = Locale.getDefault();
+        nativeAddStartParam("-Duser.timezone=" + TimeZone.getDefault().getID());
+        nativeAddStartParam("-Duser.language=" + locale.getLanguage());
+        nativeAddStartParam("-Duser.country=" + locale.getCountry());
+        nativeAddStartParam("-Duser.script=" + locale.getScript());
         for (String param : startParams) {
             nativeAddStartParam(param);
         }

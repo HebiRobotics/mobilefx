@@ -116,6 +116,8 @@ mobile_platform_add_start_param("-Xmx256m")
 mobile_platform_add_start_param("-Dhello.host=HelloApp")
 ```
 
+The host passes the phone's time zone and locale the same way, as `user.timezone`, `user.language`, `user.country` and `user.script`, and a parameter the app adds for one of them takes its place. Which locales the image can format is the app's choice at build time: it has English (US) unless the build names more with `-H:IncludeLocales`, as `mobile-sampler/pom.xml` does, and a locale outside of them formats as its language if that is in, with plain patterns such as 2026-10-14 if not.
+
 ## Native code in a module
 
 A module that wants its natives in the image puts them into `src/main/native/android`, `src/main/native/ios` or `src/main/native/common`. The target profiles of the parent pom run `natives.sh` for every module, which compiles those sources into `native/<os>/lib<name>.a` in the module's classes, with the artifact id as the name and dashes turned into underscores. An archive that defines `JNI_OnLoad_<name>` becomes a built-in JNI library that Java loads with `System.loadLibrary("<name>")`. On Android the functions in `mobile-platform/src/main/native/include/mobile_platform.h` lead from there to Dalvik and the application Context. The same header has `mobile_platform_thread`, which gives any thread its handle for calls to the image's entry points.

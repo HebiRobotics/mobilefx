@@ -26,14 +26,20 @@ import us.hebi.graalvm.mobile.controls.Motion;
 import us.hebi.graalvm.mobile.controls.Shell;
 import us.hebi.graalvm.mobile.platform.jfx.MobileFxPlatform;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
+import java.time.temporal.WeekFields;
+import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 
 /**
  * The sampler on a phone: one page at a time below the switches, the system's dark mode and
  * reduced motion from the platform library. At the start it logs the skin and the -mobile-motion of every
- * control of every page in both themes, and the theme's CSS errors, then every change of the scene's
- * colour scheme and reduced motion.
+ * control of every page in both themes, the theme's CSS errors and the locale and time zone it started with,
+ * then every change of the scene's colour scheme and reduced motion.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -89,6 +95,7 @@ public class MobileSampler extends Application {
         scene.getPreferences().colorSchemeProperty().addListener(obs -> log(scene));
         scene.getPreferences().reducedMotionProperty().addListener(obs -> log(scene));
         log(scene);
+        logLocale();
 
         StallWatchdog.start();
         var probe = System.getenv("SAMPLER_POPUP");
@@ -115,6 +122,17 @@ public class MobileSampler extends Application {
         System.out.println("sampler: colour scheme " + scene.getPreferences().getColorScheme()
                 + ", reduced motion " + scene.getPreferences().isReducedMotion()
                 + ", motion on " + Motion.isOn(scene.getRoot()));
+    }
+
+    // What the host passed of the phone's settings, and whether the image has the locale's formats
+    private static void logLocale() {
+        var format = Locale.getDefault(Locale.Category.FORMAT);
+        var now = LocalDateTime.now();
+        System.out.println("sampler: locale " + Locale.getDefault() + ", format " + format
+                + ", zone " + ZoneId.systemDefault() + ", now " + now
+                + ", week starts " + WeekFields.of(format).getFirstDayOfWeek()
+                + ", short " + DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).format(now)
+                + " " + DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(now));
     }
 
     // Every page in both themes, in the scene so that CSS creates the skins

@@ -13,7 +13,8 @@ typedef struct __graal_isolatethread_t graal_isolatethread_t;
 graal_isolatethread_t *mobile_platform_thread(void);
 
 // A start parameter in Java command line form, "-Dname=value", "-Xmx256m" or "-XX:Name=value", one
-// per call and only before the isolate exists. One the image does not know fails the start.
+// per call and only before the isolate exists. One the image does not know fails the start. The host
+// sets user.timezone, user.language, user.country and user.script to the phone's, unless a parameter does.
 void mobile_platform_add_start_param(const char *param);
 
 #ifdef __APPLE__

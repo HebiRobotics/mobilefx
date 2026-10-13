@@ -19,6 +19,7 @@ public class SpringTest {
         assertEquals(0.315, crossing(new Spring(0.24, 1.12), 0.01), 0.005, "navigation push");
         assertEquals(0.363, crossing(Motion.SHEET, 0.01), 0.003, "sheet");
         assertEquals(0.316, crossing(Motion.SWITCH, 0.01), 0.003, "switch knob");
+        assertEquals(0.28, crossing(Motion.WHEEL_SNAP, 0.01), 0.003, "wheel picker snap, at rest after 0.24 to 0.32 s");
         for (Spring spring : new Spring[]{Motion.PAGE, Motion.SHEET, Motion.SWITCH, Motion.EDGE_SWIPE}) {
             double settle = spring.settleTime(-1, 0, 0.001);
             assertTrue(settle > 0.3 && settle < 0.8, spring + " settles in " + settle + " s");

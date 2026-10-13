@@ -118,9 +118,14 @@ public class Motion {
     public static final Spring MENU = new Spring(0.40, 0.85);
     // a wheel picker onto its row, not measured
     public static final Spring WHEEL = new Spring(0.40, 1.0);
-    // a flicked wheel picker: UIScrollView's time constant and end speed [px/s], measured on a UITableView, assumed
-    // for UIPickerView, whose wheels are not measured yet
+    // a flicked wheel picker: UIScrollView's time constant and end speed [px/s], measured on a UITableView, and on
+    // UIPickerView as 0.49 to 0.51 s of way per speed
     public static final Fling WHEEL_DECAY = Fling.decay(0.4995, 10);
+    // [px/s] a slower release does not fling on UIPickerView, measured between 240 and 300
+    public static final double WHEEL_MIN_FLING = 270;
+    // UIPickerView onto the row under the band after such a release, measured at rest 0.24 to 0.32 s after the lift,
+    // here 1 % left after 0.28 s
+    public static final Spring WHEEL_SNAP = new Spring(0.265, 1.0);
     // a carousel onto its item after the release, with the finger's velocity, not measured
     public static final Spring CAROUSEL = new Spring(0.40, 1.0);
     // a calendar onto the next month after a chevron or a swipe, on Android LONG with STANDARD, not measured
@@ -169,7 +174,7 @@ public class Motion {
     // EdgeEffect's stretch recedes with NATURAL_FREQUENCY 24.657 rad/s and DAMPING_RATIO 0.98 (AOSP, Android 12)
     public static final Spring STRETCH = new Spring(2 * Math.PI / 24.657, 0.98);
     // a flicked NumberPicker: Scroller's fling with ViewConfiguration's scroll friction, at most an eighth of its
-    // 8000 dp/s (SELECTOR_MAX_FLING_VELOCITY_ADJUSTMENT), from AOSP's source, not measured
+    // 8000 dp/s (SELECTOR_MAX_FLING_VELOCITY_ADJUSTMENT), from AOSP's source, as measured on One UI's NumberPicker
     public static final Fling WHEEL_SPLINE = Fling.spline(0.015, 8000 / 8.0);
 
     /**

@@ -9,4 +9,7 @@
 // only returns the handle.
 graal_isolatethread_t *mobile_platform_start_isolate(const char *tmp, const char *files, const char *cache, const char *nativeLibDir);
 
+// Whether a start parameter that was added begins with this, "-Duser.timezone=" for example
+int mobile_platform_has_start_param(const char *prefix);
+
 #endif

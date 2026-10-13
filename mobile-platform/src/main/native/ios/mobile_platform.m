@@ -11,8 +11,47 @@ void mobile_platform_device(void *thread, char *kind, char *model, char *os, cha
 void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark,
         int reducedMotion);
 
+// A system property for the image, unless a start parameter of the app sets it
+static void addProperty(NSString *name, NSString *value) {
+    NSString *prefix = [NSString stringWithFormat:@"-D%@=", name];
+    if (!mobile_platform_has_start_param(prefix.UTF8String)) {
+        mobile_platform_add_start_param([prefix stringByAppendingString:value].UTF8String);
+    }
+}
+
+// One part of the locale, with its .format property where the formats differ. A part the app set
+// stands for both, as a -D does on the JDK
+static void addLocalePart(NSString *part, NSString *display, NSString *format) {
+    NSString *name = [@"user." stringByAppendingString:part];
+    if (mobile_platform_has_start_param([NSString stringWithFormat:@"-D%@=", name].UTF8String)) {
+        return;
+    }
+    addProperty(name, display);
+    if (![format isEqualToString:display]) {
+        addProperty([name stringByAppendingString:@".format"], format);
+    }
+}
+
+// The image's JDK finds neither on iOS and starts in GMT and English. The first preferred language is
+// the default locale, the current locale with the region's formats is Locale.Category.FORMAT
+static void addLocaleParams(void) {
+    addProperty(@"user.timezone", NSTimeZone.localTimeZone.name);
+    NSLocale *format = NSLocale.currentLocale;
+    NSString *language = NSLocale.preferredLanguages.firstObject;
+    NSLocale *display = language == nil ? format : [NSLocale localeWithLocaleIdentifier:language];
+    addLocalePart(@"language", display.languageCode ?: @"", format.languageCode ?: @"");
+    // "en" alone gets the region of the current locale, as in the JDK's java_props_macosx.c
+    addLocalePart(@"country", display.countryCode ?: format.countryCode ?: @"", format.countryCode ?: @"");
+    addLocalePart(@"script", display.scriptCode ?: @"", format.scriptCode ?: @"");
+}
+
 graal_isolatethread_t *mobile_platform_start(void) {
     @autoreleasepool {
+        // A later call finds the isolate there, which takes no more parameters
+        static dispatch_once_t localeParams;
+        dispatch_once(&localeParams, ^{
+            addLocaleParams();
+        });
         NSString *files = NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES).firstObject;
         NSString *cache = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject;
         NSString *frameworks = NSBundle.mainBundle.privateFrameworksPath ?: NSBundle.mainBundle.bundlePath;

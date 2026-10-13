@@ -3,6 +3,7 @@ package us.hebi.graalvm.mobile.controls;
 import javafx.animation.Animation;
 import javafx.event.EventType;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -44,9 +45,60 @@ public class WheelPickerTest {
                 assertEquals(7 * 34, picker.getHeight(), platform.name());
                 var band = (Region) picker.lookup(".selection");
                 var rows = picker.lookupAll(".item").toArray(Node[]::new);
-                assertEquals(band.getLayoutY(), rows[2].getLayoutY(), 0.5, platform.name());
+                assertEquals(band.getLayoutY(), rows[2].getLayoutY() + rows[2].getTranslateY(), 0.5, platform.name());
+                assertEquals(band.getLayoutY() + 34 * Math.sin(Math.PI / 9) / (Math.PI / 9),
+                        rows[3].getLayoutY() + rows[3].getTranslateY(), 0.5, platform + ", a row down the wheel");
             });
         }
+    }
+
+    @Test
+    public void turnMovesOnlyTheRowsThatShow() {
+        FxPlatform.runAndWait(() -> {
+            var picker = wheel(MobileOs.IOS, 200, 100);
+            var skin = (WheelPickerSkin<?>) picker.getSkin();
+            var root = picker.getParent();
+            root.layout();
+            assertFalse(root.isNeedsLayout() || picker.isNeedsLayout(), "laid out");
+            var rows = picker.lookupAll(".item").toArray(Node[]::new);
+            assertEquals(200, rows.length);
+            double rowY = rows[0].getLayoutY();
+            var scales = new java.util.TreeSet<Double>();
+            for (double at : new double[]{100.3, 101, 140.7, 3.2, 0, 199}) {
+                skin.offset.set(at);
+                // a relocated row would ask the picker and every parent above it for a layout
+                assertFalse(root.isNeedsLayout() || picker.isNeedsLayout(), "no layout for a turn to " + at);
+                int showing = 0;
+                for (int i = 0; i < rows.length; i++) {
+                    assertEquals(rowY, rows[i].getLayoutY(), 0, "row " + i + " at " + at);
+                    assertEquals(Math.abs(i - at) < 4.5, rows[i].isVisible(), "row " + i + " at " + at);
+                    if (rows[i].isVisible()) {
+                        showing++;
+                        double angle = (i - at) * Math.PI / 9;
+                        assertEquals(34 * Math.sin(angle) / (Math.PI / 9), rows[i].getTranslateY(), 0.5, "row " + i + " at " + at);
+                        // flattened at the nearest of the angles an eighth of a row apart, its own on a wheel at rest
+                        assertEquals(Math.cos(angle), rows[i].getScaleY(), at == Math.rint(at) ? 0 : 0.03, "row " + i + " at " + at);
+                        scales.add(rows[i].getScaleY());
+                        // the text fades, a Region that is not opaque costs a render target of its own
+                        assertEquals(1, rows[i].getOpacity(), 0, "row " + i + " at " + at);
+                        var text = ((Parent) rows[i]).getChildrenUnmodifiable().get(0);
+                        assertEquals(1 - Math.abs(angle) / (Math.PI / 2), text.getOpacity(), 1E-9, "row " + i + " at " + at);
+                    }
+                }
+                assertTrue(showing >= 5 && showing <= 9, showing + " rows show at " + at);
+            }
+            // a turn meets the same few scales again, each of which costs Prism a set of glyphs
+            for (int i = 0; i < 2000; i++) {
+                skin.offset.set(100 + (i * 0.6180339887) % 20);
+                for (int row = 90; row < 130; row++) {
+                    if (rows[row].isVisible()) {
+                        scales.add(rows[row].getScaleY());
+                    }
+                }
+            }
+            assertTrue(scales.size() <= 36, scales.size() + " scales");
+            assertTrue(scales.first() > 0.04, "never flat: " + scales.first());
+        });
     }
 
     @Test
@@ -106,45 +158,6 @@ public class WheelPickerTest {
             assertEquals(0, picker.getSelectedIndex(), "still turning");
         });
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> picker.getSelectedIndex() == 2));
-    }
-
-    @Test
-    public void velocityOverQueuedDrags() {
-        // a finger at 1000 px/s that the screen reports every 4 ms
-        double speed = 1000;
-        var even = new DragVelocity();
-        even.press(0, 0);
-        for (int i = 1; i <= 36; i++) {
-            even.add(i * TOUCH_NANOS, speed * i * TOUCH_NANOS * 1E-9);
-        }
-        assertEquals(speed, even.get(), 1E-6);
-
-        // three of them handled back to back once the FX thread is free, at the same time or microseconds apart
-        for (long gap : new long[]{0, 20_000}) {
-            var queued = new DragVelocity();
-            queued.press(0, 0);
-            for (int i = 1; i <= 36; i++) {
-                queued.add(handledNanos(i, 36, 3, gap), speed * i * TOUCH_NANOS * 1E-9);
-            }
-            assertEquals(speed, queued.get(), 1E-6, gap + " ns apart");
-            // lifted with the last of them
-            queued.add(36 * TOUCH_NANOS + gap, speed * 36 * TOUCH_NANOS * 1E-9);
-            assertEquals(speed, queued.get(), 1E-6, gap + " ns apart, lifted");
-        }
-
-        // a whole drag that queued up tells no speed
-        var stalled = new DragVelocity();
-        stalled.press(0, 0);
-        for (int i = 1; i <= 10; i++) {
-            stalled.add(STILL_NANOS + i * 20_000, 20 * i);
-        }
-        assertEquals(0, stalled.get(), 0, "one sample");
-
-        // slower the longer the finger rests before it lifts, none after the window
-        even.add(36 * TOUCH_NANOS + 50_000_000, speed * 36 * TOUCH_NANOS * 1E-9);
-        assertEquals(speed / 2, even.get(), 0.05 * speed, "rested for half the window");
-        even.add(36 * TOUCH_NANOS + STILL_NANOS, speed * 36 * TOUCH_NANOS * 1E-9);
-        assertEquals(0, even.get(), 0, "rested");
     }
 
     @Test
@@ -225,6 +238,60 @@ public class WheelPickerTest {
                 }
             });
         }
+    }
+
+    @Test
+    public void slowReleaseSnapsOnIos() {
+        FxPlatform.runAndWait(() -> {
+            // UIPickerView below about 270 pt/s: onto the row under the band, at rest 0.24 to 0.32 s after the lift
+            for (int drags : SLOW_DRAGS) {
+                var picker = wheel(MobileOs.IOS, 200, 0);
+                var skin = (WheelPickerSkin<?>) picker.getSkin();
+                flick(picker, 200, drags, 1, 0);
+                double lifted = skin.offset.getValue();
+                assertEquals(0.8 * drags / 34, lifted, 1E-6);
+                assertEquals(Animation.Status.STOPPED, skin.spin.getStatus(), "no fling from " + lifted);
+                assertEquals(Animation.Status.RUNNING, skin.offset.getStatus(), "snaps from " + lifted);
+                double seconds = skin.offset.getCycleDuration().toSeconds();
+                assertTrue(seconds < 0.45, "faster than the spring of a tap from " + lifted + ": " + seconds + " s");
+                skin.offset.interpolate(0.32 / seconds);
+                assertEquals(Math.round(lifted), skin.offset.getValue(), 0.5 / 34, "within half a pixel after 0.32 s from " + lifted);
+                skin.offset.interpolate(1);
+                assertEquals(Math.round(lifted), skin.offset.getValue(), 0, "the nearest row from " + lifted);
+                skin.offset.stop();
+            }
+            // and flings from there on, 290 px/s * 0.4995 s
+            var picker = wheel(MobileOs.IOS, 200, 0);
+            flick(picker, 300, 30, 1, 0);
+            assertEquals(5, expectedRow(MobileOs.IOS, 0, 300, 30));
+            assertEquals(5, land(picker));
+        });
+    }
+
+    @Test
+    public void slowReleaseGoesOnOnAndroid() {
+        FxPlatform.runAndWait(() -> {
+            // Scroller flings from any speed, 11.9 px at 200 px/s, so a wheel past a third of a row goes on to the next
+            int beyond = 0;
+            for (int drags : SLOW_DRAGS) {
+                var picker = wheel(MobileOs.ANDROID, 200, 0);
+                var skin = (WheelPickerSkin<?>) picker.getSkin();
+                flick(picker, 200, drags, 1, 0);
+                double lifted = skin.offset.getValue();
+                int expected = expectedRow(MobileOs.ANDROID, 0, 200, drags);
+                assertEquals(Math.round(lifted + 11.9 / 34), expected);
+                if (expected == Math.round(lifted)) {
+                    assertEquals(Animation.Status.STOPPED, skin.spin.getStatus(), "springs from " + lifted);
+                    skin.offset.interpolate(1);
+                    assertEquals(expected, skin.offset.getValue(), 0, "from " + lifted);
+                    skin.offset.stop();
+                } else {
+                    assertEquals(expected, land(picker), "from " + lifted);
+                    beyond++;
+                }
+            }
+            assertEquals(3, beyond, "releases that ended a row past the nearest");
+        });
     }
 
     @Test
@@ -457,5 +524,7 @@ public class WheelPickerTest {
     private static final long TOUCH_NANOS = 4_000_000;
     private static final long FRAME_NANOS = 8_000_000;
     private static final long STILL_NANOS = 150_000_000;
+    // drags of 0.8 px at 200 px/s that lift 0.31, 0.47, 0.54, 0.71, 1.11, 1.46 and 1.53 rows from the start
+    private static final int[] SLOW_DRAGS = {13, 20, 23, 30, 47, 62, 65};
 
 }

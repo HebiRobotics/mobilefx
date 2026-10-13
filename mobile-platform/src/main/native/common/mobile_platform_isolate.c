@@ -72,6 +72,16 @@ void mobile_platform_add_start_param(const char *param) {
     pthread_mutex_unlock(&startLock);
 }
 
+int mobile_platform_has_start_param(const char *prefix) {
+    int found = 0;
+    pthread_mutex_lock(&startLock);
+    for (int i = 1; i <= startParamCount; i++) {
+        found |= strncmp(startParams[i], prefix, strlen(prefix)) == 0;
+    }
+    pthread_mutex_unlock(&startLock);
+    return found;
+}
+
 // Called with the lock held
 static void createIsolate(const char *tmp, const char *files, const char *cache, const char *nativeLibDir) {
     create_isolate_params_t params = {0};
