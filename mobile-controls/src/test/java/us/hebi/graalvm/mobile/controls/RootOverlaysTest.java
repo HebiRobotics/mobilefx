@@ -1,9 +1,11 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.beans.value.ChangeListener;
 import javafx.event.Event;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
@@ -16,9 +18,11 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import us.hebi.graalvm.mobile.controls.MobileRoot.Layer;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The library's overlays on the root's layers: each on its own layer and none in the shell, back and Escape
  * from the top down, a navigation that leaves the dialog, the focus a sheet takes and gives back, the
- * keyboard under a sheet without a shell, and a StackPane as the host where there is no root.
+ * keyboard under a sheet without a shell, and the error where there is no root.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -71,6 +75,39 @@ public class RootOverlaysTest {
                     assertEquals(WIDTH, ((Region) overlay).getWidth(), platform + " fills the root: " + overlay);
                     assertEquals(HEIGHT, ((Region) overlay).getHeight(), platform + " fills the root: " + overlay);
                 }
+            });
+        }
+    }
+
+    // by the order they were shown and not by layer: a dialog that a popover's bubble opened goes before the bubble
+    @Test
+    public void backClosesWhatWasShownLast() {
+        for (boolean dialogLast : new boolean[]{true, false}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = shell();
+                var root = root(MobileOs.ANDROID, shell);
+                var results = new ArrayList<ButtonType>();
+                var popover = new Popover(new Label("Content"));
+                var dialog = SceneDialog.message("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
+                String order = dialogLast ? "the dialog after the popover" : "the popover after the dialog";
+                if (dialogLast) {
+                    popover.show(shell.getCurrentPage().getTopBar());
+                    dialog.show(shell, results::add);
+                } else {
+                    dialog.show(shell, results::add);
+                    popover.show(shell.getCurrentPage().getTopBar());
+                }
+                layOut(root);
+                assertEquals(List.of(popover), overlays(root, Layer.POPOVER), order + ": a bubble on its layer, drawn above the dialog's");
+                assertEquals(List.of(dialog), overlays(root, Layer.DIALOG), order);
+
+                assertTrue(root.back(), order);
+                assertEquals(dialogLast, popover.isShowing(), order + ": the popover after the first back");
+                assertEquals(dialogLast ? List.of(ButtonType.CANCEL) : List.of(), results, order + ": the dialog after the first back");
+                assertTrue(root.back(), order);
+                assertFalse(popover.isShowing(), order);
+                assertEquals(List.of(ButtonType.CANCEL), results, order);
+                assertFalse(root.back(), order + ": none left");
             });
         }
     }
@@ -183,6 +220,23 @@ public class RootOverlaysTest {
                 second.close();
                 assertSame(field, scene.getFocusOwner(), platform + " back after the second of two");
 
+                // also one that is still on its way out, and not by way of the field, whose keyboard would come up
+                var leaving = ModalSheet.show(content, new BottomSheet("First"), null);
+                scene.getPreferences().setReducedMotion(false);
+                leaving.close();
+                assertNotNull(leaving.getParent(), platform + " still closing");
+                var owners = new ArrayList<Node>();
+                ChangeListener<Node> watch = (obs, old, owner) -> owners.add(owner);
+                scene.focusOwnerProperty().addListener(watch);
+                var following = ModalSheet.show(content, new BottomSheet("Second"), null);
+                scene.focusOwnerProperty().removeListener(watch);
+                scene.getPreferences().setReducedMotion(true);
+                assertNull(leaving.getParent(), platform.name());
+                assertFalse(owners.contains(field), platform + " " + owners);
+                assertSame(following, scene.getFocusOwner(), platform.name());
+                following.close();
+                assertSame(field, scene.getFocusOwner(), platform + " back after the one that followed a closing one");
+
                 var side = new SideSheet("Filters", new Label("Content"));
                 side.show(content);
                 assertSame(side, scene.getFocusOwner(), platform + " off the field");
@@ -253,34 +307,37 @@ public class RootOverlaysTest {
         }
     }
 
+    // an overlay in the scene has no window to fall back on as a menu has, also not from a StackPane or a shell
     @Test
-    public void aStackPaneHostsThemWithoutARoot() {
+    public void eachThrowsWithoutARoot() {
         FxPlatform.runAndWait(() -> {
-            var host = new StackPane();
+            var shell = shell();
+            shell.setDrawer(new NavigationDrawer("App"));
             var button = new Button("Open");
-            host.getChildren().add(button);
+            var host = new StackPane(shell, button);
             var scene = new Scene(host, WIDTH, HEIGHT);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             scene.getPreferences().setReducedMotion(true);
 
-            var dialog = SceneDialog.message("Delete?", null, ButtonType.OK);
-            dialog.show(host, result -> {
+            var shows = new LinkedHashMap<String, Executable>();
+            shows.put("sheet", () -> ModalSheet.show(host, new BottomSheet("Sheet"), null));
+            shows.put("the shell's sheet", () -> shell.showSheet(new BottomSheet("Sheet")));
+            shows.put("action sheet", () -> new ActionSheet("Arm", null).show(shell));
+            shows.put("side sheet", () -> new SideSheet("Filters", new Label("Content")).show(host));
+            shows.put("the shell's drawer", shell::openDrawer);
+            shows.put("dialog", () -> SceneDialog.message("Delete?", null, ButtonType.OK).show(host, result -> {
+            }));
+            shows.put("an app's Alert", () -> SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), shell, null));
+            shows.put("popover", () -> new Popover(new Label("Content")).show(button));
+            shows.put("snackbar", () -> new Snackbar("Deleted").show(button));
+            shows.forEach((kind, show) -> {
+                var thrown = assertThrows(IllegalStateException.class, show, kind);
+                assertTrue(thrown.getMessage().startsWith("No MobileRoot above"), kind + ": " + thrown.getMessage());
+                assertTrue(thrown.getMessage().contains("new Scene(new MobileRoot("), kind + " says what to do: " + thrown.getMessage());
             });
-            var snackbar = new Snackbar("Deleted");
-            snackbar.show(host);
-            var side = new SideSheet("Filters", new Label("Content"));
-            side.show(host);
-            var sheet = ModalSheet.show(host, new BottomSheet("Sheet"), null);
-            assertEquals(List.of(button, dialog, snackbar, side, sheet), host.getChildren());
-            sheet.close();
-            side.close();
-            dialog.cancel();
-            snackbar.hide();
-            assertEquals(List.of(button), host.getChildren());
-
-            // a node that is neither below a root nor a host
-            var thrown = assertThrows(IllegalArgumentException.class, () -> new Snackbar("Deleted").show(button));
-            assertTrue(thrown.getMessage().startsWith("no MobileRoot above"), thrown.getMessage());
+            assertEquals(List.of(shell, button), host.getChildren(), "none was shown");
+            assertEquals(1, shell.getChildrenUnmodifiable().size(), "nor in the shell");
+            assertFalse(shell.isSheetShowing());
         });
     }
 

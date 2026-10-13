@@ -355,7 +355,7 @@ public class ShellBackTest {
     // the stock popups' windows and the menus in the scene
     private static long showingPopups(Shell shell) {
         return Window.getWindows().stream().filter(window -> window instanceof PopupWindow).count()
-                + MobileRoot.overlays(MobileRoot.of(shell).getLayer(MobileRoot.Layer.MENU)).stream()
+                + MobileRoot.of(shell).getLayer(MobileRoot.Layer.MENU).children().stream()
                 .filter(overlay -> overlay instanceof Overlay menu && menu.isShowing()).count();
     }
 

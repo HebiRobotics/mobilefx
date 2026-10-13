@@ -86,7 +86,7 @@ public class MotionSkinTest {
                 var toggle = new Switch();
                 var shell = new Shell();
                 shell.getChildren().add(toggle);
-                var scene = new Scene(shell);
+                var scene = new Scene(new MobileRoot(shell));
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 shell.applyCss();
                 shell.applyCss();

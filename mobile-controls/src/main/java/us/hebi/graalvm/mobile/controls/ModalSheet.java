@@ -36,15 +36,16 @@ class ModalSheet extends StackPane implements Overlay {
      */
     static ModalSheet show(Node from, Region content, Runnable onClose) {
         var host = MobileRoot.host(MobileRoot.Layer.SHEET, from);
-        var overlays = MobileRoot.overlays(host);
+        var overlays = host.children();
         Node focusBefore = null;
         for (Node node : List.copyOf(overlays)) {
             if (node instanceof ModalSheet previous) {
+                // the new sheet gives the focus back in its place, also for one that is still on its way out
+                focusBefore = previous.focusBefore;
+                previous.focusBefore = null;
                 previous.finishMotion();
                 previous.closed();
                 if (previous.getParent() != null) {
-                    // the new sheet gives the focus back in its place
-                    focusBefore = previous.focusBefore;
                     overlays.remove(previous);
                 }
             }
@@ -54,7 +55,7 @@ class ModalSheet extends StackPane implements Overlay {
         }
         var sheet = new ModalSheet(from, host, content, onClose);
         sheet.focusBefore = focusBefore;
-        overlays.add(sheet);
+        host.show(sheet);
         sheet.applyCss();
         sheet.appear();
         return sheet;
@@ -72,7 +73,7 @@ class ModalSheet extends StackPane implements Overlay {
         return null;
     }
 
-    private ModalSheet(Node from, Region host, Region content, Runnable onClose) {
+    private ModalSheet(Node from, MobileRoot.LayerRegion host, Region content, Runnable onClose) {
         this.from = from;
         this.host = host;
         this.content = content;
@@ -302,7 +303,7 @@ class ModalSheet extends StackPane implements Overlay {
 
     private void remove() {
         if (getParent() != null) {
-            MobileRoot.overlays(getParent()).remove(this);
+            host.children().remove(this);
             MobileRoot.returnFocus(host, focusBefore);
         }
         // a sheet that the app keeps would hold on to the page's node
@@ -356,7 +357,7 @@ class ModalSheet extends StackPane implements Overlay {
 
     private final Node from;
     // the root's layer, whose size is the screen's
-    private final Region host;
+    private final MobileRoot.LayerRegion host;
     private final Region content;
     private final Region scrim = new Region();
     private final ScrollPane scroll;

@@ -73,8 +73,8 @@ public class SideSheet extends StackPane implements Overlay {
 
     /**
      * Shows it on the sheet layer of the {@link MobileRoot} above the node, replacing another side sheet or
-     * drawer there. A shell above the node keeps its body out of the safe area. Without a root a StackPane
-     * hosts it itself, as before there was one.
+     * drawer there. A shell above the node keeps its body out of the safe area. Without a root above the node
+     * it throws.
      *
      * @param from a node below the root, e.g. the shell
      */
@@ -171,7 +171,7 @@ public class SideSheet extends StackPane implements Overlay {
     private void attach(Node from) {
         var host = MobileRoot.host(MobileRoot.Layer.SHEET, from);
         if (getParent() != host) {
-            var overlays = MobileRoot.overlays(host);
+            var overlays = host.children();
             focusBefore = host.getScene() == null ? null : host.getScene().getFocusOwner();
             for (var node : List.copyOf(overlays)) {
                 if (node instanceof SideSheet previous) {
@@ -185,7 +185,7 @@ public class SideSheet extends StackPane implements Overlay {
             }
             stopMotion();
             progress.set(0);
-            overlays.add(this);
+            host.show(this);
             // a text field under the scrim would keep its keyboard up
             requestFocus();
         }
@@ -273,8 +273,8 @@ public class SideSheet extends StackPane implements Overlay {
     private void remove() {
         closing = false;
         setMouseTransparent(false);
-        if (getParent() instanceof Region host) {
-            MobileRoot.overlays(host).remove(this);
+        if (getParent() instanceof MobileRoot.LayerRegion host) {
+            host.children().remove(this);
             MobileRoot.returnFocus(host, focusBefore);
         }
         focusBefore = null;

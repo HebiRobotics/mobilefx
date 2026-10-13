@@ -85,7 +85,7 @@ public class AndroidStretchTest {
         var shell = new Shell();
         shell.addTab("First", Icons.CHECK, page);
         FxPlatform.showScene(() -> {
-            var scene = new Scene(shell, 393, 700);
+            var scene = new Scene(new MobileRoot(shell), 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             scene.getPreferences().setReducedMotion(false);
             return scene;

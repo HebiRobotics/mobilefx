@@ -250,10 +250,10 @@ public class Shell extends StackPane {
 
     /**
      * Cancels a Dialog's or Alert's window, hides a tooltip that a long press showed, then the topmost popup
-     * of a stock control, e.g. a ComboBox's list or a ContextMenu, then what {@link MobileRoot#back} closes:
-     * a {@link Popover}, a {@link SceneDialog} unless it is not cancelable, the drawer, a {@link SideSheet}
-     * or a sheet. Then it lets the page handle it, then pops, then goes to the first tab. A {@link Snackbar}
-     * stays, as Android's takes no back.
+     * of a stock control, e.g. a ComboBox's list or a ContextMenu, then what {@link MobileRoot#back} closes,
+     * the one that was shown last: a {@link Popover}, a {@link SceneDialog} unless it is not cancelable, the
+     * drawer, a {@link SideSheet} or a sheet. Then it lets the page handle it, then pops, then goes to the first
+     * tab. A {@link Snackbar} stays, as Android's takes no back.
      *
      * @return false when there was nothing left to go back to
      */

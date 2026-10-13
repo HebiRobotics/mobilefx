@@ -76,7 +76,7 @@ final class SceneMenu extends Region implements Overlay {
      *                 below or above it
      */
     void show(MobileRoot root, List<? extends MenuItem> items, int selected, boolean over) {
-        for (Node overlay : List.copyOf(MobileRoot.overlays(root.getLayer(MobileRoot.Layer.MENU)))) {
+        for (Node overlay : List.copyOf(root.getLayer(MobileRoot.Layer.MENU).children())) {
             if (overlay instanceof SceneMenu menu && menu != this) {
                 menu.close();
             }
@@ -101,9 +101,11 @@ final class SceneMenu extends Region implements Overlay {
         layer.layout();
         opener.localToSceneTransformProperty().addListener(openerMoved);
         opener.layoutBoundsProperty().addListener(openerMoved);
-        if (!scrim.isVisible()) {
-            getScene().addEventFilter(MouseEvent.MOUSE_PRESSED, pressedInScene);
-            filtered = getScene();
+        opener.sceneProperty().addListener(openerMoved);
+        // none for a root that is in no scene yet
+        filtered = scrim.isVisible() ? null : getScene();
+        if (filtered != null) {
+            filtered.addEventFilter(MouseEvent.MOUSE_PRESSED, pressedInScene);
         }
         open();
     }
@@ -136,6 +138,7 @@ final class SceneMenu extends Region implements Overlay {
         setMouseTransparent(true);
         opener.localToSceneTransformProperty().removeListener(openerMoved);
         opener.layoutBoundsProperty().removeListener(openerMoved);
+        opener.sceneProperty().removeListener(openerMoved);
         if (filtered != null) {
             filtered.removeEventFilter(MouseEvent.MOUSE_PRESSED, pressedInScene);
             filtered = null;
@@ -200,6 +203,15 @@ final class SceneMenu extends Region implements Overlay {
             }
         }
         close();
+    }
+
+    // an opener that left the scene takes its menu along, e.g. a row that the app made anew
+    private void openerMoved() {
+        if (opener.getScene() != getScene()) {
+            close();
+        } else {
+            requestLayout();
+        }
     }
 
     // UIMenu's spring from its control, Material 3's expansion from the edge at the control (PopupMotion)
@@ -340,7 +352,7 @@ final class SceneMenu extends Region implements Overlay {
     // what the open and close motion moves
     private final Group frame = new Group(surface, card);
     private final Scale scale = new Scale();
-    private final InvalidationListener openerMoved = observable -> requestLayout();
+    private final InvalidationListener openerMoved = observable -> openerMoved();
     private final EventHandler<MouseEvent> pressedInScene = this::pressedInScene;
     private MobileRoot root;
     // the scene that has the filter while the menu shows without a scrim

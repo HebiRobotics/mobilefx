@@ -110,7 +110,8 @@ public class SamplerBackTest {
 
     @Test
     public void cancelsTheAlertInTheSceneOfAPageWithoutShell() throws Exception {
-        var host = FxPlatform.runAndWait(() -> new StackPane());
+        // a root of its own, as the Overlays page's sample
+        var host = FxPlatform.runAndWait(() -> new MobileRoot());
         var first = FxPlatform.runAndWait(() -> new TextField());
         var opener = FxPlatform.runAndWait(() -> new Button("Delete"));
         var page = FxPlatform.runAndWait(() -> new StackPane(new VBox(first, opener, host)));
@@ -122,7 +123,7 @@ public class SamplerBackTest {
             assertNotSame(opener, page.getScene().getFocusOwner(), "in the alert");
             assertTrue(Sampler.back(page));
             assertEquals(List.of(ButtonType.CANCEL), results);
-            assertTrue(host.getChildren().isEmpty());
+            assertNull(host.lookup(".scene-dialog"));
             assertFalse(Sampler.back(page), "nothing left, the app leaves");
         });
         FxPlatform.waitForEvents();

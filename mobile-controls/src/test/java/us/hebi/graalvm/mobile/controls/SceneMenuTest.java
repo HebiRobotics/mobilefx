@@ -681,6 +681,52 @@ public class SceneMenuTest {
         }
     }
 
+    // a control that leaves the scene takes its menu along, by itself or with the page it is on
+    @Test
+    public void closesWhenItsControlLeavesTheScene() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            for (String kind : KINDS) {
+                for (String leaves : List.of("the control", "its page")) {
+                    var what = platform + " " + kind + " without " + leaves;
+                    var control = control(platform, kind);
+                    var page = page(control, 100, 60);
+                    FxPlatform.runAndWait(() -> show(control));
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(() -> {
+                        assertNotNull(menu(page.root), what + ": open");
+                        if (leaves.equals("its page")) {
+                            page.root.setContent(new Region());
+                        } else {
+                            page.content.getChildren().remove(control);
+                        }
+                    });
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(() -> {
+                        assertNull(menu(page.root), what + ": gone with it");
+                        assertFalse(isShowing(control), what);
+                    });
+                }
+            }
+        }
+    }
+
+    // a root that is in no scene has none to watch for a press beside an Android dropdown
+    @Test
+    public void showsOnARootWithoutAScene() {
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+            var opener = new Region();
+            var root = new MobileRoot(new Pane(opener));
+            var menu = new SceneMenu(opener, true, () -> {
+            });
+            menu.show(root, List.of(new MenuItem("One"), new MenuItem("Two")), -1, false);
+            assertTrue(menu.isShowing());
+            assertSame(menu, menu(root));
+            menu.close();
+            assertNull(menu(root));
+        });
+    }
+
     // UIMenu's spring from its control and back, Material's expansion from the control's edge and its fade out,
     // none under reduced motion
     @Test
@@ -901,7 +947,7 @@ public class SceneMenuTest {
     }
 
     private static SceneMenu menu(MobileRoot root) {
-        for (Node overlay : MobileRoot.overlays(root.getLayer(Layer.MENU))) {
+        for (Node overlay : root.getLayer(Layer.MENU).children()) {
             if (overlay instanceof SceneMenu menu) {
                 return menu;
             }

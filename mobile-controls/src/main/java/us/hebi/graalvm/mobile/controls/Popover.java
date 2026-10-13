@@ -61,13 +61,12 @@ public class Popover extends StackPane implements Overlay {
      * Points it at the anchor on the popover layer of the {@link MobileRoot} above it, replacing another
      * popover there. At the compact width of the anchor's shell, or of the root without one, it shows the
      * content in a bottom sheet, and moves it between the two when the shell's width class changes while it
-     * shows.
+     * shows. Without a root above the node it points at it throws.
      */
     public void show(Node anchor) {
-        // without a root on the anchor's shell, as before there was one
         var shell = Shell.of(anchor);
-        var host = MobileRoot.host(MobileRoot.Layer.POPOVER, shell != null ? shell : anchor);
-        var overlays = MobileRoot.overlays(host);
+        var host = MobileRoot.host(MobileRoot.Layer.POPOVER, anchor);
+        var overlays = host.children();
         for (var node : List.copyOf(overlays)) {
             if (node instanceof Popover previous && previous != this) {
                 previous.remove();
@@ -105,7 +104,7 @@ public class Popover extends StackPane implements Overlay {
         // follows the anchor, e.g. the bar's layout or a rotation
         anchor.localToSceneTransformProperty().addListener(anchorMoved);
         anchor.layoutBoundsProperty().addListener(anchorMoved);
-        overlays.add(this);
+        host.show(this);
         adaptToWidth();
         applyCss();
         // also when it was laid out at the same size for another anchor
@@ -284,8 +283,8 @@ public class Popover extends StackPane implements Overlay {
         stopMotion();
         closing = false;
         setMouseTransparent(false);
-        if (getParent() != null) {
-            MobileRoot.overlays(getParent()).remove(this);
+        if (getParent() instanceof MobileRoot.LayerRegion host) {
+            host.children().remove(this);
         }
     }
 

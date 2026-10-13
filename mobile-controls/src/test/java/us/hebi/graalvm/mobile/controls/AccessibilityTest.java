@@ -120,7 +120,7 @@ public class AccessibilityTest {
             assertButton(action, "Undo");
             fire(action);
             assertEquals(1, runs.get());
-            assertFalse(host.getChildren().contains(snackbar));
+            assertNull(snackbar.getParent());
         });
     }
 
@@ -380,7 +380,7 @@ public class AccessibilityTest {
 
     // reduced motion, so sheets and snackbars go at once
     private static void layOut(Parent node) {
-        var root = node.getScene() == null ? new StackPane(node) : node.getScene().getRoot();
+        var root = node.getScene() == null ? new MobileRoot(node) : node.getScene().getRoot();
         if (root.getScene() == null) {
             var scene = new Scene(root, 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));

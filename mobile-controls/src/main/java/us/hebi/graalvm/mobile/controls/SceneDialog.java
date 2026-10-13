@@ -122,7 +122,7 @@ public class SceneDialog extends StackPane {
 
     /**
      * Shows it on the dialog layer of the {@link MobileRoot} above the node, replacing a dialog that shows
-     * there already. Without a root a StackPane hosts it itself, as before there was one.
+     * there already. Without a root above the node it throws.
      *
      * @param from     a node below the root, e.g. the shell
      * @param onResult receives the ButtonType that closed it, null when it was cancelled without a
@@ -130,7 +130,7 @@ public class SceneDialog extends StackPane {
      */
     public void show(Node from, Consumer<ButtonType> onResult) {
         var host = MobileRoot.host(MobileRoot.Layer.DIALOG, from);
-        var overlays = MobileRoot.overlays(host);
+        var overlays = host.children();
         for (var node : List.copyOf(overlays)) {
             if (node instanceof SceneDialog previous) {
                 // its caller learns that it went without a choice
@@ -146,7 +146,7 @@ public class SceneDialog extends StackPane {
         closing = false;
         this.onResult = onResult;
         focusBefore = host.getScene() == null ? null : host.getScene().getFocusOwner();
-        overlays.add(this);
+        host.show(this);
         applyCss();
         stopMotion();
         if (Motion.isOn(this)) {
@@ -202,14 +202,14 @@ public class SceneDialog extends StackPane {
     }
 
     public void close(ButtonType result) {
-        if (!(getParent() instanceof Region host) || closing) {
+        if (!(getParent() instanceof MobileRoot.LayerRegion host) || closing) {
             return;
         }
         closing = true;
         stopMotion();
         Runnable done = () -> {
             closing = false;
-            MobileRoot.overlays(host).remove(this);
+            host.children().remove(this);
             returnFocus(host);
             if (onResult != null) {
                 onResult.accept(result);
@@ -294,7 +294,7 @@ public class SceneDialog extends StackPane {
         }
     }
 
-    private void returnFocus(Region host) {
+    private void returnFocus(MobileRoot.LayerRegion host) {
         MobileRoot.returnFocus(host, focusBefore);
         // a dialog that the app keeps would hold on to the page's node
         focusBefore = null;

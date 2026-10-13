@@ -85,14 +85,14 @@ public class Snackbar extends StackPane {
     /**
      * Shows it on the snackbar layer of the {@link MobileRoot} above the node, at the bottom on Android and
      * the top on iOS, once the one showing there has gone. A shell above the node keeps it clear of its safe
-     * area and tab bar. Without a root a StackPane hosts it itself, as before there was one.
+     * area and tab bar. Without a root above the node it throws.
      *
      * @param from a node below the root, e.g. the shell
      */
     public void show(Node from) {
         this.from = from;
         var host = MobileRoot.host(MobileRoot.Layer.SNACKBAR, from);
-        var overlays = MobileRoot.overlays(host);
+        var overlays = host.children();
         var showing = overlays.stream()
                 .filter(node -> node instanceof Snackbar && node != this)
                 .map(Snackbar.class::cast)
@@ -115,9 +115,8 @@ public class Snackbar extends StackPane {
         }
         applyCss();
         boolean material = motion.get() == Motion.Style.ANDROID;
-        // the bar's edge of the layer, and the node's of a StackPane that hosts it
+        // the bar's edge of the layer
         setAlignment(material ? Pos.BOTTOM_CENTER : Pos.TOP_CENTER);
-        StackPane.setAlignment(this, getAlignment());
         stopMotion();
         if (Motion.isOn(this)) {
             if (material) {
@@ -152,7 +151,7 @@ public class Snackbar extends StackPane {
             waitingOn = null;
             return;
         }
-        if (!(getParent() instanceof Region host) || leaving) {
+        if (!(getParent() instanceof MobileRoot.LayerRegion host) || leaving) {
             return;
         }
         stopMotion();
@@ -180,8 +179,8 @@ public class Snackbar extends StackPane {
         playMotion(exit);
     }
 
-    private void leave(Region host) {
-        MobileRoot.overlays(host).remove(this);
+    private void leave(MobileRoot.LayerRegion host) {
+        host.children().remove(this);
         if (host.getProperties().remove(Snackbar.class) instanceof Snackbar next) {
             next.waitingOn = null;
             next.show(next.from);

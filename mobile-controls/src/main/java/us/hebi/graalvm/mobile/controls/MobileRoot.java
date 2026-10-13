@@ -17,9 +17,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
@@ -32,8 +30,9 @@ import java.util.Map;
  * sheets, dialogs, popovers, snackbars, menus and tooltips, in that order. A layer is unmanaged and so a
  * layout root of its own: an overlay that shows, moves or resizes never lays out the content, and the
  * content never lays out an overlay. An empty layer has no background and is not picked, so a touch goes
- * through to the content. A control finds its root with {@link #of}. Escape closes the topmost overlay as
- * {@link #back} does, and a sheet or a dialog gives the focus back when it closes.
+ * through to the content. A control finds its root with {@link #of}, and a sheet, dialog, popover or snackbar
+ * that is shown from a node without one throws. Escape closes the overlay that was shown last as {@link #back}
+ * does, and a sheet or a dialog gives the focus back when it closes.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -120,27 +119,30 @@ public class MobileRoot extends Region {
     }
 
     /**
-     * Closes the topmost tooltip, menu, popover or sheet, or cancels the dialog on top of them, which may
-     * keep it. A snackbar stays.
+     * Closes the tooltip, menu, popover or sheet that was shown last, or cancels the dialog when that was the
+     * last, which may keep it. A snackbar stays.
      *
      * @return false when none showed
      */
     public boolean back() {
+        Node last = null;
         for (Layer layer : BACK_ORDER) {
             var children = layers.get(layer).children();
             for (int i = children.size() - 1; i >= 0; i--) {
-                if (children.get(i) instanceof SceneDialog dialog) {
-                    // it takes the back also while it closes or when it is not cancelable
-                    dialog.cancel();
-                    return true;
-                }
-                if (children.get(i) instanceof Overlay overlay && overlay.isShowing()) {
-                    overlay.close();
-                    return true;
+                var overlay = children.get(i);
+                // a dialog takes the back also while it closes or when it is not cancelable
+                boolean takesBack = overlay instanceof SceneDialog || overlay instanceof Overlay closable && closable.isShowing();
+                if (takesBack && (last == null || LayerRegion.shown(overlay) > LayerRegion.shown(last))) {
+                    last = overlay;
                 }
             }
         }
-        return false;
+        if (last instanceof SceneDialog dialog) {
+            dialog.cancel();
+        } else if (last instanceof Overlay overlay) {
+            overlay.close();
+        }
+        return last != null;
     }
 
     /**
@@ -181,37 +183,27 @@ public class MobileRoot extends Region {
         return Math.max(0, height - below);
     }
 
-    // on top of the layer's other overlays
     void show(Layer layer, Node overlay) {
-        var children = layers.get(layer).children();
-        if (!children.contains(overlay)) {
-            children.add(overlay);
-        }
+        layers.get(layer).show(overlay);
     }
 
     void hide(Layer layer, Node overlay) {
         layers.get(layer).children().remove(overlay);
     }
 
-    Region getLayer(Layer layer) {
+    LayerRegion getLayer(Layer layer) {
         return layers.get(layer);
     }
 
-    // The layer of the root above the node. Without a root the node itself when it is a StackPane, which hosted
-    // the overlays before there was a root, and gets no back, keyboard or navigation from one.
-    static Region host(Layer layer, Node from) {
+    // The layer of the root above the node. An overlay in the scene has no window to fall back on, so none is the
+    // app's mistake.
+    static LayerRegion host(Layer layer, Node from) {
         var root = of(from);
-        if (root != null) {
-            return root.layers.get(layer);
+        if (root == null) {
+            throw new IllegalStateException("No MobileRoot above " + from + " to show the overlay on."
+                    + " Make one the root of the scene, e.g. new Scene(new MobileRoot(shell))");
         }
-        if (from instanceof StackPane host) {
-            return host;
-        }
-        throw new IllegalArgumentException("no MobileRoot above " + from);
-    }
-
-    static ObservableList<Node> overlays(Parent host) {
-        return host instanceof LayerRegion layer ? layer.children() : ((Pane) host).getChildren();
+        return root.layers.get(layer);
     }
 
     // every layer's, bottom to top
@@ -224,12 +216,11 @@ public class MobileRoot extends Region {
     }
 
     // JavaFX gives a focus that left with an overlay to the scene's first control, which scrolls a page to it and
-    // brings up a text field's keyboard. The root or the host takes it, then the node that had it before the show.
-    static void returnFocus(Region host, Node before) {
+    // brings up a text field's keyboard. The root takes it, then the node that had it before the show.
+    static void returnFocus(LayerRegion host, Node before) {
         var scene = host.getScene();
         if (scene != null && (scene.getFocusOwner() == null || scene.getFocusOwner().getScene() != scene)) {
-            var root = of(host);
-            (root != null ? root : host).requestFocus();
+            of(host).requestFocus();
             if (before != null && before.getScene() == scene) {
                 before.requestFocus();
             }
@@ -358,7 +349,7 @@ public class MobileRoot extends Region {
 
     // Each overlay gets the layer's size minus its padding and places what it shows itself. Without
     // children it has nothing to lay out, style or pick.
-    private static final class LayerRegion extends Region {
+    static final class LayerRegion extends Region {
 
         LayerRegion() {
             setManaged(false);
@@ -367,6 +358,19 @@ public class MobileRoot extends Region {
 
         ObservableList<Node> children() {
             return getChildren();
+        }
+
+        // on top of the layer's other overlays, and the first that back closes
+        void show(Node overlay) {
+            if (!getChildren().contains(overlay)) {
+                getChildren().add(overlay);
+            }
+            overlay.getProperties().put(LayerRegion.class, ++shows);
+        }
+
+        // the count of the overlay's last show on a layer, 0 for one that was never shown
+        static long shown(Node overlay) {
+            return overlay.getProperties().get(LayerRegion.class) instanceof Long count ? count : 0;
         }
 
         @Override
@@ -379,6 +383,9 @@ public class MobileRoot extends Region {
                 child.resizeRelocate(x, y, width, height);
             }
         }
+
+        // of all roots, on the FX thread
+        private static long shows;
 
     }
 

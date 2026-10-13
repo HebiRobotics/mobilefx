@@ -131,7 +131,7 @@ public class FloatingActionButtonTest {
             var shell = shell(page, MobileOs.ANDROID);
             var snackbar = new Snackbar("Saved");
             snackbar.show(shell);
-            shell.layout();
+            MobileRoot.of(shell).layout();
             var bar = inShell(snackbar.lookup(".bar"));
             assertEquals(inShell(page.getFab()).getMinY() - 16, bar.getMaxY());
         });
@@ -249,12 +249,12 @@ public class FloatingActionButtonTest {
     private static Shell shell(Page page, MobileOs platform, double height) {
         var shell = new Shell();
         shell.addTab("Page", Icons.CHECK, page);
-        var scene = new Scene(shell, 393, height);
+        var scene = new Scene(new MobileRoot(shell), 393, height);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);
         shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));
-        shell.applyCss();
-        shell.layout();
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).layout();
         return shell;
     }
 

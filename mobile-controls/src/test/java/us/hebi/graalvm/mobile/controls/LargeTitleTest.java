@@ -224,6 +224,8 @@ public class LargeTitleTest {
         });
     }
 
+    // TODO: under a MobileRoot once Scrolling finds the shell there, finishTransitions ends its settle only for a
+    //  shell that is the scene's root
     private static Shell shell(MobileOs platform, Page page, boolean reducedMotion) {
         var shell = new Shell();
         shell.addTab("First", Icons.CHECK, page);

@@ -37,7 +37,7 @@ public class SnackbarTest {
     public void edgeByPlatformOnePerHost() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
-                var host = new StackPane();
+                var host = new MobileRoot();
                 var scene = new Scene(host, 393, 600);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 // the first one goes at once
@@ -48,8 +48,8 @@ public class SnackbarTest {
                 });
                 second.show(host);
                 host.layout();
-                assertFalse(host.getChildren().contains(first), platform.name());
-                assertEquals(platform == MobileOs.IOS ? Pos.TOP_CENTER : Pos.BOTTOM_CENTER, StackPane.getAlignment(second));
+                assertEquals(List.of(second), shown(host), platform.name());
+                assertEquals(platform == MobileOs.IOS ? Pos.TOP_CENTER : Pos.BOTTOM_CENTER, second.getAlignment());
                 var bar = (Region) second.lookup(".bar");
                 assertEquals(platform == MobileOs.IOS ? 8 : 16, bar.getLayoutX(), platform.name());
                 assertNotNull(second.lookup(".action"));
@@ -89,7 +89,7 @@ public class SnackbarTest {
 
     @Test
     public void newestWaitsUntilTheOneShowingHasGone() throws Exception {
-        var host = FxPlatform.runAndWait(() -> new StackPane());
+        var host = FxPlatform.runAndWait(() -> new MobileRoot());
         FxPlatform.showScene(() -> {
             var scene = new Scene(host);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -101,24 +101,24 @@ public class SnackbarTest {
         FxPlatform.runAndWait(() -> {
             first.show(host);
             second.show(host);
-            assertEquals(List.of(first), host.getChildren(), "the first one on its way out");
+            assertEquals(List.of(first), shown(host), "the first one on its way out");
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> host.getChildren().equals(List.of(second))));
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> shown(host).equals(List.of(second))));
         FxPlatform.runAndWait(() -> {
             // the newest one takes the waiting place, a hidden one that waits never shows
             third.show(host);
             first.show(host);
             first.hide();
-            assertEquals(List.of(second), host.getChildren());
+            assertEquals(List.of(second), shown(host));
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> host.getChildren().isEmpty()));
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> shown(host).isEmpty()));
         FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> assertTrue(host.getChildren().isEmpty(), "none waiting: " + host.getChildren()));
+        FxPlatform.runAndWait(() -> assertTrue(shown(host).isEmpty(), "none waiting: " + shown(host)));
     }
 
     @Test
     public void fingerHoldsIt() throws Exception {
-        var host = FxPlatform.runAndWait(() -> new StackPane());
+        var host = FxPlatform.runAndWait(() -> new MobileRoot());
         FxPlatform.showScene(() -> {
             var scene = new Scene(host);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -132,16 +132,16 @@ public class SnackbarTest {
         });
         Thread.sleep(600);
         FxPlatform.runAndWait(() -> {
-            assertTrue(host.getChildren().contains(snackbar), "held");
+            assertTrue(shown(host).contains(snackbar), "held");
             press(snackbar, MouseEvent.MOUSE_RELEASED);
-            assertTrue(host.getChildren().contains(snackbar), "the duration starts over");
+            assertTrue(shown(host).contains(snackbar), "the duration starts over");
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !host.getChildren().contains(snackbar)));
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !shown(host).contains(snackbar)));
     }
 
     @Test
     public void goesAwayByItself() throws Exception {
-        var host = FxPlatform.runAndWait(() -> new StackPane());
+        var host = FxPlatform.runAndWait(() -> new MobileRoot());
         FxPlatform.showScene(() -> {
             var scene = new Scene(host);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -149,8 +149,13 @@ public class SnackbarTest {
         }, 393, 600);
         var snackbar = FxPlatform.runAndWait(() -> new Snackbar("Saved").duration(Duration.millis(100)));
         FxPlatform.runAndWait(() -> snackbar.show(host));
-        assertTrue(FxPlatform.runAndWait(() -> host.getChildren().contains(snackbar)));
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !host.getChildren().contains(snackbar)));
+        assertTrue(FxPlatform.runAndWait(() -> shown(host).contains(snackbar)));
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !shown(host).contains(snackbar)));
+    }
+
+    // on the root's snackbar layer
+    private static List<Node> shown(MobileRoot root) {
+        return List.copyOf(root.getLayer(MobileRoot.Layer.SNACKBAR).getChildrenUnmodifiable());
     }
 
     private static void press(Snackbar snackbar, EventType<MouseEvent> type) {

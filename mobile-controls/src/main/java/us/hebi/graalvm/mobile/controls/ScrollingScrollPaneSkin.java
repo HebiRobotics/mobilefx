@@ -1,5 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.application.ConditionalFeature;
+import javafx.application.Platform;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
@@ -57,6 +59,9 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     protected void layoutChildren(double x, double y, double w, double h) {
         double inset = Math.min(h, Page.contentInset(getSkinnable()));
         super.layoutChildren(x, y, w, h - inset);
+        if (touch) {
+            showVerticalBar(w, h - inset);
+        }
         if (inset <= 0) {
             return;
         }
@@ -71,6 +76,26 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         viewportClip.setHeight(viewportClip.getHeight() + inset);
     }
 
+    // With INPUT_TOUCH the stock skin shows and places its bar only for 1 s after a press on the viewport
+    // (determineVerticalSBVisible). It gets the stock box here and takes no touch, a tap on its track would page.
+    private void showVerticalBar(double w, double h) {
+        var control = getSkinnable();
+        var bar = getVerticalScrollBar();
+        // the skin's own measure of the viewport against the content, from the layout above
+        boolean overflows = bar.getVisibleAmount() > 0 && bar.getVisibleAmount() * (bar.getMax() - bar.getMin()) < 1;
+        if (bar.isVisible() || !overflows || control.getVbarPolicy() == ScrollBarPolicy.NEVER) {
+            return;
+        }
+        var padding = control.getPadding();
+        double right = snapSizeX(padding.getRight());
+        double top = snapSizeY(padding.getTop());
+        double width = snapSizeX(bar.prefWidth(-1));
+        bar.setMouseTransparent(true);
+        bar.setVisible(true);
+        bar.resizeRelocate(snappedLeftInset() + w - width + (right < 1 ? 0 : right - 1), snappedTopInset() - top,
+                width, h + top + snapSizeY(padding.getBottom()));
+    }
+
     @Override
     public void dispose() {
         if (scrolling != null) {
@@ -81,6 +106,8 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
 
     private Scrolling scrolling;
     private Rectangle viewportClip;
+    // the phones, where the stock skin hides its bars
+    private final boolean touch = Platform.isSupported(ConditionalFeature.INPUT_TOUCH);
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
 
     private static final CssMetaData<ScrollPane, Motion.Style> MOTION = Motion.styleMetaData(

@@ -275,7 +275,7 @@ public class RangeSliderTest {
     public void dragInASideSheetStaysWithTheThumb() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
-            var host = new StackPane();
+            var host = new MobileRoot();
             var scene = new Scene(host, 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             scene.getPreferences().setReducedMotion(true);
