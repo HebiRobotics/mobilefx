@@ -5816,32 +5816,35 @@ Text {
 
 .text-input {
   -color-text-selection: -color-accent;
-  -color-text-handle: -color-accent;
   -fx-highlight-fill: -color-text-selection;
 }
 .text-input .selection-highlight {
   -fx-opacity: 0.4;
 }
-.text-input > .text-handle > .stem {
+
+.text-handle {
+  -color-text-handle: -color-accent;
+}
+.text-handle > .stem {
   -fx-background-color: -color-text-handle;
   -fx-pref-width: 0;
 }
-.text-input > .text-handle > .knob {
+.text-handle > .knob {
   -fx-background-color: -color-text-handle;
   -fx-pref-width: 22px;
   -fx-pref-height: 22px;
 }
-.text-input > .text-handle.start > .knob {
+.text-handle.start > .knob {
   -fx-background-radius: 11px 0 11px 11px;
 }
-.text-input > .text-handle.end > .knob {
+.text-handle.end > .knob {
   -fx-background-radius: 0 11px 11px 11px;
 }
-.text-input > .text-handle.insertion > .knob {
+.text-handle.insertion > .knob {
   -fx-background-radius: 0 11px 11px 11px;
   -fx-rotate: 45;
 }
-.text-input > .text-handle > .target {
+.text-handle > .target {
   -fx-pref-width: 48px;
   -fx-pref-height: 48px;
 }

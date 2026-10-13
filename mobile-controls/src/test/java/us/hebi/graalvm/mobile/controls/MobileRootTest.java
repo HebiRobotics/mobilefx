@@ -5,6 +5,7 @@ import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.Styleable;
 import javafx.event.EventType;
+import javafx.geometry.BoundingBox;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -58,8 +59,11 @@ public class MobileRootTest {
                 assertTrue(region.getChildrenUnmodifiable().isEmpty(), layer.toString());
                 assertEquals(layer == Layer.TOOLTIP, region.isMouseTransparent(), layer.toString());
             }
-            assertArrayEquals(new Layer[]{Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.SNACKBAR, Layer.MENU, Layer.TOOLTIP},
+            assertArrayEquals(new Layer[]{Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.SNACKBAR, Layer.TEXT_HANDLE, Layer.MENU, Layer.TOOLTIP},
                     Layer.values());
+            // the text handles are no overlay
+            assertArrayEquals(new Layer[]{Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.SNACKBAR, Layer.MENU, Layer.TOOLTIP},
+                    MobileRoot.OVERLAYS);
 
             // an app's overlay goes above sheets and dialogs and below menus
             var overlay = new Region();
@@ -125,6 +129,23 @@ public class MobileRootTest {
         });
     }
 
+    // a text handle keeps the size and place its control gave it, and no overlay code sees it
+    @Test
+    public void textHandleLayerLeavesItsNodesAlone() {
+        FxPlatform.runAndWait(() -> {
+            var root = new MobileRoot(new Region());
+            var handle = new Region();
+            handle.setManaged(false);
+            handle.resizeRelocate(40, 50, 10, 20);
+            root.getLayer(Layer.TEXT_HANDLE).children().add(handle);
+            root.resize(300, 600);
+            root.layout();
+            assertEquals(new BoundingBox(40, 50, 10, 20), handle.getBoundsInParent());
+            assertTrue(root.overlays().isEmpty());
+            assertFalse(root.back());
+        });
+    }
+
     @Test
     public void nearestRootAboveTheNode() {
         FxPlatform.runAndWait(() -> {
@@ -157,7 +178,7 @@ public class MobileRootTest {
     private static void overlayNeverLaysOutTheContent(boolean nested) throws Exception {
         var content = FxPlatform.runAndWait(Counting::new);
         var root = show(content, nested);
-        for (Layer layer : Layer.values()) {
+        for (Layer layer : MobileRoot.OVERLAYS) {
             var overlay = FxPlatform.runAndWait(CardOverlay::new);
             int contentLayouts = content.layouts;
             int rootLayouts = root.layouts;
@@ -205,7 +226,7 @@ public class MobileRootTest {
         var root = show(content, nested);
         var overlays = new ArrayList<CardOverlay>();
         FxPlatform.runAndWait(() -> {
-            for (Layer layer : Layer.values()) {
+            for (Layer layer : MobileRoot.OVERLAYS) {
                 var overlay = new CardOverlay();
                 overlays.add(overlay);
                 root.show(layer, overlay);
@@ -261,7 +282,7 @@ public class MobileRootTest {
         FxPlatform.waitForEvents();
         assertTrue(label.styled > before, "a restyled node counts");
 
-        for (Layer layer : Layer.values()) {
+        for (Layer layer : MobileRoot.OVERLAYS) {
             var overlay = FxPlatform.runAndWait(CardOverlay::new);
             var text = FxPlatform.runAndWait(() -> new CountingRegion());
             before = label.styled;
@@ -292,7 +313,7 @@ public class MobileRootTest {
         var pressed = new ArrayList<Object>();
         FxPlatform.runAndWait(() -> root.getScene().addEventFilter(MouseEvent.MOUSE_PRESSED, event -> pressed.add(event.getTarget())));
 
-        // six empty layers over the content
+        // seven empty layers over the content
         press(root, 60, 60);
         assertEquals(List.of(content), pressed);
 
@@ -380,7 +401,7 @@ public class MobileRootTest {
             var root = new MobileRoot(new Region());
             assertFalse(root.back(), "nothing shows");
             var closed = new ArrayList<Layer>();
-            for (Layer layer : Layer.values()) {
+            for (Layer layer : MobileRoot.OVERLAYS) {
                 root.show(layer, new Closing(root, layer, closed));
             }
             // an app's overlay closes by the app

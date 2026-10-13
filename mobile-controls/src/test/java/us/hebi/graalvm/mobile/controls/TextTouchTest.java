@@ -7,20 +7,24 @@ import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.IndexRange;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.MouseButton;
@@ -28,6 +32,8 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.input.TouchEvent;
 import javafx.scene.input.TouchPoint;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
 import javafx.stage.PopupWindow;
@@ -39,7 +45,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -599,6 +607,306 @@ public class TextTouchTest {
         }
     }
 
+    // The author's S20: a later neighbour of the field lay over the knob that hangs out of it and took the finger.
+    // Under a root the handle is above the app.
+    @Test
+    public void handlesTakeAPressOverALaterSibling() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var neighbour = FxPlatform.runAndWait(() -> {
+                var region = new Region();
+                region.setMinHeight(80);
+                return region;
+            });
+            var scene = showInRoot(platform, FxPlatform.runAndWait(() -> new VBox(field, neighbour)));
+            select(field, 4, 8);
+            FxPlatform.runAndWait(() -> {
+                var knob = sceneBounds(shownHandle(scene, "end").lookup(".knob"));
+                var box = sceneBounds(field);
+                // on the knob or its target, below the field
+                Point2D grab = new Point2D(knob.getCenterX(), Math.max(knob.getCenterY(), box.getMaxY() + 2));
+                assertTrue(sceneBounds(shownHandle(scene, "end").lookup(".target")).contains(grab), platform + " target below the field at " + grab);
+                assertTrue(sceneBounds(neighbour).contains(grab), platform + " over the neighbour at " + grab);
+                touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(30, 0));
+                touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(200, 0));
+                touch(scene, MouseEvent.MOUSE_RELEASED, grab.add(200, 0));
+                assertEquals(new IndexRange(4, 12), field.getSelection(), platform + " the end went with the finger");
+                assertSame(field, scene.getFocusOwner(), platform.name());
+            });
+            hidePopups();
+        }
+    }
+
+    // The author's S20: the handles were the field's children, so the field was picked all over the box around both
+    // targets, and a finger beside a knob below the field put the caret
+    @Test
+    public void pressBesideAHandleOutsideTheFieldKeepsTheSelection() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            // nothing but the page below the field
+            var scene = showInRoot(platform, FxPlatform.runAndWait(() -> new VBox(field)));
+            select(field, 4, 12);
+            FxPlatform.runAndWait(() -> {
+                var start = sceneBounds(shownHandle(scene, "start").lookup(".target"));
+                var end = sceneBounds(shownHandle(scene, "end").lookup(".target"));
+                double y = sceneBounds(field).getMaxY() + 2;
+                assertTrue(y < Math.max(start.getMaxY(), end.getMaxY()), platform + " a target reaches below the field");
+                // below the field, between the sides of the two targets and on neither
+                Point2D beside = null;
+                for (double x = Math.min(start.getMinX(), end.getMinX()) + 1; x < Math.max(start.getMaxX(), end.getMaxX()) && beside == null; x += 2) {
+                    if (!start.contains(x, y) && !end.contains(x, y)) {
+                        beside = new Point2D(x, y);
+                    }
+                }
+                assertNotNull(beside, platform + " room beside the targets " + start + " and " + end);
+                touch(scene, MouseEvent.MOUSE_PRESSED, beside);
+                touch(scene, MouseEvent.MOUSE_RELEASED, beside);
+            });
+            FxPlatform.waitForEvents();
+            assertEquals(new IndexRange(4, 12), FxPlatform.runAndWait(field::getSelection), platform + " selection kept");
+            assertSame(field, FxPlatform.runAndWait(scene::getFocusOwner), platform.name());
+            hidePopups();
+        }
+    }
+
+    @Test
+    public void handlesLeaveTheLayerWithTheFocus() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var other = FxPlatform.runAndWait(() -> new Button("other"));
+            var page = FxPlatform.runAndWait(() -> new VBox(16, field, other));
+            var scene = showInRoot(platform, page);
+            var layer = FxPlatform.runAndWait(() -> ((MobileRoot) scene.getRoot()).getLayer(MobileRoot.Layer.TEXT_HANDLE));
+            // off the field, which the scene focused as its first
+            FxPlatform.runAndWait(other::requestFocus);
+            FxPlatform.waitForEvents();
+            assertTrue(FxPlatform.runAndWait(() -> layer.children().isEmpty()), platform + " empty without a focused text");
+            assertNotNull(FxPlatform.runAndWait(() -> field.lookup(".text-handle.start")), platform + " with the skin's nodes");
+
+            select(field, 4, 12);
+            FxPlatform.runAndWait(() -> {
+                assertEquals(3, layer.children().size(), platform + " start, end and insertion");
+                assertNull(field.lookup(".text-handle"), platform + " not below the field");
+                for (Node handle : layer.children()) {
+                    assertEquals(!handle.getStyleClass().contains("insertion"), handle.isVisible(), platform + " " + handle.getStyleClass());
+                    assertTrue(handle.getBoundsInParent().getWidth() < 100, platform + " not stretched over the layer");
+                }
+                // the root's bounds, and so the field's, are not the handles'
+                assertTrue(sceneBounds(field).getHeight() <= field.getHeight() + 0.5, platform + " " + sceneBounds(field));
+                var knob = layer.lookup(".text-handle.start > .knob");
+                assertEquals(Math.rint(knob.getParent().getLayoutX()), knob.getParent().getLayoutX(), 1e-9, platform + " on a pixel");
+            });
+
+            FxPlatform.runAndWait(other::requestFocus);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertTrue(layer.children().isEmpty(), platform + " gone with the focus");
+                assertFalse(field.lookup(".text-handle.start").isVisible(), platform.name());
+            });
+
+            // a page that leaves with its focused field, e.g. popped
+            select(field, 4, 12);
+            assertEquals(3, FxPlatform.runAndWait(() -> layer.children().size()), platform.name());
+            FxPlatform.runAndWait(() -> page.getChildren().remove(field));
+            FxPlatform.waitForEvents();
+            assertTrue(FxPlatform.runAndWait(() -> layer.children().isEmpty()), platform + " gone with the field");
+            hidePopups();
+        }
+    }
+
+    @Test
+    public void handlesFollowAScrolledPage() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var scroll = FxPlatform.runAndWait(() -> {
+                var box = new VBox(field);
+                box.setPadding(new Insets(120, 20, 20, 20));
+                box.setMinHeight(1200);
+                var pane = new ScrollPane(box);
+                pane.setFitToWidth(true);
+                return pane;
+            });
+            var scene = showInRoot(platform, scroll);
+            select(field, 4, 12);
+            var before = FxPlatform.runAndWait(() -> sceneBounds(shownHandle(scene, "end").lookup(".knob")));
+            double fieldBefore = FxPlatform.runAndWait(() -> sceneBounds(field).getMinY());
+            FxPlatform.runAndWait(() -> scroll.setVvalue(60 / (1200 - scroll.getViewportBounds().getHeight())));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                double moved = sceneBounds(field).getMinY() - fieldBefore;
+                assertEquals(-60, moved, 1, platform + " the page scrolled");
+                var knob = sceneBounds(shownHandle(scene, "end").lookup(".knob"));
+                assertEquals(before.getMinY() + moved, knob.getMinY(), 1, platform + " the knob went with its line");
+                assertEquals(before.getMinX(), knob.getMinX(), 1e-9, platform.name());
+            });
+            hidePopups();
+        }
+    }
+
+    // The knob that hangs below its line still shows with the line just above the viewport: whole on Android,
+    // whose handles are windows, cut flat at the scroll view's edge on iOS (part 27). It goes with the field.
+    @Test
+    public void handlesHideWithTheFieldOutOfTheViewport() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var scroll = FxPlatform.runAndWait(() -> {
+                var box = new VBox(field);
+                box.setPadding(new Insets(120, 20, 20, 20));
+                box.setMinHeight(1200);
+                var pane = new ScrollPane(box);
+                pane.setFitToWidth(true);
+                return pane;
+            });
+            // below a bar, over which a knob may hang
+            var scene = showInRoot(platform, FxPlatform.runAndWait(() -> {
+                var bar = new Region();
+                bar.setMinHeight(60);
+                var page = new VBox(bar, scroll);
+                VBox.setVgrow(scroll, Priority.ALWAYS);
+                return page;
+            }));
+            select(field, 4, 12);
+            var layer = FxPlatform.runAndWait(() -> ((MobileRoot) scene.getRoot()).getLayer(MobileRoot.Layer.TEXT_HANDLE));
+            var end = FxPlatform.runAndWait(() -> layer.lookup(".text-handle.end"));
+            assertTrue(FxPlatform.runAndWait(end::isVisible), platform + " shown in view");
+            double range = FxPlatform.runAndWait(() -> 1200 - scroll.getViewportBounds().getHeight());
+            double top = FxPlatform.runAndWait(() -> scroll.localToScene(scroll.getLayoutBounds()).getMinY());
+
+            // the end's knob hangs below its line on both platforms: 6 px of it left under the viewport's top
+            double knobBottom = FxPlatform.runAndWait(() -> sceneBounds(end.lookup(".knob")).getMaxY());
+            FxPlatform.runAndWait(() -> scroll.setVvalue((knobBottom - top - 6) / range));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var knob = sceneBounds(end.lookup(".knob"));
+                assertEquals(top + 6, knob.getMaxY(), 1.5, platform + " the knob's last pixels in view");
+                assertTrue(knob.getMinY() < top, platform + " and the rest over the bar");
+                assertTrue(end.isVisible(), platform + " shown with its line above the viewport");
+                var targets = new ArrayList<Object>();
+                EventHandler<MouseEvent> onPressed = event -> targets.add(event.getTarget());
+                scene.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+                for (double y : new double[]{top - 3, top + 3}) {
+                    Point2D point = new Point2D(knob.getCenterX(), y);
+                    touch(scene, MouseEvent.MOUSE_PRESSED, point);
+                    touch(scene, MouseEvent.MOUSE_RELEASED, point);
+                }
+                scene.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+                boolean above = targets.get(0) instanceof Node node && node.getParent() == end;
+                assertTrue(targets.get(1) instanceof Node node && node.getParent() == end, platform + " taken in view: " + targets);
+                if (platform == MobileOs.ANDROID) {
+                    assertNull(end.getClip(), platform + " drawn whole");
+                    assertTrue(above, platform + " and taken over the bar: " + targets);
+                } else {
+                    assertEquals(top, end.localToScene(end.getClip().getBoundsInParent()).getMinY(), 1e-6, platform + " cut at the viewport's top");
+                    assertFalse(above, platform + " the cut part takes no press: " + targets);
+                }
+            });
+            hidePopups();
+
+            FxPlatform.runAndWait(() -> scroll.setVvalue((knobBottom - top + 20) / range));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertFalse(end.isVisible(), platform + " gone with the field");
+                assertFalse(layer.lookup(".text-handle.start").isVisible(), platform.name());
+                assertSame(field, scene.getFocusOwner(), platform.name());
+            });
+
+            FxPlatform.runAndWait(() -> scroll.setVvalue(0));
+            FxPlatform.waitForEvents();
+            assertTrue(FxPlatform.runAndWait(end::isVisible), platform + " back with the field");
+            hidePopups();
+        }
+    }
+
+    // above the dialog and the sheet, whose layers are below the handles', and with a sheet as it slides
+    @Test
+    public void fieldInADialogOrSheetShowsItsHandles() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var opener = FxPlatform.runAndWait(() -> new Button("Open"));
+            var scene = showInRoot(platform, FxPlatform.runAndWait(() -> new VBox(opener)));
+            var root = FxPlatform.runAndWait(() -> (MobileRoot) scene.getRoot());
+            var layer = FxPlatform.runAndWait(() -> root.getLayer(MobileRoot.Layer.TEXT_HANDLE));
+
+            var input = FxPlatform.runAndWait(() -> new TextInputDialog("Ada Lovelace"));
+            var dialog = FxPlatform.runAndWait(() -> SceneDialog.show(input, opener, result -> {
+            }));
+            FxPlatform.waitForEvents();
+            select(input.getEditor(), 4, 8);
+            FxPlatform.runAndWait(() -> {
+                assertSame(root, MobileRoot.of(input.getEditor()), platform + " the dialog is in the root");
+                assertEquals(3, layer.children().size(), platform + " on the root's layer");
+                Point2D grab = center(layer.lookup(".text-handle.end > .knob"));
+                touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(30, 0));
+                touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(200, 0));
+                touch(scene, MouseEvent.MOUSE_RELEASED, grab.add(200, 0));
+                assertEquals(new IndexRange(4, 12), input.getEditor().getSelection(), platform + " taken above the dialog");
+                dialog.cancel();
+            });
+            FxPlatform.waitForEvents();
+            hidePopups();
+            // with the focus, which the dialog gives back when it has closed
+            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> layer.children().isEmpty()));
+
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var sheet = FxPlatform.runAndWait(() -> ModalSheet.show(opener, new VBox(field), null));
+            FxPlatform.waitForEvents();
+            select(field, 4, 12);
+            FxPlatform.runAndWait(() -> {
+                assertEquals(3, layer.children().size(), platform + " a sheet's field on the root's layer");
+                var knob = layer.lookup(".text-handle.end > .knob");
+                var before = sceneBounds(knob);
+                // a frame of its slide
+                sheet.setTranslateY(sheet.getTranslateY() + 37);
+                var moved = sceneBounds(knob);
+                assertEquals(before.getMinY() + 37, moved.getMinY(), 1, platform + " the knob slides with the sheet");
+                assertEquals(before.getMinX(), moved.getMinX(), 1e-9, platform.name());
+                sheet.setTranslateY(sheet.getTranslateY() - 37);
+                sheet.close();
+            });
+            FxPlatform.waitForEvents();
+            hidePopups();
+        }
+    }
+
+    // the menu keeps clear of the handles, which are in the layer's coordinates under a root
+    @Test
+    public void menuAboveTheStartKnobWithAndWithoutARoot() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            double[] gaps = new double[2];
+            for (int i = 0; i < 2; i++) {
+                boolean rooted = i == 1;
+                String name = platform + (rooted ? " under a root" : " without a root");
+                var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+                var page = FxPlatform.runAndWait(() -> {
+                    var box = new VBox(field);
+                    box.setPadding(new Insets(150, 20, 20, 20));
+                    return box;
+                });
+                var scene = rooted ? showInRoot(platform, page) : show(platform, page);
+                select(field, 4, 12);
+                var start = FxPlatform.runAndWait(() -> shownHandle(scene, "start"));
+                assertEquals(rooted, FxPlatform.runAndWait(() -> start.getParent() != field), name);
+                // a tap on a handle shows the menu
+                FxPlatform.runAndWait(() -> {
+                    Point2D grab = center(start.lookup(".knob"));
+                    touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                    touch(scene, MouseEvent.MOUSE_RELEASED, grab);
+                });
+                assertFalse(menuItems().isEmpty(), name + " menu shown");
+                gaps[i] = FxPlatform.runAndWait(() -> {
+                    var bar = Window.getWindows().stream().filter(window -> window instanceof Popup popup && popup.isShowing())
+                            .map(window -> window.getScene().getRoot().lookup(".text-menu")).filter(Objects::nonNull).findFirst().orElseThrow();
+                    var target = start.lookup(".target");
+                    return target.localToScreen(target.getBoundsInLocal()).getMinY() - bar.localToScreen(bar.getLayoutBounds()).getMaxY();
+                });
+                assertTrue(gaps[i] >= 8 - 0.5, name + " the bar ends " + gaps[i] + " above the start handle");
+                hidePopups();
+            }
+            assertEquals(gaps[0], gaps[1], 1, platform + " the same distance in both hosts");
+        }
+    }
+
     private static ComboBox<String> editableComboBox() {
         var combo = new ComboBox<>(FXCollections.observableArrayList("Ada Lovelace", "Grace Hopper"));
         combo.setEditable(true);
@@ -618,6 +926,23 @@ public class TextTouchTest {
             control.positionCaret(caret);
         });
         FxPlatform.waitForEvents();
+    }
+
+    private static void select(TextInputControl control, int from, int to) {
+        FxPlatform.runAndWait(() -> {
+            control.requestFocus();
+            control.selectRange(from, to);
+        });
+        FxPlatform.waitForEvents();
+    }
+
+    // the handle of the focused control, on the root's layer or below the control
+    private static Node shownHandle(Scene scene, String end) {
+        return scene.getRoot().lookupAll(".text-handle." + end).stream().filter(Node::isVisible).findFirst().orElseThrow();
+    }
+
+    private static Bounds sceneBounds(Node node) {
+        return node.localToScene(node.getLayoutBounds());
     }
 
     // held until the long press took the finger
@@ -771,6 +1096,19 @@ public class TextTouchTest {
         var root = FxPlatform.runAndWait(() -> new VBox(16, controls));
         var scene = FxPlatform.showScene(() -> {
             var created = new Scene(root, 300, 400);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+            created.getPreferences().setColorScheme(ColorScheme.LIGHT);
+            created.getPreferences().setReducedMotion(true);
+            return created;
+        }, 300, 400);
+        FxPlatform.waitForEvents();
+        return scene;
+    }
+
+    // as the root of an app, with the text handles' layer
+    private static Scene showInRoot(MobileOs platform, Node content) throws Exception {
+        var scene = FxPlatform.showScene(() -> {
+            var created = new Scene(new MobileRoot(content), 300, 400);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             created.getPreferences().setColorScheme(ColorScheme.LIGHT);
             created.getPreferences().setReducedMotion(true);

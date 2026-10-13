@@ -789,55 +789,57 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 // instead of the caret: UIKit's lollipops, Material's teardrops
 .text-input {
   -color-text-selection: -color-accent;
-  -color-text-handle: -color-accent;
   -fx-highlight-fill: -color-text-selection;
 
   .selection-highlight {
     -fx-opacity: $selection-opacity;
   }
+}
 
-  > .text-handle {
-    > .stem {
-      -fx-background-color: -color-text-handle;
-      -fx-pref-width: $handle-stem-width;
+// on the root's layer while they show, so not below their .text-input
+.text-handle {
+  -color-text-handle: -color-accent;
+
+  > .stem {
+    -fx-background-color: -color-text-handle;
+    -fx-pref-width: $handle-stem-width;
+  }
+
+  > .knob {
+    -fx-background-color: -color-text-handle;
+    -fx-pref-width: $handle-knob-size;
+    -fx-pref-height: $handle-knob-size;
+  }
+
+  &.start > .knob {
+    -fx-background-radius: $handle-knob-size * 0.5 $handle-point-radius $handle-knob-size * 0.5 $handle-knob-size * 0.5;
+  }
+
+  &.end > .knob {
+    -fx-background-radius: $handle-point-radius $handle-knob-size * 0.5 $handle-knob-size * 0.5 $handle-knob-size * 0.5;
+  }
+
+  // Material's insertion handle, the end's drop turned to point up at the caret
+  &.insertion > .knob {
+    -fx-background-radius: $handle-point-radius $handle-knob-size * 0.5 $handle-knob-size * 0.5 $handle-knob-size * 0.5;
+    -fx-rotate: 45;
+  }
+
+  // where a finger takes the handle, around the knob
+  > .target {
+    -fx-pref-width: $handle-target-width;
+    -fx-pref-height: $handle-target-height;
+  }
+
+  @if $handle-start-target-offset-y != 0 {
+    &.start > .target {
+      -fx-translate-y: $handle-start-target-offset-y;
     }
+  }
 
-    > .knob {
-      -fx-background-color: -color-text-handle;
-      -fx-pref-width: $handle-knob-size;
-      -fx-pref-height: $handle-knob-size;
-    }
-
-    &.start > .knob {
-      -fx-background-radius: $handle-knob-size * 0.5 $handle-point-radius $handle-knob-size * 0.5 $handle-knob-size * 0.5;
-    }
-
-    &.end > .knob {
-      -fx-background-radius: $handle-point-radius $handle-knob-size * 0.5 $handle-knob-size * 0.5 $handle-knob-size * 0.5;
-    }
-
-    // Material's insertion handle, the end's drop turned to point up at the caret
-    &.insertion > .knob {
-      -fx-background-radius: $handle-point-radius $handle-knob-size * 0.5 $handle-knob-size * 0.5 $handle-knob-size * 0.5;
-      -fx-rotate: 45;
-    }
-
-    // where a finger takes the handle, around the knob
-    > .target {
-      -fx-pref-width: $handle-target-width;
-      -fx-pref-height: $handle-target-height;
-    }
-
-    @if $handle-start-target-offset-y != 0 {
-      &.start > .target {
-        -fx-translate-y: $handle-start-target-offset-y;
-      }
-    }
-
-    @if $handle-end-target-offset-y != 0 {
-      &.end > .target {
-        -fx-translate-y: $handle-end-target-offset-y;
-      }
+  @if $handle-end-target-offset-y != 0 {
+    &.end > .target {
+      -fx-translate-y: $handle-end-target-offset-y;
     }
   }
 }

@@ -14,6 +14,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.PathElement;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Text;
 
 import java.util.ArrayList;
@@ -25,8 +26,10 @@ import java.util.List;
  * teardrops under both ends (style class "text-handle" with "start" or "end", parts "stem" and "knob"), and
  * Material's insertion handle, a drop under the caret ("insertion"), while {@link TextTouch} shows it. A
  * finger takes them by their "target", a touch-sized area around the knob, which the theme moves along the
- * stem. They follow the text as it scrolls and hide with their end out of view. The highlight under the
- * selected text gets the style class "selection-highlight".
+ * stem. They follow the text as it scrolls and hide with their end out of view. While they show they are on
+ * the text handle layer of the control's {@link MobileRoot}, as the platforms' are in windows above the app:
+ * drawn over a neighbour of the control and taken there whatever lies under them. Without a root they stay
+ * with the skin's nodes. The highlight under the selected text gets the style class "selection-highlight".
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -47,6 +50,7 @@ final class SelectionHandles {
     private SelectionHandles(TextInputControl control, List<Node> skinNodes, Text text, ObservableValue<Motion.Style> motion) {
         this.control = control;
         this.skinNodes = skinNodes;
+        this.hosts = skinNodes;
         this.text = text;
         this.motion = motion;
         this.displayed = Caret.displayCaret(control);
@@ -55,12 +59,14 @@ final class SelectionHandles {
         if (highlight != null) {
             highlight.getStyleClass().add("selection-highlight");
         }
-        skinNodes.addAll(List.of(start.pane, end.pane, insertion.pane));
+        skinNodes.addAll(panes);
         control.selectionProperty().addListener(update);
         control.caretPositionProperty().addListener(update);
         control.focusedProperty().addListener(update);
         control.disabledProperty().addListener(update);
         control.editableProperty().addListener(update);
+        control.sceneProperty().addListener(update);
+        control.localToSceneTransformProperty().addListener(update);
         text.layoutBoundsProperty().addListener(update);
         for (Node node : moving) {
             node.layoutXProperty().addListener(update);
@@ -79,6 +85,8 @@ final class SelectionHandles {
         control.focusedProperty().removeListener(update);
         control.disabledProperty().removeListener(update);
         control.editableProperty().removeListener(update);
+        control.sceneProperty().removeListener(update);
+        control.localToSceneTransformProperty().removeListener(update);
         text.layoutBoundsProperty().removeListener(update);
         for (Node node : moving) {
             node.layoutXProperty().removeListener(update);
@@ -88,7 +96,7 @@ final class SelectionHandles {
         if (displayed != null) {
             displayed.removeListener(update);
         }
-        skinNodes.removeAll(List.of(start.pane, end.pane, insertion.pane));
+        hosts.removeAll(panes);
         if (highlight != null) {
             highlight.getStyleClass().remove("selection-highlight");
         }
@@ -96,15 +104,44 @@ final class SelectionHandles {
 
     void layout() {
         var selection = control.getSelection();
-        boolean shown = control.isFocused() && !control.isDisabled() && (displayed == null || displayed.get());
+        boolean shown = control.getScene() != null && control.isFocused() && !control.isDisabled() && (displayed == null || displayed.get());
         boolean ranged = shown && selection.getLength() > 0;
         boolean material = motion.getValue() == Motion.Style.ANDROID;
+        host(shown ? MobileRoot.of(control) : null);
+        // read, or the property tells of no further move
+        control.getLocalToSceneTransform();
+        Bounds visible = shown ? visibleBox(text) : null;
+        // UIKit cuts a handle flat at the edge of the scroll view around its field, Android's is a window of its own
+        cut = shown && !material && layer != null ? visibleBox(control) : null;
         // the leading edge of the first character and the trailing edge of the last, on their lines
-        start.place(ranged ? text.caretShape(selection.getStart(), true) : null, material);
-        end.place(ranged ? text.caretShape(selection.getEnd() - 1, false) : null, material);
+        start.place(ranged ? lineBounds(text.caretShape(selection.getStart(), true)) : null, material, visible);
+        end.place(ranged ? lineBounds(text.caretShape(selection.getEnd() - 1, false)) : null, material, visible);
         // no caret to move in a text that cannot be typed, e.g. a spinner's value
         insertion.place(shown && material && insertionShown && control.isEditable() && selection.getLength() == 0
-                ? caretShape(control.getCaretPosition()) : null, material);
+                ? lineBounds(caretShape(control.getCaretPosition())) : null, material, visible);
+    }
+
+    // On the root's layer while they show, back with the skin's nodes when they hide, so a root without a focused
+    // text has an empty layer
+    private void host(MobileRoot root) {
+        layer = root == null ? null : root.getLayer(MobileRoot.Layer.TEXT_HANDLE);
+        var to = layer == null ? skinNodes : layer.children();
+        if (to != hosts) {
+            hosts.removeAll(panes);
+            to.addAll(panes);
+            hosts = to;
+        }
+    }
+
+    /**
+     * Whether the handles are on a root's layer, where a press on one does not pass the control
+     */
+    boolean isOnLayer() {
+        return layer != null;
+    }
+
+    List<Node> panes() {
+        return panes;
     }
 
     /**
@@ -148,7 +185,7 @@ final class SelectionHandles {
      * @param local the finger in the control's coordinates
      */
     boolean isOnInsertionLine(Point2D local) {
-        return local.getY() < insertion.pane.getLayoutY() + insertion.lineHeight;
+        return local.getY() < insertion.origin.getY() + insertion.lineHeight;
     }
 
     /**
@@ -156,7 +193,7 @@ final class SelectionHandles {
      */
     Point2D point(Kind kind) {
         Handle handle = kind == Kind.START ? start : kind == Kind.END ? end : insertion;
-        return new Point2D(handle.pane.getLayoutX(), handle.pane.getLayoutY() + handle.lineHeight / 2);
+        return handle.origin.add(0, handle.lineHeight / 2);
     }
 
     /**
@@ -165,12 +202,14 @@ final class SelectionHandles {
      */
     Bounds anchor() {
         var selection = control.getSelection();
+        Bounds visible = visibleBox(text);
         Bounds bounds = selection.getLength() > 0
-                ? union(lineBounds(text.caretShape(selection.getStart(), true)), lineBounds(text.caretShape(selection.getEnd() - 1, false)))
-                : lineBounds(caretShape(control.getCaretPosition()));
+                ? union(inView(lineBounds(text.caretShape(selection.getStart(), true)), visible),
+                inView(lineBounds(text.caretShape(selection.getEnd() - 1, false)), visible))
+                : inView(lineBounds(caretShape(control.getCaretPosition())), visible);
         for (Handle handle : List.of(start, end, insertion)) {
             if (handle.pane.isVisible()) {
-                bounds = union(bounds, handle.pane.getBoundsInParent());
+                bounds = union(bounds, handle.bounds());
             }
         }
         return bounds;
@@ -197,12 +236,12 @@ final class SelectionHandles {
             pane.setVisible(false);
         }
 
-        void place(PathElement[] caret, boolean material) {
-            Bounds line = lineBounds(caret);
+        void place(Bounds line, boolean material, Bounds visible) {
             if (line == null) {
                 pane.setVisible(false);
                 return;
             }
+            origin = new Point2D(line.getMinX(), line.getMinY());
             lineHeight = line.getHeight();
             double stemWidth = Skins.width(stem);
             double knobWidth = Skins.width(knob);
@@ -217,17 +256,40 @@ final class SelectionHandles {
             double targetWidth = Skins.width(target);
             double targetHeight = Skins.height(target);
             target.resizeRelocate(knobX + (knobWidth - targetWidth) / 2, knobY + (knobHeight - targetHeight) / 2, targetWidth, targetHeight);
-            pane.relocate(line.getMinX(), line.getMinY());
-            pane.setVisible(true);
+            if (layer == null) {
+                pane.relocate(origin.getX(), origin.getY());
+            } else {
+                // the layer's pixels are not the control's
+                Point2D onLayer = layer.sceneToLocal(control.localToScene(origin));
+                pane.relocate(layer.snapPositionX(onLayer.getX()), layer.snapPositionY(onLayer.getY()));
+            }
+            if (cut != null) {
+                var onPane = pane.sceneToLocal(cut);
+                clip.setX(onPane.getMinX());
+                clip.setY(onPane.getMinY());
+                clip.setWidth(onPane.getWidth());
+                clip.setHeight(onPane.getHeight());
+            }
+            pane.setClip(cut == null ? null : clip);
+            // drawn whole also with only its knob in view, which hangs above or below its line
+            double top = origin.getY() + Math.min(0, knobY);
+            double bottom = origin.getY() + Math.max(lineHeight, knobY + knobHeight);
+            pane.setVisible(inView(new BoundingBox(origin.getX(), top, 0, bottom - top), visible) != null);
         }
 
         Point2D knobCenter() {
             var knobBounds = knob.getBoundsInParent();
-            return new Point2D(pane.getLayoutX() + knobBounds.getCenterX(), pane.getLayoutY() + knobBounds.getCenterY());
+            return origin.add(knobBounds.getCenterX(), knobBounds.getCenterY());
         }
 
         boolean isOnTarget(Point2D local) {
-            return target.getBoundsInParent().contains(local.getX() - pane.getLayoutX(), local.getY() - pane.getLayoutY());
+            return target.getBoundsInParent().contains(local.subtract(origin));
+        }
+
+        // in the control's coordinates, also on the layer
+        Bounds bounds() {
+            var drawn = pane.getBoundsInLocal();
+            return new BoundingBox(origin.getX() + drawn.getMinX(), origin.getY() + drawn.getMinY(), drawn.getWidth(), drawn.getHeight());
         }
 
         final Kind kind;
@@ -235,6 +297,9 @@ final class SelectionHandles {
         final Region stem = new Region();
         final Region knob = new Region();
         final Region target = new Region();
+        final Rectangle clip = new Rectangle();
+        // [control px] the top of the line at the handle's end
+        Point2D origin = Point2D.ZERO;
         double lineHeight;
 
     }
@@ -245,10 +310,9 @@ final class SelectionHandles {
         return index >= length && length > 0 ? text.caretShape(length - 1, false) : text.caretShape(index, true);
     }
 
-    // a line of the caret in the control's coordinates, null while it is out of view
+    // a line of the caret in the control's coordinates
     private Bounds lineBounds(PathElement[] caret) {
-        if (caret == null || caret.length < 2 || !(caret[0] instanceof MoveTo top) || !(caret[1] instanceof LineTo bottom)
-                || !inView(top.getX(), (top.getY() + bottom.getY()) / 2)) {
+        if (caret == null || caret.length < 2 || !(caret[0] instanceof MoveTo top) || !(caret[1] instanceof LineTo bottom)) {
             return null;
         }
         Point2D from = control.sceneToLocal(text.localToScene(top.getX(), top.getY()));
@@ -274,21 +338,37 @@ final class SelectionHandles {
         return false;
     }
 
-    // inside every clip between the text and the control: TextFieldSkin's text group, TextAreaSkin's viewport
-    private boolean inView(double x, double y) {
-        Point2D point = new Point2D(x, y);
-        for (Node node = text; node != null && node != control; node = node.getParent()) {
-            var clip = node.getClip();
-            if (clip != null) {
-                var bounds = clip.getBoundsInParent();
-                if (point.getX() < bounds.getMinX() - SLOP || point.getX() > bounds.getMaxX() + SLOP
-                        || point.getY() < bounds.getMinY() || point.getY() > bounds.getMaxY()) {
-                    return false;
-                }
+    // [scene px] what the clips above the node leave of it, up to the root or the scene's. Above the text those
+    // are TextFieldSkin's text group and TextAreaSkin's viewport, above the control a page's scroll pane
+    private Bounds visibleBox(Node from) {
+        double minX = Double.NEGATIVE_INFINITY, minY = Double.NEGATIVE_INFINITY;
+        double maxX = Double.POSITIVE_INFINITY, maxY = Double.POSITIVE_INFINITY;
+        for (Node node = from; node != null; node = node.getParent()) {
+            boolean last = node instanceof MobileRoot || node.getParent() == null;
+            var box = node.getClip() != null ? node.getClip().getBoundsInParent() : last ? node.getLayoutBounds() : null;
+            if (box != null) {
+                var inScene = node.localToScene(box);
+                minX = Math.max(minX, inScene.getMinX());
+                minY = Math.max(minY, inScene.getMinY());
+                maxX = Math.min(maxX, inScene.getMaxX());
+                maxY = Math.min(maxY, inScene.getMaxY());
             }
-            point = node.localToParent(point);
+            if (last) {
+                break;
+            }
         }
-        return true;
+        return new BoundingBox(minX - SLOP, minY, maxX - minX + 2 * SLOP, maxY - minY);
+    }
+
+    // the upright span in the control's coordinates when it is inside the box sideways and reaches into it, else null
+    private Bounds inView(Bounds span, Bounds visible) {
+        if (span == null) {
+            return null;
+        }
+        Point2D top = control.localToScene(span.getMinX(), span.getMinY());
+        Point2D bottom = control.localToScene(span.getMinX(), span.getMaxY());
+        return top.getX() >= visible.getMinX() && top.getX() <= visible.getMaxX()
+                && bottom.getY() >= visible.getMinY() && top.getY() <= visible.getMaxY() ? span : null;
     }
 
     // the text and its parents inside the control: TextFieldSkin moves the text as it scrolls, ScrollPaneSkin TextAreaSkin's content
@@ -338,6 +418,12 @@ final class SelectionHandles {
     private final Handle start = new Handle(Kind.START, "start");
     private final Handle end = new Handle(Kind.END, "end");
     private final Handle insertion = new Handle(Kind.INSERTION, "insertion");
+    private final List<Node> panes = List.of(start.pane, end.pane, insertion.pane);
+    // the skin's nodes or the layer's
+    private List<Node> hosts;
+    private MobileRoot.LayerRegion layer;
+    // [scene px] where the handles are drawn, null for all of them
+    private Bounds cut;
     private boolean insertionShown;
     private final InvalidationListener update = obs -> layout();
 

@@ -400,12 +400,12 @@ public class PhoneCheckPagesTest {
                     control.requestFocus();
                     // "Lovelace" and "lines"
                     control.selectRange(control == field ? 4 : 8, control == field ? 12 : 13);
-                    control.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+                    control.getScene().addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
                 });
                 FxPlatform.waitForEvents();
                 // a tap on a handle shows the menu
                 FxPlatform.runAndWait(() -> {
-                    var knob = sceneBounds(control.lookup(".text-handle.start > .knob"));
+                    var knob = sceneBounds(shownHandle(control, "start").lookup(".knob"));
                     press(control.getScene(), knob.getCenterX(), knob.getCenterY());
                 });
                 FxPlatform.waitForEvents();
@@ -413,7 +413,7 @@ public class PhoneCheckPagesTest {
                     var menu = Window.getWindows().stream().filter(window -> window instanceof PopupWindow && window.isShowing()
                             && window.getScene().getRoot().lookup(".text-menu") != null).findFirst().orElseThrow();
                     var bar = menu.getScene().getRoot().lookup(".text-menu");
-                    var targets = List.of(control.lookup(".text-handle.start > .target"), control.lookup(".text-handle.end > .target"));
+                    var targets = List.of(shownHandle(control, "start").lookup(".target"), shownHandle(control, "end").lookup(".target"));
                     for (Node target : targets) {
                         var onScreen = target.localToScreen(target.getBoundsInLocal());
                         assertTrue(menu.getY() + menu.getHeight() <= onScreen.getMinY() + 0.5 || menu.getY() >= onScreen.getMaxY() - 0.5,
@@ -435,10 +435,15 @@ public class PhoneCheckPagesTest {
                             }
                         }
                     }
-                    control.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+                    control.getScene().removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
                 });
             }
         }
+    }
+
+    // the handle of the focused control, which is on its root's layer while it shows
+    private static Node shownHandle(TextInputControl control, String end) {
+        return control.getScene().getRoot().lookupAll(".text-handle." + end).stream().filter(Node::isVisible).findFirst().orElseThrow();
     }
 
     // The page in the phone's theme in the phone sampler's root, below its bar, at the bottom of the headless

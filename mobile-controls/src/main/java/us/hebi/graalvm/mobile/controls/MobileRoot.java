@@ -38,7 +38,8 @@ import java.util.Map;
  * content never lays out an overlay. An empty layer has no background and is not picked, so a touch goes
  * through to the content. A control finds its root with {@link #of}, and a sheet, dialog, popover or snackbar
  * that is shown from a node without one throws. Escape closes the overlay that was shown last as {@link #back}
- * does, and a sheet or a dialog gives the focus back when it closes.
+ * does, and a sheet or a dialog gives the focus back when it closes. The handles of the focused text control
+ * have a layer between the snackbars and the menus ({@link SelectionHandles}).
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -46,12 +47,12 @@ import java.util.Map;
 public class MobileRoot extends Region {
 
     // bottom to top
-    enum Layer {SHEET, DIALOG, POPOVER, SNACKBAR, MENU, TOOLTIP}
+    enum Layer {SHEET, DIALOG, POPOVER, SNACKBAR, TEXT_HANDLE, MENU, TOOLTIP}
 
     public MobileRoot() {
         getStyleClass().add("mobile-root");
         for (Layer layer : Layer.values()) {
-            var region = new LayerRegion();
+            var region = new LayerRegion(layer != Layer.TEXT_HANDLE);
             layers.put(layer, region);
             getChildren().add(region);
         }
@@ -217,8 +218,8 @@ public class MobileRoot extends Region {
     // every layer's, bottom to top
     List<Node> overlays() {
         var overlays = new ArrayList<Node>();
-        for (LayerRegion layer : layers.values()) {
-            overlays.addAll(layer.children());
+        for (Layer layer : OVERLAYS) {
+            overlays.addAll(layers.get(layer).children());
         }
         return overlays;
     }
@@ -325,7 +326,8 @@ public class MobileRoot extends Region {
 
     // the focused field of an overlay, the content looks after its own
     private void revealFocusOwner() {
-        for (LayerRegion layer : layers.values()) {
+        for (Layer overlays : OVERLAYS) {
+            var layer = layers.get(overlays);
             if (!layer.children().isEmpty()) {
                 KeyboardLift.revealFocusOwner(layer);
             }
@@ -424,7 +426,11 @@ public class MobileRoot extends Region {
     // children it has nothing to lay out, style or pick.
     static final class LayerRegion extends Region {
 
-        LayerRegion() {
+        /**
+         * @param fills false for the layer of nodes that keep their own size and place, e.g. a text handle
+         */
+        LayerRegion(boolean fills) {
+            this.fills = fills;
             setManaged(false);
             setPickOnBounds(false);
         }
@@ -448,6 +454,9 @@ public class MobileRoot extends Region {
 
         @Override
         protected void layoutChildren() {
+            if (!fills) {
+                return;
+            }
             double x = snappedLeftInset();
             double y = snappedTopInset();
             double width = getWidth() - x - snappedRightInset();
@@ -456,6 +465,8 @@ public class MobileRoot extends Region {
                 child.resizeRelocate(x, y, width, height);
             }
         }
+
+        private final boolean fills;
 
         // of all roots, on the FX thread
         private static long shows;
@@ -474,5 +485,7 @@ public class MobileRoot extends Region {
     // top to bottom, back leaves a snackbar alone as Android's does
     private static final Layer[] BACK_ORDER = {Layer.TOOLTIP, Layer.MENU, Layer.POPOVER, Layer.DIALOG, Layer.SHEET};
     private static final Layer[] NAVIGATION_ORDER = {Layer.MENU, Layer.POPOVER, Layer.SHEET};
+    // the layers of what an app shows, which the keyboard and a finished transition reach
+    static final Layer[] OVERLAYS = {Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.SNACKBAR, Layer.MENU, Layer.TOOLTIP};
 
 }

@@ -64,6 +64,10 @@ final class TextTouch {
         control.addEventFilter(TouchEvent.TOUCH_RELEASED, onLifted);
         control.addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, onMenuRequested);
         control.addEventFilter(Gestures.CANCELED, onCanceled);
+        for (Node handle : handles.panes()) {
+            handle.addEventFilter(MouseEvent.ANY, onHandle);
+            handle.addEventFilter(TouchEvent.TOUCH_RELEASED, onHandle);
+        }
         control.textProperty().addListener(edited);
         control.selectionProperty().addListener(edited);
         control.focusedProperty().addListener(focused);
@@ -85,6 +89,10 @@ final class TextTouch {
         control.removeEventFilter(TouchEvent.TOUCH_RELEASED, onLifted);
         control.removeEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, onMenuRequested);
         control.removeEventFilter(Gestures.CANCELED, onCanceled);
+        for (Node handle : handles.panes()) {
+            handle.removeEventFilter(MouseEvent.ANY, onHandle);
+            handle.removeEventFilter(TouchEvent.TOUCH_RELEASED, onHandle);
+        }
         control.textProperty().removeListener(edited);
         control.selectionProperty().removeListener(edited);
         control.focusedProperty().removeListener(focused);
@@ -96,6 +104,23 @@ final class TextTouch {
     }
 
     private enum Mode {NONE, PRESSED, LONG_PRESS, HANDLE}
+
+    // a handle on the root's layer is not below the control, whose filters see nothing of its finger
+    private void onHandle(Event event) {
+        if (!handles.isOnLayer()) {
+            return;
+        }
+        var type = event.getEventType();
+        if (type == MouseEvent.MOUSE_PRESSED) {
+            pressed((MouseEvent) event);
+        } else if (type == MouseEvent.MOUSE_DRAGGED) {
+            dragged((MouseEvent) event);
+        } else if (type == MouseEvent.MOUSE_RELEASED) {
+            released((MouseEvent) event);
+        } else if (type == TouchEvent.TOUCH_RELEASED) {
+            lifted((TouchEvent) event);
+        }
+    }
 
     private void pressed(MouseEvent event) {
         if (event.getButton() != MouseButton.PRIMARY) {
@@ -116,7 +141,7 @@ final class TextTouch {
         }
         start = new Point2D(event.getSceneX(), event.getSceneY());
         pressTarget = event.getTarget() instanceof Node node ? node : control;
-        finger = new Point2D(event.getX(), event.getY());
+        finger = local(event);
         moved = false;
         dragged = control.isFocused() ? handles.handleAt(event.getPickResult().getIntersectedNode(), finger) : null;
         // The first tap of a double tap put Android's insertion handle under the caret, with its target over the
@@ -159,7 +184,7 @@ final class TextTouch {
         if (mode == Mode.NONE) {
             return;
         }
-        finger = new Point2D(event.getX(), event.getY());
+        finger = local(event);
         boolean beyondSlop = start.distance(event.getSceneX(), event.getSceneY()) > Gestures.TOUCH_SLOP;
         if (mode == Mode.PRESSED) {
             // scrolling or the behaviour's own drag
@@ -481,6 +506,11 @@ final class TextTouch {
                 || local.getY() > control.getHeight() - control.snappedBottomInset());
     }
 
+    // the event's point in the control's coordinates, also of one that went to a handle on the root's layer
+    private Point2D local(MouseEvent event) {
+        return control.sceneToLocal(event.getSceneX(), event.getSceneY());
+    }
+
     private int index(Point2D local) {
         int index = hit.apply(local.getX(), local.getY()).getInsertionIndex();
         return Math.max(0, Math.min(index, control.getLength()));
@@ -542,6 +572,7 @@ final class TextTouch {
     private final EventHandler<TouchEvent> onLifted = this::lifted;
     private final EventHandler<ContextMenuEvent> onMenuRequested = this::menuRequested;
     private final EventHandler<Event> onCanceled = event -> canceled();
+    private final EventHandler<Event> onHandle = this::onHandle;
     private final InvalidationListener edited = obs -> edited();
     private final InvalidationListener focused = obs -> focused();
     private final InvalidationListener scrolled = obs -> menu.hide();
