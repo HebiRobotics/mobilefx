@@ -57,7 +57,6 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
         var container = getSheet().getParent();
         if (clip == null) {
             clip = new Rectangle();
-            clip.setSmooth(false);
             container.setClip(clip);
         }
         double room = isVertical() ? endInset : 0;

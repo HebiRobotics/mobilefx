@@ -1,7 +1,9 @@
 package us.hebi.graalvm.mobile.controls;
 
+import com.sun.javafx.scene.SceneHelper;
 import javafx.collections.FXCollections;
 import javafx.event.Event;
+import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -23,6 +25,7 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -253,6 +256,32 @@ public class ShellContentInsetTest {
         });
     }
 
+    // UITabBar's capsule takes the taps on its tabs, the 21 pt beside and below it belong to the page that shows there
+    @Test
+    public void pressBesideTheCapsuleGoesToThePage() {
+        FxPlatform.runAndWait(() -> {
+            var rows = rows(40);
+            var scroll = new ScrollPane(rows);
+            // as wide as the page, so there is a row under each press
+            scroll.setFitToWidth(true);
+            var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page(scroll), page(new StackPane()));
+            var tabBar = (Region) shell.lookup(".tab-bar");
+            double middle = inScene(tabBar).getMinY() + (tabBar.getHeight() - 21) / 2;
+            assertTrue(isIn(pressed(shell, 10, middle), rows), "a row before the capsule");
+            assertTrue(isIn(pressed(shell, WIDTH - 10, middle), rows), "a row after it");
+            assertTrue(isIn(pressed(shell, WIDTH / 2, HEIGHT - 10), rows), "a row below it");
+            double rim = tabBar.getBackground().getFills().getLast().getInsets().getLeft() + 1;
+            assertSame(tabBar, pressed(shell, rim, middle), "the capsule before its first tab");
+
+            // a tab over its whole target
+            var tab = shell.lookup("#tab-two");
+            var target = inScene(tab);
+            assertTrue(isIn(pressed(shell, target.getMinX() + 1, target.getMinY() + 1), tab));
+            assertTrue(isIn(pressed(shell, target.getMaxX() - 1, target.getMaxY() - 1), tab));
+            assertEquals("Two", shell.getCurrentTab(), "a tap selects it");
+        });
+    }
+
     private static Shell phone(MobileOs platform, double width, double height, Page... pages) {
         return phone(platform, width, height, new Insets(59, 0, 34, 0), pages);
     }
@@ -334,6 +363,29 @@ public class ShellContentInsetTest {
 
     private static Bounds inScene(Node node) {
         return node.localToScene(node.getLayoutBounds());
+    }
+
+    // the node that a tap at the scene's point goes to, picked by the scene as from a touch
+    private static Node pressed(Shell shell, double x, double y) {
+        var scene = shell.getScene();
+        var targets = new ArrayList<Node>();
+        EventHandler<MouseEvent> onPressed = event -> targets.add((Node) event.getTarget());
+        scene.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+            SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1,
+                    false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
+        }
+        scene.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+        return targets.get(0);
+    }
+
+    private static boolean isIn(Node node, Node parent) {
+        for (Node at = node; at != null; at = at.getParent()) {
+            if (at == parent) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // a finger from one scene height to the other, past the slop

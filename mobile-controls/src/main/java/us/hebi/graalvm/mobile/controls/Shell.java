@@ -47,6 +47,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.Window;
+import javafx.util.Duration;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -183,7 +184,7 @@ public class Shell extends StackPane {
     // the next field under the keyboard while it is up
     private void onFocusOwner() {
         if (getKeyboard() > 0) {
-            KeyboardLift.revealFocusOwner(this);
+            pan(KeyboardLift.revealFocusOwner(this), true);
         }
     }
 
@@ -860,7 +861,39 @@ public class Shell extends StackPane {
         double belowPages = getHeight() - chrome.getFrame().getLayoutY() - chrome.getBody().getBoundsInParent().getMaxY();
         pages.setPadding(new Insets(0, 0, Math.max(0, height - belowPages), 0));
         layout();
-        KeyboardLift.revealFocusOwner(this);
+        pan(KeyboardLift.revealFocusOwner(this), false);
+    }
+
+    // Android's adjustPan: the frame goes up, bars and all, until the bottom of a field that nothing scrolls sits on
+    // the keyboard (Galaxy S20). UIKit moves nothing.
+    private void pan(Node field, boolean animated) {
+        var frame = chrome.getFrame();
+        double to = 0;
+        if (field != null && isMaterial() && isInPages(field)) {
+            double bottom = sceneToLocal(field.localToScene(field.getLayoutBounds())).getMaxY() - frame.getTranslateY();
+            to = Math.min(0, getHeight() - getKeyboard() - bottom);
+        }
+        if (panMotion.getStatus() == Animation.Status.RUNNING && to == panTo) {
+            return;
+        }
+        panMotion.stop();
+        panTo = to;
+        if (animated && Motion.isOn(this) && frame.getTranslateY() != to) {
+            // the keyboard stays where it is, e.g. for the next field
+            panMotion.getKeyFrames().setAll(new KeyFrame(PAN, new KeyValue(frame.translateYProperty(), to, Motion.STANDARD)));
+            play(panMotion);
+        } else {
+            frame.setTranslateY(to);
+        }
+    }
+
+    private boolean isInPages(Node node) {
+        for (Node parent = node; parent != null; parent = parent.getParent()) {
+            if (parent == pages) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void playPageMotion(Node view, Animation motion) {
@@ -997,6 +1030,10 @@ public class Shell extends StackPane {
     private final ObjectBinding<Insets> appliedSafeArea = Bindings.createObjectBinding(
             () -> safeArea.get() != null ? safeArea.get() : MobileTheme.systemSafeArea().get(), safeArea, MobileTheme.systemSafeArea());
     private final InvalidationListener keyboardChanged = obs -> applyKeyboard();
+    // of the frame while the keyboard stays, see pan
+    private final Timeline panMotion = new Timeline();
+    // [px] the frame's translateY, where it is or is on its way to
+    private double panTo;
     // null without one, the shell then has no keyboard
     private MobileRoot keyboardRoot;
     private Tab current;
@@ -1043,6 +1080,8 @@ public class Shell extends StackPane {
     private static final double FADE_THROUGH_SCALE = 0.92;
     // between the keyboard and what sits on it, the sheet's buttons or the focused field
     static final double KEYBOARD_GAP = 16;
+    // the S20's window was up within 250 ms
+    private static final Duration PAN = Duration.millis(250);
 
     private static final CssMetaData<Shell, Motion.Style> MOTION = Motion.styleMetaData(shell -> shell.motion);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;

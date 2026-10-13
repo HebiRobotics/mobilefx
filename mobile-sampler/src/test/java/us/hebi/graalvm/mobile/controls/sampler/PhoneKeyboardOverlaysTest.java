@@ -24,6 +24,8 @@ import us.hebi.graalvm.mobile.controls.MobileRoot;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
 import us.hebi.graalvm.mobile.controls.Shell;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -33,7 +35,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * phone sampler's frame: its bar above its root, which is padded by the safe area and holds the page's own root.
  * The keyboard moves with motion on, as the phone sends it to both roots. Both roots stay where they are, the
  * sheet, the dialog's field and buttons and the side sheet's body end above the keyboard, the page keeps its top
- * bar, and everything is back in its place once the keyboard has gone.
+ * bar, and everything is back in its place once the keyboard has gone. For a field of the "Keyboard pan" page,
+ * which cannot scroll, the Galaxy S20 moves the page up with its bars as its window pans, the iPhone nothing,
+ * and the field has the focus back from a sheet or dialog over it, on the S20 without the keyboard.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -64,7 +68,7 @@ public class PhoneKeyboardOverlaysTest {
     @Test
     public void sheetStaysAboveTheKeyboard() throws Exception {
         for (Phone phone : Phone.values()) {
-            var sampler = new PhoneSampler(phone);
+            var sampler = new PhoneSampler(phone, "Stacked overlays");
             var open = sampler.openAndFocus("Sheet with field", ".overlay .sheet-scroll");
             sampler.showKeyboard();
             FxPlatform.runAndWait(() -> {
@@ -84,7 +88,7 @@ public class PhoneKeyboardOverlaysTest {
     @Test
     public void dialogStaysAboveTheKeyboard() throws Exception {
         for (Phone phone : Phone.values()) {
-            var sampler = new PhoneSampler(phone);
+            var sampler = new PhoneSampler(phone, "Stacked overlays");
             var open = sampler.openAndFocus("Dialog with field", ".scene-dialog .dialog-pane");
             sampler.showKeyboard();
             FxPlatform.runAndWait(() -> {
@@ -110,7 +114,7 @@ public class PhoneKeyboardOverlaysTest {
     @Test
     public void sideSheetEndsAtTheKeyboard() throws Exception {
         for (Phone phone : Phone.values()) {
-            var sampler = new PhoneSampler(phone);
+            var sampler = new PhoneSampler(phone, "Stacked overlays");
             var open = sampler.openAndFocus("Side sheet", ".side-sheet .body");
             sampler.showKeyboard();
             FxPlatform.runAndWait(() -> {
@@ -127,16 +131,126 @@ public class PhoneKeyboardOverlaysTest {
         }
     }
 
+    // The S20's window pans by just enough that the focused field's bottom sits on the keyboard, top bar and tab bar
+    // included, and back when the keyboard goes or a field above it takes the focus
+    @Test
+    public void androidPansAPageThatCannotScroll() throws Exception {
+        var phone = Phone.GALAXY_S20;
+        var sampler = new PhoneSampler(phone, "Keyboard pan");
+        var frame = FxPlatform.runAndWait(() -> sampler.shell.lookup(".frame"));
+        var bar = FxPlatform.runAndWait(() -> sampler.shell.getCurrentPage().getTopBar());
+        var tabs = FxPlatform.runAndWait(() -> sampler.shell.lookup(".tab-bar"));
+        var note = sampler.focus("Note");
+        var rest = FxPlatform.runAndWait(() -> bounds(note));
+        var tabsRest = FxPlatform.runAndWait(() -> bounds(tabs));
+        double overlap = rest.getMaxY() - phone.keyboardTop();
+        assertTrue(overlap > 0 && rest.getMaxY() <= tabsRest.getMinY(), phone + " field on the page, where the keyboard will be " + rest);
+
+        sampler.showKeyboard();
+        FxPlatform.runAndWait(() -> {
+            sampler.assertRootsInPlace();
+            assertEquals(-overlap, frame.getTranslateY(), 0.01, phone + " up by what the keyboard covered of the field");
+            assertEquals(phone.keyboardTop(), bounds(note).getMaxY(), 0.01, phone + " field's bottom on the keyboard");
+            assertEquals(phone.pageTop - overlap, bounds(bar).getMinY(), 0.01, phone + " top bar along");
+            // the page keeps its height, so the padding for the keyboard has pushed the tab bar down first
+            assertTrue(bounds(tabs).getMinY() >= phone.keyboardTop(), phone + " tab bar under the keyboard " + bounds(tabs));
+        });
+
+        // the keyboard stays up for the next field, which is above it
+        var name = sampler.focus("Name");
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> frame.getTranslateY() == 0));
+        FxPlatform.runAndWait(() -> {
+            assertEquals(phone.pageTop, bounds(bar).getMinY(), phone + " top bar back");
+            assertTrue(bounds(name).getMaxY() <= phone.keyboardTop(), phone + " needs no pan " + bounds(name));
+        });
+        sampler.focus("Note");
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> Math.abs(frame.getTranslateY() + overlap) < 0.01));
+
+        sampler.hideKeyboard();
+        FxPlatform.runAndWait(() -> {
+            assertEquals(0, frame.getTranslateY(), phone + " back down");
+            assertEquals(rest, bounds(note), phone + " back down");
+            assertEquals(tabsRest, bounds(tabs), phone + " back down");
+        });
+
+        sampler.focus("Name");
+        sampler.showKeyboard();
+        FxPlatform.runAndWait(() -> {
+            sampler.assertRootsAndPageInPlace();
+            assertEquals(0, frame.getTranslateY(), phone + " no pan for a field above the keyboard");
+        });
+    }
+
+    // a page that scrolls is lifted and scrolls its field above the keyboard, and UIKit moves nothing
+    @Test
+    public void scrollingPageAndIosDoNotPan() throws Exception {
+        var scrolling = new PhoneSampler(Phone.GALAXY_S20, "Large title");
+        var scrolled = scrolling.focus("Note");
+        scrolling.showKeyboard();
+        FxPlatform.runAndWait(() -> {
+            scrolling.assertRootsAndPageInPlace();
+            assertEquals(0, scrolling.shell.lookup(".frame").getTranslateY(), scrolling.phone + " a page that scrolls");
+            assertTrue(bounds(scrolled).getMaxY() <= scrolling.phone.keyboardTop(), scrolling.phone + " scrolled above the keyboard " + bounds(scrolled));
+        });
+
+        var ios = new PhoneSampler(Phone.IPHONE_14_PRO, "Keyboard pan");
+        var covered = ios.focus("Note");
+        ios.showKeyboard();
+        FxPlatform.runAndWait(() -> {
+            ios.assertRootsAndPageInPlace();
+            assertEquals(0, ios.shell.lookup(".frame").getTranslateY(), ios.phone.name());
+            assertTrue(bounds(covered).getMaxY() > ios.phone.keyboardTop(), ios.phone + " field stays under the keyboard " + bounds(covered));
+        });
+    }
+
+    // A tap on a row leaves the focus with the field, the sheet or dialog takes it and gives it back when it closes:
+    // on the S20 through the app's hook into the platform library, which leaves the keyboard down until a tap on the
+    // field, on the iPhone as any focus, which brings the keyboard back
+    @Test
+    public void focusComesBackToTheFieldUnderASheet() throws Exception {
+        for (Phone phone : Phone.values()) {
+            for (String overlay : new String[]{"Sheet", "Dialog"}) {
+                var sampler = new PhoneSampler(phone, "Keyboard pan");
+                var withoutKeyboard = new ArrayList<Node>();
+                FxPlatform.runAndWait(() -> MobileTheme.setSystemFocusWithoutKeyboard(node -> {
+                    withoutKeyboard.add(node);
+                    node.requestFocus();
+                }));
+                try {
+                    var note = sampler.focus("Note");
+                    sampler.showKeyboard();
+                    FxPlatform.runAndWait(() -> tap(row(sampler.root, overlay)));
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(() -> assertNotSame(note, note.getScene().getFocusOwner(), phone + " " + overlay + " took the focus"));
+                    // the keyboard goes with the field's focus
+                    sampler.hideKeyboard();
+                    FxPlatform.runAndWait(() -> {
+                        assertTrue(sampler.root.back(), phone + " " + overlay);
+                        sampler.shell.finishTransitions();
+                    });
+                    // a dialog fades out by itself
+                    FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> note.getScene().getFocusOwner() == note));
+                    FxPlatform.runAndWait(() -> {
+                        assertEquals(phone.platform == MobileOs.ANDROID ? List.of(note) : List.of(), withoutKeyboard, phone + " " + overlay);
+                        assertEquals(0, sampler.shell.lookup(".frame").getTranslateY(), phone + " " + overlay + " page in place");
+                    });
+                } finally {
+                    FxPlatform.runAndWait(() -> MobileTheme.setSystemFocusWithoutKeyboard(null));
+                }
+            }
+        }
+    }
+
     // MobileSampler's scene with the page in the phone's theme: the bar on top and its root in the centre of a
     // BorderPane that is padded by the safe area, the page's own root as that root's content
     private static final class PhoneSampler {
 
-        PhoneSampler(Phone phone) throws Exception {
+        PhoneSampler(Phone phone, String page) throws Exception {
             this.phone = phone;
             root = (MobileRoot) FxPlatform.runAndWait(() -> {
                 MobileTheme.setPlatform(phone.platform);
                 MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(phone.safeArea));
-                return SamplerPages.all().stream().filter(page -> page.getName().equals("Stacked overlays")).findFirst().orElseThrow().create();
+                return SamplerPages.all().stream().filter(sample -> sample.getName().equals(page)).findFirst().orElseThrow().create();
             });
             shell = (Shell) FxPlatform.runAndWait(() -> root.lookup(".shell"));
             area = FxPlatform.runAndWait(() -> new MobileRoot(root));
@@ -197,8 +311,24 @@ public class PhoneKeyboardOverlaysTest {
             return field;
         }
 
-        // neither root grows below the scene for the page, which cannot shrink above the keyboard
+        // the page's field with the prompt text, focused as a tap on it does
+        TextField focus(String prompt) {
+            return FxPlatform.runAndWait(() -> {
+                var field = root.lookupAll(".text-field").stream().map(TextField.class::cast)
+                        .filter(each -> prompt.equals(each.getPromptText())).findFirst().orElseThrow();
+                field.requestFocus();
+                assertSame(field, field.getScene().getFocusOwner(), phone + " " + prompt);
+                return field;
+            });
+        }
+
         void assertRootsAndPageInPlace() {
+            assertRootsInPlace();
+            assertEquals(phone.pageTop, bounds(shell.getCurrentPage().getTopBar()).getMinY(), phone + " top bar stays at the page's top");
+        }
+
+        // neither root grows below the scene for the page, which cannot shrink above the keyboard
+        void assertRootsInPlace() {
             double bottom = phone.height - phone.safeArea.getBottom();
             for (MobileRoot each : new MobileRoot[]{area, root}) {
                 assertEquals(phone.pageTop, bounds(each).getMinY(), phone + " root below the sampler's bar");
@@ -206,7 +336,6 @@ public class PhoneKeyboardOverlaysTest {
                 assertEquals(phone.keyboard - phone.safeArea.getBottom(), each.getKeyboard(), phone + " keyboard over the root");
             }
             assertEquals(bottom, bounds(shell).getMaxY(), phone + " shell to the system's bar");
-            assertEquals(phone.pageTop, bounds(shell.getCurrentPage().getTopBar()).getMinY(), phone + " top bar stays at the page's top");
         }
 
         final Phone phone;

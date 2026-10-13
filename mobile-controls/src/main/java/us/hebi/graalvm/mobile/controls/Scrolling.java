@@ -5,6 +5,8 @@ import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.PauseTransition;
 import javafx.animation.Transition;
+import javafx.application.ConditionalFeature;
+import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.value.ChangeListener;
 import javafx.event.Event;
@@ -253,6 +255,9 @@ public class Scrolling {
             dragging = true;
             scrolled = true;
             lastY = y;
+            // TODO remove after the phone check
+            dragOffset = target.offset();
+            dragY = y;
             showBar();
             cancelPress(event.getTarget());
         }
@@ -275,6 +280,12 @@ public class Scrolling {
         dragging = false;
         // [px/s] of the content, positive when scrolling down
         double velocity = -finger.lift(nanoTime.getAsLong(), android ? Motion.Style.ANDROID : Motion.Style.IOS);
+        // TODO remove after the phone check
+        if (Platform.isSupported(ConditionalFeature.INPUT_TOUCH)) {
+            System.out.println("scrolling: release " + Math.round(velocity) + " px/s after " + (nanoTime.getAsLong() - pressNanos) / 1_000_000
+                    + " ms, finger " + Math.round(dragY - lastY) + " px, content " + Math.round(target.offset() - dragOffset)
+                    + " px, overscroll " + Math.round(overscroll) + ", synthesized " + event.isSynthesized() + " in " + scroll);
+        }
         if (pulled > 0) {
             double pixels = pulled;
             pulled = 0;
@@ -314,8 +325,20 @@ public class Scrolling {
         }
         settle.set(offset);
         settle.animateTo(Motion.BOUNCE, to, velocity);
-        if (settle.getStatus() == Animation.Status.RUNNING && scroll.getScene().getRoot() instanceof Shell shell) {
-            shell.play(settle);
+        endWithTransitions(settle);
+    }
+
+    // the shell above ends a running spring in its finishTransitions, the root above that of a sheet's or a popover's scroller
+    private void endWithTransitions(SpringTransition spring) {
+        if (spring.getStatus() != Animation.Status.RUNNING) {
+            return;
+        }
+        var shell = Shell.of(scroll);
+        var root = MobileRoot.of(scroll);
+        if (shell != null) {
+            shell.play(spring);
+        } else if (root != null) {
+            root.play(spring);
         }
     }
 
@@ -485,9 +508,7 @@ public class Scrolling {
         bounceSide = Math.signum(from != 0 ? from : velocity);
         bounce.set(from);
         bounce.animateTo(android ? Motion.STRETCH : Motion.BOUNCE, 0, velocity);
-        if (bounce.getStatus() == Animation.Status.RUNNING && scroll.getScene() != null && scroll.getScene().getRoot() instanceof Shell shell) {
-            shell.play(bounce);
-        }
+        endWithTransitions(bounce);
     }
 
     private void bounced(double value) {
@@ -623,6 +644,10 @@ public class Scrolling {
 
     private void showBar() {
         hideBar.stop();
+        // TODO remove after the phone check
+        if (Platform.isSupported(ConditionalFeature.INPUT_TOUCH) && bar() != null) {
+            System.out.println("scrolling: bar visible " + bar().isVisible() + " at " + bar().getBoundsInParent() + " in " + scroll);
+        }
         fade(bar(), 1, BAR_FADE_IN);
         if (!dragging && !fling.running) {
             hideBar.playFromStart();
@@ -926,6 +951,9 @@ public class Scrolling {
     private final Region scroll;
     private final boolean horizontal;
     private final Target target;
+    // TODO remove after the phone check
+    private double dragOffset;
+    private double dragY;
     private final EventHandler<MouseEvent> onPressed = this::pressed;
     private final EventHandler<MouseEvent> onDragged = this::dragged;
     private final EventHandler<MouseEvent> onReleased = this::released;

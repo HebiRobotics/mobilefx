@@ -152,7 +152,7 @@ final class SceneMenu extends Region implements Overlay {
         var fade = new Transition() {
             {
                 setCycleDuration(android ? dropDown ? Motion.DROPDOWN_CLOSE : Motion.MENU_CLOSE : Motion.IOS_MENU_CLOSE);
-                setInterpolator(Interpolator.LINEAR);
+                setInterpolator(android ? Interpolator.LINEAR : Motion.IOS_MENU_CLOSING);
             }
 
             @Override

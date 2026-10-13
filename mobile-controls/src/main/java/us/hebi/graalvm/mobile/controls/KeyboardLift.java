@@ -102,11 +102,12 @@ public final class KeyboardLift {
     }
 
     // Scrolls the ScrollPane around the focused text field inside the root so the field shows with a gap below
-    // it. Of a field taller than the room, e.g. a TextArea, it shows the caret, else the top.
-    static void revealFocusOwner(Parent root) {
+    // it. Of a field taller than the room, e.g. a TextArea, it shows the caret, else the top. Returns the field
+    // when nothing around it scrolls, which a shell pans for, else null.
+    static Node revealFocusOwner(Parent root) {
         var focused = root.getScene() == null ? null : root.getScene().getFocusOwner();
         if (!takesText(focused)) {
-            return;
+            return null;
         }
         ScrollPane scroll = null;
         Node node = focused.getParent();
@@ -116,19 +117,19 @@ public final class KeyboardLift {
             }
         }
         if (node == null) {
-            return;
+            return null;
         }
         if (scroll == null && root instanceof ScrollPane pane) {
             scroll = pane;
         }
         if (scroll == null || scroll.getContent() == null) {
-            return;
+            return focused;
         }
         var content = scroll.getContent();
         double viewport = scroll.getViewportBounds().getHeight();
         double range = content.getLayoutBounds().getHeight() - viewport;
         if (range <= 0) {
-            return;
+            return focused;
         }
         var field = content.sceneToLocal(focused.localToScene(focused.getLayoutBounds()));
         double room = viewport - Shell.KEYBOARD_GAP;
@@ -145,9 +146,10 @@ public final class KeyboardLift {
         } else if (field.getMinY() < top) {
             top = field.getMinY();
         } else {
-            return;
+            return null;
         }
         scroll.setVvalue(Math.max(0, Math.min(1, top / range)));
+        return null;
     }
 
     // a text control, or one that keeps the focus for its editor

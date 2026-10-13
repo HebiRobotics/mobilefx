@@ -60,12 +60,13 @@ final class TextInput {
         // After the event that moved the focus, which is a touch that also puts the caret somewhere
         scene.focusOwnerProperty().addListener(observable -> Platform.runLater(() -> {
             Node owner = scene.getFocusOwner();
+            boolean ask = scene.getProperties().remove(WITHOUT_KEYBOARD) != owner;
             if (owner != null && owner == node) {
                 return;
             }
             EditableText text = textOf(owner);
             if (text != null) {
-                connect(owner, text);
+                connect(owner, text, ask);
             } else if (!(scene.getWindow() instanceof PopupWindow)) {
                 // a context menu over the text keeps the keyboard
                 disconnect();
@@ -79,9 +80,25 @@ final class TextInput {
         scene.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
             if (node != null && node == scene.getFocusOwner()
                     && isTapOn(node, event.getTarget(), event.getSceneX() - pressX, event.getSceneY() - pressY)) {
-                textShow();
+                if (asked) {
+                    textShow();
+                } else {
+                    asked = true;
+                    textInput(typeOf(node).ordinal());
+                }
             }
         });
+    }
+
+    // The focus for the node with the keyboard down until a tap on the node asks for it
+    static void focusWithoutKeyboard(Node owner) {
+        Scene scene = owner.getScene();
+        if (scene != null && scene.getFocusOwner() != owner) {
+            owner.requestFocus();
+            if (scene.getFocusOwner() == owner) {
+                scene.getProperties().put(WITHOUT_KEYBOARD, owner);
+            }
+        }
     }
 
     // A click on the node or inside it that was released where it was pressed, so not the end of a scroll over
@@ -114,14 +131,16 @@ final class TextInput {
                 && !Boolean.FALSE.equals(owner.queryAccessibleAttribute(AccessibleAttribute.EDITABLE)) ? new TypedText(owner) : null;
     }
 
-    private static void connect(Node owner, EditableText text) {
+    // Without asking the keyboard goes, also one that the node before had up
+    private static void connect(Node owner, EditableText text, boolean ask) {
         release();
         node = owner;
         editable = text;
         editable.setOnChanged(TextInput::changed);
         read();
         send();
-        textInput(typeOf(node).ordinal());
+        asked = ask;
+        textInput((ask ? typeOf(node) : KeyboardType.NONE).ordinal());
     }
 
     private static void disconnect() {
@@ -365,10 +384,12 @@ final class TextInput {
 
     private static final int ENTER = 1;
     private static final double TAP_SLOP = 10; // [scene px] between a tap's press and its release
+    private static final Object WITHOUT_KEYBOARD = new Object(); // in a scene's properties, the node of focusWithoutKeyboard
 
     // FX thread only
     private static Node node; // the one that has the focus
     private static EditableText editable; // what the keyboard writes into
+    private static boolean asked; // whether the host was asked for the node's keyboard
     private static String text = ""; // as the host has it
     private static int start;
     private static int end;

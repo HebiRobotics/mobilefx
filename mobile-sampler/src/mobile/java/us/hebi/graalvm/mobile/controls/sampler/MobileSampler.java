@@ -62,6 +62,7 @@ public class MobileSampler extends Application {
             return new TouchSamples(touch.liftNanos(), touch.nanos(), touch.x(), touch.y());
         });
         MobileTheme.setSystemKeyboard((node, keys) -> MobileFxPlatform.setKeyboardType(node, keyboardType(keys)));
+        MobileTheme.setSystemFocusWithoutKeyboard(MobileFxPlatform::focusWithoutKeyboard);
         MobileTheme.install();
 
         var page = new StackPane();

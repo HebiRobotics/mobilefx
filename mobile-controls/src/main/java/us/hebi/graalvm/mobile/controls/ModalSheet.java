@@ -304,7 +304,7 @@ class ModalSheet extends StackPane implements Overlay {
     private void remove() {
         if (getParent() != null) {
             host.children().remove(this);
-            MobileRoot.returnFocus(host, focusBefore);
+            MobileRoot.returnFocus(host, focusBefore, style.get());
         }
         // a sheet that the app keeps would hold on to the page's node
         focusBefore = null;

@@ -33,6 +33,7 @@ import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -340,6 +341,26 @@ public final class MobileTheme {
         }
     }
 
+    /**
+     * The focus for a node with the software keyboard left down until a tap on the node. With Android's
+     * motion a sheet, a side sheet and a dialog hand the focus back that way when they close, as Android
+     * leaves the keyboard down under a dismissed sheet (MobileFxPlatform.focusWithoutKeyboard of
+     * mobile-platform-jfx).
+     *
+     * @param focus gives the node the focus, null for its requestFocus, as on the desktop
+     */
+    public static void setSystemFocusWithoutKeyboard(Consumer<Node> focus) {
+        systemFocusWithoutKeyboard = focus;
+    }
+
+    static void focusWithoutKeyboard(Node node) {
+        if (systemFocusWithoutKeyboard != null) {
+            systemFocusWithoutKeyboard.accept(node);
+        } else {
+            node.requestFocus();
+        }
+    }
+
     // the node's shell's, else the system's
     static Insets getSafeArea(Node node) {
         for (Node parent = node; parent != null; parent = parent.getParent()) {
@@ -468,6 +489,7 @@ public final class MobileTheme {
     private static final ObjectProperty<Insets> systemSafeArea = new SimpleObjectProperty<>();
     private static Supplier<TouchSamples> systemTouch;
     private static BiConsumer<Node, Keys> systemKeyboard;
+    private static Consumer<Node> systemFocusWithoutKeyboard;
     private static final InvalidationListener systemListener = obs -> Window.getWindows().forEach(MobileTheme::follow);
 
     private static final PseudoClass IOS = PseudoClass.getPseudoClass("ios");

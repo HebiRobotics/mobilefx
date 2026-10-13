@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The keyboard keeps a focused field in a side sheet, also one focused while it is up, a popover's bubble and its compact sheet above it, the
- * side sheet at full height, and its hiding restores the layout
+ * side sheet at full height, and its hiding restores the layout. Android pans a page that cannot scroll.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -212,6 +212,70 @@ public class ShellKeyboardTest {
                 double inset = shell.getCurrentPage().getContentInset();
                 assertEquals(platform == MobileOs.IOS, inset > 0, platform.name());
                 assertEquals(bounds(scroll).getMaxY() - scroll.snappedBottomInset() - inset, bounds(last).getMaxY(), 0.5, platform + " no room under the last field");
+            });
+        }
+    }
+
+    // Android's window pans for a field that nothing scrolls above the keyboard, top bar included, UIKit moves
+    // nothing. Under reduced motion the frame is there at once, also for the next field.
+    @Test
+    public void pageThatCannotScrollPansOnAndroid() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var first = new TextField("First");
+                var space = new Region();
+                space.setMinHeight(400);
+                var last = new TextField("Last");
+                var content = new VBox(first, space, last);
+                var shell = new Shell();
+                shell.addTab("First", Icons.CHECK, new Page("First") {
+                    @Override
+                    public Node getContent() {
+                        return content;
+                    }
+                });
+                var scene = new Scene(new MobileRoot(shell), PHONE_WIDTH, HEIGHT);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getPreferences().setReducedMotion(true);
+                MobileRoot.of(shell).resize(PHONE_WIDTH, HEIGHT);
+                layOut(shell);
+                var frame = shell.lookup(".frame");
+                var bar = shell.getCurrentPage().getTopBar();
+                last.requestFocus();
+                double overlap = bounds(last).getMaxY() - (HEIGHT - KEYBOARD);
+                assertTrue(overlap > 0 && bounds(last).getMaxY() < HEIGHT, platform + " where the keyboard will be: " + bounds(last));
+
+                MobileRoot.of(shell).setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                layOut(shell);
+                if (platform == MobileOs.IOS) {
+                    assertEquals(0, frame.getTranslateY(), platform.name());
+                    assertEquals(0, bounds(bar).getMinY(), platform + " top bar stays");
+                    assertTrue(bounds(last).getMaxY() > HEIGHT - KEYBOARD, platform + " under the keyboard at " + bounds(last));
+                    return;
+                }
+                assertEquals(-overlap, frame.getTranslateY(), 0.01, platform + " up by what the keyboard covered");
+                assertEquals(HEIGHT - KEYBOARD, bounds(last).getMaxY(), 0.01, platform + " field's bottom on the keyboard");
+                assertEquals(-overlap, bounds(bar).getMinY(), 0.01, platform + " top bar along");
+                assertEquals(HEIGHT, bounds(shell).getMaxY(), platform + " shell stays");
+
+                first.requestFocus();
+                assertEquals(0, frame.getTranslateY(), platform + " back for a field above the keyboard");
+                last.requestFocus();
+                assertEquals(-overlap, frame.getTranslateY(), 0.01, platform + " up again");
+                // not for a field in a sheet, which the root lifts
+                var inSheet = new TextField("Sheet");
+                shell.showSheet(new VBox(inSheet));
+                inSheet.requestFocus();
+                layOut(shell);
+                assertEquals(0, frame.getTranslateY(), platform + " not for a sheet's field");
+                shell.closeSheet();
+                assertSame(last, scene.getFocusOwner(), platform.name());
+                assertEquals(-overlap, frame.getTranslateY(), 0.01, platform + " for the page's field again");
+
+                MobileRoot.of(shell).setKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                layOut(shell);
+                assertEquals(0, frame.getTranslateY(), platform + " back down");
+                assertEquals(0, bounds(bar).getMinY(), platform.name());
             });
         }
     }

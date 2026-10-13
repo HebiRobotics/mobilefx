@@ -295,7 +295,7 @@ public class SceneDialog extends StackPane {
     }
 
     private void returnFocus(MobileRoot.LayerRegion host) {
-        MobileRoot.returnFocus(host, focusBefore);
+        MobileRoot.returnFocus(host, focusBefore, motion.get());
         // a dialog that the app keeps would hold on to the page's node
         focusBefore = null;
     }

@@ -166,6 +166,8 @@ public class SamplerPages {
                 new SamplerPage("Bottom app bar", SamplerPages::bottomAppBar),
                 new SamplerPage("Large title", SamplerPages::largeTitle),
                 new SamplerPage("Medium title scrolled", SamplerPages::mediumTitleScrolled),
+                new SamplerPage("Tab bar list", SamplerPages::tabBarList),
+                new SamplerPage("Keyboard pan", SamplerPages::keyboardPan),
                 new SamplerPage("Popover", SamplerPages::popover, TABLET_WIDTH),
                 new SamplerPage("Popover compact", SamplerPages::popoverCompact),
                 new SamplerPage("Wide shell", SamplerPages::wideShell, TABLET_WIDTH));
@@ -751,6 +753,46 @@ public class SamplerPages {
         var page = new ScrollPage("Modules", TopBar.TitleSize.MEDIUM);
         page.scroll.setVvalue(0.25);
         return new MobileRoot(titleShell(page));
+    }
+
+    // a ListView as the page, whose rows run on under UITabBar's capsule as the large title's ScrollPane does
+    private static Region tabBarList() {
+        var list = new ListView<String>();
+        for (int i = 1; i <= 100; i++) {
+            list.getItems().add("Row " + i);
+        }
+        return new MobileRoot(titleShell(new Page("Rows") {
+            @Override
+            public Node getContent() {
+                return list;
+            }
+        }));
+    }
+
+    // A page that cannot scroll, which Android moves up bars and all for the field that the keyboard covers and
+    // UIKit leaves in place. The first field stays above the keyboard of both phones below the phone sampler's bar.
+    // The rows open a sheet and a dialog over the focused field, which has the focus back when they close, on
+    // Android with the keyboard left down.
+    private static Region keyboardPan() {
+        var name = nameField();
+        VBox.setMargin(name, new Insets(16));
+        var note = new TextField();
+        note.setPromptText("Note");
+        VBox.setMargin(note, new Insets(16));
+        var sheet = listRow("Sheet", "Over the focused field", ListRow.Accessory.NONE);
+        var dialog = listRow("Dialog", "Over the focused field", ListRow.Accessory.NONE);
+        var rows = new VBox(name, sheet, dialog, note);
+        var shell = titleShell(new Page("Keyboard pan") {
+            @Override
+            public Node getContent() {
+                return rows;
+            }
+        });
+        sheet.gestures().onTap(() -> shell.showSheet(new BottomSheet("Sheet").message("The field has the focus back when it closes.")));
+        dialog.gestures().onTap(() -> SceneDialog.message("Dialog", "The field has the focus back when it closes.", ButtonType.OK)
+                .show(shell, result -> {
+                }));
+        return new MobileRoot(shell);
     }
 
     private static Shell titleShell(Page page) {

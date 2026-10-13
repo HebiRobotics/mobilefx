@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.animation.Animation;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
@@ -10,6 +11,7 @@ import javafx.beans.property.ReadOnlyDoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 import javafx.collections.ObservableList;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
@@ -216,13 +218,18 @@ public class MobileRoot extends Region {
     }
 
     // JavaFX gives a focus that left with an overlay to the scene's first control, which scrolls a page to it and
-    // brings up a text field's keyboard. The root takes it, then the node that had it before the show.
-    static void returnFocus(LayerRegion host, Node before) {
+    // brings up a text field's keyboard. The root takes it, then the node that had it before the show, with
+    // Android's motion without its keyboard: the S20 leaves it down after a sheet until a tap on the field.
+    static void returnFocus(LayerRegion host, Node before, Motion.Style style) {
         var scene = host.getScene();
         if (scene != null && (scene.getFocusOwner() == null || scene.getFocusOwner().getScene() != scene)) {
             of(host).requestFocus();
             if (before != null && before.getScene() == scene) {
-                before.requestFocus();
+                if (style == Motion.Style.ANDROID) {
+                    MobileTheme.focusWithoutKeyboard(before);
+                } else {
+                    before.requestFocus();
+                }
             }
         }
     }
@@ -238,7 +245,7 @@ public class MobileRoot extends Region {
         }
     }
 
-    // jumps the keyboard and the running slide or fade of every sheet and popover to its end, for Shell.finishTransitions
+    // jumps the keyboard, the running slide or fade of every sheet and popover and what play got to its end, for Shell.finishTransitions
     void finishTransitions() {
         if (keyboardMotion != null) {
             keyboardMotion.jumpTo(keyboardMotion.getTotalDuration());
@@ -254,6 +261,26 @@ public class MobileRoot extends Region {
                 popover.finishMotion();
             }
         }
+        for (Animation animation : List.copyOf(animations)) {
+            animation.jumpTo(animation.getTotalDuration());
+            animation.stop();
+        }
+        animations.clear();
+    }
+
+    // one in an overlay that finishTransitions ends, e.g. the bounce of a sheet's list, as Shell.play for a page's
+    void play(Animation animation) {
+        animations.add(animation);
+        animation.statusProperty().addListener(new ChangeListener<>() {
+            @Override
+            public void changed(ObservableValue<? extends Animation.Status> status, Animation.Status before, Animation.Status now) {
+                if (now == Animation.Status.STOPPED) {
+                    animations.remove(animation);
+                    status.removeListener(this);
+                }
+            }
+        });
+        animation.play();
     }
 
     // A sheet stays a gap above the keyboard and a side sheet's body ends above it. Any other overlay places
@@ -391,6 +418,7 @@ public class MobileRoot extends Region {
 
     private final ObjectProperty<Node> content = new SimpleObjectProperty<>(this, "content");
     private final Map<Layer, LayerRegion> layers = new EnumMap<>(Layer.class);
+    private final List<Animation> animations = new ArrayList<>();
     private final DoubleProperty keyboard = new SimpleDoubleProperty();
     private final EventHandler<KeyEvent> escape = this::onKeyReleased;
     private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();

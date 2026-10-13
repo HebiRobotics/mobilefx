@@ -168,6 +168,14 @@ public final class MobileFxPlatform {
         }
     }
 
+    /**
+     * Gives a node the focus and leaves the software keyboard down until a tap on the node, as Android does
+     * for the text field that has the focus again once a dialog or sheet over it has closed
+     */
+    public static void focusWithoutKeyboard(Node node) {
+        TextInput.focusWithoutKeyboard(node);
+    }
+
     @CEntryPoint(name = "mobile_jfx_safe_area")
     static void safeArea(IsolateThread thread, double top, double right, double bottom, double left) {
         Insets insets = new Insets(top, right, bottom, left);

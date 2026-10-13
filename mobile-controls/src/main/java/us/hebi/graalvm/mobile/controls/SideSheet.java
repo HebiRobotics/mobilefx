@@ -275,7 +275,7 @@ public class SideSheet extends StackPane implements Overlay {
         setMouseTransparent(false);
         if (getParent() instanceof MobileRoot.LayerRegion host) {
             host.children().remove(this);
-            MobileRoot.returnFocus(host, focusBefore);
+            MobileRoot.returnFocus(host, focusBefore, motion.get());
         }
         focusBefore = null;
     }

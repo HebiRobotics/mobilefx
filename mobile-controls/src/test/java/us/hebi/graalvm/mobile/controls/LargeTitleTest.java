@@ -80,7 +80,9 @@ public class LargeTitleTest {
             assertEquals(0, page.getTopBar().lookup(".title").getOpacity());
             assertTrue(large.isVisible());
             fire(row, MouseEvent.MOUSE_RELEASED, y + 100);
+            assertTrue(large.localToScene(0, 0).getY() > top, "on its way back");
             shell.finishTransitions();
+            assertEquals(top, large.localToScene(0, 0).getY(), "the bounce ends with the shell's transitions");
         });
     }
 
@@ -224,16 +226,15 @@ public class LargeTitleTest {
         });
     }
 
-    // TODO: under a MobileRoot once Scrolling finds the shell there, finishTransitions ends its settle only for a
-    //  shell that is the scene's root
     private static Shell shell(MobileOs platform, Page page, boolean reducedMotion) {
         var shell = new Shell();
         shell.addTab("First", Icons.CHECK, page);
-        var scene = new Scene(shell, 393, 700);
+        var root = new MobileRoot(shell);
+        var scene = new Scene(root, 393, 700);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(reducedMotion);
-        shell.applyCss();
-        shell.layout();
+        root.applyCss();
+        root.layout();
         return shell;
     }
 

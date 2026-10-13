@@ -119,6 +119,8 @@ final class TextTouch {
         finger = new Point2D(event.getX(), event.getY());
         moved = false;
         dragged = control.isFocused() ? handles.handleAt(event.getPickResult().getIntersectedNode(), finger) : null;
+        log("press at " + finger + " handle " + dragged + " focused " + control.isFocused() + " selection " + control.getSelection()
+                + " picked " + event.getPickResult().getIntersectedNode() + " target " + event.getTarget());
         if (dragged != null) {
             mode = Mode.HANDLE;
             grab = handles.point(dragged).subtract(finger);
@@ -175,6 +177,7 @@ final class TextTouch {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
+        log("release in " + mode + " moved " + moved + " at " + finger + " selection " + control.getSelection());
         if (liftedByTouch) {
             liftedByTouch = false;
             event.consume();
@@ -450,7 +453,15 @@ final class TextTouch {
     }
 
     // another gesture took the finger, e.g. the edge swipe back
+    // TODO remove after the phone check
+    private static void log(String line) {
+        if (javafx.application.Platform.isSupported(javafx.application.ConditionalFeature.INPUT_TOUCH)) {
+            System.out.println("text touch: " + line);
+        }
+    }
+
     private void canceled() {
+        log("canceled in " + mode + " by itself " + canceling);
         if (!canceling) {
             stop();
             mode = Mode.NONE;

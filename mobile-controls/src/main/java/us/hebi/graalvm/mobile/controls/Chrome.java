@@ -30,6 +30,8 @@ class Chrome {
         body.getChildren().addAll(pages, floating);
         frame.setCenter(body);
         tabBar.getStyleClass().add("tab-bar");
+        // only what the theme draws of it, the page takes the touches beside and below UITabBar's capsule
+        tabBar.setPickOnBounds(false);
         frame.setBottom(tabBar);
         rail.getStyleClass().add("rail");
         railFab.getStyleClass().add("fab-slot");
