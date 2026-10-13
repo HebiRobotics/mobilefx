@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.IntFunction;
+import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
 
 /**
@@ -37,7 +38,10 @@ public class TimePickerSkin extends WheelsSkin<TimePicker> {
         minutes.setConverter(converter(minute -> String.format("%02d", minute)));
         var locale = Locale.getDefault(Locale.Category.FORMAT);
         var periods = DateTimeFormatter.ofPattern("a", locale);
-        period.getItems().setAll(periods.format(LocalTime.MIDNIGHT), periods.format(LocalTime.NOON));
+        // CLDR's world-English locales write am/pm in running text, the JDK's only context; the native wheels write the
+        // symbol in capitals (iOS 27 en_AT measured, en_US already)
+        UnaryOperator<String> symbol = text -> "en".equals(locale.getLanguage()) ? text.toUpperCase(locale) : text;
+        period.getItems().setAll(symbol.apply(periods.format(LocalTime.MIDNIGHT)), symbol.apply(periods.format(LocalTime.NOON)));
         var pattern = TimePicker.localizedPattern(null, FormatStyle.SHORT);
         // a 24 hour locale has AM/PM in its 12 hour pattern only, "ah:mm" in China
         if (pattern.contains("H") || pattern.contains("k")) {

@@ -3,6 +3,7 @@ package us.hebi.graalvm.mobile.controls;
 import com.sun.javafx.scene.SceneHelper;
 import javafx.animation.Interpolator;
 import javafx.application.Application;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.Event;
 import javafx.event.EventType;
@@ -1173,6 +1174,74 @@ public class PopupsTest {
                 assertEquals(box.getMinY(), shown.getMaxY(), 1, "above the box where it is now");
                 assertEquals(sceneY + safeArea.getTop(), shown.getMinY(), 1, "below the status bar");
             });
+        } finally {
+            hidePopups();
+            FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(null));
+        }
+    }
+
+    // On the iPhone the list measured its rows in the box's style first and was 7 pt wider after the show, which
+    // took its right edge from 385 to 392.3 pt
+    @Test
+    public void comboBoxListKeepsItsMarginWhenItGrowsWider() throws Exception {
+        var safeArea = new Insets(59, 0, 34, 0);
+        FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(safeArea)));
+        try {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                // [px] of the list's rows
+                var rowWidth = new SimpleDoubleProperty(100);
+                var combo = FxPlatform.runAndWait(() -> {
+                    MobileTheme.setPlatform(platform);
+                    var created = new ComboBox<String>();
+                    created.getItems().addAll("Apple", "Banana", "Cherry");
+                    created.getSelectionModel().select(0);
+                    created.setCellFactory(view -> {
+                        var cell = new ListCell<String>() {
+                            @Override
+                            protected void updateItem(String item, boolean empty) {
+                                super.updateItem(item, empty);
+                                setText(empty ? null : item);
+                            }
+                        };
+                        cell.prefWidthProperty().bind(rowWidth);
+                        return cell;
+                    });
+                    return created;
+                });
+                var page = FxPlatform.runAndWait(() -> new VBox(combo));
+                FxPlatform.runAndWait(() -> {
+                    page.setAlignment(Pos.TOP_RIGHT);
+                    page.setPadding(new Insets(100, 16, 0, 16));
+                });
+                FxPlatform.showScene(() -> new Scene(page), 393, 852);
+                FxPlatform.waitForEvents();
+                // the stock skin sizes the list when the box is next measured after a show
+                double placed = FxPlatform.runAndWait(() -> {
+                    combo.show();
+                    rowWidth.set(250);
+                    combo.requestLayout();
+                    return popupList(combo).getWidth();
+                });
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var box = combo.localToScreen(combo.getLayoutBounds());
+                    var list = popupList(combo);
+                    var shown = list.localToScreen(list.getLayoutBounds());
+                    assertTrue(shown.getWidth() > placed + 20, platform + ": wider than the " + placed + " px it was placed with " + shown);
+                    assertEquals(DropDownChoiceBoxSkin.area(combo, box).getMaxX() - TextMenu.MARGIN, shown.getMaxX(), 1,
+                            platform + ": the margin to the right edge " + shown);
+                    // and by itself, with the window where it is
+                    list.resize(list.getWidth() + 10, list.getHeight());
+                });
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var box = combo.localToScreen(combo.getLayoutBounds());
+                    var shown = popupList(combo).localToScreen(popupList(combo).getLayoutBounds());
+                    assertEquals(DropDownChoiceBoxSkin.area(combo, box).getMaxX() - TextMenu.MARGIN, shown.getMaxX(), 1,
+                            platform + ": the margin to the right edge after a late size " + shown);
+                });
+                hidePopups();
+            }
         } finally {
             hidePopups();
             FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(null));

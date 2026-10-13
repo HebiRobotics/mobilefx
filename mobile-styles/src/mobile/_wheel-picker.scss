@@ -3,7 +3,9 @@
 @use "type" as *;
 @use "shape";
 
-$item-height: 34px !default;
+$item-height: 32px !default;
+// of the band, which UIPickerView draws taller than its rows, also under the wheels of a date or time picker
+$band-height: 34px !default;
 $padding-x: 16px !default;
 // the text of the rows and of the row in the band, and how strong the rows outside of the band show at most
 $font-size: size(display) !default;
@@ -19,6 +21,8 @@ $selection-radius: shape.$radius-small !default;
 
   > .selection {
     -fx-background-color: -color-wheel-picker-selection;
+    // the skin sizes it as a row
+    -fx-background-insets: math.div($item-height - $band-height, 2) 0;
     -fx-background-radius: $selection-radius;
   }
 

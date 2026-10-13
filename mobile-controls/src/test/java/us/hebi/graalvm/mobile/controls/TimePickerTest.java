@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -57,8 +58,9 @@ public class TimePickerTest {
                 for (var wheel : wheels(picker)) {
                     var own = wheel.lookup(".selection");
                     assertFalse(own.isVisible(), platform.name());
-                    assertEquals(band.getLayoutY(), wheel.getLayoutY() + own.getLayoutY(), 0.5, platform.name());
-                    assertEquals(band.getHeight(), own.getLayoutBounds().getHeight(), 0.5, platform.name());
+                    // UIDatePicker's rows are 32 pt under its band of 34 pt
+                    assertEquals(32, own.getLayoutBounds().getHeight(), 0, platform.name());
+                    assertEquals(band.getLayoutY() + 1, wheel.getLayoutY() + own.getLayoutY(), 0.5, platform.name());
                 }
             });
         }
@@ -211,7 +213,7 @@ public class TimePickerTest {
     }
 
     /**
-     * Presses the middle of the wheel and drags it on a row of 34 px at a time, back for a negative number
+     * Presses the middle of the wheel and drags it on a row of 32 px at a time, back for a negative number
      *
      * @return where the finger is
      */
@@ -225,7 +227,7 @@ public class TimePickerTest {
         wheel.fireEvent(mouse(wheel, MouseEvent.MOUSE_PRESSED, middle));
         wheel.fireEvent(mouse(wheel, MouseEvent.MOUSE_DRAGGED, slop));
         for (int i = 0; i < Math.abs(rows); i++) {
-            y -= Math.signum(rows) * 34;
+            y -= Math.signum(rows) * 32;
             wheel.fireEvent(mouse(wheel, MouseEvent.MOUSE_DRAGGED, y));
         }
         return y;
@@ -280,6 +282,32 @@ public class TimePickerTest {
                     assertEquals(locale == Locale.GERMANY ? "Hour" : "AM/PM", wheels(picker).get(0).getAccessibleText(), locale.toString());
                 });
             }
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, format);
+        }
+    }
+
+    // UIDatePicker under English / Austria showed "AM" and "PM", where CLDR has "am" and "pm"
+    @Test
+    public void periodInCapitalsForEnglish() {
+        var format = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            for (String tag : List.of("en-GB", "en-AT", "en-US", "de-AT", "nl-NL", "sv-SE")) {
+                var locale = Locale.forLanguageTag(tag);
+                Locale.setDefault(Locale.Category.FORMAT, locale);
+                var jdk = DateTimeFormatter.ofPattern("a", locale);
+                FxPlatform.runAndWait(() -> {
+                    var picker = new TimePicker(LocalTime.of(15, 0));
+                    picker.setUse24Hour(false);
+                    layOut(MobileOs.IOS, picker);
+                    var period = wheels(picker).stream().filter(wheel -> "AM/PM".equals(wheel.getAccessibleText())).findFirst().orElseThrow();
+                    assertEquals(tag.startsWith("en") ? List.of("AM", "PM") : List.of(jdk.format(LocalTime.MIDNIGHT), jdk.format(LocalTime.NOON)),
+                            period.getItems(), tag);
+                });
+            }
+            // the cases that capitals for every language would change
+            assertEquals("a.m.", DateTimeFormatter.ofPattern("a", Locale.forLanguageTag("nl-NL")).format(LocalTime.MIDNIGHT));
+            assertEquals("pm", DateTimeFormatter.ofPattern("a", Locale.forLanguageTag("en-GB")).format(LocalTime.NOON));
         } finally {
             Locale.setDefault(Locale.Category.FORMAT, format);
         }

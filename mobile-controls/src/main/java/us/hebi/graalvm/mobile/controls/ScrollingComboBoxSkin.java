@@ -105,6 +105,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
             placed.anchorXProperty().removeListener(onPopupMoved);
             placed.anchorYProperty().removeListener(onPopupMoved);
             ((Region) getPopupContent()).heightProperty().removeListener(onMoved);
+            ((Region) getPopupContent()).widthProperty().removeListener(onMoved);
         }
         activate(null);
         longestItem.dispose();
@@ -121,12 +122,13 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         super.show();
         if (list.getScene().getWindow() instanceof PopupWindow popup && popup != placed) {
             // the stock skin moves the list again at the box's next layout (reconfigurePopup), and on the phones
-            // the list gets its full height only after the show. By the anchor, which the window sets at the end
-            // of a move: its x and y report a move only if something read them since place() set them.
+            // the list gets its full height and width only after the show. By the anchor, which the window sets at
+            // the end of a move: its x and y report a move only if something read them since place() set them.
             placed = popup;
             popup.anchorXProperty().addListener(onPopupMoved);
             popup.anchorYProperty().addListener(onPopupMoved);
             list.heightProperty().addListener(onMoved);
+            list.widthProperty().addListener(onMoved);
         }
         place(list);
         revealSelected(list);

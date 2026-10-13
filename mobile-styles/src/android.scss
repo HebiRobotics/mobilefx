@@ -169,7 +169,8 @@
   $padding: 8px
 );
 @use "mobile/wheel-picker" with (
-  $item-height: 34px,
+  $item-height: 32px,
+  $band-height: 34px,
   $padding-x: 16px
 );
 @use "mobile/color-grid" with (

@@ -7174,10 +7174,11 @@ Text {
 }
 .wheel-picker > .selection {
   -fx-background-color: -color-wheel-picker-selection;
+  -fx-background-insets: -1px 0;
   -fx-background-radius: 999px;
 }
 .wheel-picker > .item, .wheel-picker > .selected-items > .selected-item {
-  -fx-pref-height: 34px;
+  -fx-pref-height: 32px;
   -fx-alignment: center;
   -fx-padding: 0 16px;
   -fx-text-fill: -color-fg-default;
