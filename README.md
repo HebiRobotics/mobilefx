@@ -18,6 +18,10 @@ This is a try-out, not a release. Its purpose is to compare two ways of deliveri
 
 `example-jfx` is a JavaFX hello on `mobile-platform-jfx` and the first stub module. Its Android app has no code of its own.
 
+`mobile-network` is the first module for an OS service, in the layout of the first stub. `MobileNetwork` takes and releases Android's WiFi multicast lock, without which some phones drop multicast and broadcast packets, and sets a UDP socket's receive buffer, which the JDK caps at 64 KB on iOS. For that buffer the iOS image reads the socket's descriptor from the JDK's own classes through a substitution. Where it finds none the JDK's buffer stays. The module brings the `INTERNET` and `CHANGE_WIFI_MULTICAST_STATE` permissions and the local network usage description.
+
+`example-services` is a JavaFX app with a page per service module, built and hosted like `example-jfx`.
+
 `mobile-controls` is a JavaFX library with the look and motion of both platforms, which also runs on the desktop JVM. `MobileTheme.install()` makes the iOS or Android stylesheet the user-agent stylesheet of the whole application, so plain JavaFX controls follow it without app code, and its appearance (system, light or dark) becomes each scene's colour scheme, its animations (system, on or off) the scene's reduced motion. On the phones an app passes `MobileFxPlatform.darkProperty()` to `MobileTheme.setSystemDark` and `MobileFxPlatform.reducedMotionProperty()` to `MobileTheme.setSystemReducedMotion`, since glass reports no preferences there. Its own controls (shell with tabs, pages and sheets, top bar, rows, switch, pull to refresh, ...) and the motion engine come from Scope Mobile. Its [README](mobile-controls/README.md) lists every control with what differs between the two platforms and a few lines of its use. `mobile-styles` holds the SCSS of the two stylesheets on top of AtlantaFX, and `mobile-sampler` shows every control in both themes:
 
 ```

@@ -18,7 +18,9 @@
         <module>mobile-stub-hostlib</module>
         <module>example</module>
         <module>mobile-platform-jfx</module>
+        <module>mobile-network</module>
         <module>example-jfx</module>
+        <module>example-services</module>
         <module>mobile-styles</module>
         <module>mobile-controls</module>
         <module>mobile-sampler</module>
@@ -93,6 +95,11 @@
             <dependency>
                 <groupId>us.hebi.graalvm</groupId>
                 <artifactId>mobile-platform-jfx</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>us.hebi.graalvm</groupId>
+                <artifactId>mobile-network</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
