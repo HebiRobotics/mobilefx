@@ -81,6 +81,18 @@
                             </systemPropertyVariables>
                         </configuration>
                     </execution>
+                    <!-- -Ptouch: every test again with JavaFX's touch input, where the stock skins take the branches they take on a phone -->
+                    <execution>
+                        <id>touch</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <skipTests>${touch.skip}</skipTests>
+                            <reportNameSuffix>touch</reportNameSuffix>
+                            <argLine>${touch.argLine}</argLine>
+                        </configuration>
+                    </execution>
                 </executions>
             </plugin>
         </plugins>

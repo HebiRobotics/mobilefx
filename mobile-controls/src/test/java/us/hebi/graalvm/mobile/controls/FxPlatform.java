@@ -1,6 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.animation.AnimationTimer;
+import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
@@ -42,6 +43,13 @@ public class FxPlatform {
         }
         runAndWait(() -> Platform.setImplicitExit(false));
         started = true;
+    }
+
+    /**
+     * The run with JavaFX's touch input (-Ptouch), where the stock skins show a scroll bar only under a finger
+     */
+    public static boolean isTouch() {
+        return Platform.isSupported(ConditionalFeature.INPUT_TOUCH);
     }
 
     /**

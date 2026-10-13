@@ -27,6 +27,12 @@ java -jar mobile-sampler/target/mobile-sampler-1.0-SNAPSHOT.jar
 
 These three modules build against JavaFX 27 from Maven Central unless a target profile is active. The iOS theme uses the system font, which is SF on an iPhone. For the same look on a desktop without SF, point `-Dmobile.sampler.fonts` or `MOBILE_SAMPLER_FONTS` at a directory with `SF-Pro-Text-Regular.otf` and `SF-Pro-Text-Semibold.otf` from Apple's fonts (developer.apple.com/fonts, not redistributable), and the sampler and its snapshots use them. The Android theme uses Roboto, the system font on Android, and mobile-controls carries a copy (SIL Open Font License) that `MobileTheme` loads on an iPhone or a desktop.
 
+The tests run on the desktop JVM, where JavaFX has no touch input and its stock skins take other branches than on a phone, for example for when a scroll bar shows. The touch profile runs the tests of mobile-controls a second time with the touch properties that `mobile-platform-jfx` sets on the phones. It is off by default because it takes about as long again:
+
+```
+mvn verify -Ptouch -pl mobile-styles,mobile-sampler -am
+```
+
 Both stubs report the battery level and start a native thread that calls back into Java a few times, which covers the way from the image into the OS and back from a thread the image did not create.
 
 ## Android

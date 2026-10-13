@@ -182,6 +182,7 @@ public class TopBar extends HBox {
     protected void layoutChildren() {
         super.layoutChildren();
         if (title.getAlignment().getHpos() != HPos.CENTER || getChildren().size() != 3) {
+            title.setTranslateX(0);
             return;
         }
         double left = navigation.getLayoutX() + navigation.getWidth();
@@ -189,7 +190,10 @@ public class TopBar extends HBox {
         double width = Math.min(title.prefWidth(-1), right - left);
         double center = snappedLeftInset() + (getWidth() - snappedLeftInset() - snappedRightInset()) / 2;
         double x = Math.max(left, Math.min(center - width / 2, right - width));
-        title.resizeRelocate(snapPositionX(x), title.getLayoutY(), snapSizeX(width), title.getHeight());
+        // A managed child that is moved off HBox's place asks the bar for its next layout (Node.layoutX),
+        // which HBox then moves back: a layout on every pulse. A translation asks for none.
+        title.resize(snapSizeX(width), title.getHeight());
+        title.setTranslateX(snapPositionX(x) - title.getLayoutX());
     }
 
     public void setContextual(boolean value) {

@@ -80,6 +80,12 @@ public class ShellContentInsetTest {
             double capsuleTop = inScene(shell.lookup(".tab-bar")).getMinY();
             assertEquals(HEIGHT, inScene(list).getMaxY(), "to the shell's bottom");
             assertEquals(capsuleTop, inScene(list.lookup(".virtual-flow")).getMaxY(), "the room that scrolls");
+            // with JavaFX's touch input the flow shows and places its bar only from a press on
+            if (FxPlatform.isTouch()) {
+                fire(cells(list).getFirst(), MouseEvent.MOUSE_PRESSED, 100);
+                layOut(shell);
+                fire(cells(list).getFirst(), MouseEvent.MOUSE_RELEASED, 100);
+            }
             assertEquals(capsuleTop, inScene(bar(list)).getMaxY(), "the indicator ends above it");
             assertRowsFollow(cells(list), 0);
             var clip = list.lookup(".clipped-container");

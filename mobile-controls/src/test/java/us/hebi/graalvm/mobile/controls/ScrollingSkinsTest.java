@@ -250,7 +250,10 @@ public class ScrollingSkinsTest {
                     assertTrue(radius >= breadth / 2, what + " round ends, radius " + radius);
                     assertEquals(!ios, isDrawn(bar), what + " gutter");
                     assertFalse(isDrawn((Region) bar.lookup(".track")), what + " track");
-                    assertFalse(isDrawn((Region) bar.lookup(".track-background")), what + " the desktop's track");
+                    // which JavaFX's touch input leaves out of the bar
+                    if (bar.lookup(".track-background") instanceof Region desktopTrack) {
+                        assertFalse(isDrawn(desktopTrack), what + " the desktop's track");
+                    }
 
                     bar.setValue(bar.getMax());
                     root.layout();
@@ -351,13 +354,21 @@ public class ScrollingSkinsTest {
         return null;
     }
 
-    // the showing bars of the three scrollers, two down and one sideways
+    // The showing bars of the three scrollers, two down and one sideways. With JavaFX's touch input the stock skins
+    // hide theirs at rest: the list's shows from a press on, the sideways pane's only by its skin's timeline.
     private static List<ScrollBar> bars(Parent root) {
+        if (FxPlatform.isTouch()) {
+            var cell = cell((ListView<?>) root.lookup(".list-view"), 0);
+            fire(cell, MouseEvent.MOUSE_PRESSED, 420);
+            root.layout();
+            fire(cell, MouseEvent.MOUSE_RELEASED, 420);
+        }
         var bars = root.lookupAll(".scroll-bar").stream()
                 .map(ScrollBar.class::cast)
                 .filter(bar -> bar.isVisible() && bar.getParent() != null)
                 .toList();
-        assertEquals(List.of(Orientation.VERTICAL, Orientation.VERTICAL, Orientation.HORIZONTAL),
+        assertEquals(FxPlatform.isTouch() ? List.of(Orientation.VERTICAL, Orientation.VERTICAL)
+                        : List.of(Orientation.VERTICAL, Orientation.VERTICAL, Orientation.HORIZONTAL),
                 bars.stream().map(ScrollBar::getOrientation).toList());
         return bars;
     }

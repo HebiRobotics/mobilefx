@@ -192,6 +192,39 @@ public class LargeTitleTest {
         });
     }
 
+    // UINavigationBar's title is centred in the bar, which must not make each layout of the bar ask for the next one
+    @Test
+    public void barRestsAfterItsLayout() {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                for (var size : TopBar.TitleSize.values()) {
+                    var page = new ScrollPage(size);
+                    var shell = shell(platform, page, true);
+                    var bar = page.getTopBar();
+                    var title = (Label) bar.lookup(".title");
+                    var root = MobileRoot.of(shell);
+                    int[] requests = new int[1];
+                    bar.needsLayoutProperty().addListener((obs, old, needed) -> requests[0] += needed ? 1 : 0);
+                    for (int pass = 0; pass < 3; pass++) {
+                        root.layout();
+                        assertFalse(bar.isNeedsLayout(), platform + " " + size + " after pass " + pass);
+                    }
+                    assertEquals(0, requests[0], platform + " " + size + " layouts asked for at rest");
+                    if (platform == MobileOs.IOS) {
+                        var inBar = title.getBoundsInParent();
+                        assertEquals(bar.getWidth() / 2, (inBar.getMinX() + inBar.getMaxX()) / 2, 0.5, size + " title in the bar's middle");
+                    }
+
+                    // a change is laid out once and rests again
+                    bar.setTitle("Arms and legs");
+                    assertTrue(bar.isNeedsLayout());
+                    root.layout();
+                    assertFalse(bar.isNeedsLayout(), platform + " " + size + " after a new title");
+                }
+            }
+        });
+    }
+
     @Test
     public void screenReaderSeesOneTitle() {
         FxPlatform.runAndWait(() -> {

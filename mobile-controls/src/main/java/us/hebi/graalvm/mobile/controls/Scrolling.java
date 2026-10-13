@@ -669,6 +669,10 @@ public class Scrolling {
         // TODO remove after the phone check
         if (Platform.isSupported(ConditionalFeature.INPUT_TOUCH) && bar() != null) {
             System.out.println("scrolling: bar visible " + bar().isVisible() + " at " + bar().getBoundsInParent() + " in " + scroll);
+            if (bar().lookup(".thumb") instanceof Node thumb) {
+                System.out.println("scrolling: thumb visible " + thumb.isVisible() + " at " + thumb.getBoundsInParent()
+                        + " value " + bar().getValue() + " of " + bar().getMax() + " amount " + bar().getVisibleAmount());
+            }
         }
         fade(bar(), 1, BAR_FADE_IN);
         if (!dragging && !fling.running) {
