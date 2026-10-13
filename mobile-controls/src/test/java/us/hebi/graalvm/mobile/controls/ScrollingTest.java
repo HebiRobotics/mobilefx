@@ -580,6 +580,40 @@ public class ScrollingTest {
         });
     }
 
+    // also at the turn of the bounce, where the content stands still past the end
+    @Test
+    public void pressCatchesContentPastAnEnd() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var scroll = page(platform);
+                var content = scroll.getContent();
+                double range = content.getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
+                scrollTo(scroll, range - 400);
+                var scrolling = flick(scroll, 2000, 16, 1, 0);
+                var fling = scrolling.fling;
+                double seconds = fling.getCycleDuration().toSeconds();
+                for (double t = FRAME_SECONDS; fling.getStatus() == Animation.Status.RUNNING; t += FRAME_SECONDS) {
+                    fling.interpolate(t / seconds);
+                }
+                var bounce = scrolling.bounce;
+                assertEquals(Animation.Status.RUNNING, bounce.getStatus(), platform + " goes on past the end");
+                double cycle = bounce.getCycleDuration().toSeconds();
+                double s = 0.001;
+                bounce.interpolate(s / cycle);
+                while (Math.abs(bounce.getVelocity()) > 50) {
+                    s += 0.001;
+                    assertTrue(s < cycle, platform + " turns");
+                    bounce.interpolate(s / cycle);
+                }
+                assertTrue(pastTheEdge(content) > 0, platform + " past the end at its turn");
+                fire(content, MouseEvent.MOUSE_PRESSED, 200);
+                assertTrue(scrolling.scrolledSincePress(), platform + " is no tap");
+                fire(content, MouseEvent.MOUSE_RELEASED, 200);
+            }
+        });
+    }
+
     /**
      * [px] of the platform's fling: UIScrollView's as measured, the speed less the 10 px/s it ends at times
      * 0.4995 s, and Scroller.getSplineFlingDistance at a density of 1 for no more than 8000 px/s

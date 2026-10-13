@@ -138,6 +138,15 @@ final class SelectionHandles {
     }
 
     /**
+     * Whether the finger is on the insertion handle's line of text, over which its target reaches from the knob below
+     *
+     * @param local the finger in the control's coordinates
+     */
+    boolean isOnInsertionLine(Point2D local) {
+        return local.getY() < insertion.pane.getLayoutY() + insertion.lineHeight;
+    }
+
+    /**
      * The middle of the line at the handle's end, in the control's coordinates
      */
     Point2D point(Kind kind) {

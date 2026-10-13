@@ -170,6 +170,24 @@ public class PhoneCheckPagesTest {
         }
     }
 
+    // at 560 px it ended below the S20's screen, 73 dp of it and of its indicator out of reach
+    @Test
+    public void longListFillsThePage() throws Exception {
+        for (Phone phone : Phone.values()) {
+            var list = showInThePhoneSampler(phone, "Long list");
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var frame = sceneBounds(MobileRoot.of(list));
+                assertEquals(phone.height - phone.safeArea.getBottom(), frame.getMaxY(), phone + " the page's area");
+                assertEquals(frame.getMinY(), sceneBounds(list).getMinY(), phone + " from the top of the page");
+                assertEquals(frame.getMaxY(), sceneBounds(list).getMaxY(), phone + " to its end");
+                var scroll = (ScrollPane) MobileRoot.of(list).getContent();
+                assertEquals(scroll.getViewportBounds().getHeight(), scroll.getContent().getLayoutBounds().getHeight(),
+                        phone + " the page has nothing to scroll");
+            });
+        }
+    }
+
     @Test
     public void stackedOverlaysRowsFitWithoutScrolling() throws Exception {
         for (Phone phone : Phone.values()) {

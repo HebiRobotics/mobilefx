@@ -4,12 +4,15 @@ import javafx.application.Application;
 import javafx.css.CssMetaData;
 import javafx.css.CssParser;
 import javafx.css.Styleable;
+import javafx.event.ActionEvent;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.Control;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
@@ -136,6 +139,7 @@ public class MobileSampler extends Application {
     // A page with a shell fills the area below the switches as an app's would, instead of the desktop's
     // phone-sized one in the scrolling page, whose tab bar would end below the screen
     private static void show(Region content, StackPane page, ScrollPane scroll, MobileRoot area) {
+        logMenuItems(content);
         if (content.lookup(".shell") instanceof Shell shell) {
             shell.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
             shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
@@ -144,6 +148,19 @@ public class MobileSampler extends Application {
         } else {
             page.getChildren().setAll(content);
             area.setContent(scroll);
+        }
+    }
+
+    // A row of a MenuButton changes nothing on its page, so the log says that it fired
+    private static void logMenuItems(Region content) {
+        for (String selector : new String[]{".menu-button", ".split-menu-button"}) {
+            for (Node node : content.lookupAll(selector)) {
+                if (node instanceof MenuButton menu) {
+                    for (MenuItem item : menu.getItems()) {
+                        item.addEventHandler(ActionEvent.ACTION, event -> System.out.println("sampler: menu item " + item.getText()));
+                    }
+                }
+            }
         }
     }
 

@@ -259,6 +259,33 @@ public class TextTouchTest {
         assertTrue(menuItems().isEmpty(), "the menu too");
     }
 
+    // The first tap puts the handle under the caret, and its touch target reaches up over the line
+    @Test
+    public void androidDoubleTapOnTheInsertionHandleSelectsTheWord() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        show(MobileOs.ANDROID, field);
+        focus(field, 0);
+        var insertion = FxPlatform.runAndWait(() -> field.lookup(".text-handle.insertion"));
+        var target = FxPlatform.runAndWait(() -> insertion.lookup(".target"));
+        tap(field, at(field, 9));
+        assertTrue(FxPlatform.runAndWait(insertion::isVisible), "after the first tap");
+        // where the scene picks the handle and not the text
+        Point2D low = FxPlatform.runAndWait(() -> new Point2D(at(field, 9).getX(), target.localToScene(target.getLayoutBounds()).getMinY() + 1));
+        assertTrue(FxPlatform.runAndWait(() -> field.localToScene(field.getLayoutBounds()).contains(low)), "on the field at " + low);
+        tap(target, low);
+        assertEquals(new IndexRange(4, 12), FxPlatform.runAndWait(field::getSelection));
+        assertEquals(List.of("Cut", "Copy", "Paste", "Select all"), menuItems());
+        hidePopups();
+
+        // a later press on the handle still drags the caret
+        Thread.sleep(400);
+        FxPlatform.runAndWait(() -> field.positionCaret(4));
+        tap(field, at(field, 4));
+        Thread.sleep(400);
+        dragHandle(field, "insertion", at(field, 4), at(field, 12));
+        assertEquals(new IndexRange(12, 12), FxPlatform.runAndWait(field::getSelection), "dragged to the end");
+    }
+
     @Test
     public void noInsertionHandleInATextThatCannotBeTyped() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));

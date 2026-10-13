@@ -18,8 +18,8 @@ import us.hebi.graalvm.mobile.controls.MobileTheme;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Overlays page as the phone scrolls it: a dialog that closes in the sample's host leaves the page where
- * it is, so the next alert shows whole in the same place. And the shell pages' overlays on their root.
+ * The Overlays page as the phone scrolls it: its buttons show their dialogs over the page on the sampler's root,
+ * and a dialog that closes leaves the page where it is. And the shell pages' overlays on their root.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -32,7 +32,7 @@ public class OverlaysPageTest {
     }
 
     @Test
-    public void staysWhereItIsScrolledWhenADialogCloses() throws Exception {
+    public void dialogsShowOverThePageWhichStaysWhereItIsScrolled() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var content = FxPlatform.runAndWait(() -> SamplerPages.all().stream()
                     .filter(page -> page.getName().equals("Overlays")).findFirst().orElseThrow().create());
@@ -43,8 +43,10 @@ public class OverlaysPageTest {
                 created.setFitToWidth(true);
                 return created;
             });
+            // the sampler's root around its scrolling page
+            var root = FxPlatform.runAndWait(() -> new MobileRoot(scroll));
             FxPlatform.showScene(() -> {
-                var scene = new Scene(new StackPane(scroll));
+                var scene = new Scene(root);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return scene;
             }, 393, 600);
@@ -56,28 +58,33 @@ public class OverlaysPageTest {
             var host = FxPlatform.runAndWait(() -> (Region) content.lookup(".scene-dialog").getParent());
             double hostY = FxPlatform.runAndWait(() -> sceneY(host));
 
-            // the sample's own button, then two alerts
+            // the sample's own button, then the page's two, which show over the page and not in the sample's host
             FxPlatform.runAndWait(() -> dismissing(content).fire());
-            for (int round = 1; round <= 2; round++) {
-                String at = platform + " alert " + round;
+            for (String button : new String[]{"Open an alert", "Open a dialog", "Open an alert"}) {
+                String at = platform + " " + button;
                 FxPlatform.waitForEvents();
                 FxPlatform.runAndWait(() -> {
-                    assertNull(content.lookup(".scene-dialog"), at + ", the dialog before it closed");
+                    assertNull(root.lookup(".scene-dialog"), at + ", the dialog before it closed");
                     assertEquals(1, scroll.getVvalue(), at + ", the page stays at its end");
                     assertEquals(hostY, sceneY(host), at + ", the host stays");
                     assertEquals(300, host.getHeight(), at + ", the host keeps its height");
-                    open(content).fire();
+                    open(content, button).fire();
                 });
                 FxPlatform.waitForEvents();
                 FxPlatform.runAndWait(() -> {
-                    var card = (Region) content.lookup(".scene-dialog > .dialog-pane");
-                    assertTrue(sceneY(card) >= hostY && sceneY(card) + card.getHeight() <= hostY + 300, at + " whole in the host");
-                    assertTrue(sceneY(card) + card.getHeight() <= scroll.getScene().getHeight(), at + " whole on the screen");
-                    dismissing(content).fire();
+                    assertNull(content.lookup(".scene-dialog"), at + " not in the page");
+                    var dialog = (Region) root.lookup(".scene-dialog");
+                    assertEquals(root.getLayoutBounds(), dialog.localToScene(dialog.getLayoutBounds()), at + " with its scrim over the root");
+                    var card = (Region) dialog.lookup(".dialog-pane");
+                    assertTrue(sceneY(card) >= 0 && sceneY(card) + card.getHeight() <= scroll.getScene().getHeight(), at + " whole on the screen");
+                    dismissing(root).fire();
                 });
             }
             FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> assertEquals(1, scroll.getVvalue(), platform + " after the last alert"));
+            FxPlatform.runAndWait(() -> {
+                assertNull(root.lookup(".scene-dialog"), platform + " the last one closed");
+                assertEquals(1, scroll.getVvalue(), platform + " after the last alert");
+            });
         }
     }
 
@@ -100,12 +107,12 @@ public class OverlaysPageTest {
         }
     }
 
-    private static Button open(Node content) {
+    private static Button open(Node content, String text) {
         return content.lookupAll(".button").stream().map(Button.class::cast)
-                .filter(button -> "Open an alert".equals(button.getText())).findFirst().orElseThrow();
+                .filter(button -> text.equals(button.getText())).findFirst().orElseThrow();
     }
 
-    // Cancel of the dialog in the host, whatever the JVM's language calls it
+    // Cancel of the dialog that shows, whatever the JVM's language calls it
     private static Button dismissing(Node content) {
         return content.lookup(".scene-dialog").lookupAll(".button").stream().map(Button.class::cast)
                 .filter(button -> ButtonBar.getButtonData(button) == ButtonBar.ButtonData.CANCEL_CLOSE).findFirst().orElseThrow();

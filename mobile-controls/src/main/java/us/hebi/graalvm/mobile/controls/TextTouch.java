@@ -119,6 +119,12 @@ final class TextTouch {
         finger = new Point2D(event.getX(), event.getY());
         moved = false;
         dragged = control.isFocused() ? handles.handleAt(event.getPickResult().getIntersectedNode(), finger) : null;
+        // The first tap of a double tap put Android's insertion handle under the caret, with its target over the
+        // line. The second tap on the line is for the word, on the knob for the handle.
+        if (dragged == SelectionHandles.Kind.INSERTION && handles.isOnInsertionLine(finger) && lastTap != null
+                && System.nanoTime() - lastTapNanos < DOUBLE_TAP_NANOS && lastTap.distance(start) < DOUBLE_TAP_SLOP) {
+            dragged = null;
+        }
         log("press at " + finger + " handle " + dragged + " focused " + control.isFocused() + " selection " + control.getSelection()
                 + " picked " + event.getPickResult().getIntersectedNode() + " target " + event.getTarget());
         if (dragged != null) {

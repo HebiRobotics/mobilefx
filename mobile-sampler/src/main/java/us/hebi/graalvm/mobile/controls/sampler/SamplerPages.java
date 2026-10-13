@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls.sampler;
 
+import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -412,13 +413,24 @@ public class SamplerPages {
         return column(section("ListView"), list, section("ScrollPane"), scroll);
     }
 
-    // a fling of more than a second on a phone, as tall as the shells' pages
+    // A fling of more than a second on a phone. As tall as the shells' pages, or as the viewport of the sampler's
+    // scroll pane that shows it, which would cut a taller list at the end of a phone's screen.
     private static Region longList() {
         var list = new ListView<String>();
         for (int i = 1; i <= 200; i++) {
             list.getItems().add("Row " + i);
         }
         list.setPrefHeight(560);
+        list.sceneProperty().addListener((obs, old, scene) -> {
+            list.prefHeightProperty().unbind();
+            for (Node above = list.getParent(); above != null; above = above.getParent()) {
+                if (above instanceof ScrollPane scroll) {
+                    list.prefHeightProperty().bind(Bindings.createDoubleBinding(
+                            () -> scroll.getViewportBounds().getHeight(), scroll.viewportBoundsProperty()));
+                    return;
+                }
+            }
+        });
         return list;
     }
 
@@ -450,14 +462,9 @@ public class SamplerPages {
             dialog.setHeaderText("A dialog");
             dialog.setContentText("Its content, with the buttons below.");
             dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
-            dialog.initOwner(open.getScene().getWindow());
-            dialog.show();
-            // a window, which would stay over the page that the sampler shows next
-            open.sceneProperty().addListener((obs, old, scene) -> {
-                if (scene == null) {
-                    dialog.close();
-                }
-            });
+            // in the scene as on a phone, which has no windows
+            closeWithPage(open, SceneDialog.show(dialog, open, result -> {
+            }));
         });
         // a root of its own, so the dialog shows in the place of the sample
         var host = new MobileRoot();
@@ -465,13 +472,22 @@ public class SamplerPages {
         SceneDialog.message("SceneDialog", "In the scene over a scrim, instead of a window.", ButtonType.OK, ButtonType.CANCEL)
                 .show(host, result -> {
                 });
-        // an app's Alert in the scene, in the place of the sample
+        // an app's Alert in the scene
         var alert = new Button("Open an alert");
-        alert.setOnAction(event -> SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Its content, with the buttons below."),
-                host, result -> {
-                }));
+        alert.setOnAction(event -> closeWithPage(alert, SceneDialog.show(
+                new Alert(Alert.AlertType.CONFIRMATION, "Its content, with the buttons below."), alert, result -> {
+                })));
         return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), flow(open, alert), pane,
                 section("SceneDialog"), host);
+    }
+
+    // A dialog of the page's button shows on the sampler's root, where it would stay over the page that comes next
+    private static void closeWithPage(Node onPage, SceneDialog dialog) {
+        onPage.sceneProperty().addListener((obs, old, scene) -> {
+            if (scene == null) {
+                dialog.cancel();
+            }
+        });
     }
 
     // Overlays over one another and with a text field for the keyboard, each from a row of a shell's page so that

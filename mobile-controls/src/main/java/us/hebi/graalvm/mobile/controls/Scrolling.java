@@ -239,7 +239,9 @@ public class Scrolling {
             return;
         }
         boolean wasFlinging = (fling.running && Math.abs(fling.velocity) > TAP_STOPS_FLING)
-                || (bounce.getStatus() == Animation.Status.RUNNING && Math.abs(bounce.getVelocity()) > TAP_STOPS_FLING);
+                || (bounce.getStatus() == Animation.Status.RUNNING && Math.abs(bounce.getVelocity()) > TAP_STOPS_FLING)
+                // content past an end is on its way back, however slow at its turn
+                || overscroll != 0;
         fling.stop();
         // the finger catches a bounce where it is
         bounce.stop();
