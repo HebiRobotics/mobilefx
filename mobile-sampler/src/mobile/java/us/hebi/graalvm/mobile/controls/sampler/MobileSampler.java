@@ -108,6 +108,7 @@ public class MobileSampler extends Application {
         logLocale();
 
         StallWatchdog.start();
+        Smoke.start(MobilePlatform.getFilesDirectory().resolve("smoke"), pages, area);
         var probe = System.getenv("SAMPLER_POPUP");
         if (probe != null && !probe.isBlank()) {
             PopupProbe.start(probe, pages, switches, root);

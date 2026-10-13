@@ -38,6 +38,7 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -149,6 +150,7 @@ public class SamplerPages {
                 new SamplerPage("Open choice box", SamplerPages::openChoiceBox),
                 new SamplerPage("Open menu button", SamplerPages::openMenuButton),
                 new SamplerPage("Open combo box", SamplerPages::openComboBox),
+                new SamplerPage("Menus at the bottom", SamplerPages::menusAtTheBottom),
                 new SamplerPage("Lists", SamplerPages::lists),
                 new SamplerPage("Long list", SamplerPages::longList),
                 new SamplerPage("Navigation", SamplerPages::navigation),
@@ -366,6 +368,23 @@ public class SamplerPages {
         return column(section("ComboBox, the third item selected"), combo);
     }
 
+    // The three in the lower half of a phone's screen, where their menus have no room below and open upward.
+    // The phone sampler shows the page from 223 pt below the top of an iPhone 14 Pro, the row's middle at 664 pt,
+    // and from about 258 dp on a Galaxy S20, where the row wraps.
+    private static Region menusAtTheBottom() {
+        var menu = new MenuButton("Menu", null, new MenuItem("Copy"), new MenuItem("Duplicate"),
+                new SeparatorMenuItem(), new MenuItem("Rename"));
+        var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three", "Four"));
+        choice.getSelectionModel().select(1);
+        var combo = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry", "Date"));
+        combo.getSelectionModel().select(2);
+        var space = new Region();
+        VBox.setVgrow(space, Priority.ALWAYS);
+        var column = column(section("Menus that open upward"), space, flow(menu, choice, combo));
+        column.setPrefHeight(LOW_PAGE_HEIGHT);
+        return column;
+    }
+
     private static Region lists() {
         var list = new ListView<>(FXCollections.observableArrayList("First", "Second", "Third", "Fourth", "Fifth"));
         list.setPrefHeight(200);
@@ -460,6 +479,11 @@ public class SamplerPages {
         var swipeContent = new ListRow();
         swipeContent.getTitle().setText("SwipeRow");
         swipeContent.getSubtitle().setText("Drag it to the left");
+        // a stock button that a swipe from it must not fire
+        var open = new Button("Open");
+        open.getStyleClass().add("flat");
+        open.setOnAction(event -> System.out.println("sampler: swipe row button"));
+        swipeContent.getTrailing().getChildren().add(open);
         var swipe = new SwipeRow(swipeContent)
                 .action(Icons.CHECK, "Delete", "delete", () -> {
                 })
@@ -556,9 +580,25 @@ public class SamplerPages {
         return content;
     }
 
-    // the first page's FAB is the last action of the top bar on iOS, the menu button opens the drawer
+    // The first page's FAB is the last action of the top bar on iOS, the menu button opens the drawer. Its last
+    // row pushes a page, which iOS's swipe from the left edge leaves, and the button in its bar opens an action
+    // sheet over the page.
     private static Region shell() {
-        return new StackPane(sampleShell(PHONE_WIDTH));
+        var shell = sampleShell(PHONE_WIDTH);
+        var first = (SamplePage) shell.getCurrentPage();
+        var push = listRow("Push a page", null, ListRow.Accessory.DISCLOSURE);
+        push.gestures().onTap(() -> shell.push(new SamplePage("Pushed")));
+        first.content.getChildren().add(push);
+        var actions = new Button("Actions");
+        actions.getStyleClass().add("flat");
+        actions.setOnAction(event -> new ActionSheet("ActionSheet", "Arm, 3 modules")
+                .action("Share", () -> {
+                })
+                .action("Delete", () -> {
+                }).destructive()
+                .show(shell));
+        first.getTopBar().setActions(actions);
+        return new StackPane(shell);
     }
 
     private static Region navigationDrawer() {
@@ -723,7 +763,7 @@ public class SamplerPages {
             return content;
         }
 
-        private final Node content;
+        private final VBox content;
 
     }
 
@@ -805,6 +845,8 @@ public class SamplerPages {
     public static final double PHONE_WIDTH = 393;
     // where Material's expanded width starts, a tablet in landscape
     public static final double TABLET_WIDTH = 840;
+    // of a page that ends near the bottom of either phone below the phone sampler's bar, without scrolling
+    private static final double LOW_PAGE_HEIGHT = 480;
 
     /**
      * The id of the control whose popup the snapshot test opens
