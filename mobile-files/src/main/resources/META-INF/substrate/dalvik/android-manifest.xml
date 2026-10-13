@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Receivers of a share read the app's files through DalvikFiles, with a read grant per file -->
+<application xmlns:android="http://schemas.android.com/apk/res/android">
+    <provider android:name="us.hebi.graalvm.mobile.files.android.DalvikFiles"
+              android:authorities="${applicationId}.mobile.files"
+              android:exported="false"
+              android:grantUriPermissions="true" />
+</application>

@@ -37,6 +37,7 @@ public class ServicesApp extends Application {
         pages.put("Network", NetworkPage::new);
         pages.put("Sensors", SensorsPage::new);
         pages.put("Location", LocationPage::new);
+        pages.put("Files", FilesPage::new);
 
         VBox list = new VBox(12, new Label("Services"));
         pages.forEach((name, page) -> {

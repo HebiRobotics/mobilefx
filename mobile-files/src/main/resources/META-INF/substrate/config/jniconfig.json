@@ -1,0 +1,9 @@
+[
+  {
+    "name" : "us.hebi.graalvm.mobile.files.MobileFiles",
+    "methods" : [
+      {"name" : "onPicked", "parameterTypes" : ["long", "java.lang.String"]},
+      {"name" : "onPickDone", "parameterTypes" : ["long"]}
+    ]
+  }
+]
