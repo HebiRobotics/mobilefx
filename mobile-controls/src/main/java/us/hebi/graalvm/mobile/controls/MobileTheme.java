@@ -342,6 +342,7 @@ public final class MobileTheme {
             window.getProperties().put(MobileTheme.class, Boolean.TRUE);
             window.sceneProperty().addListener((obs, old, scene) -> apply(scene));
             TouchHold.follow(window);
+            OutsideTap.follow(window);
             if (window instanceof PopupWindow popup) {
                 PopupMotion.follow(popup);
             }

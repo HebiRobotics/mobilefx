@@ -41,7 +41,12 @@ public enum KeyboardType {
 
     EMAIL,
 
-    URL
+    URL,
+
+    /**
+     * Digits and the separators of a date. iOS has no date pad, there it is the numbers page of the full keyboard
+     */
+    DATE
 
     // FxActivity and mobile_jfx.m know these by their order
 

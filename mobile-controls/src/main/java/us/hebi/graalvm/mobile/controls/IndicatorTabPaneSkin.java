@@ -13,10 +13,12 @@ import javafx.event.EventHandler;
 import javafx.event.EventTarget;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.ButtonBase;
+import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.skin.TabPaneSkin;
 import javafx.scene.input.MouseButton;
@@ -38,8 +40,9 @@ import java.util.function.LongSupplier;
  * TabPane's own skin with an indicator ("indicator") that slides to the selected tab over a track
  * ("track") behind the tabs: under the label for -mobile-tab-indicator label as Material 3's primary
  * tabs, over the whole tab for tab as UISegmentedControl. A press plays the ripple ("ripple"). On Android
- * a sideways swipe on the content goes on to the next or previous tab as with ViewPager2, the indicator
- * follows the finger and the content changes once it lifts. iOS has no such swipe between segments.
+ * a tab is selected when the finger lifts on it as TabLayout's, and a sideways swipe on the content goes
+ * on to the next or previous tab as with ViewPager2, the indicator follows the finger and the content
+ * changes once it lifts. iOS has no such swipe between segments.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -237,6 +240,15 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
             return;
         }
         tapped = true;
+        // TabLayout selects a tab when the finger lifts on it, the stock header at the press. Its close button and a
+        // drag that reorders the tabs need the press.
+        pressedTab = null;
+        if (motion.get() == Motion.Style.ANDROID && event.getButton() == MouseButton.PRIMARY
+                && getSkinnable().getTabDragPolicy() != TabPane.TabDragPolicy.REORDER && !isOnCloseButton(event.getTarget(), tab)) {
+            pressedTab = tab;
+            pressedAt = tab.localToScene(0, 0);
+            event.consume();
+        }
         if (!ripple.isVisible()) {
             return;
         }
@@ -250,6 +262,24 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     private void released(MouseEvent event) {
         tapped = false;
         ripple.release(Motion.isOn(getSkinnable()));
+        Node tab = pressedTab;
+        pressedTab = null;
+        // not where a scroll of the page took the finger, nor on a tab that the strip's own scroll moved
+        if (tab != null && tab.getProperties().get(Tab.class) instanceof Tab lifted && !lifted.isDisable()
+                && tab.getLayoutBounds().contains(tab.sceneToLocal(event.getSceneX(), event.getSceneY()))
+                && pressedAt.distance(tab.localToScene(0, 0)) <= Gestures.TOUCH_SLOP) {
+            tapped = true;
+            getSkinnable().getSelectionModel().select(lifted);
+        }
+    }
+
+    private static boolean isOnCloseButton(EventTarget target, Node tab) {
+        for (var node = target instanceof Node n ? n : null; node != null && node != tab; node = node.getParent()) {
+            if (node.getStyleClass().contains("tab-close-button")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /* Android's swipe between tabs on the content, never over a control that follows a finger itself */
@@ -351,6 +381,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     }
 
     private void swipeCanceled() {
+        pressedTab = null;
         pressX = Double.NaN;
         if (swiping) {
             swiping = false;
@@ -420,6 +451,9 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     private double from;
     private double to;
     private boolean tapped;
+    // the header that a finger went down on for -mobile-motion android, and where [scene px]
+    private Node pressedTab;
+    private Point2D pressedAt;
     private double pressX = Double.NaN;
     private double pressY;
     private double lastX;

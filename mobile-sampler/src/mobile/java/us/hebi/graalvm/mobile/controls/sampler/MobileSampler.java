@@ -114,9 +114,7 @@ public class MobileSampler extends Application {
         }
     }
 
-    // The platform library's keyboard for what a control takes, null for its default. It has none for a date:
-    // on iOS SIGNED_DECIMAL is the numbers page of the full keyboard, which has the separators. Android's number
-    // pad was not checked for a slash, so a date keeps the text keyboard there.
+    // The platform library's keyboard for what a control takes, null for its default
     private static KeyboardType keyboardType(Keys keys) {
         if (keys == null) {
             return null;
@@ -125,7 +123,7 @@ public class MobileSampler extends Application {
             case NUMBER -> KeyboardType.NUMBER;
             case DECIMAL -> KeyboardType.DECIMAL;
             case SIGNED_DECIMAL -> KeyboardType.SIGNED_DECIMAL;
-            case DATE -> MobileOs.family() == MobileOs.IOS ? KeyboardType.SIGNED_DECIMAL : null;
+            case DATE -> KeyboardType.DATE;
         };
     }
 

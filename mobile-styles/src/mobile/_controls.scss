@@ -510,9 +510,9 @@ $rail-item-gap: 4px !default;
     }
   }
 
-  // a state layer while the menu is open or the split button's label is pressed, until the menu buttons get
-  // the ripple
-  .menu-button:showing, .split-menu-button:showing, .split-menu-button:armed, .split-menu-button:focused:armed {
+  // a state layer while the menu is open or the button is pressed, until the menu buttons get the ripple
+  .menu-button:showing, .menu-button:armed, .menu-button:focused:armed, .split-menu-button:showing,
+  .split-menu-button:armed, .split-menu-button:focused:armed {
     -fx-background-color: -color-button-bg, -color-bg-pressed;
   }
 

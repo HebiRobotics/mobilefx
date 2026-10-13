@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The indicator under the selected label on Android, at least 24 px wide, over the whole tab on iOS on
  * the track behind the tabs, sliding with the emphasized curve or springing, jumping under reduced
- * motion, the ripple of a pressed tab on Android, and on Android a sideways swipe on the content to the
+ * motion, the ripple of a pressed tab on Android, its selection when the finger lifts, and on Android a sideways swipe on the content to the
  * next or previous tab that the indicator follows, which leaves vertical drags and controls that follow a
  * finger alone
  *
@@ -160,6 +160,41 @@ public class IndicatorTabPaneSkinTest {
                 assertEquals(1, tabs.getSelectionModel().getSelectedIndex(), platform.name());
             });
         }
+    }
+
+    // TabLayout's tab is selected when the finger lifts on it, not where it slid off it or a scroller took the finger
+    @Test
+    public void androidTabIsSelectedAtTheLift() throws Exception {
+        var tabs = tabPane();
+        show(MobileOs.ANDROID, true, tabs);
+        FxPlatform.runAndWait(() -> {
+            var tab = header(tabs, 1);
+            var at = tab.localToScene(tab.getWidth() / 2, tab.getHeight() / 2);
+            fire(tab, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
+            assertEquals(0, tabs.getSelectionModel().getSelectedIndex(), "held");
+            fire(tab, MouseEvent.MOUSE_RELEASED, at.getX(), at.getY());
+            assertEquals(1, tabs.getSelectionModel().getSelectedIndex(), "lifted");
+            tabs.getSelectionModel().select(0);
+
+            fire(tab, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
+            fire(tab, MouseEvent.MOUSE_DRAGGED, at.getX(), at.getY() + 100);
+            fire(tab, MouseEvent.MOUSE_RELEASED, at.getX(), at.getY() + 100);
+            assertEquals(0, tabs.getSelectionModel().getSelectedIndex(), "lifted beside the tab");
+
+            fire(tab, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
+            Event.fireEvent(tab, new Event(Gestures.CANCELED));
+            fire(tab, MouseEvent.MOUSE_RELEASED, at.getX(), at.getY());
+            assertEquals(0, tabs.getSelectionModel().getSelectedIndex(), "taken by a scroller");
+        });
+        var segments = tabPane();
+        show(MobileOs.IOS, true, segments);
+        FxPlatform.runAndWait(() -> {
+            var tab = header(segments, 1);
+            var at = tab.localToScene(tab.getWidth() / 2, tab.getHeight() / 2);
+            fire(tab, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
+            assertEquals(1, segments.getSelectionModel().getSelectedIndex(), "iOS at the press");
+            fire(tab, MouseEvent.MOUSE_RELEASED, at.getX(), at.getY());
+        });
     }
 
     @Test

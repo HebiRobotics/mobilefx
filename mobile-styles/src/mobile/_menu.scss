@@ -3,8 +3,10 @@
 // checkmark on the left of the selected item; Material 3's menu on Android, 48 dp rows, a divider between
 // groups and the selected item in a container colour. -color-menu-bg is the container, -color-menu-separator
 // the lines, -color-menu-selected the selected item's fill on Android. A ChoiceBox drops its menu below the box,
-// a ComboBox's list scrolls without closing. The closed box of both is as wide as -mobile-width says.
+// a ComboBox's list scrolls without closing and is a UIMenu on iOS too. The closed box of both is as wide as
+// -mobile-width says.
 @use "settings/config" as cfg;
+@use "settings/icons";
 @use "type" as *;
 @use "shape";
 
@@ -27,6 +29,9 @@ $shadow-offset-y: 8px !default;
 // the closed box of a ComboBox and a ChoiceBox: selected for the selected value's width, longest for the
 // longest item's
 $box-width: selected !default;
+// a ComboBox's list, null for the width of its box or of its rows, UIMenu's width on iOS
+$list-min-width: null !default;
+$list-max-width: null !default;
 
 .context-menu, .combo-box-popup {
   -color-menu-bg: -color-bg-overlay;
@@ -142,6 +147,12 @@ $box-width: selected !default;
 
 .combo-box-popup > .list-view {
   @include container();
+  -fx-min-width: $list-min-width;
+  -fx-max-width: $list-max-width;
+  @if $ios {
+    // CSS makes the rows' skin in one pass and sizes them in the next, the list measures them in between
+    -fx-fixed-cell-size: $row-height;
+  }
 
   > .virtual-flow > .clipped-container > .sheet > .list-cell {
     @include type(body);
@@ -165,10 +176,31 @@ $box-width: selected !default;
       -fx-text-fill: -color-fg-default;
     }
 
-    // ListCell has no place for UIMenu's checkmark, the tint marks the selected row on iOS instead
     &:filled:selected, &:filled:selected:hover, &:filled:selected:active {
       -fx-background-color: if($ios, transparent, -color-menu-selected);
-      -fx-text-fill: if($ios, -color-accent-fg, -color-fg-default);
+      -fx-text-fill: -color-fg-default;
+    }
+
+    // UIMenu's checkmark in its column in front of the rows, as the ContextMenu's (CheckmarkListCellSkin)
+    @if $ios {
+      -fx-skin: "us.hebi.graalvm.mobile.controls.CheckmarkListCellSkin";
+
+      > .left-container {
+        -fx-padding: 0 1em 0 0;
+
+        > .check {
+          @include icons.get("check", true);
+          -fx-background-color: transparent;
+          -fx-min-height: cfg.$checkbox-mark-size;
+          -fx-min-width: cfg.$checkbox-mark-size;
+          -fx-max-height: cfg.$checkbox-mark-size;
+          -fx-max-width: cfg.$checkbox-mark-size;
+        }
+      }
+
+      &:filled:selected > .left-container > .check {
+        -fx-background-color: -color-fg-default;
+      }
     }
   }
 }
@@ -186,6 +218,15 @@ $box-width: selected !default;
   > .open-button {
     -fx-padding: 0 0 0 (2 * cfg.$padding-x);
   }
+}
+
+// A MenuButton's menu takes the finger that opened it on iOS and opens when the finger lifts on Android
+.menu-button {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.TouchMenuButtonSkin";
+}
+
+.split-menu-button {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.TouchSplitMenuButtonSkin";
 }
 
 // UIKit's pop-up button is as wide as its selected title, Android's Spinner as its longest item. An editable

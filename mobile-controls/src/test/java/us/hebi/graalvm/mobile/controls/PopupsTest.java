@@ -1,6 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
 import com.sun.javafx.scene.SceneHelper;
+import javafx.animation.Interpolator;
 import javafx.application.Application;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.Event;
@@ -16,6 +17,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Control;
 import javafx.scene.control.DateCell;
@@ -24,7 +26,10 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.PopupControl;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SplitMenuButton;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -43,6 +48,7 @@ import javafx.scene.transform.Scale;
 import javafx.stage.PopupWindow;
 import javafx.stage.Screen;
 import javafx.stage.Window;
+import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -64,7 +70,9 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The stock popups as an installed theme shows them: a ChoiceBox's menu and a ComboBox's list below the box
+ * The stock popups as an installed theme shows them: a tap beside one or in the room for its shadow that only
+ * closes it, a MenuButton's menu that takes the finger that opened it on iOS and opens at the lift on Android,
+ * a ChoiceBox's menu and a ComboBox's list below the box, on iOS the list over it as a UIMenu,
  * or above it and clear of the system bars and a landscape cutout, the box as wide as -mobile-width says, the list on its selected item, no CSS warnings inside the popups,
  * a DatePicker's CalendarView that a pick closes and that opens without the keyboard as an editable ComboBox's
  * list does, the finger's row lit in a list, the open motion only while the scene wants motion, a finger that scrolls a list or menu picks nothing,
@@ -785,6 +793,482 @@ public class PopupsTest {
             assertEquals(List.of("Item 5"), fired);
             assertFalse(button.isShowing(), "closed by the tap");
         });
+    }
+
+    // A tap beside an open menu or calendar closes it and goes no further, nor does a drag from there scroll the
+    // page. In the iOS theme a list takes the tap too, in the Android theme it passes it on as the exposed dropdown
+    // menu does.
+    @Test
+    public void outsideTapOnlyCloses() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (String kind : List.of("MenuButton", "SplitMenuButton", "DatePicker", "ChoiceBox", "ComboBox")) {
+                boolean passesOn = platform == MobileOs.ANDROID && (kind.equals("ChoiceBox") || kind.equals("ComboBox"));
+                var clicks = new ArrayList<String>();
+                var toggle = FxPlatform.runAndWait(() -> new ToggleButton("Other"));
+                var control = FxPlatform.runAndWait(() -> {
+                    MobileTheme.setPlatform(platform);
+                    toggle.setOnMouseClicked(event -> clicks.add("click"));
+                    return dropDown(kind);
+                });
+                var page = FxPlatform.runAndWait(() -> {
+                    var above = new Region();
+                    above.setMinHeight(150);
+                    var below = new Region();
+                    below.setMinHeight(1200);
+                    return new ScrollPane(new VBox(above, toggle, control, below));
+                });
+                var scene = FxPlatform.showScene(() -> new Scene(page), 393, 600);
+                FxPlatform.waitForEvents();
+                for (boolean drag : new boolean[]{false, true}) {
+                    var what = platform + " " + kind + (drag ? " drag" : " tap");
+                    FxPlatform.runAndWait(() -> show(control));
+                    FxPlatform.waitForEvents();
+                    assertTrue(FxPlatform.runAndWait(() -> isShowing(control)), what + ": open");
+                    var onToggle = FxPlatform.runAndWait(() -> sceneCenter(toggle));
+                    touch(scene, platform == MobileOs.IOS, onToggle, drag ? onToggle.add(0, -DRAG) : onToggle);
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(() -> {
+                        assertFalse(isShowing(control), what + ": closed");
+                        assertEquals(passesOn && !drag, toggle.isSelected(), what + ": the button under the finger");
+                        // the scene makes a click of a drag too
+                        assertEquals(passesOn ? List.of("click") : List.of(), clicks, what + ": its click");
+                        assertEquals(passesOn && drag, page.getVvalue() > 0, what + ": the page scrolled");
+                        toggle.setSelected(false);
+                        clicks.clear();
+                        page.setVvalue(0);
+                    });
+                    FxPlatform.waitForEvents();
+                    if (passesOn && drag) {
+                        // the page's fling takes the next press
+                        continue;
+                    }
+                    var again = FxPlatform.runAndWait(() -> sceneCenter(toggle));
+                    touch(scene, platform == MobileOs.IOS, again, again);
+                    FxPlatform.runAndWait(() -> {
+                        assertTrue(toggle.isSelected(), what + ": the next tap acts");
+                        toggle.setSelected(false);
+                        clicks.clear();
+                    });
+                }
+            }
+        }
+    }
+
+    // The list and the calendar have no owner node, so a press on their own box hides them like one beside it
+    @Test
+    public void tapOnTheBoxOfAnOpenPopupCloses() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (String kind : List.of("MenuButton", "DatePicker", "ChoiceBox", "ComboBox")) {
+                var control = FxPlatform.runAndWait(() -> {
+                    MobileTheme.setPlatform(platform);
+                    return dropDown(kind);
+                });
+                var scene = FxPlatform.showScene(() -> new Scene(new VBox(control)), 393, 600);
+                FxPlatform.waitForEvents();
+                var onBox = FxPlatform.runAndWait(() -> sceneCenter(kind.equals("DatePicker") ? control.lookup(".arrow-button") : control));
+                // where an earlier touch left the pointer, the stock ComboBox goes by its enter (JDK-8118434)
+                FxPlatform.runAndWait(() -> glass(scene, MouseEvent.MOUSE_MOVED, new Point2D(300, 500)));
+                for (String step : List.of("opens", "closes", "opens again", "closes again")) {
+                    touch(scene, platform == MobileOs.IOS, onBox, onBox);
+                    FxPlatform.waitForEvents();
+                    assertEquals(step.startsWith("opens"), FxPlatform.runAndWait(() -> isShowing(control)), platform + " " + kind + ": a tap on the box " + step);
+                }
+            }
+        }
+    }
+
+    // UIMenu opens at the press and takes that finger: the page stays, the row it slides over is lit and the one it
+    // lifts on chosen, and a lift beside the menu leaves it open
+    @Test
+    public void iosMenuTakesTheFingerThatOpenedIt() throws Exception {
+        for (String kind : List.of("MenuButton", "SplitMenuButton")) {
+            var fired = new ArrayList<String>();
+            var button = FxPlatform.runAndWait(() -> {
+                MobileTheme.setPlatform(MobileOs.IOS);
+                var created = (MenuButton) dropDown(kind);
+                created.getItems().forEach(item -> item.setOnAction(event -> fired.add(item.getText())));
+                return created;
+            });
+            var page = FxPlatform.runAndWait(() -> page(button));
+            var scene = FxPlatform.showScene(() -> new Scene(page), 393, 600);
+            FxPlatform.waitForEvents();
+            assertEquals(kind.equals("MenuButton") ? TouchMenuButtonSkin.class : TouchSplitMenuButtonSkin.class,
+                    FxPlatform.runAndWait(button::getSkin).getClass(), kind);
+            var onButton = FxPlatform.runAndWait(() -> sceneCenter(kind.equals("MenuButton") ? button : button.lookup(".arrow-button")));
+
+            FxPlatform.runAndWait(() -> {
+                glass(scene, MouseEvent.MOUSE_ENTERED, onButton);
+                glass(scene, MouseEvent.MOUSE_PRESSED, onButton);
+                assertTrue(button.isShowing(), kind + ": open at the press");
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var row = menuItem(button, 1);
+                var onRow = inScene(scene, row);
+                slide(scene, onButton, onRow);
+                assertTrue(row.getPseudoClassStates().contains(Gestures.ACTIVE), kind + ": the row under the finger");
+                assertFalse(menuItem(button, 0).getPseudoClassStates().contains(Gestures.ACTIVE), kind + ": the row it passed");
+                glass(scene, MouseEvent.MOUSE_RELEASED, onRow);
+                assertEquals(List.of("Two"), fired, kind + ": chosen at the lift");
+                assertFalse(button.isShowing(), kind + ": closed by the choice");
+                assertFalse(button.isArmed(), kind);
+                fired.clear();
+            });
+            FxPlatform.waitForEvents();
+
+            FxPlatform.runAndWait(() -> {
+                var beside = onButton.add(0, -DRAG);
+                glass(scene, MouseEvent.MOUSE_PRESSED, onButton);
+                slide(scene, onButton, beside);
+                glass(scene, MouseEvent.MOUSE_RELEASED, beside);
+                assertEquals(0, page.getVvalue(), kind + ": the page under the menu");
+                assertTrue(button.isShowing(), kind + ": open after a lift beside the menu");
+                assertEquals(List.of(), fired, kind);
+                assertFalse(button.isArmed(), kind);
+                button.hide();
+            });
+            FxPlatform.waitForEvents();
+
+            FxPlatform.runAndWait(() -> {
+                glass(scene, MouseEvent.MOUSE_PRESSED, onButton);
+                glass(scene, MouseEvent.MOUSE_RELEASED, onButton);
+                assertTrue(button.isShowing(), kind + ": open after a tap");
+                assertEquals(List.of(), fired, kind);
+            });
+            hidePopups();
+        }
+    }
+
+    // UIMenu is 250 pt wide whatever its button's width, lies over the button from its far edge toward the middle of
+    // the screen, inside the safe area however long it is, and marks the selected row with the checkmark in the
+    // column in front of the rows. Android's list drops from the box as wide as it and fills the selected row.
+    @Test
+    public void iosComboBoxListIsAMenuOverTheBox() throws Exception {
+        var safeArea = new Insets(59, 0, 34, 0);
+        FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(safeArea)));
+        try {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                // in the upper half, in the lower half, and a list taller than the screen
+                for (double spacer : new double[]{100, 500, 400.5}) {
+                    boolean tall = spacer == 400.5;
+                    var combo = FxPlatform.runAndWait(() -> {
+                        MobileTheme.setPlatform(platform);
+                        var created = new ComboBox<String>();
+                        created.getItems().addAll(IntStream.range(0, tall ? 30 : 3).mapToObj(i -> "Item " + i).toList());
+                        created.setVisibleRowCount(30);
+                        created.getSelectionModel().select(1);
+                        return created;
+                    });
+                    var space = FxPlatform.runAndWait(Region::new);
+                    FxPlatform.runAndWait(() -> space.setMinHeight(spacer));
+                    var scene = FxPlatform.showScene(() -> new Scene(new VBox(space, combo)), 393, 852);
+                    // an iPhone's height, whole on the headless screen
+                    FxPlatform.runAndWait(() -> scene.getWindow().setY(Screen.getPrimary().getVisualBounds().getMinY()));
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(combo::show);
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(() -> {
+                        var what = platform + " at " + spacer;
+                        var box = combo.localToScreen(combo.getLayoutBounds());
+                        var list = popupList(combo);
+                        var shown = list.localToScreen(list.getLayoutBounds());
+                        double sceneY = scene.getWindow().getY() + scene.getY();
+                        var selected = cell(list, 1);
+                        var check = selected.lookup(".left-container > .check");
+                        if (platform == MobileOs.ANDROID) {
+                            assertNull(check, what);
+                            assertTrue(tall || shown.getMinY() >= box.getMaxY() - 1, what + ": below the box");
+                            return;
+                        }
+                        assertEquals(250, shown.getWidth(), 1, what + ": UIMenu's width over a box of " + box.getWidth());
+                        assertTrue(shown.getMinY() >= sceneY + safeArea.getTop() - 1 && shown.getMaxY() <= sceneY + scene.getHeight() - safeArea.getBottom() + 1,
+                                what + ": inside the safe area " + shown);
+                        if (tall) {
+                            assertEquals(sceneY + scene.getHeight() - safeArea.getBottom() - (sceneY + safeArea.getTop()), shown.getHeight(), 1, what + ": as tall as the safe area");
+                        } else if (spacer < 300) {
+                            assertEquals(box.getMinY(), shown.getMinY(), 1, what + ": down from the box's top");
+                        } else {
+                            assertEquals(box.getMaxY(), shown.getMaxY(), 1, what + ": up from the box's bottom");
+                        }
+                        assertNotEquals(Color.TRANSPARENT, fill(check), what + ": the selected row's checkmark");
+                        var other = cell(list, 2);
+                        assertEquals(Color.TRANSPARENT, fill(other.lookup(".left-container > .check")), what + ": no mark on another row");
+                        var column = (Region) selected.lookup(".left-container");
+                        var text = selected.lookup(".text");
+                        assertTrue(column.getWidth() > check.getLayoutBounds().getWidth(), what + ": a gap behind the mark");
+                        assertEquals(selected.localToScene(column.getBoundsInParent()).getMaxX(), text.localToScene(text.getLayoutBounds()).getMinX(), 1,
+                                what + ": the text behind the column");
+                    });
+                    hidePopups();
+                }
+            }
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(null));
+        }
+    }
+
+    // A tap on a ComboBox takes the focus from a text field, whose keyboard then goes and with it the page's lift.
+    // The box moves down under the list that was placed against the lifted page.
+    @Test
+    public void comboBoxListFollowsItsBoxWhenTheKeyboardGoes() throws Exception {
+        var safeArea = new Insets(24, 0, 48, 0);
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(safeArea));
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+        });
+        try {
+            var combo = FxPlatform.runAndWait(() -> {
+                var created = new ComboBox<String>();
+                created.getItems().addAll(IntStream.range(0, 40).mapToObj(i -> "Item " + i).toList());
+                created.setVisibleRowCount(20);
+                return created;
+            });
+            var page = FxPlatform.runAndWait(() -> {
+                var above = new Region();
+                above.setMinHeight(900);
+                return new ScrollPane(new VBox(above, combo));
+            });
+            var scene = FxPlatform.showScene(() -> new Scene(page), 393, 600);
+            FxPlatform.waitForEvents();
+            var lift = FxPlatform.runAndWait(() -> new KeyboardLift(page));
+            FxPlatform.runAndWait(() -> lift.setKeyboard(250, Duration.ZERO, Interpolator.LINEAR));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> page.setVvalue(1));
+            FxPlatform.waitForEvents();
+            double lifted = FxPlatform.runAndWait(() -> combo.localToScreen(combo.getLayoutBounds()).getMinY());
+            FxPlatform.runAndWait(combo::show);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> lift.setKeyboard(0, Duration.ZERO, Interpolator.LINEAR));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var box = combo.localToScreen(combo.getLayoutBounds());
+                var list = popupList(combo);
+                var shown = list.localToScreen(list.getLayoutBounds());
+                double sceneY = scene.getWindow().getY() + scene.getY();
+                assertTrue(box.getMinY() > lifted + 100, "the box came down with the page, from " + lifted + " to " + box.getMinY());
+                assertEquals(box.getMinY(), shown.getMaxY(), 1, "above the box where it is now");
+                assertEquals(sceneY + safeArea.getTop(), shown.getMinY(), 1, "below the status bar");
+            });
+        } finally {
+            hidePopups();
+            FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(null));
+        }
+    }
+
+    // the stock fix puts the side of a menu that is wider than the room on the screen's edge
+    @Test
+    public void menuButtonMenuKeepsAMarginFromTheScreenEdges() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var button = FxPlatform.runAndWait(() -> {
+                MobileTheme.setPlatform(platform);
+                return new MenuButton("Menu", null, new MenuItem("An item with a long name"), new MenuItem("Two"));
+            });
+            var column = FxPlatform.runAndWait(() -> new VBox(button));
+            FxPlatform.runAndWait(() -> column.setAlignment(Pos.TOP_RIGHT));
+            var scene = FxPlatform.showScene(() -> new Scene(column), 393, 600);
+            FxPlatform.waitForEvents();
+            var window = scene.getWindow();
+            var screen = Screen.getPrimary().getVisualBounds();
+            double windowX = FxPlatform.runAndWait(window::getX);
+            try {
+                FxPlatform.runAndWait(() -> window.setX(screen.getMaxX() - window.getWidth()));
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(button::show);
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var content = ((PopupControl) showingPopup()).getSkin().getNode();
+                    var shown = content.localToScreen(content.getLayoutBounds());
+                    assertEquals(screen.getMaxX(), button.localToScreen(button.getLayoutBounds()).getMaxX(), 1, platform + ": a button at the right edge");
+                    assertEquals(screen.getMaxX() - TextMenu.MARGIN, shown.getMaxX(), 1, platform + ": the margin from the right edge");
+                });
+            } finally {
+                hidePopups();
+                FxPlatform.runAndWait(() -> window.setX(windowX));
+            }
+        }
+    }
+
+    // A View's click: the button is pressed while held and opens its menu when the finger lifts on it, not where it
+    // slid off it or scrolled the page
+    @Test
+    public void androidMenuOpensAtTheLift() throws Exception {
+        for (String kind : List.of("MenuButton", "SplitMenuButton")) {
+            var button = FxPlatform.runAndWait(() -> {
+                MobileTheme.setPlatform(MobileOs.ANDROID);
+                return (MenuButton) dropDown(kind);
+            });
+            var page = FxPlatform.runAndWait(() -> page(button));
+            var scene = FxPlatform.showScene(() -> new Scene(page), 393, 600);
+            FxPlatform.waitForEvents();
+            var onButton = FxPlatform.runAndWait(() -> sceneCenter(kind.equals("MenuButton") ? button : button.lookup(".arrow-button")));
+            FxPlatform.runAndWait(() -> {
+                glass(scene, MouseEvent.MOUSE_MOVED, onButton);
+                glass(scene, MouseEvent.MOUSE_PRESSED, onButton);
+                assertFalse(button.isShowing(), kind + ": closed while held");
+                assertTrue(button.isArmed(), kind + ": pressed while held");
+                glass(scene, MouseEvent.MOUSE_RELEASED, onButton);
+                assertTrue(button.isShowing(), kind + ": open at the lift");
+                assertFalse(button.isArmed(), kind);
+                button.hide();
+
+                var beside = onButton.add(200, 0);
+                glass(scene, MouseEvent.MOUSE_PRESSED, onButton);
+                slide(scene, onButton, beside);
+                assertFalse(button.isArmed(), kind + ": let go beside the button");
+                slide(scene, beside, onButton);
+                glass(scene, MouseEvent.MOUSE_RELEASED, onButton);
+                assertFalse(button.isShowing(), kind + ": closed after sliding off the button");
+
+                glass(scene, MouseEvent.MOUSE_PRESSED, onButton);
+                slide(scene, onButton, onButton.add(0, -DRAG));
+            });
+            // held still, so no fling outlives the test
+            Thread.sleep(150);
+            FxPlatform.runAndWait(() -> {
+                glass(scene, MouseEvent.MOUSE_DRAGGED, onButton.add(0, -DRAG));
+                glass(scene, MouseEvent.MOUSE_RELEASED, onButton.add(0, -DRAG));
+                assertTrue(page.getVvalue() > 0, kind + ": the page scrolled");
+                assertFalse(button.isShowing(), kind + ": closed after a scroll");
+                assertFalse(button.isArmed(), kind);
+            });
+        }
+    }
+
+    // a page that scrolls with the control a finger's drag from its top
+    private static ScrollPane page(Control control) {
+        var above = new Region();
+        above.setMinHeight(150);
+        var below = new Region();
+        below.setMinHeight(1200);
+        return new ScrollPane(new VBox(above, control, below));
+    }
+
+    // the middle of a node of a popup in the coordinates of the scene under it, where a finger from there stays
+    private static Point2D inScene(Scene scene, Node node) {
+        var screen = node.localToScreen(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
+        return new Point2D(screen.getX() - scene.getWindow().getX() - scene.getX(), screen.getY() - scene.getWindow().getY() - scene.getY());
+    }
+
+    // a finger that is down, in steps of 10 px
+    private static void slide(Scene scene, Point2D from, Point2D to) {
+        int steps = (int) Math.ceil(from.distance(to) / 10);
+        for (int i = 1; i <= steps; i++) {
+            glass(scene, MouseEvent.MOUSE_DRAGGED, from.add(to.subtract(from).multiply(i / (double) steps)));
+        }
+    }
+
+    // the stock behavior opens a closed menu at any release on the box
+    @Test
+    public void choiceBoxClosedUnderTheFingerStaysClosed() throws Exception {
+        var choice = choiceBox();
+        FxPlatform.showScene(() -> new Scene(new VBox(choice)), 393, 600);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(choice::show);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var center = sceneCenter(choice);
+            fire(choice, MouseEvent.MOUSE_PRESSED, center, 0);
+            choice.hide();
+            fire(choice, MouseEvent.MOUSE_RELEASED, center, 0);
+            assertFalse(choice.isShowing(), "closed between the press and the lift");
+            tapOn(choice);
+            assertTrue(choice.isShowing(), "the next tap opens it");
+        });
+    }
+
+    // The popup's window is larger than its menu, list or calendar by the room for the shadow, which lies over the box
+    // above it. A tap there closes the popup, and the box under it does not open it again with the release.
+    @Test
+    public void tapInAPopupsShadowCloses() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (String kind : List.of("ChoiceBox", "MenuButton", "ComboBox", "DatePicker")) {
+                var control = FxPlatform.runAndWait(() -> {
+                    MobileTheme.setPlatform(platform);
+                    return dropDown(kind);
+                });
+                var scene = FxPlatform.showScene(() -> new Scene(new VBox(control)), 393, 600);
+                FxPlatform.waitForEvents();
+                var robot = FxPlatform.runAndWait(Robot::new);
+                for (String side : List.of("above", "below", "above, lifted on the box")) {
+                    var what = platform + " " + kind + " " + side;
+                    FxPlatform.runAndWait(() -> show(control));
+                    FxPlatform.waitForEvents();
+                    var menu = FxPlatform.runAndWait(() -> (PopupControl) showingPopup());
+                    var point = FxPlatform.runAndWait(() -> {
+                        var content = menu.getSkin().getNode();
+                        var shown = content.localToScreen(content.getLayoutBounds());
+                        double y = side.equals("below") ? shown.getMaxY() + 3 : shown.getMinY() - 3;
+                        assertTrue(y > menu.getY() && y < menu.getY() + menu.getHeight(), what + ": in the popup's window");
+                        if (side.equals("below")) {
+                            return new Point2D(shown.getCenterX(), y);
+                        }
+                        var box = control.localToScreen(control.getLayoutBounds());
+                        // UIMenu's list lies over the box
+                        return box.contains(box.getCenterX(), y) ? new Point2D(box.getCenterX(), y) : null;
+                    });
+                    if (point == null) {
+                        assertEquals(MobileOs.IOS + " ComboBox", platform + " " + kind, what + ": over the box");
+                        FxPlatform.runAndWait(() -> ((ComboBoxBase<?>) control).hide());
+                        continue;
+                    }
+                    if (side.endsWith("box")) {
+                        // a system that sends the rest of the touch to the window under it once the menu's is gone
+                        FxPlatform.runAndWait(() -> {
+                            var popupScene = menu.getScene();
+                            glass(popupScene, MouseEvent.MOUSE_PRESSED, new Point2D(point.getX() - menu.getX() - popupScene.getX(), point.getY() - menu.getY() - popupScene.getY()));
+                            assertFalse(isShowing(control), what + ": closed at the press");
+                            var window = scene.getWindow();
+                            glass(scene, MouseEvent.MOUSE_RELEASED, new Point2D(point.getX() - window.getX() - scene.getX(), point.getY() - window.getY() - scene.getY()));
+                        });
+                    } else {
+                        FxPlatform.runAndWait(() -> {
+                            robot.mouseMove(point);
+                            robot.mousePress(MouseButton.PRIMARY);
+                            robot.mouseRelease(MouseButton.PRIMARY);
+                        });
+                    }
+                    FxPlatform.waitForEvents();
+                    assertFalse(FxPlatform.runAndWait(() -> isShowing(control)), what + ": closed");
+                }
+                FxPlatform.runAndWait(() -> robot.mouseMove(0, 0));
+            }
+        }
+    }
+
+    private static Control dropDown(String kind) {
+        switch (kind) {
+            case "MenuButton":
+                return new MenuButton("Menu", null, new MenuItem("One"), new MenuItem("Two"));
+            case "SplitMenuButton":
+                var split = new SplitMenuButton(new MenuItem("One"), new MenuItem("Two"));
+                split.setText("Split");
+                return split;
+            case "DatePicker":
+                return new DatePicker(LocalDate.of(2026, 10, 12));
+            case "ChoiceBox":
+                var choice = new ChoiceBox<String>();
+                choice.getItems().addAll("One", "Two");
+                return choice;
+            default:
+                var combo = new ComboBox<String>();
+                combo.getItems().addAll("One", "Two");
+                return combo;
+        }
+    }
+
+    private static void show(Control control) {
+        if (control instanceof MenuButton button) {
+            button.show();
+        } else if (control instanceof ChoiceBox<?> choice) {
+            choice.show();
+        } else {
+            ((ComboBoxBase<?>) control).show();
+        }
+    }
+
+    private static boolean isShowing(Control control) {
+        return control instanceof MenuButton button ? button.isShowing()
+                : control instanceof ChoiceBox<?> choice ? choice.isShowing() : ((ComboBoxBase<?>) control).isShowing();
     }
 
     @Test

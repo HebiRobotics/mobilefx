@@ -14,6 +14,8 @@ import javafx.scene.input.TouchEvent;
 import javafx.stage.WindowEvent;
 import javafx.util.Duration;
 
+import java.util.List;
+
 /**
  * A finger that moves in a stock menu, also MenuButton's and ChoiceBox's, scrolls a menu taller than
  * the screen and picks nothing when it lifts, and a finger on one of its scroll arrows scrolls it for
@@ -29,6 +31,7 @@ final class MenuDrag {
      */
     static void follow(ContextMenu menu) {
         var drag = new MenuDrag(menu);
+        menu.getProperties().put(MenuDrag.class, drag);
         // The stock menu fires the item it was pressed on at any release, has no drag of its own, scrolls only on
         // scroll events, and runs its arrows from MOUSE_ENTERED to MOUSE_EXITED. A touch enters an arrow at its
         // press or at a lift on it, and Android's glass makes no exit after the lift, so the arrows run here for a
@@ -67,6 +70,60 @@ final class MenuDrag {
         Event.fireEvent(content, new ScrollEvent(ScrollEvent.SCROLL, center.getX(), center.getY(), center.getX(), center.getY(),
                 false, false, false, false, false, false, 0, distance, 0, distance,
                 ScrollEvent.HorizontalTextScrollUnits.NONE, 0, ScrollEvent.VerticalTextScrollUnits.NONE, 0, 0, null));
+    }
+
+    /**
+     * Lights the row under a finger that went down outside the menu, e.g. on the button that opened it
+     *
+     * @param screenX of the finger, as screenY
+     */
+    static void slideOver(ContextMenu menu, double screenX, double screenY) {
+        if (menu.getProperties().get(MenuDrag.class) instanceof MenuDrag drag) {
+            drag.activate(drag.rowAt(screenX, screenY));
+        }
+    }
+
+    /**
+     * Chooses the row that such a finger lifts on, like a tap on it
+     */
+    static void liftOver(ContextMenu menu, double screenX, double screenY) {
+        if (!(menu.getProperties().get(MenuDrag.class) instanceof MenuDrag drag)) {
+            return;
+        }
+        Node row = drag.rowAt(screenX, screenY);
+        drag.activate(null);
+        if (row == null) {
+            return;
+        }
+        var point = row.localToScene(row.screenToLocal(screenX, screenY));
+        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+            Event.fireEvent(row, new MouseEvent(type, point.getX(), point.getY(), screenX, screenY, MouseButton.PRIMARY, 1,
+                    false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, true, null));
+        }
+    }
+
+    // the row that shows at the point, none under a scroll arrow
+    private Node rowAt(double screenX, double screenY) {
+        Node content = menu.getSkin() == null ? null : menu.getSkin().getNode();
+        if (content == null || !isAt(content, screenX, screenY)) {
+            return null;
+        }
+        for (Node arrow : content.lookupAll(".scroll-arrow")) {
+            if (arrow.isVisible() && isAt(arrow, screenX, screenY)) {
+                return null;
+            }
+        }
+        for (Node row : content.lookupAll(".menu-item")) {
+            if (isAt(row, screenX, screenY)) {
+                return row;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isAt(Node node, double screenX, double screenY) {
+        var point = node.screenToLocal(screenX, screenY);
+        return point != null && node.getLayoutBounds().contains(point);
     }
 
     private MenuDrag(ContextMenu menu) {

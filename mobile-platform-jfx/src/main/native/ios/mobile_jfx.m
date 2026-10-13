@@ -362,6 +362,7 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
 #define TEXT_PHONE 6
 #define TEXT_EMAIL 7
 #define TEXT_URL 8
+#define TEXT_DATE 9
 #define KEY_ENTER 1
 #define KEY_BACKSPACE 2
 
@@ -648,6 +649,7 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
         case TEXT_PHONE: return UIKeyboardTypePhonePad;
         case TEXT_EMAIL: return UIKeyboardTypeEmailAddress;
         case TEXT_URL: return UIKeyboardTypeURL;
+        case TEXT_DATE: return UIKeyboardTypeNumbersAndPunctuation;
         default: return UIKeyboardTypeDefault;
     }
 }

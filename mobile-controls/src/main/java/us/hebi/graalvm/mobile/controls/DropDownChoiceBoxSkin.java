@@ -3,6 +3,7 @@ package us.hebi.graalvm.mobile.controls;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
+import javafx.event.EventHandler;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Rectangle2D;
@@ -11,6 +12,7 @@ import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.skin.ChoiceBoxSkin;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.stage.Screen;
 import javafx.stage.Window;
@@ -47,6 +49,8 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         registerChangeListener(control.itemsProperty(), observable -> longest.setItems(control.getItems()));
         registerChangeListener(control.converterProperty(), observable -> control.requestLayout());
         longest.setItems(control.getItems());
+        control.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+        control.addEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -60,8 +64,20 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
 
     @Override
     public void dispose() {
+        getSkinnable().removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+        getSkinnable().removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
         longest.dispose();
         super.dispose();
+    }
+
+    // The stock behavior opens the menu at any release that finds it closed, also at the one of a touch that went
+    // down on the box of the open menu when something closed it since (JDK-8118434 for ComboBox)
+    private void released(MouseEvent event) {
+        if (openAtPress) {
+            openAtPress = false;
+            getSkinnable().hide();
+            event.consume();
+        }
     }
 
     // The stock skin takes the menu's min width, which made the box of a short item as wide as UIMenu and its shadow
@@ -180,6 +196,9 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
     private final Region openButton;
     private final LongestItem<T> longest = new LongestItem<>(() -> getSkinnable().requestLayout());
     private final StyleableObjectProperty<BoxWidth> width = BoxWidth.property(this, getSkinnable(), WIDTH);
+    private final EventHandler<MouseEvent> onPressed = event -> openAtPress = getSkinnable().isShowing();
+    private final EventHandler<MouseEvent> onReleased = this::released;
+    private boolean openAtPress;
 
     // the property is the skin's, which only the current skin of a control has
     private static final CssMetaData<ChoiceBox<?>, BoxWidth> WIDTH = BoxWidth.metaData(

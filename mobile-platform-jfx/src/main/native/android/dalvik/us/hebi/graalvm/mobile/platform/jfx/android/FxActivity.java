@@ -310,6 +310,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS;
             case TEXT_URL:
                 return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI;
+            case TEXT_DATE:
+                return InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_DATE;
             default:
                 return InputType.TYPE_CLASS_TEXT;
         }
@@ -897,6 +899,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private static final int TEXT_PHONE = 6;
     private static final int TEXT_EMAIL = 7;
     private static final int TEXT_URL = 8;
+    private static final int TEXT_DATE = 9;
 
     // com.sun.glass.events.KeyEvent
     private static final int KEY_PRESS = 111;

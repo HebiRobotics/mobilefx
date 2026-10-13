@@ -5661,7 +5661,8 @@ Text {
   -fx-background-radius: 8px 8px 2px 2px;
 }
 
-.menu-button:showing, .split-menu-button:showing, .split-menu-button:armed, .split-menu-button:focused:armed {
+.menu-button:showing, .menu-button:armed, .menu-button:focused:armed, .split-menu-button:showing,
+.split-menu-button:armed, .split-menu-button:focused:armed {
   -fx-background-color: -color-button-bg, -color-bg-pressed;
 }
 
@@ -6482,6 +6483,7 @@ Text {
     transition: all 0ms;
   }
 }
+/*! @module:button:start */
 .context-menu, .combo-box-popup {
   -color-menu-bg: -color-bg-overlay;
   -color-menu-separator: -color-border-muted;
@@ -6588,6 +6590,14 @@ Text {
 }
 .choice-box > .open-button {
   -fx-padding: 0 0 0 32px;
+}
+
+.menu-button {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.TouchMenuButtonSkin";
+}
+
+.split-menu-button {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.TouchSplitMenuButtonSkin";
 }
 
 .combo-box, .choice-box {

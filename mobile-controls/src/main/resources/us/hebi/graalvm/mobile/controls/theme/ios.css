@@ -6441,6 +6441,7 @@ Text {
     transition: all 0ms;
   }
 }
+/*! @module:button:start */
 .context-menu, .combo-box-popup {
   -color-menu-bg: -color-bg-overlay;
   -color-menu-separator: -color-border-muted;
@@ -6515,6 +6516,9 @@ Text {
   -fx-border-width: 0;
   -fx-padding: 0 0;
   -fx-effect: dropshadow(gaussian, -color-shadow-default, 32px, 0, 0, 8px);
+  -fx-min-width: 250px;
+  -fx-max-width: 300px;
+  -fx-fixed-cell-size: 44px;
 }
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell {
   -fx-font-size: 17px;
@@ -6523,6 +6527,7 @@ Text {
   -fx-background-radius: 0;
   -fx-background-color: transparent;
   -fx-text-fill: -color-fg-default;
+  -fx-skin: "us.hebi.graalvm.mobile.controls.CheckmarkListCellSkin";
 }
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled {
   -fx-border-color: -color-menu-separator transparent transparent transparent;
@@ -6538,7 +6543,22 @@ Text {
 }
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected:hover, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected:active {
   -fx-background-color: transparent;
-  -fx-text-fill: -color-accent-fg;
+  -fx-text-fill: -color-fg-default;
+}
+.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell > .left-container {
+  -fx-padding: 0 1em 0 0;
+}
+.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell > .left-container > .check {
+  -fx-shape: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
+  -fx-scale-shape: true;
+  -fx-background-color: transparent;
+  -fx-min-height: 0.85em;
+  -fx-min-width: 0.85em;
+  -fx-max-height: 0.85em;
+  -fx-max-width: 0.85em;
+}
+.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected > .left-container > .check {
+  -fx-background-color: -color-fg-default;
 }
 
 .combo-box {
@@ -6550,6 +6570,14 @@ Text {
 }
 .choice-box > .open-button {
   -fx-padding: 0 0 0 28px;
+}
+
+.menu-button {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.TouchMenuButtonSkin";
+}
+
+.split-menu-button {
+  -fx-skin: "us.hebi.graalvm.mobile.controls.TouchSplitMenuButtonSkin";
 }
 
 .combo-box, .choice-box {

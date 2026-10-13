@@ -28,7 +28,8 @@ import java.util.List;
  * list on every release, so the end of a drag that scrolled it closed it. The row under a finger that
  * has not moved is {@link Gestures#ACTIVE}, as in {@link MenuDrag}, since a touch leaves :hover on the
  * row it lifted from. The list drops like {@link DropDownChoiceBoxSkin}'s menu, clear of the system bars,
- * and opens on the selected item. The closed box is as wide as -mobile-width says ({@link BoxWidth}).
+ * and opens on the selected item. For -mobile-motion ios it lies over the box as UIMenu over its button. The
+ * closed box is as wide as -mobile-width says ({@link BoxWidth}).
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -42,7 +43,12 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         getPopupContent().addEventHandler(MouseEvent.MOUSE_PRESSED, onPressed);
         getPopupContent().addEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         getPopupContent().addEventHandler(MouseEvent.MOUSE_RELEASED, onReleased);
-        registerChangeListener(control.showingProperty(), obs -> activate(null));
+        registerChangeListener(control.showingProperty(), obs -> {
+            activate(null);
+            if (!control.isShowing()) {
+                control.localToSceneTransformProperty().removeListener(onBoxMoved);
+            }
+        });
         arrowButton = Skins.part(this, "arrow-button");
         registerChangeListener(control.itemsProperty(), obs -> longestItem.setItems(control.getItems()));
         registerChangeListener(control.converterProperty(), obs -> control.requestLayout());
@@ -93,6 +99,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         getPopupContent().removeEventHandler(MouseEvent.MOUSE_PRESSED, onPressed);
         getPopupContent().removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         getPopupContent().removeEventHandler(MouseEvent.MOUSE_RELEASED, onReleased);
+        getSkinnable().localToSceneTransformProperty().removeListener(onBoxMoved);
         if (placed != null) {
             placed.xProperty().removeListener(onMoved);
             placed.yProperty().removeListener(onMoved);
@@ -121,6 +128,15 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         }
         place(list);
         revealSelected(list);
+        // The stock skin follows the box's own layout only. A page that scrolls under the open list moves the box
+        // too, as when the keyboard that lifted the page goes at the tap that opened the list.
+        getSkinnable().localToSceneTransformProperty().addListener(onBoxMoved);
+    }
+
+    private void boxMoved() {
+        // read, so that it reports the next move
+        getSkinnable().getLocalToSceneTransform();
+        placeAgain();
     }
 
     // Below the box where the list fits, else above where it fits, else on the side with more room and as tall
@@ -140,10 +156,13 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
             list.setPrefHeight(Region.USE_COMPUTED_SIZE);
             double height = snapSizeY(Math.min(list.prefHeight(-1), list.maxHeight(-1)));
             var area = DropDownChoiceBoxSkin.area(getSkinnable(), box);
+            // UIMenu lies over its button, from the button's far edge toward the middle of the screen
+            boolean over = motion.get() == Motion.Style.IOS;
             double below = area.getMaxY() - box.getMaxY();
             double above = box.getMinY() - area.getMinY();
-            boolean down = height <= below || height > above && below >= above;
-            double room = Math.max(0, down ? below : above);
+            boolean down = over ? box.getCenterY() < area.getMinY() + area.getHeight() / 2
+                    : height <= below || height > above && below >= above;
+            double room = over ? area.getHeight() : Math.max(0, down ? below : above);
             if (height > room) {
                 height = room;
                 list.setMinHeight(height);
@@ -153,6 +172,9 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
             list.layout();
             var shown = list.localToScreen(list.getLayoutBounds());
             double top = down ? box.getMaxY() : box.getMinY() - height;
+            if (over) {
+                top = Math.max(area.getMinY(), Math.min(down ? box.getMinY() : box.getMaxY() - height, area.getMaxY() - height));
+            }
             double left = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(shown.getMinX(), area.getMaxX() - TextMenu.MARGIN - shown.getWidth()));
             // both from where it was, setX also puts y back at the anchor, which a move inside the window's own
             // updateWindow (the stock reconfigurePopup) leaves at the stock skin's spot
@@ -250,9 +272,11 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     private final EventHandler<MouseEvent> onDragged = this::dragged;
     private final EventHandler<MouseEvent> onReleased = this::released;
     private final InvalidationListener onMoved = observable -> placeAgain();
+    private final InvalidationListener onBoxMoved = observable -> boxMoved();
     private final Region arrowButton;
     private final LongestItem<T> longestItem = new LongestItem<>(() -> getSkinnable().requestLayout());
     private final StyleableObjectProperty<BoxWidth> width = BoxWidth.property(this, getSkinnable(), WIDTH);
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     // [px] the list's pref width while it was still in the box's scene
     private double closedListWidth;
     private PopupWindow placed;
@@ -263,11 +287,14 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     // the property is the skin's, which only the current skin of a control has
     private static final CssMetaData<ComboBox<?>, BoxWidth> WIDTH = BoxWidth.metaData(
             control -> ((ScrollingComboBoxSkin<?>) control.getSkin()).width);
+    private static final CssMetaData<ComboBox<?>, Motion.Style> MOTION = Motion.styleMetaData(
+            control -> ((ScrollingComboBoxSkin<?>) control.getSkin()).motion);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(ComboBoxListViewSkin.getClassCssMetaData());
         list.add(WIDTH);
+        list.add(MOTION);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 
