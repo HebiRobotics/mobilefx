@@ -14,6 +14,7 @@ import javafx.event.EventTarget;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
+import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -42,7 +43,8 @@ import java.util.function.LongSupplier;
  * tabs, over the whole tab for tab as UISegmentedControl. A press plays the ripple ("ripple"). On Android
  * a tab is selected when the finger lifts on it as TabLayout's, and a sideways swipe on the content goes
  * on to the next or previous tab as with ViewPager2, the indicator follows the finger and the content
- * changes once it lifts. iOS has no such swipe between segments.
+ * changes once it lifts. iOS has no such swipe between segments. For -mobile-tab-mode fixed the tabs on
+ * top share the header's width as Material 3's fixed tabs, for scrollable each is as wide as its label.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -58,10 +60,19 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         TAB
     }
 
+    /**
+     * The value of -mobile-tab-mode, whether the tabs share the header's width
+     */
+    public enum Mode {
+        FIXED,
+        SCROLLABLE
+    }
+
     public IndicatorTabPaneSkin(TabPane control) {
         super(control);
         headerArea = (StackPane) part(getChildren(), "tab-header-area");
         headers = (Region) part(headerArea.getChildren(), "headers-region");
+        tabsMenu = (Region) part(headerArea.getChildren(), "control-buttons-tab");
         track.getStyleClass().add("track");
         indicator.getStyleClass().add("indicator");
         for (Region part : List.of(track, indicator)) {
@@ -79,6 +90,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         position = Math.max(0, target);
         follow(control.getScene());
         registerChangeListener(control.sceneProperty(), obs -> follow(control.getScene()));
+        registerChangeListener(mode, obs -> control.requestLayout());
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -92,6 +104,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
 
     @Override
     public void dispose() {
+        restoreWidths();
         follow(null);
         spring.stop();
         easing.stop();
@@ -101,6 +114,48 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         getSkinnable().removeEventFilter(Gestures.CANCELED, onCanceled);
         headerArea.getChildren().removeAll(track, ripple, indicator);
         super.dispose();
+    }
+
+    @Override
+    protected void layoutChildren(double x, double y, double w, double h) {
+        int count = headers.getChildrenUnmodifiable().size();
+        // on top only: the header of another side is turned, where the room below would lie at the pane's start
+        boolean fixed = mode.get() == Mode.FIXED && getSkinnable().getSide() == Side.TOP && count > 0;
+        if (fixed) {
+            shareWidth((w - headerArea.snappedLeftInset() - headerArea.snappedRightInset()) / count);
+        } else {
+            restoreWidths();
+        }
+        super.layoutChildren(x, y, w, h);
+        if (fixed) {
+            // TabPaneSkin's header takes tabs that leave it less than its 10 px spacer as too many, shows its menu of
+            // tabs and scrolls to the selected one. It gets that room, and the menu's while it shows, past the pane's
+            // edge, where its clip ends.
+            headerArea.resize(w + HEADER_SPACER + 1 + tabsMenu.prefWidth(-1), headerArea.getHeight());
+        }
+    }
+
+    // Material's fixed tabs: tabMinWidth and tabMaxWidth are a tab's without its padding
+    private void shareWidth(double tabWidth) {
+        TabPane pane = getSkinnable();
+        if (!shared) {
+            shared = true;
+            paneMinWidth = pane.getTabMinWidth();
+            paneMaxWidth = pane.getTabMaxWidth();
+        }
+        var tab = (Region) headers.getChildrenUnmodifiable().getFirst();
+        // down to a pixel, the tabs never add up to more than the header
+        double width = Math.max(0, -snapSizeX(tab.snappedLeftInset() + tab.snappedRightInset() - tabWidth));
+        pane.setTabMinWidth(width);
+        pane.setTabMaxWidth(width);
+    }
+
+    private void restoreWidths() {
+        if (shared) {
+            shared = false;
+            getSkinnable().setTabMinWidth(paneMinWidth);
+            getSkinnable().setTabMaxWidth(paneMaxWidth);
+        }
     }
 
     // the header area lays its tabs out on its own, without a layout of the tab pane, so the parts follow after every layout
@@ -416,6 +471,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
 
     private final StackPane headerArea;
     private final Region headers;
+    private final Region tabsMenu;
     private final Region track = new Region();
     private final Region indicator = new Region();
     private final Ripple ripple = new Ripple();
@@ -442,6 +498,11 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
 
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<Span> span = new SimpleStyleableObjectProperty<>(SPAN, this, "span", DEFAULT_SPAN);
+    private final StyleableObjectProperty<Mode> mode = new SimpleStyleableObjectProperty<>(MODE, this, "mode", DEFAULT_MODE);
+    // the pane's own tabMinWidth and tabMaxWidth while the fixed mode has set them
+    private boolean shared;
+    private double paneMinWidth;
+    private double paneMaxWidth;
     private Scene scene;
     // what the parts were placed for after the last layout
     private Bounds placedRow;
@@ -473,6 +534,9 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     private static final double SAMPLE_WEIGHT = 0.6;
     private static final double STILL_SECONDS = 0.1;
     private static final Span DEFAULT_SPAN = Motion.ANDROID ? Span.LABEL : Span.TAB;
+    private static final Mode DEFAULT_MODE = Motion.ANDROID ? Mode.FIXED : Mode.SCROLLABLE;
+    // [px] TabPaneSkin's SPACER
+    private static final double HEADER_SPACER = 10;
 
     private static final CssMetaData<TabPane, Motion.Style> MOTION = Motion.styleMetaData(
             control -> ((IndicatorTabPaneSkin) control.getSkin()).motion);
@@ -488,12 +552,25 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
             return ((IndicatorTabPaneSkin) control.getSkin()).span;
         }
     };
+    private static final CssMetaData<TabPane, Mode> MODE = new CssMetaData<>("-mobile-tab-mode",
+            StyleConverter.getEnumConverter(Mode.class), DEFAULT_MODE) {
+        @Override
+        public boolean isSettable(TabPane control) {
+            return !((IndicatorTabPaneSkin) control.getSkin()).mode.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Mode> getStyleableProperty(TabPane control) {
+            return ((IndicatorTabPaneSkin) control.getSkin()).mode;
+        }
+    };
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(TabPaneSkin.getClassCssMetaData());
         list.add(MOTION);
         list.add(SPAN);
+        list.add(MODE);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 

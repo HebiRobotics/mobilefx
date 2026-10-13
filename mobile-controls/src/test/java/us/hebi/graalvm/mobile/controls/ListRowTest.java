@@ -5,6 +5,7 @@ import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -24,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * ListRow's platform idioms: heights by lines, the accessories (no chevron on Android), the separator
  * inset to the text on iOS and no dividers by default on Android, a gray highlight on iOS and the
- * ripple on Android, and taps that survive a finger's jitter
+ * ripple on Android, taps that survive a finger's jitter, and iOS's header of a section
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -134,6 +135,7 @@ public class ListRowTest {
                     assertEquals(text(row).getLayoutX(), divider.getLayoutX(), 0.5, platform.name() + " under the text");
                     assertEquals(row.getWidth(), divider.getBoundsInParent().getMaxX(), 0.5, platform.name());
                     assertEquals(row.getHeight(), divider.getBoundsInParent().getMaxY(), 0.5, platform.name());
+                    assertEquals(1, divider.getHeight(), platform.name());
                     var line = divider.getBackground().getFills().get(0).getInsets();
                     assertEquals(ios ? 16 : 0, line.getRight(), platform.name() + " the line ends at the trailing margin on iOS");
                     assertEquals(0, line.getLeft(), platform.name());
@@ -155,6 +157,24 @@ public class ListRowTest {
             assertFalse(row.getTitle().getFont().getStyle().toLowerCase().contains("bold"), row.getTitle().getFont().toString());
             assertEquals(15, row.getSubtitle().getFont().getSize());
         });
+    }
+
+    // UITableView's header of a section in a plain list, which Android's theme leaves a plain label
+    @Test
+    public void iosListHeader() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                boolean ios = platform == MobileOs.IOS;
+                var header = new Label("Accessories");
+                header.getStyleClass().add("list-header");
+                var plain = new Label("Accessories");
+                layOut(platform, header, plain);
+                assertEquals(ios ? 28 : plain.getHeight(), header.getHeight(), platform.name());
+                assertEquals(ios ? 16 : 0, header.lookup(".text").getBoundsInParent().getMinX(), 0.5, platform.name());
+                assertEquals(ios ? 17 : plain.getFont().getSize(), header.getFont().getSize(), platform.name());
+                assertEquals(ios, header.getFont().getStyle().toLowerCase().contains("bold"), platform + " " + header.getFont());
+            });
+        }
     }
 
     @Test

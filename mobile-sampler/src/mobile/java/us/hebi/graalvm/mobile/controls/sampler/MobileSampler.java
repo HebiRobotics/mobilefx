@@ -114,7 +114,8 @@ public class MobileSampler extends Application {
         }
     }
 
-    // The platform library's keyboard for what a control takes, null for its default
+    // The platform library's keyboard for what a control takes, null for its default. A date keeps the text
+    // keyboard on Android: Samsung's date keypad has digits only, without the separator of the date (S20)
     private static KeyboardType keyboardType(Keys keys) {
         if (keys == null) {
             return null;
@@ -123,7 +124,7 @@ public class MobileSampler extends Application {
             case NUMBER -> KeyboardType.NUMBER;
             case DECIMAL -> KeyboardType.DECIMAL;
             case SIGNED_DECIMAL -> KeyboardType.SIGNED_DECIMAL;
-            case DATE -> KeyboardType.DATE;
+            case DATE -> MobileOs.family() == MobileOs.IOS ? KeyboardType.DATE : null;
         };
     }
 

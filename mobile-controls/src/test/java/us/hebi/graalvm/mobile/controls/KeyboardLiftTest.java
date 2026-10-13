@@ -135,6 +135,31 @@ public class KeyboardLiftTest {
         });
     }
 
+    // as UIScrollView once its inset for the keyboard is gone: no farther than the page scrolls by itself
+    @Test
+    public void pageRestsAtItsEndAfterTheKeyboard() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var fields = fields();
+                var scroll = page(platform, fields);
+                double end = fields.getHeight() - scroll.getViewportBounds().getHeight();
+                var last = fields.getChildren().get(fields.getChildren().size() - 1);
+                last.requestFocus();
+                var lift = new KeyboardLift(scroll);
+
+                lift.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                layOut(scroll);
+                assertTrue(offset(scroll) > end + Shell.KEYBOARD_GAP, platform + " scrolled into the keyboard's room, " + offset(scroll) + " of " + end);
+
+                lift.setKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                layOut(scroll);
+                assertEquals(PADDING, scroll.getPadding(), platform + " restored");
+                assertEquals(end, offset(scroll), 0.5, platform + " at its end");
+                assertEquals(bounds(scroll).getMaxY() - scroll.snappedBottomInset(), bounds(last).getMaxY(), 0.5, platform + " no room under the last field");
+            });
+        }
+    }
+
     @Test
     public void tallTextAreaShowsItsCaret() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

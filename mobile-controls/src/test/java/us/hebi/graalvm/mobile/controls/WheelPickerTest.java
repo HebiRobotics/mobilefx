@@ -917,6 +917,48 @@ public class WheelPickerTest {
         }
     }
 
+    // as remembered of UIDatePicker and of TimePickerSpinnerDelegate's hour spinner, not measured
+    @Test
+    public void hourWheelFlungPastTwelveChangesThePeriodEachTime() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var time = new TimePicker(LocalTime.of(10, 30));
+                time.setUse24Hour(false);
+                layOut(platform, time, true);
+                var hours = TimePickerTest.wheels(time).get(0);
+                var period = TimePickerTest.wheels(time).get(2);
+                var skin = (WheelPickerSkin<?>) hours.getSkin();
+                int[] changes = {0};
+                period.selectedIndexProperty().addListener(obs -> changes[0]++);
+                flick(hours, 2500, 40, 1, 0);
+                int underTheFinger = changes[0];
+                assertEquals(1, underTheFinger, platform + " past 11 in the drag");
+                assertEquals(LocalTime.of(22, 30), time.getValue(), platform + " while it spins");
+                for (int i = 1; i <= 200 && skin.spin.getStatus() == Animation.Status.RUNNING; i++) {
+                    skin.spin.interpolate(i / 200.0);
+                }
+                if (skin.glide.getStatus() == Animation.Status.RUNNING) {
+                    skin.glide.interpolate(1);
+                }
+                int row = (int) skin.offset.getValue();
+                int passes = row / 12;
+                assertTrue(passes > underTheFinger, platform + " past 12 in the fling, on row " + row);
+                assertEquals(passes, changes[0], platform + " once for each pass");
+                assertEquals(LocalTime.of(row % 12 + (passes % 2 == 0 ? 0 : 12), 30), time.getValue(), platform.name());
+
+                // a time set by the app turns the hour wheel past 12 without it
+                time.setValue(LocalTime.of(11, 30));
+                skin.offset.interpolate(1);
+                time.setValue(LocalTime.of(12, 30));
+                assertEquals(Animation.Status.RUNNING, skin.offset.getStatus(), platform.name());
+                skin.offset.interpolate(1);
+                skin.offset.stop();
+                assertEquals(0, hours.getSelectedIndex(), platform.name());
+                assertEquals(LocalTime.of(12, 30), time.getValue(), platform + " set by the app");
+            });
+        }
+    }
+
     // at rest on the selected row in a scene that animates
     private static WheelPicker<Integer> wheel(MobileOs platform, int rows, int selected) {
         var picker = new WheelPicker<>(IntStream.range(0, rows).boxed().toList());

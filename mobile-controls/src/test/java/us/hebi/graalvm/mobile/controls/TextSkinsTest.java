@@ -5,8 +5,13 @@ import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Control;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
@@ -22,7 +27,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The caret in the tint on both platforms, the selection with its handles in place of the caret,
- * Android's floating label from the prompt text, and the phones' dot for a password
+ * Android's floating label from the prompt text, the phones' dot for a password, and the field's box:
+ * Material's 56 dp outlined field around the pickers too, UITextField's 34 pt rect inside the 44 pt target
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -282,6 +288,19 @@ public class TextSkinsTest {
         });
     }
 
+    // Material's outlined field, which the pickers have around their text and buttons
+    @Test
+    public void androidFieldsAreAsTallAsTheTextField() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var controls = new Control[]{new TextField(), new PasswordField(), new ComboBox<String>(), new ChoiceBox<String>(),
+                    new DatePicker(), new Spinner<Integer>(0, 10, 3)};
+            layOut(MobileOs.ANDROID, controls);
+            for (Control control : controls) {
+                assertEquals(56, control.getHeight(), control.getClass().getSimpleName());
+            }
+        });
+    }
+
     @Test
     public void iosKeepsThePrompt() throws Exception {
         FxPlatform.runAndWait(() -> {
@@ -291,6 +310,68 @@ public class TextSkinsTest {
             assertInstanceOf(CaretTextFieldSkin.class, field.getSkin());
             assertFalse(field.getSkin() instanceof MaterialTextFieldSkin);
             assertNull(field.lookup(".floating-label"));
+        });
+    }
+
+    // UITextField's rounded rect of iOS 27: 34 pt inside the 44 pt target, radius 5, a hairline, the text 7 pt in
+    @Test
+    public void iosRectInsideTheTarget() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var password = FxPlatform.runAndWait(PasswordField::new);
+        var area = FxPlatform.runAndWait(() -> new TextArea("Several lines\nof text"));
+        var combo = FxPlatform.runAndWait(() -> new ComboBox<String>());
+        var spinner = FxPlatform.runAndWait(() -> new Spinner<Integer>(0, 10, 3));
+        var form = FxPlatform.runAndWait(() -> new FormField("Address", "10.0.0."));
+        show(MobileOs.IOS, FxPlatform.runAndWait(() -> {
+            combo.setEditable(true);
+            spinner.setEditable(true);
+            form.setProblem("Not an IP address");
+            return new VBox(field, password, area, combo, spinner, form);
+        }));
+        FxPlatform.runAndWait(() -> {
+            field.requestFocus();
+            field.positionCaret(4);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            Bounds caret = field.sceneToLocal(caret(field).localToScene(caret(field).getLayoutBounds()));
+            assertTrue(caret.getMinY() >= 5 && caret.getMaxY() <= 39, "the caret inside the rect at " + caret);
+            assertEquals(22, caret.getCenterY(), 0.5, "the caret in the middle");
+            field.selectRange(4, 8);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            // the node with the rect, the one with the target around it, and the text
+            var rects = new Region[]{field, password, combo, spinner.getEditor(), form.getField()};
+            var targets = new Region[]{field, password, combo, spinner, form.getField()};
+            var texts = new TextField[]{field, password, combo.getEditor(), spinner.getEditor(), form.getField()};
+            for (int i = 0; i < rects.length; i++) {
+                String name = targets[i].getClass().getSimpleName() + " " + i;
+                assertEquals(44, targets[i].getHeight(), name + " target");
+                var outline = rects[i].getBackground().getFills().get(0);
+                var fill = rects[i].getBackground().getFills().get(1);
+                Bounds node = targets[i].sceneToLocal(rects[i].localToScene(rects[i].getLayoutBounds()));
+                assertEquals(5, node.getMinY() + outline.getInsets().getTop(), name + " top");
+                assertEquals(34, node.getHeight() - outline.getInsets().getTop() - outline.getInsets().getBottom(), name + " height");
+                assertEquals(5, outline.getRadii().getTopLeftHorizontalRadius(), name + " radius");
+                assertEquals(0.5, fill.getInsets().getTop() - outline.getInsets().getTop(), name + " outline");
+                assertEquals(0.5, fill.getInsets().getLeft() - outline.getInsets().getLeft(), name + " outline");
+                var text = texts[i].lookup(".text");
+                Bounds line = text.localToScene(text.getLayoutBounds());
+                assertEquals(22, targets[i].sceneToLocal(line).getCenterY(), 0.5, name + " text in the middle");
+                // a FormField's text has its own inset
+                if (targets[i] != form.getField()) {
+                    assertEquals(7, rects[i].sceneToLocal(line).getMinX() - outline.getInsets().getLeft(), 0.5, name + " text inset");
+                }
+            }
+            assertEquals(0, area.getBackground().getFills().get(0).getInsets().getTop(), "a TextArea is its own box");
+            // the selection and its handles are on the text
+            Node highlight = field.lookup(".selection-highlight");
+            Bounds selection = field.sceneToLocal(highlight.localToScene(highlight.getLayoutBounds()));
+            assertTrue(selection.getMinY() >= 5 && selection.getMaxY() <= 39, "the selection inside the rect at " + selection);
+            assertEquals(22, selection.getCenterY(), 0.5, "the selection in the middle");
+            assertEquals(selection.getMinY(), handle(field, "start").getLayoutY(), 1, "the handles on the line");
+            assertEquals(selection.getMinY(), handle(field, "end").getLayoutY(), 1, "the handles on the line");
         });
     }
 
@@ -336,7 +417,7 @@ public class TextSkinsTest {
         FxPlatform.waitForEvents();
     }
 
-    private static void layOut(MobileOs platform, TextInputControl... controls) {
+    private static void layOut(MobileOs platform, Control... controls) {
         var root = new VBox(controls);
         var scene = new Scene(root, 300, 400);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));

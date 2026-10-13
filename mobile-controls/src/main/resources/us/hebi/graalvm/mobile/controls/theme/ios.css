@@ -5554,6 +5554,16 @@ Text {
   -fx-border-width: 6px 0;
   -fx-border-insets: -6px 0;
 }
+.spinner > .decrement-arrow-button > .decrement-arrow {
+  -fx-shape: "M0 0h14v2H0z";
+  -fx-scale-shape: true;
+  -fx-padding: 1px 7px;
+}
+.spinner > .increment-arrow-button > .increment-arrow {
+  -fx-shape: "M6 0h2v6h6v2H8v6H6V8H0V6h6z";
+  -fx-scale-shape: true;
+  -fx-padding: 7px;
+}
 
 .button, .toggle-button, .toggle-button:selected, .toggle-button:selected:focused, .menu-button,
 .split-menu-button {
@@ -5571,13 +5581,19 @@ Text {
   -fx-underline: false;
 }
 
-.menu-button:openvertically > .arrow-button > .arrow, .split-menu-button:openvertically > .arrow-button > .arrow {
-  -fx-shape: "M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z";
-  -fx-scale-shape: false;
+.menu-button > .arrow-button {
+  visibility: hidden;
+  -fx-pref-width: 0;
 }
 
-.menu-button.no-arrow > .arrow-button > .arrow {
-  -fx-shape: none;
+.menu-button.arrow > .arrow-button {
+  visibility: visible;
+  -fx-pref-width: -1;
+}
+
+.menu-button.arrow:openvertically > .arrow-button > .arrow, .split-menu-button:openvertically > .arrow-button > .arrow {
+  -fx-shape: "M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z";
+  -fx-scale-shape: false;
 }
 
 .hyperlink {
@@ -5637,8 +5653,8 @@ Text {
 
 .combo-box:editable, .combo-box:editable:focused, .combo-box:editable:hover, .combo-box:editable:showing {
   -fx-background-color: -color-border-default, -color-bg-default;
-  -fx-background-insets: 0, 1px;
-  -fx-background-radius: 6px, 5px;
+  -fx-background-insets: 5px 0, 5.5px 0.5px;
+  -fx-background-radius: 5px, 4.5px;
 }
 
 .date-picker:focused {
@@ -5689,10 +5705,7 @@ Text {
   -fx-background-radius: 8px 0 0 8px;
 }
 .spinner > .decrement-arrow-button > .decrement-arrow {
-  -fx-shape: "M0 0h14v2H0z";
-  -fx-scale-shape: true;
   -fx-background-color: -color-fg-default;
-  -fx-padding: 1px 7px;
 }
 .spinner > .increment-arrow-button {
   -fx-background-radius: 0 8px 8px 0;
@@ -5701,17 +5714,14 @@ Text {
   -fx-border-insets: -6px 0, 8px 0;
 }
 .spinner > .increment-arrow-button > .increment-arrow {
-  -fx-shape: "M6 0h2v6h6v2H8v6H6V8H0V6h6z";
-  -fx-scale-shape: true;
   -fx-background-color: -color-fg-default;
-  -fx-padding: 7px;
 }
 
 .spinner:editable > .text-field, .spinner:editable > .text-field:focused {
   -fx-background-color: -color-border-default, -color-bg-default;
-  -fx-background-insets: 0, 1px;
-  -fx-background-radius: 6px, 5px;
-  -fx-padding: 0 8px;
+  -fx-background-insets: 4px 0, 4.5px 0.5px;
+  -fx-background-radius: 5px, 4.5px;
+  -fx-padding: 0 6px;
 }
 
 .pagination {
@@ -5744,6 +5754,16 @@ Text {
 .text-input {
   -color-input-border-focused: -color-border-default;
   -fx-background-radius: 6px, 5px;
+}
+
+.text-field {
+  -fx-background-insets: 5px 0, 5.5px 0.5px;
+  -fx-background-radius: 5px, 4.5px;
+  -fx-padding: 10px 6px;
+}
+
+.date-picker > .text-field {
+  -fx-padding: 10px 14px;
 }
 
 .text-input:focused {
@@ -6043,7 +6063,7 @@ Text {
 .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled {
   -fx-padding: 0;
   -fx-border-color: transparent transparent -color-cell-border transparent;
-  -fx-border-width: 0 0 0.5px 0;
+  -fx-border-width: 0 0 1px 0;
   -fx-border-insets: 0 16px;
 }
 
@@ -6408,7 +6428,7 @@ Text {
   -fx-stroke-width: 2.2;
 }
 .list-row > .divider {
-  -fx-pref-height: 0.5px;
+  -fx-pref-height: 1px;
   -fx-background-color: -color-border-default;
   -fx-background-insets: 0 16px 0 0;
 }
@@ -6434,6 +6454,14 @@ Text {
     -color-list-row-bg-selected: -color-base-7;
   }
 }
+.list-header {
+  -fx-min-height: 28px;
+  -fx-padding: 0 16px;
+  -fx-font-size: 17px;
+  -fx-font-weight: bold;
+  -fx-text-fill: -color-fg-muted;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .list-row {
     transition: -fx-background-color 480ms cubic-bezier(0.42, 0.02, 0.58, 0.99);

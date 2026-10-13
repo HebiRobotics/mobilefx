@@ -35,17 +35,22 @@
   $handle-stem-width: 2px,
   $handle-knob-size: 10px,
   $handle-point-radius: 5px,
+  // UITextField's rounded rect of iOS 27: 34 pt, radius 5, the text 7 pt in, its 0.33 pt outline as a hairline
+  $field-box-height: 34px,
+  $field-box-radius: 5px,
+  $field-box-border-width: 0.5px,
+  $field-box-padding-x: 7px,
   // UIStepper's halves
   $spinner-button-width: 47px,
   $spinner-button-height: 32px,
-  // a plain UITableView of iOS 27: no frame, 53 pt rows, the separator and the text 16 pt from both edges
+  // a plain UITableView of iOS 27: no frame, 53 pt rows, the 1 pt separator and the text 16 pt from both edges
   $list-border-width: 0,
   $list-cell-height: 53px,
-  $list-separator-width: 0.5px,
+  $list-separator-width: 1px,
   $list-separator-inset: 16px
 );
 // UITableViewCell of iOS 27, 53 pt and 69.33 pt with a subtitle, a third line not measured. The title in the
-// regular weight, the separator ends at the trailing margin.
+// regular weight, the 1 pt separator ends at the trailing margin. A plain list's section header is a 28 pt band.
 @use "mobile/list-row" with (
   $platform: ios,
   $height-one: 53px,
@@ -55,8 +60,9 @@
   $padding-y: 6px,
   $spacing: 12px,
   $title-font-weight: normal,
-  $divider-width: 0.5px,
-  $divider-insets: 0 16px 0 0
+  $divider-width: 1px,
+  $divider-insets: 0 16px 0 0,
+  $header-height: 28px
 );
 @use "mobile/menu" with (
   $platform: ios,
@@ -106,6 +112,7 @@
   $radius: shape.$radius-medium,
   $divider: 0,
   $header-padding: 0 0 8px 0,
+  $mode: scrollable,
   $indicator-shadow-radius: 8,
   $indicator-shadow-offset-y: 3
 );

@@ -15,8 +15,8 @@ import java.util.stream.IntStream;
 
 /**
  * The hour, minute and AM/PM wheels of a {@link TimePicker} under one band, AM/PM before the hour
- * where the format locale writes it first. The hours and the minutes go around, AM/PM ends.
- * Each wheel is a {@link WheelPicker} ("wheel-picker").
+ * where the format locale writes it first. The hours and the minutes go around, AM/PM ends and
+ * changes when the hours pass between 11 and 12. Each wheel is a {@link WheelPicker} ("wheel-picker").
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -29,7 +29,7 @@ public class TimePickerSkin extends WheelsSkin<TimePicker> {
         hours.setAccessibleText("Hour");
         minutes.setAccessibleText("Minute");
         period.setAccessibleText("AM/PM");
-        // endless like UIDatePicker's and NumberPicker's, each by itself: whether theirs carry over was not measured
+        // endless like UIDatePicker's and NumberPicker's, the minutes by themselves
         hours.setWrapAround(true);
         minutes.setWrapAround(true);
         minutes.setConverter(converter(minute -> String.format("%02d", minute)));
@@ -45,6 +45,7 @@ public class TimePickerSkin extends WheelsSkin<TimePicker> {
         registerChangeListener(hours.selectedIndexProperty(), obs -> pick());
         registerChangeListener(minutes.selectedIndexProperty(), obs -> pick());
         registerChangeListener(period.selectedIndexProperty(), obs -> pick());
+        registerChangeListener(hours.turns, obs -> passTwelve());
     }
 
     private void rebuild() {
@@ -81,6 +82,16 @@ public class TimePickerSkin extends WheelsSkin<TimePicker> {
         getSkinnable().setValue(LocalTime.of(hour, minutes.getSelectedItem()));
     }
 
+    // AM/PM changes each time the hour wheel passes between 11 and 12 under a finger or in a fling, as remembered of
+    // UIDatePicker and of TimePickerSpinnerDelegate's hour spinner, not measured
+    private void passTwelve() {
+        boolean odd = (hours.turns.get() - hourTurns) % 2 != 0;
+        hourTurns = hours.turns.get();
+        if (odd && !getSkinnable().isUse24Hour()) {
+            period.setSelectedIndex(1 - period.getSelectedIndex());
+        }
+    }
+
     private int minuteStep() {
         int step = getSkinnable().getMinuteStep();
         return step >= 1 && step <= 30 && 60 % step == 0 ? step : 1;
@@ -106,5 +117,7 @@ public class TimePickerSkin extends WheelsSkin<TimePicker> {
     // where the locale puts AM/PM before the hour, e.g. Korean
     private final boolean periodFirst;
     private boolean syncing;
+    // the hour wheel's turns that AM/PM has followed
+    private int hourTurns;
 
 }

@@ -197,13 +197,19 @@ public class PressStatesTest {
                 var split = new SplitMenuButton();
                 var bare = new MenuButton("bare");
                 bare.getStyleClass().add("no-arrow");
+                var marked = new MenuButton("marked");
+                marked.getStyleClass().add("arrow");
                 var combo = new ComboBox<String>();
-                layOut(platform, menu, split, bare, combo);
-                assertEquals(glyph(menu), glyph(split), platform.name());
+                layOut(platform, menu, split, bare, marked, combo);
+                // UIKit's pull-down button is a plain capsule unless the style class arrow marks its menu
+                assertEquals(platform == MobileOs.ANDROID, hasArrow(menu), platform.name());
+                assertTrue(hasArrow(marked) && hasArrow(split), platform.name());
+                assertFalse(hasArrow(bare), platform.name() + " no-arrow");
                 assertNull(glyph(bare), platform.name() + " no-arrow");
+                assertEquals(glyph(marked), glyph(split), platform.name());
                 // Material's caret as the exposed dropdown's, UIKit's chevron.down unlike the pop-up button's
-                assertEquals(platform == MobileOs.ANDROID, glyph(menu).equals(glyph(combo)), platform.name());
-                glyphs.add(glyph(menu));
+                assertEquals(platform == MobileOs.ANDROID, glyph(marked).equals(glyph(combo)), platform.name());
+                glyphs.add(glyph(marked));
             });
         }
         assertNotEquals(glyphs.get(0), glyphs.get(1), "no caret on iOS");
@@ -258,7 +264,13 @@ public class PressStatesTest {
 
     // the path of the arrow's shape, null without one
     private static String glyph(Node control) {
-        return ((Region) control.lookup(".arrow")).getShape() instanceof SVGPath path ? path.getContent() : null;
+        return ((Region) control.lookup(".arrow-button").lookup(".arrow")).getShape() instanceof SVGPath path ? path.getContent() : null;
+    }
+
+    // the arrow's part of the button is shown and has a width
+    private static boolean hasArrow(Node control) {
+        var button = (Region) control.lookup(".arrow-button");
+        return button.isVisible() && button.getWidth() > 0;
     }
 
     // of the box with the fills that reach beyond it

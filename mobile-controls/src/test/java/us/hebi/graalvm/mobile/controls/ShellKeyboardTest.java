@@ -171,6 +171,48 @@ public class ShellKeyboardTest {
         });
     }
 
+    // a page's own scroll pane gets its height back with the scroll it had, no farther than its end
+    @Test
+    public void pageRestsAtItsEndAfterTheKeyboard() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var fields = new VBox(8);
+                for (int i = 0; i < 20; i++) {
+                    fields.getChildren().add(new TextField("Field " + i));
+                }
+                var scroll = new ScrollPane(fields);
+                scroll.setFitToWidth(true);
+                var shell = new Shell();
+                shell.addTab("First", Icons.CHECK, new Page("First") {
+                    @Override
+                    public Node getContent() {
+                        return scroll;
+                    }
+                });
+                var scene = new Scene(shell, PHONE_WIDTH, HEIGHT);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getPreferences().setReducedMotion(true);
+                shell.resize(PHONE_WIDTH, HEIGHT);
+                layOut(shell);
+                double end = fields.getHeight() - scroll.getViewportBounds().getHeight();
+                assertTrue(end > 0, platform + " scrolls");
+                var last = fields.getChildren().get(fields.getChildren().size() - 1);
+                last.requestFocus();
+                assertSame(last, scene.getFocusOwner());
+
+                shell.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                layOut(shell);
+                assertTrue(bounds(last).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard at " + bounds(last));
+                assertTrue(offset(scroll) > end, platform + " scrolled into the keyboard's room, " + offset(scroll) + " of " + end);
+
+                shell.setKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                layOut(shell);
+                assertEquals(end, offset(scroll), 0.5, platform + " at its end");
+                assertEquals(bounds(scroll).getMaxY() - scroll.snappedBottomInset(), bounds(last).getMaxY(), 0.5, platform + " no room under the last field");
+            });
+        }
+    }
+
     // the keyboard's height is its overlap of the scene, which a shell above the scene's bottom edge sees less of
     @Test
     public void shellAboveTheSceneBottomLiftsByLess() {
@@ -242,6 +284,11 @@ public class ShellKeyboardTest {
 
     private static Bounds bounds(Node node) {
         return node.localToScene(node.getLayoutBounds());
+    }
+
+    // [px] how far the content is scrolled
+    private static double offset(ScrollPane scroll) {
+        return scroll.getVvalue() * (scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight());
     }
 
     private static final double PHONE_WIDTH = 393;

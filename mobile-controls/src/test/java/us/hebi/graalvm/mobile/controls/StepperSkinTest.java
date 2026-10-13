@@ -57,12 +57,12 @@ public class StepperSkinTest {
             layOut(spinner, MobileOs.ANDROID);
             var decrement = (Region) spinner.lookup(".decrement-arrow-button");
             var increment = (Region) spinner.lookup(".increment-arrow-button");
-            assertEquals(48, spinner.getHeight(), "the field's height as with stacked arrows");
+            assertEquals(56, spinner.getHeight(), "the outlined field's height");
             assertEquals(48, decrement.getWidth());
             assertEquals(decrement.getLayoutX() + 48, increment.getLayoutX(), "side by side");
             assertEquals(spinner.getWidth() - spinner.snappedRightInset(), increment.getLayoutX() + 48, "at the end");
             assertEquals(decrement.getLayoutY(), increment.getLayoutY());
-            assertEquals(spinner.getHeight() - spinner.snappedTopInset() - spinner.snappedBottomInset(), increment.getHeight(), "as tall as the field's inside");
+            assertEquals(spinner.getHeight() / 2, increment.getLayoutY() + increment.getHeight() / 2, "in the middle of the field");
             spinner.getValueFactory().setValue(10);
             assertTrue(increment.isDisabled(), "at the bound");
         });
@@ -114,6 +114,23 @@ public class StepperSkinTest {
             assertTrue(spinner.getEditor().getLayoutX() + spinner.getEditor().getWidth() < decrement.getLayoutX());
             spinner.increment();
             assertEquals(4, spinner.getValue());
+        });
+    }
+
+    // UIStepper's minus and plus, Material's remove and add
+    @Test
+    public void glyphsAreMinusAndPlus() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var spinner = new Spinner<Integer>(0, 10, 3);
+                layOut(spinner, platform);
+                var minus = (Region) spinner.lookup(".decrement-arrow");
+                var plus = (Region) spinner.lookup(".increment-arrow");
+                assertEquals(14, minus.getWidth(), platform.name());
+                assertEquals(2, minus.getHeight(), platform.name());
+                assertEquals(14, plus.getWidth(), platform.name());
+                assertEquals(14, plus.getHeight(), platform.name());
+            }
         });
     }
 
@@ -294,6 +311,11 @@ public class StepperSkinTest {
             finger(scene, MouseEvent.MOUSE_PRESSED, center(plus));
             plus.applyCss();
             assertNotEquals(rest, plus.getBackground(), "while pressed");
+            // Material's 40 dp state layer around the glyph
+            var layer = plus.getBackground().getFills().get(0);
+            assertEquals(40, plus.getWidth() - layer.getInsets().getLeft() - layer.getInsets().getRight(), "state layer");
+            assertEquals(40, plus.getHeight() - layer.getInsets().getTop() - layer.getInsets().getBottom(), "state layer");
+            assertTrue(layer.getRadii().getTopLeftHorizontalRadius() >= 20, "a circle");
             finger(scene, MouseEvent.MOUSE_RELEASED, center(plus));
             plus.applyCss();
             assertTrue(plus.isHover(), "the finger's mouse stays over it");

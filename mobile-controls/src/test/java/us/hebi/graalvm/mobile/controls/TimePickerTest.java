@@ -1,15 +1,21 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.event.EventType;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -17,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The wheels show the value and a wheel at rest sets it, on a 12 and a 24 hour clock and in minute
- * steps, under the one band of the picker
+ * steps, under the one band of the picker, and AM/PM changes where the hour wheel passes 12
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -141,17 +147,99 @@ public class TimePickerTest {
                 minutes.executeAccessibleAction(AccessibleAction.DECREMENT);
                 assertEquals(LocalTime.of(0, 59), picker.getValue(), platform.name());
 
-                // on a 12 hour clock 12 follows 11 and the half of the day stays, whose wheel has ends
+                // on a 12 hour clock 12 follows 11 in the other half of the day, whose wheel has ends
                 picker.setUse24Hour(false);
                 picker.setValue(LocalTime.of(23, 30));
                 var period = wheels(picker).get(2);
                 assertFalse(period.isWrapAround(), platform.name());
                 wheels(picker).get(0).executeAccessibleAction(AccessibleAction.INCREMENT);
-                assertEquals(LocalTime.of(12, 30), picker.getValue(), platform.name());
+                assertEquals(LocalTime.of(0, 30), picker.getValue(), platform.name());
+                period.executeAccessibleAction(AccessibleAction.INCREMENT);
                 period.executeAccessibleAction(AccessibleAction.INCREMENT);
                 assertEquals(LocalTime.of(12, 30), picker.getValue(), platform + ", PM is the last row");
             });
         }
+    }
+
+    // as remembered of UIDatePicker and of TimePickerSpinnerDelegate's hour spinner, not measured
+    @Test
+    public void hourWheelPastTwelveChangesThePeriod() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var picker = new TimePicker(LocalTime.of(11, 59));
+                picker.setUse24Hour(false);
+                layOut(platform, picker);
+                var hours = wheels(picker).get(0);
+                var minutes = wheels(picker).get(1);
+                var period = wheels(picker).get(2);
+                double y = drag(platform, hours, 1);
+                assertEquals("PM", text(period), platform + " under the finger");
+                lift(hours, y);
+                assertEquals(LocalTime.of(12, 59), picker.getValue(), platform + " 11 AM to 12");
+                lift(hours, drag(platform, hours, -1));
+                assertEquals(LocalTime.of(11, 59), picker.getValue(), platform + " 12 PM to 11");
+                lift(hours, drag(platform, hours, -1));
+                assertEquals(LocalTime.of(10, 59), picker.getValue(), platform + " 11 AM to 10");
+                lift(minutes, drag(platform, minutes, 1));
+                assertEquals(LocalTime.of(10, 0), picker.getValue(), platform + " the minutes carry nothing");
+
+                // twice around under one finger, past 12 three times
+                picker.setValue(LocalTime.of(23, 30));
+                var periods = new ArrayList<String>();
+                period.selectedIndexProperty().addListener(obs -> periods.add(text(period)));
+                lift(hours, drag(platform, hours, 25));
+                assertEquals(List.of("AM", "PM", "AM"), periods, platform.name());
+                assertEquals(LocalTime.of(0, 30), picker.getValue(), platform + " 11 PM to 12, twice around");
+                lift(hours, drag(platform, hours, -1));
+                assertEquals(LocalTime.of(23, 30), picker.getValue(), platform + " 12 AM to 11");
+                hours.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DOWN, false, false, false, false));
+                assertEquals(LocalTime.of(0, 30), picker.getValue(), platform + " a key");
+
+                picker.setUse24Hour(true);
+                picker.getParent().applyCss();
+                picker.getParent().layout();
+                picker.setValue(LocalTime.of(11, 30));
+                lift(wheels(picker).get(0), drag(platform, wheels(picker).get(0), 1));
+                assertEquals(LocalTime.of(12, 30), picker.getValue(), platform + " 24 hours");
+                lift(wheels(picker).get(0), drag(platform, wheels(picker).get(0), 12));
+                assertEquals(LocalTime.of(0, 30), picker.getValue(), platform + " 24 hours");
+            });
+        }
+    }
+
+    /**
+     * Presses the middle of the wheel and drags it on a row of 34 px at a time, back for a negative number
+     *
+     * @return where the finger is
+     */
+    private static double drag(MobileOs platform, WheelPicker<Object> wheel, int rows) {
+        long[] nanos = {0};
+        ((WheelPickerSkin<?>) wheel.getSkin()).nanoTime = () -> nanos[0] += FRAME_NANOS;
+        double middle = wheel.getHeight() / 2;
+        // NumberPicker follows the finger from where it left the touch slop
+        double slop = middle - Math.signum(rows) * 20;
+        double y = platform == MobileOs.ANDROID ? slop : middle;
+        wheel.fireEvent(mouse(wheel, MouseEvent.MOUSE_PRESSED, middle));
+        wheel.fireEvent(mouse(wheel, MouseEvent.MOUSE_DRAGGED, slop));
+        for (int i = 0; i < Math.abs(rows); i++) {
+            y -= Math.signum(rows) * 34;
+            wheel.fireEvent(mouse(wheel, MouseEvent.MOUSE_DRAGGED, y));
+        }
+        return y;
+    }
+
+    // after a rest, so without a fling
+    private static void lift(WheelPicker<Object> wheel, double y) {
+        var skin = (WheelPickerSkin<?>) wheel.getSkin();
+        long now = skin.nanoTime.getAsLong() + STILL_NANOS;
+        skin.nanoTime = () -> now;
+        wheel.fireEvent(mouse(wheel, MouseEvent.MOUSE_RELEASED, y));
+    }
+
+    private static MouseEvent mouse(Node node, EventType<MouseEvent> type, double y) {
+        var scene = node.localToScene(node.getLayoutBounds().getWidth() / 2, y);
+        return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
+                false, false, false, false, true, false, false, true, false, false, null);
     }
 
     @Test
@@ -192,5 +280,9 @@ public class TimePickerTest {
         root.applyCss();
         root.layout();
     }
+
+    // between two drags, and longer than a finger may rest before its lift still counts as a flick
+    private static final long FRAME_NANOS = 8_000_000;
+    private static final long STILL_NANOS = 150_000_000;
 
 }

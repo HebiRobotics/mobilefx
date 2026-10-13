@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The indicator under the selected label on Android, at least 24 px wide, over the whole tab on iOS on
  * the track behind the tabs, sliding with the emphasized curve or springing, jumping under reduced
- * motion, the ripple of a pressed tab on Android, its selection when the finger lifts, and on Android a sideways swipe on the content to the
+ * motion, Android's tabs sharing the header's width, the ripple of a pressed tab on Android, its selection when the finger lifts, and on Android a sideways swipe on the content to the
  * next or previous tab that the indicator follows, which leaves vertical drags and controls that follow a
  * finger alone
  *
@@ -104,6 +104,82 @@ public class IndicatorTabPaneSkinTest {
             assertBounds(inHeaderArea(tabs, header(tabs, 1)), inHeaderArea(tabs, indicator(tabs)));
             var headers = (Region) tabs.lookup(".headers-region");
             assertBounds(inHeaderArea(tabs, headers), inHeaderArea(tabs, tabs.lookup(".tab-header-area > .track")));
+        });
+    }
+
+    // Material's fixed tabs, which TabPaneSkin's header must not take as too many for its width
+    @Test
+    public void androidTabsShareTheWidth() throws Exception {
+        var tabs = tabPane();
+        FxPlatform.runAndWait(() -> tabs.setMaxWidth(360));
+        show(MobileOs.ANDROID, true, tabs);
+        FxPlatform.runAndWait(() -> {
+            assertEquals(360, tabs.getWidth());
+            assertShares(tabs, 120);
+            assertEquals(60, labelText(tabs, 0).getCenterX(), 1, "the label in the middle");
+            assertEquals(labelText(tabs, 0).getWidth(), inHeaderArea(tabs, indicator(tabs)).getWidth(), 1);
+            assertEquals(60, inHeaderArea(tabs, indicator(tabs)).getCenterX(), 1);
+            tabs.getSelectionModel().select(2);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertShares(tabs, 120);
+            assertEquals(300, inHeaderArea(tabs, indicator(tabs)).getCenterX(), 1, "under the last label");
+            tabs.getTabs().add(new Tab("Fourth"));
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertShares(tabs, 90);
+            tabs.getTabs().remove(0, 2);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertShares(tabs, 180);
+            assertEquals(90, inHeaderArea(tabs, indicator(tabs)).getCenterX(), 1, "\"A\" is the first now");
+            tabs.setMaxWidth(300);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> assertShares(tabs, 150));
+    }
+
+    @Test
+    public void scrollableTabsKeepTheirWidths() throws Exception {
+        var segments = tabPane();
+        show(MobileOs.IOS, true, segments);
+        FxPlatform.runAndWait(() -> assertHugs(segments, "iOS"));
+
+        var tabs = tabPane();
+        FxPlatform.runAndWait(() -> tabs.setStyle("-mobile-tab-mode: scrollable;"));
+        show(MobileOs.ANDROID, true, tabs);
+        FxPlatform.runAndWait(() -> assertHugs(tabs, "inline"));
+    }
+
+    @Test
+    public void givesTheWidthsBack() throws Exception {
+        var tabs = tabPane();
+        FxPlatform.runAndWait(() -> {
+            tabs.setMaxWidth(360);
+            tabs.setTabMinWidth(20);
+            tabs.setTabMaxWidth(200);
+        });
+        show(MobileOs.ANDROID, true, tabs);
+        FxPlatform.runAndWait(() -> {
+            assertShares(tabs, 120);
+            tabs.setStyle("-mobile-tab-mode: scrollable;");
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertEquals(20, tabs.getTabMinWidth(), "scrollable");
+            assertEquals(200, tabs.getTabMaxWidth(), "scrollable");
+            assertTrue(header(tabs, 0).getWidth() < 120, "as wide as its label");
+            tabs.setStyle(null);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertShares(tabs, 120);
+            tabs.setSkin(null);
+            assertEquals(20, tabs.getTabMinWidth(), "disposed");
+            assertEquals(200, tabs.getTabMaxWidth(), "disposed");
         });
     }
 
@@ -383,6 +459,28 @@ public class IndicatorTabPaneSkinTest {
 
     private static Bounds inHeaderArea(TabPane tabs, Node node) {
         return tabs.lookup(".tab-header-area").sceneToLocal(node.localToScene(node.getLayoutBounds()));
+    }
+
+    // every tab that wide from the header's start to its end, without the header's menu of tabs
+    private static void assertShares(TabPane tabs, double width) {
+        int count = tabs.getTabs().size();
+        for (int i = 0; i < count; i++) {
+            Bounds tab = inHeaderArea(tabs, header(tabs, i));
+            assertEquals(width, tab.getWidth(), "tab " + i);
+            assertEquals(i * width, tab.getMinX(), "tab " + i);
+        }
+        assertEquals(count * width, tabs.getWidth());
+        assertFalse(tabs.lookup(".control-buttons-tab").isVisible(), "menu of tabs");
+    }
+
+    // the pane's own widths, every tab as wide as its label and padding
+    private static void assertHugs(TabPane tabs, String message) {
+        assertEquals(0, tabs.getTabMinWidth(), message);
+        assertEquals(Double.MAX_VALUE, tabs.getTabMaxWidth(), message);
+        for (int i = 0; i < tabs.getTabs().size(); i++) {
+            var tab = header(tabs, i);
+            assertEquals(labelText(tabs, i).getWidth() + tab.snappedLeftInset() + tab.snappedRightInset(), tab.getWidth(), 1, message + " tab " + i);
+        }
     }
 
     private static void assertBounds(Bounds expected, Bounds actual) {

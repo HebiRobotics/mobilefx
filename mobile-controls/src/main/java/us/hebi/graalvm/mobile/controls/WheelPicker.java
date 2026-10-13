@@ -115,6 +115,9 @@ public class WheelPicker<T> extends Control {
             case INCREMENT, DECREMENT -> {
                 if (!items.isEmpty()) {
                     int index = getSelectedIndex() + (action == AccessibleAction.INCREMENT ? 1 : -1);
+                    if (isWrapAround()) {
+                        turns.set(turns.get() + Math.floorDiv(index, items.size()));
+                    }
                     setSelectedIndex(isWrapAround() ? Math.floorMod(index, items.size()) : Math.max(0, Math.min(items.size() - 1, index)));
                 }
             }
@@ -130,6 +133,9 @@ public class WheelPicker<T> extends Control {
     private final ObservableList<T> items = FXCollections.observableArrayList();
     private final IntegerProperty selectedIndex = new SimpleIntegerProperty(this, "selectedIndex", -1);
     private final BooleanProperty wrapAround = new SimpleBooleanProperty(this, "wrapAround");
+    // the times a finger, a fling or a step took an endless wheel on from its last row to its first, less the times
+    // back, for a picker whose wheels carry over. A selection set from outside turns the wheel without it.
+    final IntegerProperty turns = new SimpleIntegerProperty(this, "turns");
     private final ObjectProperty<StringConverter<T>> converter = new SimpleObjectProperty<>(this, "converter", new StringConverter<>() {
         @Override
         public String toString(T item) {

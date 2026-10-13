@@ -189,7 +189,7 @@ public class ScrollingSkinsTest {
         });
     }
 
-    // a plain UITableView: no frame, a hairline under each row and the text, both 16 pt from the edges
+    // a plain UITableView: no frame, a 1 pt line under each row and the text, both 16 pt from the edges
     @Test
     public void iosListHasSeparatorsAndNoFrame() throws Exception {
         FxPlatform.runAndWait(() -> {
@@ -205,7 +205,7 @@ public class ScrollingSkinsTest {
                 assertEquals(Color.TRANSPARENT, line.getTopStroke(), platform.toString());
                 assertEquals(Color.TRANSPARENT, line.getLeftStroke(), platform.toString());
                 if (ios) {
-                    assertEquals(0.5, line.getWidths().getBottom(), platform.toString());
+                    assertEquals(1, line.getWidths().getBottom(), platform.toString());
                     assertEquals(16, line.getInsets().getLeft(), platform.toString());
                     assertEquals(16, line.getInsets().getRight(), platform.toString());
                     assertEquals(16, cell.lookup(".text").getBoundsInParent().getMinX(), 0.5, platform + " text inset");

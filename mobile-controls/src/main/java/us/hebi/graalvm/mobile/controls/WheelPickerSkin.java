@@ -229,6 +229,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         target = Math.max(0, control.getSelectedIndex());
         spin.stop();
         glide.stop();
+        following = true;
         offset.set(target);
         control.requestLayout();
     }
@@ -240,6 +241,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         if (event.getEventType() == MouseEvent.MOUSE_PRESSED) {
             // a press catches a spinning wheel where it is
             caught = spin.getStatus() == Animation.Status.RUNNING;
+            following = false;
             spin.stop();
             glide.stop();
             offset.set(offset.getValue());
@@ -359,6 +361,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         spin.stop();
         glide.stop();
         target = row;
+        following = !selectAtRest;
         offset.setOnFinished(selectAtRest ? event -> select(row) : null);
         if (isAnimated()) {
             offset.animateTo(spring, row, velocity);
@@ -369,6 +372,17 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
                 select(row);
             }
         }
+    }
+
+    // counts the times an endless wheel passes from its last row to its first for the picker, WheelPicker's turns
+    private void moved(double at) {
+        int turn = wraps ? Math.floorDiv((int) Math.round(at), getSkinnable().getItems().size()) : 0;
+        int passed = turn - this.turn;
+        this.turn = turn;
+        if (passed != 0 && !following) {
+            getSkinnable().turns.set(getSkinnable().turns.get() + passed);
+        }
+        placeRows(at);
     }
 
     private void select(int row) {
@@ -514,7 +528,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     private final Region selection = new Region();
     private final List<Label> rows = new ArrayList<>();
     // package-private for the tests, which play them by hand
-    final SpringTransition offset = new SpringTransition(PRECISION, this::placeRows);
+    final SpringTransition offset = new SpringTransition(PRECISION, this::moved);
     final Spin spin = new Spin();
     final Glide glide = new Glide();
     private final StyleableDoubleProperty selectedScale = new SimpleStyleableDoubleProperty(SELECTED_SCALE, this, "selectedScale", 1.0) {
@@ -540,6 +554,9 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     private boolean wraps;
     // the row the wheel is on or on its way to, on an endless wheel any whole number
     private int target;
+    // which time around an endless wheel shows its rows, and whether it turns to a selection set from outside
+    private int turn;
+    private boolean following;
     private boolean dragged;
     // whether the press stopped a spinning wheel, which is then no tap on a row
     private boolean caught;

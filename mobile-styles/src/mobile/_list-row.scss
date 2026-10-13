@@ -25,6 +25,8 @@ $accessory-stroke-width: 2.2 !default;
 $disclosure-shift: 4px !default;
 // UITableView's deselect, motion-reference.md
 $release: 480ms cubic-bezier(0.42, 0.02, 0.58, 0.99) !default;
+// the band of a section's header, the style class list-header on a label, which a theme without it leaves alone
+$header-height: null !default;
 
 .list-row {
   // an idiom: UITableViewCell's systemGray4 highlight, also for the press, against Material's container colour
@@ -138,6 +140,17 @@ $release: 480ms cubic-bezier(0.42, 0.02, 0.58, 0.99) !default;
 } @else {
   .dividers .list-row > .divider, .list-row.dividers > .divider {
     visibility: visible;
+  }
+}
+
+// the header of a section in a plain UITableView: Headline in the secondary label colour at the rows' margin
+@if $header-height {
+  .list-header {
+    -fx-min-height: $header-height;
+    -fx-padding: 0 $padding-x;
+    @include type(body);
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-fg-muted;
   }
 }
 

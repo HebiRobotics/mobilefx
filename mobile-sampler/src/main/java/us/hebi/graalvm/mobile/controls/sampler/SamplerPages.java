@@ -77,8 +77,10 @@ import us.hebi.graalvm.mobile.controls.TopBar;
 import us.hebi.graalvm.mobile.controls.WheelDatePicker;
 import us.hebi.graalvm.mobile.controls.WheelPicker;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Base64;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
@@ -459,9 +461,9 @@ public class SamplerPages {
         swipeContent.getTitle().setText("SwipeRow");
         swipeContent.getSubtitle().setText("Drag it to the left");
         var swipe = new SwipeRow(swipeContent)
-                .action(Icons.REFRESH, "Again", "again", () -> {
-                })
                 .action(Icons.CHECK, "Delete", "delete", () -> {
+                })
+                .action(Icons.REFRESH, "Again", "again", () -> {
                 });
         var rows = new VBox();
         for (int i = 1; i <= 8; i++) {
@@ -508,9 +510,11 @@ public class SamplerPages {
         return row;
     }
 
+    // the theme's header of a section on iOS, the caption where a theme has none
     private static Label rowSection(String text) {
-        var label = section(text);
-        label.setPadding(new Insets(12, 16, 4, 16));
+        var label = new Label(text);
+        label.getStyleClass().addAll("text-caption", "text-muted", "list-header");
+        label.getStylesheets().add(ANDROID_ROW_SECTION);
         return label;
     }
 
@@ -806,6 +810,10 @@ public class SamplerPages {
      * The id of the control whose popup the snapshot test opens
      */
     public static final String OPEN = "open";
+
+    // as a stylesheet, a padding set in code would replace the iOS theme's too
+    private static final String ANDROID_ROW_SECTION = "data:text/css;base64," + Base64.getEncoder().encodeToString(
+            ".root:android .list-header { -fx-padding: 12px 16px 4px 16px; }".getBytes(StandardCharsets.UTF_8));
 
     private SamplerPages() {
     }

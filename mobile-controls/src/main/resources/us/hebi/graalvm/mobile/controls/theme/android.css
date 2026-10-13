@@ -5555,6 +5555,16 @@ Text {
   -fx-border-width: 1px 0;
   -fx-border-insets: -1px 0;
 }
+.spinner > .decrement-arrow-button > .decrement-arrow {
+  -fx-shape: "M0 0h14v2H0z";
+  -fx-scale-shape: true;
+  -fx-padding: 1px 7px;
+}
+.spinner > .increment-arrow-button > .increment-arrow {
+  -fx-shape: "M6 0h2v6h6v2H8v6H6V8H0V6h6z";
+  -fx-scale-shape: true;
+  -fx-padding: 7px;
+}
 
 .button, .toggle-button, .toggle-button:selected, .toggle-button:selected:focused, .menu-button,
 .split-menu-button {
@@ -5702,7 +5712,7 @@ Text {
   -fx-underline: true;
 }
 
-.text-field, .password-field {
+.text-field, .password-field, .combo-box-base, .choice-box, .spinner {
   -fx-min-height: 56px;
 }
 
@@ -5717,24 +5727,13 @@ Text {
 .spinner > .text-field, .spinner > .text-field:readonly, .spinner > .text-field:readonly:focused {
   -fx-background-color: transparent;
 }
-.spinner > .decrement-arrow-button {
-  -fx-background-insets: 0;
-  -fx-background-radius: 0;
-}
-.spinner > .increment-arrow-button {
-  -fx-background-radius: 0 4px 4px 0;
-}
-.spinner > .increment-arrow-button:hover, .spinner > .decrement-arrow-button:hover {
-  -fx-background-color: -color-bg-subtle;
+.spinner > .increment-arrow-button, .spinner > .increment-arrow-button:hover, .spinner > .decrement-arrow-button, .spinner > .decrement-arrow-button:hover {
+  -fx-background-color: transparent;
 }
 .spinner > .increment-arrow-button:pressed, .spinner > .decrement-arrow-button:pressed {
-  -fx-background-color: -color-bg-selected;
-}
-.spinner:focused > .decrement-arrow-button {
-  -fx-background-insets: 1px 0;
-}
-.spinner:focused > .increment-arrow-button {
-  -fx-background-insets: 1px 1px 1px 0;
+  -fx-background-color: -color-bg-pressed;
+  -fx-background-insets: 3px 4px;
+  -fx-background-radius: 999px;
 }
 .spinner > .increment-arrow-button:disabled > .increment-arrow, .spinner > .decrement-arrow-button:disabled > .decrement-arrow {
   -fx-opacity: 0.38;

@@ -37,7 +37,7 @@
   $handle-stem-width: 0,
   $handle-knob-size: 22px,
   $handle-point-radius: 0,
-  // Material 3 has no stepper: two minimum targets inside the 1 dp outline of the 48 dp field
+  // Material 3 has no stepper: two minimum targets at the end of the outlined field
   $spinner-button-width: 48px,
   $spinner-button-height: 46px
 );
@@ -96,7 +96,8 @@
   $indicator-height: 3px,
   $indicator-min-width: 24px,
   $indicator-radius: 3px 3px 0 0,
-  $divider: 1px
+  $divider: 1px,
+  $mode: fixed
 );
 @use "mobile/tooltip" with (
   $radius: 4px,
