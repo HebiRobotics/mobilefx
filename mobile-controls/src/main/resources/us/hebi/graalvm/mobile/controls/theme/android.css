@@ -5833,6 +5833,8 @@ Text {
   -fx-background-color: -color-text-handle;
   -fx-pref-width: 22px;
   -fx-pref-height: 22px;
+  -fx-max-width: 32px;
+  -fx-max-height: 32px;
 }
 .text-handle.start > .knob {
   -fx-background-radius: 11px 0 11px 11px;
@@ -5841,12 +5843,29 @@ Text {
   -fx-background-radius: 0 11px 11px 11px;
 }
 .text-handle.insertion > .knob {
-  -fx-background-radius: 0 11px 11px 11px;
+  -fx-pref-width: 20px;
+  -fx-pref-height: 20px;
+  -fx-background-radius: 0 10px 10px 10px;
   -fx-rotate: 45;
+  -fx-max-width: 30px;
+  -fx-max-height: 30px;
 }
 .text-handle > .target {
-  -fx-pref-width: 48px;
-  -fx-pref-height: 48px;
+  -fx-pref-width: 44px;
+  -fx-pref-height: 33px;
+}
+.text-handle.start > .target {
+  -fx-translate-y: 5px;
+}
+.text-handle.end > .target {
+  -fx-translate-y: 5px;
+}
+.text-handle.insertion > .target {
+  -fx-pref-width: 30px;
+  -fx-pref-height: 33px;
+}
+.text-handle.insertion > .target {
+  -fx-translate-y: 4.5px;
 }
 
 .text-field, .text-field:focused, .password-field, .password-field:focused {

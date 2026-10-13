@@ -48,11 +48,19 @@ $handle-stem-width: 2px !default;
 $handle-knob-size: 10px !default;
 // the knob's corner on the end of the selection, square for Material's teardrop
 $handle-point-radius: 5px !default;
+// Material's insertion handle is smaller than the selection's
+$handle-insertion-knob-size: $handle-knob-size !default;
+// what a knob grows to under the finger that drags it, none for 0
+$handle-knob-dragged-size: 0 !default;
+$handle-insertion-knob-dragged-size: 0 !default;
 // where a finger takes a handle: a box around the knob, moved along the stem
 $handle-target-width: $min-target !default;
 $handle-target-height: $min-target !default;
 $handle-start-target-offset-y: 0 !default;
 $handle-end-target-offset-y: 0 !default;
+$handle-insertion-target-width: $handle-target-width !default;
+$handle-insertion-target-height: $handle-target-height !default;
+$handle-insertion-target-offset-y: 0 !default;
 // UITextField's rounded rect, lower than the minimum target that the field keeps around it: its height, corner
 // radius, outline and the text's inset
 $field-box-height: 34px !default;
@@ -809,6 +817,12 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     -fx-background-color: -color-text-handle;
     -fx-pref-width: $handle-knob-size;
     -fx-pref-height: $handle-knob-size;
+
+    // SelectionHandles scales the knob up to it
+    @if $handle-knob-dragged-size != 0 {
+      -fx-max-width: $handle-knob-dragged-size;
+      -fx-max-height: $handle-knob-dragged-size;
+    }
   }
 
   &.start > .knob {
@@ -821,8 +835,18 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 
   // Material's insertion handle, the end's drop turned to point up at the caret
   &.insertion > .knob {
-    -fx-background-radius: $handle-point-radius $handle-knob-size * 0.5 $handle-knob-size * 0.5 $handle-knob-size * 0.5;
+    @if $handle-insertion-knob-size != $handle-knob-size {
+      -fx-pref-width: $handle-insertion-knob-size;
+      -fx-pref-height: $handle-insertion-knob-size;
+    }
+
+    -fx-background-radius: $handle-point-radius $handle-insertion-knob-size * 0.5 $handle-insertion-knob-size * 0.5 $handle-insertion-knob-size * 0.5;
     -fx-rotate: 45;
+
+    @if $handle-insertion-knob-dragged-size != 0 {
+      -fx-max-width: $handle-insertion-knob-dragged-size;
+      -fx-max-height: $handle-insertion-knob-dragged-size;
+    }
   }
 
   // where a finger takes the handle, around the knob
@@ -840,6 +864,19 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   @if $handle-end-target-offset-y != 0 {
     &.end > .target {
       -fx-translate-y: $handle-end-target-offset-y;
+    }
+  }
+
+  @if $handle-insertion-target-width != $handle-target-width or $handle-insertion-target-height != $handle-target-height {
+    &.insertion > .target {
+      -fx-pref-width: $handle-insertion-target-width;
+      -fx-pref-height: $handle-insertion-target-height;
+    }
+  }
+
+  @if $handle-insertion-target-offset-y != 0 {
+    &.insertion > .target {
+      -fx-translate-y: $handle-insertion-target-offset-y;
     }
   }
 }

@@ -1,6 +1,12 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
 import javafx.beans.InvalidationListener;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ObservableBooleanValue;
 import javafx.beans.value.ObservableValue;
 import javafx.geometry.BoundingBox;
@@ -16,6 +22,7 @@ import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.PathElement;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Text;
+import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +33,8 @@ import java.util.List;
  * teardrops under both ends (style class "text-handle" with "start" or "end", parts "stem" and "knob"), and
  * Material's insertion handle, a drop under the caret ("insertion"), while {@link TextTouch} shows it. A
  * finger takes them by their "target", a touch-sized area around the knob, which the theme moves along the
- * stem. They follow the text as it scrolls and hide with their end out of view. While they show they are on
+ * stem. A knob with a maximum size in the theme grows to it under the finger that drags it, as Android's. They
+ * follow the text as it scrolls and hide with their end out of view. While they show they are on
  * the text handle layer of the control's {@link MobileRoot}, as the platforms' are in windows above the app:
  * drawn over a neighbour of the control and taken there whatever lies under them. Without a root they stay
  * with the skin's nodes. The highlight under the selected text gets the style class "selection-highlight".
@@ -96,6 +104,10 @@ final class SelectionHandles {
         if (displayed != null) {
             displayed.removeListener(update);
         }
+        setDragged(null);
+        for (Handle handle : List.of(start, end, insertion)) {
+            handle.growth.stop();
+        }
         hosts.removeAll(panes);
         if (highlight != null) {
             highlight.getStyleClass().remove("selection-highlight");
@@ -159,6 +171,29 @@ final class SelectionHandles {
     }
 
     /**
+     * The handle under the finger that drags it, null from the lift on. Another handle takes its size over at once:
+     * the same finger on the other side of a selection whose ends crossed.
+     */
+    void setDragged(Kind kind) {
+        Handle handle = kind == null ? null : handle(kind);
+        if (handle == dragged) {
+            return;
+        }
+        Handle before = dragged;
+        dragged = handle;
+        if (before != null && handle != null) {
+            before.growth.stop();
+            handle.grown.set(before.grown.get());
+            before.grown.set(0);
+        } else if (before != null) {
+            before.grow(false);
+        }
+        if (handle != null) {
+            handle.grow(true);
+        }
+    }
+
+    /**
      * The handle whose target a press picked, the one with its knob nearest to the finger where two overlap
      *
      * @param local the finger in the control's coordinates
@@ -180,20 +215,15 @@ final class SelectionHandles {
     }
 
     /**
-     * Whether the finger is on the insertion handle's line of text, over which its target reaches from the knob below
-     *
-     * @param local the finger in the control's coordinates
-     */
-    boolean isOnInsertionLine(Point2D local) {
-        return local.getY() < insertion.origin.getY() + insertion.lineHeight;
-    }
-
-    /**
      * The middle of the line at the handle's end, in the control's coordinates
      */
     Point2D point(Kind kind) {
-        Handle handle = kind == Kind.START ? start : kind == Kind.END ? end : insertion;
+        Handle handle = handle(kind);
         return handle.origin.add(0, handle.lineHeight / 2);
+    }
+
+    private Handle handle(Kind kind) {
+        return kind == Kind.START ? start : kind == Kind.END ? end : insertion;
     }
 
     /**
@@ -234,6 +264,7 @@ final class SelectionHandles {
             pane.getChildren().addAll(stem, knob, target);
             pane.setManaged(false);
             pane.setVisible(false);
+            grown.addListener(obs -> scale());
         }
 
         void place(Bounds line, boolean material, Bounds visible) {
@@ -275,6 +306,39 @@ final class SelectionHandles {
             double top = origin.getY() + Math.min(0, knobY);
             double bottom = origin.getY() + Math.max(lineHeight, knobY + knobHeight);
             pane.setVisible(inView(new BoundingBox(origin.getX(), top, 0, bottom - top), visible) != null);
+            scale();
+        }
+
+        // to the knob's maximum size and back, at once where the scene prefers reduced motion
+        void grow(boolean on) {
+            growth.stop();
+            double to = on && knob.getMaxWidth() > 0 ? 1 : 0;
+            if (grown.get() == to) {
+                return;
+            }
+            if (!Motion.isOn(control)) {
+                grown.set(to);
+                return;
+            }
+            growth.getKeyFrames().setAll(new KeyFrame(on ? Motion.TEXT_HANDLE_GROW : Motion.TEXT_HANDLE_SHRINK,
+                    new KeyValue(grown, to, Interpolator.EASE_OUT)));
+            var root = MobileRoot.of(control);
+            if (root != null) {
+                root.play(growth);
+            } else {
+                growth.play();
+            }
+        }
+
+        // about its point on the end of the line, which stays there
+        void scale() {
+            double size = Skins.width(knob);
+            double factor = 1 + grown.get() * Math.max(0, knob.getMaxWidth() / size - 1);
+            double out = (factor - 1) * size / 2;
+            knob.setScaleX(factor);
+            knob.setScaleY(factor);
+            knob.setTranslateX(kind == Kind.INSERTION ? 0 : kind == Kind.START ? -out : out);
+            knob.setTranslateY(kind == Kind.INSERTION ? out * Math.sqrt(2) : out);
         }
 
         Point2D knobCenter() {
@@ -298,6 +362,9 @@ final class SelectionHandles {
         final Region knob = new Region();
         final Region target = new Region();
         final Rectangle clip = new Rectangle();
+        // 0 at the knob's own size, 1 at its maximum
+        final DoubleProperty grown = new SimpleDoubleProperty();
+        final Timeline growth = new Timeline();
         // [control px] the top of the line at the handle's end
         Point2D origin = Point2D.ZERO;
         double lineHeight;
@@ -419,6 +486,7 @@ final class SelectionHandles {
     private final Handle end = new Handle(Kind.END, "end");
     private final Handle insertion = new Handle(Kind.INSERTION, "insertion");
     private final List<Node> panes = List.of(start.pane, end.pane, insertion.pane);
+    private Handle dragged;
     // the skin's nodes or the layer's
     private List<Node> hosts;
     private MobileRoot.LayerRegion layer;

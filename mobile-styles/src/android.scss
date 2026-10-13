@@ -37,6 +37,18 @@
   $handle-stem-width: 0,
   $handle-knob-size: 22px,
   $handle-point-radius: 0,
+  // measured on a Samsung S20 (Android 13, Material 3 1.13): a selection handle is taken within 44 x 33 dp, from
+  // its knob's top to 10 dp below it, the insertion handle within 30 dp from its tip down; a dragged knob grows
+  $handle-target-width: 44px,
+  $handle-target-height: 33px,
+  $handle-start-target-offset-y: 5px,
+  $handle-end-target-offset-y: 5px,
+  $handle-knob-dragged-size: 32px,
+  $handle-insertion-knob-size: 20px,
+  $handle-insertion-knob-dragged-size: 30px,
+  $handle-insertion-target-width: 30px,
+  $handle-insertion-target-height: 33px,
+  $handle-insertion-target-offset-y: 4.5px,
   // Material 3 has no stepper: two minimum targets at the end of the outlined field
   $spinner-button-width: 48px,
   $spinner-button-height: 46px

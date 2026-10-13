@@ -196,6 +196,10 @@ public class Motion {
     public static final Duration SWITCH_SLIDE = Duration.millis(250);
     // its handle to the pressed size before it leaves, in the themes, measured on the S20 as about 70 ms
     public static final Duration SWITCH_HANDLE_GROW = Duration.millis(70);
+    // Android's text handle to its size under the finger that drags it and back at the lift, 170 to 180 ms and
+    // 190 to 225 ms on the S20 (Android 13), both easing out
+    public static final Duration TEXT_HANDLE_GROW = Duration.millis(175);
+    public static final Duration TEXT_HANDLE_SHRINK = Duration.millis(200);
     // CheckBox's fill and its check mark, in the themes, measured on the S20 as about 50 and 65 ms
     public static final Duration CHECK_BOX_FILL = Duration.millis(50);
     public static final Duration CHECK_MARK = Duration.millis(65);

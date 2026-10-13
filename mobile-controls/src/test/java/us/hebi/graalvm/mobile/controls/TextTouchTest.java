@@ -27,6 +27,7 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
@@ -181,11 +182,85 @@ public class TextTouchTest {
             assertFalse(menuItems().isEmpty(), platform + " the menu after the drag");
             dragHandle(field, "start", at(field, 4), at(field, 0));
             assertEquals(new IndexRange(0, 12), FxPlatform.runAndWait(field::getSelection), platform + " start");
-            // not past the other end
+            // onto the other end, with no text past it
             dragHandle(field, "start", at(field, 0), at(field, 12));
             assertEquals(new IndexRange(11, 12), FxPlatform.runAndWait(field::getSelection), platform + " one character left");
             hidePopups();
         }
+    }
+
+    // UITextField (part 27) and Android's EditText (part 26): the other end stays, the dragged one keeps a character
+    // on it and goes on past it, as the other kind of handle, and no caret is left on the way
+    @Test
+    public void handlesCross() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var scene = showInRoot(platform, FxPlatform.runAndWait(() -> {
+                var box = new VBox(field);
+                box.setPadding(new Insets(60, 20, 20, 20));
+                return box;
+            }));
+            var seen = new ArrayList<IndexRange>();
+            FxPlatform.runAndWait(() -> field.selectionProperty().addListener((obs, old, selection) -> seen.add(selection)));
+
+            // the end to the left, past the start at 4
+            select(field, 4, 8);
+            seen.clear();
+            FxPlatform.runAndWait(() -> {
+                Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
+                touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                dragTo(scene, field, grab, 8, 6);
+                assertEquals(new IndexRange(4, 6), field.getSelection(), platform + " toward the start");
+                dragTo(scene, field, grab, 8, 4);
+                assertEquals(new IndexRange(4, 5), field.getSelection(), platform + " one character on the start");
+                dragTo(scene, field, grab, 8, 3);
+                assertEquals(new IndexRange(3, 4), field.getSelection(), platform + " past the start");
+                assertEquals(3, field.getCaretPosition(), platform + " the caret on the dragged end");
+                assertTrue(isGrown(scene, "start") == (platform == MobileOs.ANDROID) && !isGrown(scene, "end"), platform + " now the start's handle");
+                dragTo(scene, field, grab, 8, 0);
+                assertEquals(new IndexRange(0, 4), field.getSelection(), platform + " on to the left");
+                // and back
+                dragTo(scene, field, grab, 8, 4);
+                assertEquals(new IndexRange(3, 4), field.getSelection(), platform + " one character on its way back");
+                dragTo(scene, field, grab, 8, 10);
+                assertEquals(new IndexRange(4, 10), field.getSelection(), platform + " the end's again");
+                assertTrue(isGrown(scene, "end") == (platform == MobileOs.ANDROID) && !isGrown(scene, "start"), platform + " the end's handle again");
+                dragTo(scene, field, grab, 8, 1);
+                touch(scene, MouseEvent.MOUSE_RELEASED, grab.add(at(field, 1).getX() - at(field, 8).getX(), 0));
+                assertEquals(new IndexRange(1, 4), field.getSelection(), platform + " at the lift");
+                assertFalse(isGrown(scene, "start") || isGrown(scene, "end"), platform + " after the lift");
+            });
+            assertFalse(menuItems().isEmpty(), platform + " the menu after the drag");
+            hidePopups();
+
+            // the start to the right, past the end at 8
+            select(field, 4, 8);
+            FxPlatform.runAndWait(() -> {
+                Point2D grab = center(shownHandle(scene, "start").lookup(".knob"));
+                touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                dragTo(scene, field, grab, 4, 8);
+                assertEquals(new IndexRange(7, 8), field.getSelection(), platform + " one character on the end");
+                dragTo(scene, field, grab, 4, 11);
+                assertEquals(new IndexRange(8, 11), field.getSelection(), platform + " past the end");
+                assertEquals(11, field.getCaretPosition(), platform.name());
+                assertTrue(isGrown(scene, "end") == (platform == MobileOs.ANDROID) && !isGrown(scene, "start"), platform + " now the end's handle");
+                touch(scene, MouseEvent.MOUSE_RELEASED, grab.add(at(field, 11).getX() - at(field, 4).getX(), 0));
+                assertEquals(new IndexRange(8, 11), field.getSelection(), platform + " at the lift");
+            });
+            hidePopups();
+            assertTrue(seen.stream().noneMatch(selection -> selection.getLength() == 0), platform + " never a caret: " + seen);
+        }
+    }
+
+    // the finger that took a handle at the index, moved along the line to another
+    private static void dragTo(Scene scene, TextInputControl control, Point2D grab, int from, int to) {
+        touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(at(control, to).getX() - at(control, from).getX(), 0));
+    }
+
+    // Android's knob under the finger, once it has its size
+    private static boolean isGrown(Scene scene, String end) {
+        ((MobileRoot) scene.getRoot()).finishTransitions();
+        return shownHandle(scene, end).lookup(".knob").getScaleX() > 1;
     }
 
     @Test
@@ -206,9 +281,11 @@ public class TextTouchTest {
                     var knob = handle.lookup(".knob").getBoundsInParent();
                     assertEquals(knob.getCenterX(), target.getCenterX(), 0.5, name + " beside the knob");
                     if (platform == MobileOs.ANDROID) {
-                        assertEquals(48, target.getWidth(), name);
-                        assertEquals(48, target.getHeight(), name);
-                        assertEquals(knob.getCenterY(), target.getCenterY(), 0.5, name + " around the knob");
+                        // an EditText's on the S20 (Android 13), from the knob's middle: 11 dp up to its top, 21 dp down
+                        assertEquals(44, target.getWidth(), name);
+                        assertEquals(33, target.getHeight(), name);
+                        assertEquals(knob.getMinY(), target.getMinY(), 0.51, name + " from the knob's top");
+                        assertEquals(knob.getCenterY() + 21.5, target.getMaxY(), 0.01, name + " to below the knob");
                         continue;
                     }
                     // UITextField's of iOS 27, measured from the knob's middle: 8.5 pt away from the text, 33.5 pt over it
@@ -223,6 +300,141 @@ public class TextTouchTest {
                             name + " over the knob " + knob + " in " + target);
                 }
             });
+        }
+    }
+
+    // an EditText's on the S20 (Android 13): a teardrop of 20 x 24 dp, taken within 30 dp from its tip to 21 dp
+    // below its circle's middle
+    @Test
+    public void androidInsertionHandleIsSmaller() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        show(MobileOs.ANDROID, field);
+        focus(field, 0);
+        tap(field, at(field, 4));
+        FxPlatform.runAndWait(() -> {
+            var handle = field.lookup(".text-handle.insertion");
+            assertTrue(handle.isVisible());
+            var knob = (Region) handle.lookup(".knob");
+            assertEquals(20, knob.getWidth());
+            assertEquals(20, knob.getHeight());
+            // the square's corner is the drop's tip, on the caret's lower end
+            var drop = knob.getBoundsInParent();
+            double tip = drop.getMinY();
+            double middle = drop.getCenterY();
+            assertEquals(24.1, 10 + middle - tip, 0.1, "the circle and its tip");
+            var target = handle.lookup(".target").getBoundsInParent();
+            assertEquals(30, target.getWidth());
+            assertEquals(33, target.getHeight());
+            assertEquals(drop.getCenterX(), target.getCenterX(), 0.01);
+            assertEquals(middle + 21, target.getMaxY(), 0.01);
+            assertTrue(target.getMinY() >= tip, "not over the line, where a tap is the text's");
+        });
+    }
+
+    // 22 to 32 dp and 20 to 30 dp on the S20 (desk M-T5), about its point on the line's end
+    @Test
+    public void androidKnobGrowsWhileDragged() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (boolean motion : new boolean[]{false, true}) {
+                String name = platform + (motion ? " with motion" : " with reduced motion");
+                var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+                var scene = showInRoot(platform, FxPlatform.runAndWait(() -> {
+                    var box = new VBox(field);
+                    box.setPadding(new Insets(60, 20, 20, 20));
+                    return box;
+                }));
+                var root = FxPlatform.runAndWait(() -> (MobileRoot) scene.getRoot());
+                FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(!motion));
+                select(field, 4, 8);
+                FxPlatform.runAndWait(() -> {
+                    for (String end : List.of("start", "end")) {
+                        var knob = shownHandle(scene, end).lookup(".knob");
+                        var rest = knob.getBoundsInParent();
+                        double point = end.equals("start") ? rest.getMaxX() : rest.getMinX();
+                        Point2D grab = center(knob);
+                        touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                        if (motion) {
+                            assertTrue(knob.getBoundsInParent().getWidth() < 32, name + " " + end + " on its way");
+                            root.finishTransitions();
+                        }
+                        var grown = knob.getBoundsInParent();
+                        if (platform == MobileOs.IOS) {
+                            assertEquals(rest, grown, name + " " + end + " UIKit's dot keeps its size");
+                        } else {
+                            assertEquals(32, grown.getWidth(), 0.01, name + " " + end);
+                            assertEquals(32, grown.getHeight(), 0.01, name + " " + end);
+                            assertEquals(point, end.equals("start") ? grown.getMaxX() : grown.getMinX(), 0.01, name + " " + end + " point on the end");
+                            assertEquals(rest.getMinY(), grown.getMinY(), 0.01, name + " " + end + " under the line");
+                        }
+                        touch(scene, MouseEvent.MOUSE_RELEASED, grab);
+                        if (motion) {
+                            root.finishTransitions();
+                        }
+                        assertEquals(rest, knob.getBoundsInParent(), name + " " + end + " back after the lift");
+                    }
+                });
+                hidePopups();
+                if (platform != MobileOs.ANDROID) {
+                    continue;
+                }
+                FxPlatform.runAndWait(() -> field.positionCaret(4));
+                FxPlatform.runAndWait(() -> {
+                    Point2D caret = at(field, 4);
+                    touch(scene, MouseEvent.MOUSE_PRESSED, caret);
+                    touch(scene, MouseEvent.MOUSE_RELEASED, caret);
+                });
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    root.finishTransitions();
+                    var knob = shownHandle(scene, "insertion").lookup(".knob");
+                    var rest = knob.getBoundsInParent();
+                    Point2D grab = center(knob);
+                    touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                    root.finishTransitions();
+                    var grown = knob.getBoundsInParent();
+                    assertEquals(1.5 * rest.getWidth(), grown.getWidth(), 0.01, name + " insertion");
+                    assertEquals(rest.getMinY(), grown.getMinY(), 0.01, name + " insertion tip on the caret");
+                    assertEquals(rest.getCenterX(), grown.getCenterX(), 0.01, name + " insertion");
+                    touch(scene, MouseEvent.MOUSE_RELEASED, grab);
+                    root.finishTransitions();
+                    assertEquals(rest, knob.getBoundsInParent(), name + " insertion back after the lift");
+                });
+                hidePopups();
+            }
+        }
+    }
+
+    // iOS's glass sends a right press and the request for a hold, also on a knob, which is not below the field under a root
+    @Test
+    public void holdOnAHandleOpensNoContextMenu() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var scene = showInRoot(platform, FxPlatform.runAndWait(() -> {
+                var box = new VBox(field);
+                box.setPadding(new Insets(60, 20, 20, 20));
+                return box;
+            }));
+            select(field, 4, 8);
+            FxPlatform.runAndWait(() -> {
+                var requests = new ArrayList<Event>();
+                EventHandler<ContextMenuEvent> onRequest = requests::add;
+                scene.addEventHandler(ContextMenuEvent.CONTEXT_MENU_REQUESTED, onRequest);
+                var target = shownHandle(scene, "end").lookup(".target");
+                Point2D grab = center(target);
+                touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                Event.fireEvent(target, new ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED, grab.getX(), grab.getY(),
+                        grab.getX(), grab.getY(), false, new PickResult(target, grab.getX(), grab.getY())));
+                scene.removeEventHandler(ContextMenuEvent.CONTEXT_MENU_REQUESTED, onRequest);
+                assertTrue(requests.isEmpty(), platform + " the handle keeps the request");
+                assertTrue(((MobileRoot) scene.getRoot()).getLayer(MobileRoot.Layer.MENU).children().isEmpty(), platform.name());
+                // and still has the finger
+                touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(30, 0));
+                touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(200, 0));
+                assertEquals(new IndexRange(4, 12), field.getSelection(), platform.name());
+            });
+            assertTrue(menuItems().isEmpty(), platform + " no menu under the held finger");
+            FxPlatform.runAndWait(() -> touch(scene, MouseEvent.MOUSE_RELEASED, at(field, 12)));
+            hidePopups();
         }
     }
 
@@ -322,20 +534,24 @@ public class TextTouchTest {
         assertTrue(menuItems().isEmpty(), "the menu too");
     }
 
-    // The first tap puts the handle under the caret, and its touch target reaches up over the line
+    // The first tap puts the handle under the caret, whose touch target begins under the line
     @Test
     public void androidDoubleTapOnTheInsertionHandleSelectsTheWord() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
-        show(MobileOs.ANDROID, field);
+        var scene = show(MobileOs.ANDROID, field);
         focus(field, 0);
         var insertion = FxPlatform.runAndWait(() -> field.lookup(".text-handle.insertion"));
         var target = FxPlatform.runAndWait(() -> insertion.lookup(".target"));
         tap(field, at(field, 9));
         assertTrue(FxPlatform.runAndWait(insertion::isVisible), "after the first tap");
-        // where the scene picks the handle and not the text
-        Point2D low = FxPlatform.runAndWait(() -> new Point2D(at(field, 9).getX(), target.localToScene(target.getLayoutBounds()).getMinY() + 1));
-        assertTrue(FxPlatform.runAndWait(() -> field.localToScene(field.getLayoutBounds()).contains(low)), "on the field at " + low);
-        tap(target, low);
+        // on the line the scene picks the text and not the handle
+        FxPlatform.runAndWait(() -> {
+            Point2D line = at(field, 9);
+            assertFalse(target.localToScene(target.getBoundsInLocal()).contains(line), "the line at " + line + " is the text's");
+            touch(scene, MouseEvent.MOUSE_PRESSED, line);
+            touch(scene, MouseEvent.MOUSE_RELEASED, line);
+        });
+        FxPlatform.waitForEvents();
         assertEquals(new IndexRange(4, 12), FxPlatform.runAndWait(field::getSelection));
         assertEquals(List.of("Cut", "Copy", "Paste", "Select all"), menuItems());
         hidePopups();
