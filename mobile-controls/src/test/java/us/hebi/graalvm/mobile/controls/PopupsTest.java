@@ -17,6 +17,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Control;
 import javafx.scene.control.DateCell;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.ListCell;
@@ -63,7 +64,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The stock popups as an installed theme shows them: a ChoiceBox's menu and a ComboBox's list below the box
- * or above it and clear of the system bars and a landscape cutout, the list on its selected item, no CSS warnings inside the popups,
+ * or above it and clear of the system bars and a landscape cutout, the box as wide as -mobile-width says, the list on its selected item, no CSS warnings inside the popups,
  * a DatePicker's CalendarView that a pick closes and that opens without the keyboard as an editable ComboBox's
  * list does, the finger's row lit in a list, the open motion only while the scene wants motion, a finger that scrolls a list or menu picks nothing,
  * and a menu taller than the screen that scrolls by a finger's drag and a held arrow, opens on the selected item and shows its rows under the arrows
@@ -182,6 +183,7 @@ public class PopupsTest {
     @Test
     public void choiceBoxKeepsItsWidthWhenItOpens() throws Exception {
         var choice = FxPlatform.runAndWait(() -> {
+            MobileTheme.setPlatform(MobileOs.IOS);
             var created = new ChoiceBox<String>();
             // the menu wider than the box
             created.getItems().addAll("Buttons", "Navigation", "A page with a much longer name");
@@ -199,6 +201,124 @@ public class PopupsTest {
         FxPlatform.waitForEvents();
         assertEquals(closed, open, 1E-6, "open");
         assertEquals(closed, FxPlatform.runAndWait(choice::getWidth), 1E-6, "closed again");
+    }
+
+    @Test
+    public void comboBoxKeepsItsWidthWhenItOpens() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            // a row much wider than the box, and rows about as wide as it
+            for (var items : List.of(List.of("Buttons", "Navigation", "A page with a much longer name"), List.of("Apple", "Banana", "Cherry"))) {
+                var combo = FxPlatform.runAndWait(() -> {
+                    MobileTheme.setPlatform(platform);
+                    var created = new ComboBox<String>();
+                    created.getItems().addAll(items);
+                    created.getSelectionModel().select(1);
+                    return created;
+                });
+                FxPlatform.showScene(() -> new Scene(new VBox(combo)), 393, 600);
+                FxPlatform.waitForEvents();
+                var what = platform + " " + items;
+                double closed = FxPlatform.runAndWait(combo::getWidth);
+                FxPlatform.runAndWait(combo::show);
+                FxPlatform.waitForEvents();
+                // the box is measured again at its next layout, as after a pick
+                FxPlatform.runAndWait(combo::requestLayout);
+                FxPlatform.waitForEvents();
+                double open = FxPlatform.runAndWait(combo::getWidth);
+                assertTrue(FxPlatform.runAndWait(() -> popupList(combo).getWidth()) >= closed, what + " a list as wide as the box or wider");
+                hidePopups();
+                FxPlatform.runAndWait(combo::requestLayout);
+                FxPlatform.waitForEvents();
+                assertEquals(closed, open, 1E-6, what + " open");
+                assertEquals(closed, FxPlatform.runAndWait(combo::getWidth), 1E-6, what + " closed again");
+            }
+        }
+    }
+
+    @Test
+    public void boxWidthFollowsThePlatform() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (boolean combo : new boolean[]{true, false}) {
+                var what = platform + (combo ? " ComboBox" : " ChoiceBox");
+                double[] selected = boxWidths(platform, combo, false, "-mobile-width: selected");
+                double[] longest = boxWidths(platform, combo, false, "-mobile-width: longest");
+                // UIKit's pop-up button, as wide as the selected title
+                assertTrue(selected[0] < selected[1] && selected[1] < selected[2], what + " selected " + List.of(selected[0], selected[1], selected[2]));
+                assertEquals(selected[0], selected[3], 1E-6, what + " selected, open");
+                assertEquals(selected[0], selected[4], 1E-6, what + " selected, closed again");
+                // Android's Spinner, as wide as the longest item whatever is selected
+                for (int i = 0; i < 5; i++) {
+                    assertEquals(longest[0], longest[i], 1E-6, what + " longest " + i);
+                }
+                assertEquals(selected[2], longest[0], 1E-6, what + " longest");
+                assertTrue(selected[5] >= selected[3] - 1, what + " selected, a popup of " + selected[5] + " under a box of " + selected[3]);
+                assertTrue(longest[5] >= longest[3] - 1, what + " longest, a popup of " + longest[5] + " under a box of " + longest[3]);
+                // the theme's own, which the app's style above overrides on either platform
+                assertArrayEquals(platform == MobileOs.IOS ? selected : longest, boxWidths(platform, combo, false, null), 1E-6, what + " by its theme");
+            }
+            double[] editable = boxWidths(platform, true, true, null);
+            for (int i = 0; i < 5; i++) {
+                assertEquals(editable[0], editable[i], 1E-6, platform + " editable ComboBox " + i);
+            }
+        }
+    }
+
+    // The box's width with each of its three items selected, then with the first one again while open and closed
+    // again, and its popup's
+    private double[] boxWidths(MobileOs platform, boolean combo, boolean editable, String style) throws Exception {
+        var items = List.of("Buttons", "Navigation", "A page with a longer name");
+        Control box = FxPlatform.runAndWait(() -> {
+            MobileTheme.setPlatform(platform);
+            Control created;
+            if (combo) {
+                var comboBox = new ComboBox<String>();
+                comboBox.getItems().addAll(items);
+                comboBox.setEditable(editable);
+                created = comboBox;
+            } else {
+                var choiceBox = new ChoiceBox<String>();
+                choiceBox.getItems().addAll(items);
+                created = choiceBox;
+            }
+            created.setStyle(style);
+            return created;
+        });
+        FxPlatform.showScene(() -> new Scene(new VBox(box)), 393, 600);
+        double[] widths = new double[6];
+        for (int i = 0; i < 4; i++) {
+            int index = i % 3;
+            FxPlatform.runAndWait(() -> {
+                if (box instanceof ComboBox<?> comboBox) {
+                    comboBox.getSelectionModel().select(index);
+                } else {
+                    ((ChoiceBox<?>) box).getSelectionModel().select(index);
+                }
+            });
+            FxPlatform.waitForEvents();
+            if (i < 3) {
+                widths[i] = FxPlatform.runAndWait(box::getWidth);
+            }
+        }
+        FxPlatform.runAndWait(() -> {
+            if (box instanceof ComboBox<?> comboBox) {
+                comboBox.show();
+            } else {
+                ((ChoiceBox<?>) box).show();
+            }
+        });
+        FxPlatform.waitForEvents();
+        // the box is measured again at its next layout, as after a pick
+        FxPlatform.runAndWait(box::requestLayout);
+        FxPlatform.waitForEvents();
+        widths[3] = FxPlatform.runAndWait(box::getWidth);
+        widths[5] = FxPlatform.runAndWait(() -> box instanceof ChoiceBox<?> choiceBox
+                ? menuBounds(choiceBox).getWidth()
+                : ((ComboBoxListViewSkin<?>) box.getSkin()).getPopupContent().getLayoutBounds().getWidth());
+        hidePopups();
+        FxPlatform.runAndWait(box::requestLayout);
+        FxPlatform.waitForEvents();
+        widths[4] = FxPlatform.runAndWait(box::getWidth);
+        return widths;
     }
 
     @Test

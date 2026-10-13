@@ -6385,6 +6385,9 @@ Text {
   .list-row:active {
     transition: all 0ms;
   }
+  .list-row:canceled {
+    transition: all 0ms;
+  }
 }
 .context-menu, .combo-box-popup {
   -color-menu-bg: -color-bg-overlay;
@@ -6495,6 +6498,14 @@ Text {
 }
 .choice-box > .open-button {
   -fx-padding: 0 0 0 28px;
+}
+
+.combo-box, .choice-box {
+  -mobile-width: selected;
+}
+
+.combo-box:editable {
+  -mobile-width: longest;
 }
 
 .text-menu {

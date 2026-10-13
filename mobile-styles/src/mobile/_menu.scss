@@ -3,7 +3,7 @@
 // checkmark on the left of the selected item; Material 3's menu on Android, 48 dp rows, a divider between
 // groups and the selected item in a container colour. -color-menu-bg is the container, -color-menu-separator
 // the lines, -color-menu-selected the selected item's fill on Android. A ChoiceBox drops its menu below the box,
-// a ComboBox's list scrolls without closing.
+// a ComboBox's list scrolls without closing. The closed box of both is as wide as -mobile-width says.
 @use "settings/config" as cfg;
 @use "type" as *;
 @use "shape";
@@ -24,6 +24,9 @@ $group-padding: 0 !default;
 $group-separator: 8px !default;
 $shadow-radius: 32px !default;
 $shadow-offset-y: 8px !default;
+// the closed box of a ComboBox and a ChoiceBox: selected for the selected value's width, longest for the
+// longest item's
+$box-width: selected !default;
 
 .context-menu, .combo-box-popup {
   -color-menu-bg: -color-bg-overlay;
@@ -183,4 +186,14 @@ $shadow-offset-y: 8px !default;
   > .open-button {
     -fx-padding: 0 0 0 (2 * cfg.$padding-x);
   }
+}
+
+// UIKit's pop-up button is as wide as its selected title, Android's Spinner as its longest item. An editable
+// ComboBox is a text field, which keeps its width.
+.combo-box, .choice-box {
+  -mobile-width: $box-width;
+}
+
+.combo-box:editable {
+  -mobile-width: longest;
 }

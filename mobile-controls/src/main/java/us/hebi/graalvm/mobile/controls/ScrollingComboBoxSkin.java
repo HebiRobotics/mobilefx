@@ -1,6 +1,9 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.beans.InvalidationListener;
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
 import javafx.event.EventHandler;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
@@ -16,12 +19,16 @@ import javafx.stage.PopupWindow;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 /**
  * ComboBox's own skin whose list a finger can scroll and then pick from. The stock skin hides the
  * list on every release, so the end of a drag that scrolled it closed it. The row under a finger that
  * has not moved is {@link Gestures#ACTIVE}, as in {@link MenuDrag}, since a touch leaves :hover on the
  * row it lifted from. The list drops like {@link DropDownChoiceBoxSkin}'s menu, clear of the system bars,
- * and opens on the selected item.
+ * and opens on the selected item. The closed box is as wide as -mobile-width says ({@link BoxWidth}).
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -36,6 +43,49 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         getPopupContent().addEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         getPopupContent().addEventHandler(MouseEvent.MOUSE_RELEASED, onReleased);
         registerChangeListener(control.showingProperty(), obs -> activate(null));
+        arrowButton = Skins.part(this, "arrow-button");
+        registerChangeListener(control.itemsProperty(), obs -> longestItem.setItems(control.getItems()));
+        registerChangeListener(control.converterProperty(), obs -> control.requestLayout());
+        longestItem.setItems(control.getItems());
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    // The box alone for the selected value. For the longest item the stock skin's width, the wider of the box and
+    // its list, with the list's as it was before it first opened: the list measures its rows in the box's style
+    // until then and the visible ones in the popup's from then on, so the box grew once it had opened. And the box
+    // as with the longest item in it, which is wider than that item's row.
+    @Override
+    protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
+        double stock = super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
+        var list = getPopupContent();
+        boolean closed = list.getScene() == null || !(list.getScene().getWindow() instanceof PopupWindow);
+        if (closed) {
+            closedListWidth = list.prefWidth(height);
+        }
+        @SuppressWarnings("unchecked")
+        var control = (ComboBox<T>) getSkinnable();
+        // the box as ComboBoxBaseSkin measures it. getDisplayNode puts the value back into an editor that the user
+        // is typing in.
+        var display = control.isEditable() ? control.getEditor() : getDisplayNode();
+        var arrow = arrowButton.getChildrenUnmodifiable().get(0);
+        double around = leftInset + arrowButton.snappedLeftInset() + snapSizeX(arrow.prefWidth(-1)) + arrowButton.snappedRightInset() + rightInset;
+        double box = around + (display == null ? 0 : display.prefWidth(height));
+        if (width.get() == BoxWidth.SELECTED) {
+            return box;
+        }
+        // the stock cells show the converter's text, an app's own may show anything
+        double longestBox = display instanceof ListCell<?> cell && control.getButtonCell() == null && control.getCellFactory() == null
+                ? around + cell.snappedLeftInset() + longestItem.textWidth(cell.getFont(), control.getConverter()) + cell.snappedRightInset()
+                : 0;
+        return Math.max(closed ? stock : Math.max(box, closedListWidth), longestBox);
     }
 
     @Override
@@ -49,6 +99,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
             ((Region) getPopupContent()).heightProperty().removeListener(onMoved);
         }
         activate(null);
+        longestItem.dispose();
         super.dispose();
     }
 
@@ -194,9 +245,25 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     private final EventHandler<MouseEvent> onDragged = this::dragged;
     private final EventHandler<MouseEvent> onReleased = this::released;
     private final InvalidationListener onMoved = observable -> placeAgain();
+    private final Region arrowButton;
+    private final LongestItem<T> longestItem = new LongestItem<>(() -> getSkinnable().requestLayout());
+    private final StyleableObjectProperty<BoxWidth> width = BoxWidth.property(this, getSkinnable(), WIDTH);
+    // [px] the list's pref width while it was still in the box's scene
+    private double closedListWidth;
     private PopupWindow placed;
     private boolean placing;
     private Point2D start;
     private Node activeCell;
+
+    // the property is the skin's, which only the current skin of a control has
+    private static final CssMetaData<ComboBox<?>, BoxWidth> WIDTH = BoxWidth.metaData(
+            control -> ((ScrollingComboBoxSkin<?>) control.getSkin()).width);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(ComboBoxListViewSkin.getClassCssMetaData());
+        list.add(WIDTH);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
 
 }

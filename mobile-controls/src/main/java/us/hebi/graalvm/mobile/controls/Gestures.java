@@ -132,7 +132,7 @@ public class Gestures {
             // a finger that moves is scrolling or swiping, not tapping
             moved = true;
             longPressTimer.stop();
-            setPressed(false);
+            cancelPressed();
         }
     }
 
@@ -159,9 +159,21 @@ public class Gestures {
             return;
         }
         longPressTimer.stop();
-        setPressed(false);
+        cancelPressed();
         start = null;
         claimed = null;
+    }
+
+    // Lets go without the fade of a release: styled once while :canceled, whose rules leave the fade out, as
+    // _list-row.scss on iOS. A fade that has started runs on, so a finger that leaves the slop cancels it too.
+    private void cancelPressed() {
+        if (!pressed) {
+            return;
+        }
+        node.pseudoClassStateChanged(CANCELED_STATE, true);
+        setPressed(false);
+        node.applyCss();
+        node.pseudoClassStateChanged(CANCELED_STATE, false);
     }
 
     private static Optional<Swipe> swipe(Point2D delta) {
@@ -201,6 +213,8 @@ public class Gestures {
     public static final String TAPPABLE = "tappable";
     // not :pressed, which JavaFX sets on every node of the press chain, so the row lit up under its bulb
     public static final PseudoClass ACTIVE = PseudoClass.getPseudoClass("active");
+    // only while a canceled press lets go
+    private static final PseudoClass CANCELED_STATE = PseudoClass.getPseudoClass("canceled");
     public static final Duration LONG_PRESS = Duration.millis(450);
     // the platforms use about 8 dp before a touch counts as a drag
     public static final double TOUCH_SLOP = 8;

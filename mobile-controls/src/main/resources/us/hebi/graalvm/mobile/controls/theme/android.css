@@ -6530,6 +6530,14 @@ Text {
   -fx-padding: 0 0 0 32px;
 }
 
+.combo-box, .choice-box {
+  -mobile-width: longest;
+}
+
+.combo-box:editable {
+  -mobile-width: longest;
+}
+
 .text-menu {
   -color-text-menu-bg: -color-bg-overlay;
   -color-text-menu-fg: -color-fg-default;

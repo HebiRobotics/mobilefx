@@ -171,6 +171,51 @@ public class ShellKeyboardTest {
         });
     }
 
+    // the keyboard's height is its overlap of the scene, which a shell above the scene's bottom edge sees less of
+    @Test
+    public void shellAboveTheSceneBottomLiftsByLess() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (double below : new double[]{0, 34}) {
+                FxPlatform.runAndWait(() -> {
+                    var shell = new Shell();
+                    var content = new StackPane();
+                    shell.addTab("First", Icons.CHECK, new Page("First") {
+                        @Override
+                        public Node getContent() {
+                            return content;
+                        }
+                    });
+                    var root = new StackPane(shell);
+                    root.setPadding(new Insets(0, 0, below, 0));
+                    var scene = new Scene(root, PHONE_WIDTH, HEIGHT);
+                    scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                    scene.getPreferences().setReducedMotion(true);
+                    root.resize(PHONE_WIDTH, HEIGHT);
+                    root.applyCss();
+                    root.layout();
+                    var side = new SideSheet("Filters", new TextField("Name"));
+                    side.show(shell);
+                    layOut(shell);
+                    String message = platform + " with " + below + " below";
+                    assertEquals(HEIGHT - below, bounds(shell).getMaxY(), message);
+                    assertTrue(bounds(content).getMaxY() < HEIGHT - below, message + " above the tab bar");
+
+                    shell.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                    layOut(shell);
+                    assertEquals(KEYBOARD - below, shell.getKeyboard(), message);
+                    assertEquals(HEIGHT - KEYBOARD, bounds(content).getMaxY(), 0.5, message + " pages end at the keyboard");
+                    assertEquals(HEIGHT - KEYBOARD, bounds(side.getBody()).getMaxY(), 0.5, message + " body ends at the keyboard");
+
+                    // one that ends inside what lies below the shell
+                    shell.setKeyboard(below / 2, Duration.ZERO, Motion.STANDARD);
+                    layOut(shell);
+                    assertEquals(0, shell.getKeyboard(), message);
+                    assertTrue(bounds(content).getMaxY() < HEIGHT - below, message + " no lift");
+                });
+            }
+        }
+    }
+
     // under reduced motion, so the keyboard jumps
     private static Shell shell(MobileOs platform, double width) {
         var shell = new Shell();

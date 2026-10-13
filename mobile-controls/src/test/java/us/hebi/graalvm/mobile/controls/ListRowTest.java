@@ -1,5 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.css.PseudoClass;
+import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -14,6 +16,7 @@ import javafx.scene.shape.Circle;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -153,6 +156,62 @@ public class ListRowTest {
             release(row);
             row.applyCss();
             assertEquals(rest, fill(row.getBackground()));
+        });
+    }
+
+    // UITableView's deselect fades the highlight after a release, a scroll that takes the press drops it at once
+    @Test
+    public void iosHighlightFadesUnlessCanceled() throws Exception {
+        var row = row("Row", null);
+        FxPlatform.showScene(() -> {
+            var scene = new Scene(new VBox(row), 393, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(false);
+            return scene;
+        }, 393, 600);
+        FxPlatform.waitForEvents();
+        var rest = FxPlatform.runAndWait(() -> fill(row.getBackground()));
+        FxPlatform.runAndWait(() -> {
+            press(row);
+            row.applyCss();
+            assertNotEquals(rest, fill(row.getBackground()), "highlighted");
+            release(row);
+            row.applyCss();
+            assertNotEquals(rest, fill(row.getBackground()), "fades after a release");
+        });
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> rest.equals(fill(row.getBackground()))));
+
+        FxPlatform.runAndWait(() -> {
+            press(row);
+            row.applyCss();
+            assertNotEquals(rest, fill(row.getBackground()), "highlighted");
+            Event.fireEvent(row, new Event(Gestures.CANCELED));
+            assertEquals(rest, fill(row.getBackground()), "gone with the cancel");
+            assertFalse(row.getPseudoClassStates().contains(PseudoClass.getPseudoClass("canceled")), "only for that pass");
+        });
+        FxPlatform.waitForEvents();
+        assertEquals(rest, FxPlatform.runAndWait(() -> fill(row.getBackground())), "and stays gone");
+
+        // a finger that leaves the slop sideways, before a scroll takes it
+        FxPlatform.runAndWait(() -> {
+            press(row);
+            row.applyCss();
+            row.fireEvent(mouse(row, MouseEvent.MOUSE_DRAGGED, 10 + 2 * Gestures.TOUCH_SLOP, 10));
+            assertFalse(row.getPseudoClassStates().contains(Gestures.ACTIVE));
+            assertEquals(rest, fill(row.getBackground()), "gone as it leaves the slop");
+            Event.fireEvent(row, new Event(Gestures.CANCELED));
+            row.applyCss();
+            assertEquals(rest, fill(row.getBackground()), "and with the cancel after it");
+            release(row);
+        });
+
+        // the next release fades again
+        FxPlatform.runAndWait(() -> {
+            press(row);
+            row.applyCss();
+            release(row);
+            row.applyCss();
+            assertNotEquals(rest, fill(row.getBackground()), "fades after a release");
         });
     }
 

@@ -3,6 +3,7 @@ package us.hebi.graalvm.mobile.platform.jfx;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.event.Event;
+import javafx.event.EventTarget;
 import javafx.geometry.Bounds;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -70,12 +71,31 @@ final class TextInput {
                 disconnect();
             }
         }));
-        // a tap brings back a keyboard that the user closed
+        // a tap on the node brings back a keyboard that the user closed
+        scene.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
+            pressX = event.getSceneX();
+            pressY = event.getSceneY();
+        });
         scene.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
-            if (node != null && node == scene.getFocusOwner()) {
+            if (node != null && node == scene.getFocusOwner()
+                    && isTapOn(node, event.getTarget(), event.getSceneX() - pressX, event.getSceneY() - pressY)) {
                 textShow();
             }
         });
+    }
+
+    // A click on the node or inside it that was released where it was pressed, so not the end of a scroll over
+    // it or a tap beside it
+    static boolean isTapOn(Node node, EventTarget target, double movedX, double movedY) {
+        if (Math.hypot(movedX, movedY) > TAP_SLOP) {
+            return false;
+        }
+        for (Node hit = target instanceof Node at ? at : null; hit != null; hit = hit.getParent()) {
+            if (hit == node) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Null for a node that takes no text, which a text control that is read-only does not either
@@ -344,6 +364,7 @@ final class TextInput {
     }
 
     private static final int ENTER = 1;
+    private static final double TAP_SLOP = 10; // [scene px] between a tap's press and its release
 
     // FX thread only
     private static Node node; // the one that has the focus
@@ -356,5 +377,7 @@ final class TextInput {
     private static int version; // of the state the host has
     private static boolean applying; // the keyboard's own changes
     private static boolean checking;
+    private static double pressX; // [scene px] of the last press
+    private static double pressY;
 
 }

@@ -1,11 +1,15 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Label;
 import javafx.scene.control.skin.ChoiceBoxSkin;
 import javafx.scene.layout.Region;
 import javafx.stage.Screen;
@@ -13,6 +17,8 @@ import javafx.stage.Window;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -20,7 +26,7 @@ import java.util.List;
  * or opens above it where the screen has no room below, and stays clear of the system bars
  * ({@link MobileTheme#setSystemSafeArea}), scrolled to the selected item where it is taller than the
  * room. The stock skin lays the menu over the box with the selected item on it, as a desktop's popup
- * button does.
+ * button does. The closed box is as wide as -mobile-width says ({@link BoxWidth}).
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -30,7 +36,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
 
     public DropDownChoiceBoxSkin(ChoiceBox<T> control) {
         super(control);
-        label = Skins.part(this, "label");
+        label = (Label) Skins.part(this, "label");
         openButton = Skins.part(this, "open-button");
         // after the stock skin's, which has shown the menu over the box
         registerChangeListener(control.showingProperty(), observable -> {
@@ -38,10 +44,38 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
                 drop();
             }
         });
+        registerChangeListener(control.itemsProperty(), observable -> longest.setItems(control.getItems()));
+        registerChangeListener(control.converterProperty(), observable -> control.requestLayout());
+        longest.setItems(control.getItems());
     }
 
-    // As wide as its label and arrow. The stock skin takes the menu window's width, shadow included, once the
-    // menu has a skin, so the box grew the first time it opened, which a menu that drops below it does not need.
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public void dispose() {
+        longest.dispose();
+        super.dispose();
+    }
+
+    // The stock skin takes the menu's min width, which made the box of a short item as wide as UIMenu and its shadow
+    @Override
+    protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
+        if (getSkinnable().getItems().isEmpty()) {
+            return super.computeMinWidth(height, topInset, rightInset, bottomInset, leftInset);
+        }
+        return leftInset + label.minWidth(-1) + openButton.minWidth(-1) + rightInset;
+    }
+
+    // As wide as its label and arrow, the label with the selected item or as with its longest one. The stock skin
+    // takes the menu window's width, shadow included, once the menu has a skin, so the box grew the first time it
+    // opened, which a menu that drops below it does not need.
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         if (getSkinnable().getItems().isEmpty()) {
@@ -49,7 +83,10 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         }
         double width = 0;
         for (Node child : getChildren()) {
-            width += child.prefWidth(-1);
+            width += child == label && this.width.get() == BoxWidth.LONGEST
+                    ? Math.max(label.prefWidth(-1), label.snappedLeftInset()
+                    + longest.textWidth(label.getFont(), getSkinnable().getConverter()) + label.snappedRightInset())
+                    : child.prefWidth(-1);
         }
         return leftInset + width + rightInset;
     }
@@ -70,6 +107,9 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
             return;
         }
         menu.setAutoFix(true);
+        // at least as wide as the box, as a ComboBox's list, up to the theme's max width
+        content.setPrefWidth(Region.USE_COMPUTED_SIZE);
+        content.setPrefWidth(Math.max(content.prefWidth(-1), box.getWidth()));
         content.setPrefHeight(Region.USE_COMPUTED_SIZE);
         double height = content.prefHeight(-1);
         var area = area(getSkinnable(), box);
@@ -136,7 +176,20 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         return null;
     }
 
-    private final Region label;
+    private final Label label;
     private final Region openButton;
+    private final LongestItem<T> longest = new LongestItem<>(() -> getSkinnable().requestLayout());
+    private final StyleableObjectProperty<BoxWidth> width = BoxWidth.property(this, getSkinnable(), WIDTH);
+
+    // the property is the skin's, which only the current skin of a control has
+    private static final CssMetaData<ChoiceBox<?>, BoxWidth> WIDTH = BoxWidth.metaData(
+            control -> ((DropDownChoiceBoxSkin<?>) control.getSkin()).width);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(ChoiceBoxSkin.getClassCssMetaData());
+        list.add(WIDTH);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
 
 }

@@ -512,9 +512,10 @@ public class Shell extends StackPane {
 
     /**
      * Moves an open sheet, side sheet or popover and the bottom of the pages above the keyboard, in step
-     * with the system's own animation, and scrolls the focused field into view
+     * with the system's own animation, and scrolls the focused field into view. The keyboard covers the
+     * scene below the shell first, e.g. the safe area the app pads its root by.
      *
-     * @param height [px] the keyboard's overlap of the shell from its bottom edge, 0 when it hides
+     * @param height [px] the keyboard's overlap of the scene from its bottom edge, 0 when it hides
      */
     public void setKeyboard(double height, Duration duration, Interpolator curve) {
         if (keyboardMotion != null) {
@@ -534,7 +535,13 @@ public class Shell extends StackPane {
      * [px] how far the keyboard covers the shell right now, also during its animation
      */
     public double getKeyboard() {
-        return keyboard.get();
+        double height = keyboard.get();
+        var scene = getScene();
+        if (height <= 0 || scene == null) {
+            return height;
+        }
+        double below = scene.getHeight() - localToScene(getLayoutBounds()).getMaxY();
+        return Math.max(0, height - below);
     }
 
     /**
@@ -941,7 +948,7 @@ public class Shell extends StackPane {
 
     void padSideSheet(SideSheet side) {
         chrome.padSideSheet(side);
-        side.setKeyboard(keyboard.get());
+        side.setKeyboard(getKeyboard());
     }
 
     void padSnackbar(Snackbar snackbar) {
@@ -952,7 +959,7 @@ public class Shell extends StackPane {
     // covers the tab bar, and the sheet's own padding for the home indicator sits behind it. A side sheet's
     // body ends above it and a popover's bubble moves up.
     private void applyKeyboard() {
-        double height = keyboard.get();
+        double height = getKeyboard();
         if (height <= 0 && pages.getPadding().getBottom() == 0 && overlay.getPadding().getTop() == 0
                 && overlay.getPadding().getBottom() == 0) {
             return;

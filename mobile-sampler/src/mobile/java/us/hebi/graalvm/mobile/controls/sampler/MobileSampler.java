@@ -82,10 +82,8 @@ public class MobileSampler extends Application {
         var lift = new KeyboardLift(scroll);
         MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) -> {
             lift.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve());
-            // a shell takes the keyboard's overlap of itself, it ends above the safe area here
             if (area.lookup(".shell") instanceof Shell shell) {
-                double below = scene.getHeight() - shell.localToScene(shell.getLayoutBounds()).getMaxY();
-                shell.setKeyboard(Math.max(0, keyboard.height() - below), keyboard.duration(), keyboard.curve());
+                shell.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve());
             }
         });
 

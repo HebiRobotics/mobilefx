@@ -64,7 +64,8 @@
   $group-padding: 8px,
   $group-separator: 1px,
   $shadow-radius: 8px,
-  $shadow-offset-y: 2px
+  $shadow-offset-y: 2px,
+  $box-width: longest
 );
 // FloatingToolbar's selection toolbar, not measured
 @use "mobile/text-menu" with (

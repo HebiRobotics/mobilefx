@@ -61,7 +61,8 @@
   $group-padding: 0,
   $group-separator: 8px,
   $shadow-radius: 32px,
-  $shadow-offset-y: 8px
+  $shadow-offset-y: 8px,
+  $box-width: selected
 );
 // UIEditMenuInteraction's bar, not measured
 @use "mobile/text-menu" with (
