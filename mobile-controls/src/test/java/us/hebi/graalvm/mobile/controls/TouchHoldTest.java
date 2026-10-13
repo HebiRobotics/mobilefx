@@ -30,6 +30,7 @@ import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
 import javafx.stage.PopupWindow;
@@ -575,6 +576,53 @@ public class TouchHoldTest {
                 fired.clear();
             }
         });
+    }
+
+    // A row that swipes takes the touch as a scroller does. A stock button in it moves along under the finger, and
+    // on iOS the finger stays in the band around it wherever it goes on.
+    @Test
+    public void swipeFromAButtonInARowFiresNothing() throws Exception {
+        for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            var fired = new ArrayList<String>();
+            var controls = stockButtons(fired);
+            List<SwipeRow> rows = FxPlatform.runAndWait(() -> controls.stream().map(control -> {
+                var row = new SwipeRow(new StackPane(control)).action(Icons.CLOSE, "Delete", "delete", () -> {
+                });
+                // stands still, so the finger did not rest on the control
+                row.nanoTime = () -> 0;
+                return row;
+            }).toList());
+            var scene = show(platform, rows.toArray(Node[]::new));
+            FxPlatform.runAndWait(() -> {
+                var finger = new Finger(scene);
+                for (int i = 0; i < controls.size(); i++) {
+                    var control = controls.get(i);
+                    var row = rows.get(i);
+                    String what = platform + " " + control.getText();
+                    finger.down(center(control));
+                    finger.lift();
+                    assertEquals(List.of(control.getText()), fired, what + " a tap");
+                    fired.clear();
+
+                    Point2D start = center(control);
+                    finger.down(start);
+                    assertTrue(control.isArmed(), what + " armed by the press");
+                    finger.move(start.add(-20, 0));
+                    assertFalse(control.isArmed(), what + " lets go as the row takes the touch");
+                    finger.move(start.add(-60, 0));
+                    assertEquals(start.getX() - 60, center(control).getX(), 0.5, what + " moves along with the row");
+                    finger.move(start.add(-60, 40));
+                    assertFalse(control.isArmed(), what + " 40 px below it");
+                    finger.move(start.add(-60, 0));
+                    assertFalse(control.isArmed(), what + " back over it");
+                    finger.lift();
+                    assertEquals(List.of(), fired, what + " no action after a swipe");
+                    assertFalse(control.isPressed(), what);
+                    assertTrue(row.isOpen(), what + " the row is open");
+                    row.close();
+                }
+            });
+        }
     }
 
     // The band is the stock buttons': a switch and a segmented control follow the finger in their skins, a

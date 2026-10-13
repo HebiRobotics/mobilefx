@@ -414,6 +414,28 @@ public class CarouselTest {
         });
     }
 
+    // An uncontained UICollectionView is a UIScrollView, whose table was measured to stop with the finger at
+    // 250 pt/s, a RecyclerView flings from ViewConfiguration's 50 dp/s
+    @Test
+    public void uncontainedGlidesFromThePagesSpeed() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                double[] speeds = platform == MobileOs.IOS ? new double[]{250, 350} : new double[]{45, 60};
+                for (double speed : speeds) {
+                    var carousel = carousel(Carousel.Layout.UNCONTAINED);
+                    layOut(platform, carousel, true);
+                    carousel.applyCss();
+                    var glide = ((CarouselSkin) carousel.getSkin()).glide;
+                    flick(carousel, speed, 60, 1, 0);
+                    assertTrue(scrolled(carousel) > 0, platform + " scrolled under the finger");
+                    assertEquals(speed == speeds[1], glide.getStatus() == Animation.Status.RUNNING,
+                            platform + " glides at " + speed + " px/s");
+                    glide.stop();
+                }
+            }
+        });
+    }
+
     /**
      * Releases 0.3 of an item from the first one on iOS, where a speed of 400 px/s takes the projection past the
      * middle, and a tenth of an item on Android

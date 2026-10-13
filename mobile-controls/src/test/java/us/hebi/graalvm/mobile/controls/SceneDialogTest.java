@@ -599,6 +599,36 @@ public class SceneDialogTest {
         assertSame(opener, FxPlatform.runAndWait(scene::getFocusOwner), "after it showed twice");
     }
 
+    // a dialog that the app keeps for its next show does not keep the page's node with it
+    @Test
+    public void closedDialogForgetsTheNodeThatHadTheFocus() throws Exception {
+        var opener = FxPlatform.runAndWait(() -> new Button("Delete"));
+        var host = FxPlatform.runAndWait(() -> new StackPane());
+        var scene = FxPlatform.showScene(() -> {
+            var created = new Scene(new VBox(opener, host));
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            return created;
+        }, 393, 700);
+        FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            opener.requestFocus();
+            var dialog = SceneDialog.message(null, "Delete?", ButtonType.OK, ButtonType.CANCEL);
+            shown(dialog, host);
+            assertSame(opener, dialog.focusBefore, "while it shows");
+            dialog.close(ButtonType.OK);
+            assertFalse(host.getChildren().contains(dialog));
+            assertSame(opener, scene.getFocusOwner(), "the focus is back");
+            assertNull(dialog.focusBefore, "closed by a button");
+
+            shown(dialog, host);
+            assertSame(opener, dialog.focusBefore, "shown again");
+            shown(SceneDialog.message(null, "With its modules?", ButtonType.OK), host);
+            assertFalse(host.getChildren().contains(dialog));
+            assertNull(dialog.focusBefore, "replaced by another dialog");
+        });
+    }
+
     // The page as a phone scrolls it, with a text field as its first control
     @Test
     public void scrolledPageStaysAndItsFirstFieldGetsNoFocus() throws Exception {

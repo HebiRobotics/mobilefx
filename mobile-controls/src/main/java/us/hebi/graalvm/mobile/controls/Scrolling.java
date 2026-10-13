@@ -979,6 +979,8 @@ public class Scrolling {
     private boolean scrolled;
     private boolean canceling;
 
+    // [px/s] ViewConfiguration's maximum fling velocity on Android. On iOS the cap is ours, against a spiked sample
+    // of the finger: UIScrollView's way followed its speed up to the 7766 pt/s that were measured, no cap seen.
     private static final double MAX_FLING = 8000;
     private static final double TAP_STOPS_FLING = 100;
     private static final Duration BAR_FADE_IN = Motion.SHORT;

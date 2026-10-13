@@ -297,6 +297,8 @@ public class SceneDialog extends StackPane {
                 focusBefore.requestFocus();
             }
         }
+        // a dialog that the app keeps would hold on to the page's node
+        focusBefore = null;
     }
 
     private Button defaultButton() {
@@ -359,8 +361,8 @@ public class SceneDialog extends StackPane {
     private final BooleanProperty cancelable = new SimpleBooleanProperty(this, "cancelable", true);
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private Consumer<ButtonType> onResult;
-    // the scene's focus owner when it was shown
-    private Node focusBefore;
+    // the scene's focus owner when it was shown, until it closes, also for the tests
+    Node focusBefore;
     // on the way in or out, also for the tests
     Animation current;
     private boolean closing;

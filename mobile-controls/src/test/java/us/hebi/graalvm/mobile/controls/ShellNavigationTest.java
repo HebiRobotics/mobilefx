@@ -2,6 +2,8 @@ package us.hebi.graalvm.mobile.controls;
 
 import javafx.animation.Timeline;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.SetChangeListener;
+import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.BoundingBox;
@@ -146,6 +148,45 @@ public class ShellNavigationTest {
             assertEquals(one.getLayoutBounds(), one.getBoundsInLocal(), "no capsule into the next item");
             assertEquals(64, ((Region) one.lookup(".pill")).getWidth(), "the pill behind the icon");
         });
+    }
+
+    // A shell has no height before its first layout, which is no phone in landscape: the theme would fade
+    // the bars from their landscape look into the portrait one at every start
+    @Test
+    public void compactOnlyOnceLaidOutInLandscape() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (boolean landscape : new boolean[]{false, true}) {
+                String what = platform + (landscape ? " landscape" : " portrait");
+                // every state from its creation on
+                var compact = new ArrayList<Boolean>();
+                var shell = FxPlatform.runAndWait(() -> {
+                    var created = new Shell();
+                    compact.add(isCompact(created));
+                    created.getPseudoClassStates().addListener((SetChangeListener<PseudoClass>) change -> compact.add(isCompact(created)));
+                    created.addTab("One", Icons.CHECK, page("One"));
+                    created.addTab("Two", Icons.CHECK, page("Two"));
+                    return created;
+                });
+                // inside another node, so the stylesheet reaches it before it has a size
+                double width = landscape ? 852 : 393;
+                double height = landscape ? 393 : 852;
+                FxPlatform.showScene(() -> {
+                    var scene = new Scene(new StackPane(shell), width, height);
+                    scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                    return scene;
+                }, width, height);
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    assertEquals(landscape, shell.getHeight() < 520, what + " laid out at " + shell.getHeight());
+                    assertEquals(landscape, shell.compactProperty().get(), what);
+                    assertEquals(landscape, isCompact(shell), what);
+                    assertFalse(compact.get(0), what + " when created");
+                    if (!landscape) {
+                        assertFalse(compact.contains(true), what + " at any time");
+                    }
+                });
+            }
+        }
     }
 
     @Test
@@ -680,6 +721,10 @@ public class ShellNavigationTest {
             shell.layout();
         }
         return shell;
+    }
+
+    private static boolean isCompact(Shell shell) {
+        return shell.getPseudoClassStates().contains(PseudoClass.getPseudoClass("compact"));
     }
 
     private static Bounds inScene(Node node) {

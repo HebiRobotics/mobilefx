@@ -106,7 +106,9 @@ public class Shell extends StackPane {
             pseudoClassStateChanged(COMPACT, value);
             applyChrome();
         });
-        compact.bind(heightProperty().lessThan(COMPACT_HEIGHT));
+        // Not before the first layout, whose height of 0 is no screen. One binding of the height, as two combined
+        // with and() are true for a moment while it goes from 0 to a portrait screen's.
+        compact.bind(Bindings.createBooleanBinding(() -> getHeight() > 0 && getHeight() < COMPACT_HEIGHT, heightProperty()));
         appliedSafeArea.addListener((obs, old, insets) -> applyChrome());
         // the FAB or its action in a bar, as the stylesheet's platform
         motion.addListener(obs -> applyChrome());

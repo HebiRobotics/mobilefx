@@ -401,17 +401,18 @@ public class CarouselSkin extends MotionSkin<Carousel> {
     }
 
     /**
-     * Uncontained, the fling of the platform's page, {@link Motion#SCROLL_DECAY} for -mobile-motion ios and
-     * {@link Motion#SCROLL_SPLINE} for android, which stops at the edges
+     * Uncontained, the fling of the platform's page from the speed that flings one, {@link Motion#SCROLL_DECAY}
+     * for -mobile-motion ios and {@link Motion#SCROLL_SPLINE} for android, which stops at the edges
      */
     private void glide(double velocity) {
         double at = position;
         double rest = clamp(at);
-        if (rest != at || Math.abs(velocity * stride) <= MIN_FLING) {
+        boolean android = getMotion() == Motion.Style.ANDROID;
+        if (rest != at || Math.abs(velocity * stride) <= (android ? Motion.SCROLL_SPLINE_MIN : Motion.SCROLL_DECAY_MIN)) {
             moveTo(rest, velocity);
             return;
         }
-        Fling curve = getMotion() == Motion.Style.ANDROID ? Motion.SCROLL_SPLINE : Motion.SCROLL_DECAY;
+        Fling curve = android ? Motion.SCROLL_SPLINE : Motion.SCROLL_DECAY;
         // [px] to where the fling ends
         double way = curve.distance(velocity * stride);
         double end = clamp(at + way / stride);
@@ -628,7 +629,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
 
     // UIScrollView.DecelerationRate.fast, 0.99 per ms, which paging uses: a fling travels v * 0.99 / (1 - 0.99) ms
     private static final double PAGING_DECELERATION_SECONDS = 0.099;
-    // [px/s] RecyclerView's minimum fling velocity, 50 dp/s
+    // [px/s] RecyclerView's minimum fling velocity, 50 dp/s, from which a contained carousel snaps on in its direction
     private static final double MIN_FLING = 50;
     // CarouselSnapHelper's 100 ms per inch of 160 dp, and LinearSmoothScroller's time to decelerate over the way
     private static final double SNAP_MILLIS_PER_PIXEL = 100.0 / 160;

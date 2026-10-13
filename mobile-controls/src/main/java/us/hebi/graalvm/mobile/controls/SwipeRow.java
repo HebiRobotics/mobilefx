@@ -8,6 +8,7 @@ import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
+import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.event.EventTarget;
 import javafx.geometry.Orientation;
@@ -16,6 +17,7 @@ import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -38,7 +40,8 @@ import java.util.function.LongSupplier;
  * A tap on the open row closes it, and so does a touch anywhere else: with UIKit's motion that is
  * all the touch does, with Material's it goes on to what it hit. UIKit's row follows the finger
  * past its actions, and let go past about half of its width it runs the action at the edge (a full
- * swipe). The row keeps its own taps and long-presses, a drag along it is not a tap there either.
+ * swipe). The row keeps its own taps and long-presses, a drag along it is not a tap there either, and
+ * a swipe takes the press from a button in the row ({@link Gestures#CANCELED}).
  *
  * @author Florian Enner
  * @since 08 Oct 2026
@@ -64,6 +67,7 @@ public class SwipeRow extends StackPane {
         addEventFilter(MouseEvent.MOUSE_PRESSED, this::pressed);
         addEventFilter(MouseEvent.MOUSE_DRAGGED, this::dragged);
         addEventFilter(MouseEvent.MOUSE_RELEASED, this::released);
+        addEventFilter(MouseEvent.MOUSE_ENTERED_TARGET, this::entered);
         addEventFilter(Gestures.CANCELED, event -> canceled());
         sceneProperty().addListener((obs, old, scene) -> watch(open));
     }
@@ -171,6 +175,7 @@ public class SwipeRow extends StackPane {
                 return;
             }
             tracking = true;
+            cancelPress(event.getTarget());
             // not before the actions show whole, e.g. three of them in a narrow row
             fullSwipeAt = Math.max(FULL_SWIPE * getWidth(), actionsWidth());
         }
@@ -218,7 +223,33 @@ public class SwipeRow extends StackPane {
                 Math.max(-MAX_SETTLE_VELOCITY, Math.min(MAX_SETTLE_VELOCITY, velocity)));
     }
 
+    // What the finger went down on lets go of the press, as when a scroller takes the touch, see Scrolling. A stock
+    // button moves along with the row and would fire at the lift, on iOS also from UIControl's band around it.
+    private void cancelPress(EventTarget target) {
+        for (var node = target instanceof Node n ? n : null; node != null && node != this; node = node.getParent()) {
+            if (node instanceof ButtonBase button) {
+                button.disarm();
+            }
+        }
+        canceling = true;
+        try {
+            Event.fireEvent(target, new Event(Gestures.CANCELED));
+        } finally {
+            canceling = false;
+        }
+    }
+
+    // a stock button stays pressed until the release and would arm again when the finger comes back over it
+    private void entered(MouseEvent event) {
+        if (tracking) {
+            event.consume();
+        }
+    }
+
     private void canceled() {
+        if (canceling) {
+            return;
+        }
         startX = Double.NaN;
         closing = false;
         if (tracking) {
@@ -343,6 +374,7 @@ public class SwipeRow extends StackPane {
     // the rest of the touch that closed the row from elsewhere
     private boolean swallowing;
     private boolean tracking;
+    private boolean canceling;
     private boolean closing;
     // past the threshold of a full swipe, which is this far out [px]
     private boolean full;

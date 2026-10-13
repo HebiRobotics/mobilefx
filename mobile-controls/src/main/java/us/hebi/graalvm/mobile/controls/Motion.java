@@ -122,7 +122,7 @@ public class Motion {
     // a flung page: UIScrollView's time constant and end speed [px/s], measured on a UITableView as the same from
     // 304 to 7766 pt/s
     public static final Fling SCROLL_DECAY = Fling.decay(0.4995, 10);
-    // [px/s] a slower release does not fling, not measured
+    // [px/s] a slower release does not fling, measured on a UITableView as between 250 and 304 pt/s
     public static final double SCROLL_DECAY_MIN = 300;
     // a banner in and out from the top edge, not measured
     public static final Spring BANNER = new Spring(0.40, 0.85);
