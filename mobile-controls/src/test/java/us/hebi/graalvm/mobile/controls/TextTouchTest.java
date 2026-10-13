@@ -113,6 +113,26 @@ public class TextTouchTest {
         assertNull(FxPlatform.runAndWait(() -> lens(scene)));
     }
 
+    // A skin that replaces another is built while the old one's nodes are still the control's: the handles and the
+    // highlight are those of its own text, not of the outgoing skin's
+    @Test
+    public void handlesOfASecondSkinAreOnItsOwnText() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var scene = showInRoot(MobileOs.IOS, FxPlatform.runAndWait(() -> new VBox(field)));
+        FxPlatform.runAndWait(() -> field.setSkin(new CaretTextFieldSkin(field)));
+        FxPlatform.waitForEvents();
+        select(field, 4, 12);
+        FxPlatform.runAndWait(() -> {
+            var text = field.lookup(".text");
+            var highlight = field.lookup(".selection-highlight");
+            assertNotNull(highlight, "the highlight of the text that shows");
+            assertSame(text.getParent(), highlight.getParent());
+            var knob = shownHandle(scene, "end").lookup(".knob");
+            var last = (Bounds[]) field.queryAccessibleAttribute(AccessibleAttribute.BOUNDS_FOR_RANGE, 11, 11);
+            assertEquals(field.screenToLocal(last[0]).getMaxX(), field.sceneToLocal(sceneBounds(knob)).getCenterX(), 1, "the end's knob on the end of the word");
+        });
+    }
+
     @Test
     public void iosLongPressFarFromTheCaretShowsNoMenu() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -436,6 +456,66 @@ public class TextTouchTest {
             });
             hidePopups();
             assertTrue(seen.stream().noneMatch(selection -> selection.getLength() == 0), platform + " never a caret: " + seen);
+        }
+    }
+
+    // Android's EditText (Android 16), by -mobile-handles-cross: false: the dragged handle stops a
+    // character before the other one and stays its kind
+    @Test
+    public void handlesStopBeforeEachOtherWhenTheyMayNotCross() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> {
+                var created = new TextField("Ada Lovelace");
+                created.setStyle("-mobile-handles-cross: false;");
+                return created;
+            });
+            var scene = showInRoot(platform, FxPlatform.runAndWait(() -> {
+                var box = new VBox(field);
+                box.setPadding(new Insets(60, 20, 20, 20));
+                return box;
+            }));
+            var seen = new ArrayList<IndexRange>();
+            FxPlatform.runAndWait(() -> field.selectionProperty().addListener((obs, old, selection) -> seen.add(selection)));
+
+            // the end to the left, past the start at 4
+            select(field, 4, 8);
+            seen.clear();
+            FxPlatform.runAndWait(() -> {
+                Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
+                touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                dragTo(scene, field, grab, 8, 6);
+                assertEquals(new IndexRange(4, 6), field.getSelection(), platform + " toward the start");
+                dragTo(scene, field, grab, 8, 4);
+                assertEquals(new IndexRange(4, 5), field.getSelection(), platform + " one character on the start");
+                dragTo(scene, field, grab, 8, 3);
+                assertEquals(new IndexRange(4, 5), field.getSelection(), platform + " past the start");
+                dragTo(scene, field, grab, 8, 0);
+                assertEquals(new IndexRange(4, 5), field.getSelection(), platform + " on to the left");
+                assertEquals(5, field.getCaretPosition(), platform + " the caret on the dragged end");
+                assertTrue(isGrown(scene, "end") == (platform == MobileOs.ANDROID) && !isGrown(scene, "start"), platform + " still the end's handle");
+                touch(scene, MouseEvent.MOUSE_RELEASED, grab.add(at(field, 0).getX() - at(field, 8).getX(), 0));
+                assertEquals(new IndexRange(4, 5), field.getSelection(), platform + " at the lift");
+            });
+            hidePopups();
+            assertTrue(seen.stream().allMatch(selection -> selection.getStart() == 4 && selection.getLength() > 0), platform + " the start stays: " + seen);
+
+            // the start to the right, past the end at 8
+            select(field, 4, 8);
+            seen.clear();
+            FxPlatform.runAndWait(() -> {
+                Point2D grab = center(shownHandle(scene, "start").lookup(".knob"));
+                touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                dragTo(scene, field, grab, 4, 8);
+                assertEquals(new IndexRange(7, 8), field.getSelection(), platform + " one character on the end");
+                dragTo(scene, field, grab, 4, 11);
+                assertEquals(new IndexRange(7, 8), field.getSelection(), platform + " past the end");
+                assertEquals(7, field.getCaretPosition(), platform.name());
+                assertTrue(isGrown(scene, "start") == (platform == MobileOs.ANDROID) && !isGrown(scene, "end"), platform + " still the start's handle");
+                touch(scene, MouseEvent.MOUSE_RELEASED, grab.add(at(field, 11).getX() - at(field, 4).getX(), 0));
+                assertEquals(new IndexRange(7, 8), field.getSelection(), platform + " at the lift");
+            });
+            hidePopups();
+            assertTrue(seen.stream().allMatch(selection -> selection.getEnd() == 8 && selection.getLength() > 0), platform + " the end stays: " + seen);
         }
     }
 
@@ -1472,7 +1552,8 @@ public class TextTouchTest {
     }
 
     // UIKit's edit menu of iOS 27 (part 27): 45 pt tall, 14.67 pt above the line and 1 pt above the start's handle,
-    // with no room above 15 pt below the line and on the end's handle. Android keeps the window's 10 and 8.
+    // with no room above 15 pt below the line and on the end's handle. Android 16's toolbar on the Android 16 phone (part 32):
+    // 8 dp above the line, with no room above 37 dp below the line and 9.8 dp below the knobs.
     @Test
     public void editMenuKeepsItsDistances() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1522,9 +1603,9 @@ public class TextTouchTest {
                             assertEquals(45, bar.getHeight(), 0.01, name);
                         }
                         if (above) {
-                            assertEquals(ios ? Math.min(line.getMinY() - 14.67, top - 1) : line.getMinY() - 10, bar.getMaxY(), 0.51, name);
+                            assertEquals(ios ? Math.min(line.getMinY() - 14.67, top - 1) : line.getMinY() - 8, bar.getMaxY(), 0.51, name);
                         } else {
-                            assertEquals(ios ? Math.max(line.getMaxY() + 15, bottom) : bottom + 8, bar.getMinY(), 0.51, name);
+                            assertEquals(ios ? Math.max(line.getMaxY() + 15, bottom) : Math.max(line.getMaxY() + 37, bottom + 9.8), bar.getMinY(), 0.51, name);
                         }
                         assertTrue(bar.getMinX() >= 8 && bar.getMaxX() <= scene.getWidth() - 8, name + " inside the root's margins");
                     });
@@ -1668,8 +1749,9 @@ public class TextTouchTest {
         });
     }
 
-    // UIKit's loupe of iOS 27 (parts 24 and 27, desk M-T5): a capsule of 117 x 86 pt from the press of a knob on, grown
-    // out of its lower edge, its middle on the dragged end and 61 pt above the finger, the end's line in its middle
+    // UIKit's loupe of iOS 27 (parts 24, 27 and 33, desk M-T5): a capsule of 117 x 86 pt from the press of a knob on,
+    // grown out of its lower edge, its middle on the dragged end and its lower edge 20.8 pt above the top of the end's
+    // line, which is in its middle
     @Test
     public void iosMagnifierOverADraggedEnd() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -1702,7 +1784,7 @@ public class TextTouchTest {
             assertEquals(86, bounds.getHeight(), 0.01);
             assertEquals(bounds.getMaxY(), bottom, 0.51, "grown out of its lower edge");
             assertEquals(at(field, 8).getX(), bounds.getCenterX(), 1, "over the dragged end");
-            assertEquals(grab.getY() - 61, bounds.getCenterY(), 1, "above the finger");
+            assertEquals(sceneBounds(text).getMinY() - 20.8, bounds.getMaxY(), 0.51, "above the line");
             assertEquals(86, ((Rectangle) lens.getChildrenUnmodifiable().get(0).getClip()).getArcWidth(), 0.01, "a capsule");
 
             // the text again, larger, with the selection and the end's line in the lens's middle
@@ -1731,7 +1813,7 @@ public class TextTouchTest {
             assertEquals(new IndexRange(4, 11), field.getSelection());
             var bounds = drawn(lens);
             assertEquals(at(field, 11).getX(), bounds.getCenterX(), 1, "follows the end");
-            assertEquals(grab.getY() + 6 - 61, bounds.getCenterY(), 1, "and the finger's height");
+            assertEquals(sceneBounds(text).getMinY() - 20.8, bounds.getMaxY(), 0.51, "not the finger's height");
             assertEquals(11, copy.getSelectionEnd());
 
             // more than a line below the text it goes, and comes back with the finger
@@ -1749,7 +1831,8 @@ public class TextTouchTest {
         hidePopups();
     }
 
-    // UIKit's loupe over a held finger (part 27): its middle on the finger's x and 76.5 pt above it, the caret's line in it
+    // UIKit's loupe over a held finger (parts 27 and 33): its middle on the finger's x, its lower edge 20.8 pt above the
+    // top of the caret's line, which is in it
     @Test
     public void iosMagnifierOverAHeldFinger() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -1774,7 +1857,7 @@ public class TextTouchTest {
             var bounds = drawn(lens);
             assertEquals(117, bounds.getWidth(), 0.01);
             assertEquals(finger.getX(), bounds.getCenterX(), 1, "over the finger");
-            assertEquals(finger.getY() - 76.5, bounds.getCenterY(), 1, "above the finger");
+            assertEquals(sceneBounds(text).getMinY() - 20.8, bounds.getMaxY(), 0.51, "above the line");
             assertTrue(((Path) lens.lookup(".highlight")).getElements().isEmpty());
             assertFalse(((Path) lens.lookup(".caret")).getElements().isEmpty(), "the caret");
             Point2D drawn = lens.lookup("Text").localToScene(text.sceneToLocal(new Point2D(finger.getX(), sceneBounds(text).getCenterY())));
@@ -1785,7 +1868,7 @@ public class TextTouchTest {
             touch(scene, MouseEvent.MOUSE_DRAGGED, moved);
             assertEquals(11, field.getCaretPosition());
             assertEquals(moved.getX(), drawn(lens).getCenterX(), 1);
-            assertEquals(moved.getY() - 76.5, drawn(lens).getCenterY(), 1);
+            assertEquals(sceneBounds(text).getMinY() - 20.8, drawn(lens).getMaxY(), 0.51);
             // at the root's side
             touch(scene, MouseEvent.MOUSE_DRAGGED, new Point2D(scene.getWidth() - 4, moved.getY()));
             assertEquals(scene.getWidth(), drawn(lens).getMaxX(), 0.01, "kept inside the root");
@@ -1811,10 +1894,51 @@ public class TextTouchTest {
         hidePopups();
     }
 
-    // android.widget.Magnifier on the S20 (part 26, desk M-T5): 100 x 48 dp over a held finger, on its x and 19 dp
-    // above the middle of the line, at once, and none over a dragged handle
+    // UIKit's loupe on a UITextField of iOS 27 (part 33): its lower edge stays 20.8 pt above the top of the line with
+    // the finger from 10 pt above the line's middle to 17 pt below, on a dragged end and under a held finger
     @Test
-    public void androidMagnifierOnlyOverAHeldFinger() throws Exception {
+    public void iosMagnifierKeepsItsHeightAboveTheLine() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var scene = showInRoot(MobileOs.IOS, FxPlatform.runAndWait(() -> {
+            var box = new VBox(field);
+            box.setPadding(new Insets(150, 20, 20, 20));
+            return box;
+        }));
+        double[] offsets = {0, -10, 17, 2, -5};
+        select(field, 4, 8);
+        var line = FxPlatform.runAndWait(() -> sceneBounds(field.lookup(".text")));
+        FxPlatform.runAndWait(() -> {
+            Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
+            touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+            assertEquals(line.getMinY() - 20.8, drawn(lens(scene)).getMaxY(), 0.51, "at the press of the knob");
+            for (double offset : offsets) {
+                touch(scene, MouseEvent.MOUSE_DRAGGED, new Point2D(grab.getX(), line.getCenterY() + offset));
+                assertEquals(new IndexRange(4, 8), field.getSelection());
+                assertEquals(line.getMinY() - 20.8, drawn(lens(scene)).getMaxY(), 0.51, "a dragged end with the finger at " + offset);
+            }
+            touch(scene, MouseEvent.MOUSE_RELEASED, grab);
+        });
+        hidePopups();
+
+        focus(field, 0);
+        Point2D finger = new Point2D(at(field, 8).getX(), line.getCenterY());
+        FxPlatform.runAndWait(() -> touch(scene, MouseEvent.MOUSE_PRESSED, finger));
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> lens(scene) != null));
+        FxPlatform.runAndWait(() -> {
+            for (double offset : offsets) {
+                touch(scene, MouseEvent.MOUSE_DRAGGED, finger.add(0, offset));
+                assertEquals(8, field.getCaretPosition());
+                assertEquals(line.getMinY() - 20.8, drawn(lens(scene)).getMaxY(), 0.51, "a held finger at " + offset);
+            }
+            touch(scene, MouseEvent.MOUSE_RELEASED, finger);
+        });
+        hidePopups();
+    }
+
+    // android.widget.Magnifier of Android 16 (part 32): the held finger's box over a handle from its press
+    // on, on the handle's place in the text and not on the finger, with the highlight or the caret and no knob
+    @Test
+    public void androidMagnifierOverADraggedHandle() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
         var scene = showInRoot(MobileOs.ANDROID, FxPlatform.runAndWait(() -> {
             var box = new VBox(field);
@@ -1823,16 +1947,35 @@ public class TextTouchTest {
         }));
         FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(false));
         select(field, 4, 8);
+        double line = FxPlatform.runAndWait(() -> sceneBounds(field.lookup(".text")).getCenterY());
+        assertNull(FxPlatform.runAndWait(() -> lens(scene)), "none before a press");
         FxPlatform.runAndWait(() -> {
             Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
             touch(scene, MouseEvent.MOUSE_PRESSED, grab);
-            assertNull(lens(scene), "none at a handle's press");
-            touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(20, 0));
-            touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(40, 0));
-            assertNull(lens(scene), "nor while it is dragged");
-            touch(scene, MouseEvent.MOUSE_RELEASED, grab.add(40, 0));
+            var lens = lens(scene);
+            assertNotNull(lens, "at the press of a knob");
+            assertTrue(lens.getPseudoClassStates().contains(PseudoClass.getPseudoClass("handle")));
+            assertEquals(1, lens.getScaleX(), "at once");
+            var bounds = drawn(lens);
+            assertEquals(100, bounds.getWidth(), 0.01);
+            assertEquals(48, bounds.getHeight(), 0.01);
+            assertEquals(at(field, 8).getX(), bounds.getCenterX(), 1, "over the dragged end");
+            assertEquals(line - 19, bounds.getMaxY(), 1, "above the line");
+            assertFalse(((Path) lens.lookup(".highlight")).getElements().isEmpty(), "the highlight");
+            assertTrue(((Path) lens.lookup(".caret")).getElements().isEmpty(), "no caret in a selection");
+            assertTrue(lens.lookupAll(".knob").isEmpty(), "nor a knob");
+            // the finger goes on past the end of the text and off the line
+            Point2D moved = grab.add(at(field, 12).getX() - at(field, 8).getX() + 60, 12);
+            touch(scene, MouseEvent.MOUSE_DRAGGED, moved);
+            assertEquals(new IndexRange(4, 12), field.getSelection());
+            assertEquals(at(field, 12).getX(), drawn(lens).getCenterX(), 1, "on the end, not on the finger");
+            assertEquals(line - 19, drawn(lens).getMaxY(), 1, "on the line");
+            assertEquals(12, ((Text) lens.lookup("Text")).getSelectionEnd());
+            touch(scene, MouseEvent.MOUSE_RELEASED, moved);
+            assertNull(lens(scene), "gone at the lift");
         });
         hidePopups();
+
         FxPlatform.runAndWait(() -> field.positionCaret(4));
         FxPlatform.runAndWait(() -> {
             touch(scene, MouseEvent.MOUSE_PRESSED, at(field, 4));
@@ -1842,13 +1985,36 @@ public class TextTouchTest {
         FxPlatform.runAndWait(() -> {
             Point2D grab = center(shownHandle(scene, "insertion").lookup(".knob"));
             touch(scene, MouseEvent.MOUSE_PRESSED, grab);
-            touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(20, 0));
-            touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(40, 0));
-            assertNull(lens(scene), "nor over the insertion handle");
-            touch(scene, MouseEvent.MOUSE_RELEASED, grab.add(40, 0));
+            var lens = lens(scene);
+            assertNotNull(lens, "over the insertion handle that is held still");
+            assertEquals(at(field, 4).getX(), drawn(lens).getCenterX(), 1, "over the caret");
+            assertEquals(line - 19, drawn(lens).getMaxY(), 1, "above the line");
+            assertTrue(((Path) lens.lookup(".highlight")).getElements().isEmpty());
+            assertFalse(((Path) lens.lookup(".caret")).getElements().isEmpty(), "the caret");
+            assertTrue(lens.lookupAll(".knob").isEmpty(), "no knob");
+            Point2D moved = grab.add(at(field, 8).getX() - at(field, 4).getX(), 12);
+            touch(scene, MouseEvent.MOUSE_DRAGGED, moved);
+            assertEquals(8, field.getCaretPosition());
+            assertEquals(at(field, 8).getX(), drawn(lens).getCenterX(), 1, "follows the caret");
+            assertEquals(line - 19, drawn(lens).getMaxY(), 1, "on the line");
+            touch(scene, MouseEvent.MOUSE_RELEASED, moved);
+            assertNull(lens(scene), "gone at the lift");
         });
         hidePopups();
+    }
 
+    // android.widget.Magnifier on the S20 (part 26, desk M-T5): 100 x 48 dp over a held finger, on its x and 19 dp
+    // above the middle of the line, at once
+    @Test
+    public void androidMagnifierOverAHeldFinger() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var scene = showInRoot(MobileOs.ANDROID, FxPlatform.runAndWait(() -> {
+            var box = new VBox(field);
+            box.setPadding(new Insets(150, 20, 20, 20));
+            return box;
+        }));
+        FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(false));
+        focus(field, 0);
         Point2D finger = at(field, 6).add(0, 3);
         FxPlatform.runAndWait(() -> touch(scene, MouseEvent.MOUSE_PRESSED, finger));
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> lens(scene) != null));

@@ -6728,10 +6728,7 @@ Text {
   -fx-effect: dropshadow(gaussian, -color-shadow-default, 12px, 0, 0, 4px);
   -fx-pref-width: 117px;
   -fx-pref-height: 86px;
-  -fx-translate-y: -33.5px;
-}
-.text-magnifier:handle {
-  -fx-translate-y: -18px;
+  -fx-translate-y: -20.8px;
 }
 .text-magnifier .highlight {
   -fx-fill: -color-accent;

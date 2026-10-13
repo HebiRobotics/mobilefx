@@ -419,20 +419,23 @@ public class SamplerPages {
 
     private static Region lists() {
         var list = new ListView<>(FXCollections.observableArrayList("First", "Second", "Third", "Fourth", "Fifth"));
-        list.setPrefHeight(200);
+        // short enough that the page fits a phone below the sampler's bar, a finger on the list or the lines does not scroll the page
+        list.setPrefHeight(152);
         list.getSelectionModel().select(1);
         var lines = new VBox();
         for (int i = 1; i <= 20; i++) {
             lines.getChildren().add(new Label("Line " + i));
         }
         var scroll = new ScrollPane(lines);
-        scroll.setPrefHeight(160);
+        scroll.setPrefHeight(112);
         // wider than a phone, for the bar of a sideways scroll
         var strip = new HBox(8);
         for (int i = 1; i <= 12; i++) {
             strip.getChildren().add(new Button("Column " + i));
         }
         var sideways = new ScrollPane(strip);
+        // what tells the skin that a finger scrolls it sideways
+        sideways.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         // with room for the desktop's bar below the buttons, which would scroll them up and down
         sideways.setPrefHeight(64);
         return column(section("ListView"), list, section("ScrollPane"), scroll, section("ScrollPane, sideways"), sideways);

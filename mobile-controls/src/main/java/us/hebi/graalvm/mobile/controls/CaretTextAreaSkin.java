@@ -2,6 +2,7 @@ package us.hebi.graalvm.mobile.controls;
 
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
+import javafx.css.StyleableBooleanProperty;
 import javafx.css.StyleableObjectProperty;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.skin.TextAreaSkin;
@@ -46,7 +47,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         if (handles == null) {
             handles = SelectionHandles.find(getSkinnable(), getChildren(), motion);
             if (handles != null) {
-                touch = new TextTouch(getSkinnable(), handles, this::getIndex, motion);
+                touch = new TextTouch(getSkinnable(), handles, this::getIndex, motion, handlesCross);
             }
         } else {
             handles.layout();
@@ -71,14 +72,18 @@ public class CaretTextAreaSkin extends TextAreaSkin {
     private SelectionHandles handles;
     private TextTouch touch;
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableBooleanProperty handlesCross = TextTouch.crossProperty(this, HANDLES_CROSS);
 
     private static final CssMetaData<TextArea, Motion.Style> MOTION = Motion.styleMetaData(
             control -> ((CaretTextAreaSkin) control.getSkin()).motion);
+    private static final CssMetaData<TextArea, Boolean> HANDLES_CROSS = TextTouch.crossMetaData(
+            control -> ((CaretTextAreaSkin) control.getSkin()).handlesCross);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(TextAreaSkin.getClassCssMetaData());
         list.add(MOTION);
+        list.add(HANDLES_CROSS);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 

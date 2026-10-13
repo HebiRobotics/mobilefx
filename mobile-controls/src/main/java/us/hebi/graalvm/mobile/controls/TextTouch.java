@@ -7,6 +7,12 @@ import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.value.ObservableValue;
+import javafx.css.CssMetaData;
+import javafx.css.SimpleStyleableBooleanProperty;
+import javafx.css.StyleConverter;
+import javafx.css.Styleable;
+import javafx.css.StyleableBooleanProperty;
+import javafx.css.StyleableProperty;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.Bounds;
@@ -31,14 +37,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
 /**
  * The phones' touch editing over the stock behaviour of a text skin, which places the caret on a tap, on iOS
  * a finger's at the start or the end of the word as UIKit does: a
  * long press moves the caret under the finger on iOS, unless it rests near the caret, and on Android
  * selects the word there or puts the caret on the empty space after the text. A double tap selects the word, the {@link SelectionHandles} drag the ends of a selection, past the other end to its far
- * side, and Android's insertion handle, shown for a few seconds after a tap, the caret. The {@link Magnifier}
- * shows the text under a held finger, on iOS also under a dragged end. The {@link TextMenu} comes up when the finger
+ * side unless -mobile-handles-cross is false, and Android's insertion handle, shown for a few seconds after a tap, the caret. The {@link Magnifier}
+ * shows the text under a held finger and a dragged handle. The {@link TextMenu} comes up when the finger
  * lifts, on iOS from a long press only where that left the caret in its place, and also for a tap on the caret, and goes on typing, scrolling, a tap elsewhere and the focus
  * loss. Dragged past the edge of the text, it scrolls. A finger focuses a field when it lifts as a tap, where
  * the stock behaviour does at the press, so a scroll that starts on a field leaves the keyboard down. iOS's
@@ -54,11 +61,12 @@ final class TextTouch {
      * @param hit the skin's getIndex, in the control's coordinates
      */
     TextTouch(TextInputControl control, SelectionHandles handles, BiFunction<Double, Double, HitInfo> hit,
-              ObservableValue<Motion.Style> motion) {
+              ObservableValue<Motion.Style> motion, ObservableValue<Boolean> cross) {
         this.control = control;
         this.handles = handles;
         this.hit = hit;
         this.motion = motion;
+        this.cross = cross;
         magnifier = new Magnifier(control, handles.text());
         longPress.setOnFinished(event -> longPressed());
         caretMenu.setOnFinished(event -> {
@@ -92,6 +100,30 @@ final class TextTouch {
             area.scrollTopProperty().addListener(scrolled);
             area.scrollLeftProperty().addListener(scrolled);
         }
+    }
+
+    /**
+     * -mobile-handles-cross for a text skin's CSS metadata, by default true: a dragged handle goes past the
+     * other one. False stops it a character before, as Android's EditText does.
+     *
+     * @param property the skin's own property, from {@link #crossProperty}
+     */
+    static <C extends TextInputControl> CssMetaData<C, Boolean> crossMetaData(Function<C, StyleableBooleanProperty> property) {
+        return new CssMetaData<>("-mobile-handles-cross", StyleConverter.getBooleanConverter(), true) {
+            @Override
+            public boolean isSettable(C control) {
+                return !property.apply(control).isBound();
+            }
+
+            @Override
+            public StyleableProperty<Boolean> getStyleableProperty(C control) {
+                return property.apply(control);
+            }
+        };
+    }
+
+    static StyleableBooleanProperty crossProperty(Object skin, CssMetaData<? extends Styleable, Boolean> metaData) {
+        return new SimpleStyleableBooleanProperty(metaData, skin, "handlesCross", true);
     }
 
     void dispose() {
@@ -392,7 +424,10 @@ final class TextTouch {
         } else {
             // On the other end a handle keeps one character, on the side it came from. Past it the selection is on
             // the far side of that end and the handle is the other kind, as UIKit's and Android's (parts 26 and 27).
-            if (index == fixed) {
+            if (!cross.getValue()) {
+                // Android's EditText (Android 16): the handle stops a character before the other end
+                index = dragged == SelectionHandles.Kind.START ? Math.min(index, fixed - 1) : Math.max(index, fixed + 1);
+            } else if (index == fixed) {
                 index += dragged == SelectionHandles.Kind.START ? -1 : 1;
             }
             // the caret on the moving end, which the skin keeps in view
@@ -422,18 +457,19 @@ final class TextTouch {
         return new Point2D(local.getX(), Math.max(first.getCenterY(), Math.min(local.getY(), last.getCenterY())));
     }
 
-    // UIKit's loupe over a held finger and a dragged end of a selection, with its lower edge above the finger.
-    // Android's Magnifier over a held finger only, above the line (AOSP's Editor).
+    // UIKit's loupe over a held finger and a dragged end of a selection, above the top of their line (part 33).
+    // Android's Magnifier over a held finger and a handle from its press on, above the line's middle (part 32).
     private void magnify() {
         boolean material = isMaterial();
-        boolean end = mode == Mode.HANDLE && dragged != SelectionHandles.Kind.INSERTION && !material;
-        Bounds line = mode == Mode.LONG_PRESS ? handles.line(material ? index(finger) : control.getCaretPosition()) : null;
-        if (!end && line == null || !material && isBesideText()) {
+        boolean handle = mode == Mode.HANDLE && (material || dragged != SelectionHandles.Kind.INSERTION);
+        Bounds line = handle ? handles.line(dragged)
+                : mode == Mode.LONG_PRESS ? handles.line(material ? index(finger) : control.getCaretPosition()) : null;
+        if (line == null || !material && isBesideText()) {
             magnifier.hide();
             return;
         }
-        Point2D shown = end ? handles.point(dragged) : new Point2D(finger.getX(), line.getCenterY());
-        magnifier.show(shown, material ? shown : new Point2D(shown.getX(), finger.getY()), end, !material);
+        Point2D shown = new Point2D(handle ? line.getMinX() : finger.getX(), line.getCenterY());
+        magnifier.show(shown, material ? shown : new Point2D(shown.getX(), line.getMinY()), handle, !material);
     }
 
     // UIKit drops the loupe with the finger a line below the text (part 27), built for above it too, not measured
@@ -620,7 +656,7 @@ final class TextTouch {
 
     // another gesture took the finger, e.g. the edge swipe back
     // TODO remove after the phone check
-    private static void log(String line) {
+    static void log(String line) {
         if (javafx.application.Platform.isSupported(javafx.application.ConditionalFeature.INPUT_TOUCH)) {
             System.out.println("text touch: " + line);
         }
@@ -669,6 +705,7 @@ final class TextTouch {
     private final SelectionHandles handles;
     private final BiFunction<Double, Double, HitInfo> hit;
     private final ObservableValue<Motion.Style> motion;
+    private final ObservableValue<Boolean> cross;
     // the text's parents inside the control
     private final List<Node> below = new ArrayList<>();
     private final TextMenu menu = new TextMenu();

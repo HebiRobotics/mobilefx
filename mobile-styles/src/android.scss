@@ -80,7 +80,8 @@
   $box-width: longest
 );
 // android.widget.Magnifier on a Samsung S20 (Android 13): 100 x 48 dp, its lower edge 19 dp above the line's
-// middle, the corner's 1.5 dp read off one frame
+// middle, the corner's 1.5 dp read off one frame. The Android 16 phone (Android 16) has the same box 8.6 dp above the
+// line's top, within 1 dp of that, and corners of about 8 dp, an estimate that is not taken
 @use "mobile/text-magnifier" with (
   $width: 100px,
   $height: 48px,

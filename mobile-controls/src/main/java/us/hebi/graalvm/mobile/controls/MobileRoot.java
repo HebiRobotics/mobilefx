@@ -370,7 +370,7 @@ public class MobileRoot extends Region {
     }
 
     private void onKeyReleased(KeyEvent event) {
-        // not one that a filter before this one took, e.g. to hide a long-press tooltip
+        // not one that a filter before this one took
         if (!event.isConsumed() && event.getCode() == KeyCode.ESCAPE && back()) {
             event.consume();
         }

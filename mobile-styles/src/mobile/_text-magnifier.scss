@@ -1,15 +1,14 @@
 // The lens over the text under a finger (Magnifier): UIKit's loupe on iOS, a capsule over a dragged end of a
-// selection and over a held finger, Android's Magnifier, a small rounded rectangle over a held finger. Its place
-// is its lower edge on the finger (iOS) or on the middle of the line (Android), from where the gaps lift it.
+// selection and over a held finger, Android's Magnifier, a small rounded rectangle over a held finger and a
+// dragged handle. Its place is its lower edge on the top of the line (iOS) or on its middle (Android), from
+// where the gap lifts it.
 // -color-text-magnifier-bg is the lens, the surface of a text field.
 
 $width: 100px !default;
 $height: 48px !default;
 $radius: 2px !default;
-// from the finger or the line's middle up to the lens's lower edge
+// from the line's top (iOS) or middle (Android) up to the lens's lower edge
 $gap: 19px !default;
-// the same over a dragged end of a selection
-$handle-gap: $gap !default;
 $highlight-opacity: 0.2 !default;
 $shadow-radius: 8px !default;
 $shadow-offset-y: 2px !default;
@@ -22,12 +21,6 @@ $shadow-offset-y: 2px !default;
   -fx-pref-width: $width;
   -fx-pref-height: $height;
   -fx-translate-y: -$gap;
-
-  @if $handle-gap != $gap {
-    &:handle {
-      -fx-translate-y: -$handle-gap;
-    }
-  }
 
   .highlight {
     -fx-fill: -color-accent;

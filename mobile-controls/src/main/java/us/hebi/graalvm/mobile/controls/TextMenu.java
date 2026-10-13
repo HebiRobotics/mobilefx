@@ -93,9 +93,9 @@ final class TextMenu {
         double height = bar.getHeight();
         double top = Math.max(MARGIN, layer.sceneToLocal(0, MobileTheme.getSafeArea(control).getTop() + MARGIN).getY());
         // clear of the line and of the handles, whichever is farther
-        double y = Math.min(text.getMinY() - (ios ? IOS_LINE_ABOVE : ANDROID_ABOVE), handles.getMinY() - (ios ? IOS_HANDLE_ABOVE : ANDROID_ABOVE)) - height;
+        double y = Math.min(text.getMinY() - (ios ? IOS_LINE_ABOVE : ANDROID_LINE_ABOVE), handles.getMinY() - (ios ? IOS_HANDLE_ABOVE : ANDROID_HANDLE_ABOVE)) - height;
         if (y < top) {
-            y = Math.max(text.getMaxY() + (ios ? IOS_LINE_BELOW : ANDROID_BELOW), handles.getMaxY() + (ios ? IOS_HANDLE_BELOW : ANDROID_BELOW));
+            y = Math.max(text.getMaxY() + (ios ? IOS_LINE_BELOW : ANDROID_LINE_BELOW), handles.getMaxY() + (ios ? IOS_HANDLE_BELOW : ANDROID_HANDLE_BELOW));
         }
         double x = Math.max(MARGIN, Math.min(handles.getCenterX() - width / 2, layer.getWidth() - MARGIN - width));
         bar.relocate(layer.snapPositionX(x), layer.snapPositionY(y));
@@ -226,8 +226,11 @@ final class TextMenu {
     private static final double IOS_HANDLE_ABOVE = 1;
     private static final double IOS_LINE_BELOW = 15;
     private static final double IOS_HANDLE_BELOW = 0;
-    // Material's toolbar, not measured: where the window was, from the line above and from the handles below
-    private static final double ANDROID_ABOVE = 10;
-    private static final double ANDROID_BELOW = 8;
+    // Android 16's toolbar on the Android 16 phone: 8 dp above the line, where the knobs hang below it, and with no room
+    // above 37 dp below the line and 9.8 dp below the knobs. One UI 5.1 on the S20: 0 dp above, 38 and 16 dp below.
+    private static final double ANDROID_LINE_ABOVE = 8;
+    private static final double ANDROID_HANDLE_ABOVE = 0;
+    private static final double ANDROID_LINE_BELOW = 37;
+    private static final double ANDROID_HANDLE_BELOW = 9.8;
 
 }

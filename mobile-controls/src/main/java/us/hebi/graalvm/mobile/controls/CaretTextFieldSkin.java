@@ -2,6 +2,7 @@ package us.hebi.graalvm.mobile.controls;
 
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
+import javafx.css.StyleableBooleanProperty;
 import javafx.css.StyleableObjectProperty;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
@@ -27,9 +28,13 @@ public class CaretTextFieldSkin extends TextFieldSkin {
 
     public CaretTextFieldSkin(TextField control) {
         super(control);
+        // TODO remove after the phone check
+        if (control.getSkin() != null) {
+            TextTouch.log("skin of " + control + " replaces " + control.getSkin());
+        }
         caret = Objects.requireNonNull(Caret.find(control, getChildren(), motion), "TextFieldSkin has no caret path");
         handles = Objects.requireNonNull(SelectionHandles.find(control, getChildren(), motion), "TextFieldSkin has no text");
-        touch = new TextTouch(control, handles, this::getIndex, motion);
+        touch = new TextTouch(control, handles, this::getIndex, motion, handlesCross);
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -66,15 +71,19 @@ public class CaretTextFieldSkin extends TextFieldSkin {
     private final SelectionHandles handles;
     private final TextTouch touch;
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableBooleanProperty handlesCross = TextTouch.crossProperty(this, HANDLES_CROSS);
 
     private static final String DOT = "\u2022";
     private static final CssMetaData<TextField, Motion.Style> MOTION = Motion.styleMetaData(
             control -> ((CaretTextFieldSkin) control.getSkin()).motion);
+    private static final CssMetaData<TextField, Boolean> HANDLES_CROSS = TextTouch.crossMetaData(
+            control -> ((CaretTextFieldSkin) control.getSkin()).handlesCross);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(TextFieldSkin.getClassCssMetaData());
         list.add(MOTION);
+        list.add(HANDLES_CROSS);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 

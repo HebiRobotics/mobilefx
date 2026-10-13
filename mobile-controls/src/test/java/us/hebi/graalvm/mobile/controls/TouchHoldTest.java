@@ -956,18 +956,22 @@ public class TouchHoldTest {
         var fired = new AtomicInteger();
         var button = button(fired);
         FxPlatform.runAndWait(() -> button.setTooltip(new Tooltip("A tooltip")));
-        var scene = show(MobileOs.ANDROID, button);
+        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+        var root = FxPlatform.runAndWait(() -> new MobileRoot(new VBox(button)));
+        var scene = FxPlatform.showScene(() -> new Scene(root), 393, 500);
+        FxPlatform.waitForEvents();
+        var tooltips = FxPlatform.runAndWait(() -> root.getLayer(MobileRoot.Layer.TOOLTIP).children());
         var finger = FxPlatform.runAndWait(() -> new Finger(scene));
         FxPlatform.runAndWait(() -> finger.down(center(button)));
-        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> button.getTooltip().isShowing()));
+        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !tooltips.isEmpty()));
         FxPlatform.runAndWait(() -> {
             finger.longPress();
-            assertTrue(button.getTooltip().isShowing(), "through glass's long press");
+            assertFalse(tooltips.isEmpty(), "through glass's long press");
             finger.lift();
             assertEquals(0, fired.get(), "the long press does not fire");
-            assertTrue(button.getTooltip().isShowing(), "until a while after the release");
+            assertFalse(tooltips.isEmpty(), "until a while after the release");
         });
-        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !button.getTooltip().isShowing()));
+        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(tooltips::isEmpty));
     }
 
     private static Button button(AtomicInteger fired) {

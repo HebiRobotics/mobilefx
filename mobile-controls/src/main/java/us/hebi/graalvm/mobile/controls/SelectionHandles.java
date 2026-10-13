@@ -128,6 +128,15 @@ final class SelectionHandles {
         // the leading edge of the first character and the trailing edge of the last, on their lines
         start.place(ranged ? lineBounds(text.caretShape(selection.getStart(), true)) : null, material, visible);
         end.place(ranged ? lineBounds(text.caretShape(selection.getEnd() - 1, false)) : null, material, visible);
+        // TODO remove after the phone check
+        if (selection.getLength() > 0) {
+            String state = "handles of " + selection + " shown " + shown + " held " + held + " on layer " + (layer != null)
+                    + " cut " + box(cut) + " visible box " + box(visible) + " start " + start.state() + " end " + end.state();
+            if (!state.equals(logged)) {
+                logged = state;
+                TextTouch.log(state);
+            }
+        }
         // no caret to move in a text that cannot be typed, e.g. a spinner's value
         insertion.place(shown && !held && material && insertionShown && control.isEditable() && selection.getLength() == 0
                 ? lineBounds(caretShape(control.getCaretPosition())) : null, material, visible);
@@ -266,6 +275,14 @@ final class SelectionHandles {
     }
 
     /**
+     * The line at the handle's end, in the control's coordinates
+     */
+    Bounds line(Kind kind) {
+        Handle handle = handle(kind);
+        return new BoundingBox(handle.origin.getX(), handle.origin.getY(), 0, handle.lineHeight);
+    }
+
+    /**
      * The middle of the line at the handle's end, in the control's coordinates
      */
     Point2D point(Kind kind) {
@@ -326,6 +343,7 @@ final class SelectionHandles {
         }
 
         void place(Bounds line, boolean material, Bounds visible) {
+            placed = line;
             if (line == null) {
                 pane.setVisible(false);
                 return;
@@ -408,6 +426,12 @@ final class SelectionHandles {
             return target.getBoundsInParent().contains(local.subtract(origin));
         }
 
+        // TODO remove after the phone check: the line in the control, what is drawn in the scene and the knob's size
+        String state() {
+            return "visible " + pane.isVisible() + " line " + box(placed)
+                    + " in scene " + box(pane.localToScene(pane.getBoundsInLocal())) + " knob " + Skins.width(knob);
+        }
+
         // in the control's coordinates, also on the layer
         Bounds bounds() {
             var drawn = pane.getBoundsInLocal();
@@ -426,6 +450,8 @@ final class SelectionHandles {
         // [control px] the top of the line at the handle's end
         Point2D origin = Point2D.ZERO;
         double lineHeight;
+        // TODO remove after the phone check
+        Bounds placed;
 
     }
 
@@ -443,6 +469,11 @@ final class SelectionHandles {
         Point2D from = control.sceneToLocal(text.localToScene(top.getX(), top.getY()));
         Point2D to = control.sceneToLocal(text.localToScene(bottom.getX(), bottom.getY()));
         return new BoundingBox(from.getX(), from.getY(), 0, to.getY() - from.getY());
+    }
+
+    // TODO remove after the phone check
+    private static String box(Bounds bounds) {
+        return bounds == null ? "null" : "[" + bounds.getMinX() + ", " + bounds.getMinY() + " to " + bounds.getMaxX() + ", " + bounds.getMaxY() + "]";
     }
 
     private static Bounds union(Bounds a, Bounds b) {
@@ -505,9 +536,11 @@ final class SelectionHandles {
         return nodes;
     }
 
-    // the text, the only Text whose selection fill TextFieldSkin and TextAreaSkin bind
+    // The text, the only Text whose selection fill TextFieldSkin and TextAreaSkin bind. The last one: a skin that
+    // replaces another is built after the nodes of the old one, which the control still has then
     private static Text findText(List<Node> nodes) {
-        for (Node node : nodes) {
+        for (int i = nodes.size() - 1; i >= 0; i--) {
+            Node node = nodes.get(i);
             if (node instanceof Text text && text.selectionFillProperty().isBound()) {
                 return text;
             }
@@ -552,6 +585,8 @@ final class SelectionHandles {
     private Bounds cut;
     private boolean insertionShown;
     private boolean held;
+    // TODO remove after the phone check
+    private String logged;
     private final InvalidationListener update = obs -> layout();
 
     // the caret at the end of a field's text sits on the edge of its clip

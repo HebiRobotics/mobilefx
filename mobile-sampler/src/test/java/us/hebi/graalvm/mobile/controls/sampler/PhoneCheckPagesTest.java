@@ -1,6 +1,7 @@
 package us.hebi.graalvm.mobile.controls.sampler;
 
 import com.sun.javafx.scene.SceneHelper;
+import javafx.animation.Interpolator;
 import javafx.application.Application;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.EventHandler;
@@ -15,6 +16,7 @@ import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.IndexRange;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
@@ -32,11 +34,13 @@ import javafx.scene.layout.StackPane;
 import javafx.stage.PopupWindow;
 import javafx.stage.Screen;
 import javafx.stage.Window;
+import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.graalvm.mobile.controls.FxPlatform;
+import us.hebi.graalvm.mobile.controls.KeyboardLift;
 import us.hebi.graalvm.mobile.controls.ListRow;
 import us.hebi.graalvm.mobile.controls.MobileOs;
 import us.hebi.graalvm.mobile.controls.MobileRoot;
@@ -208,6 +212,55 @@ public class PhoneCheckPagesTest {
                 assertTrue(sceneBounds(strip).getMinX() >= 0 && sceneBounds(strip).getMaxX() <= phone.width, phone + " on the screen " + sceneBounds(strip));
                 assertTrue(columns.getWidth() > 2 * viewport.getWidth(), phone + " wider than the phone " + columns);
                 assertTrue(columns.getHeight() <= viewport.getHeight(), phone + " only sideways " + columns + " in " + viewport);
+            });
+        }
+    }
+
+    // with both bars allowed its skin took it for a pane that scrolls up and down, and no finger moved it
+    @Test
+    public void listsStripFollowsASidewaysFinger() throws Exception {
+        for (Phone phone : Phone.values()) {
+            var content = showInThePhoneSampler(phone, "Lists");
+            FxPlatform.runAndWait(() -> {
+                var scene = content.getScene();
+                var page = (ScrollPane) scene.lookup(".scroll-pane");
+                var strip = strip(content);
+                // wherever the page has it
+                page.setVvalue(page.getVmax());
+                page.layout();
+                double pageAt = page.getVvalue();
+                // between two buttons, with iOS's motion a button keeps a finger that rested on it
+                var second = sceneBounds(((HBox) strip.getContent()).getChildren().get(1));
+                double x = second.getMinX() - 4;
+                double y = second.getCenterY();
+                mouse(scene, MouseEvent.MOUSE_PRESSED, x, y, 1);
+                for (int i = 1; i <= 8; i++) {
+                    mouse(scene, MouseEvent.MOUSE_DRAGGED, x - 10 * i, y, 1);
+                }
+                assertTrue(strip.getHvalue() > 0, phone + " the strip goes with the finger");
+                assertEquals(pageAt, page.getVvalue(), phone + " the page stays");
+                mouse(scene, MouseEvent.MOUSE_RELEASED, x - 80, y, 1);
+
+                double stripAt = strip.getHvalue();
+                mouse(scene, MouseEvent.MOUSE_PRESSED, x, y, 1);
+                for (int i = 1; i <= 6; i++) {
+                    mouse(scene, MouseEvent.MOUSE_DRAGGED, x, y - 10 * i, 1);
+                }
+                assertEquals(stripAt, strip.getHvalue(), phone + " up and down is the page's");
+                mouse(scene, MouseEvent.MOUSE_RELEASED, x, y - 60, 1);
+            });
+        }
+    }
+
+    // with a list of 200 px and lines of 160 px the strip lay below the S20's page, which a finger on either does not scroll
+    @Test
+    public void listsFitThePage() throws Exception {
+        for (Phone phone : Phone.values()) {
+            var content = showInThePhoneSampler(phone, "Lists");
+            FxPlatform.runAndWait(() -> {
+                var page = (ScrollPane) content.getScene().lookup(".scroll-pane");
+                assertTrue(sceneBounds(strip(content)).getMaxY() <= sceneBounds(page).getMaxY(),
+                        phone + " the strip above the page's end " + sceneBounds(strip(content)));
             });
         }
     }
@@ -461,6 +514,79 @@ public class PhoneCheckPagesTest {
         }
     }
 
+    // The iPhone showed no handles on a field's double-tapped word and took no press on one (sampler 0fcc0d7), the
+    // area's on the same page worked. Not seen here: on the phone's 3x pixels, on a scrolled page above the keyboard,
+    // the scene picks the end's handle and a drag moves that end.
+    @Test
+    public void fieldHandlesComeWithADoubleTappedWord() throws Exception {
+        var phone = Phone.IPHONE_14_PRO;
+        for (String value : List.of("Text", "Ada Lovelace")) {
+            var content = showInThePhoneSampler(phone, "Text input");
+            var field = FxPlatform.runAndWait(() -> content.lookupAll(".text-field").stream().map(TextInputControl.class::cast)
+                    .filter(control -> value.equals(control.getText())).findFirst().orElseThrow());
+            var scene = FxPlatform.runAndWait(field::getScene);
+            var scroll = FxPlatform.runAndWait(() -> (ScrollPane) scene.lookup(".scroll-pane"));
+            var lift = new KeyboardLift(scroll);
+            var picked = new ArrayList<Node>();
+            EventHandler<MouseEvent> onPressed = event -> picked.add(event.getPickResult().getIntersectedNode());
+            try {
+                FxPlatform.runAndWait(() -> {
+                    stage.setRenderScaleX(3);
+                    stage.setRenderScaleY(3);
+                    scroll.setVvalue(0.07);
+                    // the phone sampler's keyboard, about the iPhone's with its bar of words
+                    field.focusedProperty().addListener((obs, old, focused) -> {
+                        lift.setKeyboard(focused ? KEYBOARD : 0, Duration.ZERO, Interpolator.LINEAR);
+                        MobileRoot.of(field).setKeyboard(focused ? KEYBOARD : 0, Duration.ZERO, Interpolator.LINEAR);
+                    });
+                });
+                FxPlatform.waitForEvents();
+                // the first tap focuses the field, the next two are the double tap in its last word
+                for (int count : new int[]{1, 1, 2}) {
+                    FxPlatform.runAndWait(() -> {
+                        var text = field.lookup(".text");
+                        var drawn = text.localToScene(text.getBoundsInLocal());
+                        tap(scene, drawn.getMaxX() - 12, drawn.getCenterY(), count);
+                    });
+                    FxPlatform.waitForEvents();
+                }
+                int from = value.lastIndexOf(' ') + 1;
+                FxPlatform.runAndWait(() -> {
+                    assertTrue(field.isFocused(), value + " focused");
+                    assertEquals(new IndexRange(from, value.length()), field.getSelection(), value + " word");
+                    var root = (MobileRoot) scene.getRoot();
+                    for (String end : List.of("start", "end")) {
+                        var handle = shownHandle(field, end);
+                        assertTrue(layer(root, handle) > 0, value + " " + end + " on a layer of the root");
+                        var knob = handle.lookup(".knob");
+                        var drawn = handle.localToScene(handle.getBoundsInLocal());
+                        var dot = knob.localToScene(knob.getBoundsInLocal());
+                        assertTrue(dot.getWidth() > 0 && drawn.contains(dot), value + " " + end + " knob " + dot + " drawn in " + drawn);
+                    }
+                    var knob = shownHandle(field, "end").lookup(".knob");
+                    var dot = knob.localToScene(knob.getBoundsInLocal());
+                    scene.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+                    mouse(scene, MouseEvent.MOUSE_PRESSED, dot.getCenterX(), dot.getCenterY(), 1);
+                    assertTrue(picked.size() == 1 && picked.get(0).getParent().getStyleClass().containsAll(List.of("text-handle", "end")),
+                            value + " the end's handle under its knob: " + picked);
+                    for (int step = 1; step <= 4; step++) {
+                        mouse(scene, MouseEvent.MOUSE_DRAGGED, dot.getCenterX() - 5 * step, dot.getCenterY(), 1);
+                    }
+                    mouse(scene, MouseEvent.MOUSE_RELEASED, dot.getCenterX() - 20, dot.getCenterY(), 1);
+                    assertEquals(from, field.getSelection().getStart(), value + " start stays");
+                    assertTrue(field.getSelection().getEnd() < value.length() && field.getSelection().getLength() > 0,
+                            value + " end follows the drag: " + field.getSelection());
+                });
+            } finally {
+                FxPlatform.runAndWait(() -> {
+                    scene.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+                    stage.setRenderScaleX(1);
+                    stage.setRenderScaleY(1);
+                });
+            }
+        }
+    }
+
     // the handle of the focused control, which is on its root's layer while it shows
     private static Node shownHandle(TextInputControl control, String end) {
         return control.getScene().getRoot().lookupAll(".text-handle." + end).stream().filter(Node::isVisible).findFirst().orElseThrow();
@@ -510,6 +636,12 @@ public class PhoneCheckPagesTest {
         return content;
     }
 
+    // the sideways scroll pane of the Lists page
+    private static ScrollPane strip(Node content) {
+        return content.lookupAll(".scroll-pane").stream().map(ScrollPane.class::cast)
+                .filter(scroll -> scroll.getContent() instanceof HBox).findFirst().orElseThrow();
+    }
+
     private static ListRow row(Node content, String title) {
         return content.lookupAll(".list-row").stream().map(ListRow.class::cast)
                 .filter(row -> title.equals(row.getTitle().getText())).findFirst().orElseThrow();
@@ -550,6 +682,17 @@ public class PhoneCheckPagesTest {
             SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1,
                     false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
         }
+    }
+
+    // a finger's tap, the second of a double tap with the scene's count of 2
+    private static void tap(Scene scene, double x, double y, int count) {
+        mouse(scene, MouseEvent.MOUSE_PRESSED, x, y, count);
+        mouse(scene, MouseEvent.MOUSE_RELEASED, x, y, count);
+    }
+
+    private static void mouse(Scene scene, EventType<MouseEvent> type, double x, double y, int count) {
+        SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, count,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
     private static void tap(Node node) {
@@ -607,6 +750,8 @@ public class PhoneCheckPagesTest {
     private static Window stage;
 
     private static final String CHROME = "chrome";
+    // [px] the iPhone 14 Pro's keyboard with the bar of words above it, from the bottom of the screen
+    private static final double KEYBOARD = 336;
     private static final List<String> STACKED_ROWS = List.of("Snackbar", "Sheet with field", "Dialog with field", "Popover", "Side sheet");
     // the root's layers of sheets, dialogs and snackbars among its children, its content is the first
     private static final int SHEETS = 1;

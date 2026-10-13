@@ -24,7 +24,6 @@ import javafx.scene.layout.VBox;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.graalvm.mobile.controls.MobileRoot.Layer;
@@ -37,11 +36,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A long press shows a node's tooltip on Android, centred above it in Material 3's small text, the
- * button under the finger does not fire, and the tooltip goes 1.5 s after the release, on the next
- * press, on Escape or back, which then keep the page. A tap fires as before, iOS shows no tooltip on a press.
- * Under a {@link MobileRoot} it is a label on the root's tooltip layer with the window's size and place and
- * no window, which lays out and restyles nothing of the page.
+ * Under a {@link MobileRoot} a long press shows a node's tooltip on Android, centred above it in Material 3's
+ * small text as a label on the root's tooltip layer, which lays out and restyles nothing of the page. The
+ * button under the finger does not fire, and the tooltip goes 1.5 s after the release, on the next press, on
+ * Escape or back, which then keep the page. iOS shows no tooltip on a press, and without a root a long press
+ * shows none and the button fires.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -59,13 +58,6 @@ public class TooltipPressTest {
         });
     }
 
-    @AfterEach
-    public void hidePopups() {
-        FxPlatform.runAndWait(() -> List.copyOf(Window.getWindows()).stream()
-                .filter(window -> window instanceof PopupWindow)
-                .forEach(Window::hide));
-    }
-
     @AfterAll
     public static void reset() {
         FxPlatform.runAndWait(() -> {
@@ -75,49 +67,19 @@ public class TooltipPressTest {
         });
     }
 
-    @Test
-    public void longPressShowsItOnAndroid() throws Exception {
-        var fired = new AtomicInteger();
-        var button = button(fired);
-        show(MobileOs.ANDROID, button);
-        long pressed = System.nanoTime();
-        FxPlatform.runAndWait(() -> button.fireEvent(mouse(button, MouseEvent.MOUSE_PRESSED)));
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> button.getTooltip().isShowing()));
-        assertTrue(System.nanoTime() - pressed >= TimeUnit.MILLISECONDS.toNanos(400), "after the long press");
-        FxPlatform.runAndWait(() -> {
-            var tooltip = button.getTooltip();
-            var bounds = button.localToScreen(button.getLayoutBounds());
-            assertEquals(bounds.getCenterX(), tooltip.getX() + tooltip.getWidth() / 2, 1, "centred");
-            assertEquals(bounds.getMinY() - 4, tooltip.getY() + tooltip.getHeight(), 1, "above");
-            assertEquals(12, tooltip.getFont().getSize(), "Body Small");
-            assertFalse(button.isArmed());
-            button.fireEvent(mouse(button, MouseEvent.MOUSE_RELEASED));
-            assertEquals(0, fired.get(), "the long press does not fire");
-            assertTrue(tooltip.isShowing(), "until a while after the release");
-        });
-        long released = System.nanoTime();
-        FxPlatform.waitFor(3, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !button.getTooltip().isShowing()));
-        // 1.5 s, loosely, a busy machine runs late
-        double millis = (System.nanoTime() - released) / 1e6;
-        assertTrue(millis > 1200 && millis < 2500, millis + " ms");
-    }
-
-    // plan B.57 section 2 for the tooltip: a layer entry under a root, the stock window without one
+    // plan B.57 section 2 for the tooltip: a layer entry under a root, plain JavaFX without one
     @Test
     public void rootShowsItOnItsTooltipLayer() throws Exception {
-        var plain = button(new AtomicInteger());
+        var plainFired = new AtomicInteger();
+        var plain = button(plainFired);
         show(MobileOs.ANDROID, plain);
         FxPlatform.runAndWait(() -> plain.fireEvent(mouse(plain, MouseEvent.MOUSE_PRESSED)));
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> isShown(plain)));
-        var window = FxPlatform.runAndWait(() -> {
-            var tooltip = plain.getTooltip();
-            assertTrue(tooltip.isShowing(), "the stock window without a root");
-            var corner = plain.localToScreen(0, 0);
-            var bounds = new BoundingBox(tooltip.getX() - corner.getX(), tooltip.getY() - corner.getY(),
-                    tooltip.getWidth(), tooltip.getHeight());
+        Thread.sleep(700);
+        FxPlatform.runAndWait(() -> {
+            assertFalse(plain.getTooltip().isShowing(), "no tooltip without a root");
+            assertTrue(Window.getWindows().stream().noneMatch(popup -> popup instanceof PopupWindow), "no window without a root");
             plain.fireEvent(mouse(plain, MouseEvent.MOUSE_RELEASED));
-            tooltip.hide();
-            return bounds;
+            assertEquals(1, plainFired.get(), "the button fires as in plain JavaFX");
         });
 
         var fired = new AtomicInteger();
@@ -161,10 +123,6 @@ public class TooltipPressTest {
             assertEquals(AccessibleRole.TOOLTIP, label.getAccessibleRole());
             assertEquals(12, label.getFont().getSize(), "Body Small");
             var bounds = fromButton(button);
-            assertEquals(window.getWidth(), bounds.getWidth(), 0.1, "as wide as its window");
-            assertEquals(window.getHeight(), bounds.getHeight(), 0.1, "as high as its window");
-            assertEquals(window.getMinX(), bounds.getMinX(), 1, "centred as its window");
-            assertEquals(window.getMinY(), bounds.getMinY(), 1, "above as its window");
             assertEquals(button.getWidth() / 2, bounds.getCenterX(), 1, "centred");
             assertEquals(-4, bounds.getMaxY(), 1, "above");
             assertFalse(button.isArmed());
@@ -260,25 +218,6 @@ public class TooltipPressTest {
     }
 
     @Test
-    public void nextPressOrEscapeHides() throws Exception {
-        var button = button(new AtomicInteger());
-        var other = FxPlatform.runAndWait(() -> new Label("elsewhere"));
-        show(MobileOs.ANDROID, button, other);
-        longPress(button);
-        FxPlatform.runAndWait(() -> {
-            other.fireEvent(mouse(other, MouseEvent.MOUSE_PRESSED));
-            assertFalse(button.getTooltip().isShowing(), "a press elsewhere");
-            other.fireEvent(mouse(other, MouseEvent.MOUSE_RELEASED));
-        });
-        longPress(button);
-        FxPlatform.runAndWait(() -> {
-            button.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false, false));
-            button.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ESCAPE, false, false, false, false));
-            assertFalse(button.getTooltip().isShowing(), "Escape");
-        });
-    }
-
-    @Test
     public void backHidesItBeforeThePage() throws Exception {
         var button = button(new AtomicInteger());
         FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
@@ -309,40 +248,13 @@ public class TooltipPressTest {
         // the sampler's back without a shell
         longPress(button);
         FxPlatform.runAndWait(() -> {
-            var window = shell.getScene().getWindow();
-            assertTrue(MobileTheme.hidePopup(window));
+            var root = MobileRoot.of(shell);
+            assertFalse(MobileTheme.hidePopup(shell.getScene().getWindow()), "no window");
+            assertTrue(root.back());
             assertFalse(isShown(button));
-            assertFalse(MobileTheme.hidePopup(window), "nothing left");
+            assertFalse(root.back(), "nothing left");
             assertTrue(shell.back());
             assertNotSame(detail, shell.getCurrentPage(), "then pops");
-        });
-    }
-
-    @Test
-    public void tapFires() throws Exception {
-        var fired = new AtomicInteger();
-        var button = button(fired);
-        show(MobileOs.ANDROID, button);
-        FxPlatform.runAndWait(() -> {
-            button.fireEvent(mouse(button, MouseEvent.MOUSE_PRESSED));
-            button.fireEvent(mouse(button, MouseEvent.MOUSE_RELEASED));
-        });
-        Thread.sleep(700);
-        FxPlatform.runAndWait(() -> {
-            assertEquals(1, fired.get());
-            assertFalse(button.getTooltip().isShowing());
-        });
-    }
-
-    @Test
-    public void noneOnIos() throws Exception {
-        var button = button(new AtomicInteger());
-        show(MobileOs.IOS, button);
-        FxPlatform.runAndWait(() -> button.fireEvent(mouse(button, MouseEvent.MOUSE_PRESSED)));
-        Thread.sleep(700);
-        FxPlatform.runAndWait(() -> {
-            assertFalse(button.getTooltip().isShowing());
-            button.fireEvent(mouse(button, MouseEvent.MOUSE_RELEASED));
         });
     }
 
@@ -353,9 +265,9 @@ public class TooltipPressTest {
         FxPlatform.runAndWait(() -> button.fireEvent(mouse(button, MouseEvent.MOUSE_RELEASED)));
     }
 
-    // in its window or on the layer of the root above the button
+    // on the layer of the root above the button
     private static boolean isShown(Button button) {
-        return button.getTooltip().isShowing() || inScene(button) != null;
+        return inScene(button) != null;
     }
 
     private static SceneTooltip inScene(Button button) {

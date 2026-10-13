@@ -191,7 +191,7 @@ public class Shell extends StackPane {
 
     private void onKeyReleased(KeyEvent event) {
         if (event.isConsumed()) {
-            // e.g. the Escape that closed an overlay of the root or hid a long-press tooltip in a filter before this one
+            // e.g. the Escape that closed an overlay of the root in a filter before this one
             return;
         }
         if (event.getCode() == KeyCode.ESCAPE) {
@@ -251,11 +251,11 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Cancels a Dialog's or Alert's window, hides a tooltip that a long press showed, then the topmost popup
-     * of a stock control, e.g. a ComboBox's list or a ContextMenu, then what {@link MobileRoot#back} closes,
-     * the one that was shown last: a {@link Popover}, a {@link SceneDialog} unless it is not cancelable, the
-     * drawer, a {@link SideSheet} or a sheet. Then it lets the page handle it, then pops, then goes to the first
-     * tab. A {@link Snackbar} stays, as Android's takes no back.
+     * Cancels a Dialog's or Alert's window, closes the topmost popup window of JavaFX, then what
+     * {@link MobileRoot#back} closes, the one that was shown last: a tooltip, a menu, a {@link Popover}, a
+     * {@link SceneDialog} unless it is not cancelable, the drawer, a {@link SideSheet} or a sheet. Then it lets
+     * the page handle it, then pops, then goes to the first tab. A {@link Snackbar} stays, as Android's takes no
+     * back.
      *
      * @return false when there was nothing left to go back to
      */

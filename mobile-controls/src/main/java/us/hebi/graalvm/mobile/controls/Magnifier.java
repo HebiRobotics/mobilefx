@@ -15,7 +15,7 @@ import javafx.scene.transform.Translate;
 /**
  * The lens over the text under a finger, on the magnifier layer of the control's {@link MobileRoot} while
  * {@link TextTouch} shows it: UIKit's loupe, which grows out of the finger, or Android's Magnifier (style class
- * "text-magnifier", pseudo-class "handle" over a dragged end of a selection, parts "highlight" and "caret").
+ * "text-magnifier", pseudo-class "handle" over a dragged handle, parts "highlight" and "caret").
  * It draws the text again, larger, with its selection and caret, so a move of the finger is a move of that
  * text and nothing is rendered twice. It takes no touch and there is none without a root.
  *
@@ -45,8 +45,9 @@ final class Magnifier {
 
     /**
      * @param line   [control px] the point of the text in the lens's middle, on the middle of its line
-     * @param at     [control px] the lens's middle sideways and its lower edge, above which the theme lifts it
-     * @param handle over a dragged end of a selection
+     * @param at     [control px] the lens's middle sideways and its lower edge, above which the theme lifts it: on
+     *               the top of the line for UIKit's, on its middle for Android's
+     * @param handle over a dragged handle
      * @param grows  out of its lower edge as UIKit's, where the scene does not prefer reduced motion
      */
     void show(Point2D line, Point2D at, boolean handle, boolean grows) {

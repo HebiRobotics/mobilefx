@@ -41,7 +41,7 @@ import java.util.function.Supplier;
  * dialogs and popups get it without app code. The appearance becomes each scene's colour scheme,
  * which the dark tokens of the stylesheets follow, the animations its reduced motion preference,
  * which {@link Motion#isOn} and the stylesheets' transitions follow, and the root of each scene gets
- * :ios or :android for the app's own stylesheets. On Android a long press shows a node's tooltip, a
+ * :ios or :android for the app's own stylesheets. On Android a long press shows a node's tooltip on its root, a
  * finger held past iOS's long press still acts when it lifts ({@link TouchHold}), and on iOS a button
  * also acts at a lift close to it ({@link LiftBand}). Everything switches live, on the FX thread. The
  * Android theme brings its Roboto along for an iPhone or a desktop.
@@ -95,8 +95,8 @@ public final class MobileTheme {
     }
 
     /**
-     * Hides a tooltip that a long press showed or the topmost popup of a stock control over the window as
-     * back does, e.g. for an app's back handler without a shell. A Dialog or Alert over the window first
+     * Hides the topmost popup window of JavaFX over the window as back does, e.g. for an app's back handler
+     * without a shell. A Dialog or Alert over the window first
      * loses what is open inside it and then closes with its cancel button
      *
      * @return false when none was showing, true also for a Dialog that stays as it has no cancel button
@@ -127,12 +127,6 @@ public final class MobileTheme {
 
     private static boolean hideOwnPopup(Window window) {
         var windows = Window.getWindows();
-        // over the window or in one of its popups, a hover's tooltip stays out of it like on the desktop
-        for (int i = windows.size() - 1; i >= 0; i--) {
-            if (window != null && rootOwner(windows.get(i)) == window && TooltipPress.hide(windows.get(i).getScene())) {
-                return true;
-            }
-        }
         // Windows lists them in the order they came up, a submenu after its menu
         for (int i = windows.size() - 1; i >= 0; i--) {
             if (windows.get(i) instanceof PopupWindow popup && isOwnPopup(popup, window)) {
@@ -263,7 +257,7 @@ public final class MobileTheme {
 
     /**
      * The edges of the scene the system bars and a cutout cover, for a {@link Shell} without its own and the
-     * stock popups, e.g. a ChoiceBox's menu. Android's screen bounds include the bars
+     * menus on a {@link MobileRoot}, e.g. a ChoiceBox's. Android's screen bounds include the bars
      * (MobileFxPlatform.safeAreaProperty() of mobile-platform-jfx).
      *
      * @param safeArea [scene px] null for none, as on the desktop

@@ -110,8 +110,10 @@ final class Caret {
         return null;
     }
 
+    // the last one, after the nodes of a skin that this one replaces
     private static Path findPath(List<Node> nodes) {
-        for (Node node : nodes) {
+        for (int i = nodes.size() - 1; i >= 0; i--) {
+            Node node = nodes.get(i);
             if (node instanceof Path path && path.strokeProperty().isBound()) {
                 return path;
             }

@@ -5,8 +5,6 @@ import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.PauseTransition;
 import javafx.animation.Transition;
-import javafx.application.ConditionalFeature;
-import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.value.ChangeListener;
 import javafx.event.Event;
@@ -279,9 +277,6 @@ public class Scrolling {
             dragging = true;
             scrolled = true;
             lastY = y;
-            // TODO remove after the phone check
-            dragOffset = target.offset();
-            dragY = y;
             showBar();
             cancelPress(event.getTarget());
         }
@@ -304,12 +299,6 @@ public class Scrolling {
         dragging = false;
         // [px/s] of the content, positive when scrolling down
         double velocity = -finger.lift(nanoTime.getAsLong(), android ? Motion.Style.ANDROID : Motion.Style.IOS);
-        // TODO remove after the phone check
-        if (Platform.isSupported(ConditionalFeature.INPUT_TOUCH)) {
-            System.out.println("scrolling: release " + Math.round(velocity) + " px/s after " + (nanoTime.getAsLong() - pressNanos) / 1_000_000
-                    + " ms, finger " + Math.round(dragY - lastY) + " px, content " + Math.round(target.offset() - dragOffset)
-                    + " px, overscroll " + Math.round(overscroll) + ", synthesized " + event.isSynthesized() + " in " + scroll);
-        }
         if (pulled > 0) {
             double pixels = pulled;
             pulled = 0;
@@ -668,14 +657,6 @@ public class Scrolling {
 
     private void showBar() {
         hideBar.stop();
-        // TODO remove after the phone check
-        if (Platform.isSupported(ConditionalFeature.INPUT_TOUCH) && bar() != null) {
-            System.out.println("scrolling: bar visible " + bar().isVisible() + " at " + bar().getBoundsInParent() + " in " + scroll);
-            if (bar().lookup(".thumb") instanceof Node thumb) {
-                System.out.println("scrolling: thumb visible " + thumb.isVisible() + " at " + thumb.getBoundsInParent()
-                        + " value " + bar().getValue() + " of " + bar().getMax() + " amount " + bar().getVisibleAmount());
-            }
-        }
         fade(bar(), 1, BAR_FADE_IN);
         if (!dragging && !fling.running) {
             hideBar.playFromStart();
@@ -1034,9 +1015,6 @@ public class Scrolling {
     private final Region scroll;
     private final boolean horizontal;
     private final Target target;
-    // TODO remove after the phone check
-    private double dragOffset;
-    private double dragY;
     private final EventHandler<MouseEvent> onPressed = this::pressed;
     private final EventHandler<MouseEvent> onDragged = this::dragged;
     private final EventHandler<MouseEvent> onReleased = this::released;
