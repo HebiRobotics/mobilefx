@@ -17,6 +17,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import us.hebi.graalvm.mobile.controls.MobileOs;
+import us.hebi.graalvm.mobile.controls.MobileRoot;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
 import us.hebi.graalvm.mobile.controls.MobileTheme.Appearance;
 import us.hebi.graalvm.mobile.controls.SceneDialog;
@@ -40,14 +41,16 @@ public class Sampler extends Application {
         var pages = new ListView<SamplerPages.SamplerPage>();
         pages.getItems().setAll(SamplerPages.all());
         pages.setPrefWidth(180);
-        var page = new StackPane();
+        // the page's root as an app's, whose overlays stay inside the phone
+        var frame = new MobileRoot();
+        var page = new StackPane(frame);
         page.setAlignment(Pos.TOP_CENTER);
         var phone = new ScrollPane(page);
         phone.setFitToWidth(true);
         phone.setMaxWidth(SamplerPages.PHONE_WIDTH + 16);
         pages.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) -> {
             phone.setMaxWidth(selected.getWidth() + 16);
-            page.getChildren().setAll(selected.create());
+            frame.setContent(selected.create());
         });
         pages.getSelectionModel().select(0);
 

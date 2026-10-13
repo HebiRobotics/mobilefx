@@ -5861,11 +5861,11 @@ Text {
   -fx-background-color: -color-bg-default;
 }
 
-.shell:ios .top-bar {
+.mobile-root:ios .shell .top-bar, .shell:ios .top-bar {
   -fx-padding: 59px 4px 0 4px;
 }
 
-.shell:ios .bottom-sheet {
+.mobile-root:ios .bottom-sheet, .shell:ios .bottom-sheet {
   -fx-padding: 8px 0 34px 0;
 }
 
@@ -7500,7 +7500,7 @@ Text {
   -fx-background-color: -color-bg-pressed;
 }
 
-.shell:ios .side-sheet > .panel {
+.mobile-root:ios .side-sheet > .panel, .shell:ios .side-sheet > .panel {
   -fx-padding: 59px 0 34px 0;
 }
 

@@ -1,8 +1,8 @@
 package us.hebi.graalvm.mobile.controls.sampler;
 
 import javafx.animation.PauseTransition;
+import javafx.scene.Parent;
 import javafx.scene.control.ChoiceBox;
-import javafx.scene.layout.Pane;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 import javafx.util.Duration;
@@ -21,7 +21,7 @@ import java.nio.file.Path;
  */
 class Smoke {
 
-    static void start(Path marker, ChoiceBox<?> pages, Pane area) {
+    static void start(Path marker, ChoiceBox<?> pages, Parent area) {
         if (!Files.exists(marker)) {
             return;
         }

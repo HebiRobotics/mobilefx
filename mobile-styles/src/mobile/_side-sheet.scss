@@ -112,7 +112,7 @@ $safe-area: 0 !default;
   }
 }
 
-.shell:ios .side-sheet > .panel {
+.mobile-root:ios .side-sheet > .panel, .shell:ios .side-sheet > .panel {
   -fx-padding: $safe-area;
 }
 

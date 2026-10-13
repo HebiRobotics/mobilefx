@@ -883,11 +883,12 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 @if $ios {
   // The :ios rules hold the iPhone 14 Pro's safe area, Shell.applyChrome replaces them with the
   // platform's insets and repeats the other values
-  .shell:ios .top-bar {
+  .mobile-root:ios .shell .top-bar, .shell:ios .top-bar {
     -fx-padding: 59px 4px 0 4px; // safeAreaInsets.top of the iPhone 14 Pro
   }
 
-  .shell:ios .bottom-sheet {
+  // the sheet shows on the root's layer, and in a shell without a root
+  .mobile-root:ios .bottom-sheet, .shell:ios .bottom-sheet {
     -fx-padding: 8px 0 34px 0;
   }
 }

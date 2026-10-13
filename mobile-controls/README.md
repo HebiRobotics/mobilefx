@@ -24,6 +24,32 @@ The root of each scene carries `:ios` or `:android` for the app's own rules. The
 
 ## Navigation
 
+### MobileRoot
+
+The root of a scene. Its content is the app, usually a `Shell`, which fills it and gives it its size. Above the content it keeps one layer each for sheets, dialogs, popovers, snackbars, menus and tooltips, in that order from the bottom, so what shows over the app is drawn inside the scene and a menu is always above a sheet. Each layer is laid out on its own: an overlay that shows, moves or resizes does not lay out or restyle the app, and the app does not lay out an overlay. An empty layer draws nothing and takes no touch. The library's own sheets, dialogs, popovers and snackbars still show on their `Shell` or host and move to these layers next.
+
+`showOverlay` puts an app's own overlay on the popover layer, above sheets and dialogs and below menus and tooltips, and `hideOverlay` takes it away. The overlay gets the root's size and places what it shows in its `layoutChildren`. A region takes every touch within its bounds unless its `pickOnBounds` is false. Then a touch goes through to the app where the overlay draws nothing, and an overlay that closes on a tap outside brings its own scrim, a region with a background, which may be transparent. `setKeyboard` takes the keyboard's overlap of the scene as `MobileFxPlatform` reports it and lays the overlays out again in step with the system's animation, and `getKeyboard()` is how far the keyboard covers the root. `MobileRoot.of(node)` is the nearest root above a node, null without one. On a phone that is the scene's root. A phone-sized frame inside a larger scene has its own, as each page of `mobile-sampler` on the desktop.
+
+```java
+stage.setScene(new Scene(new MobileRoot(shell)));
+
+var card = new Label("Copied");
+var overlay = new Region() {
+    {
+        getChildren().add(card);
+        setPickOnBounds(false);
+    }
+
+    @Override
+    protected void layoutChildren() {
+        double keyboard = MobileRoot.of(this).getKeyboard();
+        card.autosize();
+        card.relocate((getWidth() - card.getWidth()) / 2, getHeight() - keyboard - card.getHeight() - 16);
+    }
+};
+MobileRoot.of(button).showOverlay(overlay);
+```
+
 ### Shell
 
 The root of an app: a stack of pages per tab, the tab bar at the bottom and a layer for sheets and other overlays above them. `push` shows a page, `replace` swaps the top page for a sibling, and `back()` closes the topmost popup, dialog, popover, side sheet or sheet before it pops a page or returns to the first tab. A tap on the tab that is already showing pops it to its root. On iOS a pushed page slides in from the right with UIKit's spring over the darkening page below, and a swipe from the left edge drags it back. On Android pages move with Material's shared axis transition, tabs change with fade through, and the system back comes from the app's back handler. From the medium width on (`widthClassProperty()`) Android shows the tabs on Material's navigation rail at the left, while iOS keeps its tab bar. The shell pads its bars for `safeAreaProperty()`, except on iOS the tab bar of a phone in portrait and a page's toolbar, which float over the home indicator as on iOS 27, the tab bar as a capsule with the selected tab in a capsule of its own. `setKeyboard` lifts sheets and the bottom of the pages above the software keyboard in step with the system's animation. It takes the keyboard's overlap of the scene as `MobileFxPlatform` reports it, also for a shell that ends above the scene's bottom edge.
@@ -35,7 +61,7 @@ shell.addTab("Settings", Icons.CHECK, new SettingsPage());
 MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) ->
         shell.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve()));
 MobileFxPlatform.setBackHandler(shell::back);
-stage.setScene(new Scene(shell));
+stage.setScene(new Scene(new MobileRoot(shell)));
 ```
 
 A page that is not in a shell gets the same from a `KeyboardLift` on its `ScrollPane`, which pads the scroll pane's bottom up to the keyboard and scrolls the focused text field into view, or the caret of a text area taller than the room. Its `setKeyboard` takes the keyboard's overlap of the scene as `MobileFxPlatform` reports it.

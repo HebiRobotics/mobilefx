@@ -19,6 +19,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import us.hebi.graalvm.mobile.controls.KeyboardLift;
 import us.hebi.graalvm.mobile.controls.MobileOs;
+import us.hebi.graalvm.mobile.controls.MobileRoot;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
 import us.hebi.graalvm.mobile.controls.MobileTheme.Animations;
 import us.hebi.graalvm.mobile.controls.MobileTheme.Appearance;
@@ -67,7 +68,7 @@ public class MobileSampler extends Application {
         page.setAlignment(Pos.TOP_CENTER);
         var scroll = new ScrollPane(page);
         scroll.setFitToWidth(true);
-        var area = new StackPane(scroll);
+        var area = new MobileRoot(scroll);
 
         var pages = new ChoiceBox<SamplerPages.SamplerPage>();
         pages.getItems().setAll(SamplerPages.all());
@@ -131,15 +132,15 @@ public class MobileSampler extends Application {
 
     // A page with a shell fills the area below the switches as an app's would, instead of the desktop's
     // phone-sized one in the scrolling page, whose tab bar would end below the screen
-    private static void show(Region content, StackPane page, ScrollPane scroll, StackPane area) {
+    private static void show(Region content, StackPane page, ScrollPane scroll, MobileRoot area) {
         if (content.lookup(".shell") instanceof Shell shell) {
             shell.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
             shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
             page.getChildren().clear();
-            area.getChildren().setAll(content);
+            area.setContent(content);
         } else {
             page.getChildren().setAll(content);
-            area.getChildren().setAll(scroll);
+            area.setContent(scroll);
         }
     }
 

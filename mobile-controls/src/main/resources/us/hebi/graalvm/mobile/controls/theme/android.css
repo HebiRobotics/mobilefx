@@ -7413,7 +7413,7 @@ Text {
   -fx-background-color: -color-bg-pressed;
 }
 
-.shell:ios .side-sheet > .panel {
+.mobile-root:ios .side-sheet > .panel, .shell:ios .side-sheet > .panel {
   -fx-padding: 0;
 }
 

@@ -23,6 +23,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.graalvm.mobile.controls.FxPlatform;
 import us.hebi.graalvm.mobile.controls.MobileOs;
+import us.hebi.graalvm.mobile.controls.MobileRoot;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
 import us.hebi.graalvm.mobile.controls.MobileTheme.Appearance;
 
@@ -97,7 +98,8 @@ public class SamplerSnapshotTest {
                 var images = new LinkedHashMap<String, BufferedImage>();
                 for (var page : SamplerPages.all()) {
                     var content = FxPlatform.runAndWait(page::create);
-                    var root = new VBox(content);
+                    // in a frame as the sampler's
+                    var root = new VBox(new MobileRoot(content));
                     root.setPrefWidth(page.getWidth());
                     FxPlatform.showScene(() -> {
                         var scene = new Scene(root);
