@@ -28,6 +28,10 @@
             <artifactId>mobile-sensors</artifactId>
         </dependency>
         <dependency>
+            <groupId>us.hebi.graalvm</groupId>
+            <artifactId>mobile-location</artifactId>
+        </dependency>
+        <dependency>
             <groupId>${javafx.group}</groupId>
             <artifactId>javafx-controls</artifactId>
             <classifier>${javafx.classifier}</classifier>

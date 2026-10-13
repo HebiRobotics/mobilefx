@@ -20,6 +20,7 @@
         <module>mobile-platform-jfx</module>
         <module>mobile-network</module>
         <module>mobile-sensors</module>
+        <module>mobile-location</module>
         <module>example-jfx</module>
         <module>example-services</module>
         <module>mobile-styles</module>
@@ -106,6 +107,11 @@
             <dependency>
                 <groupId>us.hebi.graalvm</groupId>
                 <artifactId>mobile-sensors</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>us.hebi.graalvm</groupId>
+                <artifactId>mobile-location</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
