@@ -15,7 +15,8 @@ import java.util.stream.IntStream;
 
 /**
  * The hour, minute and AM/PM wheels of a {@link TimePicker} under one band, AM/PM before the hour
- * where the format locale writes it first. Each wheel is a {@link WheelPicker} ("wheel-picker").
+ * where the format locale writes it first. The hours and the minutes go around, AM/PM ends.
+ * Each wheel is a {@link WheelPicker} ("wheel-picker").
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -28,6 +29,9 @@ public class TimePickerSkin extends WheelsSkin<TimePicker> {
         hours.setAccessibleText("Hour");
         minutes.setAccessibleText("Minute");
         period.setAccessibleText("AM/PM");
+        // endless like UIDatePicker's and NumberPicker's, each by itself: whether theirs carry over was not measured
+        hours.setWrapAround(true);
+        minutes.setWrapAround(true);
         minutes.setConverter(converter(minute -> String.format("%02d", minute)));
         var locale = Locale.getDefault(Locale.Category.FORMAT);
         var periods = DateTimeFormatter.ofPattern("a", locale);

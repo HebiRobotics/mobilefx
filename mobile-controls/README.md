@@ -284,7 +284,7 @@ var add = new AssistChip(Icons.ADD, "Add module", this::addModule);
 
 ### WheelPicker
 
-One column of values on a wheel that a finger spins, which keeps going for the distance UIScrollView's deceleration would cover and then springs onto the nearest row. It looks like UIPickerView's on both platforms, since Android has no wheel of its own. The selection changes when the wheel comes to rest, a tap on a row turns to it, and a `StringConverter` gives the rows their text. Several side by side make a picker of their own.
+One column of values on a wheel that a finger spins, which keeps going for the distance UIScrollView's deceleration would cover and then springs onto the nearest row. It looks like UIPickerView's on both platforms, since Android has no wheel of its own. The selection changes when the wheel comes to rest, a tap on a row turns to it, and a `StringConverter` gives the rows their text. The wheel ends at its first and last row unless `setWrapAround(true)` makes it endless. Several side by side make a picker of their own.
 
 ```java
 var hours = new WheelPicker<>(IntStream.range(0, 24).boxed().toList());
@@ -294,7 +294,7 @@ hours.selectedIndexProperty().addListener(obs -> setHour(hours.getSelectedItem()
 
 ### TimePicker
 
-A time of day on wheels for the hour, the minute and, on a 12 hour clock, AM or PM, under one band like UIDatePicker's wheels, on both platforms. The clock and the order of the wheels follow the format locale unless `setUse24Hour` says otherwise, and `setMinuteStep` gives the minute wheel steps that divide 60, up to 30. The value changes when a wheel comes to rest and has no seconds.
+A time of day on wheels for the hour, the minute and, on a 12 hour clock, AM or PM, under one band like UIDatePicker's wheels, on both platforms. The clock and the order of the wheels follow the format locale unless `setUse24Hour` says otherwise, and `setMinuteStep` gives the minute wheel steps that divide 60, up to 30. The hour and minute wheels are endless, each by itself. The value changes when a wheel comes to rest and has no seconds.
 
 ```java
 var alarm = new TimePicker(LocalTime.of(21, 45));
@@ -304,7 +304,7 @@ alarm.setMinuteStep(5);
 
 ### WheelDatePicker
 
-A date on wheels for the month, the day and the year, in the order of the format locale, like UIDatePicker's wheels on both platforms. It is the compact alternative to a calendar. The wheels list only the months and days between `min` and `max`, a day past the end of the month moves to its last day, and the value changes when a wheel comes to rest.
+A date on wheels for the month, the day and the year, in the order of the format locale, like UIDatePicker's wheels on both platforms. It is the compact alternative to a calendar. The wheels list only the months and days between `min` and `max`, a day past the end of the month moves to its last day, and the value changes when a wheel comes to rest. The month and day wheels are endless while they list a whole year and month.
 
 ```java
 var date = new WheelDatePicker(LocalDate.now());

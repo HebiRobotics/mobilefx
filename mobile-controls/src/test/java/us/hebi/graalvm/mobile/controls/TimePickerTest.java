@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -38,6 +39,12 @@ public class TimePickerTest {
                 assertTrue(band.getStyleClass().contains("selection"), platform.name());
                 assertTrue(band.isVisible(), platform.name());
                 assertEquals(34, band.getHeight(), platform.name());
+                // UIDatePicker's band ends 9 pt inside the picker's sides
+                assertEquals(picker.getWidth(), band.getWidth(), 0, platform.name());
+                var drawn = band.getBackground().getFills().get(0).getInsets();
+                assertEquals(platform == MobileOs.IOS ? 9 : 0, drawn.getLeft(), 0, platform.name());
+                assertEquals(platform == MobileOs.IOS ? 9 : 0, drawn.getRight(), 0, platform.name());
+                assertEquals(0, drawn.getTop() + drawn.getBottom(), 0, platform.name());
                 for (var wheel : wheels(picker)) {
                     var own = wheel.lookup(".selection");
                     assertFalse(own.isVisible(), platform.name());
@@ -114,6 +121,37 @@ public class TimePickerTest {
             assertEquals(60, wheels(picker).get(1).getItems().size());
             assertEquals("15", text(wheels(picker).get(1)));
         });
+    }
+
+    @Test
+    public void hoursAndMinutesGoAround() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                // 00 follows 23 and 59 as on UIDatePicker and NumberPicker, here each wheel by itself
+                var picker = new TimePicker(LocalTime.of(23, 59));
+                picker.setUse24Hour(true);
+                layOut(platform, picker);
+                var hours = wheels(picker).get(0);
+                var minutes = wheels(picker).get(1);
+                assertTrue(hours.isWrapAround() && minutes.isWrapAround(), platform.name());
+                minutes.executeAccessibleAction(AccessibleAction.INCREMENT);
+                assertEquals(LocalTime.of(23, 0), picker.getValue(), platform + ", the hour stays");
+                hours.executeAccessibleAction(AccessibleAction.INCREMENT);
+                assertEquals(LocalTime.of(0, 0), picker.getValue(), platform.name());
+                minutes.executeAccessibleAction(AccessibleAction.DECREMENT);
+                assertEquals(LocalTime.of(0, 59), picker.getValue(), platform.name());
+
+                // on a 12 hour clock 12 follows 11 and the half of the day stays, whose wheel has ends
+                picker.setUse24Hour(false);
+                picker.setValue(LocalTime.of(23, 30));
+                var period = wheels(picker).get(2);
+                assertFalse(period.isWrapAround(), platform.name());
+                wheels(picker).get(0).executeAccessibleAction(AccessibleAction.INCREMENT);
+                assertEquals(LocalTime.of(12, 30), picker.getValue(), platform.name());
+                period.executeAccessibleAction(AccessibleAction.INCREMENT);
+                assertEquals(LocalTime.of(12, 30), picker.getValue(), platform + ", PM is the last row");
+            });
+        }
     }
 
     @Test

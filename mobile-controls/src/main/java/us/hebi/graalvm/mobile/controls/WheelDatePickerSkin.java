@@ -19,7 +19,8 @@ import java.util.stream.IntStream;
 /**
  * The month, day and year wheels of a {@link WheelDatePicker} under one band, in the order of the
  * format locale's dates. The wheels list only the months and days of the range and of the month
- * at rest, so a turn of the month or the year shortens or extends the days. Each wheel is a
+ * at rest, so a turn of the month or the year shortens or extends the days. The months and the days
+ * go around while the range leaves them whole, the years end. Each wheel is a
  * {@link WheelPicker} ("wheel-picker").
  *
  * @author Florian Enner
@@ -75,6 +76,9 @@ public class WheelDatePickerSkin extends WheelsSkin<WheelDatePicker> {
         setItems(days, IntStream.rangeClosed(
                 month.equals(YearMonth.from(first)) ? first.getDayOfMonth() : 1,
                 month.equals(YearMonth.from(last)) ? last.getDayOfMonth() : month.lengthOfMonth()).boxed().toList());
+        // endless like UIDatePicker's while they list the whole year and month, the years end
+        months.setWrapAround(months.getItems().size() == 12);
+        days.setWrapAround(days.getItems().size() == month.lengthOfMonth());
         years.setSelectedIndex(years.getItems().indexOf(date.getYear()));
         months.setSelectedIndex(months.getItems().indexOf(date.getMonth()));
         days.setSelectedIndex(days.getItems().indexOf(date.getDayOfMonth()));

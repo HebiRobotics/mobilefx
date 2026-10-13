@@ -159,16 +159,23 @@
   $max-width: 270px,
   $padding: 8px
 );
+// UIPickerView: the row in the band in 23.5 pt, the others in 21 pt at alpha 0.45, measured on iOS 27
 @use "mobile/wheel-picker" with (
   $item-height: 34px,
-  $padding-x: 16px
+  $padding-x: 16px,
+  $font-size: 21px,
+  $selected-font-size: 23.5px,
+  $item-opacity: 0.45
 );
 @use "mobile/color-grid" with (
   $swatch-size: 28px,
   $ring-width: 2px,
   $outline-width: 0.5px
 );
-@use "mobile/date-time-picker";
+// UIDatePicker's band ends 9 pt inside the picker's sides, measured on iOS 27
+@use "mobile/date-time-picker" with (
+  $band-inset: 9px
+);
 // UICalendarView and the inline UIDatePicker: the title in Headline with a tint chevron that turns down for
 // the wheels, the selected day bold, today in the tint, not measured
 @use "mobile/calendar" with (

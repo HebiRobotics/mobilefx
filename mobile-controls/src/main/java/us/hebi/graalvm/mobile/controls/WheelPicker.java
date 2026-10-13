@@ -1,7 +1,9 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
@@ -19,7 +21,8 @@ import java.util.Collection;
  * One column of values on a wheel that a finger spins and that settles on a row, like UIPickerView's,
  * on both platforms ({@link WheelPickerSkin}). The selection changes when the wheel comes to rest.
  * Several side by side make a time or date picker. A screen reader sees a spinner that says the
- * selected row and turns it a row at a time.
+ * selected row and turns it a row at a time. The wheel ends at its first and last row unless it
+ * wraps around.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -81,6 +84,22 @@ public class WheelPicker<T> extends Control {
         converter.set(value);
     }
 
+    /**
+     * Whether the wheel is endless, the first row following the last one, like the hours and minutes of
+     * UIDatePicker and a NumberPicker. False by default.
+     */
+    public final BooleanProperty wrapAroundProperty() {
+        return wrapAround;
+    }
+
+    public final boolean isWrapAround() {
+        return wrapAround.get();
+    }
+
+    public final void setWrapAround(boolean value) {
+        wrapAround.set(value);
+    }
+
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.VALUE_STRING) {
@@ -95,8 +114,8 @@ public class WheelPicker<T> extends Control {
         switch (action) {
             case INCREMENT, DECREMENT -> {
                 if (!items.isEmpty()) {
-                    int step = action == AccessibleAction.INCREMENT ? 1 : -1;
-                    setSelectedIndex(Math.max(0, Math.min(items.size() - 1, getSelectedIndex() + step)));
+                    int index = getSelectedIndex() + (action == AccessibleAction.INCREMENT ? 1 : -1);
+                    setSelectedIndex(isWrapAround() ? Math.floorMod(index, items.size()) : Math.max(0, Math.min(items.size() - 1, index)));
                 }
             }
             default -> super.executeAccessibleAction(action, parameters);
@@ -110,6 +129,7 @@ public class WheelPicker<T> extends Control {
 
     private final ObservableList<T> items = FXCollections.observableArrayList();
     private final IntegerProperty selectedIndex = new SimpleIntegerProperty(this, "selectedIndex", -1);
+    private final BooleanProperty wrapAround = new SimpleBooleanProperty(this, "wrapAround");
     private final ObjectProperty<StringConverter<T>> converter = new SimpleObjectProperty<>(this, "converter", new StringConverter<>() {
         @Override
         public String toString(T item) {

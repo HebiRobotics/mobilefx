@@ -3,6 +3,15 @@
 @use "shape";
 @use "wheel-picker";
 
+// between the sides of a picker and its band
+$band-inset: 0 !default;
+
+.time-picker, .wheel-date-picker {
+  > .selection {
+    -fx-background-insets: 0 $band-inset;
+  }
+}
+
 .time-picker, .wheel-date-picker, .calendar-view {
   -color-wheel-picker-selection: -color-neutral-muted;
 

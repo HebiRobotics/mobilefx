@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -70,6 +71,37 @@ public class WheelDatePickerTest {
             months.setSelectedIndex(months.getItems().indexOf(Month.MARCH));
             assertEquals(LocalDate.of(2026, 3, 28), picker.getValue(), "the day stays where it moved");
             assertEquals(31, days.getItems().size());
+        });
+    }
+
+    @Test
+    public void monthsAndDaysGoAround() {
+        FxPlatform.runAndWait(() -> {
+            // UIDatePicker: January follows December and 1 follows 31, the years end
+            var picker = new WheelDatePicker(LocalDate.of(2026, 12, 31));
+            layOut(MobileOs.IOS, picker);
+            var months = wheels(picker).get(0);
+            var days = wheels(picker).get(1);
+            var years = wheels(picker).get(2);
+            assertTrue(months.isWrapAround() && days.isWrapAround());
+            assertFalse(years.isWrapAround());
+            days.executeAccessibleAction(AccessibleAction.INCREMENT);
+            assertEquals(LocalDate.of(2026, 12, 1), picker.getValue(), "the month stays");
+            months.executeAccessibleAction(AccessibleAction.INCREMENT);
+            assertEquals(LocalDate.of(2026, 1, 1), picker.getValue(), "the year stays");
+            days.executeAccessibleAction(AccessibleAction.DECREMENT);
+            assertEquals(LocalDate.of(2026, 1, 31), picker.getValue());
+
+            // a wheel that the range cuts short has ends
+            picker.setMin(LocalDate.of(2026, 2, 10));
+            assertFalse(months.isWrapAround() || days.isWrapAround(), "from the 10th of February");
+            assertEquals(List.of("February", "10", "2026"), wheels(picker).stream().map(TimePickerTest::text).toList());
+            days.executeAccessibleAction(AccessibleAction.DECREMENT);
+            months.executeAccessibleAction(AccessibleAction.DECREMENT);
+            assertEquals(List.of("February", "10", "2026"), wheels(picker).stream().map(TimePickerTest::text).toList(), "the first rows");
+            years.setSelectedIndex(years.getItems().indexOf(2027));
+            assertEquals(LocalDate.of(2027, 2, 10), picker.getValue());
+            assertTrue(months.isWrapAround() && days.isWrapAround(), "a whole year and month again");
         });
     }
 

@@ -1,12 +1,19 @@
 // WheelPicker, the same on both platforms: UIPickerView's rows with a rounded band behind the middle one
+@use "sass:math";
 @use "type" as *;
 @use "shape";
 
 $item-height: 34px !default;
 $padding-x: 16px !default;
+// the text of the rows and of the row in the band, and how strong the rows outside of the band show at most
+$font-size: size(display) !default;
+$selected-font-size: $font-size !default;
+$item-opacity: 1 !default;
 
 .wheel-picker {
   -color-wheel-picker-selection: -color-neutral-muted;
+  -mobile-selected-scale: math.div($selected-font-size, $font-size);
+  -mobile-item-opacity: $item-opacity;
 
   > .selection {
     -fx-background-color: -color-wheel-picker-selection;
@@ -18,6 +25,6 @@ $padding-x: 16px !default;
     -fx-alignment: center;
     -fx-padding: 0 $padding-x;
     -fx-text-fill: -color-fg-default;
-    @include type(display);
+    -fx-font-size: $font-size;
   }
 }

@@ -135,6 +135,19 @@ public class Motion {
     // UIPickerView onto the row under the band after such a release, measured at rest 0.24 to 0.32 s after the lift,
     // here 1 % left after 0.28 s
     public static final Spring WHEEL_SNAP = new Spring(0.265, 1.0);
+    // UIPickerView's rubber band past an end is UIScrollView's for a view this many times the picker's height,
+    // measured as 42.3 pt for 90 pt of finger on the 216 pt picker, whose table is 291 pt high
+    public static final double WHEEL_BAND_HEIGHTS = 291 / 216.0;
+    // UIPickerView back to its end after a hold past it, measured from 42 pt at 19, 8 and 3 pt after 0.1, 0.2 and
+    // 0.3 s, here 19.1, 8.0 and 3.4 pt
+    public static final Spring WHEEL_END_RETURN = new Spring(0.194, 2.0);
+    // UIPickerView past its end and back after a fling into it, measured at about 1200 pt/s as 35 to 49 pt past the
+    // end and within 3 pt 0.5 s later, here 42 pt and 0.51 s
+    public static final Spring WHEEL_END_BOUNCE = new Spring(0.60, 1.0);
+    // UIPickerView to a tapped row one or two rows away, measured at 5, 11, 33, 58, 82 and 97 % of the way 25, 50,
+    // 100, 150, 200 and 250 ms after it started, here 2, 9, 32, 59, 81 and 95 %
+    public static final Duration WHEEL_TAP = Duration.millis(300);
+    public static final Interpolator WHEEL_TAP_CURVE = Interpolator.SPLINE(0.3, 0, 0.55, 1);
     // a carousel onto its item after the release, with the finger's velocity, not measured
     public static final Spring CAROUSEL = new Spring(0.40, 1.0);
     // a calendar onto the next month after a chevron or a swipe, on Android LONG with STANDARD, not measured
@@ -185,6 +198,9 @@ public class Motion {
     // a flicked NumberPicker: Scroller's fling with ViewConfiguration's scroll friction, at most an eighth of its
     // 8000 dp/s (SELECTOR_MAX_FLING_VELOCITY_ADJUSTMENT), from AOSP's source, as measured on One UI's NumberPicker
     public static final Fling WHEEL_SPLINE = Fling.spline(0.015, 8000 / 8.0);
+    // NumberPicker from where its fling ended onto the nearest row: SELECTOR_ADJUSTMENT_DURATION_MILLIS with
+    // DecelerateInterpolator(2.5), which is QUINTIC_OUT, from AOSP's source, measured as 90 % within about 300 ms
+    public static final Duration WHEEL_ADJUST = Duration.millis(800);
 
     /**
      * Material 3's emphasized easing, which is a path of two cubic segments and has no SPLINE

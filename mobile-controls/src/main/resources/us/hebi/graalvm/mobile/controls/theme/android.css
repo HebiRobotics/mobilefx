@@ -7024,6 +7024,8 @@ Text {
 
 .wheel-picker {
   -color-wheel-picker-selection: -color-neutral-muted;
+  -mobile-selected-scale: 1;
+  -mobile-item-opacity: 1;
 }
 .wheel-picker > .selection {
   -fx-background-color: -color-wheel-picker-selection;
@@ -7051,6 +7053,10 @@ Text {
   -fx-border-color: -color-bg-default, -color-fg-default;
   -fx-border-width: 2px, 2px;
   -fx-border-insets: 2px, 0;
+}
+
+.time-picker > .selection, .wheel-date-picker > .selection {
+  -fx-background-insets: 0 0;
 }
 
 .time-picker, .wheel-date-picker, .calendar-view {

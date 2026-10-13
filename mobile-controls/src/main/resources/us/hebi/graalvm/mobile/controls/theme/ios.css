@@ -6999,6 +6999,8 @@ Text {
 
 .wheel-picker {
   -color-wheel-picker-selection: -color-neutral-muted;
+  -mobile-selected-scale: 1.119047619;
+  -mobile-item-opacity: 0.45;
 }
 .wheel-picker > .selection {
   -fx-background-color: -color-wheel-picker-selection;
@@ -7009,7 +7011,7 @@ Text {
   -fx-alignment: center;
   -fx-padding: 0 16px;
   -fx-text-fill: -color-fg-default;
-  -fx-font-size: 22px;
+  -fx-font-size: 21px;
 }
 
 .color-grid > .outline {
@@ -7026,6 +7028,10 @@ Text {
   -fx-border-color: -color-bg-default, -color-fg-default;
   -fx-border-width: 2px, 2px;
   -fx-border-insets: 2px, 0;
+}
+
+.time-picker > .selection, .wheel-date-picker > .selection {
+  -fx-background-insets: 0 9px;
 }
 
 .time-picker, .wheel-date-picker, .calendar-view {
