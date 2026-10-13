@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import com.sun.javafx.scene.SceneHelper;
 import javafx.animation.Animation;
 import javafx.beans.value.ChangeListener;
 import javafx.event.Event;
@@ -10,6 +11,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
@@ -35,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The library's overlays on the root's layers: each on its own layer and none in the shell, back and Escape
  * from the top down, a navigation that leaves the dialog, the focus a sheet takes and gives back, on Android
- * without the keyboard, the bounce of a sheet's list that the shell's finishTransitions ends, the keyboard under
+ * without the keyboard, the focus that Android's alert leaves with a field, the bounce of a sheet's list that the shell's finishTransitions ends, the keyboard under
  * a sheet without a shell, and the error where there is no root.
  *
  * @author Florian Enner
@@ -250,11 +252,11 @@ public class RootOverlaysTest {
                 assertNull(side.getParent(), platform.name());
                 assertSame(field, scene.getFocusOwner(), platform + " back after the side sheet");
 
-                // without a default button the dialog's pane takes it
+                // without a default button the dialog's pane takes it, on Android the field keeps it under an alert
                 var dialog = SceneDialog.message("Saved", null, ButtonType.CLOSE);
                 dialog.show(content, result -> {
                 });
-                assertSame(dialog.getDialogPane(), scene.getFocusOwner(), platform.name());
+                assertSame(platform == MobileOs.ANDROID ? field : dialog.getDialogPane(), scene.getFocusOwner(), platform.name());
                 dialog.cancel();
                 assertSame(field, scene.getFocusOwner(), platform + " back after the dialog");
 
@@ -295,9 +297,84 @@ public class RootOverlaysTest {
                     });
                     dialog.cancel();
                     assertSame(field, scene.getFocusOwner(), platform + " back after the dialog");
-                    assertEquals(platform == MobileOs.ANDROID ? List.of(field, field, field) : List.of(), withoutKeyboard,
-                            platform + " sheet, side sheet and dialog");
+                    assertEquals(platform == MobileOs.ANDROID ? List.of(field, field) : List.of(), withoutKeyboard,
+                            platform + " sheet and side sheet, the alert left it with the field");
                 } finally {
+                    MobileTheme.setSystemFocusWithoutKeyboard(null);
+                }
+            });
+        }
+    }
+
+    // MaterialAlertDialog without a field leaves the IME up over a focused field before, while and after it shows
+    // (S20), so the focus never leaves the field. One with a field takes it, and so does UIKit's alert, whose field
+    // has the keyboard back after OK.
+    @Test
+    public void androidAlertWithoutAFieldLeavesTheKeyboard() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                boolean android = platform == MobileOs.ANDROID;
+                var field = new TextField("Ada Lovelace");
+                var content = new VBox(new TextField("First"), field);
+                var root = root(platform, content);
+                var scene = root.getScene();
+                var withoutKeyboard = new ArrayList<Node>();
+                MobileTheme.setSystemFocusWithoutKeyboard(node -> {
+                    withoutKeyboard.add(node);
+                    node.requestFocus();
+                });
+                var owners = new ArrayList<Node>();
+                ChangeListener<Node> watch = (obs, old, owner) -> owners.add(owner);
+                try {
+                    field.requestFocus();
+                    field.positionCaret(3);
+                    root.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                    scene.focusOwnerProperty().addListener(watch);
+
+                    var results = new ArrayList<ButtonType>();
+                    var alert = SceneDialog.message("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
+                    alert.show(content, results::add);
+                    layOut(root);
+                    var ok = alert.getDialogPane().lookupButton(ButtonType.OK);
+                    assertSame(android ? field : ok, scene.getFocusOwner(), platform + " while the alert shows");
+                    assertTrue(bounds(alert.getDialogPane()).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard");
+                    press(scene, ok);
+                    assertEquals(List.of(ButtonType.OK), results, platform.name());
+                    assertNull(alert.getParent(), platform.name());
+                    assertSame(field, scene.getFocusOwner(), platform + " after OK");
+                    assertEquals(3, field.getCaretPosition(), platform + " caret after OK");
+                    assertEquals(android ? List.of() : List.of(ok, root, field), owners, platform + " focus owners");
+                    assertEquals(List.of(), withoutKeyboard, platform + " hook after an alert");
+                    assertTrue(ok.isFocusTraversable(), platform + " button as it was");
+
+                    // the scrim's tap and back leave it there as well
+                    if (android) {
+                        alert.show(content, results::add);
+                        layOut(root);
+                        press(scene, alert.getChildren().getFirst(), 10);
+                        assertNull(alert.getParent(), "cancelled from the scrim");
+                        alert.show(content, results::add);
+                        assertTrue(root.back());
+                        assertEquals(List.of(ButtonType.OK, ButtonType.CANCEL, ButtonType.CANCEL), results);
+                        assertEquals(List.of(), owners, "focus owners");
+                    }
+
+                    // a dialog with a field takes the focus as before
+                    owners.clear();
+                    var pane = new DialogPane();
+                    pane.setContent(new TextField());
+                    pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+                    var dialog = new SceneDialog(pane);
+                    dialog.show(content, results::add);
+                    layOut(root);
+                    var dialogOk = pane.lookupButton(ButtonType.OK);
+                    assertSame(dialogOk, scene.getFocusOwner(), platform + " while the dialog with a field shows");
+                    assertSame(field, dialog.focusBefore, platform.name());
+                    press(scene, dialogOk);
+                    assertSame(field, scene.getFocusOwner(), platform + " back after the dialog with a field");
+                    assertEquals(android ? List.of(field) : List.of(), withoutKeyboard, platform + " hook after a dialog with a field");
+                } finally {
+                    scene.focusOwnerProperty().removeListener(watch);
                     MobileTheme.setSystemFocusWithoutKeyboard(null);
                 }
             });
@@ -500,6 +577,19 @@ public class RootOverlaysTest {
     private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {
         Event.fireEvent(target, new MouseEvent(type, 150, sceneY, 150, sceneY, MouseButton.PRIMARY, 1,
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    private static void press(Scene scene, Node node) {
+        press(scene, node, bounds(node).getCenterY());
+    }
+
+    // a tap on the node at the scene's height, picked by the scene as from a touch
+    private static void press(Scene scene, Node node, double y) {
+        double x = bounds(node).getCenterX();
+        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+            SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1,
+                    false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
+        }
     }
 
     // as the keyboard sends it, to the focus owner or the scene

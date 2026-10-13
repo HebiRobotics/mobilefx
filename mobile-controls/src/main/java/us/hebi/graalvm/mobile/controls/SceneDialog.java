@@ -19,6 +19,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogEvent;
 import javafx.scene.control.DialogPane;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
@@ -33,7 +34,8 @@ import java.util.function.Consumer;
  * it moves like the platform's alert and stays inside the app's bounds on the phones. A button
  * closes it with its ButtonType, back or Escape through {@link MobileRoot#back} with the cancel button's or
  * null without one, and on Android also a tap on the scrim, both unless it is not cancelable. It takes
- * the focus, which goes back to the node that had it before the show, or to the root without one. The
+ * the focus, which goes back to the node that had it before the show, or to the root without one. On
+ * Android one without a text field leaves the focus and the keyboard with a text field that has it. The
  * node ("scene-dialog") fills the root's dialog layer, the scrim ("scrim") lies under the pane. An app's own
  * Dialog or Alert shows in one through {@link #show(Dialog, Node, Consumer)} and closes by its own rules.
  *
@@ -147,7 +149,10 @@ public class SceneDialog extends StackPane {
         this.onResult = onResult;
         focusBefore = MobileRoot.focusOwner(host);
         host.show(this);
+        // the stock ButtonBarSkin gives its default button the focus as it is made, which a hidden one cannot take
+        pane.setVisible(!(focusBefore instanceof TextInputControl));
         applyCss();
+        pane.setVisible(true);
         stopMotion();
         if (Motion.isOn(this)) {
             if (motion.get() == Motion.Style.ANDROID) {
@@ -161,6 +166,18 @@ public class SceneDialog extends StackPane {
             } else {
                 current = spring(0, 1, IOS_FROM);
             }
+        }
+        if (leavesKeyboard()) {
+            focusBefore.getProperties().remove(MobileRoot.class);
+            focusBefore = null;
+            // a traversable button takes the focus at its press
+            for (Node each : pane.lookupAll(".button")) {
+                if (each.isFocusTraversable()) {
+                    each.setFocusTraversable(false);
+                    untraversable.add(each);
+                }
+            }
+            return;
         }
         // also without a default button, a text field under the scrim would keep its keyboard up
         var button = defaultButton();
@@ -294,7 +311,16 @@ public class SceneDialog extends StackPane {
         }
     }
 
+    // MaterialAlertDialog without a field of its own leaves the keyboard up over a focused field and typing goes
+    // on after it (S20), so the focus stays where it is. UIKit's alert takes the keyboard down until it closed.
+    private boolean leavesKeyboard() {
+        return motion.get() == Motion.Style.ANDROID && focusBefore instanceof TextInputControl
+                && pane.lookupAll(".text-input").isEmpty();
+    }
+
     private void returnFocus(MobileRoot.LayerRegion host) {
+        untraversable.forEach(button -> button.setFocusTraversable(true));
+        untraversable.clear();
         MobileRoot.returnFocus(host, focusBefore, motion.get());
         // a dialog that the app keeps would hold on to the page's node
         focusBefore = null;
@@ -362,6 +388,8 @@ public class SceneDialog extends StackPane {
     private Consumer<ButtonType> onResult;
     // the scene's focus owner when it was shown, until it closes, also for the tests
     Node focusBefore;
+    // the buttons that leave the focus with the page's field while it shows
+    private final List<Node> untraversable = new ArrayList<>();
     // on the way in or out, also for the tests
     Animation current;
     private boolean closing;

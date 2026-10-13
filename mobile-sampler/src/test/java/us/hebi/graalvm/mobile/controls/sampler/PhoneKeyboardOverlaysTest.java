@@ -39,7 +39,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * sheet, the dialog's field and buttons and the side sheet's body end above the keyboard, the page keeps its top
  * bar, and everything is back in its place once the keyboard has gone. For a field of the "Keyboard pan" page,
  * which cannot scroll, the Galaxy S20 moves the page up with its bars as its window pans, the iPhone nothing,
- * and the field has the focus back from a sheet or dialog over it, on the S20 without the keyboard.
+ * and the field has the focus back from a sheet or dialog over it, on the S20 without the keyboard. An alert
+ * on the S20 leaves the field its focus, the keyboard up and the page panned.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -227,13 +228,69 @@ public class PhoneKeyboardOverlaysTest {
         });
     }
 
+    // MaterialAlertDialog without a field leaves the IME up and the window panned (S20): the field keeps the focus
+    // while the alert shows above the keyboard and after OK, and the platform library hears of no focus change
+    @Test
+    public void androidAlertLeavesTheKeyboardAndThePan() throws Exception {
+        var phone = Phone.GALAXY_S20;
+        var sampler = new PhoneSampler(phone, "Keyboard pan");
+        var frame = FxPlatform.runAndWait(() -> sampler.shell.lookup(".frame"));
+        var withoutKeyboard = new ArrayList<Node>();
+        FxPlatform.runAndWait(() -> MobileTheme.setSystemFocusWithoutKeyboard(node -> {
+            withoutKeyboard.add(node);
+            node.requestFocus();
+        }));
+        try {
+            var note = sampler.focus("Note");
+            double overlap = FxPlatform.runAndWait(() -> bounds(note).getMaxY()) - phone.keyboardTop();
+            sampler.showKeyboard();
+            FxPlatform.runAndWait(() -> assertEquals(-overlap, frame.getTranslateY(), 0.01, phone + " panned for the field"));
+
+            FxPlatform.runAndWait(() -> tap(row(sampler.root, "Dialog")));
+            FxPlatform.waitForEvents();
+            // it scales and fades in by itself
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> {
+                var card = sampler.root.lookup(".scene-dialog .dialog-pane");
+                return card.getScaleY() == 1 && card.getOpacity() == 1;
+            }));
+            FxPlatform.runAndWait(() -> {
+                assertSame(note, note.getScene().getFocusOwner(), phone + " field keeps the focus under the alert");
+                sampler.assertRootsInPlace();
+                assertEquals(-overlap, frame.getTranslateY(), 0.01, phone + " page stays panned");
+                // As a dialog with a field, the card keeps its height and its top margin in the 192 dp that the S20 leaves
+                // between the sampler's bar and the keyboard: it ends under the keyboard, OK's upper part above it
+                var card = bounds(sampler.root.lookup(".scene-dialog .dialog-pane"));
+                var ok = bounds(sampler.root.lookup(".scene-dialog .button-bar .button"));
+                assertTrue(card.getMinY() >= phone.pageTop && card.getMinY() < phone.keyboardTop(), phone + " card below the sampler's bar " + card);
+                assertTrue(ok.getCenterY() <= phone.keyboardTop(), phone + " OK above the keyboard " + ok + " in " + card);
+                for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+                    SceneHelper.processMouseEvent(note.getScene(), new MouseEvent(type, ok.getCenterX(), ok.getCenterY(),
+                            ok.getCenterX(), ok.getCenterY(), MouseButton.PRIMARY, 1, false, false, false, false,
+                            type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+                }
+                assertSame(note, note.getScene().getFocusOwner(), phone + " a press on OK leaves the focus");
+            });
+            // it fades out by itself
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> sampler.root.lookup(".scene-dialog") == null));
+            FxPlatform.runAndWait(() -> {
+                assertSame(note, note.getScene().getFocusOwner(), phone + " after OK");
+                assertEquals(List.of(), withoutKeyboard, phone + " no focus change for the platform library");
+                sampler.assertRootsInPlace();
+                assertEquals(-overlap, frame.getTranslateY(), 0.01, phone + " still panned");
+                assertEquals(phone.keyboardTop(), bounds(note).getMaxY(), 0.01, phone + " field's bottom on the keyboard");
+            });
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.setSystemFocusWithoutKeyboard(null));
+        }
+    }
+
     // A tap on a row leaves the focus with the field, the sheet or dialog takes it and gives it back when it closes:
     // on the S20 through the app's hook into the platform library, which leaves the keyboard down until a tap on the
-    // field, on the iPhone as any focus, which brings the keyboard back
+    // field, on the iPhone as any focus, which brings the keyboard back. The S20's alert never takes it.
     @Test
     public void focusComesBackToTheFieldUnderASheet() throws Exception {
         for (Phone phone : Phone.values()) {
-            for (String overlay : new String[]{"Sheet", "Dialog"}) {
+            for (String overlay : phone.platform == MobileOs.ANDROID ? new String[]{"Sheet"} : new String[]{"Sheet", "Dialog"}) {
                 var sampler = new PhoneSampler(phone, "Keyboard pan");
                 var withoutKeyboard = new ArrayList<Node>();
                 FxPlatform.runAndWait(() -> MobileTheme.setSystemFocusWithoutKeyboard(node -> {

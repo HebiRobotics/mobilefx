@@ -23,6 +23,9 @@ public class BottomAppBar extends StackPane {
     public BottomAppBar(Node... actions) {
         getStyleClass().add("bottom-app-bar");
         items.getStyleClass().add("items");
+        // only what the theme draws of it, the page takes the touches beside and below UIToolbar's discs
+        setPickOnBounds(false);
+        items.setPickOnBounds(false);
         getChildren().add(items);
         this.actions.addAll(List.of(actions));
         rebuild();
@@ -63,6 +66,7 @@ public class BottomAppBar extends StackPane {
 
     private static Region space() {
         var space = new Region();
+        space.setPickOnBounds(false);
         HBox.setHgrow(space, Priority.ALWAYS);
         return space;
     }

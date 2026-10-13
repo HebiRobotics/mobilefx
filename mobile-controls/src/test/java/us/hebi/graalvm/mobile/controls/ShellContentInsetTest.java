@@ -288,6 +288,49 @@ public class ShellContentInsetTest {
         });
     }
 
+    // UIToolbar's discs take the taps, the rest of the bar's row belongs to the page that shows there. Material's
+    // bar is a surface and takes them all.
+    @Test
+    public void pressBesideTheToolbarDiscsGoesToThePage() {
+        FxPlatform.runAndWait(() -> {
+            var rows = rows(40);
+            var scroll = new ScrollPane(rows);
+            // as wide as the page, so there is a row under each press
+            scroll.setFitToWidth(true);
+            var page = page(scroll);
+            var first = new IconButton(Icons.SEARCH, () -> {
+            });
+            var toolbar = new BottomAppBar(first, new IconButton(Icons.REFRESH, () -> {
+            }));
+            page.setBottomBar(toolbar);
+            var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page);
+            var disc = inScene(first);
+            assertEquals(HEIGHT, inScene(toolbar).getMaxY());
+            assertTrue(disc.getMaxX() < 196 && disc.getMinY() < 800 && disc.getMaxY() > 800 && disc.getMaxY() < 849, "the first disc at " + disc);
+            assertTrue(isIn(pressed(shell, 5, 800), rows), "a row before the first disc");
+            assertTrue(isIn(pressed(shell, 196, 800), rows), "a row between the discs");
+            assertTrue(isIn(pressed(shell, 196, 849), rows), "a row below them");
+            assertTrue(isIn(pressed(shell, disc.getMinX() + 1, disc.getCenterY()), first), "the disc from its rim on");
+            assertTrue(isIn(pressed(shell, disc.getCenterX(), disc.getMaxY() - 1), first));
+        });
+        FxPlatform.runAndWait(() -> {
+            var scroll = new ScrollPane(rows(40));
+            scroll.setFitToWidth(true);
+            var page = page(scroll);
+            var toolbar = new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
+            }));
+            page.setBottomBar(toolbar);
+            var shell = phone(MobileOs.ANDROID, WIDTH, HEIGHT, page);
+            var bar = inScene(toolbar);
+            assertEquals(80 + 34, bar.getHeight(), "the row over the safe area");
+            for (double x : new double[]{1, WIDTH / 2, WIDTH - 1}) {
+                for (double y : new double[]{bar.getMinY() + 1, bar.getMinY() + 40, bar.getMinY() + 79}) {
+                    assertTrue(isIn(pressed(shell, x, y), toolbar), "the bar at " + x + ", " + y);
+                }
+            }
+        });
+    }
+
     private static Shell phone(MobileOs platform, double width, double height, Page... pages) {
         return phone(platform, width, height, new Insets(59, 0, 34, 0), pages);
     }

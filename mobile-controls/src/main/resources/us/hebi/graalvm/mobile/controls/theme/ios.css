@@ -7377,7 +7377,7 @@ Text {
 }
 
 .bottom-app-bar {
-  -fx-background-color: transparent;
+  -fx-background-color: null;
 }
 .bottom-app-bar > .items > .icon-button {
   -fx-min-width: 48px;

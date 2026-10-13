@@ -26,7 +26,8 @@ $item-outline-width: 0 !default;
 
 @if $item-size {
   .bottom-app-bar {
-    -fx-background-color: transparent;
+    // None at all, a transparent one would still take the touches between the discs. Sass drops a plain null.
+    -fx-background-color: #{"null"};
 
     // the outline, the disc and a press over it
     > .items > .icon-button {
