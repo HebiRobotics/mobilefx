@@ -1,9 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -56,10 +54,9 @@ class Chrome {
     }
 
     // The only place that shows or hides the bars and pads them for the safe area. Inline styles beat
-    // the stylesheet, so these repeat the other paddings of the .top-bar, .tab-bar, .bottom-sheet,
-    // .action-sheet and .snackbar rules. A hidden bar's edge pads the frame instead. Also shows or
-    // hides the FAB or its twin.
-    void apply(Page page, ScrollPane sheet) {
+    // the stylesheet, so these repeat the other paddings of the .top-bar, .tab-bar and .snackbar rules.
+    // A hidden bar's edge pads the frame instead. Also shows or hides the FAB or its twin.
+    void apply(Page page) {
         var bottomBar = page.getBottomBar();
         Region bottom = bottomBar != null ? bottomBar : tabBar;
         if (frame.getBottom() != bottom) {
@@ -104,18 +101,6 @@ class Chrome {
         }
         page.getTopBar().setStyle(none ? "" : padding(insets.getTop(), 4, 0, 4));
         rail.setStyle(none ? "" : padding(insets.getTop(), 0, 0, 0));
-        if (sheet != null) {
-            // a card in the middle stays out of the status bar as well
-            boolean centered = StackPane.getAlignment(sheet) == Pos.CENTER;
-            sheet.getContent().setStyle(none ? "" : padding(centered ? Math.max(16, insets.getTop()) : 8, 0, Math.max(16, insets.getBottom()), 0));
-        }
-        for (Node child : shell.getChildren()) {
-            if (child instanceof Snackbar snackbar) {
-                padSnackbar(snackbar);
-            } else if (child instanceof SideSheet side) {
-                padSideSheet(side);
-            }
-        }
     }
 
     // The panel reaches under the status bar and the bottom edge's bars, its body stays out of them and
@@ -154,7 +139,7 @@ class Chrome {
         bar.setManaged(visible);
     }
 
-    private static String padding(double top, double right, double bottom, double left) {
+    static String padding(double top, double right, double bottom, double left) {
         return "-fx-padding: " + top + "px " + right + "px " + bottom + "px " + left + "px;";
     }
 

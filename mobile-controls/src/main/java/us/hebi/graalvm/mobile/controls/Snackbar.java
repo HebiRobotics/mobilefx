@@ -10,6 +10,7 @@ import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -26,9 +27,9 @@ import java.util.List;
  * A short message about something that just happened, with at most one action, that goes away by
  * itself. Material's snackbar at the bottom on Android, fading in while it grows from 80 %; on iOS a
  * banner that slides down from the top, as iOS has no snackbar. A swipe dismisses it, a finger on it holds
- * it until it lifts. A new one on the same host sends the one showing away and follows once it is gone,
- * as Material's SnackbarManager, which keeps only the newest one waiting. The node is as wide as the host
- * and its padding keeps the bar ("bar") off the edges, so only the bar takes taps.
+ * it until it lifts. A new one on the same root sends the one showing away and follows once it is gone,
+ * as Material's SnackbarManager, which keeps only the newest one waiting. The node fills the root's
+ * snackbar layer and its padding keeps the bar ("bar") off the edges, so only the bar takes taps.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -45,6 +46,7 @@ public class Snackbar extends StackPane {
         text.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(text, Priority.ALWAYS);
         bar.getStyleClass().add("bar");
+        bar.setMaxHeight(Region.USE_PREF_SIZE);
         bar.getChildren().add(text);
         getChildren().add(bar);
         Gestures.install(bar).onSwipe(swipe -> hide());
@@ -81,11 +83,17 @@ public class Snackbar extends StackPane {
     }
 
     /**
-     * Shows it over the host, e.g. the {@link Shell}, at the bottom on Android and the top on iOS, once
-     * the one showing there has gone. A shell keeps it clear of its safe area and tab bar.
+     * Shows it on the snackbar layer of the {@link MobileRoot} above the node, at the bottom on Android and
+     * the top on iOS, once the one showing there has gone. A shell above the node keeps it clear of its safe
+     * area and tab bar. Without a root a StackPane hosts it itself, as before there was one.
+     *
+     * @param from a node below the root, e.g. the shell
      */
-    public void show(StackPane host) {
-        var showing = host.getChildren().stream()
+    public void show(Node from) {
+        this.from = from;
+        var host = MobileRoot.host(MobileRoot.Layer.SNACKBAR, from);
+        var overlays = MobileRoot.overlays(host);
+        var showing = overlays.stream()
                 .filter(node -> node instanceof Snackbar && node != this)
                 .map(Snackbar.class::cast)
                 .findFirst();
@@ -98,23 +106,26 @@ public class Snackbar extends StackPane {
             return;
         }
         waitingOn = null;
-        if (!host.getChildren().contains(this)) {
-            host.getChildren().add(this);
+        if (!overlays.contains(this)) {
+            overlays.add(this);
         }
-        if (host instanceof Shell shell) {
+        var shell = Shell.of(from);
+        if (shell != null) {
             shell.padSnackbar(this);
         }
         applyCss();
         boolean material = motion.get() == Motion.Style.ANDROID;
-        StackPane.setAlignment(this, material ? Pos.BOTTOM_CENTER : Pos.TOP_CENTER);
+        // the bar's edge of the layer, and the node's of a StackPane that hosts it
+        setAlignment(material ? Pos.BOTTOM_CENTER : Pos.TOP_CENTER);
+        StackPane.setAlignment(this, getAlignment());
         stopMotion();
         if (Motion.isOn(this)) {
             if (material) {
-                var fade = new FadeTransition(Motion.SNACKBAR_IN, this);
+                var fade = new FadeTransition(Motion.SNACKBAR_IN, bar);
                 fade.setFromValue(0);
                 fade.setToValue(1);
                 fade.setInterpolator(Interpolator.LINEAR);
-                var scale = new ScaleTransition(Motion.SNACKBAR_IN, this);
+                var scale = new ScaleTransition(Motion.SNACKBAR_IN, bar);
                 scale.setFromX(0.8);
                 scale.setFromY(0.8);
                 scale.setToX(1);
@@ -122,7 +133,7 @@ public class Snackbar extends StackPane {
                 scale.setInterpolator(Motion.ENTER);
                 playMotion(new ParallelTransition(fade, scale));
             } else {
-                var slide = new SpringTransition(PRECISION, this::setTranslateY);
+                var slide = new SpringTransition(PRECISION, bar::setTranslateY);
                 slide.set(-prefHeight(host.getWidth()));
                 slide.animateTo(Motion.BANNER, 0);
                 playMotion(slide);
@@ -141,7 +152,7 @@ public class Snackbar extends StackPane {
             waitingOn = null;
             return;
         }
-        if (!(getParent() instanceof StackPane host) || !host.getChildren().contains(this) || leaving) {
+        if (!(getParent() instanceof Region host) || leaving) {
             return;
         }
         stopMotion();
@@ -152,14 +163,14 @@ public class Snackbar extends StackPane {
         leaving = true;
         Animation exit;
         if (motion.get() == Motion.Style.ANDROID) {
-            var fade = new FadeTransition(Motion.SNACKBAR_OUT, this);
+            var fade = new FadeTransition(Motion.SNACKBAR_OUT, bar);
             fade.setToValue(0);
             fade.setInterpolator(Interpolator.LINEAR);
             exit = fade;
         } else {
-            var slide = new SpringTransition(PRECISION, this::setTranslateY);
-            slide.set(getTranslateY());
-            slide.animateTo(Motion.BANNER, -getHeight());
+            var slide = new SpringTransition(PRECISION, bar::setTranslateY);
+            slide.set(bar.getTranslateY());
+            slide.animateTo(Motion.BANNER, -prefHeight(getWidth()));
             exit = slide;
         }
         exit.setOnFinished(event -> {
@@ -169,12 +180,16 @@ public class Snackbar extends StackPane {
         playMotion(exit);
     }
 
-    private void leave(StackPane host) {
-        host.getChildren().remove(this);
+    private void leave(Region host) {
+        MobileRoot.overlays(host).remove(this);
         if (host.getProperties().remove(Snackbar.class) instanceof Snackbar next) {
             next.waitingOn = null;
-            next.show(host);
+            next.show(next.from);
         }
+    }
+
+    HBox getBar() {
+        return bar;
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -197,10 +212,10 @@ public class Snackbar extends StackPane {
             current = null;
         }
         leaving = false;
-        setOpacity(1);
-        setScaleX(1);
-        setScaleY(1);
-        setTranslateY(0);
+        bar.setOpacity(1);
+        bar.setScaleX(1);
+        bar.setScaleY(1);
+        bar.setTranslateY(0);
     }
 
     private final HBox bar = new HBox();
@@ -208,8 +223,10 @@ public class Snackbar extends StackPane {
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private Animation current;
     private boolean leaving;
-    // the host it shows on once the one there has gone
-    private StackPane waitingOn;
+    // the node it was shown from
+    private Node from;
+    // the layer it shows on once the one there has gone
+    private Region waitingOn;
 
     // [px] of the slide
     private static final double PRECISION = 0.1;

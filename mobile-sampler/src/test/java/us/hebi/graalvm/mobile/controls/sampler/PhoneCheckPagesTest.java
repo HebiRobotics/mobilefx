@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import us.hebi.graalvm.mobile.controls.FxPlatform;
 import us.hebi.graalvm.mobile.controls.ListRow;
 import us.hebi.graalvm.mobile.controls.MobileOs;
+import us.hebi.graalvm.mobile.controls.MobileRoot;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
 import us.hebi.graalvm.mobile.controls.Shell;
 
@@ -116,7 +117,7 @@ public class PhoneCheckPagesTest {
                 var shell = (Shell) content.lookup(".shell");
                 shell.finishTransitions();
                 assertTrue(shell.isSheetShowing(), phone.name());
-                var sheet = (Region) shell.lookup(".overlay .action-sheet");
+                var sheet = (Region) MobileRoot.of(shell).lookup(".overlay .action-sheet");
                 assertNotNull(sheet, phone + " over the page");
                 assertEquals(2, sheet.lookupAll(".action").size(), phone.name());
                 var body = sheet.lookup(".body");
@@ -187,8 +188,10 @@ public class PhoneCheckPagesTest {
                 scroll.setFitToWidth(true);
                 area = scroll;
             }
-            VBox.setVgrow(area, Priority.ALWAYS);
-            var root = new VBox(bar, area);
+            // the phone sampler's area is the page's root
+            var frame = new MobileRoot(area);
+            VBox.setVgrow(frame, Priority.ALWAYS);
+            var root = new VBox(bar, frame);
             root.setPadding(phone.safeArea);
             return new Scene(root);
         }, phone.width, phone.height);

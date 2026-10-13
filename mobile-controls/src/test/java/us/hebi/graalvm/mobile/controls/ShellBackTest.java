@@ -156,7 +156,7 @@ public class ShellBackTest {
             assertSame(page, shell.getCurrentPage(), "the sheet went first");
             assertTrue(shell.back());
             assertNotSame(page, shell.getCurrentPage());
-            assertTrue(shell.getChildren().contains(snackbar), "Android's snackbar takes no back");
+            assertNotNull(snackbar.getParent(), "Android's snackbar takes no back");
         });
     }
 
@@ -229,7 +229,7 @@ public class ShellBackTest {
     private static boolean swipesBack(double[] release, int batch, long gapNanos) {
         var shell = new Shell();
         shell.addTab("Root", Icons.CHECK, page(new StackPane()));
-        var scene = new Scene(shell, 393, 700);
+        var scene = new Scene(new MobileRoot(shell), 393, 700);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
         // the swipe is a motion, there is none under reduced motion
         scene.getPreferences().setReducedMotion(false);
@@ -256,9 +256,9 @@ public class ShellBackTest {
     }
 
     private static void layOut(Shell shell) {
-        shell.applyCss();
-        shell.resize(393, 700);
-        shell.layout();
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).resize(393, 700);
+        MobileRoot.of(shell).layout();
     }
 
     // [scene px] where the finger of a swipe is after a number of drags
@@ -314,7 +314,7 @@ public class ShellBackTest {
         var shell = FxPlatform.runAndWait(Shell::new);
         FxPlatform.showScene(() -> {
             shell.addTab("Root", Icons.CHECK, page(new StackPane()));
-            var scene = new Scene(shell);
+            var scene = new Scene(new MobileRoot(shell));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             scene.getPreferences().setReducedMotion(true);
             return scene;

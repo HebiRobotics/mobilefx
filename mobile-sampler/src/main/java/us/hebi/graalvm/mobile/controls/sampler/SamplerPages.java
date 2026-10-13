@@ -59,6 +59,7 @@ import us.hebi.graalvm.mobile.controls.IconButton;
 import us.hebi.graalvm.mobile.controls.Icons;
 import us.hebi.graalvm.mobile.controls.InputChip;
 import us.hebi.graalvm.mobile.controls.ListRow;
+import us.hebi.graalvm.mobile.controls.MobileRoot;
 import us.hebi.graalvm.mobile.controls.NavigationDrawer;
 import us.hebi.graalvm.mobile.controls.Page;
 import us.hebi.graalvm.mobile.controls.Popover;
@@ -439,7 +440,8 @@ public class SamplerPages {
             dialog.initOwner(open.getScene().getWindow());
             dialog.show();
         });
-        var host = new StackPane();
+        // a root of its own, so the dialog shows in the place of the sample
+        var host = new MobileRoot();
         host.setPrefHeight(300);
         SceneDialog.message("SceneDialog", "In the scene over a scrim, instead of a window.", ButtonType.OK, ButtonType.CANCEL)
                 .show(host, result -> {
@@ -582,7 +584,7 @@ public class SamplerPages {
 
     // The first page's FAB is the last action of the top bar on iOS, the menu button opens the drawer. Its last
     // row pushes a page, which iOS's swipe from the left edge leaves, and the button in its bar opens an action
-    // sheet over the page.
+    // sheet over the page. As an app's, the shell is the content of a root, on which its overlays show.
     private static Region shell() {
         var shell = sampleShell(PHONE_WIDTH);
         var first = (SamplePage) shell.getCurrentPage();
@@ -598,25 +600,28 @@ public class SamplerPages {
                 }).destructive()
                 .show(shell));
         first.getTopBar().setActions(actions);
-        return new StackPane(shell);
+        return new MobileRoot(shell);
     }
 
     private static Region navigationDrawer() {
         var shell = sampleShell(PHONE_WIDTH);
+        // before the drawer, which shows on it
+        var root = new MobileRoot(shell);
         shell.openDrawer();
-        return new StackPane(shell);
+        return root;
     }
 
     private static Region sideSheet() {
         var shell = sampleShell(PHONE_WIDTH);
+        var root = new MobileRoot(shell);
         var filters = new VBox(8, new CheckBox("Only connected"), new CheckBox("Only with problems"), new Button("Apply"));
         new SideSheet("Filters", filters).show(shell);
-        return new StackPane(shell);
+        return root;
     }
 
     // the tabs on Material's navigation rail with the FAB on top, iOS keeps its tab bar
     private static Region wideShell() {
-        return new StackPane(sampleShell(TABLET_WIDTH));
+        return new MobileRoot(sampleShell(TABLET_WIDTH));
     }
 
     private static Shell sampleShell(double width) {
@@ -659,19 +664,19 @@ public class SamplerPages {
         shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
         shell.setPrefSize(PHONE_WIDTH, 560);
         shell.setMaxSize(PHONE_WIDTH, 560);
-        return new StackPane(shell);
+        return new MobileRoot(shell);
     }
 
     // UINavigationBar's large title on iOS, Material 3's large top app bar on Android
     private static Region largeTitle() {
-        return new StackPane(titleShell(new ScrollPage("Modules", TopBar.TitleSize.LARGE)));
+        return new MobileRoot(titleShell(new ScrollPage("Modules", TopBar.TitleSize.LARGE)));
     }
 
     // scrolled past the title, which shows in the bar
     private static Region mediumTitleScrolled() {
         var page = new ScrollPage("Modules", TopBar.TitleSize.MEDIUM);
         page.scroll.setVvalue(0.25);
-        return new StackPane(titleShell(page));
+        return new MobileRoot(titleShell(page));
     }
 
     private static Shell titleShell(Page page) {
@@ -685,22 +690,22 @@ public class SamplerPages {
 
     // pointing at the bar's button on a tablet, the arrow only on iOS
     private static Region popover() {
-        return new StackPane(popoverShell(TABLET_WIDTH));
+        return popoverShell(TABLET_WIDTH);
     }
 
     // in a bottom sheet on a phone
     private static Region popoverCompact() {
-        return new StackPane(popoverShell(PHONE_WIDTH));
+        return popoverShell(PHONE_WIDTH);
     }
 
-    private static Shell popoverShell(double width) {
+    private static Region popoverShell(double width) {
         var shell = pageShell();
         var content = new VBox(8, new CheckBox("Only connected"), new CheckBox("Only with problems"), new Button("Apply"));
         content.setPadding(new Insets(16));
         var popover = new Popover(content);
         var filters = new Button("Filters");
         filters.getStyleClass().add("flat");
-        filters.setOnAction(event -> popover.show(shell, filters));
+        filters.setOnAction(event -> popover.show(filters));
         var page = new SamplePage("Modules");
         page.getTopBar().setActions(filters);
         shell.addTab("First", Icons.CHECK, page);
@@ -709,8 +714,9 @@ public class SamplerPages {
         shell.setMaxSize(width, 560);
         // the width class decides between the bubble and the sheet
         shell.resize(width, 560);
-        popover.show(shell, filters);
-        return shell;
+        var root = new MobileRoot(shell);
+        popover.show(filters);
+        return root;
     }
 
     private static class ScrollPage extends Page {

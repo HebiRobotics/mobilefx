@@ -93,8 +93,10 @@ public class MobileSampler extends Application {
         var lift = new KeyboardLift(scroll);
         MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) -> {
             lift.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve());
-            if (area.lookup(".shell") instanceof Shell shell) {
-                shell.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve());
+            area.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve());
+            // a page whose overlays show from the start has a root of its own
+            if (area.lookup(".shell") instanceof Shell shell && MobileRoot.of(shell) != area) {
+                MobileRoot.of(shell).setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve());
             }
         });
 

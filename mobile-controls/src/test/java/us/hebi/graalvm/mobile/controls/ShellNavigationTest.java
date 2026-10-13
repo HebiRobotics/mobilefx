@@ -119,7 +119,7 @@ public class ShellNavigationTest {
             assertEquals(icon.getMaxY() + 2, inScene(one.lookup(".label")).getMinY(), 1);
 
             fire(two);
-            shell.applyCss();
+            MobileRoot.of(shell).applyCss();
             assertEquals("Two", shell.getCurrentTab());
             assertNull(one.getBackground());
             assertEquals(95.67, fill(two).getWidth(), 1);
@@ -228,7 +228,7 @@ public class ShellNavigationTest {
                 double y = content.localToScene(0, 20).getY();
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_PRESSED, 5, y));
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_DRAGGED, 40, y));
-                assertTrue(shell.getChildren().contains(drawer));
+                assertNotNull(drawer.getParent());
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_DRAGGED, 200, y));
                 assertTrue(panel.getTranslateX() < 0, "follows the finger");
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_RELEASED, 200, y));
@@ -242,7 +242,7 @@ public class ShellNavigationTest {
                 Event.fireEvent(detail, mouse(MouseEvent.MOUSE_PRESSED, 5, y));
                 Event.fireEvent(detail, mouse(MouseEvent.MOUSE_DRAGGED, 200, y));
                 Event.fireEvent(detail, mouse(MouseEvent.MOUSE_RELEASED, 200, y));
-                assertFalse(shell.getChildren().contains(drawer));
+                assertNull(drawer.getParent());
             });
         }
     }
@@ -399,7 +399,7 @@ public class ShellNavigationTest {
             Event.fireEvent(track, mouse(MouseEvent.MOUSE_DRAGGED, start.getX() + 40, start.getY(), track));
             Event.fireEvent(track, mouse(MouseEvent.MOUSE_DRAGGED, start.getX() + 100, start.getY(), track));
             Event.fireEvent(track, mouse(MouseEvent.MOUSE_RELEASED, start.getX() + 100, start.getY(), track));
-            assertFalse(shell.getChildren().contains(drawer), "no drawer");
+            assertNull(drawer.getParent(), "no drawer");
             assertTrue(slider.getValue() > 10, "the slider followed to " + slider.getValue());
         });
     }
@@ -476,17 +476,17 @@ public class ShellNavigationTest {
                 preferences.setReducedMotion(false);
                 drawer.close();
                 assertFalse(drawer.isShowing());
-                assertTrue(shell.getChildren().contains(drawer), platform + " slides out");
+                assertNotNull(drawer.getParent(), platform + " slides out");
 
                 var side = new SideSheet("Filters", new Label("Content"));
                 side.show(shell);
-                assertFalse(shell.getChildren().contains(drawer), "the side sheet replaced it");
+                assertNull(drawer.getParent(), "the side sheet replaced it");
                 assertTrue(side.getPanel().getTranslateX() > 0, platform + " slides in from the right");
                 assertEquals(393 - side.getPanel().getWidth(), side.getPanel().getLayoutX(), platform + " at the end edge");
 
                 preferences.setReducedMotion(true);
                 side.close();
-                assertFalse(shell.getChildren().contains(side), platform + " jumps");
+                assertNull(side.getParent(), platform + " jumps");
             });
         }
     }
@@ -512,7 +512,7 @@ public class ShellNavigationTest {
             // within the last of the 296 dp
             assertEquals(1, curve.interpolate(0.0, 1.0, 400.0 / 512), 1.0 / 296);
             shell.finishTransitions();
-            assertFalse(shell.getChildren().contains(drawer));
+            assertNull(drawer.getParent());
 
             var side = new SideSheet("Filters", new Label("Content"));
             side.show(shell);
@@ -535,9 +535,9 @@ public class ShellNavigationTest {
                 assertEquals(0, panel.getTranslateX(), 1e-9, platform + " in place");
                 assertEquals(1, drawer.lookup(".scrim").getOpacity(), 1e-9, platform + " scrim");
                 drawer.close();
-                assertTrue(shell.getChildren().contains(drawer), platform + " on its way out");
+                assertNotNull(drawer.getParent(), platform + " on its way out");
                 shell.finishTransitions();
-                assertFalse(shell.getChildren().contains(drawer), platform + " gone");
+                assertNull(drawer.getParent(), platform + " gone");
 
                 var side = new SideSheet("Filters", new Label("Content"));
                 side.show(shell);
@@ -546,19 +546,19 @@ public class ShellNavigationTest {
                 assertEquals(0, side.getPanel().getTranslateX(), 1e-9, platform + " side sheet in place");
                 side.close();
                 shell.finishTransitions();
-                assertFalse(shell.getChildren().contains(side), platform + " side sheet gone");
+                assertNull(side.getParent(), platform + " side sheet gone");
 
                 // a popover's fade
-                shell.resize(840, 700);
-                shell.layout();
+                MobileRoot.of(shell).resize(840, 700);
+                MobileRoot.of(shell).layout();
                 var popover = new Popover(new StackPane(new Label("Content")));
-                popover.show(shell, shell.getCurrentPage().getTopBar());
+                popover.show(shell.getCurrentPage().getTopBar());
                 shell.finishTransitions();
                 assertEquals(1, popover.getOpacity(), 1e-9, platform + " popover shows");
                 popover.close();
-                assertTrue(shell.getChildren().contains(popover), platform + " popover fades out");
+                assertNotNull(popover.getParent(), platform + " popover fades out");
                 shell.finishTransitions();
-                assertFalse(shell.getChildren().contains(popover), platform + " popover gone");
+                assertNull(popover.getParent(), platform + " popover gone");
             });
         }
     }
@@ -594,7 +594,7 @@ public class ShellNavigationTest {
 
             var side = new SideSheet("Filters", new Label("Content"));
             side.show(shell);
-            shell.layout();
+            MobileRoot.of(shell).layout();
             var close = side.lookup(".icon-button");
             assertEquals(AccessibleRole.BUTTON, close.queryAccessibleAttribute(AccessibleAttribute.ROLE));
             assertEquals("Close", close.queryAccessibleAttribute(AccessibleAttribute.TEXT));
@@ -610,8 +610,8 @@ public class ShellNavigationTest {
             var drawer = drawer(shell);
             shell.safeAreaProperty().set(new javafx.geometry.Insets(24, 0, 48, 0));
             shell.openDrawer();
-            shell.applyCss();
-            shell.layout();
+            MobileRoot.of(shell).applyCss();
+            MobileRoot.of(shell).layout();
             assertEquals(new javafx.geometry.Insets(24, 0, 48, 0), drawer.getPanel().getPadding());
         });
     }
@@ -622,8 +622,8 @@ public class ShellNavigationTest {
             var shell = shell(MobileOs.ANDROID, 393, true);
             var drawer = drawer(shell);
             shell.openDrawer();
-            shell.applyCss();
-            shell.layout();
+            MobileRoot.of(shell).applyCss();
+            MobileRoot.of(shell).layout();
             var none = drawer.getPanel().getPadding();
             var system = new SimpleObjectProperty<>(new javafx.geometry.Insets(24, 0, 48, 0));
             try {
@@ -671,14 +671,14 @@ public class ShellNavigationTest {
     }
 
     private static void assertPadding(javafx.geometry.Insets expected, Shell shell, NavigationDrawer drawer, String message) {
-        shell.applyCss();
-        shell.layout();
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).layout();
         assertEquals(expected, drawer.getPanel().getPadding(), message);
     }
 
     private static void assertClosed(Shell shell, SideSheet side) {
         assertFalse(side.isShowing());
-        assertFalse(shell.getChildren().contains(side));
+        assertNull(side.getParent());
     }
 
     private static NavigationDrawer drawer(Shell shell) {
@@ -697,7 +697,7 @@ public class ShellNavigationTest {
         }));
         shell.addTab("First", Icons.CHECK, first);
         shell.addTab("Second", Icons.REFRESH, page("Second"));
-        var scene = new Scene(shell, width, 700);
+        var scene = new Scene(new MobileRoot(shell), width, 700);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(reducedMotion);
         layOut(shell, width);
@@ -710,15 +710,15 @@ public class ShellNavigationTest {
         for (String name : new String[]{"One", "Two", "Three", "Four"}) {
             shell.addTab(name, Icons.CHECK, page(name));
         }
-        var scene = new Scene(shell, width, height);
+        var scene = new Scene(new MobileRoot(shell), width, height);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);
         shell.safeAreaProperty().set(safeArea);
         // the chrome that changed with the height of the first layout
         for (int i = 0; i < 2; i++) {
-            shell.applyCss();
-            shell.resize(width, height);
-            shell.layout();
+            MobileRoot.of(shell).applyCss();
+            MobileRoot.of(shell).resize(width, height);
+            MobileRoot.of(shell).layout();
         }
         return shell;
     }
@@ -740,12 +740,12 @@ public class ShellNavigationTest {
     }
 
     private static void layOut(Shell shell, double width) {
-        shell.applyCss();
-        shell.resize(width, 700);
-        shell.layout();
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).resize(width, 700);
+        MobileRoot.of(shell).layout();
         // the chrome that changed with the width class
-        shell.applyCss();
-        shell.layout();
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).layout();
     }
 
     private static Page page(String title) {

@@ -30,11 +30,11 @@ import java.util.List;
 import java.util.function.LongSupplier;
 
 /**
- * A panel ("panel") from a side of the host over a scrim, inside the scene: Material 3's modal side sheet
+ * A panel ("panel") from a side of the root over a scrim, inside the scene: Material 3's modal side sheet
  * at the end edge with a title and a close button, and the base of the {@link NavigationDrawer} at the
  * start edge. It slides with Material's curves on Android and the sheet's spring on iOS, which has no side
- * sheet. A tap on the scrim, back through {@link Shell#back} or a swipe towards its edge closes it. The shell's
- * keyboard shortens the body, so content in a ScrollPane scrolls the focused field above it.
+ * sheet. A tap on the scrim, back through {@link MobileRoot#back} or a swipe towards its edge closes it. The
+ * root's keyboard shortens the body, so content in a ScrollPane scrolls the focused field above it.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -72,10 +72,14 @@ public class SideSheet extends StackPane implements Overlay {
     }
 
     /**
-     * Shows it over the host, e.g. the {@link Shell}, replacing another side sheet or drawer there
+     * Shows it on the sheet layer of the {@link MobileRoot} above the node, replacing another side sheet or
+     * drawer there. A shell above the node keeps its body out of the safe area. Without a root a StackPane
+     * hosts it itself, as before there was one.
+     *
+     * @param from a node below the root, e.g. the shell
      */
-    public void show(StackPane host) {
-        attach(host);
+    public void show(Node from) {
+        attach(from);
         settle(1, Double.NaN);
     }
 
@@ -134,8 +138,8 @@ public class SideSheet extends StackPane implements Overlay {
     }
 
     // from the shell's edge swipe, which moves it on with dragTo and dragReleased
-    void showDragged(StackPane host, double sceneX) {
-        attach(host);
+    void showDragged(Node from, double sceneX) {
+        attach(from);
         dragStarted(sceneX);
     }
 
@@ -164,23 +168,34 @@ public class SideSheet extends StackPane implements Overlay {
         settle(open ? 1 : 0, velocity);
     }
 
-    private void attach(StackPane host) {
+    private void attach(Node from) {
+        var host = MobileRoot.host(MobileRoot.Layer.SHEET, from);
         if (getParent() != host) {
-            for (var node : List.copyOf(host.getChildren())) {
+            var overlays = MobileRoot.overlays(host);
+            focusBefore = host.getScene() == null ? null : host.getScene().getFocusOwner();
+            for (var node : List.copyOf(overlays)) {
                 if (node instanceof SideSheet previous) {
                     previous.stopMotion();
                     previous.closing = false;
-                    host.getChildren().remove(previous);
+                    // gives the focus back in its place
+                    focusBefore = previous.focusBefore;
+                    previous.focusBefore = null;
+                    overlays.remove(previous);
                 }
             }
             stopMotion();
             progress.set(0);
-            host.getChildren().add(this);
+            overlays.add(this);
+            // a text field under the scrim would keep its keyboard up
+            requestFocus();
         }
         closing = false;
-        if (host instanceof Shell shell) {
+        var shell = Shell.of(from);
+        if (shell != null) {
             shell.padSideSheet(this);
         }
+        var root = MobileRoot.of(host);
+        setKeyboard(root == null ? 0 : root.getKeyboard());
         // at once, so the motion and the first drag know the panel's width
         applyCss();
         host.layout();
@@ -258,9 +273,11 @@ public class SideSheet extends StackPane implements Overlay {
     private void remove() {
         closing = false;
         setMouseTransparent(false);
-        if (getParent() instanceof StackPane host) {
-            host.getChildren().remove(this);
+        if (getParent() instanceof Region host) {
+            MobileRoot.overlays(host).remove(this);
+            MobileRoot.returnFocus(host, focusBefore);
         }
+        focusBefore = null;
     }
 
     // 0 has the panel just outside its edge, 1 shows it, and the scrim follows it
@@ -337,6 +354,8 @@ public class SideSheet extends StackPane implements Overlay {
     };
     private final VBox body = new VBox();
     private double keyboard;
+    // the scene's focus owner when it was shown, until it has gone
+    private Node focusBefore;
     // 0 hidden, 1 showing
     private final DoubleProperty progress = new SimpleDoubleProperty();
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);

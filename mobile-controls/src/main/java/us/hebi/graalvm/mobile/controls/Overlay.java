@@ -1,7 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
 /**
- * Something over the pages of a {@link Shell} that back closes and that a navigation takes along
+ * Something on a layer of the {@link MobileRoot} that back closes and that a navigation takes along
  *
  * @author Florian Enner
  * @since 12 Oct 2026

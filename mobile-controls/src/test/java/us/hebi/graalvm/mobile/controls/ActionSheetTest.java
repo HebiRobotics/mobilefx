@@ -116,19 +116,19 @@ public class ActionSheetTest {
                         return new StackPane();
                     }
                 });
-                var scene = new Scene(shell, 393, 852);
+                var scene = new Scene(new MobileRoot(shell), 393, 852);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 scene.getPreferences().setReducedMotion(true);
-                shell.applyCss();
-                shell.layout();
+                MobileRoot.of(shell).applyCss();
+                MobileRoot.of(shell).layout();
                 for (Insets safeArea : new Insets[]{Insets.EMPTY, new Insets(59, 0, 34, 0)}) {
                     shell.safeAreaProperty().set(safeArea);
                     var sheet = new ActionSheet("ActionSheet", "Arm, 3 modules").action("Share", () -> {
                     });
                     sheet.show(shell);
                     shell.finishTransitions();
-                    shell.applyCss();
-                    shell.layout();
+                    MobileRoot.of(shell).applyCss();
+                    MobileRoot.of(shell).layout();
                     var body = (Region) sheet.lookup(".body");
                     String at = platform + " in " + safeArea;
                     if (platform == MobileOs.IOS) {
@@ -158,7 +158,7 @@ public class ActionSheetTest {
         });
         FxPlatform.showScene(() -> {
             shell.addTab("Page", Icons.CHECK, page);
-            var scene = new Scene(shell);
+            var scene = new Scene(new MobileRoot(shell));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             return scene;
         }, 393, 700);
@@ -186,17 +186,17 @@ public class ActionSheetTest {
                         return new StackPane();
                     }
                 });
-                var scene = new Scene(shell, 393, 700);
+                var scene = new Scene(new MobileRoot(shell), 393, 700);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
-                shell.applyCss();
-                shell.layout();
+                MobileRoot.of(shell).applyCss();
+                MobileRoot.of(shell).layout();
                 var sheet = new ActionSheet(null, null).action("Share", () -> {
                 });
                 sheet.show(shell);
-                shell.applyCss();
+                MobileRoot.of(shell).applyCss();
                 assertEquals(16, sheet.snappedBottomInset(), platform.name());
                 shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));
-                shell.applyCss();
+                MobileRoot.of(shell).applyCss();
                 assertEquals(34, sheet.snappedBottomInset(), platform.name());
             });
         }

@@ -19,6 +19,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.skin.ButtonBarSkin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -57,7 +58,7 @@ public class SceneDialogTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 var shell = new Shell();
-                var scene = new Scene(shell, 393, 700);
+                var scene = new Scene(new MobileRoot(shell), 393, 700);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 // closes at once
                 scene.getPreferences().setReducedMotion(true);
@@ -65,8 +66,8 @@ public class SceneDialogTest {
 
                 var dialog = SceneDialog.message("Delete?", "The arm and its 3 modules", ButtonType.OK, ButtonType.CANCEL);
                 dialog.show(shell, results::add);
-                shell.applyCss();
-                shell.layout();
+                MobileRoot.of(shell).applyCss();
+                MobileRoot.of(shell).layout();
                 double width = dialog.getDialogPane().getWidth();
                 if (platform == MobileOs.IOS) {
                     assertEquals(320, width);
@@ -75,19 +76,19 @@ public class SceneDialogTest {
                 }
                 ((Button) dialog.getDialogPane().lookupButton(ButtonType.OK)).fire();
                 assertEquals(ButtonType.OK, results.get(0));
-                assertFalse(shell.getChildren().contains(dialog));
+                assertNull(dialog.getParent());
 
                 dialog.show(shell, results::add);
                 assertTrue(shell.back());
                 assertEquals(ButtonType.CANCEL, results.get(1));
 
                 dialog.show(shell, results::add);
-                shell.applyCss();
-                shell.layout();
+                MobileRoot.of(shell).applyCss();
+                MobileRoot.of(shell).layout();
                 var scrim = dialog.lookup(".scrim");
                 scrim.fireEvent(mouse(scrim, MouseEvent.MOUSE_PRESSED));
                 scrim.fireEvent(mouse(scrim, MouseEvent.MOUSE_RELEASED));
-                assertEquals(platform == MobileOs.ANDROID, !shell.getChildren().contains(dialog), platform.name());
+                assertEquals(platform == MobileOs.ANDROID, dialog.getParent() == null, platform.name());
             });
         }
     }
@@ -401,7 +402,7 @@ public class SceneDialogTest {
     public void backWithoutCancelButton() throws Exception {
         FxPlatform.runAndWait(() -> {
             var shell = new Shell();
-            var scene = new Scene(shell, 393, 700);
+            var scene = new Scene(new MobileRoot(shell), 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             scene.getPreferences().setReducedMotion(true);
             var results = new ArrayList<ButtonType>();
@@ -409,19 +410,19 @@ public class SceneDialogTest {
             var dialog = SceneDialog.message(null, "Saved", ButtonType.OK);
             dialog.show(shell, results::add);
             assertTrue(shell.back());
-            assertFalse(shell.getChildren().contains(dialog));
+            assertNull(dialog.getParent());
             assertEquals(1, results.size());
             assertNull(results.get(0));
 
             dialog.setCancelable(false);
             dialog.show(shell, results::add);
-            shell.applyCss();
-            shell.layout();
+            MobileRoot.of(shell).applyCss();
+            MobileRoot.of(shell).layout();
             assertTrue(shell.back(), "consumed");
             var scrim = dialog.lookup(".scrim");
             scrim.fireEvent(mouse(scrim, MouseEvent.MOUSE_PRESSED));
             scrim.fireEvent(mouse(scrim, MouseEvent.MOUSE_RELEASED));
-            assertTrue(shell.getChildren().contains(dialog), "stays");
+            assertNotNull(dialog.getParent(), "stays");
             assertEquals(1, results.size());
             ((Button) dialog.getDialogPane().lookupButton(ButtonType.OK)).fire();
             assertEquals(ButtonType.OK, results.get(1));
@@ -432,7 +433,7 @@ public class SceneDialogTest {
     public void cancelsWithTheButtonADialogWould() throws Exception {
         FxPlatform.runAndWait(() -> {
             var shell = new Shell();
-            var scene = new Scene(shell, 393, 700);
+            var scene = new Scene(new MobileRoot(shell), 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             scene.getPreferences().setReducedMotion(true);
             var discard = new ButtonType("Discard", ButtonBar.ButtonData.NO);
@@ -449,7 +450,7 @@ public class SceneDialogTest {
     public void showAgainWhileClosing() throws Exception {
         var shell = FxPlatform.runAndWait(Shell::new);
         FxPlatform.showScene(() -> {
-            var scene = new Scene(shell);
+            var scene = new Scene(new MobileRoot(shell));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return scene;
         }, 393, 700);
@@ -462,7 +463,7 @@ public class SceneDialogTest {
             dialog.show(shell, results::add);
             assertTrue(shell.back(), "back still reaches it");
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !shell.getChildren().contains(dialog)));
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> dialog.getParent() == null));
         assertEquals(List.of(ButtonType.CANCEL), FxPlatform.runAndWait(() -> List.copyOf(results)));
     }
 
@@ -552,7 +553,10 @@ public class SceneDialogTest {
         var opener = FxPlatform.runAndWait(() -> new Button("Delete"));
         var shell = FxPlatform.runAndWait(Shell::new);
         var scene = FxPlatform.showScene(() -> {
-            var created = new Scene(new VBox(first, opener, shell));
+            // with a height of its own, which a dialog on its layer does not give it
+            var root = new MobileRoot(shell);
+            VBox.setVgrow(root, Priority.ALWAYS);
+            var created = new Scene(new VBox(first, opener, root));
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return created;
         }, 393, 700);
@@ -564,8 +568,8 @@ public class SceneDialogTest {
         assertFocusBack("cancel()", shell, opener, SceneDialog::cancel);
         assertFocusBack("back", shell, opener, dialog -> shell.back());
         assertFocusBack("the scrim", shell, opener, dialog -> {
-            shell.applyCss();
-            shell.layout();
+            MobileRoot.of(shell).applyCss();
+            MobileRoot.of(shell).layout();
             var scrim = dialog.lookup(".scrim");
             scrim.fireEvent(mouse(scrim, MouseEvent.MOUSE_PRESSED));
             scrim.fireEvent(mouse(scrim, MouseEvent.MOUSE_RELEASED));
@@ -589,11 +593,11 @@ public class SceneDialogTest {
             var dialog = SceneDialog.message(null, "Again?", ButtonType.OK, ButtonType.CANCEL);
             shown(dialog, shell);
             dialog.close(ButtonType.OK);
-            assertTrue(shell.getChildren().contains(dialog), "fades out");
+            assertNotNull(dialog.getParent(), "fades out");
             shown(dialog, shell);
             scene.getPreferences().setReducedMotion(true);
             dialog.cancel();
-            assertFalse(shell.getChildren().contains(dialog));
+            assertNull(dialog.getParent());
         });
         FxPlatform.waitForEvents();
         assertSame(opener, FxPlatform.runAndWait(scene::getFocusOwner), "after it showed twice");
@@ -712,7 +716,7 @@ public class SceneDialogTest {
                 }
                 assertSame(dialog.getDialogPane().lookupButton(ButtonType.OK), shell.getScene().getFocusOwner(), at + ", in the dialog");
                 close.accept(dialog);
-                assertFalse(shell.getChildren().contains(dialog), at);
+                assertNull(dialog.getParent(), at);
             });
             FxPlatform.waitForEvents();
             assertSame(opener, FxPlatform.runAndWait(() -> shell.getScene().getFocusOwner()), at);

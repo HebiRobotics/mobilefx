@@ -53,14 +53,14 @@ public class ShellKeyboardTest {
                 field.requestFocus();
                 assertSame(field, shell.getScene().getFocusOwner());
 
-                shell.setKeyboard(KEYBOARD, Duration.millis(250), Motion.STANDARD);
+                MobileRoot.of(shell).setKeyboard(KEYBOARD, Duration.millis(250), Motion.STANDARD);
                 layOut(shell);
                 assertTrue(bounds(field).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard");
                 assertTrue(bounds(field).getMinY() >= bounds(scroll).getMinY(), platform + " still in the viewport");
                 assertEquals(HEIGHT, panel.getHeight(), platform + " full height");
                 assertTrue(bounds(body).getMaxY() <= HEIGHT - KEYBOARD + 0.5, platform + " body above it");
 
-                shell.setKeyboard(0, Duration.millis(250), Motion.STANDARD);
+                MobileRoot.of(shell).setKeyboard(0, Duration.millis(250), Motion.STANDARD);
                 layOut(shell);
                 assertEquals(bodyHeight, body.getHeight(), platform + " restored");
                 assertEquals(HEIGHT, panel.getHeight());
@@ -83,7 +83,7 @@ public class ShellKeyboardTest {
                 side.show(shell);
                 layOut(shell);
                 fields.getChildren().get(0).requestFocus();
-                shell.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                MobileRoot.of(shell).setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                 layOut(shell);
                 // the next field of a form under the keyboard, below the body that ends above it
                 var next = fields.getChildren().stream()
@@ -115,7 +115,7 @@ public class ShellKeyboardTest {
             var field = new TextField("Name");
             var content = new VBox(spacer, field);
             var popover = new Popover(content);
-            popover.show(shell, anchor);
+            popover.show(anchor);
             layOut(shell);
             var bubble = popover.getBubble();
             var before = bounds(bubble);
@@ -123,14 +123,14 @@ public class ShellKeyboardTest {
             assertTrue(before.getMaxY() > HEIGHT - 450, "the keyboard would cover it");
             field.requestFocus();
 
-            shell.setKeyboard(450, Duration.millis(250), Motion.STANDARD);
+            MobileRoot.of(shell).setKeyboard(450, Duration.millis(250), Motion.STANDARD);
             layOut(shell);
             assertTrue(bounds(field).getMaxY() <= HEIGHT - 450, "above the keyboard");
             assertEquals(before.getHeight(), bubble.getHeight(), 0.5, "moved, not shrunk");
             assertFalse(popover.getArrow().isVisible(), "off its anchor");
 
             // a keyboard over most of the screen leaves it between the margins
-            shell.setKeyboard(600, Duration.ZERO, Motion.STANDARD);
+            MobileRoot.of(shell).setKeyboard(600, Duration.ZERO, Motion.STANDARD);
             layOut(shell);
             assertEquals(8, bounds(bubble).getMinY(), 0.5);
             assertEquals(HEIGHT - 600 - 8, bounds(bubble).getMaxY(), 0.5);
@@ -139,7 +139,7 @@ public class ShellKeyboardTest {
             assertTrue(bounds(field).getMaxY() <= bounds(bubble).getMaxY() + 0.5, "the field shows at " + bounds(field));
             assertTrue(bounds(field).getMinY() >= bounds(bubble).getMinY() - 0.5);
 
-            shell.setKeyboard(0, Duration.millis(250), Motion.STANDARD);
+            MobileRoot.of(shell).setKeyboard(0, Duration.millis(250), Motion.STANDARD);
             layOut(shell);
             assertEquals(before, bounds(bubble));
             assertTrue(popover.getArrow().isVisible());
@@ -154,18 +154,18 @@ public class ShellKeyboardTest {
             var content = new VBox(field);
             content.setPadding(new Insets(16));
             var popover = new Popover(content);
-            popover.show(shell, shell.lookup(".top-bar"));
+            popover.show(shell.lookup(".top-bar"));
             layOut(shell);
             assertTrue(shell.isSheetShowing());
             var before = bounds(field);
             assertTrue(before.getMaxY() > HEIGHT - KEYBOARD, "the keyboard would cover it");
             field.requestFocus();
 
-            shell.setKeyboard(KEYBOARD, Duration.millis(250), Motion.STANDARD);
+            MobileRoot.of(shell).setKeyboard(KEYBOARD, Duration.millis(250), Motion.STANDARD);
             layOut(shell);
             assertTrue(bounds(field).getMaxY() <= HEIGHT - KEYBOARD, "above the keyboard");
 
-            shell.setKeyboard(0, Duration.millis(250), Motion.STANDARD);
+            MobileRoot.of(shell).setKeyboard(0, Duration.millis(250), Motion.STANDARD);
             layOut(shell);
             assertEquals(before, bounds(field));
         });
@@ -189,10 +189,10 @@ public class ShellKeyboardTest {
                         return scroll;
                     }
                 });
-                var scene = new Scene(shell, PHONE_WIDTH, HEIGHT);
+                var scene = new Scene(new MobileRoot(shell), PHONE_WIDTH, HEIGHT);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 scene.getPreferences().setReducedMotion(true);
-                shell.resize(PHONE_WIDTH, HEIGHT);
+                MobileRoot.of(shell).resize(PHONE_WIDTH, HEIGHT);
                 layOut(shell);
                 double end = fields.getHeight() - scroll.getViewportBounds().getHeight();
                 assertTrue(end > 0, platform + " scrolls");
@@ -200,12 +200,12 @@ public class ShellKeyboardTest {
                 last.requestFocus();
                 assertSame(last, scene.getFocusOwner());
 
-                shell.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                MobileRoot.of(shell).setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                 layOut(shell);
                 assertTrue(bounds(last).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard at " + bounds(last));
                 assertTrue(offset(scroll) > end, platform + " scrolled into the keyboard's room, " + offset(scroll) + " of " + end);
 
-                shell.setKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                MobileRoot.of(shell).setKeyboard(0, Duration.ZERO, Motion.STANDARD);
                 layOut(shell);
                 assertEquals(end, offset(scroll), 0.5, platform + " at its end");
                 assertEquals(bounds(scroll).getMaxY() - scroll.snappedBottomInset(), bounds(last).getMaxY(), 0.5, platform + " no room under the last field");
@@ -227,7 +227,7 @@ public class ShellKeyboardTest {
                             return content;
                         }
                     });
-                    var root = new StackPane(shell);
+                    var root = new StackPane(new MobileRoot(shell));
                     root.setPadding(new Insets(0, 0, below, 0));
                     var scene = new Scene(root, PHONE_WIDTH, HEIGHT);
                     scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -242,14 +242,14 @@ public class ShellKeyboardTest {
                     assertEquals(HEIGHT - below, bounds(shell).getMaxY(), message);
                     assertTrue(bounds(content).getMaxY() < HEIGHT - below, message + " above the tab bar");
 
-                    shell.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                    MobileRoot.of(shell).setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                     layOut(shell);
                     assertEquals(KEYBOARD - below, shell.getKeyboard(), message);
                     assertEquals(HEIGHT - KEYBOARD, bounds(content).getMaxY(), 0.5, message + " pages end at the keyboard");
                     assertEquals(HEIGHT - KEYBOARD, bounds(side.getBody()).getMaxY(), 0.5, message + " body ends at the keyboard");
 
                     // one that ends inside what lies below the shell
-                    shell.setKeyboard(below / 2, Duration.ZERO, Motion.STANDARD);
+                    MobileRoot.of(shell).setKeyboard(below / 2, Duration.ZERO, Motion.STANDARD);
                     layOut(shell);
                     assertEquals(0, shell.getKeyboard(), message);
                     assertTrue(bounds(content).getMaxY() < HEIGHT - below, message + " no lift");
@@ -268,18 +268,18 @@ public class ShellKeyboardTest {
                 return content;
             }
         });
-        var scene = new Scene(shell, width, HEIGHT);
+        var scene = new Scene(new MobileRoot(shell), width, HEIGHT);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);
-        shell.applyCss();
-        shell.resize(width, HEIGHT);
-        shell.layout();
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).resize(width, HEIGHT);
+        MobileRoot.of(shell).layout();
         return shell;
     }
 
     private static void layOut(Shell shell) {
-        shell.applyCss();
-        shell.layout();
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).layout();
     }
 
     private static Bounds bounds(Node node) {

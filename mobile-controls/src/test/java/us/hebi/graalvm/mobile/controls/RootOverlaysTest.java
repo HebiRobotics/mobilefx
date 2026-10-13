@@ -1,0 +1,342 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.event.Event;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import us.hebi.graalvm.mobile.controls.MobileRoot.Layer;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The library's overlays on the root's layers: each on its own layer and none in the shell, back and Escape
+ * from the top down, a navigation that leaves the dialog, the focus a sheet takes and gives back, the
+ * keyboard under a sheet without a shell, and a StackPane as the host where there is no root.
+ *
+ * @author Florian Enner
+ * @since 13 Oct 2026
+ */
+public class RootOverlaysTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @Test
+    public void eachOverlayOnItsLayer() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = shell();
+                var root = root(platform, shell);
+                var anchor = shell.getCurrentPage().getTopBar();
+
+                shell.showSheet(new BottomSheet("Sheet"));
+                var side = new SideSheet("Filters", new Label("Content"));
+                side.show(shell);
+                var dialog = SceneDialog.message("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
+                dialog.show(shell, result -> {
+                });
+                var popover = new Popover(new Label("Content"));
+                popover.show(anchor);
+                var snackbar = new Snackbar("Deleted");
+                snackbar.show(shell);
+                layOut(root);
+
+                assertEquals(1, shell.getChildrenUnmodifiable().size(), platform + " only the frame in the shell");
+                var sheets = overlays(root, Layer.SHEET);
+                assertEquals(2, sheets.size(), platform + " " + sheets);
+                assertInstanceOf(ModalSheet.class, sheets.get(0), platform.name());
+                assertSame(side, sheets.get(1), platform.name());
+                assertEquals(List.of(dialog), overlays(root, Layer.DIALOG), platform.name());
+                assertEquals(List.of(popover), overlays(root, Layer.POPOVER), platform.name());
+                assertEquals(List.of(snackbar), overlays(root, Layer.SNACKBAR), platform.name());
+                assertTrue(overlays(root, Layer.MENU).isEmpty() && overlays(root, Layer.TOOLTIP).isEmpty(), platform.name());
+                for (Node overlay : root.overlays()) {
+                    assertEquals(WIDTH, ((Region) overlay).getWidth(), platform + " fills the root: " + overlay);
+                    assertEquals(HEIGHT, ((Region) overlay).getHeight(), platform + " fills the root: " + overlay);
+                }
+            });
+        }
+    }
+
+    @Test
+    public void backClosesFromTheTopDown() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell();
+            var root = root(MobileOs.ANDROID, shell);
+            var results = new ArrayList<ButtonType>();
+            shell.showSheet(new BottomSheet("Sheet"));
+            var side = new SideSheet("Filters", new Label("Content"));
+            side.show(shell);
+            SceneDialog.message("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(shell, results::add);
+            var popover = new Popover(new Label("Content"));
+            popover.show(shell.getCurrentPage().getTopBar());
+            var snackbar = new Snackbar("Deleted");
+            snackbar.show(shell);
+            layOut(root);
+
+            assertTrue(shell.back());
+            assertFalse(popover.isShowing(), "the popover first");
+            assertEquals(List.of(), results);
+            assertTrue(root.back(), "the root's own back");
+            assertEquals(List.of(ButtonType.CANCEL), results, "then the dialog");
+            assertTrue(side.isShowing());
+            assertTrue(shell.back());
+            assertFalse(side.isShowing(), "then the side sheet, which came after the sheet");
+            assertTrue(shell.isSheetShowing());
+            assertTrue(shell.back());
+            assertFalse(shell.isSheetShowing(), "then the sheet");
+            assertFalse(root.back(), "the snackbar takes no back");
+            assertNotNull(snackbar.getParent());
+            assertFalse(shell.back(), "nor a page to pop");
+        });
+    }
+
+    @Test
+    public void navigationLeavesTheDialog() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell();
+            var root = root(MobileOs.ANDROID, shell);
+            shell.showSheet(new BottomSheet("Sheet"));
+            var side = new SideSheet("Filters", new Label("Content"));
+            side.show(shell);
+            var dialog = SceneDialog.message("Delete?", null, ButtonType.OK);
+            dialog.show(shell, result -> {
+            });
+            var popover = new Popover(new Label("Content"));
+            popover.show(shell.getCurrentPage().getTopBar());
+            var snackbar = new Snackbar("Deleted");
+            snackbar.show(shell);
+
+            shell.push(page("Pushed"));
+            assertFalse(shell.isSheetShowing());
+            assertFalse(side.isShowing());
+            assertFalse(popover.isShowing());
+            assertEquals(List.of(dialog), overlays(root, Layer.DIALOG), "stays through a navigation");
+            assertEquals(List.of(snackbar), overlays(root, Layer.SNACKBAR));
+        });
+    }
+
+    @Test
+    public void escapeClosesWithoutAShell() {
+        FxPlatform.runAndWait(() -> {
+            var content = new StackPane();
+            var root = root(MobileOs.IOS, content);
+            var passed = new ArrayList<KeyEvent>();
+            root.getScene().addEventHandler(KeyEvent.KEY_RELEASED, passed::add);
+            new ActionSheet("Arm", null).action("Share", () -> {
+            }).show(content);
+            SceneDialog.message("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(content, result -> {
+            });
+            assertEquals(1, overlays(root, Layer.SHEET).size());
+            assertEquals(1, overlays(root, Layer.DIALOG).size());
+
+            escape(root.getScene());
+            assertTrue(overlays(root, Layer.DIALOG).isEmpty(), "the dialog first");
+            assertEquals(1, overlays(root, Layer.SHEET).size());
+            escape(root.getScene());
+            assertTrue(overlays(root, Layer.SHEET).isEmpty(), "then the sheet");
+            assertEquals(0, passed.size(), "an Escape that closed an overlay is used up");
+            escape(root.getScene());
+            assertEquals(1, passed.size(), "one that closed nothing goes on");
+        });
+    }
+
+    @Test
+    public void sheetsTakeTheFocusAndGiveItBack() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var first = new TextField("First");
+                var field = new TextField("Name");
+                var content = new VBox(first, field);
+                var root = root(platform, content);
+                var scene = root.getScene();
+
+                field.requestFocus();
+                var sheet = ModalSheet.show(content, new BottomSheet("Sheet"), null);
+                assertSame(sheet, scene.getFocusOwner(), platform + " off the field, whose keyboard would stay up");
+                sheet.close();
+                assertNull(sheet.getParent(), platform.name());
+                assertSame(field, scene.getFocusOwner(), platform + " back after the sheet");
+
+                // a sheet in the place of another passes it on
+                var replaced = ModalSheet.show(content, new BottomSheet("First"), null);
+                var second = ModalSheet.show(content, new BottomSheet("Second"), null);
+                assertNull(replaced.getParent(), platform.name());
+                assertSame(second, scene.getFocusOwner(), platform.name());
+                second.close();
+                assertSame(field, scene.getFocusOwner(), platform + " back after the second of two");
+
+                var side = new SideSheet("Filters", new Label("Content"));
+                side.show(content);
+                assertSame(side, scene.getFocusOwner(), platform + " off the field");
+                side.close();
+                assertNull(side.getParent(), platform.name());
+                assertSame(field, scene.getFocusOwner(), platform + " back after the side sheet");
+
+                // without a default button the dialog's pane takes it
+                var dialog = SceneDialog.message("Saved", null, ButtonType.CLOSE);
+                dialog.show(content, result -> {
+                });
+                assertSame(dialog.getDialogPane(), scene.getFocusOwner(), platform.name());
+                dialog.cancel();
+                assertSame(field, scene.getFocusOwner(), platform + " back after the dialog");
+
+                // the root takes a focus that nothing had before
+                root.requestFocus();
+                var unfocused = ModalSheet.show(content, new BottomSheet("Sheet"), null);
+                unfocused.close();
+                assertSame(root, scene.getFocusOwner(), platform + " not the scene's first field");
+            });
+        }
+    }
+
+    @Test
+    public void sheetStaysAboveTheKeyboardWithoutAShell() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(platform, content);
+                var sheet = ModalSheet.show(content, new BottomSheet("Sheet").message("Message"), null);
+                layOut(root);
+                var scroll = sheet.lookup(".sheet-scroll");
+                assertEquals(HEIGHT, bounds(scroll).getMaxY(), 0.5, platform + " at the bottom");
+
+                root.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                layOut(root);
+                assertTrue(bounds(scroll).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard at " + bounds(scroll));
+                assertEquals(HEIGHT, sheet.getHeight(), platform + " the scrim's node keeps the root's height");
+
+                root.setKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                layOut(root);
+                assertEquals(HEIGHT, bounds(scroll).getMaxY(), 0.5, platform + " back down");
+            });
+        }
+    }
+
+    @Test
+    public void snackbarFillsItsLayerAndOnlyItsBarTakesAPress() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(platform, content);
+                var snackbar = new Snackbar("Deleted");
+                snackbar.show(content);
+                layOut(root);
+                var bar = snackbar.getBar();
+                assertEquals(HEIGHT, snackbar.getHeight(), platform.name());
+                assertTrue(bar.getHeight() > 0 && bar.getHeight() < 100, platform + " the bar at its own height: " + bar.getHeight());
+                if (platform == MobileOs.ANDROID) {
+                    assertTrue(bounds(bar).getMinY() > HEIGHT / 2, platform + " at the bottom");
+                } else {
+                    assertTrue(bounds(bar).getMaxY() < HEIGHT / 2, platform + " at the top");
+                }
+                assertFalse(snackbar.contains(WIDTH / 2, HEIGHT / 2), platform + " a press beside the bar goes through");
+                assertTrue(bar.contains(bar.getWidth() / 2, bar.getHeight() / 2), platform.name());
+            });
+        }
+    }
+
+    @Test
+    public void aStackPaneHostsThemWithoutARoot() {
+        FxPlatform.runAndWait(() -> {
+            var host = new StackPane();
+            var button = new Button("Open");
+            host.getChildren().add(button);
+            var scene = new Scene(host, WIDTH, HEIGHT);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(true);
+
+            var dialog = SceneDialog.message("Delete?", null, ButtonType.OK);
+            dialog.show(host, result -> {
+            });
+            var snackbar = new Snackbar("Deleted");
+            snackbar.show(host);
+            var side = new SideSheet("Filters", new Label("Content"));
+            side.show(host);
+            var sheet = ModalSheet.show(host, new BottomSheet("Sheet"), null);
+            assertEquals(List.of(button, dialog, snackbar, side, sheet), host.getChildren());
+            sheet.close();
+            side.close();
+            dialog.cancel();
+            snackbar.hide();
+            assertEquals(List.of(button), host.getChildren());
+
+            // a node that is neither below a root nor a host
+            var thrown = assertThrows(IllegalArgumentException.class, () -> new Snackbar("Deleted").show(button));
+            assertTrue(thrown.getMessage().startsWith("no MobileRoot above"), thrown.getMessage());
+        });
+    }
+
+    private static List<Node> overlays(MobileRoot root, Layer layer) {
+        return List.copyOf(root.getLayer(layer).getChildrenUnmodifiable());
+    }
+
+    private static Shell shell() {
+        var shell = new Shell();
+        shell.addTab("First", Icons.CHECK, page("First"));
+        return shell;
+    }
+
+    private static Page page(String title) {
+        var content = new StackPane();
+        return new Page(title) {
+            @Override
+            public Node getContent() {
+                return content;
+            }
+        };
+    }
+
+    // under reduced motion, so an overlay is there and gone at once
+    private static MobileRoot root(MobileOs platform, Node content) {
+        var root = new MobileRoot(content);
+        var scene = new Scene(root, WIDTH, HEIGHT);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        layOut(root);
+        return root;
+    }
+
+    private static void layOut(MobileRoot root) {
+        root.applyCss();
+        root.resize(WIDTH, HEIGHT);
+        root.layout();
+        // the chrome that changed with the width class
+        root.applyCss();
+        root.layout();
+    }
+
+    private static Bounds bounds(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
+    // as the keyboard sends it, to the focus owner or the scene
+    private static void escape(Scene scene) {
+        var target = scene.getFocusOwner() != null ? scene.getFocusOwner() : scene;
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false, false));
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ESCAPE, false, false, false, false));
+    }
+
+    // a tablet's, where a popover is a bubble
+    private static final double WIDTH = 700;
+    private static final double HEIGHT = 800;
+    private static final double KEYBOARD = 300;
+
+}

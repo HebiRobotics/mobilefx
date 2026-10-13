@@ -28,9 +28,9 @@ public class BottomSheet extends VBox {
         var grab = new Region() {
             @Override
             public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
-                var shell = action == AccessibleAction.FIRE ? shell() : null;
-                if (shell != null) {
-                    shell.closeSheet();
+                var sheet = action == AccessibleAction.FIRE ? ModalSheet.of(this) : null;
+                if (sheet != null) {
+                    sheet.close();
                 } else {
                     super.executeAccessibleAction(action, parameters);
                 }
@@ -153,15 +153,6 @@ public class BottomSheet extends VBox {
 
     ScrollPane getScrollArea() {
         return scrollArea;
-    }
-
-    private Shell shell() {
-        for (var node = getParent(); node != null; node = node.getParent()) {
-            if (node instanceof Shell shell) {
-                return shell;
-            }
-        }
-        return null;
     }
 
     private Node lastAction;

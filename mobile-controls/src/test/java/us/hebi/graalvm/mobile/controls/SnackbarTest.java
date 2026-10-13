@@ -68,14 +68,14 @@ public class SnackbarTest {
                         return new StackPane();
                     }
                 });
-                var scene = new Scene(shell, 393, 700);
+                var scene = new Scene(new MobileRoot(shell), 393, 700);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));
-                shell.applyCss();
-                shell.layout();
+                MobileRoot.of(shell).applyCss();
+                MobileRoot.of(shell).layout();
                 var snackbar = new Snackbar("Saved");
                 snackbar.show(shell);
-                shell.layout();
+                MobileRoot.of(shell).layout();
                 var bar = (Region) snackbar.lookup(".bar");
                 if (platform == MobileOs.IOS) {
                     assertEquals(59, snackbar.getLayoutY() + bar.getLayoutY(), platform.name());

@@ -1,10 +1,11 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 
 /**
- * A choice among a few actions for what the user just did, shown by {@link Shell#showSheet}. On iOS
+ * A choice among a few actions for what the user just did, shown as a sheet by {@link #show}. On iOS
  * UIAlertController's action sheet of iOS 27: the alert's card in the middle with the title, the message
  * and the actions as stacked capsules, Cancel the last. On Android Material's modal bottom sheet with the
  * actions as rows, which the scrim, a drag or back dismiss instead of Cancel. A tapped action closes the
@@ -74,14 +75,19 @@ public class ActionSheet extends VBox {
         return this;
     }
 
-    public void show(Shell shell) {
-        this.shell = shell;
-        shell.showSheet(this);
+    /**
+     * Shows it as a sheet on the {@link MobileRoot} above the node, as {@link Shell#showSheet} does
+     *
+     * @param from a node below the root, e.g. the shell
+     */
+    public void show(Node from) {
+        Shell.showSheet(from, this, null);
     }
 
     private void close() {
-        if (shell != null) {
-            shell.closeSheet();
+        var sheet = ModalSheet.of(this);
+        if (sheet != null) {
+            sheet.close();
         }
     }
 
@@ -95,6 +101,5 @@ public class ActionSheet extends VBox {
     private final VBox group = new VBox();
     private final Label cancel = Gestures.buttonLabel("Cancel");
     private Label lastAction;
-    private Shell shell;
 
 }

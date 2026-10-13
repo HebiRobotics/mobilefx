@@ -1,13 +1,12 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.animation.Animation;
-import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.ObjectBinding;
-import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
@@ -15,7 +14,6 @@ import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
-import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
@@ -47,7 +45,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.Window;
-import javafx.util.Duration;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -57,12 +54,12 @@ import java.util.List;
 import java.util.function.LongSupplier;
 
 /**
- * Root of the app: bottom tabs for destinations, a page stack per tab, and an overlay for bottom
- * sheets. A pushed page slides in from the right and back reverses it, a tab fades in, and
- * sheets slide up over a fading scrim and can be dragged down, each as the platform moves its
- * own (see {@link Motion}). The new page is current and takes input from the first pulse, the
- * slide only moves it into place, and the next navigation finishes a running slide first. So
- * there is no view lifecycle that a fast switch could interrupt (the Glisten NPE in
+ * The app's pages: bottom tabs for destinations and a page stack per tab, as the content of a
+ * {@link MobileRoot}, on whose layers its sheets show. A pushed page slides in from the right and back
+ * reverses it, a tab fades in, and sheets slide up over a fading scrim and can be dragged down, each as
+ * the platform moves its own (see {@link Motion}). The new page is current and takes input from the
+ * first pulse, the slide only moves it into place, and the next navigation finishes a running slide
+ * first. So there is no view lifecycle that a fast switch could interrupt (the Glisten NPE in
  * View.onHidden on a detached scene). From the medium width on, Android shows the tabs on Material's
  * navigation rail at the left instead, and an optional {@link NavigationDrawer} holds more destinations.
  *
@@ -83,9 +80,7 @@ public class Shell extends StackPane {
         getStyleClass().add("shell");
         pages.getStyleClass().add("pages");
         chrome = new Chrome(this, pages);
-        overlay.getStyleClass().add("overlay");
-        overlay.setVisible(false);
-        getChildren().addAll(chrome.getFrame(), overlay);
+        getChildren().add(chrome.getFrame());
         // slides stay inside, e.g. out of the side insets of a phone in landscape
         var pagesClip = new Rectangle();
         pagesClip.widthProperty().bind(pages.widthProperty());
@@ -112,8 +107,8 @@ public class Shell extends StackPane {
         appliedSafeArea.addListener((obs, old, insets) -> applyChrome());
         // the FAB or its action in a bar, as the stylesheet's platform
         motion.addListener(obs -> applyChrome());
-        keyboard.addListener(obs -> applyKeyboard());
         heightProperty().addListener(obs -> applyKeyboard());
+        parentProperty().addListener(obs -> findRoot());
         widthProperty().addListener(obs -> widthClass.set(getWidth() >= EXPANDED_WIDTH ? WidthClass.EXPANDED
                 : getWidth() >= MEDIUM_WIDTH ? WidthClass.MEDIUM : WidthClass.COMPACT));
         widthClass.addListener((obs, old, value) -> {
@@ -123,9 +118,10 @@ public class Shell extends StackPane {
         });
 
         // Escape goes back, Android's system back comes through MobilePlatform's back handler. On the
-        // scene, since without a focus owner the key event targets the scene and never reaches the root.
+        // scene, since without a focus owner the key event targets the scene and never reaches the shell.
         // A popup gets Escape before the scene, so a filter on each popup turns it into one back.
         sceneProperty().addListener((obs, previous, scene) -> {
+            findRoot();
             if (previous != null) {
                 previous.removeEventFilter(KeyEvent.KEY_RELEASED, backKey);
                 previous.focusOwnerProperty().removeListener(focus);
@@ -164,16 +160,32 @@ public class Shell extends StackPane {
         event.consume();
     }
 
+    // the root above the shell, whose keyboard pads the pages
+    private void findRoot() {
+        var found = MobileRoot.of(this);
+        if (found == keyboardRoot) {
+            return;
+        }
+        if (keyboardRoot != null) {
+            keyboardRoot.keyboardProperty().removeListener(keyboardChanged);
+        }
+        keyboardRoot = found;
+        if (found != null) {
+            found.keyboardProperty().addListener(keyboardChanged);
+        }
+        applyKeyboard();
+    }
+
     // the next field under the keyboard while it is up
     private void onFocusOwner() {
-        if (keyboard.get() > 0) {
+        if (getKeyboard() > 0) {
             KeyboardLift.revealFocusOwner(this);
         }
     }
 
     private void onKeyReleased(KeyEvent event) {
         if (event.isConsumed()) {
-            // e.g. the Escape that hid a long-press tooltip in a filter before this one
+            // e.g. the Escape that closed an overlay of the root or hid a long-press tooltip in a filter before this one
             return;
         }
         if (event.getCode() == KeyCode.ESCAPE) {
@@ -234,10 +246,10 @@ public class Shell extends StackPane {
 
     /**
      * Cancels a Dialog's or Alert's window, hides a tooltip that a long press showed, then the topmost popup
-     * of a stock control, e.g. a ComboBox's list or a ContextMenu, cancels a {@link SceneDialog} or keeps one
-     * that is not cancelable, closes a {@link Popover}, the drawer or a {@link SideSheet}, then a sheet, then
-     * lets the page handle it, then pops, then goes to the first tab. A {@link Snackbar} stays, as Android's
-     * takes no back.
+     * of a stock control, e.g. a ComboBox's list or a ContextMenu, then what {@link MobileRoot#back} closes:
+     * a {@link Popover}, a {@link SceneDialog} unless it is not cancelable, the drawer, a {@link SideSheet}
+     * or a sheet. Then it lets the page handle it, then pops, then goes to the first tab. A {@link Snackbar}
+     * stays, as Android's takes no back.
      *
      * @return false when there was nothing left to go back to
      */
@@ -245,17 +257,9 @@ public class Shell extends StackPane {
         if (hidePopup()) {
             return true;
         }
-        for (Node child : getChildren()) {
-            if (child instanceof SceneDialog dialog) {
-                dialog.cancel();
-                return true;
-            }
-        }
-        for (Overlay overlay : overlays()) {
-            if (overlay.isShowing()) {
-                overlay.close();
-                return true;
-            }
+        var root = MobileRoot.of(this);
+        if (root != null && root.back()) {
+            return true;
         }
         if (getCurrentPage().onBack()) {
             return true;
@@ -292,173 +296,24 @@ public class Shell extends StackPane {
      * @param onClose runs when the sheet goes away, also when another sheet replaces it
      */
     public void showSheet(Region content, Runnable onClose) {
-        finishSheetMotion();
-        sheetClosed();
-        // for the sheet's whole life, so its drag and close match how it came up
-        sheetMaterial = isMaterial();
-        var scrim = new Region();
-        scrim.getStyleClass().add("scrim");
-        Gestures.install(scrim).onTap(this::closeSheet);
-        // scrolls when taller than the screen, e.g. the action sheet on a phone in landscape
-        var scroll = new ScrollPane(content) {
-            @Override
-            protected double computePrefHeight(double width) {
-                // the skin asks the content without a width, which counts a wrapped message as one line
-                double contentWidth = Math.min(Shell.this.getWidth(), MAX_SHEET_WIDTH) - snappedLeftInset() - snappedRightInset();
-                return snappedTopInset() + content.prefHeight(contentWidth) + snappedBottomInset();
+        // one that this sheet replaces counted when it showed
+        boolean replaces = sheet != null;
+        sheet = ModalSheet.show(this, content, () -> {
+            sheet = null;
+            navigations.set(navigations.get() + 1);
+            if (onClose != null) {
+                onClose.run();
             }
-
-            @Override
-            protected double computeMaxHeight(double width) {
-                // as tall as the sheet, a fixed maximum would stretch it and leave the sheet at its top
-                return Math.min(computePrefHeight(width), Shell.this.getHeight() * MAX_SHEET_HEIGHT);
-            }
-        };
-        scroll.getStyleClass().add("sheet-scroll");
-        scroll.setFitToWidth(true);
-        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scroll.setMaxWidth(MAX_SHEET_WIDTH);
-        // UIAlertController's action sheet of iOS 27 is a card in the middle
-        StackPane.setAlignment(scroll, content instanceof ActionSheet && !sheetMaterial ? Pos.CENTER : Pos.BOTTOM_CENTER);
-        Scrolling.Pull pull = new Scrolling.Pull() {
-
-            @Override
-            public void pulled(double pixels) {
-                if (sheet != scroll) {
-                    return;
-                }
-                if (sheetMotion != null) {
-                    // caught on its way, the finger takes it from where it is
-                    sheetMotion.stop();
-                    sheetMotion = null;
-                    sheetMotionEnd = null;
-                    double down = sheetMaterial ? scroll.getTranslateY() : (1 - sheetProgress.getValue()) * sheetTravel(scroll);
-                    caught = Math.max(0, down - pixels);
-                }
-                if (pixels == 0 && caught > 0) {
-                    // the finger went back above where it caught the sheet and scrolls the content now
-                    double down = caught;
-                    caught = 0;
-                    settle(down, 0);
-                    return;
-                }
-                if (sheetMaterial) {
-                    scroll.setTranslateY(pixels + caught);
-                } else {
-                    sheetProgress.set(1 - (pixels + caught) / sheetTravel(scroll));
-                }
-            }
-
-            @Override
-            public void released(double pixels, double pixelsPerSecond) {
-                if (sheet != scroll) {
-                    return;
-                }
-                double down = pixels + caught;
-                caught = 0;
-                if (down > scroll.getHeight() * DISMISS_FRACTION || pixelsPerSecond > DISMISS_VELOCITY) {
-                    closeSheet(pixelsPerSecond);
-                } else {
-                    settle(down, pixelsPerSecond);
-                }
-            }
-
-            // back up to where it shows, also the fade of a sheet that was caught while it came up
-            private void settle(double down, double pixelsPerSecond) {
-                if (sheetMaterial) {
-                    var settle = Motion.settleDuration(down, pixelsPerSecond, getWidth(), getHeight());
-                    playSheetMotion(() -> {
-                        scrim.setOpacity(1);
-                        scroll.setOpacity(1);
-                        scroll.setTranslateY(0);
-                    }, new Timeline(new KeyFrame(settle, new KeyValue(scroll.translateYProperty(), 0, Motion.QUINTIC_OUT),
-                            new KeyValue(scroll.opacityProperty(), 1, Motion.QUINTIC_OUT),
-                            new KeyValue(scrim.opacityProperty(), 1, Motion.QUINTIC_OUT))));
-                } else {
-                    var progress = sheetProgress;
-                    springSheet(progress, 1, -pixelsPerSecond / sheetTravel(scroll), () -> progress.set(1));
-                }
-            }
-
-            // [px] the sheet was already down when a finger caught it on its way
-            double caught;
-
-        };
-        Scrolling.install(scroll).onPullDown(pull);
-        // a sheet with a list of its own fits the screen, only the list scrolls
-        if (content instanceof BottomSheet bottomSheet && bottomSheet.getScrollArea() != null) {
-            scroll.setFitToHeight(true);
-            Scrolling.install(bottomSheet.getScrollArea()).onPullDown(pull);
-        }
-
-        overlay.getChildren().setAll(scrim, scroll);
-        overlay.setMouseTransparent(false);
-        overlay.setVisible(true);
-        sheet = scroll;
-        sheetOnClose = onClose;
-        applyChrome();
-        navigations.set(navigations.get() + 1);
-
-        if (sheetMaterial) {
-            // the dialog's window comes up a little and fades in over its dim
-            scrim.setOpacity(0);
-            scroll.setOpacity(0);
-            scroll.setTranslateY(getHeight() * SHEET_OPEN_SLIDE);
-            playSheetMotion(() -> {
-                scrim.setOpacity(1);
-                scroll.setOpacity(1);
-                scroll.setTranslateY(0);
-            }, new Timeline(
-                    new KeyFrame(Motion.SHEET_OPEN, new KeyValue(scroll.translateYProperty(), 0, Motion.ENTER),
-                            new KeyValue(scroll.opacityProperty(), 1, Motion.ENTER)),
-                    new KeyFrame(Motion.SCRIM_IN, new KeyValue(scrim.opacityProperty(), 1))));
-        } else {
-            var progress = new SpringTransition(SHEET_PRECISION, value -> placeSheet(scroll, scrim, value));
-            sheetProgress = progress;
-            progress.set(0);
-            springSheet(progress, 1, 0, () -> progress.set(1));
+        });
+        if (!replaces) {
+            navigations.set(navigations.get() + 1);
         }
     }
 
     public void closeSheet() {
-        closeSheet(Double.NaN);
-    }
-
-    /**
-     * @param fingerPixelsPerSecond downward at the release of a drag, NaN without one
-     */
-    private void closeSheet(double fingerPixelsPerSecond) {
-        if (sheet == null) {
-            return;
+        if (sheet != null) {
+            sheet.close();
         }
-        var closing = sheet;
-        sheet = null;
-        navigations.set(navigations.get() + 1);
-        // the page underneath takes taps while the sheet is on its way out
-        overlay.setMouseTransparent(true);
-        var scrim = overlay.getChildren().get(0);
-        if (sheetMotion != null) {
-            sheetMotion.stop();
-            sheetMotion = null;
-        }
-        boolean dragged = !Double.isNaN(fingerPixelsPerSecond);
-        if (!sheetMaterial) {
-            // from where it is with the speed it has, e.g. while still coming up
-            var progress = sheetProgress;
-            springSheet(progress, 0, dragged ? -fingerPixelsPerSecond / sheetTravel(closing) : progress.getVelocity(), this::removeOverlay);
-        } else if (dragged) {
-            // the sheet settles out of the screen while the dialog's dim fades
-            var settle = Motion.settleDuration(closing.getHeight() - closing.getTranslateY(), fingerPixelsPerSecond, getWidth(), getHeight());
-            playSheetMotion(this::removeOverlay, new Timeline(
-                    new KeyFrame(settle, new KeyValue(closing.translateYProperty(), closing.getHeight(), Motion.QUINTIC_OUT)),
-                    new KeyFrame(Motion.SCRIM_OUT, new KeyValue(scrim.opacityProperty(), 0))));
-        } else {
-            playSheetMotion(this::removeOverlay, new Timeline(
-                    new KeyFrame(Motion.SHEET_CLOSE, new KeyValue(closing.opacityProperty(), 0, Motion.SHEET_CLOSING),
-                            new KeyValue(closing.translateYProperty(), closing.getTranslateY() + getHeight() * SHEET_CLOSE_SLIDE, Motion.SHEET_CLOSING)),
-                    new KeyFrame(Motion.SCRIM_OUT, new KeyValue(scrim.opacityProperty(), 0))));
-        }
-        sheetClosed();
     }
 
     public boolean isSheetShowing() {
@@ -516,32 +371,39 @@ public class Shell extends StackPane {
         return appliedSafeArea.get();
     }
 
-    /**
-     * Moves an open sheet, side sheet or popover and the bottom of the pages above the keyboard, in step
-     * with the system's own animation, and scrolls the focused field into view. The keyboard covers the
-     * scene below the shell first, e.g. the safe area the app pads its root by.
-     *
-     * @param height [px] the keyboard's overlap of the scene from its bottom edge, 0 when it hides
-     */
-    public void setKeyboard(double height, Duration duration, Interpolator curve) {
-        if (keyboardMotion != null) {
-            keyboardMotion.stop();
-            keyboardMotion = null;
+    // the shell above the node or the node itself, null without one
+    static Shell of(Node node) {
+        for (Node parent = node; parent != null; parent = parent.getParent()) {
+            if (parent instanceof Shell shell) {
+                return shell;
+            }
         }
-        if (!Motion.isOn(this) || duration.lessThanOrEqualTo(Duration.ZERO)) {
-            keyboard.set(height);
-            return;
+        return null;
+    }
+
+    // of the shell above the node, else the system's, null for none
+    static Insets safeArea(Node node) {
+        var shell = of(node);
+        return shell != null ? shell.getAppliedSafeArea() : MobileTheme.systemSafeArea().get();
+    }
+
+    // through the shell above the node where there is one, which counts the sheet as a navigation
+    static ModalSheet showSheet(Node from, Region content, Runnable onClose) {
+        var shell = of(from);
+        if (shell == null) {
+            return ModalSheet.show(from, content, onClose);
         }
-        keyboardMotion = new Timeline(new KeyFrame(duration, new KeyValue(keyboard, height, curve)));
-        keyboardMotion.setOnFinished(e -> finishKeyboardMotion());
-        keyboardMotion.play();
+        shell.showSheet(content, onClose);
+        return shell.sheet;
     }
 
     /**
-     * [px] how far the keyboard covers the shell right now, also during its animation
+     * [px] how far the keyboard of {@link MobileRoot#setKeyboard} covers the shell right now, also during its
+     * animation. The pages end above it and the focused field scrolls into view. The keyboard covers the
+     * scene below the shell first, e.g. the safe area the app pads its root by.
      */
     public double getKeyboard() {
-        double height = keyboard.get();
+        double height = keyboardRoot == null ? 0 : keyboardRoot.keyboardProperty().get();
         var scene = getScene();
         if (height <= 0 || scene == null) {
             return height;
@@ -584,14 +446,9 @@ public class Shell extends StackPane {
      */
     public void finishTransitions() {
         finishPageMotion();
-        finishSheetMotion();
-        finishKeyboardMotion();
-        for (Node child : List.copyOf(getChildren())) {
-            if (child instanceof SideSheet side) {
-                side.finishMotion();
-            } else if (child instanceof Popover popover) {
-                popover.finishMotion();
-            }
+        var root = MobileRoot.of(this);
+        if (root != null) {
+            root.finishTransitions();
         }
         for (Animation animation : List.copyOf(animations)) {
             animation.jumpTo(animation.getTotalDuration());
@@ -736,27 +593,10 @@ public class Shell extends StackPane {
 
     // a navigation takes the popover, side sheet or sheet of the page it leaves with it
     private void closeOverlays() {
-        for (Overlay overlay : overlays()) {
-            overlay.close();
+        var root = MobileRoot.of(this);
+        if (root != null) {
+            root.closeForNavigation();
         }
-    }
-
-    // In the order back closes them: a popover, a side sheet or the drawer, then the sheet. A dialog is none,
-    // it stays through a navigation and takes the back also while it closes or when it is not cancelable.
-    private List<Overlay> overlays() {
-        var overlays = new ArrayList<Overlay>();
-        for (Node child : getChildren()) {
-            if (child instanceof Popover popover) {
-                overlays.add(popover);
-            }
-        }
-        for (Node child : getChildren()) {
-            if (child instanceof SideSheet side) {
-                overlays.add(side);
-            }
-        }
-        overlays.add(sheetOverlay);
-        return overlays;
     }
 
     private void leave(Page previous) {
@@ -948,26 +788,35 @@ public class Shell extends StackPane {
         if (page == null) {
             return;
         }
-        chrome.apply(page, sheet);
+        chrome.apply(page);
+        if (sheet != null) {
+            sheet.pad();
+        }
+        var root = MobileRoot.of(this);
+        if (root != null) {
+            for (Node overlay : root.overlays()) {
+                if (overlay instanceof Snackbar snackbar) {
+                    chrome.padSnackbar(snackbar);
+                } else if (overlay instanceof SideSheet side) {
+                    chrome.padSideSheet(side);
+                }
+            }
+        }
         applyKeyboard();
     }
 
     void padSideSheet(SideSheet side) {
         chrome.padSideSheet(side);
-        side.setKeyboard(getKeyboard());
     }
 
     void padSnackbar(Snackbar snackbar) {
         chrome.padSnackbar(snackbar);
     }
 
-    // Pads the pages from the bottom up to the keyboard and lifts a sheet a gap above it. The keyboard
-    // covers the tab bar, and the sheet's own padding for the home indicator sits behind it. A side sheet's
-    // body ends above it and a popover's bubble moves up.
+    // Pads the pages from the bottom up to the keyboard, which covers the tab bar. The root moves the overlays.
     private void applyKeyboard() {
         double height = getKeyboard();
-        if (height <= 0 && pages.getPadding().getBottom() == 0 && overlay.getPadding().getTop() == 0
-                && overlay.getPadding().getBottom() == 0) {
+        if (height <= 0 && pages.getPadding().getBottom() == 0) {
             return;
         }
         // measured without the last lift, a taller keyboard's pushed the tab bar off the screen
@@ -975,22 +824,6 @@ public class Shell extends StackPane {
         layout();
         double belowPages = getHeight() - chrome.getFrame().getLayoutY() - pages.getBoundsInParent().getMaxY();
         pages.setPadding(new Insets(0, 0, Math.max(0, height - belowPages), 0));
-        if (sheet != null) {
-            // the padding of a sheet that applyChrome styled a moment ago, the skin adds its content to the scene
-            sheet.applyCss();
-        }
-        double sheetPadding = sheet == null ? 0 : ((Region) sheet.getContent()).snappedBottomInset();
-        // a sheet squeezed between the keyboard and the status bar scrolls
-        var safe = getAppliedSafeArea();
-        double statusBar = height <= 0 || safe == null ? 0 : safe.getTop();
-        overlay.setPadding(new Insets(statusBar, 0, height <= 0 ? 0 : Math.max(0, height - sheetPadding + KEYBOARD_GAP), 0));
-        for (Node child : getChildren()) {
-            if (child instanceof SideSheet side) {
-                side.setKeyboard(height);
-            } else if (child instanceof Popover popover) {
-                popover.requestLayout();
-            }
-        }
         layout();
         KeyboardLift.revealFocusOwner(this);
     }
@@ -1067,77 +900,6 @@ public class Shell extends StackPane {
         }
     }
 
-    private void playSheetMotion(Runnable end, Animation motion) {
-        if (!Motion.isOn(this)) {
-            end.run();
-            return;
-        }
-        sheetMotionEnd = end;
-        sheetMotion = motion;
-        sheetMotion.setOnFinished(e -> finishSheetMotion());
-        sheetMotion.play();
-    }
-
-    /**
-     * @param velocity [progress/s]
-     */
-    private void springSheet(SpringTransition progress, double target, double velocity, Runnable end) {
-        if (!Motion.isOn(this)) {
-            end.run();
-            return;
-        }
-        sheetMotionEnd = end;
-        sheetMotion = progress;
-        progress.setOnFinished(e -> finishSheetMotion());
-        progress.animateTo(Motion.SHEET, target, velocity);
-        if (progress.getStatus() == Animation.Status.STOPPED) {
-            finishSheetMotion();
-        }
-    }
-
-    // 1 shows the sheet, 0 has it just below the screen, and the scrim follows it
-    private void placeSheet(Region sheet, Node scrim, double progress) {
-        sheet.setTranslateY((1 - progress) * sheetTravel(sheet));
-        scrim.setOpacity(Math.max(0, Math.min(1, progress)));
-    }
-
-    // the screen's height until the first layout
-    private double sheetTravel(Region sheet) {
-        return sheet.getHeight() > 0 ? sheet.getHeight() : getHeight();
-    }
-
-    private void finishSheetMotion() {
-        if (sheetMotion != null) {
-            var end = sheetMotionEnd;
-            sheetMotion.stop();
-            sheetMotion = null;
-            sheetMotionEnd = null;
-            end.run();
-        }
-    }
-
-    private void finishKeyboardMotion() {
-        if (keyboardMotion != null) {
-            keyboardMotion.jumpTo(keyboardMotion.getTotalDuration());
-            keyboardMotion.stop();
-            keyboardMotion = null;
-        }
-    }
-
-    private void sheetClosed() {
-        var onClose = sheetOnClose;
-        sheetOnClose = null;
-        if (onClose != null) {
-            onClose.run();
-        }
-    }
-
-    private void removeOverlay() {
-        overlay.setVisible(false);
-        overlay.setMouseTransparent(false);
-        overlay.getChildren().clear();
-    }
-
     private boolean hidePopup() {
         return getScene() != null && MobileTheme.hidePopup(getScene().getWindow());
     }
@@ -1184,7 +946,6 @@ public class Shell extends StackPane {
 
     private final StackPane pages = new StackPane();
     private final Chrome chrome;
-    private final StackPane overlay = new StackPane();
     // darkens the page under a slide on iOS
     private final Region pageDim = new Region();
     private final List<Tab> tabs = new ArrayList<>();
@@ -1200,23 +961,13 @@ public class Shell extends StackPane {
     private final ObjectProperty<Insets> safeArea = new SimpleObjectProperty<>();
     private final ObjectBinding<Insets> appliedSafeArea = Bindings.createObjectBinding(
             () -> safeArea.get() != null ? safeArea.get() : MobileTheme.systemSafeArea().get(), safeArea, MobileTheme.systemSafeArea());
-    private final DoubleProperty keyboard = new SimpleDoubleProperty();
+    private final InvalidationListener keyboardChanged = obs -> applyKeyboard();
+    // null without one, the shell then has no keyboard
+    private MobileRoot keyboardRoot;
     private Tab current;
     private Node shownView;
-    private ScrollPane sheet;
-    private final Overlay sheetOverlay = new Overlay() {
-        @Override
-        public boolean isShowing() {
-            return isSheetShowing();
-        }
-
-        @Override
-        public void close() {
-            closeSheet();
-        }
-    };
-    private Runnable sheetOnClose;
-    private boolean sheetMaterial;
+    // the sheet of showSheet until it closes
+    private ModalSheet sheet;
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private NavigationDrawer drawer;
     private Point2D drawerStart;
@@ -1232,10 +983,6 @@ public class Shell extends StackPane {
     private final DragVelocity edgeFinger = new DragVelocity(Orientation.HORIZONTAL);
     // System.nanoTime, a test's own clock in its place
     LongSupplier nanoTime = System::nanoTime;
-    private Animation sheetMotion;
-    private SpringTransition sheetProgress;
-    private Runnable sheetMotionEnd;
-    private Timeline keyboardMotion;
 
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
     private static final PseudoClass COMPACT = PseudoClass.getPseudoClass("compact");
@@ -1244,10 +991,8 @@ public class Shell extends StackPane {
     // below this a phone is in landscape
     private static final double COMPACT_HEIGHT = 520;
     // in scene px, which are points on iOS and dp on Android
-    private static final double MEDIUM_WIDTH = 600;
+    static final double MEDIUM_WIDTH = 600;
     private static final double EXPANDED_WIDTH = 840;
-    private static final double MAX_SHEET_HEIGHT = 0.92;
-    private static final double MAX_SHEET_WIDTH = 600;
 
     // the page underneath moves 30 % of the way on iOS
     private static final double PARALLAX = 0.30;
@@ -1261,12 +1006,6 @@ public class Shell extends StackPane {
     // Material's shared axis moves the pages only 30 dp, and fade through grows the new tab from 92 %
     private static final double AXIS_SLIDE = 30;
     private static final double FADE_THROUGH_SCALE = 0.92;
-    private static final double SHEET_PRECISION = 0.001;
-    // Android's dialog window comes 15 % of the screen up and leaves 12 % down
-    private static final double SHEET_OPEN_SLIDE = 0.15;
-    private static final double SHEET_CLOSE_SLIDE = 0.12;
-    private static final double DISMISS_FRACTION = 0.25;
-    private static final double DISMISS_VELOCITY = 1000;
     // between the keyboard and what sits on it, the sheet's buttons or the focused field
     static final double KEYBOARD_GAP = 16;
 

@@ -45,7 +45,7 @@ public class PopoverTest {
 
             // near the top, below it with the arrow up at the anchor's middle
             var top = anchor(anchors, 700, 80);
-            popover.show(shell, top);
+            popover.show(top);
             layOut(shell);
             var bubble = popover.getBubble();
             var arrow = popover.getArrow();
@@ -60,7 +60,7 @@ public class PopoverTest {
 
             // near the bottom, above it with the arrow down
             var bottom = anchor(anchors, 300, 640);
-            popover.show(shell, bottom);
+            popover.show(bottom);
             layOut(shell);
             assertEquals(Side.BOTTOM, popover.getArrowSide());
             assertEquals(bounds(bottom).getMinY() - 13, bounds(bubble).getMaxY(), 0.5);
@@ -70,9 +70,9 @@ public class PopoverTest {
             // no room above or below, beside it with the arrow on the left
             var tall = new Popover(content(240, 400));
             var middle = anchor(anchors, 100, 350);
-            tall.show(shell, middle);
+            tall.show(middle);
             layOut(shell);
-            assertFalse(shell.getChildren().contains(popover), "replaced");
+            assertNull(popover.getParent(), "replaced");
             assertEquals(Side.LEFT, tall.getArrowSide());
             assertEquals(bounds(middle).getMaxX() + 13, bounds(tall.getBubble()).getMinX(), 0.5);
             assertEquals(bounds(middle).getCenterY(), bounds(tall.getArrow()).getCenterY(), 0.5);
@@ -80,14 +80,14 @@ public class PopoverTest {
 
             // at the right edge, beside it on the left with the arrow on its right
             var right = anchor(anchors, 780, 350);
-            tall.show(shell, right);
+            tall.show(right);
             layOut(shell);
             assertEquals(Side.RIGHT, tall.getArrowSide());
             assertEquals(bounds(right).getMinX() - 13, bounds(tall.getBubble()).getMaxX(), 0.5);
 
             // an anchor at the corner, the arrow stays off the rounded corner
             var corner = anchor(anchors, 820, 40);
-            popover.show(shell, corner);
+            popover.show(corner);
             layOut(shell);
             assertEquals(Side.TOP, popover.getArrowSide());
             assertTrue(bounds(arrow).getMaxX() <= bounds(bubble).getMaxX() - 13, "beside the corner");
@@ -104,7 +104,7 @@ public class PopoverTest {
             var anchor = anchor(anchors, 400, 80);
             var content = content(240, 1200);
             var popover = new Popover(content);
-            popover.show(shell, anchor);
+            popover.show(anchor);
             layOut(shell);
             var bubble = popover.getBubble();
             var scroll = (ScrollPane) bubble.lookup(".popover-scroll");
@@ -118,11 +118,11 @@ public class PopoverTest {
             assertEquals(bounds(bubble).getMaxY(), bounds(content).getMaxY(), 0.5, "scrolled to its end");
 
             // again from the top, and a short one as tall as its content
-            popover.show(shell, anchor);
+            popover.show(anchor);
             layOut(shell);
             assertEquals(bounds(bubble).getMinY(), bounds(content).getMinY(), 0.5);
             var small = new Popover(content(240, 20));
-            small.show(shell, anchor);
+            small.show(anchor);
             layOut(shell);
             assertEquals(20, small.getBubble().getHeight(), 0.5);
         });
@@ -137,7 +137,7 @@ public class PopoverTest {
             shell.getChildren().add(anchors);
             var top = anchor(anchors, 700, 80);
             var popover = new Popover(content(240, 200));
-            popover.show(shell, top);
+            popover.show(top);
             layOut(shell);
             assertEquals(Side.TOP, popover.getArrowSide());
             assertEquals(0, popover.getArrow().getHeight());
@@ -155,15 +155,15 @@ public class PopoverTest {
             var anchor = anchor(anchors, 400, 80);
             var popover = new Popover(content(240, 200));
 
-            popover.show(shell, anchor);
+            popover.show(anchor);
             layOut(shell);
             assertTrue(popover.isShowing());
             var scrim = popover.lookup(".scrim");
             tap(scrim, 50, 600);
             assertFalse(popover.isShowing());
-            assertFalse(shell.getChildren().contains(popover), "gone at once under reduced motion");
+            assertNull(popover.getParent(), "gone at once under reduced motion");
 
-            popover.show(shell, anchor);
+            popover.show(anchor);
             layOut(shell);
             // a tap on the content keeps it
             tap(popover.getContent(), 0, 0);
@@ -171,7 +171,7 @@ public class PopoverTest {
             assertTrue(shell.back());
             assertFalse(popover.isShowing());
 
-            popover.show(shell, anchor);
+            popover.show(anchor);
             layOut(shell);
             assertEquals(AccessibleRole.BUTTON, scrim.getAccessibleRole());
             assertEquals("Dismiss popup", scrim.getAccessibleText());
@@ -185,7 +185,7 @@ public class PopoverTest {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
             var popover = new Popover(content(240, 200));
-            popover.show(shell, shell.lookup(".top-bar"));
+            popover.show(shell.lookup(".top-bar"));
             assertTrue(popover.isShowing());
             var detail = new StackPane();
             shell.push(new Page("Detail") {
@@ -194,11 +194,11 @@ public class PopoverTest {
                     return detail;
                 }
             });
-            assertFalse(shell.getChildren().contains(popover), "pushed");
+            assertNull(popover.getParent(), "pushed");
 
-            popover.show(shell, shell.getCurrentPage().getTopBar());
+            popover.show(shell.getCurrentPage().getTopBar());
             shell.popToRoot();
-            assertFalse(shell.getChildren().contains(popover), "popped to the root");
+            assertNull(popover.getParent(), "popped to the root");
         });
     }
 
@@ -208,18 +208,18 @@ public class PopoverTest {
             var shell = shell(MobileOs.IOS, 393);
             var content = content(240, 200);
             var popover = new Popover(content);
-            popover.show(shell, shell.lookup(".top-bar"));
+            popover.show(shell.lookup(".top-bar"));
             assertTrue(shell.isSheetShowing());
             assertTrue(popover.isShowing());
             assertNull(popover.getArrowSide());
-            assertFalse(shell.getChildren().contains(popover));
+            assertNull(popover.getParent());
             assertTrue(content.getParent().getStyleClass().contains("popover-sheet"));
 
             assertTrue(shell.back());
             assertFalse(shell.isSheetShowing());
             assertFalse(popover.isShowing(), "the sheet's close counts");
 
-            popover.show(shell, shell.lookup(".top-bar"));
+            popover.show(shell.lookup(".top-bar"));
             popover.close();
             assertFalse(shell.isSheetShowing());
         });
@@ -232,27 +232,27 @@ public class PopoverTest {
             var content = content(240, 200);
             var popover = new Popover(content);
             var anchor = shell.lookup(".top-bar");
-            popover.show(shell, anchor);
+            popover.show(anchor);
             layOut(shell);
-            assertTrue(shell.getChildren().contains(popover));
+            assertNotNull(popover.getParent());
 
             // e.g. a rotation or a window resize
             resize(shell, 393);
             assertTrue(popover.isShowing());
             assertTrue(shell.isSheetShowing(), "in a sheet at the compact width");
-            assertFalse(shell.getChildren().contains(popover));
+            assertNull(popover.getParent());
             assertNull(popover.getArrowSide());
             assertTrue(content.getParent().getStyleClass().contains("popover-sheet"));
 
             resize(shell, TABLET_WIDTH);
             assertTrue(popover.isShowing());
             assertFalse(shell.isSheetShowing(), "the bubble again");
-            assertTrue(shell.getChildren().contains(popover));
+            assertNotNull(popover.getParent());
             assertSame(Side.TOP, popover.getArrowSide());
             assertEquals(200, content.getHeight());
 
             resize(shell, 700);
-            assertTrue(shell.getChildren().contains(popover), "medium keeps the bubble");
+            assertNotNull(popover.getParent(), "medium keeps the bubble");
 
             // a closed one stays closed
             popover.close();
@@ -260,7 +260,7 @@ public class PopoverTest {
             assertFalse(shell.isSheetShowing());
             assertFalse(popover.isShowing());
             resize(shell, TABLET_WIDTH);
-            assertFalse(shell.getChildren().contains(popover));
+            assertNull(popover.getParent());
         });
     }
 
@@ -270,16 +270,16 @@ public class PopoverTest {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var shell = shell(platform, 393);
                 var popover = new Popover(content(240, 200));
-                popover.show(shell, shell.lookup(".top-bar"));
+                popover.show(shell.lookup(".top-bar"));
                 layOut(shell);
-                var sheet = (Region) shell.lookup(".sheet-scroll");
+                var sheet = (Region) MobileRoot.of(shell).lookup(".sheet-scroll");
                 double height = sheet.getHeight();
                 assertTrue(height > 200, platform.name());
 
                 // up without motion, on its way out with it
                 shell.getScene().getPreferences().setReducedMotion(false);
                 resize(shell, TABLET_WIDTH);
-                assertTrue(shell.getChildren().contains(popover), platform + " the bubble");
+                assertNotNull(popover.getParent(), platform + " the bubble");
                 assertNotNull(sheet.getScene(), platform + " the sheet on its way out");
                 assertEquals(height, sheet.getHeight(), 0.5, platform + " at its height");
             }
@@ -295,22 +295,22 @@ public class PopoverTest {
                 return content;
             }
         });
-        var scene = new Scene(shell, width, 700);
+        var scene = new Scene(new MobileRoot(shell), width, 700);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);
-        shell.applyCss();
-        shell.resize(width, 700);
-        shell.layout();
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).resize(width, 700);
+        MobileRoot.of(shell).layout();
         return shell;
     }
 
     private static void layOut(Shell shell) {
-        shell.applyCss();
-        shell.layout();
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).layout();
     }
 
     private static void resize(Shell shell, double width) {
-        shell.resize(width, 700);
+        MobileRoot.of(shell).resize(width, 700);
         layOut(shell);
     }
 

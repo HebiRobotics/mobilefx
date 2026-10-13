@@ -1,0 +1,393 @@
+package us.hebi.graalvm.mobile.controls;
+
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * A sheet over a scrim on the root's sheet layer ("overlay"), as {@link Shell#showSheet} shows it: the
+ * content in a ScrollPane ("sheet-scroll") at the bottom, or in the middle for UIAlertController's action
+ * sheet. It slides up over the fading scrim and can be dragged down, as the platform moves its own (see
+ * {@link Motion}), takes the focus while it shows and stays a gap above the keyboard.
+ *
+ * @author Florian Enner
+ * @since 13 Oct 2026
+ */
+class ModalSheet extends StackPane implements Overlay {
+
+    /**
+     * Shows the content over the root above the node, in place of a sheet that shows there
+     *
+     * @param onClose runs when the sheet goes away, also when another sheet replaces it, null for none
+     */
+    static ModalSheet show(Node from, Region content, Runnable onClose) {
+        var host = MobileRoot.host(MobileRoot.Layer.SHEET, from);
+        var overlays = MobileRoot.overlays(host);
+        Node focusBefore = null;
+        for (Node node : List.copyOf(overlays)) {
+            if (node instanceof ModalSheet previous) {
+                previous.finishMotion();
+                previous.closed();
+                if (previous.getParent() != null) {
+                    // the new sheet gives the focus back in its place
+                    focusBefore = previous.focusBefore;
+                    overlays.remove(previous);
+                }
+            }
+        }
+        if (focusBefore == null && host.getScene() != null) {
+            focusBefore = host.getScene().getFocusOwner();
+        }
+        var sheet = new ModalSheet(from, host, content, onClose);
+        sheet.focusBefore = focusBefore;
+        overlays.add(sheet);
+        sheet.applyCss();
+        sheet.appear();
+        return sheet;
+    }
+
+    /**
+     * The sheet that shows the node, null when it is in none
+     */
+    static ModalSheet of(Node node) {
+        for (Node parent = node; parent != null; parent = parent.getParent()) {
+            if (parent instanceof ModalSheet sheet) {
+                return sheet;
+            }
+        }
+        return null;
+    }
+
+    private ModalSheet(Node from, Region host, Region content, Runnable onClose) {
+        this.from = from;
+        this.host = host;
+        this.content = content;
+        this.onClose = onClose;
+        getStyleClass().add("overlay");
+        scrim.getStyleClass().add("scrim");
+        Gestures.install(scrim).onTap(this::close);
+        // scrolls when taller than the screen, e.g. the action sheet on a phone in landscape
+        scroll = new ScrollPane(content) {
+            @Override
+            protected double computePrefHeight(double width) {
+                // the skin asks the content without a width, which counts a wrapped message as one line
+                double contentWidth = Math.min(host.getWidth(), MAX_SHEET_WIDTH) - snappedLeftInset() - snappedRightInset();
+                return snappedTopInset() + content.prefHeight(contentWidth) + snappedBottomInset();
+            }
+
+            @Override
+            protected double computeMaxHeight(double width) {
+                // as tall as the sheet, a fixed maximum would stretch it and leave the sheet at its top
+                return Math.min(computePrefHeight(width), host.getHeight() * MAX_SHEET_HEIGHT);
+            }
+        };
+        scroll.getStyleClass().add("sheet-scroll");
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setMaxWidth(MAX_SHEET_WIDTH);
+        Scrolling.Pull pull = new Scrolling.Pull() {
+
+            @Override
+            public void pulled(double pixels) {
+                if (!showing) {
+                    return;
+                }
+                if (motion != null) {
+                    // caught on its way, the finger takes it from where it is
+                    motion.stop();
+                    motion = null;
+                    motionEnd = null;
+                    double down = material ? scroll.getTranslateY() : (1 - progress.getValue()) * travel();
+                    caught = Math.max(0, down - pixels);
+                }
+                if (pixels == 0 && caught > 0) {
+                    // the finger went back above where it caught the sheet and scrolls the content now
+                    double down = caught;
+                    caught = 0;
+                    settle(down, 0);
+                    return;
+                }
+                if (material) {
+                    scroll.setTranslateY(pixels + caught);
+                } else {
+                    progress.set(1 - (pixels + caught) / travel());
+                }
+            }
+
+            @Override
+            public void released(double pixels, double pixelsPerSecond) {
+                if (!showing) {
+                    return;
+                }
+                double down = pixels + caught;
+                caught = 0;
+                if (down > scroll.getHeight() * DISMISS_FRACTION || pixelsPerSecond > DISMISS_VELOCITY) {
+                    close(pixelsPerSecond);
+                } else {
+                    settle(down, pixelsPerSecond);
+                }
+            }
+
+            // back up to where it shows, also the fade of a sheet that was caught while it came up
+            private void settle(double down, double pixelsPerSecond) {
+                if (material) {
+                    var settle = Motion.settleDuration(down, pixelsPerSecond, host.getWidth(), host.getHeight());
+                    play(ModalSheet.this::placeShown, new Timeline(new KeyFrame(settle, new KeyValue(scroll.translateYProperty(), 0, Motion.QUINTIC_OUT),
+                            new KeyValue(scroll.opacityProperty(), 1, Motion.QUINTIC_OUT),
+                            new KeyValue(scrim.opacityProperty(), 1, Motion.QUINTIC_OUT))));
+                } else {
+                    spring(1, -pixelsPerSecond / travel(), () -> progress.set(1));
+                }
+            }
+
+            // [px] the sheet was already down when a finger caught it on its way
+            double caught;
+
+        };
+        Scrolling.install(scroll).onPullDown(pull);
+        // a sheet with a list of its own fits the screen, only the list scrolls
+        if (content instanceof BottomSheet bottomSheet && bottomSheet.getScrollArea() != null) {
+            scroll.setFitToHeight(true);
+            Scrolling.install(bottomSheet.getScrollArea()).onPullDown(pull);
+        }
+        getChildren().addAll(scrim, scroll);
+    }
+
+    @Override
+    public void close() {
+        close(Double.NaN);
+    }
+
+    /**
+     * False once it closes, also while it leaves
+     */
+    @Override
+    public boolean isShowing() {
+        return showing;
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    Region getContent() {
+        return content;
+    }
+
+    // The content's padding for the safe area of the shell it came from, else the system's. An inline style
+    // beats the stylesheet, so it repeats the other paddings of the .bottom-sheet and .action-sheet rules.
+    void pad() {
+        var insets = Shell.safeArea(from);
+        boolean none = insets == null || insets.equals(Insets.EMPTY);
+        // a card in the middle stays out of the status bar as well
+        boolean centered = StackPane.getAlignment(scroll) == Pos.CENTER;
+        content.setStyle(none ? "" : Chrome.padding(centered ? Math.max(16, insets.getTop()) : 8, 0, Math.max(16, insets.getBottom()), 0));
+        setKeyboard(keyboard);
+    }
+
+    // Lifts the sheet a gap above the keyboard, which covers the sheet's own padding for the home indicator
+    // first. A sheet squeezed between the keyboard and the status bar scrolls.
+    void setKeyboard(double height) {
+        keyboard = height;
+        if (height <= 0 && getPadding().getTop() == 0 && getPadding().getBottom() == 0) {
+            return;
+        }
+        if (showing) {
+            // the padding that pad styled a moment ago, the skin adds its content to the scene
+            scroll.applyCss();
+        }
+        double sheetPadding = showing ? content.snappedBottomInset() : 0;
+        var safe = Shell.safeArea(from);
+        double statusBar = height <= 0 || safe == null ? 0 : safe.getTop();
+        setPadding(new Insets(statusBar, 0, height <= 0 ? 0 : Math.max(0, height - sheetPadding + Shell.KEYBOARD_GAP), 0));
+    }
+
+    // jumps a running slide to its end, for Shell.finishTransitions
+    void finishMotion() {
+        if (motion != null) {
+            var end = motionEnd;
+            motion.stop();
+            motion = null;
+            motionEnd = null;
+            end.run();
+        }
+    }
+
+    private void appear() {
+        // for the sheet's whole life, so its drag and close match how it came up
+        material = style.get() == Motion.Style.ANDROID;
+        // UIAlertController's action sheet of iOS 27 is a card in the middle
+        StackPane.setAlignment(scroll, content instanceof ActionSheet && !material ? Pos.CENTER : Pos.BOTTOM_CENTER);
+        var root = MobileRoot.of(host);
+        keyboard = root == null ? 0 : root.getKeyboard();
+        pad();
+        // a text field under the scrim would keep its keyboard up
+        requestFocus();
+        if (material) {
+            // the dialog's window comes up a little and fades in over its dim
+            scrim.setOpacity(0);
+            scroll.setOpacity(0);
+            scroll.setTranslateY(host.getHeight() * OPEN_SLIDE);
+            play(this::placeShown, new Timeline(
+                    new KeyFrame(Motion.SHEET_OPEN, new KeyValue(scroll.translateYProperty(), 0, Motion.ENTER),
+                            new KeyValue(scroll.opacityProperty(), 1, Motion.ENTER)),
+                    new KeyFrame(Motion.SCRIM_IN, new KeyValue(scrim.opacityProperty(), 1))));
+        } else {
+            progress = new SpringTransition(PRECISION, this::place);
+            progress.set(0);
+            spring(1, 0, () -> progress.set(1));
+        }
+    }
+
+    /**
+     * @param fingerPixelsPerSecond downward at the release of a drag, NaN without one
+     */
+    private void close(double fingerPixelsPerSecond) {
+        if (!showing) {
+            return;
+        }
+        showing = false;
+        // the page underneath takes taps while the sheet is on its way out
+        setMouseTransparent(true);
+        if (motion != null) {
+            motion.stop();
+            motion = null;
+        }
+        boolean dragged = !Double.isNaN(fingerPixelsPerSecond);
+        if (!material) {
+            // from where it is with the speed it has, e.g. while still coming up
+            spring(0, dragged ? -fingerPixelsPerSecond / travel() : progress.getVelocity(), this::remove);
+        } else if (dragged) {
+            // the sheet settles out of the screen while the dialog's dim fades
+            var settle = Motion.settleDuration(scroll.getHeight() - scroll.getTranslateY(), fingerPixelsPerSecond, host.getWidth(), host.getHeight());
+            play(this::remove, new Timeline(
+                    new KeyFrame(settle, new KeyValue(scroll.translateYProperty(), scroll.getHeight(), Motion.QUINTIC_OUT)),
+                    new KeyFrame(Motion.SCRIM_OUT, new KeyValue(scrim.opacityProperty(), 0))));
+        } else {
+            play(this::remove, new Timeline(
+                    new KeyFrame(Motion.SHEET_CLOSE, new KeyValue(scroll.opacityProperty(), 0, Motion.SHEET_CLOSING),
+                            new KeyValue(scroll.translateYProperty(), scroll.getTranslateY() + host.getHeight() * CLOSE_SLIDE, Motion.SHEET_CLOSING)),
+                    new KeyFrame(Motion.SCRIM_OUT, new KeyValue(scrim.opacityProperty(), 0))));
+        }
+        closed();
+    }
+
+    private void closed() {
+        showing = false;
+        var closed = onClose;
+        onClose = null;
+        if (closed != null) {
+            closed.run();
+        }
+    }
+
+    private void remove() {
+        if (getParent() != null) {
+            MobileRoot.overlays(getParent()).remove(this);
+            MobileRoot.returnFocus(host, focusBefore);
+        }
+        // a sheet that the app keeps would hold on to the page's node
+        focusBefore = null;
+    }
+
+    private void play(Runnable end, Animation animation) {
+        if (!Motion.isOn(this)) {
+            end.run();
+            return;
+        }
+        motionEnd = end;
+        motion = animation;
+        motion.setOnFinished(e -> finishMotion());
+        motion.play();
+    }
+
+    /**
+     * @param velocity [progress/s]
+     */
+    private void spring(double target, double velocity, Runnable end) {
+        if (!Motion.isOn(this)) {
+            end.run();
+            return;
+        }
+        motionEnd = end;
+        motion = progress;
+        progress.setOnFinished(e -> finishMotion());
+        progress.animateTo(Motion.SHEET, target, velocity);
+        if (progress.getStatus() == Animation.Status.STOPPED) {
+            finishMotion();
+        }
+    }
+
+    // 1 shows the sheet, 0 has it just below the screen, and the scrim follows it
+    private void place(double progress) {
+        scroll.setTranslateY((1 - progress) * travel());
+        scrim.setOpacity(Math.max(0, Math.min(1, progress)));
+    }
+
+    private void placeShown() {
+        scrim.setOpacity(1);
+        scroll.setOpacity(1);
+        scroll.setTranslateY(0);
+    }
+
+    // the screen's height until the first layout
+    private double travel() {
+        return scroll.getHeight() > 0 ? scroll.getHeight() : host.getHeight();
+    }
+
+    private final Node from;
+    // the root's layer, whose size is the screen's
+    private final Region host;
+    private final Region content;
+    private final Region scrim = new Region();
+    private final ScrollPane scroll;
+    private final StyleableObjectProperty<Motion.Style> style = Motion.styleProperty(this, MOTION);
+    private Runnable onClose;
+    private boolean showing = true;
+    private boolean material;
+    // [px] the keyboard's overlap of the root
+    private double keyboard;
+    // the scene's focus owner when it was shown, until it has gone
+    private Node focusBefore;
+    private Animation motion;
+    private SpringTransition progress;
+    private Runnable motionEnd;
+
+    private static final double MAX_SHEET_HEIGHT = 0.92;
+    private static final double MAX_SHEET_WIDTH = 600;
+    private static final double PRECISION = 0.001;
+    // Android's dialog window comes 15 % of the screen up and leaves 12 % down
+    private static final double OPEN_SLIDE = 0.15;
+    private static final double CLOSE_SLIDE = 0.12;
+    private static final double DISMISS_FRACTION = 0.25;
+    private static final double DISMISS_VELOCITY = 1000;
+
+    private static final CssMetaData<ModalSheet, Motion.Style> MOTION = Motion.styleMetaData(sheet -> sheet.style);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(StackPane.getClassCssMetaData());
+        list.add(MOTION);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
+
+}

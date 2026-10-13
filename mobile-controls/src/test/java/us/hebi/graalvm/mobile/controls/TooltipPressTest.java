@@ -118,7 +118,7 @@ public class TooltipPressTest {
         var detail = FxPlatform.runAndWait(() -> page(new VBox(button)));
         FxPlatform.showScene(() -> {
             shell.addTab("Root", Icons.CHECK, page(new StackPane()));
-            return new Scene(shell);
+            return new Scene(new MobileRoot(shell));
         }, 393, 700);
         FxPlatform.runAndWait(() -> shell.push(detail));
         FxPlatform.waitForEvents();

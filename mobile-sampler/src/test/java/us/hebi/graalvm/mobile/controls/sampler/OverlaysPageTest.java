@@ -12,13 +12,14 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.graalvm.mobile.controls.FxPlatform;
 import us.hebi.graalvm.mobile.controls.MobileOs;
+import us.hebi.graalvm.mobile.controls.MobileRoot;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The Overlays page as the phone scrolls it: a dialog that closes in the sample's host leaves the page where
- * it is, so the next alert shows whole in the same place
+ * it is, so the next alert shows whole in the same place. And the shell pages' overlays on their root.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -77,6 +78,25 @@ public class OverlaysPageTest {
             }
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> assertEquals(1, scroll.getVvalue(), platform + " after the last alert"));
+        }
+    }
+
+    // the pages that open with an overlay are an app's root with its shell, and the overlay is on the root
+    @Test
+    public void shellPagesShowTheirOverlaysOnTheirRoot() {
+        String[][] pages = {{"Navigation drawer", ".navigation-drawer"}, {"Side sheet", ".side-sheet"},
+                {"Popover", ".scene-popover"}, {"Popover compact", ".overlay .popover-sheet"}};
+        for (String[] page : pages) {
+            FxPlatform.runAndWait(() -> {
+                var content = SamplerPages.all().stream().filter(sample -> sample.getName().equals(page[0])).findFirst().orElseThrow().create();
+                assertInstanceOf(MobileRoot.class, content, page[0]);
+                var shell = content.lookup(".shell");
+                // a sheet's content has its parent once the scroll pane has its skin
+                new Scene(new StackPane(content)).setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+                content.applyCss();
+                assertNotNull(content.lookup(page[1]), page[0] + " on the root");
+                assertNull(shell.lookup(page[1]), page[0] + " not in the shell");
+            });
         }
     }
 

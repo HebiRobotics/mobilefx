@@ -25,9 +25,10 @@ import java.util.List;
 /**
  * Content in a bubble ("bubble") pointing at the control that opened it, inside the scene:
  * UIPopoverPresentationController's popover with its arrow ("arrow") on iOS, a menu's surface on Android,
- * and the shell's bottom sheet at the compact width, as UIKit adapts it on a phone. It goes below the
- * anchor where it fits, then above, then beside it, and the shell's keyboard pushes it up. Content taller
- * than the room scrolls ("popover-scroll"). A tap outside, back or Escape through {@link Shell#back} closes it.
+ * and a bottom sheet at the compact width, as UIKit adapts it on a phone. It goes below the
+ * anchor where it fits, then above, then beside it, and the root's keyboard pushes it up. Content taller
+ * than the room scrolls ("popover-scroll"). A tap outside, back or Escape through {@link MobileRoot#back}
+ * closes it.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -57,17 +58,25 @@ public class Popover extends StackPane implements Overlay {
     }
 
     /**
-     * Points it at the anchor, replacing another popover on the shell, or shows the content in a bottom
-     * sheet at the compact width, and moves it between the two when the width class changes while it shows
+     * Points it at the anchor on the popover layer of the {@link MobileRoot} above it, replacing another
+     * popover there. At the compact width of the anchor's shell, or of the root without one, it shows the
+     * content in a bottom sheet, and moves it between the two when the shell's width class changes while it
+     * shows.
      */
-    public void show(Shell shell, Node anchor) {
-        for (var node : List.copyOf(shell.getChildren())) {
+    public void show(Node anchor) {
+        // without a root on the anchor's shell, as before there was one
+        var shell = Shell.of(anchor);
+        var host = MobileRoot.host(MobileRoot.Layer.POPOVER, shell != null ? shell : anchor);
+        var overlays = MobileRoot.overlays(host);
+        for (var node : List.copyOf(overlays)) {
             if (node instanceof Popover previous && previous != this) {
                 previous.remove();
             }
         }
         remove();
-        if (inSheet && shell.widthClassProperty().get() != Shell.WidthClass.COMPACT) {
+        boolean compact = shell != null ? shell.widthClassProperty().get() == Shell.WidthClass.COMPACT
+                : host.getWidth() < Shell.MEDIUM_WIDTH;
+        if (inSheet && !compact) {
             // the leaving sheet keeps its height on the way out while the bubble takes the content
             var sheet = (Region) content.getParent();
             sheet.setPrefHeight(sheet.getHeight());
@@ -75,15 +84,17 @@ public class Popover extends StackPane implements Overlay {
         }
         this.shell = shell;
         this.anchor = anchor;
-        if (shell.widthClassProperty().get() == Shell.WidthClass.COMPACT) {
+        if (compact) {
             arrowSide = null;
             scroll.setContent(null);
             var sheet = new VBox(content);
             sheet.getStyleClass().addAll("bottom-sheet", "popover-sheet");
             // after the sheet it replaces, maybe its own, said that it closed
-            shell.showSheet(sheet, () -> {
+            modal = Shell.showSheet(anchor, sheet, () -> {
                 inSheet = false;
-                shell.widthClassProperty().removeListener(widthChanged);
+                if (shell != null) {
+                    shell.widthClassProperty().removeListener(widthChanged);
+                }
             });
             inSheet = true;
             adaptToWidth();
@@ -94,12 +105,12 @@ public class Popover extends StackPane implements Overlay {
         // follows the anchor, e.g. the bar's layout or a rotation
         anchor.localToSceneTransformProperty().addListener(anchorMoved);
         anchor.layoutBoundsProperty().addListener(anchorMoved);
-        shell.getChildren().add(this);
+        overlays.add(this);
         adaptToWidth();
         applyCss();
         // also when it was laid out at the same size for another anchor
         requestLayout();
-        shell.layout();
+        host.layout();
         stopMotion();
         if (Motion.isOn(this)) {
             playMotion(fade(0, 1, Motion.MEDIUM));
@@ -110,7 +121,7 @@ public class Popover extends StackPane implements Overlay {
     public void close() {
         if (inSheet) {
             inSheet = false;
-            shell.closeSheet();
+            modal.close();
             return;
         }
         if (getParent() == null || closing) {
@@ -148,12 +159,13 @@ public class Popover extends StackPane implements Overlay {
         return content;
     }
 
-    // Below, above or beside the anchor within the padding and the shell's safe area, the arrow at the
+    // Below, above or beside the anchor within the padding and the safe area, the arrow at the
     // anchor's middle but never over a rounded corner
     @Override
     protected void layoutChildren() {
         scrim.resizeRelocate(0, 0, getWidth(), getHeight());
-        var safe = shell == null || shell.getAppliedSafeArea() == null ? Insets.EMPTY : shell.getAppliedSafeArea();
+        var area = anchor == null ? null : Shell.safeArea(anchor);
+        var safe = area == null ? Insets.EMPTY : area;
         double left = snappedLeftInset() + safe.getLeft();
         double top = snappedTopInset() + safe.getTop();
         double right = getWidth() - snappedRightInset() - safe.getRight();
@@ -196,7 +208,8 @@ public class Popover extends StackPane implements Overlay {
             }
         }
         // the keyboard pushes it up off its anchor to the margin above it, and shortens it once it reaches the top
-        double keyboard = shell == null ? 0 : shell.getKeyboard();
+        var root = MobileRoot.of(this);
+        double keyboard = root == null ? 0 : root.getKeyboard();
         double clear = Math.min(bottom, getHeight() - snappedBottomInset() - keyboard);
         boolean lifted = keyboard > 0 && y + height > clear;
         if (lifted) {
@@ -254,8 +267,10 @@ public class Popover extends StackPane implements Overlay {
 
     // while it shows, as UIKit adapts a presented popover when the size class changes, e.g. on a rotation
     private void adaptToWidth() {
-        shell.widthClassProperty().removeListener(widthChanged);
-        shell.widthClassProperty().addListener(widthChanged);
+        if (shell != null) {
+            shell.widthClassProperty().removeListener(widthChanged);
+            shell.widthClassProperty().addListener(widthChanged);
+        }
     }
 
     private void remove() {
@@ -269,8 +284,8 @@ public class Popover extends StackPane implements Overlay {
         stopMotion();
         closing = false;
         setMouseTransparent(false);
-        if (getParent() instanceof StackPane host) {
-            host.getChildren().remove(this);
+        if (getParent() != null) {
+            MobileRoot.overlays(getParent()).remove(this);
         }
     }
 
@@ -335,11 +350,14 @@ public class Popover extends StackPane implements Overlay {
     // the bubble in place of the sheet and back, a move between medium and expanded keeps the bubble
     private final ChangeListener<Shell.WidthClass> widthChanged = (obs, old, value) -> {
         if ((old == Shell.WidthClass.COMPACT) != (value == Shell.WidthClass.COMPACT) && isShowing()) {
-            show(this.shell, this.anchor);
+            show(this.anchor);
         }
     };
+    // the anchor's, null without one
     private Shell shell;
     private Node anchor;
+    // of the content at the compact width
+    private ModalSheet modal;
     private Side arrowSide;
     private boolean inSheet;
     private boolean closing;

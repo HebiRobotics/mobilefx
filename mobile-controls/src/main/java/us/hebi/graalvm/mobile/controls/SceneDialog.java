@@ -31,11 +31,11 @@ import java.util.function.Consumer;
 /**
  * A DialogPane over a scrim inside the scene, instead of the window that Dialog and Alert open, so
  * it moves like the platform's alert and stays inside the app's bounds on the phones. A button
- * closes it with its ButtonType, back or Escape through {@link Shell#back} with the cancel button's or
- * null without one, and on Android also a tap on the scrim, both unless it is not cancelable. The
- * focus goes back to the node that had it before the show, or to the host without one. The
- * layer ("scene-dialog") fills the host, the scrim ("scrim") lies under the pane. An app's own Dialog
- * or Alert shows in one through {@link #show(Dialog, StackPane, Consumer)} and closes by its own rules.
+ * closes it with its ButtonType, back or Escape through {@link MobileRoot#back} with the cancel button's or
+ * null without one, and on Android also a tap on the scrim, both unless it is not cancelable. It takes
+ * the focus, which goes back to the node that had it before the show, or to the root without one. The
+ * node ("scene-dialog") fills the root's dialog layer, the scrim ("scrim") lies under the pane. An app's own
+ * Dialog or Alert shows in one through {@link #show(Dialog, Node, Consumer)} and closes by its own rules.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -79,9 +79,10 @@ public class SceneDialog extends StackPane {
      * converter and filters, and gives the pane back afterwards. dialog.isShowing() stays false, the pane's
      * window is the app's, and there is no showAndWait().
      *
+     * @param from     a node below the {@link MobileRoot} that shows it, e.g. the shell
      * @param onResult receives the Dialog's result once it closed, null when another dialog replaced it
      */
-    public static <R> SceneDialog show(Dialog<R> dialog, StackPane host, Consumer<R> onResult) {
+    public static <R> SceneDialog show(Dialog<R> dialog, Node from, Consumer<R> onResult) {
         var pane = dialog.getDialogPane();
         // JavaFX leaves a root that moves into a parent as its scene's root, and the Dialog's close would then
         // take the pane out of the host's scene
@@ -90,7 +91,7 @@ public class SceneDialog extends StackPane {
         }
         var shown = new SceneDialog(pane, dialog);
         dialog.addEventHandler(DialogEvent.DIALOG_HIDDEN, shown.dialogHidden);
-        shown.show(host, ignored -> {
+        shown.show(from, ignored -> {
             shown.release();
             if (onResult != null) {
                 onResult.accept(shown.hidden ? dialog.getResult() : null);
@@ -120,18 +121,22 @@ public class SceneDialog extends StackPane {
     }
 
     /**
-     * Shows it over the host, e.g. the {@link Shell}, replacing a dialog that it shows already
+     * Shows it on the dialog layer of the {@link MobileRoot} above the node, replacing a dialog that shows
+     * there already. Without a root a StackPane hosts it itself, as before there was one.
      *
+     * @param from     a node below the root, e.g. the shell
      * @param onResult receives the ButtonType that closed it, null when it was cancelled without a
      *                 cancel button or another dialog replaced it
      */
-    public void show(StackPane host, Consumer<ButtonType> onResult) {
-        for (var node : List.copyOf(host.getChildren())) {
+    public void show(Node from, Consumer<ButtonType> onResult) {
+        var host = MobileRoot.host(MobileRoot.Layer.DIALOG, from);
+        var overlays = MobileRoot.overlays(host);
+        for (var node : List.copyOf(overlays)) {
             if (node instanceof SceneDialog previous) {
                 // its caller learns that it went without a choice
                 previous.stopMotion();
                 previous.closing = false;
-                host.getChildren().remove(previous);
+                overlays.remove(previous);
                 previous.returnFocus(host);
                 if (previous.onResult != null && previous != this) {
                     previous.onResult.accept(null);
@@ -141,7 +146,7 @@ public class SceneDialog extends StackPane {
         closing = false;
         this.onResult = onResult;
         focusBefore = host.getScene() == null ? null : host.getScene().getFocusOwner();
-        host.getChildren().add(this);
+        overlays.add(this);
         applyCss();
         stopMotion();
         if (Motion.isOn(this)) {
@@ -157,10 +162,9 @@ public class SceneDialog extends StackPane {
                 current = spring(0, 1, IOS_FROM);
             }
         }
+        // also without a default button, a text field under the scrim would keep its keyboard up
         var button = defaultButton();
-        if (button != null) {
-            button.requestFocus();
-        }
+        (button != null ? button : pane).requestFocus();
     }
 
     /**
@@ -198,14 +202,14 @@ public class SceneDialog extends StackPane {
     }
 
     public void close(ButtonType result) {
-        if (!(getParent() instanceof StackPane host) || closing) {
+        if (!(getParent() instanceof Region host) || closing) {
             return;
         }
         closing = true;
         stopMotion();
         Runnable done = () -> {
             closing = false;
-            host.getChildren().remove(this);
+            MobileRoot.overlays(host).remove(this);
             returnFocus(host);
             if (onResult != null) {
                 onResult.accept(result);
@@ -253,7 +257,7 @@ public class SceneDialog extends StackPane {
                 if (dialog == null) {
                     button.setOnAction(event -> close(type));
                 }
-                // Escape comes through Shell.back on its release, a press must not close the dialog before
+                // Escape comes through the root's back on its release, a press must not close the dialog before
                 button.setCancelButton(false);
             }
         }
@@ -287,16 +291,8 @@ public class SceneDialog extends StackPane {
         }
     }
 
-    // JavaFX gives a focus that left with the dialog to the scene's first control, which scrolls a page to it and
-    // brings up a text field's keyboard. The host takes it, then the node that had it before the show.
-    private void returnFocus(StackPane host) {
-        var scene = host.getScene();
-        if (scene != null && (scene.getFocusOwner() == null || scene.getFocusOwner().getScene() != scene)) {
-            host.requestFocus();
-            if (focusBefore != null && focusBefore.getScene() == scene) {
-                focusBefore.requestFocus();
-            }
-        }
+    private void returnFocus(Region host) {
+        MobileRoot.returnFocus(host, focusBefore);
         // a dialog that the app keeps would hold on to the page's node
         focusBefore = null;
     }
