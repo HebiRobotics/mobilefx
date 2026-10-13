@@ -74,10 +74,7 @@ $inset: ($target - $height) * 0.5;
   > .check {
     -fx-scale-x: 0.75;
     -fx-scale-y: 0.75;
-
-    .icon-shape {
-      -fx-stroke: -color-chip-fg-selected;
-    }
+    -fx-border-color: -color-chip-fg-selected;
   }
 }
 
@@ -96,10 +93,7 @@ $inset: ($target - $height) * 0.5;
   > .icon {
     -fx-scale-x: $icon-scale;
     -fx-scale-y: $icon-scale;
-
-    .icon-shape {
-      -fx-stroke: -color-chip-icon;
-    }
+    -fx-border-color: -color-chip-icon;
   }
 }
 
@@ -119,10 +113,7 @@ $inset: ($target - $height) * 0.5;
     > .icon {
       -fx-scale-x: $icon-scale;
       -fx-scale-y: $icon-scale;
-
-      .icon-shape {
-        -fx-stroke: -color-chip-fg;
-      }
+      -fx-border-color: -color-chip-fg;
     }
   }
 }

@@ -106,18 +106,29 @@ $rail-fab-gap: 16px !default;
 $rail-item-gap: 4px !default;
 // UITabBar's capsule: how far it floats from the sides and the bottom of the shell, its outline, the gap to the
 // selected item's capsule inside it, that capsule's height and how far it reaches into the items beside it, the
-// icon's distance from its top and the gap between icon and label
+// icon's box, its distance from the capsule's top and the gap between icon and label
 $tab-capsule-margin: 21px !default;
 $tab-capsule-outline-width: math.div(2px, 3) !default;
 $tab-capsule-inset: 4px !default;
 $tab-capsule-item-height: 54px !default;
 $tab-capsule-item-overlap: math.div(20px, 3) !default;
-$tab-capsule-icon-top: 7px !default;
-$tab-capsule-label-gap: 2px !default;
+$tab-capsule-icon-size: 30px !default;
+$tab-capsule-icon-top: 5px !default;
+$tab-capsule-label-gap: 0 !default;
 $tab-capsule-outline-margin: $tab-capsule-margin - $tab-capsule-outline-width;
 $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-item-overlap;
 
 // the outline and the fill of UITextField's rect, $inset from the top and the bottom of the node that draws them
+// an icon's box, Icons draws the glyph into it
+@mixin icon-size($size) {
+  -fx-min-width: $size;
+  -fx-min-height: $size;
+  -fx-pref-width: $size;
+  -fx-pref-height: $size;
+  -fx-max-width: $size;
+  -fx-max-height: $size;
+}
+
 @mixin field-box($inset: $field-box-inset, $border-width: $field-box-border-width) {
   -fx-background-insets: $inset 0, ($inset + $border-width) $border-width;
   -fx-background-radius: $field-box-radius, $field-box-radius - $border-width;
@@ -912,17 +923,12 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 
 /* Icons */
 
-.icon .icon-shape {
-  -fx-fill: transparent;
-  -fx-stroke: -color-fg-default;
-  -fx-stroke-width: 1.8;
-  -fx-stroke-line-cap: round;
-  -fx-stroke-line-join: round;
-}
-
-.icon .icon-box {
-  -fx-fill: transparent;
-  -fx-stroke: transparent;
+// the glyph is the region's shape, stroked as its border
+.icon {
+  @include icon-size(24px);
+  -fx-border-color: -color-fg-default;
+  -fx-border-width: 1.8;
+  -fx-border-style: solid centered line-join round line-cap round;
 }
 
 /* Shell: page frame, tab bar, sheet overlay */
@@ -981,8 +987,8 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
       -fx-background-color: -color-accent-subtle;
     }
 
-    .icon-shape {
-      -fx-stroke: -color-accent-fg;
+    .icon {
+      -fx-border-color: -color-accent-fg;
     }
 
     .label {
@@ -994,8 +1000,8 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     -fx-background-color: -color-bg-pressed;
   }
 
-  .icon-shape {
-    -fx-stroke: -color-fg-muted;
+  .icon {
+    -fx-border-color: -color-fg-muted;
   }
 }
 
@@ -1022,6 +1028,10 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 
     .pill {
       -fx-padding: 0;
+    }
+
+    .icon {
+      @include icon-size($tab-capsule-icon-size);
     }
 
     &:selected {
@@ -1066,6 +1076,10 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     .tab-bar .tab {
       -fx-alignment: center;
       -fx-background-insets: 0;
+
+      .icon {
+        @include icon-size(24px);
+      }
 
       &:selected, &:active {
         -fx-background-color: transparent;
@@ -1163,8 +1177,8 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     }
 
     > .navigation, > .actions {
-      .icon-shape {
-        -fx-stroke: -color-fg-emphasis;
+      .icon {
+        -fx-border-color: -color-fg-emphasis;
       }
     }
   }
@@ -1223,8 +1237,8 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
       -fx-text-fill: -color-fg-emphasis;
     }
 
-    .icon-shape {
-      -fx-stroke: -color-fg-emphasis;
+    .icon {
+      -fx-border-color: -color-fg-emphasis;
     }
 
     &:active {
@@ -1360,12 +1374,12 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     -fx-background-radius: 20px;
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6, 0, 0, 1);
 
-    .icon-shape {
-      -fx-stroke: -color-fg-muted;
+    .icon {
+      -fx-border-color: -color-fg-muted;
     }
 
-    &:armed .icon-shape {
-      -fx-stroke: -color-accent;
+    &:armed .icon {
+      -fx-border-color: -color-accent;
     }
   }
 }
@@ -1446,8 +1460,8 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
       -fx-text-fill: -color-fg-emphasis;
     }
 
-    .icon-shape {
-      -fx-stroke: -color-fg-emphasis;
+    .icon {
+      -fx-border-color: -color-fg-emphasis;
     }
 
     &:active {
@@ -1641,8 +1655,8 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     -fx-spacing: 14px;
     -fx-padding: 0 20px;
 
-    .icon-shape {
-      -fx-stroke: -color-fg-muted;
+    .icon {
+      -fx-border-color: -color-fg-muted;
     }
 
     .hint {
@@ -1661,10 +1675,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 
     &.choice:selected .icon {
       visibility: visible;
-
-      .icon-shape {
-        -fx-stroke: -color-accent;
-      }
+      -fx-border-color: -color-accent;
     }
 
     &.danger {
@@ -1672,8 +1683,8 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
         -fx-text-fill: -color-danger-fg;
       }
 
-      .icon-shape {
-        -fx-stroke: -color-danger-fg;
+      .icon {
+        -fx-border-color: -color-danger-fg;
       }
     }
 
@@ -1713,10 +1724,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     -fx-scale-x: 2;
     -fx-scale-y: 2;
     -fx-translate-y: -8px;
-  }
-
-  .icon-shape {
-    -fx-stroke: -color-fg-muted;
+    -fx-border-color: -color-fg-muted;
   }
 
   .title {

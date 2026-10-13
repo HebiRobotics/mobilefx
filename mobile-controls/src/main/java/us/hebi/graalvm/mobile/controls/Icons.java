@@ -1,12 +1,14 @@
 package us.hebi.graalvm.mobile.controls;
 
-import javafx.scene.Group;
 import javafx.scene.Node;
+import javafx.scene.layout.Region;
 import javafx.scene.shape.SVGPath;
 
+import java.util.regex.Pattern;
+
 /**
- * Stroked 24x24 line icons from the concept's renderings. Stroke color, width and caps come from
- * the stylesheet (.icon), so they follow the theme and the pressed state of their parent.
+ * Stroked line icons from the concept's renderings, drawn in a 24x24 view box. Size, stroke color, width
+ * and caps come from the stylesheet (.icon), so they follow the theme and the pressed state of their parent.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -40,19 +42,43 @@ public enum Icons {
     }
 
     /**
-     * A 24x24 node, the group keeps the empty margin of the view box in the layout bounds
+     * A node of the stylesheet's size, 24x24 unless a rule says otherwise, with the glyph drawn to that size
      */
     public Node create() {
         var shape = new SVGPath();
-        shape.setContent(path);
-        shape.getStyleClass().add("icon-shape");
-        var box = new SVGPath();
-        box.setContent("M0 0h24v24H0z");
-        box.getStyleClass().add("icon-box");
-        var icon = new Group(box, shape);
+        var icon = new Region();
+        icon.setShape(shape);
+        // A shape the region scales gets an inner stroke, which leaves nothing of an open line (JDK-8088335)
+        icon.setScaleShape(false);
+        icon.setCenterShape(false);
+        icon.widthProperty().addListener(observable -> shape.setContent(scaled(icon.getWidth() / VIEW_BOX)));
         icon.getStyleClass().addAll("icon", "icon-" + name().toLowerCase());
         return icon;
     }
+
+    // The path with its lengths times the factor, an arc's rotation and flags stay as they are
+    private String scaled(double factor) {
+        var scaled = new StringBuilder();
+        var tokens = TOKEN.matcher(path);
+        char command = 0;
+        int argument = 0;
+        while (tokens.find()) {
+            String token = tokens.group();
+            if (Character.isLetter(token.charAt(0))) {
+                command = Character.toLowerCase(token.charAt(0));
+                argument = 0;
+                scaled.append(token);
+                continue;
+            }
+            boolean length = command != 'a' || argument % 7 < 2 || argument % 7 > 4;
+            scaled.append(length ? String.valueOf(Double.parseDouble(token) * factor) : token).append(' ');
+            argument++;
+        }
+        return scaled.toString();
+    }
+
+    private static final double VIEW_BOX = 24;
+    private static final Pattern TOKEN = Pattern.compile("[a-zA-Z]|-?\\d*\\.?\\d+");
 
     private final String text;
     private final String path;

@@ -89,8 +89,8 @@ $safe-area: 0 !default;
         -fx-text-fill: -color-fg-muted;
       }
 
-      .icon-shape {
-        -fx-stroke: -color-fg-muted;
+      .icon {
+        -fx-border-color: -color-fg-muted;
       }
 
       &:selected {
@@ -100,8 +100,8 @@ $safe-area: 0 !default;
           -fx-text-fill: -color-accent-fg;
         }
 
-        .icon-shape {
-          -fx-stroke: -color-accent-fg;
+        .icon {
+          -fx-border-color: -color-accent-fg;
         }
       }
 

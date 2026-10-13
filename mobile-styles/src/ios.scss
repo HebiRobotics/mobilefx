@@ -74,15 +74,16 @@
   // UITabBar of iOS 27 on an iPhone 14 Pro: a capsule of 351 x 62 pt, 21 pt from the sides and the bottom, its
   // rim two pixels at 3x. The selected item's capsule of 95.67 x 54 pt lies 4 pt inside it and reaches 6.67 pt
   // into the items beside it, four items are 82.33 pt apart. An icon's middle is 20 pt below the top of its
-  // item's capsule and the label's baseline 9.33 pt above its bottom, which the icon's box of 26 pt with its
-  // stroke and SF's 10 pt give.
+  // item's capsule and the label's baseline 9.33 pt above its bottom. A round symbol is 24.3 pt across, which
+  // a box of 30 pt gives the glyphs with their margin.
   $tab-capsule-margin: 21px,
   $tab-capsule-outline-width: math.div(2px, 3),
   $tab-capsule-inset: 4px,
   $tab-capsule-item-height: 54px,
   $tab-capsule-item-overlap: math.div(20px, 3),
-  $tab-capsule-icon-top: 7px,
-  $tab-capsule-label-gap: 2px
+  $tab-capsule-icon-size: 30px,
+  $tab-capsule-icon-top: 5px,
+  $tab-capsule-label-gap: 0
 );
 // UITableViewCell of iOS 27, 53 pt and 69.33 pt with a subtitle, a third line not measured. The title in the
 // regular weight, the 1 pt separator ends at the trailing margin. A plain list's section header is a 28 pt band.

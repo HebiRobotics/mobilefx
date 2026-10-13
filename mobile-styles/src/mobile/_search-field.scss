@@ -25,8 +25,8 @@ $cancel-gap: 12px !default;
     -fx-background-color: -color-search-field-bg;
     -fx-background-radius: $radius;
 
-    > .search-icon .icon-shape, > .clear .icon-shape {
-      -fx-stroke: -color-fg-muted;
+    > .search-icon, > .clear .icon {
+      -fx-border-color: -color-fg-muted;
     }
 
     > .text-field {

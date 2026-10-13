@@ -114,9 +114,11 @@ public class ShellNavigationTest {
             assertNull(two.getBackground(), "only the selected one");
             assertEquals(82.33, inScene(two).getCenterX() - inScene(one).getCenterX(), 1, "four share the capsule");
             var icon = inScene(one.lookup(".icon"));
+            assertEquals(30, icon.getWidth(), "a round glyph is 24.3 pt in it, as UITabBar's symbol");
+            assertEquals(30, icon.getHeight());
             assertEquals(selected.getCenterX(), icon.getCenterX(), 1);
             assertEquals(selected.getMinY() + 20, icon.getCenterY(), 1);
-            assertEquals(icon.getMaxY() + 2, inScene(one.lookup(".label")).getMinY(), 1);
+            assertEquals(selected.getMinY() + 35, inScene(one.lookup(".label")).getMinY(), 1, "where it was under the box of 26 pt");
 
             fire(two);
             MobileRoot.of(shell).applyCss();

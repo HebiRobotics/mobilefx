@@ -55,8 +55,8 @@ $chevron-rotate-expanded: 90 !default;
     }
   }
 
-  > .title .icon-shape, > .previous .icon-shape, > .next .icon-shape {
-    -fx-stroke: -color-calendar-nav;
+  > .title .icon, > .previous .icon, > .next .icon {
+    -fx-border-color: -color-calendar-nav;
   }
 
   > .weekday {
