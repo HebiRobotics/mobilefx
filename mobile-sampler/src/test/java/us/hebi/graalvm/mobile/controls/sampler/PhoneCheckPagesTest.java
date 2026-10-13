@@ -16,6 +16,7 @@ import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -44,7 +45,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The pages for what only a phone shows, each in its theme on its phone's screen below the phone sampler's bar:
  * the Shell page pushes a page for iOS's swipe back and opens an action sheet over the page, and the menus at
- * the bottom sit in the lower half of the screen, where they open upward
+ * the bottom sit in the lower half of the screen, where they open upward, and the stacked overlays open from
+ * rows that fit without scrolling, each on its layer of the page's root, where back closes the topmost first
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -165,6 +167,126 @@ public class PhoneCheckPagesTest {
         }
     }
 
+    @Test
+    public void stackedOverlaysRowsFitWithoutScrolling() throws Exception {
+        for (Phone phone : Phone.values()) {
+            var content = showInThePhoneSampler(phone, "Stacked overlays");
+            FxPlatform.runAndWait(() -> {
+                var shell = (Shell) content.lookup(".shell");
+                assertEquals(Shell.WidthClass.COMPACT, shell.widthClassProperty().get(), phone.name());
+                assertFalse(shell.getCurrentPage().getContent() instanceof ScrollPane, phone + " nothing to scroll");
+                var top = shell.getCurrentPage().getTopBar();
+                double from = top.localToScene(top.getLayoutBounds()).getMaxY();
+                double to = sceneBounds(shell.lookup(".tab-bar")).getMinY();
+                for (String title : STACKED_ROWS) {
+                    var row = sceneBounds(row(content, title));
+                    assertTrue(row.getMinY() >= from && row.getMaxY() <= to,
+                            phone + " " + title + " whole between the bars " + row + " in " + from + " to " + to);
+                    from = row.getMaxY();
+                }
+            });
+        }
+    }
+
+    @Test
+    public void stackedOverlaysRowsOpenOnTheirLayers() throws Exception {
+        for (Phone phone : Phone.values()) {
+            var content = showInThePhoneSampler(phone, "Stacked overlays");
+            var root = (MobileRoot) content;
+            // within one runnable, the snackbar leaves by itself after its time
+            FxPlatform.runAndWait(() -> {
+                tap(row(content, "Snackbar"));
+                var snackbar = root.lookup(".snackbar");
+                assertEquals(SNACKBARS, layer(root, snackbar), phone.name());
+                assertFalse(back(content), phone + " back leaves a snackbar alone");
+                assertSame(snackbar, root.lookup(".snackbar"), phone.name());
+                tap(snackbar.lookup(".action"));
+                assertNull(root.lookup(".snackbar"), phone + " gone with its action");
+            });
+            String[][] rows = {{"Sheet with field", ".overlay .bottom-sheet"}, {"Dialog with field", ".scene-dialog"},
+                    // UIKit's adaptation of a popover on a phone
+                    {"Popover", ".overlay .popover-sheet"}, {"Side sheet", ".side-sheet"}};
+            for (String[] row : rows) {
+                String at = phone + " " + row[0];
+                FxPlatform.runAndWait(() -> tap(row(content, row[0])));
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var shell = (Shell) content.lookup(".shell");
+                    shell.finishTransitions();
+                    var overlay = root.lookup(row[1]);
+                    assertNotNull(overlay, at);
+                    assertEquals(row[0].startsWith("Dialog") ? DIALOGS : SHEETS, layer(root, overlay), at);
+                    assertNull(shell.lookup(row[1]), at + " not in the shell");
+                    if (!row[0].equals("Popover")) {
+                        assertEquals("Name", ((TextField) overlay.lookup(".text-field")).getPromptText(), at);
+                    }
+                    assertTrue(back(content), at);
+                    shell.finishTransitions();
+                    assertNull(root.lookup(row[1]), at + " closed by back");
+                    assertFalse(back(content), at + " nothing else was open");
+                });
+            }
+        }
+    }
+
+    @Test
+    public void stackedOverlaysSheetIsBelowItsSnackbarAndItsAlert() throws Exception {
+        for (Phone phone : Phone.values()) {
+            var content = showInThePhoneSampler(phone, "Stacked overlays");
+            var root = (MobileRoot) content;
+            FxPlatform.runAndWait(() -> tap(row(content, "Sheet with field")));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var shell = (Shell) content.lookup(".shell");
+                shell.finishTransitions();
+                var sheet = root.lookup(".overlay .bottom-sheet");
+                button(sheet, "Snackbar").fire();
+                var snackbar = root.lookup(".snackbar");
+                assertTrue(layer(root, snackbar) > layer(root, sheet), phone + " the snackbar above the sheet");
+                assertTrue(shell.isSheetShowing(), phone + " the sheet stays under its snackbar");
+                tap(snackbar.lookup(".action"));
+
+                button(sheet, "Alert").fire();
+                var dialog = root.lookup(".scene-dialog");
+                assertEquals(DIALOGS, layer(root, dialog), phone.name());
+                assertTrue(layer(root, dialog) > layer(root, sheet), phone + " the alert above the sheet");
+                assertTrue(shell.isSheetShowing(), phone + " the sheet stays under its alert");
+
+                assertTrue(back(content), phone.name());
+                assertNull(root.lookup(".scene-dialog"), phone + " back closes the alert first");
+                assertTrue(shell.isSheetShowing(), phone + " and leaves the sheet");
+                assertTrue(back(content), phone.name());
+                shell.finishTransitions();
+                assertFalse(shell.isSheetShowing(), phone + " then the sheet");
+                assertFalse(back(content), phone.name());
+            });
+        }
+    }
+
+    @Test
+    public void stackedOverlaysPopoverIsBelowItsAlert() throws Exception {
+        for (Phone phone : Phone.values()) {
+            var content = showInThePhoneSampler(phone, "Stacked overlays");
+            var root = (MobileRoot) content;
+            FxPlatform.runAndWait(() -> tap(row(content, "Popover")));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var shell = (Shell) content.lookup(".shell");
+                shell.finishTransitions();
+                var popover = root.lookup(".overlay .popover-sheet");
+                button(popover, "Alert").fire();
+                assertTrue(layer(root, root.lookup(".scene-dialog")) > layer(root, popover), phone + " the alert above the popover");
+                assertTrue(back(content), phone.name());
+                assertNull(root.lookup(".scene-dialog"), phone + " back closes the alert first");
+                assertNotNull(root.lookup(".overlay .popover-sheet"), phone + " and leaves the popover");
+                assertTrue(back(content), phone.name());
+                shell.finishTransitions();
+                assertNull(root.lookup(".overlay .popover-sheet"), phone + " then the popover");
+                assertFalse(back(content), phone.name());
+            });
+        }
+    }
+
     // The page in the phone's theme below the phone sampler's bar, at the bottom of the headless screen: a shell
     // fills the area, another page lies at the top of the scroll pane
     private static Region showInThePhoneSampler(Phone phone, String name) throws Exception {
@@ -215,6 +337,29 @@ public class PhoneCheckPagesTest {
                 .filter(button -> "Actions".equals(button.getText())).findFirst().orElseThrow();
     }
 
+    private static Button button(Node content, String text) {
+        return content.lookupAll(".button").stream().map(Button.class::cast)
+                .filter(button -> text.equals(button.getText())).findFirst().orElseThrow();
+    }
+
+    // the phone sampler's back, from its area
+    private static boolean back(Node content) {
+        return Sampler.back(content.getScene().getRoot());
+    }
+
+    // the index of the root's child that shows the node, its layers lie above its content
+    private static int layer(MobileRoot root, Node node) {
+        Node child = node;
+        while (child.getParent() != root) {
+            child = child.getParent();
+        }
+        return root.getChildrenUnmodifiable().indexOf(child);
+    }
+
+    private static Bounds sceneBounds(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
     private static void tap(Node node) {
         node.fireEvent(mouse(node, MouseEvent.MOUSE_PRESSED));
         node.fireEvent(mouse(node, MouseEvent.MOUSE_RELEASED));
@@ -254,6 +399,12 @@ public class PhoneCheckPagesTest {
 
     // the tests' one stage, once a test moved it
     private static Window stage;
+
+    private static final List<String> STACKED_ROWS = List.of("Snackbar", "Sheet with field", "Dialog with field", "Popover", "Side sheet");
+    // the root's layers of sheets, dialogs and snackbars among its children, its content is the first
+    private static final int SHEETS = 1;
+    private static final int DIALOGS = 2;
+    private static final int SNACKBARS = 4;
 
     // A phone in points or dp: its screen, what the system bars cover of it and where the phone sampler's page
     // begins below its bar

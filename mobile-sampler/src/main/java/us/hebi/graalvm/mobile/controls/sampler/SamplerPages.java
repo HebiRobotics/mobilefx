@@ -156,6 +156,7 @@ public class SamplerPages {
                 new SamplerPage("Long list", SamplerPages::longList),
                 new SamplerPage("Navigation", SamplerPages::navigation),
                 new SamplerPage("Overlays", SamplerPages::overlays),
+                new SamplerPage("Stacked overlays", SamplerPages::stackedOverlays),
                 new SamplerPage("Library rows", SamplerPages::libraryRows),
                 new SamplerPage("List rows", SamplerPages::listRows),
                 new SamplerPage("Library forms", SamplerPages::libraryForms),
@@ -439,6 +440,12 @@ public class SamplerPages {
             dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
             dialog.initOwner(open.getScene().getWindow());
             dialog.show();
+            // a window, which would stay over the page that the sampler shows next
+            open.sceneProperty().addListener((obs, old, scene) -> {
+                if (scene == null) {
+                    dialog.close();
+                }
+            });
         });
         // a root of its own, so the dialog shows in the place of the sample
         var host = new MobileRoot();
@@ -453,6 +460,73 @@ public class SamplerPages {
                 }));
         return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), flow(open, alert), pane,
                 section("SceneDialog"), host);
+    }
+
+    // Overlays over one another and with a text field for the keyboard, each from a row of a shell's page so that
+    // back and the keyboard go through the root: a snackbar, a sheet that opens a dialog and a snackbar over
+    // itself, a dialog, a popover, which is a sheet on a phone, and a side sheet. The rows fit both phones
+    // below the phone sampler's bar without scrolling.
+    private static Region stackedOverlays() {
+        var shell = pageShell();
+        var snackbar = listRow("Snackbar", null, ListRow.Accessory.NONE);
+        snackbar.gestures().onTap(() -> undoSnackbar("Arm deleted").show(shell));
+        var sheet = listRow("Sheet with field", null, ListRow.Accessory.NONE);
+        sheet.gestures().onTap(() -> {
+            var name = nameField();
+            VBox.setMargin(name, new Insets(0, 20, 12, 20));
+            var over = new Button("Snackbar");
+            over.setOnAction(event -> undoSnackbar("Over the sheet").show(shell));
+            var content = new BottomSheet("Sheet with field").message("The keyboard lifts the sheet.");
+            content.getChildren().add(name);
+            shell.showSheet(content.buttons(alertButton(shell), over));
+        });
+        var dialog = listRow("Dialog with field", null, ListRow.Accessory.NONE);
+        dialog.gestures().onTap(() -> {
+            var pane = new DialogPane();
+            pane.setHeaderText("Dialog with field");
+            pane.setContent(nameField());
+            pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+            new SceneDialog(pane).show(shell, result -> {
+            });
+        });
+        var bubble = new VBox(8, new Label("A popover"), alertButton(shell));
+        bubble.setPadding(new Insets(16));
+        var popover = new Popover(bubble);
+        var pointed = listRow("Popover", null, ListRow.Accessory.NONE);
+        pointed.gestures().onTap(() -> popover.show(pointed));
+        var side = listRow("Side sheet", null, ListRow.Accessory.NONE);
+        side.gestures().onTap(() -> new SideSheet("Side sheet", new VBox(nameField())).show(shell));
+        var rows = new VBox(snackbar, sheet, dialog, pointed, side);
+        shell.addTab("First", Icons.CHECK, new Page("Stacked overlays") {
+            @Override
+            public Node getContent() {
+                return rows;
+            }
+        });
+        shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
+        shell.setPrefSize(PHONE_WIDTH, 560);
+        shell.setMaxSize(PHONE_WIDTH, 560);
+        return new MobileRoot(shell);
+    }
+
+    private static Snackbar undoSnackbar(String message) {
+        return new Snackbar(message).action("Undo", () -> {
+        });
+    }
+
+    private static TextField nameField() {
+        var name = new TextField();
+        name.setPromptText("Name");
+        return name;
+    }
+
+    // opens a dialog over what shows the button
+    private static Button alertButton(Shell shell) {
+        var alert = new Button("Alert");
+        alert.setOnAction(event -> SceneDialog.message("Alert", "Over what opened it.", ButtonType.OK, ButtonType.CANCEL)
+                .show(shell, result -> {
+                }));
+        return alert;
     }
 
     private static Region libraryRows() {
