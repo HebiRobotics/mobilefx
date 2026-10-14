@@ -11,6 +11,7 @@ import javafx.scene.SnapshotParameters;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.Control;
+import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.image.Image;
 import javafx.scene.image.PixelFormat;
@@ -27,6 +28,7 @@ import us.hebi.graalvm.mobile.controls.MobileOs;
 import us.hebi.graalvm.mobile.controls.MobileRoot;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
 import us.hebi.graalvm.mobile.controls.MobileTheme.Appearance;
+import us.hebi.graalvm.mobile.controls.Shell;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -43,6 +45,7 @@ import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -122,6 +125,19 @@ public class SamplerSnapshotTest {
                     var image = FxPlatform.runAndWait(() -> withPopups(root, content));
                     images.put(page.getName(), image);
                     write(image, DIRECTORY.resolve(theme).resolve(fileName(page.getName()) + ".png"));
+                    // a shell's other tabs, the first one keeps the page's name
+                    for (String tab : FxPlatform.runAndWait(() -> furtherTabs(content))) {
+                        FxPlatform.runAndWait(() -> {
+                            var shell = (Shell) content.lookup(".shell");
+                            shell.select(tab);
+                            shell.finishTransitions();
+                        });
+                        FxPlatform.waitForEvents();
+                        String name = page.getName() + " - " + tab;
+                        var tabImage = FxPlatform.runAndWait(() -> withPopups(root, content));
+                        images.put(name, tabImage);
+                        write(tabImage, DIRECTORY.resolve(theme).resolve(fileName(name) + ".png"));
+                    }
                 }
                 write(contactSheet(theme, images), DIRECTORY.resolve(theme + ".png"));
                 FxPlatform.runAndWait(() -> CssParser.errorsProperty()
@@ -156,6 +172,18 @@ public class SamplerSnapshotTest {
         } else if (node != null) {
             throw new IllegalArgumentException("cannot open " + node);
         }
+    }
+
+    // The names of a shell's tabs after the first, on its tab bar or on Material's rail
+    private static List<String> furtherTabs(Region content) {
+        if (!(content.lookup(".shell") instanceof Shell shell)) {
+            return List.of();
+        }
+        return Stream.of(".tab-bar .tab", ".rail .tab")
+                .flatMap(selector -> shell.lookupAll(selector).stream())
+                .skip(1)
+                .map(tab -> ((Label) tab.lookup(".label")).getText())
+                .toList();
     }
 
     // The page with the popup windows that show over it drawn in, which a snapshot of the scene leaves out, then hidden
@@ -199,8 +227,10 @@ public class SamplerSnapshotTest {
 
     private static BufferedImage contactSheet(String theme, Map<String, BufferedImage> pages) {
         int cellWidth = (int) SamplerPages.PHONE_WIDTH;
-        int cellHeight = pages.values().stream().mapToInt(page -> cellHeight(page, cellWidth)).max().orElse(0);
-        int rows = (pages.size() + COLUMNS - 1) / COLUMNS;
+        int sliceHeight = (int) STAGE_HEIGHT;
+        int cellHeight = pages.values().stream().mapToInt(page -> Math.min(cellHeight(page, cellWidth), sliceHeight)).max().orElse(0);
+        int cells = pages.values().stream().mapToInt(page -> slices(cellHeight(page, cellWidth), sliceHeight)).sum();
+        int rows = (cells + COLUMNS - 1) / COLUMNS;
         var sheet = new BufferedImage(COLUMNS * (cellWidth + GAP) + GAP, rows * (cellHeight + LABEL + GAP) + GAP + LABEL,
                 BufferedImage.TYPE_INT_RGB);
         var graphics = sheet.createGraphics();
@@ -211,16 +241,28 @@ public class SamplerSnapshotTest {
         graphics.drawString(theme, GAP, GAP + 12);
         int i = 0;
         for (var page : pages.entrySet()) {
-            int x = GAP + (i % COLUMNS) * (cellWidth + GAP);
-            int y = GAP + LABEL + (i / COLUMNS) * (cellHeight + LABEL + GAP);
-            graphics.drawString(page.getKey(), x, y + 14);
             // a wide page shrinks to the cell
             var image = page.getValue();
-            graphics.drawImage(image, x, y + LABEL, Math.min(cellWidth, image.getWidth()), cellHeight(image, cellWidth), null);
-            i++;
+            int width = Math.min(cellWidth, image.getWidth());
+            int height = cellHeight(image, cellWidth);
+            // a page taller than the stage goes on in the next cells, the sheet's rows stay as tall as a phone
+            int slices = slices(height, sliceHeight);
+            for (int slice = 0; slice < slices; slice++, i++) {
+                int x = GAP + (i % COLUMNS) * (cellWidth + GAP);
+                int y = GAP + LABEL + (i / COLUMNS) * (cellHeight + LABEL + GAP);
+                graphics.drawString(slices == 1 ? page.getKey() : page.getKey() + " (" + (slice + 1) + "/" + slices + ")", x, y + 14);
+                int top = slice * sliceHeight;
+                int bottom = Math.min(top + sliceHeight, height);
+                graphics.drawImage(image, x, y + LABEL, x + width, y + LABEL + bottom - top,
+                        0, top * image.getHeight() / height, image.getWidth(), bottom * image.getHeight() / height, null);
+            }
         }
         graphics.dispose();
         return sheet;
+    }
+
+    private static int slices(int height, int sliceHeight) {
+        return Math.max(1, (height + sliceHeight - 1) / sliceHeight);
     }
 
     private static int cellHeight(BufferedImage image, int cellWidth) {
@@ -249,7 +291,7 @@ public class SamplerSnapshotTest {
     }
 
     private static String fileName(String page) {
-        return page.toLowerCase().replace(' ', '-');
+        return page.toLowerCase().replace(" - ", "-").replace(' ', '-');
     }
 
     private static class Warnings extends Handler {

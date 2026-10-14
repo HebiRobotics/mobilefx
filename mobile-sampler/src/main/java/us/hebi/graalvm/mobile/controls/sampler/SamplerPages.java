@@ -822,9 +822,10 @@ public class SamplerPages {
     }
 
     // The bars of a shell, a tab each over its tab bar: UINavigationBar's large title on iOS and Material 3's large
-    // top app bar on Android, then the bottom app bar, a toolbar on iOS with the FAB's action as its last button
+    // top app bar on Android, then the bottom app bar on a pushed page, a toolbar on iOS with the FAB's action as its
+    // last button; on the tab the FAB alone, over Android's tab bar and in iOS's top bar
     private static Region bars() {
-        var toolbar = new SamplePage("Recordings");
+        var toolbar = new SamplePage("Bottom app bar");
         toolbar.setBottomBar(new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
         }), new IconButton(Icons.REFRESH, () -> {
         }), new IconButton(Icons.CHECK, () -> {
@@ -832,8 +833,14 @@ public class SamplerPages {
         toolbar.setFab(new FloatingActionButton(Icons.ADD, () -> {
         }));
         var shell = pageShell();
+        var recordings = new SamplePage("Recordings");
+        recordings.setFab(new FloatingActionButton(Icons.ADD, () -> {
+        }));
+        var push = listRow("With a bottom app bar", null, ListRow.Accessory.DISCLOSURE);
+        push.gestures().onTap(() -> shell.push(toolbar));
+        recordings.content.getChildren().add(push);
         shell.addTab("Large title", Icons.CHECK, new ScrollPage("Modules", TopBar.TitleSize.LARGE));
-        shell.addTab("Bottom app bar", Icons.REFRESH, toolbar);
+        shell.addTab("Bottom app bar", Icons.REFRESH, recordings);
         shell.setPrefSize(PHONE_WIDTH, 560);
         shell.setMaxSize(PHONE_WIDTH, 560);
         return new MobileRoot(shell);
@@ -862,6 +869,7 @@ public class SamplerPages {
 
     // A page that cannot scroll, which Android moves up bars and all for the field that the keyboard covers and
     // UIKit leaves in place. The first field stays above the keyboard of both phones below the phone sampler's bar.
+    // The space puts Note under both keyboards and pans Name over the S20's bar, only between 128 and 146 dp.
     // The rows open a sheet and a dialog over the focused field, which has the focus back when they close, on
     // Android with the keyboard left down.
     private static Region keyboardPan() {
@@ -872,7 +880,9 @@ public class SamplerPages {
         VBox.setMargin(note, new Insets(16));
         var sheet = listRow("Sheet", "Over the focused field", ListRow.Accessory.NONE);
         var dialog = listRow("Dialog", "Over the focused field", ListRow.Accessory.NONE);
-        var rows = new VBox(name, sheet, dialog, note);
+        var space = new Region();
+        space.setMinHeight(136);
+        var rows = new VBox(name, sheet, dialog, space, note);
         var shell = titleShell(new Page("Keyboard pan") {
             @Override
             public Node getContent() {
@@ -1066,7 +1076,7 @@ public class SamplerPages {
     // where Material's expanded width starts, a tablet in landscape
     public static final double TABLET_WIDTH = 840;
     // of a page that ends near the bottom of either phone below the phone sampler's bar, without scrolling
-    private static final double LOW_PAGE_HEIGHT = 480;
+    private static final double LOW_PAGE_HEIGHT = 640;
 
     /**
      * The id of the control whose popup the snapshot test opens

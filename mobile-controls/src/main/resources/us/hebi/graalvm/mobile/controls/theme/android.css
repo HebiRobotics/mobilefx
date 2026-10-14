@@ -6135,6 +6135,10 @@ Text {
   -fx-cell-size: 48px;
 }
 
+.shell .page > .list-view {
+  -fx-border-width: 0;
+}
+
 .scroll-bar {
   -fx-background-color: -color-border-subtle;
 }
@@ -6584,7 +6588,7 @@ Text {
 }
 .context-menu .menu-item {
   -fx-pref-height: 48px;
-  -fx-padding: 0 12px;
+  -fx-padding: 0 16px;
   -fx-background-radius: 0;
 }
 .context-menu .menu-item, .context-menu .menu-item:focused, .context-menu .menu-item:hover {
@@ -6606,7 +6610,16 @@ Text {
   -fx-background-color: transparent;
 }
 .context-menu .menu-item.title > .label {
+  -fx-padding: 0 0 0 0;
   -fx-text-fill: -color-fg-muted;
+  -fx-font-family: "Roboto Medium";
+}
+.context-menu .label.title {
+  -fx-font-size: 14px;
+  -fx-pref-height: 32px;
+  -fx-padding: 0 16px 0 16px;
+  -fx-text-fill: -color-fg-muted;
+  -fx-font-family: "Roboto Medium";
 }
 .context-menu .separator-menu-item {
   -fx-pref-height: -1;
@@ -6617,12 +6630,12 @@ Text {
   -fx-background-color: transparent;
 }
 .context-menu .separator:horizontal {
-  -fx-padding: 8px 0;
+  -fx-padding: 4px 0;
 }
 .context-menu .separator:horizontal .line {
   -fx-border-color: -color-menu-separator transparent transparent transparent;
   -fx-border-width: 1px 0 0 0;
-  -fx-border-insets: 0;
+  -fx-border-insets: 0 0;
 }
 
 .scene-menu .menu-surface {
@@ -6638,13 +6651,63 @@ Text {
   -fx-effect: none;
 }
 
-.context-menu .radio-menu-item:checked, .context-menu .radio-menu-item:checked:focused, .context-menu .radio-menu-item:checked:hover, .context-menu .radio-menu-item:checked:active {
+.menu-rows {
+  -mobile-trailing-marks: true;
+}
+
+.context-menu .radio-menu-item > .left-container, .context-menu .check-menu-item > .left-container {
+  -fx-padding: 0 21px 0 12px;
+}
+
+.context-menu .radio-menu-item > .left-container > .radio, .context-menu .radio-menu-item:checked > .left-container > .radio, .context-menu .radio-menu-item:focused:checked > .left-container > .radio, .context-menu .radio-menu-item:hover:checked > .left-container > .radio {
+  -fx-shape: none;
+  -fx-background-color: -color-fg-muted, -color-menu-bg;
+  -fx-background-insets: 0, 2px;
+  -fx-background-radius: 999px;
+  -fx-min-width: 20px;
+  -fx-min-height: 20px;
+  -fx-max-width: 20px;
+  -fx-max-height: 20px;
+}
+.context-menu .radio-menu-item:checked > .left-container > .radio, .context-menu .radio-menu-item:focused:checked > .left-container > .radio, .context-menu .radio-menu-item:hover:checked > .left-container > .radio {
+  -fx-background-color: -color-accent, -color-menu-bg, -color-accent;
+  -fx-background-insets: 0, 2px, 5px;
+}
+
+.context-menu .check-menu-item > .left-container > .check, .context-menu .check-menu-item:checked > .left-container > .check, .context-menu .check-menu-item:focused:checked > .left-container > .check, .context-menu .check-menu-item:hover:checked > .left-container > .check {
+  -fx-shape: none;
+  -fx-background-color: -color-fg-muted, -color-menu-bg;
+  -fx-background-insets: 0, 2px;
+  -fx-background-radius: 2px, 0;
+  -fx-padding: 3px;
+  -fx-min-width: 18px;
+  -fx-min-height: 18px;
+  -fx-max-width: 18px;
+  -fx-max-height: 18px;
+}
+.context-menu .check-menu-item > .left-container > .check > .mark, .context-menu .check-menu-item:checked > .left-container > .check > .mark, .context-menu .check-menu-item:focused:checked > .left-container > .check > .mark, .context-menu .check-menu-item:hover:checked > .left-container > .check > .mark {
+  -fx-shape: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
+  -fx-scale-shape: true;
+  -fx-background-color: transparent;
+  -fx-min-width: 12px;
+  -fx-min-height: 12px;
+  -fx-max-width: 12px;
+  -fx-max-height: 12px;
+}
+.context-menu .check-menu-item:checked > .left-container > .check, .context-menu .check-menu-item:focused:checked > .left-container > .check, .context-menu .check-menu-item:hover:checked > .left-container > .check {
+  -fx-background-color: -color-accent, -color-accent;
+}
+.context-menu .check-menu-item:checked > .left-container > .check > .mark, .context-menu .check-menu-item:focused:checked > .left-container > .check > .mark, .context-menu .check-menu-item:hover:checked > .left-container > .check > .mark {
+  -fx-background-color: -color-fg-emphasis;
+}
+
+.context-menu #choice-box-menu-item:checked, .context-menu #choice-box-menu-item:checked:focused, .context-menu #choice-box-menu-item:checked:hover, .context-menu #choice-box-menu-item:checked:active {
   -fx-background-color: -color-menu-selected;
 }
-.context-menu .radio-menu-item > .left-container {
+.context-menu #choice-box-menu-item > .left-container {
   -fx-padding: 0;
 }
-.context-menu .radio-menu-item > .left-container > .radio {
+.context-menu #choice-box-menu-item > .left-container > .radio {
   -fx-background-color: transparent;
   -fx-min-width: 0;
   -fx-max-width: 0;
@@ -6661,7 +6724,7 @@ Text {
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell {
   -fx-font-size: 16px;
   -fx-cell-size: 48px;
-  -fx-padding: 0 12px;
+  -fx-padding: 0 16px;
   -fx-background-radius: 0;
   -fx-background-color: transparent;
   -fx-text-fill: -color-fg-default;
@@ -7359,7 +7422,7 @@ Text {
   -fx-min-height: 48px;
   -fx-pref-height: 48px;
   -fx-max-height: 48px;
-  -fx-padding: 0 16px 16px 16px;
+  -fx-padding: 0 16px 10px 16px;
 }
 .large-title.medium > .label {
   -fx-font-size: 24px;

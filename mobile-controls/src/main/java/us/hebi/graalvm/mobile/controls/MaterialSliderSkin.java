@@ -18,10 +18,11 @@ import java.util.List;
 /**
  * Slider's own skin as Material 3's slider: an active track (style class "active-track") up to the
  * handle, a gap on each side of it, the inactive track ("inactive-track") after it with a stop dot
- * ("stop") at its end. Slider's track stays as the invisible touch area and its thumb is the
- * handle, so pressing, dragging and keys work as before. Like Material's the value jumps to a tap on
- * the track, where SliderSkin would slide the thumb there in 200 ms. A slider that snaps to its ticks
- * shows the value it will snap to in a bubble ("value-indicator") over the handle while pressed.
+ * ("stop") at its end. Slider's track stays as the invisible touch area, together with the rest of
+ * the slider as Material's, and its thumb is the handle, so pressing, dragging and keys work as
+ * before. Like Material's the value jumps to a tap on the track, where SliderSkin would slide the
+ * thumb there in 200 ms. A slider that snaps to its ticks shows the value it will snap to in a bubble
+ * ("value-indicator") over the handle while pressed.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -152,6 +153,16 @@ public class MaterialSliderSkin extends SliderSkin {
             }
         } else if (type == MouseEvent.MOUSE_RELEASED) {
             getSkinnable().getProperties().remove(Scrolling.class);
+        }
+        // Material's touch area is the whole slider: a press beside the track and the handle, e.g. on the handle's
+        // 44 dp across the 16 dp track, goes on as one on the track
+        if (event.getTarget() == getSkinnable()) {
+            if (type == MouseEvent.MOUSE_PRESSED) {
+                pressTrack(event.copyFor(track, track));
+                event.consume();
+            } else if (type == MouseEvent.MOUSE_DRAGGED && track.getOnMouseDragged() != null) {
+                track.getOnMouseDragged().handle(event.copyFor(track, track));
+            }
         }
     }
 

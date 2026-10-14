@@ -22,6 +22,7 @@ import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Control;
 import javafx.scene.control.DateCell;
 import javafx.scene.control.DatePicker;
@@ -32,6 +33,7 @@ import javafx.scene.control.Menu;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.PopupControl;
+import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.SplitMenuButton;
@@ -1612,6 +1614,56 @@ public class SceneMenuTest {
         }
     }
 
+    // a checked item's mark: UIMenu's checkmark 23 pt into the row before the text, Material's radio button and check
+    // box ending 37 dp before the row's end after it; the text where the title's starts. A ChoiceBox's choice on
+    // Android has no mark.
+    @Test
+    public void marksBeforeTheTextOnIosAndAtTheEndOnAndroid() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var button = (MenuButton) control(platform, "MenuButton");
+            FxPlatform.runAndWait(() -> {
+                var radio = new RadioMenuItem("Radio");
+                radio.setSelected(true);
+                var check = new CheckMenuItem("Check");
+                check.setSelected(true);
+                button.getItems().setAll(SceneMenu.title("Section"), radio, check);
+            });
+            var page = page(button, 100, 60);
+            FxPlatform.runAndWait(button::show);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var title = bounds(rows(page.root).get(0).lookup(".label"));
+                for (int i = 1; i <= 2; i++) {
+                    var row = rows(page.root).get(i);
+                    var what = platform + " " + text(row);
+                    var mark = bounds(row.lookup(i == 1 ? ".radio" : ".check"));
+                    var label = bounds(row.lookup(".label"));
+                    var box = bounds(row);
+                    assertEquals(title.getMinX(), label.getMinX(), 0.5, what + " under the title");
+                    if (platform == MobileOs.IOS) {
+                        assertEquals(23, mark.getMinX() - box.getMinX(), 0.5, what);
+                        assertTrue(mark.getMaxX() < label.getMinX(), what + " before the text");
+                    } else {
+                        assertEquals(37, box.getMaxX() - mark.getMaxX(), 0.5, what);
+                        assertTrue(mark.getMinX() > label.getMaxX(), what + " after the text");
+                    }
+                }
+                button.hide();
+            });
+            if (platform == MobileOs.ANDROID) {
+                var choice = control(platform, "ChoiceBox");
+                var choicePage = page(choice, 100, 60);
+                FxPlatform.runAndWait(() -> show(choice));
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var row = rows(choicePage.root).get(1);
+                    assertEquals(0, row.lookup(".radio").getLayoutBounds().getWidth(), "the choice's mark");
+                    hide(choice);
+                });
+            }
+        }
+    }
+
     // back and Escape through the root, and a navigation
     @Test
     public void backEscapeAndANavigationCloseIt() throws Exception {
@@ -2046,6 +2098,11 @@ public class SceneMenuTest {
     private static Bounds cardBounds(MobileRoot root) {
         var card = menu(root).getCard();
         return root.sceneToLocal(card.localToScene(card.getLayoutBounds()));
+    }
+
+    // in the scene
+    private static Bounds bounds(Node node) {
+        return node.localToScene(node.getLayoutBounds());
     }
 
     // a list's are its cells with an item, a calendar's the days of its month

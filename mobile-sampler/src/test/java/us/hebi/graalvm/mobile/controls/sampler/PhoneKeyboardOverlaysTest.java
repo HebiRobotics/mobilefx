@@ -105,13 +105,7 @@ public class PhoneKeyboardOverlaysTest {
                 var card = bounds(sampler.root.lookup(".scene-dialog .dialog-pane"));
                 assertEquals(open.getHeight(), card.getHeight(), phone + " card keeps its height");
                 assertTrue(card.getMinY() < open.getMinY() && card.getMaxY() <= phone.keyboardTop(), phone + " whole card up, above the keyboard " + card);
-                // The S20 leaves 192 dp between the sampler's bar and the keyboard, less than the card of 204 dp: it ends
-                // on the keyboard and its top lies over the sampler's bar
-                if (phone == Phone.GALAXY_S20) {
-                    assertEquals(phone.keyboardTop(), card.getMaxY(), phone + " card ends on the keyboard");
-                } else {
-                    assertTrue(card.getMinY() >= phone.pageTop, phone + " card below the sampler's bar " + card);
-                }
+                assertTrue(card.getMinY() >= phone.pageTop, phone + " card below the sampler's bar " + card);
                 var field = bounds(sampler.field(".scene-dialog"));
                 assertTrue(field.getMinY() >= card.getMinY() && field.getMaxY() <= phone.keyboardTop(),
                         phone + " field in the card above the keyboard " + field);
@@ -462,10 +456,11 @@ public class PhoneKeyboardOverlaysTest {
     // below its bar, and its keyboard's overlap of the screen with the curve the platform library reports
     private enum Phone {
 
-        // the page picker and two rows of switches of 44 pt, 8 pt apart and around
-        IPHONE_14_PRO(MobileOs.IOS, 393, 852, 59, 34, 59 + 4 * 8 + 3 * 44, 336, Interpolator.SPLINE(0.38, 0.7, 0.125, 1)),
-        // with the navigation bar of three buttons, page and keyboard as measured on the phone (part 17)
-        GALAXY_S20(MobileOs.ANDROID, 360, 800, 24, 48, 266, 342, Interpolator.SPLINE(0.2, 0, 0, 1));
+        // one row of the page picker and the settings button, the page as measured on the phone (sampler dc75085)
+        IPHONE_14_PRO(MobileOs.IOS, 393, 852, 59, 34, 119, 336, Interpolator.SPLINE(0.38, 0.7, 0.125, 1)),
+        // with the navigation bar of three buttons, the page as measured on the phone (sampler dc75085), the keyboard
+        // as measured in part 17
+        GALAXY_S20(MobileOs.ANDROID, 360, 800, 24, 48, 98, 342, Interpolator.SPLINE(0.2, 0, 0, 1));
 
         Phone(MobileOs platform, double width, double height, double statusBar, double navigationBar, double pageTop,
               double keyboard, Interpolator keyboardCurve) {

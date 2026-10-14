@@ -250,6 +250,41 @@ public class CalendarViewTest {
     }
 
     @Test
+    public void tapBesideOrOnTheBandShowsTheDays() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
+                layOut(platform, calendar);
+                var wheels = calendar.lookupAll(".wheel-picker").stream().map(node -> (WheelPicker<?>) node).toList();
+                var months = wheels.get(0);
+                tap(title(calendar));
+                var middle = months.localToScene(months.getWidth() / 2, months.getHeight() / 2);
+                double row = calendar.lookupAll(".selection").stream().filter(band -> band.getParent() == calendar)
+                        .findFirst().orElseThrow().getLayoutBounds().getHeight();
+
+                // a row above the band turns the wheel there
+                tapAt(months, middle.getX(), middle.getY() - 2 * row);
+                assertTrue(months.isVisible(), platform.name());
+                assertEquals(YearMonth.of(2026, 8), calendar.getDisplayedMonth(), platform.name());
+                tapAt(months, middle.getX(), middle.getY());
+                assertFalse(months.isVisible(), platform + " the value itself");
+                assertEquals(YearMonth.of(2026, 8), calendar.getDisplayedMonth(), platform.name());
+
+                tap(title(calendar));
+                months.setSelectedIndex(2);
+                var beside = calendar.localToScene(4, months.getBoundsInParent().getMinY() + 4);
+                tapAt(calendar, beside.getX(), beside.getY());
+                assertFalse(months.isVisible(), platform + " beside the wheels");
+                assertEquals(YearMonth.of(2026, 3), calendar.getDisplayedMonth(), platform.name());
+                // a wheel that comes to rest after it went keeps the days
+                months.setSelectedIndex(4);
+                assertFalse(months.isVisible(), platform.name());
+                assertEquals(YearMonth.of(2026, 5), calendar.getDisplayedMonth(), platform.name());
+            });
+        }
+    }
+
+    @Test
     public void accessibility() {
         FxPlatform.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
@@ -317,6 +352,12 @@ public class CalendarViewTest {
         var center = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
         fire(node, MouseEvent.MOUSE_PRESSED, center.getX(), center.getY());
         fire(node, MouseEvent.MOUSE_RELEASED, center.getX(), center.getY());
+    }
+
+    // on the node the scene picks there
+    private static void tapAt(Node node, double sceneX, double sceneY) {
+        fire(node, MouseEvent.MOUSE_PRESSED, sceneX, sceneY);
+        fire(node, MouseEvent.MOUSE_RELEASED, sceneX, sceneY);
     }
 
     // in steps, as a finger moves

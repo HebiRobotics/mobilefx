@@ -1249,7 +1249,14 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   -fx-spacing: 6px;
   -fx-padding: 0 14px;
   -fx-background-color: -color-neutral-muted;
-  -fx-background-radius: $radius;
+
+  // UIButton's capsule of 34 pt inside the target, as the stock buttons
+  @if $ios {
+    -fx-background-insets: 5px 0;
+    -fx-background-radius: 999px;
+  } @else {
+    -fx-background-radius: $radius;
+  }
 
   .label {
     -fx-font-weight: bold;
@@ -1338,6 +1345,11 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
       -fx-border-insets: 0 $list-separator-inset;
     }
   }
+}
+
+// a list that is a shell's page runs from edge to edge as its ScrollPane does, without a frame over the bars
+.shell .page > .list-view {
+  -fx-border-width: 0;
 }
 
 // The stock bar of a scroller, which Scrolling shows while the content moves. The padding keeps the thumb off

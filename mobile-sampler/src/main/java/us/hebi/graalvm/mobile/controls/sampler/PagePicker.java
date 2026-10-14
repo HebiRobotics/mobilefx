@@ -1,8 +1,8 @@
 package us.hebi.graalvm.mobile.controls.sampler;
 
-import javafx.geometry.Insets;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.Separator;
 import javafx.scene.control.SeparatorMenuItem;
 import us.hebi.graalvm.mobile.controls.sampler.SamplerPages.SamplerPage;
 
@@ -15,13 +15,17 @@ import us.hebi.graalvm.mobile.controls.sampler.SamplerPages.SamplerPage;
 final class PagePicker {
 
     /**
-     * @return a box whose items are the pages and, before each group, a separator that shows the group's name
+     * @return a box whose items are the pages and, before each group, a separator that shows the group's name,
+     * from the second group on after a menu's group line
      */
     static ChoiceBox<Object> create() {
         var picker = new ChoiceBox<>();
         String group = null;
         for (SamplerPage page : SamplerPages.all()) {
             if (!page.getGroup().equals(group)) {
+                if (group != null) {
+                    picker.getItems().add(new Separator());
+                }
                 group = page.getGroup();
                 picker.getItems().add(title(group));
             }
@@ -38,11 +42,10 @@ final class PagePicker {
                 .skip(index).findFirst().orElseThrow();
     }
 
-    // TODO: a menu has no section title yet, a separator with a label in the place of its line stands in
+    // a ChoiceBox's item cannot be a MenuItem, the themes draw the label as a menu's section title
     private static SeparatorMenuItem title(String group) {
         var label = new Label(group);
-        label.getStyleClass().addAll("text-caption", "text-muted");
-        label.setPadding(new Insets(12, 16, 4, 16));
+        label.getStyleClass().add("title");
         var title = new SeparatorMenuItem();
         title.setContent(label);
         return title;

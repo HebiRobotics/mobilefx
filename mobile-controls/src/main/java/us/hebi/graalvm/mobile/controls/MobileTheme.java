@@ -44,7 +44,7 @@ import java.util.function.Supplier;
  * :ios or :android for the app's own stylesheets. A long press shows a node's tooltip on its root, a
  * finger held past iOS's long press still acts when it lifts ({@link TouchHold}), and on iOS a button
  * also acts at a lift close to it ({@link LiftBand}). Everything switches live, on the FX thread. The
- * Android theme brings its Roboto along for an iPhone or a desktop.
+ * Android theme brings its Roboto along for an iPhone or a desktop, and its Medium for Android.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -152,7 +152,7 @@ public final class MobileTheme {
      * The stylesheet of a platform, e.g. for Scene.setUserAgentStylesheet without {@link #install}. The
      * popup of a ComboBox or DatePicker then takes its first CSS pass with the application's stylesheet,
      * Modena, whose lookups fail and log warnings, as JavaFX copies the scene's only when it shows.
-     * The first call for Android loads the theme's Roboto where the system is not Android.
+     * The first call for Android loads the theme's Roboto, on Android only its Medium.
      */
     public static String getStylesheet(MobileOs platform) {
         String name = switch (platform) {
@@ -166,13 +166,15 @@ public final class MobileTheme {
         return Objects.requireNonNull(MobileTheme.class.getResource("theme/" + name), name).toExternalForm();
     }
 
-    // JavaFX knows a regular and a bold font per family, so Medium becomes a family of its own, "Roboto Medium"
+    // JavaFX knows a regular and a bold font per family, so Medium becomes a family of its own, "Roboto Medium",
+    // which Android's own Roboto lacks
     private static void loadRoboto() {
-        if (robotoLoaded || MobileOs.current() == MobileOs.ANDROID) {
+        if (robotoLoaded) {
             return;
         }
         robotoLoaded = true;
-        for (String weight : List.of("Regular", "Medium", "Bold")) {
+        var weights = MobileOs.current() == MobileOs.ANDROID ? List.of("Medium") : List.of("Regular", "Medium", "Bold");
+        for (String weight : weights) {
             String name = "theme/fonts/Roboto-" + weight + ".ttf";
             try (var font = Objects.requireNonNull(MobileTheme.class.getResourceAsStream(name), name)) {
                 // null where JavaFX cannot load it, the system's font stays then

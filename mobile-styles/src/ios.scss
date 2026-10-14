@@ -100,6 +100,9 @@
   $divider-insets: 0 16px 0 0,
   $header-height: 28px
 );
+// UIMenu of iOS 27: a 1 pt line inset 24.5 pt between groups, 10 pt of air each side, in the palette's
+// -color-menu-separator, titles 13 pt semibold, cap 14 pt below the card top. A checkmark of about 10 pt at 23 pt
+// from the card's side moves the rows' text and the titles to 44 pt.
 @use "mobile/menu" with (
   $platform: ios,
   $radius: 13px,
@@ -109,9 +112,16 @@
   $row-height: 42px,
   $row-padding-x: 16px,
   $row-separator: 0,
-  $group-padding: 0,
-  $group-separator: 8px,
+  $group-padding: 10px,
+  $group-separator: 1px,
+  $group-inset: 24.5px,
+  $separator: false,
+  $check-size: 10px,
+  $check-before: 7px,
+  $check-after: 10px,
   $title-height: 28px,
+  $title-font-weight: bold,
+  $title-padding-bottom: 10px,
   $shadow-radius: 32px,
   $shadow-offset-y: 8px,
   $box-width: selected,

@@ -198,6 +198,30 @@ public class MaterialSliderSkinTest {
         });
     }
 
+    // Material's handle is a bar of 4 x 44 dp across the 16 dp track, which a finger takes by its top beside the bar
+    @Test
+    public void pressAtTheHandlesTopTakesIt() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var slider = new Slider(0, 100, 40);
+            var scroll = inAPage(slider, MobileOs.ANDROID);
+            var thumb = part(slider, "thumb");
+            var track = part(slider, "track");
+            assertEquals(48, slider.getHeight());
+            double dy = thumb.getLayoutY() + 2 - slider.getHeight() / 2;
+            double x = xOf(slider, 40) + 6;
+            var at = slider.localToScene(x, slider.getHeight() / 2 + dy);
+            assertFalse(thumb.contains(thumb.sceneToLocal(at)) || track.contains(track.sceneToLocal(at)), "only the slider there");
+            slider.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, x, dy));
+            assertEquals(40, slider.getValue(), 3, "the handle where it was");
+            slider.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 60), dy));
+            slider.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 70), dy - 100));
+            assertEquals(70, slider.getValue(), 1, "follows the finger");
+            slider.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 70), dy - 100));
+            assertEquals(70, slider.getValue(), 1);
+            assertEquals(0, Scrolling.getOffset(scroll), "the page stays");
+        });
+    }
+
     private static class PressableSlider extends Slider {
 
         PressableSlider(double min, double max, double value) {

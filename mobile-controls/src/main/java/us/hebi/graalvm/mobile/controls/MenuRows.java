@@ -4,7 +4,13 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.property.Property;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.ObservableList;
+import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
+import javafx.css.SimpleStyleableBooleanProperty;
+import javafx.css.StyleConverter;
+import javafx.css.Styleable;
+import javafx.css.StyleableBooleanProperty;
+import javafx.css.StyleableProperty;
 import javafx.geometry.HPos;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
@@ -29,6 +35,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -39,7 +46,8 @@ import java.util.function.Consumer;
  * The row under a finger that has not moved is lit and chosen at the lift, a finger that moves scrolls rows
  * taller than their room as it scrolls a page ({@link Scrolling}): on with the platform's fling after the lift,
  * past their ends by UIScrollView's rubber band in the iOS theme and stretched like Android 12's EdgeEffect in
- * the Android one. A Menu's row shows its items in place under a row that leads back.
+ * the Android one. A Menu's row shows its items in place under a row that leads back. With -mobile-trailing-marks
+ * the check and radio marks sit at the rows' end, as Material's, and the text starts at the rows' start.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -51,6 +59,7 @@ final class MenuRows extends Region {
      */
     MenuRows(Consumer<MenuItem> onChosen) {
         this.onChosen = onChosen;
+        getStyleClass().add("menu-rows");
         box.setManaged(false);
         getChildren().add(box);
         setClip(clip);
@@ -310,6 +319,15 @@ final class MenuRows extends Region {
         return snapSizeX(part.prefWidth(part.getContentBias() == Orientation.VERTICAL ? snapSizeY(part.prefHeight(-1)) : -1));
     }
 
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
+    }
+
     @Override
     protected double computeMinWidth(double height) {
         return 0;
@@ -420,7 +438,7 @@ final class MenuRows extends Region {
             if (item instanceof CustomMenuItem custom) {
                 getChildren().add(custom.getContent());
             } else {
-                Node mark = item instanceof RadioMenuItem ? new Region() : item instanceof CheckMenuItem ? new StackPane() : null;
+                Node mark = item instanceof RadioMenuItem ? new Region() : item instanceof CheckMenuItem ? new StackPane(checkMark()) : null;
                 if (mark != null) {
                     mark.getStyleClass().add(item instanceof RadioMenuItem ? "radio" : "check");
                     left = new StackPane(mark);
@@ -471,21 +489,25 @@ final class MenuRows extends Region {
         protected void layoutChildren() {
             double height = prefHeight(-1);
             double x = snappedLeftInset();
+            boolean trailing = trailingMarks.get();
+            // where the columns after the marks start
+            double start = trailing ? x : x + leftWidth;
             if (left != null) {
                 left.resize(left.prefWidth(-1), left.prefHeight(-1));
-                positionInArea(left, x, 0, leftWidth, height, 0, HPos.LEFT, VPos.CENTER);
+                positionInArea(left, trailing ? getWidth() - snappedRightInset() - leftWidth : x, 0, leftWidth, height, 0,
+                        trailing ? HPos.RIGHT : HPos.LEFT, VPos.CENTER);
             }
             if (graphic != null) {
                 graphic.resize(graphic.prefWidth(-1), graphic.prefHeight(-1));
-                positionInArea(graphic, x + leftWidth, 0, graphicWidth, height, 0, HPos.LEFT, VPos.CENTER);
+                positionInArea(graphic, start, 0, graphicWidth, height, 0, HPos.LEFT, VPos.CENTER);
             }
             if (label != null) {
                 label.resize(label.prefWidth(-1), label.prefHeight(-1));
-                positionInArea(label, x + leftWidth + graphicWidth, 0, labelWidth, height, 0, HPos.LEFT, VPos.CENTER);
+                positionInArea(label, start + graphicWidth, 0, labelWidth, height, 0, HPos.LEFT, VPos.CENTER);
             }
             if (right != null) {
                 right.resize(right.prefWidth(-1), right.prefHeight(-1));
-                positionInArea(right, x + leftWidth + graphicWidth + labelWidth, 0, rightWidth, height, 0, HPos.RIGHT, VPos.CENTER);
+                positionInArea(right, start + graphicWidth + labelWidth, 0, rightWidth, height, 0, HPos.RIGHT, VPos.CENTER);
             }
             if (item instanceof CustomMenuItem custom) {
                 Node content = custom.getContent();
@@ -529,6 +551,13 @@ final class MenuRows extends Region {
 
     }
 
+    // the tick in a check box, as a CheckBox's
+    private static Region checkMark() {
+        var mark = new Region();
+        mark.getStyleClass().add("mark");
+        return mark;
+    }
+
     private final Consumer<MenuItem> onChosen;
     private final Box box = new Box();
     private final Rectangle clip = new Rectangle();
@@ -549,8 +578,37 @@ final class MenuRows extends Region {
     private boolean moved;
     private Row pressed;
     private Row active;
+    private final StyleableBooleanProperty trailingMarks = new SimpleStyleableBooleanProperty(TRAILING_MARKS, this, "trailingMarks") {
+        @Override
+        protected void invalidated() {
+            for (Node node : box.rows()) {
+                if (node instanceof Row row) {
+                    row.requestLayout();
+                }
+            }
+        }
+    };
 
     private static final PseudoClass CHECKED = PseudoClass.getPseudoClass("checked");
     private static final PseudoClass DISABLED = PseudoClass.getPseudoClass("disabled");
+    private static final CssMetaData<MenuRows, Boolean> TRAILING_MARKS = new CssMetaData<>("-mobile-trailing-marks",
+            StyleConverter.getBooleanConverter(), false) {
+        @Override
+        public boolean isSettable(MenuRows rows) {
+            return !rows.trailingMarks.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Boolean> getStyleableProperty(MenuRows rows) {
+            return rows.trailingMarks;
+        }
+    };
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(Region.getClassCssMetaData());
+        list.add(TRAILING_MARKS);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
 
 }

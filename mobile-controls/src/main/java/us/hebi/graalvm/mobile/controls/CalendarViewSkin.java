@@ -10,6 +10,7 @@ import javafx.css.StyleableProperty;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -49,7 +50,9 @@ import java.util.stream.IntStream;
  * :disabled outside min and max, and :keyboard-focus where the arrow keys are. The month slides sideways
  * after a chevron and follows a finger's swipe, it jumps under reduced motion. A tap on the title shows
  * month and year wheels ("wheel-picker") under a band ("selection") instead of the days, the title is
- * then :expanded. A screen reader sees the days as radio buttons with their full date.
+ * then :expanded. The wheels show their month at once, and a tap on the title again or anywhere below
+ * it but on another row of a wheel shows the days of the month they are on. A screen reader sees the
+ * days as radio buttons with their full date.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -127,6 +130,7 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
         registerChangeListener(months.selectedIndexProperty(), obs -> pickWheels());
         registerChangeListener(years.selectedIndexProperty(), obs -> pickWheels());
         control.addEventHandler(KeyEvent.KEY_PRESSED, onKey);
+        control.addEventFilter(MouseEvent.ANY, onWheelsTap);
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -141,6 +145,7 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
     @Override
     public void dispose() {
         getSkinnable().removeEventHandler(KeyEvent.KEY_PRESSED, onKey);
+        getSkinnable().removeEventFilter(MouseEvent.ANY, onWheelsTap);
         super.dispose();
     }
 
@@ -344,8 +349,30 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
             month = YearMonth.from(max);
         }
         getSkinnable().setDisplayedMonth(month);
-        // the wheels turn back onto a month that was outside
-        showWheels(true);
+        // the wheels turn back onto a month that was outside, one that came to rest after they went stays away
+        if (wheelsShowing) {
+            showWheels(true);
+        }
+    }
+
+    // A tap below the title shows the days again, on the band as well, one on another row turns its wheel to it. A
+    // filter, since the wheels' skins consume their presses (SkinBase.consumeMouseEvents).
+    private void handleWheelsTap(MouseEvent event) {
+        if (event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
+        if (event.getEventType() == MouseEvent.MOUSE_PRESSED) {
+            tapStart = wheelsShowing ? new Point2D(event.getSceneX(), event.getSceneY()) : null;
+        } else if (event.getEventType() == MouseEvent.MOUSE_RELEASED && tapStart != null) {
+            boolean tapped = wheelsShowing && tapStart.distance(event.getSceneX(), event.getSceneY()) <= Gestures.TOUCH_SLOP;
+            tapStart = null;
+            var at = getSkinnable().sceneToLocal(event.getSceneX(), event.getSceneY());
+            boolean onRow = (months.getBoundsInParent().contains(at) || years.getBoundsInParent().contains(at))
+                    && !band.getBoundsInParent().contains(at);
+            if (tapped && at.getY() >= title.getBoundsInParent().getMaxY() && !onRow) {
+                showWheels(false);
+            }
+        }
     }
 
     private void handle(MouseEvent event) {
@@ -538,7 +565,10 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
     private final WheelPicker<Integer> years = new WheelPicker<>();
     private final EventHandler<MouseEvent> onMouse = this::handle;
     private final EventHandler<KeyEvent> onKey = this::handle;
+    private final EventHandler<MouseEvent> onWheelsTap = this::handleWheelsTap;
     private boolean wheelsShowing;
+    // where a press went down while the wheels showed
+    private Point2D tapStart;
     private boolean syncing;
     private boolean tracking;
     private double pressX = Double.NaN;

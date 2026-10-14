@@ -131,6 +131,24 @@ public class RangeSliderTest {
         });
     }
 
+    // Material's handle is a bar of 4 x 44 dp across the 16 dp track, which a finger takes by its top beside the bar
+    @Test
+    public void pressAtAHandlesTopTakesIt() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var slider = new RangeSlider(0, 100, 20, 70);
+            layOut(slider, MobileOs.ANDROID, true);
+            var high = part(slider, "thumb", "high");
+            assertEquals(48, slider.getHeight());
+            double dy = high.getLayoutY() + 2 - slider.getHeight() / 2;
+            slider.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, xOf(slider, 70) + 6, dy));
+            assertEquals(70, slider.getHigh(), 3, "the handle where it was");
+            slider.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 85), dy));
+            slider.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 85), dy));
+            assertEquals(85, slider.getHigh(), 1, "follows the finger");
+            assertEquals(20, slider.getLow());
+        });
+    }
+
     @Test
     public void thumbsDoNotCross() throws Exception {
         FxPlatform.runAndWait(() -> {

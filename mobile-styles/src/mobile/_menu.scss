@@ -1,10 +1,12 @@
 // The stock menus and lists that drop from a control: ContextMenu (also MenuButton's and ChoiceBox's) and
-// ComboBox's list. UIMenu on iOS, 42 pt rows with 10 pt above the first and below the last, a band between
-// groups and a checkmark on the left of the selected item; Material 3's menu on Android, 48 dp rows, a divider between
-// groups and the selected item in a container colour. -color-menu-bg is the container, -color-menu-separator
-// the lines, -color-menu-selected the selected item's fill on Android. A ChoiceBox drops its menu below the box,
+// ComboBox's list. UIMenu on iOS, 42 pt rows with 10 pt above the first and below the last, a 1 pt line inset
+// 24.5 pt between groups with 10 pt of air each side and a checkmark on the left of the selected item; Material
+// 3's menu on Android, 48 dp rows, a divider between groups and a radio button or check box at the end of a
+// checkable item, the selected item of a ChoiceBox's or ComboBox's in a container colour. -color-menu-bg is the
+// container, -color-menu-separator the lines, -color-menu-selected that fill on Android. A ChoiceBox drops its menu below the box,
 // a ComboBox's list scrolls without closing and is a UIMenu on iOS too, where both lie over the box. The closed
 // box of both is as wide as -mobile-width says.
+@use "sass:math";
 @use "settings/config" as cfg;
 @use "settings/icons";
 @use "type" as *;
@@ -24,8 +26,23 @@ $row-separator: 0.5px !default;
 // a SeparatorMenuItem: the space around the line and its width
 $group-padding: 0 !default;
 $group-separator: 8px !default;
-// a section's caption, a MenuItem with the style class title. Not measured.
+// the line's distance from the card's sides
+$group-inset: 0 !default;
+// the lines' colour, false for the palette's own -color-menu-separator
+$separator: -color-border-muted !default;
+// the column of the check and radio marks, in front of the rows' text on iOS and at the rows' end on Android: the
+// iOS mark's size and the space before and after the mark
+$check-size: cfg.$checkbox-mark-size !default;
+$check-before: 0 !default;
+$check-after: 1em !default;
+// a section's caption, a MenuItem with the style class title
 $title-height: 28px !default;
+// its weight where that is a family of its own, as Roboto's Medium
+$title-font-family: null !default;
+// and where it is the font's bold, as SF Semibold, which is JavaFX's bold of System
+$title-font-weight: null !default;
+// the space under its text, which lifts the text in its height
+$title-padding-bottom: 0 !default;
 $shadow-radius: 32px !default;
 $shadow-offset-y: 8px !default;
 // the closed box of a ComboBox and a ChoiceBox: selected for the selected value's width, longest for the
@@ -35,9 +52,16 @@ $box-width: selected !default;
 $list-min-width: null !default;
 $list-max-width: null !default;
 
+// a size in em at the rows' text size in px
+@function px($size) {
+  @return if(math.unit($size) == "em", math.div($size, 1em) * size(body), $size);
+}
+
 .context-menu, .combo-box-popup, .menu-surface {
   -color-menu-bg: -color-bg-overlay;
-  -color-menu-separator: -color-border-muted;
+  @if $separator {
+    -color-menu-separator: $separator;
+  }
   -color-menu-selected: -color-neutral-muted;
 }
 
@@ -88,8 +112,8 @@ $list-max-width: null !default;
     }
   }
 
-  // UIMenu's inline section title. Material's menu has none, there it is a list's section header. Muted in
-  // place of AtlantaFX's dimmed disabled item.
+  // UIMenu's inline section title. Material's menu has none, there it is drawn as a navigation drawer's
+  // headline, Title Small in Medium. Muted in place of AtlantaFX's dimmed disabled item.
   .menu-item.title {
     @include type(section);
     -fx-pref-height: $title-height;
@@ -99,9 +123,26 @@ $list-max-width: null !default;
       -fx-background-color: transparent;
     }
 
+    // the row centres its label whatever the row's padding
     > .label {
+      -fx-padding: 0 0 $title-padding-bottom 0;
       -fx-text-fill: -color-fg-muted;
+      -fx-font-family: $title-font-family;
+      -fx-font-weight: $title-font-weight;
     }
+  }
+
+  // The same title where an item cannot be a MenuItem, as a ChoiceBox's: a label with the style class title as
+  // a SeparatorMenuItem's content, which the menu lays out at its start. Its text starts at the rows' labels,
+  // after the check column of a ChoiceBox's rows on iOS, at the rows' size.
+  .label.title {
+    @include type(section);
+    -fx-pref-height: $title-height;
+    -fx-padding: 0 $row-padding-x $title-padding-bottom
+      ($row-padding-x + if($ios, math.ceil(px($check-before) + px($check-size) + px($check-after)), 0px));
+    -fx-text-fill: -color-fg-muted;
+    -fx-font-family: $title-font-family;
+    -fx-font-weight: $title-font-weight;
   }
 
   .separator-menu-item {
@@ -120,7 +161,7 @@ $list-max-width: null !default;
     .line {
       -fx-border-color: -color-menu-separator transparent transparent transparent;
       -fx-border-width: $group-separator 0 0 0;
-      -fx-border-insets: 0;
+      -fx-border-insets: 0 $group-inset;
     }
   }
 }
@@ -140,6 +181,18 @@ $list-max-width: null !default;
 }
 
 @if $ios {
+  .radio-menu-item > .left-container, .check-menu-item > .left-container {
+    -fx-padding: 0 $check-after 0 $check-before;
+  }
+
+  .radio-menu-item:checked > .left-container > .radio,
+  .check-menu-item:checked > .left-container > .check {
+    -fx-min-height: $check-size;
+    -fx-min-width: $check-size;
+    -fx-max-height: $check-size;
+    -fx-max-width: $check-size;
+  }
+
   .radio-menu-item:checked > .left-container > .radio,
   .check-menu-item:checked > .left-container > .check,
   .radio-menu-item:focused:checked > .left-container > .radio,
@@ -147,7 +200,75 @@ $list-max-width: null !default;
     -fx-background-color: -color-fg-default;
   }
 } @else {
+  .menu-rows {
+    -mobile-trailing-marks: true;
+  }
+
+  .context-menu .radio-menu-item > .left-container, .context-menu .check-menu-item > .left-container {
+    -fx-padding: 0 $check-after 0 $check-before;
+  }
+
+  // Material's radio button, a 20 dp ring with a 10 dp dot when checked
   .context-menu .radio-menu-item {
+    &, &:checked, &:focused:checked, &:hover:checked {
+      > .left-container > .radio {
+        -fx-shape: none;
+        -fx-background-color: -color-fg-muted, -color-menu-bg;
+        -fx-background-insets: 0, 2px;
+        -fx-background-radius: 999px;
+        -fx-min-width: 20px;
+        -fx-min-height: 20px;
+        -fx-max-width: 20px;
+        -fx-max-height: 20px;
+      }
+    }
+
+    &:checked, &:focused:checked, &:hover:checked {
+      > .left-container > .radio {
+        -fx-background-color: -color-accent, -color-menu-bg, -color-accent;
+        -fx-background-insets: 0, 2px, 5px;
+      }
+    }
+  }
+
+  // and its check box, 18 dp with a 2 dp outline, filled with the tick when checked
+  .context-menu .check-menu-item {
+    &, &:checked, &:focused:checked, &:hover:checked {
+      > .left-container > .check {
+        -fx-shape: none;
+        -fx-background-color: -color-fg-muted, -color-menu-bg;
+        -fx-background-insets: 0, 2px;
+        -fx-background-radius: 2px, 0;
+        -fx-padding: 3px;
+        -fx-min-width: 18px;
+        -fx-min-height: 18px;
+        -fx-max-width: 18px;
+        -fx-max-height: 18px;
+
+        > .mark {
+          @include icons.get("check", true);
+          -fx-background-color: transparent;
+          -fx-min-width: 12px;
+          -fx-min-height: 12px;
+          -fx-max-width: 12px;
+          -fx-max-height: 12px;
+        }
+      }
+    }
+
+    &:checked, &:focused:checked, &:hover:checked {
+      > .left-container > .check {
+        -fx-background-color: -color-accent, -color-accent;
+
+        > .mark {
+          -fx-background-color: -color-fg-emphasis;
+        }
+      }
+    }
+  }
+
+  // a ChoiceBox's choice in the container colour without a mark, as Material's exposed dropdown menu
+  .context-menu #choice-box-menu-item {
     &:checked, &:checked:focused, &:checked:hover, &:checked:active {
       -fx-background-color: -color-menu-selected;
     }
@@ -210,15 +331,15 @@ $list-max-width: null !default;
       -fx-skin: "us.hebi.graalvm.mobile.controls.CheckmarkListCellSkin";
 
       > .left-container {
-        -fx-padding: 0 1em 0 0;
+        -fx-padding: 0 $check-after 0 $check-before;
 
         > .check {
           @include icons.get("check", true);
           -fx-background-color: transparent;
-          -fx-min-height: cfg.$checkbox-mark-size;
-          -fx-min-width: cfg.$checkbox-mark-size;
-          -fx-max-height: cfg.$checkbox-mark-size;
-          -fx-max-width: cfg.$checkbox-mark-size;
+          -fx-min-height: $check-size;
+          -fx-min-width: $check-size;
+          -fx-max-height: $check-size;
+          -fx-max-width: $check-size;
         }
       }
 

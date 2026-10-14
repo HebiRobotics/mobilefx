@@ -206,6 +206,7 @@ public class ShellContentInsetTest {
             shell.select("Two");
             layOut(shell);
             assertEquals(0, listPage.getContentInset());
+            assertEquals(Insets.EMPTY, list.getInsets(), "no frame of its own over the bar's line");
             assertEquals(inScene(tabBar).getMinY(), inScene(list).getMaxY());
             assertEquals(inScene(list).getMaxY() - list.snappedBottomInset(), inScene(list.lookup(".virtual-flow")).getMaxY());
             var cells = cells(list);

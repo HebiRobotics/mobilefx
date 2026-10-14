@@ -156,8 +156,8 @@ public class PhoneCheckPagesTest {
                     double middle = control.localToScene(control.getLayoutBounds()).getCenterY();
                     assertTrue(middle > phone.height / 2, phone + " in the lower half " + control);
                     if (phone == Phone.IPHONE_14_PRO) {
-                        // one row: the page's 480 pt less its padding of 16 and half a control
-                        assertEquals(phone.pageTop + 480 - 16 - 23, middle, 1, control.toString());
+                        // one row: the page's 640 pt less its padding of 16 and half a control
+                        assertEquals(phone.pageTop + 640 - 16 - 23, middle, 1, control.toString());
                     }
                 }
             });
@@ -599,7 +599,7 @@ public class PhoneCheckPagesTest {
             return SamplerPages.all().stream().filter(page -> page.getName().equals(name)).findFirst().orElseThrow().create();
         });
         var scene = FxPlatform.showScene(() -> {
-            // one of the sampler's switches
+            // a switch in place of the picker and the settings button of the sampler's one row
             var chrome = new ToggleButton("Dark");
             chrome.setId(CHROME);
             var bar = new StackPane(chrome);
@@ -760,10 +760,10 @@ public class PhoneCheckPagesTest {
     // begins below its bar
     private enum Phone {
 
-        // the page picker and two rows of switches of 44 pt, 8 pt apart and around
-        IPHONE_14_PRO(MobileOs.IOS, 393, 852, 59, 34, 59 + 4 * 8 + 3 * 44),
-        // with the navigation bar of three buttons, the page as read off a shot of the sampler
-        GALAXY_S20(MobileOs.ANDROID, 360, 800, 24, 48, 258);
+        // one row of the page picker and the settings button, the page as measured on the phone (sampler dc75085)
+        IPHONE_14_PRO(MobileOs.IOS, 393, 852, 59, 34, 119),
+        // with the navigation bar of three buttons, the page as measured on the phone (sampler dc75085)
+        GALAXY_S20(MobileOs.ANDROID, 360, 800, 24, 48, 98);
 
         Phone(MobileOs platform, double width, double height, double statusBar, double navigationBar, double pageTop) {
             this.platform = platform;

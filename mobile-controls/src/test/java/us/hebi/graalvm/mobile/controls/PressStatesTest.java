@@ -374,6 +374,22 @@ public class PressStatesTest {
         }
     }
 
+    // UIButton.Configuration's capsule of 34.33 pt inside the 44 pt target, which a row of them keeps 8 pt apart
+    @Test
+    public void iosTextButtonIsTheButtonsCapsule() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var button = new Button("Neutral");
+            var text = new TextButton("Neutral", () -> {
+            });
+            layOut(MobileOs.IOS, button, text);
+            assertEquals(button.getHeight(), text.getHeight());
+            var stock = button.getBackground().getFills().getFirst();
+            var fill = text.getBackground().getFills().getFirst();
+            assertEquals(stock.getInsets(), fill.getInsets());
+            assertEquals(stock.getRadii(), fill.getRadii());
+        });
+    }
+
     @Test
     public void iosDimFadesBackAfterTheRelease() throws Exception {
         var controls = new ButtonBase[]{new Button("button"), new ToggleButton("toggle"), new Hyperlink("link")};

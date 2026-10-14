@@ -115,14 +115,20 @@ public class SamplerPagesTest {
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
                 var root = MobileRoot.of(picker);
-                var titles = root.lookupAll(".scene-menu .text-caption").stream().map(title -> ((Label) title).getText()).toList();
+                var titles = root.lookupAll(".scene-menu .label.title").stream().map(title -> ((Label) title).getText()).toList();
                 assertEquals(List.of("Controls", "Menus", "Lists and content", "Navigation", "Overlays", "Checks"), titles, platform + " titles");
+                // a menu's group line between the groups, none above the first
+                assertEquals(titles.size() - 1, root.lookupAll(".scene-menu .separator").size(), platform + " lines");
+                assertTrue(sceneY(root.lookup(".scene-menu .separator")) > sceneY(root.lookup(".scene-menu .label.title")), platform + " first line");
                 var rows = root.lookupAll(".scene-menu .radio-menu-item").stream().map(row -> ((Label) row.lookup(".label")).getText()).toList();
                 assertEquals(SamplerPages.all().stream().map(SamplerPage::getName).toList(), rows, platform + " pages");
                 // each title above the first page of its group
                 var first = sceneY(root.lookupAll(".scene-menu .radio-menu-item").iterator().next());
-                var title = root.lookup(".scene-menu .text-caption");
+                var title = (Label) root.lookup(".scene-menu .label.title");
                 assertTrue(sceneY(title) < first && title.getLayoutBounds().getHeight() > 0, platform + " Controls above Buttons");
+                // its text where the pages' names start, as a menu's own section title
+                var page = (Label) root.lookup(".scene-menu .radio-menu-item").lookup(".label");
+                assertEquals(textX(page), textX(title), 0.5, platform + " Controls over Buttons");
                 picker.hide();
                 picker.getSelectionModel().select(PagePicker.page(picker, 1));
                 assertEquals("Text input", String.valueOf(picker.getValue()), platform.name());
@@ -138,6 +144,10 @@ public class SamplerPagesTest {
 
     private static double sceneY(Node node) {
         return node.localToScene(node.getLayoutBounds()).getMinY();
+    }
+
+    private static double textX(Label label) {
+        return label.localToScene(label.getLayoutBounds()).getMinX() + label.snappedLeftInset();
     }
 
     // The flat list before the groups: the page then, the page now, and the heading or the tab that it shows under

@@ -64,6 +64,9 @@
   $spacing: 16px,
   $divider-width: 1px
 );
+// PopupMenu of Material Components 1.13 (S20 Android 13, the Android 16 phone): 8 dp above the first row and below the
+// last, labels 17.5 dp from the card's side, between groups a 1 dp divider edge to edge with 4 dp each side. A
+// checkable item's radio button ends 37 dp from the card's side, the check box is not measured and placed alike.
 @use "mobile/menu" with (
   $platform: android,
   $radius: 4px,
@@ -71,11 +74,14 @@
   $max-width: 280px,
   $padding-y: 8px,
   $row-height: 48px,
-  $row-padding-x: 12px,
+  $row-padding-x: 16px,
   $row-separator: 0,
-  $group-padding: 8px,
+  $group-padding: 4px,
   $group-separator: 1px,
+  $check-before: 12px,
+  $check-after: 21px,
   $title-height: 32px,
+  $title-font-family: "Roboto Medium",
   $shadow-radius: 8px,
   $shadow-offset-y: 2px,
   $box-width: longest
@@ -238,13 +244,14 @@
   $padding: 0 16px 0 4px,
   $border-width: 0
 );
-// Material 3's medium and large top app bars, 112 and 152 dp with the 64 dp row. The medium title sits
-// 16 dp above the bottom instead of 24, which keeps its 32 dp line out of the row.
+// Material 3's medium and large top app bars, 112 and 152 dp with the 64 dp row. The medium title's baseline
+// 15.7 dp above the bar's bottom and its cap 78 dp below the top, as Material Components 1.13 on the S20
+// (Android 13) and the Android 16 phone.
 @use "mobile/large-title" with (
   $font-weight: normal,
   $medium-height: 48px,
   $medium-font-size: 24px,
-  $medium-padding: 0 16px 16px 16px,
+  $medium-padding: 0 16px 10px 16px,
   $large-height: 88px,
   $large-font-size: 28px,
   $large-padding: 0 16px 28px 16px
