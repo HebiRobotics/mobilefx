@@ -58,6 +58,7 @@ final class Caret {
         ((StyleableProperty<Paint>) path.fillProperty()).applyStyle(null, path.getFill());
         ((StyleableProperty<Paint>) path.strokeProperty()).applyStyle(null, path.getStroke());
         path.getStyleClass().add("caret");
+        control.getProperties().put(Caret.class, path);
         var displayed = displayCaret(control);
         List<Observable> dependencies = new ArrayList<>(List.of(control.focusedProperty(), control.anchorProperty(),
                 control.caretPositionProperty(), control.disabledProperty(), control.editableProperty(), blink));
@@ -85,6 +86,12 @@ final class Caret {
         control.textProperty().removeListener(restart);
         motion.removeListener(restart);
         path.getStyleClass().remove("caret");
+        control.getProperties().remove(Caret.class, path);
+    }
+
+    // of a text control with a mobile skin, or of an editable box's editor, without a selector lookup per keyboard pulse
+    static Node pathOf(Node focused) {
+        return focused instanceof TextInputControl ? (Node) focused.getProperties().get(Caret.class) : focused.lookup(".caret");
     }
 
     private void restart() {

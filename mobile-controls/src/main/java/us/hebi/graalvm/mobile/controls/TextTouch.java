@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.function.LongSupplier;
 
 /**
  * The phones' touch editing over the stock behaviour of a text skin, which places the caret on a tap, on iOS
@@ -199,7 +200,7 @@ final class TextTouch {
         finger = local(event);
         byFinger = event.isSynthesized();
         moved = false;
-        long now = System.nanoTime();
+        long now = nanoTime.getAsLong();
         int count = byFinger ? tapCount(event, now) : 1;
         // by the taps on the text alone, the scene also counts those on a handle
         thirdTap = byFinger && ownTaps(now) == 3;
@@ -290,7 +291,7 @@ final class TextTouch {
             stop();
             mode = Mode.NONE;
             tap = true;
-            long now = System.nanoTime();
+            long now = nanoTime.getAsLong();
             taps = tapCount(event, now);
             lastTap = start;
             lastTapNanos = now;
@@ -436,7 +437,7 @@ final class TextTouch {
             // touched one is the text's (not measured)
             taps = 3;
             lastTap = start;
-            lastTapNanos = System.nanoTime();
+            lastTapNanos = nanoTime.getAsLong();
             selectParagraph(index(control.sceneToLocal(start)));
             showMenu();
         } else if (was == Mode.HANDLE && dragged == SelectionHandles.Kind.INSERTION) {
@@ -471,11 +472,12 @@ final class TextTouch {
         } else {
             // On the other end a handle keeps one character, on the side it came from. Past it the selection is on
             // the far side of that end and the handle is the other kind, as UIKit's and Android's (parts 26 and 27).
+            boolean start = dragged == SelectionHandles.Kind.START;
             if (!cross.getValue()) {
                 // Android's EditText (Android 16): the handle stops a character before the other end
-                index = dragged == SelectionHandles.Kind.START ? Math.min(index, fixed - 1) : Math.max(index, fixed + 1);
+                index = start ? Math.min(index, besideFixed(true)) : Math.max(index, besideFixed(false));
             } else if (index == fixed) {
-                index += dragged == SelectionHandles.Kind.START ? -1 : 1;
+                index = besideFixed(start);
             }
             // the caret on the moving end, which the skin keeps in view
             control.selectRange(fixed, index);
@@ -491,6 +493,14 @@ final class TextTouch {
             edgeScroll.stop();
         }
         magnify();
+    }
+
+    // a character before or after the fixed end, an emoji's surrogate pair or a letter with its marks as one
+    private int besideFixed(boolean before) {
+        var characters = BreakIterator.getCharacterInstance();
+        characters.setText(control.getText());
+        int beside = before ? characters.preceding(fixed) : characters.following(fixed);
+        return beside == BreakIterator.DONE ? fixed + (before ? -1 : 1) : beside;
     }
 
     // The point at its x on the nearest line. Below the lines a hit test finds only the end of the text, where the
@@ -599,8 +609,10 @@ final class TextTouch {
         }
     }
 
+    // an area scrolls the caret at the end into view in its layout, which would take the menu away
     private void selectAll() {
         control.selectAll();
+        control.layout();
         showMenu();
     }
 
@@ -839,6 +851,8 @@ final class TextTouch {
     private int taps;
     private Point2D lastTap;
     private long lastTapNanos;
+    // System.nanoTime, a test's own clock in its place
+    LongSupplier nanoTime = System::nanoTime;
     private IndexRange menuSelection;
     private String shownText;
     private boolean checking;

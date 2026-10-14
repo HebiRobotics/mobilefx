@@ -278,7 +278,7 @@ public final class MobilePlatform {
         SystemPropertiesSupport.singleton().initializeProperty("java.io.tmpdir", tmpDirectory.toString());
         SystemPropertiesSupport.singleton().initializeProperty("user.home", filesDirectory.toString());
         if (Platform.includedIn(Platform.IOS.class)) {
-            observe(thread);
+            observe();
         }
     }
 
@@ -303,7 +303,7 @@ public final class MobilePlatform {
         reducedMotion = isReducedMotion != 0;
         if (changed) {
             for (Runnable listener : displayListeners) {
-                listener.run();
+                run(listener);
             }
         }
     }
@@ -318,7 +318,7 @@ public final class MobilePlatform {
         thermalState = thermal;
         if (changed) {
             for (Runnable listener : powerListeners) {
-                listener.run();
+                run(listener);
             }
         }
     }
@@ -327,7 +327,7 @@ public final class MobilePlatform {
     static void appState(IsolateThread thread, int state) {
         appState = state;
         for (IntConsumer listener : appStateListeners) {
-            listener.accept(state);
+            run(() -> listener.accept(state));
         }
     }
 
@@ -343,7 +343,16 @@ public final class MobilePlatform {
             }
         }
         for (Consumer<Path> listener : openListeners) {
-            listener.accept(file);
+            run(() -> listener.accept(file));
+        }
+    }
+
+    // The entry points are the host's threads, which have no Java frame below to catch it
+    private static void run(Runnable listener) {
+        try {
+            listener.run();
+        } catch (Throwable t) {
+            t.printStackTrace();
         }
     }
 
@@ -369,7 +378,7 @@ public final class MobilePlatform {
 
     // mobile_platform.m: reports the device and the display on the main thread, the display again when it changes
     @CFunction("mobile_platform_observe")
-    private static native void observe(IsolateThread thread);
+    private static native void observe();
 
     private MobilePlatform() {
     }

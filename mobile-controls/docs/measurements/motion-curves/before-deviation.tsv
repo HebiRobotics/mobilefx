@@ -1,0 +1,11 @@
+motion	ours_before	max_deviation_vs_ios_progress	max_deviation_vs_android_progress
+page push	ENTER 300 ms, parallax 0.25	0.17	0.38
+page pop, incoming page	ENTER 300 ms	0.18	0.37
+page pop, outgoing page	EXIT 300 ms	0.57
+tab fade	ENTER 200 ms		0.10
+sheet open	ENTER 300 ms	0.20	0.04
+sheet close	EXIT 200 ms	0.21	0.11
+scrim in	ENTER 300 ms	0.20	0.46
+scrim out	EXIT 200 ms	0.21	0.27
+sheet drag release	STANDARD 200 ms		0.20
+switch	EASE_BOTH 150 ms	0.14	0.13

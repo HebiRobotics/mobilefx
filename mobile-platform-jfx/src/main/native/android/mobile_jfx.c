@@ -58,7 +58,7 @@ static void callActivity(const char *method, const char *signature, jint argumen
 }
 
 // MobileFxPlatform in the image calls this directly. Dalvik finds the image's thread itself
-void mobile_jfx_observe(void *thread) {
+void mobile_jfx_observe(void) {
     callActivity("observeWindow", "()V", JNI_FALSE);
 }
 
@@ -88,7 +88,7 @@ void mobile_jfx_text_show(void) {
     callActivity("textShow", "()V", 0);
 }
 
-void mobile_jfx_text_state(void *fxThread, int version, const jchar *chars, int length, int selectionStart, int selectionEnd) {
+void mobile_jfx_text_state(int version, const jchar *chars, int length, int selectionStart, int selectionEnd) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
     if (env == NULL) {

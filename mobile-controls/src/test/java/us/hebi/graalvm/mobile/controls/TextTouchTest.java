@@ -1,6 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
 import com.sun.javafx.scene.SceneHelper;
+import com.sun.javafx.tk.Toolkit;
 import javafx.animation.Animation;
 import javafx.application.ColorScheme;
 import javafx.collections.FXCollections;
@@ -373,7 +374,8 @@ public class TextTouchTest {
         FxPlatform.runAndWait(() -> Event.fireEvent(field, new MouseEvent(MouseEvent.MOUSE_PRESSED, point.getX(), point.getY(),
                 point.getX(), point.getY(), MouseButton.PRIMARY, 1, false, false, false, false, true, false, false,
                 false, false, false, new PickResult(field, point.getX(), point.getY()))));
-        Thread.sleep((long) Gestures.LONG_PRESS.toMillis() + 150);
+        assertEquals(new IndexRange(6, 6), FxPlatform.runAndWait(field::getSelection), "the press came");
+        FxPlatform.waitOut(Gestures.LONG_PRESS);
         FxPlatform.waitForEvents();
         assertEquals(0, FxPlatform.runAndWait(() -> field.getSelection().getLength()));
         assertTrue(menuItems().isEmpty());
@@ -384,6 +386,7 @@ public class TextTouchTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
             show(platform, field);
+            long[] nanos = clock(field);
             focus(field, 0);
             tap(field, at(field, 9));
             tap(field, at(field, 9));
@@ -391,7 +394,7 @@ public class TextTouchTest {
             assertEquals(platform == MobileOs.IOS ? List.of("Cut", "Copy", "Paste") : List.of("Cut", "Copy", "Paste", "Select all"),
                     menuItems(), platform.name());
             // the word before the space it ends at
-            Thread.sleep(400);
+            nanos[0] += LATER_TAP_NANOS;
             tap(field, at(field, 3));
             tap(field, at(field, 3));
             assertEquals(new IndexRange(0, 3), FxPlatform.runAndWait(field::getSelection), platform + " Ada");
@@ -406,6 +409,7 @@ public class TextTouchTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace wrote"));
             var scene = showInRoot(platform, FxPlatform.runAndWait(() -> new VBox(field)));
+            long[] nanos = clock(field);
             focus(field, 0);
             Point2D down = at(field, 6).add(2, 0);
             tap(field, down);
@@ -429,7 +433,7 @@ public class TextTouchTest {
             assertEquals(platform == MobileOs.IOS ? List.of("Cut", "Copy", "Paste") : List.of("Cut", "Copy", "Paste", "Select all"),
                     menuItems(), platform.name());
             hidePopups();
-            Thread.sleep(400);
+            nanos[0] += LATER_TAP_NANOS;
 
             // a second tap that only shakes is the double tap
             tap(field, down);
@@ -443,7 +447,7 @@ public class TextTouchTest {
             assertEquals(platform == MobileOs.IOS ? List.of("Cut", "Copy", "Paste") : List.of("Cut", "Copy", "Paste", "Select all"),
                     menuItems(), platform.name());
             hidePopups();
-            Thread.sleep(400);
+            nanos[0] += LATER_TAP_NANOS;
 
             // a first tap's drag selects no words
             FxPlatform.runAndWait(() -> {
@@ -456,7 +460,6 @@ public class TextTouchTest {
             assertNotEquals(new IndexRange(4, 18), FxPlatform.runAndWait(field::getSelection), platform + " a first tap's drag");
             assertTrue(menuItems().isEmpty(), platform + " a first tap's drag");
             hidePopups();
-            Thread.sleep(400);
         }
     }
 
@@ -472,6 +475,7 @@ public class TextTouchTest {
                 box.setPadding(new Insets(150, 20, 20, 80));
                 return box;
             }));
+            clock(field);
             focus(field, 0);
             Point2D down = at(field, 6).add(2, 3);
             Point2D finger = at(field, 15).add(1, 3);
@@ -526,6 +530,7 @@ public class TextTouchTest {
                 return pane;
             });
             showInRoot(platform, scroll);
+            long[] nanos = clock(field);
             focus(field, 0);
             Point2D down = at(field, 6).add(2, 0);
             tap(field, down);
@@ -538,7 +543,7 @@ public class TextTouchTest {
                 fire(field, MouseEvent.MOUSE_RELEASED, down.add(0, -80));
             });
             hidePopups();
-            Thread.sleep(400);
+            nanos[0] += LATER_TAP_NANOS;
 
             // the same drag of a first tap scrolls
             FxPlatform.runAndWait(() -> {
@@ -568,6 +573,7 @@ public class TextTouchTest {
                     box.setPadding(new Insets(60, 20, 20, 20));
                     return box;
                 }));
+                long[] nanos = clock(control);
                 focus(control, 0);
                 Point2D point = at(control, line + 9);
                 tap(control, point);
@@ -583,7 +589,7 @@ public class TextTouchTest {
                     assertEquals(items, menuItems(), name + " the " + tap + " tap");
                 }
                 hidePopups();
-                Thread.sleep(400);
+                nanos[0] += LATER_TAP_NANOS;
 
                 // after the end of a line it is that line's
                 if (area) {
@@ -593,7 +599,7 @@ public class TextTouchTest {
                     tap(control, after);
                     assertEquals(new IndexRange(0, 8), FxPlatform.runAndWait(control::getSelection), name + " the first paragraph");
                     hidePopups();
-                    Thread.sleep(400);
+                    nanos[0] += LATER_TAP_NANOS;
                 }
 
                 // a tap elsewhere or later starts over
@@ -606,6 +612,7 @@ public class TextTouchTest {
             var password = FxPlatform.runAndWait(() -> new PasswordField());
             FxPlatform.runAndWait(() -> password.setText("Ada Lovelace"));
             showInRoot(platform, FxPlatform.runAndWait(() -> new VBox(password)));
+            clock(password);
             focus(password, 0);
             Point2D point = at(password, 9);
             tap(password, point);
@@ -629,6 +636,7 @@ public class TextTouchTest {
                 box.setPadding(new Insets(60, 20, 20, 20));
                 return box;
             }));
+            clock(field);
             focus(field, 0);
             Point2D point = at(field, 11);
             Runnable tap = () -> {
@@ -813,6 +821,7 @@ public class TextTouchTest {
                     box.setPadding(new Insets(60, 20, 20, 20));
                     return box;
                 }));
+                long[] nanos = clock(control);
                 for (double dy : area ? new double[]{100} : new double[]{100, -50}) {
                     String name = platform + (area ? " TextArea " : " TextField ") + dy;
                     select(control, line + 4, line + 8);
@@ -852,7 +861,7 @@ public class TextTouchTest {
                         touch(scene, MouseEvent.MOUSE_RELEASED, grab.add(at(control, line + 10).getX() - at(control, line + 4).getX(), dy));
                     });
                     hidePopups();
-                    Thread.sleep(400);
+                    nanos[0] += LATER_TAP_NANOS;
                 }
             }
         }
@@ -877,6 +886,35 @@ public class TextTouchTest {
                 touch(scene, MouseEvent.MOUSE_RELEASED, grab.add(at(area, 10).getX() - at(area, 8).getX(), -50));
             });
             hidePopups();
+        }
+    }
+
+    // the character a handle keeps on the other end is a whole emoji, not half of its surrogate pair
+    @Test
+    public void handlesKeepAWholeEmojiOnTheOtherEnd() throws Exception {
+        for (boolean cross : new boolean[]{true, false}) {
+            var field = FxPlatform.runAndWait(() -> {
+                var created = new TextField("Hi 👋 ok");
+                created.setStyle("-mobile-handles-cross: " + cross + ";");
+                return created;
+            });
+            var scene = showInRoot(MobileOs.IOS, FxPlatform.runAndWait(() -> {
+                var box = new VBox(field);
+                box.setPadding(new Insets(60, 20, 20, 20));
+                return box;
+            }));
+            for (String end : List.of("start", "end")) {
+                boolean start = end.equals("start");
+                select(field, 3, 5);
+                FxPlatform.runAndWait(() -> {
+                    Point2D grab = center(shownHandle(scene, end).lookup(".knob"));
+                    touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                    dragTo(scene, field, grab, start ? 3 : 5, start ? 5 : 3);
+                    assertEquals(new IndexRange(3, 5), field.getSelection(), "cross " + cross + " " + end + " onto the other end");
+                    touch(scene, MouseEvent.MOUSE_RELEASED, grab.add(at(field, start ? 5 : 3).getX() - at(field, start ? 3 : 5).getX(), 0));
+                });
+                hidePopups();
+            }
         }
     }
 
@@ -1133,7 +1171,8 @@ public class TextTouchTest {
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> field.getSelection().getEnd() > first + 3));
         FxPlatform.runAndWait(() -> fire(handle, MouseEvent.MOUSE_RELEASED, past));
         int last = FxPlatform.runAndWait(() -> field.getSelection().getEnd());
-        Thread.sleep(200);
+        // a few of its 50 ms steps
+        FxPlatform.waitOut(Duration.millis(200));
         assertEquals(last, FxPlatform.runAndWait(() -> field.getSelection().getEnd()), "stops with the lift");
     }
 
@@ -1141,6 +1180,7 @@ public class TextTouchTest {
     public void androidInsertionHandleAfterATap() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
         show(MobileOs.ANDROID, field);
+        long[] nanos = clock(field);
         focus(field, 0);
         tap(field, at(field, 4));
         var insertion = FxPlatform.runAndWait(() -> field.lookup(".text-handle.insertion"));
@@ -1149,7 +1189,7 @@ public class TextTouchTest {
         FxPlatform.runAndWait(() -> assertEquals(field.sceneToLocal(at(field, 4)).getX(), insertion.getLayoutX(), 1, "under the caret"));
         dragHandle(field, "insertion", at(field, 4), at(field, 12));
         assertEquals(new IndexRange(12, 12), FxPlatform.runAndWait(field::getSelection), "dragged to the end");
-        Thread.sleep(400);
+        nanos[0] += LATER_TAP_NANOS;
         // a tap on the handle itself shows the menu
         var target = FxPlatform.runAndWait(() -> insertion.lookup(".target"));
         Point2D on = FxPlatform.runAndWait(() -> center(target));
@@ -1169,6 +1209,7 @@ public class TextTouchTest {
     public void androidDoubleTapOnTheInsertionHandleSelectsTheWord() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
         var scene = show(MobileOs.ANDROID, field);
+        long[] nanos = clock(field);
         focus(field, 0);
         var insertion = FxPlatform.runAndWait(() -> field.lookup(".text-handle.insertion"));
         var target = FxPlatform.runAndWait(() -> insertion.lookup(".target"));
@@ -1187,10 +1228,10 @@ public class TextTouchTest {
         hidePopups();
 
         // a later press on the handle still drags the caret
-        Thread.sleep(400);
+        nanos[0] += LATER_TAP_NANOS;
         FxPlatform.runAndWait(() -> field.positionCaret(4));
         tap(field, at(field, 4));
-        Thread.sleep(400);
+        nanos[0] += LATER_TAP_NANOS;
         dragHandle(field, "insertion", at(field, 4), at(field, 12));
         assertEquals(new IndexRange(12, 12), FxPlatform.runAndWait(field::getSelection), "dragged to the end");
     }
@@ -1236,14 +1277,15 @@ public class TextTouchTest {
     public void iosTapOnTheCaretTogglesTheMenu() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
         show(MobileOs.IOS, field);
+        long[] nanos = clock(field);
         focus(field, 4);
         tap(field, at(field, 4));
         awaitMenu();
         assertEquals(List.of("Paste", "Select", "Select All"), menuItems());
-        Thread.sleep(400);
+        nanos[0] += LATER_TAP_NANOS;
         tap(field, at(field, 4));
         assertTrue(menuItems().isEmpty(), "the second tap closes it");
-        Thread.sleep(400);
+        nanos[0] += LATER_TAP_NANOS;
         tap(field, at(field, 9));
         assertTrue(menuItems().isEmpty(), "a tap elsewhere moves the caret");
         assertEquals(12, FxPlatform.runAndWait(field::getCaretPosition), "to the end of the word");
@@ -1256,6 +1298,8 @@ public class TextTouchTest {
             var from = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
             var to = FxPlatform.runAndWait(() -> new TextField());
             show(platform, from, to);
+            clock(from);
+            long[] nanos = clock(to);
             focus(from, 0);
             tap(from, at(from, 6));
             tap(from, at(from, 6));
@@ -1264,14 +1308,13 @@ public class TextTouchTest {
             assertTrue(menuItems().isEmpty(), platform + " closed by the action");
             // into the other field, empty, where only Paste is offered
             focus(to, 0);
-            Thread.sleep(400);
             longPress(to, 0);
             release(to, at(to, 0));
             assertEquals(List.of("Paste"), menuItems(), platform + " empty");
             tapItem("Paste");
             assertEquals("Lovelace", FxPlatform.runAndWait(() -> to.getText()), platform + " pasted");
             // select all and cut, from a tap on the caret, which UIKit has only on a word's end
-            Thread.sleep(400);
+            nanos[0] += LATER_TAP_NANOS;
             int caret = platform == MobileOs.IOS ? 8 : 3;
             FxPlatform.runAndWait(() -> to.positionCaret(caret));
             tap(to, at(to, caret));
@@ -1303,6 +1346,7 @@ public class TextTouchTest {
                 return field;
             });
             show(platform, password);
+            clock(password);
             focus(password, 0);
             tap(password, at(password, 2));
             tap(password, at(password, 2));
@@ -1335,6 +1379,7 @@ public class TextTouchTest {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
         var other = FxPlatform.runAndWait(() -> new TextField("other"));
         var scene = show(MobileOs.IOS, field, other);
+        long[] nanos = clock(field);
         focus(field, 0);
         tap(field, at(field, 6));
         tap(field, at(field, 6));
@@ -1342,7 +1387,7 @@ public class TextTouchTest {
         FxPlatform.runAndWait(() -> field.replaceSelection("Byron"));
         FxPlatform.waitForEvents();
         assertTrue(menuItems().isEmpty(), "typing");
-        Thread.sleep(400);
+        nanos[0] += LATER_TAP_NANOS;
         tap(field, at(field, 6));
         tap(field, at(field, 6));
         assertFalse(menuItems().isEmpty());
@@ -1350,7 +1395,7 @@ public class TextTouchTest {
         FxPlatform.waitForEvents();
         assertTrue(menuItems().isEmpty(), "focus loss");
         focus(field, 0);
-        Thread.sleep(400);
+        nanos[0] += LATER_TAP_NANOS;
         tap(field, at(field, 6));
         tap(field, at(field, 6));
         assertFalse(menuItems().isEmpty());
@@ -1374,6 +1419,105 @@ public class TextTouchTest {
         assertEquals(new IndexRange(0, 17), FxPlatform.runAndWait(area::getSelection));
     }
 
+    // TextAreaSkin's hit test takes the coordinates of its content, which moves inside an area that scrolled
+    @Test
+    public void scrolledTextAreaHitsTheLineUnderTheFinger() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            String text = lines(40);
+            int alpha = text.indexOf("line 13 ") + 8;
+            int beta = alpha + 6;
+            var area = FxPlatform.runAndWait(() -> {
+                var created = new TextArea(text);
+                created.setPrefHeight(200);
+                return created;
+            });
+            var scene = showInRoot(platform, FxPlatform.runAndWait(() -> new VBox(area)));
+            focus(area, text.indexOf("line 15 "));
+            assertTrue(FxPlatform.runAndWait(area::getScrollTop) > 0, platform + " scrolled");
+
+            if (platform == MobileOs.IOS) {
+                tap(area, at(area, beta).add(2, 0));
+                assertEquals(new IndexRange(beta, beta), FxPlatform.runAndWait(area::getSelection), platform + " tap");
+            } else {
+                longPress(area, alpha + 2);
+                assertEquals(new IndexRange(alpha, alpha + 5), FxPlatform.runAndWait(area::getSelection), platform + " long press");
+                release(area, at(area, alpha + 2));
+            }
+            hidePopups();
+
+            select(area, alpha, alpha + 5);
+            FxPlatform.runAndWait(() -> {
+                Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
+                touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                dragTo(scene, area, grab, alpha + 5, beta + 4);
+                assertEquals(new IndexRange(alpha, beta + 4), area.getSelection(), platform + " handle");
+                touch(scene, MouseEvent.MOUSE_RELEASED, grab.add(at(area, beta + 4).getX() - at(area, alpha + 5).getX(), 0));
+            });
+            hidePopups();
+        }
+    }
+
+    // the area scrolls its caret, the end of all, into view, and the menu for the selection stays
+    @Test
+    public void selectAllThatScrollsKeepsTheMenu() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            String text = lines(40);
+            var area = FxPlatform.runAndWait(() -> {
+                var created = new TextArea(text);
+                created.setPrefHeight(200);
+                return created;
+            });
+            show(platform, area);
+            focus(area, 0);
+            if (platform == MobileOs.IOS) {
+                tap(area, at(area, 0));
+                tapItem("Select All");
+            } else {
+                longPress(area, 2);
+                release(area, at(area, 2));
+                tapItem("Select all");
+            }
+            assertEquals(new IndexRange(0, text.length()), FxPlatform.runAndWait(area::getSelection), platform + " all");
+            assertTrue(FxPlatform.runAndWait(area::getScrollTop) > 0, platform + " scrolled to the end");
+            assertEquals(List.of("Cut", "Copy", "Paste"), menuItems(), platform + " the menu for the selection");
+            hidePopups();
+        }
+    }
+
+    // after a line break at the end the caret is on the empty last line, where JavaFX draws it
+    @Test
+    public void caretOnAnEmptyLastLine() throws Exception {
+        String text = "Ada Lovelace wrote\nd\n";
+        var android = FxPlatform.runAndWait(() -> new TextArea(text));
+        show(MobileOs.ANDROID, android);
+        focus(android, 0);
+        double lineHeight = at(android, 19).getY() - at(android, 0).getY();
+        tap(android, at(android, 0).add(4, 2 * lineHeight));
+        assertEquals(text.length(), FxPlatform.runAndWait(android::getCaretPosition), "Android tap on the empty line");
+        var handle = FxPlatform.runAndWait(() -> android.lookup(".text-handle.insertion"));
+        assertTrue(FxPlatform.runAndWait(() -> handle.isVisible() && handle.localToScene(0, 0).getY() > at(android, 19).getY()),
+                "Android insertion handle under the empty line");
+        hidePopups();
+
+        var ios = FxPlatform.runAndWait(() -> new TextArea(text));
+        var scene = showInRoot(MobileOs.IOS, FxPlatform.runAndWait(() -> new VBox(ios)));
+        focus(ios, 0);
+        hold(scene, ios, at(ios, 15));
+        drag(ios, at(ios, 1).add(0, 3 * lineHeight));
+        release(ios, at(ios, 1).add(0, 3 * lineHeight));
+        assertEquals(text.length(), FxPlatform.runAndWait(ios::getCaretPosition), "iOS held caret dragged below the text");
+        hidePopups();
+    }
+
+    // "line 0 alpha beta" and on, one per line
+    private static String lines(int count) {
+        var text = new StringBuilder();
+        for (int i = 0; i < count; i++) {
+            text.append(i == 0 ? "" : "\n").append("line ").append(i).append(" alpha beta");
+        }
+        return text.toString();
+    }
+
     // ComboBox and Spinner keep the focus and lend it to their editor, which is a text field like any other
     @Test
     public void editorsOfComboBoxAndSpinner() throws Exception {
@@ -1384,6 +1528,7 @@ public class TextTouchTest {
                 TextField editor = FxPlatform.runAndWait(() -> owner instanceof Spinner<?> stepper ? stepper.getEditor()
                         : ((ComboBox<?>) owner).getEditor());
                 var scene = show(platform, FxPlatform.runAndWait(() -> new TextField("other")), owner);
+                clock(editor);
                 tap(editor, at(editor, 9));
                 assertSame(owner, FxPlatform.runAndWait(scene::getFocusOwner), name + " has the focus");
                 // UIKit's on the end of the word
@@ -1433,6 +1578,7 @@ public class TextTouchTest {
                     default -> (TextInputControl) owner;
                 });
                 var scene = showInRoot(platform, FxPlatform.runAndWait(() -> new VBox(16, new TextField("other"), owner)));
+                long[] nanos = clock(editor);
                 Point2D point = at(editor, 9);
                 Runnable tap = () -> {
                     FxPlatform.runAndWait(() -> {
@@ -1446,8 +1592,11 @@ public class TextTouchTest {
                 // UIKit's on the end of the word
                 int caret = platform == MobileOs.IOS ? 12 : 9;
                 assertEquals(new IndexRange(caret, caret), FxPlatform.runAndWait(editor::getSelection), name + " caret");
-                Thread.sleep((long) Gestures.LONG_PRESS.toMillis() + 150);
+                // past the long press, and past the scene's own count of the clicks where that runs longer
+                Duration multiClick = FxPlatform.runAndWait(() -> Duration.millis(Toolkit.getToolkit().getMultiClickTime()));
+                FxPlatform.waitOut(multiClick.greaterThan(Gestures.LONG_PRESS) ? multiClick : Gestures.LONG_PRESS);
                 FxPlatform.waitForEvents();
+                nanos[0] += LATER_TAP_NANOS;
                 assertEquals(new IndexRange(caret, caret), FxPlatform.runAndWait(editor::getSelection), name + " no long press after the lift");
                 assertNull(FxPlatform.runAndWait(() -> lens(scene)), name + " nor its lens");
                 tap.run();
@@ -1455,7 +1604,7 @@ public class TextTouchTest {
                 assertEquals(new IndexRange(4, 12), FxPlatform.runAndWait(editor::getSelection), name + " double tap");
                 assertEquals(platform == MobileOs.IOS ? List.of("Cut", "Copy", "Paste") : List.of("Cut", "Copy", "Paste", "Select all"),
                         menuItems(), name);
-                Thread.sleep((long) Gestures.LONG_PRESS.toMillis() + 150);
+                FxPlatform.waitOut(Gestures.LONG_PRESS);
                 FxPlatform.waitForEvents();
                 assertEquals(new IndexRange(4, 12), FxPlatform.runAndWait(editor::getSelection), name + " kept after the lift");
                 hidePopups();
@@ -2040,6 +2189,7 @@ public class TextTouchTest {
         }));
         var root = FxPlatform.runAndWait(() -> (MobileRoot) scene.getRoot());
         FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(false));
+        long[] nanos = clock(field);
         focus(field, 4);
         Point2D caret = at(field, 4);
         FxPlatform.runAndWait(() -> {
@@ -2059,7 +2209,7 @@ public class TextTouchTest {
         });
 
         // two taps on the caret
-        Thread.sleep(400);
+        nanos[0] += LATER_TAP_NANOS;
         FxPlatform.runAndWait(() -> {
             fire(field, MouseEvent.MOUSE_PRESSED, caret);
             fire(field, MouseEvent.MOUSE_RELEASED, caret);
@@ -2073,8 +2223,8 @@ public class TextTouchTest {
             assertEquals(1, textMenu().getOpacity());
         });
         assertEquals(List.of("Cut", "Copy", "Paste"), menuItems());
-        // the caret's bar does not come later either
-        Thread.sleep(400);
+        // the caret's bar does not come later either, which waits as long as a double tap may take
+        FxPlatform.waitOut(Duration.millis(300));
         assertEquals(List.of("Cut", "Copy", "Paste"), menuItems());
     }
 
@@ -2697,7 +2847,7 @@ public class TextTouchTest {
     private static void hold(Scene scene, Node target, Point2D point) throws Exception {
         FxPlatform.runAndWait(() -> fire(target, MouseEvent.MOUSE_PRESSED, point));
         if (MobileTheme.getStylesheet(MobileOs.ANDROID).equals(scene.getUserAgentStylesheet())) {
-            Thread.sleep((long) Gestures.LONG_PRESS.toMillis() + 150);
+            FxPlatform.waitOut(Gestures.LONG_PRESS);
         } else {
             FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> lens(scene) != null));
         }
@@ -2708,8 +2858,22 @@ public class TextTouchTest {
     private static void longPress(TextInputControl control, int index) throws Exception {
         Point2D point = at(control, index);
         FxPlatform.runAndWait(() -> fire(control, MouseEvent.MOUSE_PRESSED, point));
-        Thread.sleep((long) Gestures.LONG_PRESS.toMillis() + 150);
+        FxPlatform.waitOut(Gestures.LONG_PRESS);
         FxPlatform.waitForEvents();
+    }
+
+    // the double tap's clock of the control's touch, the test's from now on, which leaves the window only when moved on
+    private static long[] clock(TextInputControl control) {
+        long[] nanos = {0};
+        FxPlatform.runAndWait(() -> {
+            var touch = switch (control.getSkin()) {
+                case CaretTextFieldSkin skin -> skin.touch();
+                case CaretTextAreaSkin skin -> skin.touch();
+                default -> throw new IllegalArgumentException("no touch skin: " + control.getSkin());
+            };
+            touch.nanoTime = () -> nanos[0];
+        });
+        return nanos;
     }
 
     private static void tap(Node node, Point2D scene) {
@@ -2902,5 +3066,7 @@ public class TextTouchTest {
     }
 
     private static String saved;
+    // past the 300 ms from one tap of a double tap to the next
+    private static final long LATER_TAP_NANOS = 400_000_000L;
 
 }

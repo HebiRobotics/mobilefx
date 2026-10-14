@@ -135,7 +135,7 @@ public final class KeyboardLift {
         double room = viewport - Shell.KEYBOARD_GAP;
         if (field.getHeight() > room) {
             // the caret of the mobile skins, see Caret
-            var caret = focused.lookup(".caret");
+            var caret = Caret.pathOf(focused);
             field = caret != null && caret.isVisible() && !caret.getLayoutBounds().isEmpty()
                     ? content.sceneToLocal(caret.localToScene(caret.getLayoutBounds()))
                     : new BoundingBox(field.getMinX(), field.getMinY(), field.getWidth(), Math.max(0, room));

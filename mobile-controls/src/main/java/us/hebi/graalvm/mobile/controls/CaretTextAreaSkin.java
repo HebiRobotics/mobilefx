@@ -4,8 +4,11 @@ import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
 import javafx.css.StyleableObjectProperty;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.skin.TextAreaSkin;
+import javafx.scene.text.HitInfo;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -47,11 +50,23 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         if (handles == null) {
             handles = SelectionHandles.find(getSkinnable(), getChildren(), motion);
             if (handles != null) {
-                touch = new TextTouch(getSkinnable(), handles, this::getIndex, motion, handlesCross);
+                touch = new TextTouch(getSkinnable(), handles, this::hit, motion, handlesCross);
             }
         } else {
             handles.layout();
         }
+    }
+
+    // getIndex takes the coordinates of the content, which scrolls inside the area
+    private HitInfo hit(double x, double y) {
+        Node content = handles.text().getParent().getParent();
+        Point2D local = content.sceneToLocal(getSkinnable().localToScene(x, y));
+        return getIndex(local.getX(), local.getY());
+    }
+
+    // null until the first layout found the text
+    TextTouch touch() {
+        return touch;
     }
 
     @Override

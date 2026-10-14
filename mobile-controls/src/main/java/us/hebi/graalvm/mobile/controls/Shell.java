@@ -31,6 +31,7 @@ import javafx.geometry.Pos;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
+import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
@@ -561,6 +562,9 @@ public class Shell extends StackPane {
             view.setOpacity(0);
             view.setScaleX(FADE_THROUGH_SCALE);
             view.setScaleY(FADE_THROUGH_SCALE);
+            // a scaled page draws its text and icons anew each frame, a cached one scales a texture, see SceneMenu.play
+            view.setCacheHint(CacheHint.SCALE);
+            view.setCache(true);
             playPageMotion(view, new Timeline(
                     new KeyFrame(Motion.FADE_THROUGH_OUT, new KeyValue(outgoing.opacityProperty(), 0, Motion.EXIT)),
                     new KeyFrame(Motion.AXIS_FADE_IN_DELAY, new KeyValue(view.opacityProperty(), 0)),
@@ -870,14 +874,20 @@ public class Shell extends StackPane {
         } else if (isPageField(focused)) {
             keyboardCovers = !hasScroller(pageOf(focused));
         }
-        // measured without the last lift, a taller keyboard's pushed the tab bar off the screen
-        pages.setPadding(Insets.EMPTY);
-        layout();
         if (keyboardCovers) {
+            pages.setPadding(Insets.EMPTY);
+            layout();
             pan(isPageField(focused) ? focused : null, false);
             return;
         }
-        double belowPages = getHeight() - frame.getLayoutY() - chrome.getBody().getBoundsInParent().getMaxY();
+        // at their minimum the pages moved the tab bar with the last lift, so it is measured without it
+        layout();
+        var body = chrome.getBody();
+        if (pages.getPadding().getBottom() > 0 && (body.getHeight() <= body.minHeight(-1) || frame.getHeight() <= frame.minHeight(-1))) {
+            pages.setPadding(Insets.EMPTY);
+            layout();
+        }
+        double belowPages = getHeight() - frame.getLayoutY() - body.getBoundsInParent().getMaxY();
         pages.setPadding(new Insets(0, 0, Math.max(0, height - belowPages), 0));
         layout();
         pan(KeyboardLift.revealFocusOwner(this), false);
@@ -1003,6 +1013,8 @@ public class Shell extends StackPane {
         view.setOpacity(1);
         view.setScaleX(1);
         view.setScaleY(1);
+        view.setCache(false);
+        view.setCacheHint(CacheHint.DEFAULT);
         view.setMouseTransparent(false);
     }
 

@@ -235,11 +235,11 @@ void mobile_platform_open_url(NSURL *url, bool inPlace) {
 }
 
 // MobilePlatform.init in the image calls this directly, on the thread that started the isolate
-void mobile_platform_observe(void *thread) {
+void mobile_platform_observe(void) {
     if (!NSThread.isMainThread) {
         // UIKit is asked on the main thread. Not waited for, it may be waiting for this thread
         dispatch_async(dispatch_get_main_queue(), ^{
-            mobile_platform_observe(mobile_platform_thread());
+            mobile_platform_observe();
         });
         return;
     }
@@ -256,7 +256,7 @@ void mobile_platform_observe(void *thread) {
             machine[0] = 0;
         }
         UIDevice *device = UIDevice.currentDevice;
-        mobile_platform_device(thread, (char *) device.model.UTF8String, machine,
+        mobile_platform_device(mobile_platform_thread(), (char *) device.model.UTF8String, machine,
                 (char *) device.systemName.UTF8String, (char *) device.systemVersion.UTF8String);
 
         observeWindowScene();

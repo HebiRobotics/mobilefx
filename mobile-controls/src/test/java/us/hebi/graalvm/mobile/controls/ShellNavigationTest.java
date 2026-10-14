@@ -13,6 +13,7 @@ import javafx.geometry.Pos;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
+import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ButtonType;
@@ -27,6 +28,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -36,7 +38,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * iPhone in portrait and the bar from edge to edge elsewhere, the drawer opened by its
  * button and the edge swipe and closed by the scrim, back and a swipe, which a fling at the speed of the
  * finger's samples decides, the side sheet that a navigation
- * closes, the order of back, the jump under reduced motion and on finishTransitions, the drawer's close as
+ * closes, the order of back, the jump under reduced motion and on finishTransitions, the cached page of
+ * Material's fade through, the drawer's close as
  * measured on Android, what a screen reader sees, and the back icon of the theme
  *
  * @author Florian Enner
@@ -579,6 +582,34 @@ public class ShellNavigationTest {
                 assertNull(popover.getParent(), platform + " popover gone");
             });
         }
+    }
+
+    // Material's fade through scales the incoming tab from a texture, which it draws live again once it is there
+    @Test
+    public void fadeThroughScalesACachedPage() throws Exception {
+        var shell = FxPlatform.runAndWait(() -> shell(MobileOs.ANDROID, 393, false));
+        var view = FxPlatform.runAndWait(() -> {
+            shell.select("Second");
+            var incoming = shell.getCurrentPage().getTopBar().getParent();
+            assertTrue(incoming.getScaleX() < 1, "on its way in");
+            assertTrue(incoming.isCache(), "a texture while it scales");
+            assertEquals(CacheHint.SCALE, incoming.getCacheHint());
+            return incoming;
+        });
+        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> view.getParent().getChildrenUnmodifiable().size() == 1));
+        FxPlatform.runAndWait(() -> {
+            assertEquals(1, view.getScaleX(), "there");
+            assertFalse(view.isCache(), "not cached at rest");
+            assertEquals(CacheHint.DEFAULT, view.getCacheHint());
+
+            shell.select("First");
+            var incoming = shell.getCurrentPage().getTopBar().getParent();
+            assertTrue(incoming.isCache(), "a texture while it scales");
+            shell.finishTransitions();
+            assertEquals(1, incoming.getScaleX(), "jumped there");
+            assertFalse(incoming.isCache(), "not cached after finishTransitions");
+            assertEquals(CacheHint.DEFAULT, incoming.getCacheHint());
+        });
     }
 
     @Test

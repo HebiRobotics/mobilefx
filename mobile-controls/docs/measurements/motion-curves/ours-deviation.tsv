@@ -1,0 +1,19 @@
+native	ours	max_deviation_progress
+iOS push, both pages and dim	PAGE spring(0.24, 1.1)	0.023
+iOS pop, both pages and dim	PAGE spring(0.24, 1.1)	0.021
+iOS sheet present (medium, large), dismiss, dim	SHEET spring(0.344, 1.0)	0.007
+iOS switch knob on and off	SWITCH spring(0.30, 1.0)	0.008
+Android shared axis x, open and close	EMPHASIZED 450 ms	0.006
+Android shared axis incoming alpha	ENTER 360 ms from 70 ms	0.051
+Android shared axis outgoing alpha	EXIT 75 ms	0.087
+Android fade through scale	EMPHASIZED 450 ms	0.004
+Android fade through alpha	ENTER 365 ms from 70 ms	0.048
+Android sheet open top	ENTER 270 ms	0.017
+Android sheet open alpha	ENTER 270 ms	0.031
+Android sheet open scrim	linear 400 ms	0.015
+Android sheet close top	bezier(0.34, 0.10, 0.49, 0.34) 200 ms	0.009
+Android sheet close alpha	bezier(0.34, 0.10, 0.49, 0.34) 200 ms	0.049
+Android sheet close scrim	linear 350 ms	0.058
+Android sheet hide settle	QUINTIC_OUT 383 ms	0.011
+Android switch thumb on	ACCELERATE_DECELERATE 250 ms	0.004
+Android switch thumb off	ACCELERATE_DECELERATE 250 ms	0.003

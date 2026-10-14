@@ -11,7 +11,6 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.util.Duration;
-import org.graalvm.nativeimage.CurrentIsolate;
 import org.graalvm.nativeimage.IsolateThread;
 import org.graalvm.nativeimage.Platform.ANDROID;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
@@ -271,10 +270,10 @@ public final class MobileFxPlatform {
     @CFunction("mobile_jfx_app_dark")
     private static native void appDark(int dark);
 
-    // mobile_jfx.c and mobile_jfx.m: the host sends the safe area now and from then on what changes.
-    // On iOS the FX thread is the host's main thread, which the reports arrive on
+    // mobile_jfx.c and mobile_jfx.m: the host sends the safe area now and from then on what changes,
+    // each report with the reporting thread's own handle
     @CFunction("mobile_jfx_observe")
-    private static native void observe(IsolateThread fxThread);
+    private static native void observe();
 
     private static void readDisplay() {
         dark.set(MobilePlatform.isDark());
@@ -311,7 +310,7 @@ public final class MobileFxPlatform {
     static {
         MobilePlatform.addAppStateListener(state -> Platform.runLater(() -> appState.set(state)));
         MobilePlatform.addDisplayListener(() -> Platform.runLater(MobileFxPlatform::readDisplay));
-        observe(CurrentIsolate.getCurrentThread());
+        observe();
     }
 
 }

@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
@@ -27,6 +28,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
+import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -34,6 +36,7 @@ import us.hebi.graalvm.mobile.controls.MobileRoot.Layer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -78,7 +81,7 @@ public class TooltipPressTest {
         var plain = button(plainFired);
         show(MobileOs.ANDROID, plain);
         FxPlatform.runAndWait(() -> plain.fireEvent(mouse(plain, MouseEvent.MOUSE_PRESSED)));
-        Thread.sleep(700);
+        FxPlatform.waitOut(Gestures.LONG_PRESS);
         FxPlatform.runAndWait(() -> {
             assertFalse(plain.getTooltip().isShowing(), "no tooltip without a root");
             assertTrue(Window.getWindows().stream().noneMatch(popup -> popup instanceof PopupWindow), "no window without a root");
@@ -112,6 +115,7 @@ public class TooltipPressTest {
         FxPlatform.runAndWait(() -> button.fireEvent(mouse(button, MouseEvent.MOUSE_PRESSED)));
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> isShown(button)));
         FxPlatform.waitForEvents();
+        var shownAtEnd = new CompletableFuture<Boolean>();
         FxPlatform.runAndWait(() -> {
             var tooltip = button.getTooltip();
             assertFalse(tooltip.isShowing(), "no window under a root");
@@ -130,15 +134,13 @@ public class TooltipPressTest {
             assertEquals(button.getWidth() / 2, bounds.getCenterX(), 1, "centred");
             assertEquals(-4, bounds.getMaxY(), 1, "above");
             assertFalse(button.isArmed());
+            playStay(button, shownAtEnd);
             button.fireEvent(mouse(button, MouseEvent.MOUSE_RELEASED));
             assertEquals(0, fired.get(), "the long press does not fire");
             assertNotNull(inScene(button), "until a while after the release");
         });
-        long released = System.nanoTime();
-        FxPlatform.waitFor(3, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !isShown(button)));
-        // 1.5 s, loosely, a busy machine runs late
-        double millis = (System.nanoTime() - released) / 1e6;
-        assertTrue(millis > 1200 && millis < 2500, millis + " ms");
+        assertTrue(shownAtEnd.get(5, TimeUnit.SECONDS), "for 1.5 s after the release");
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !isShown(button)));
         FxPlatform.waitForEvents();
         assertEquals(List.of("showing", "shown", "hiding", "hidden"), events);
         assertEquals(layouts, page.content.layouts, "the page was not laid out");
@@ -220,6 +222,7 @@ public class TooltipPressTest {
         FxPlatform.runAndWait(() -> finger.down(center(button)));
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> isShown(button)));
         FxPlatform.waitForEvents();
+        var shownAtEnd = new CompletableFuture<Boolean>();
         FxPlatform.runAndWait(() -> {
             var shown = inScene(button);
             assertSame(page.root.getLayer(Layer.TOOLTIP), shown.getParent());
@@ -232,16 +235,14 @@ public class TooltipPressTest {
             assertEquals(-4, bounds.getMaxY(), 1, "above");
             finger.longPress();
             assertTrue(isShown(button), "through glass's long press");
+            playStay(button, shownAtEnd);
             finger.lift();
             assertEquals(0, fired.get(), "the long press does not fire");
             assertFalse(button.isArmed());
             assertTrue(isShown(button), "until a while after the release");
         });
-        long released = System.nanoTime();
-        FxPlatform.waitFor(3, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !isShown(button)));
-        // 1.5 s, loosely, a busy machine runs late
-        double millis = (System.nanoTime() - released) / 1e6;
-        assertTrue(millis > 1200 && millis < 2500, millis + " ms");
+        assertTrue(shownAtEnd.get(5, TimeUnit.SECONDS), "for 1.5 s after the release");
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !isShown(button)));
 
         // back hides it, and a tap still fires
         FxPlatform.runAndWait(() -> finger.down(center(button)));
@@ -269,7 +270,8 @@ public class TooltipPressTest {
             });
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> finger.down(center(button)));
-            Thread.sleep((long) Gestures.LONG_PRESS.toMillis() + 250);
+            FxPlatform.waitOut(Gestures.LONG_PRESS);
+            FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
                 assertFalse(isShown(button), platform + " no tooltip");
                 assertTrue(Window.getWindows().stream().noneMatch(popup -> popup instanceof PopupWindow), platform + " no window");
@@ -334,8 +336,10 @@ public class TooltipPressTest {
             });
 
             FxPlatform.runAndWait(() -> finger.down(center(field)));
-            Thread.sleep((long) Gestures.LONG_PRESS.toMillis() + 250);
+            FxPlatform.waitOut(Gestures.LONG_PRESS);
+            FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
+                assertTrue(field.isFocused(), platform + " the field's long press");
                 assertTrue(tooltips.isEmpty(), platform + " the text field, no tooltip");
                 finger.lift();
             });
@@ -400,6 +404,14 @@ public class TooltipPressTest {
         FxPlatform.runAndWait(() -> button.fireEvent(mouse(button, MouseEvent.MOUSE_PRESSED)));
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> isShown(button)));
         FxPlatform.runAndWait(() -> button.fireEvent(mouse(button, MouseEvent.MOUSE_RELEASED)));
+    }
+
+    // A pause as long as the tooltip stays, played before the release plays the tooltip's: it ends in the same pulse
+    // or an earlier one, however late they come, and completes with whether the tooltip still showed
+    private static void playStay(Button button, CompletableFuture<Boolean> shownAtEnd) {
+        var stay = new PauseTransition(SHOWN_AFTER_RELEASE);
+        stay.setOnFinished(event -> shownAtEnd.complete(isShown(button)));
+        stay.play();
     }
 
     // on the layer of the root above the button
@@ -544,5 +556,6 @@ public class TooltipPressTest {
 
     private static final String COUNTED = "data:text/css,.counted { -fx-opacity: 1; } .counted:test { -fx-opacity: 0.5; }";
     private static final String TOOLTIPS_OFF = "data:text/css,.mobile-root { -mobile-tooltips: false; }";
+    private static final Duration SHOWN_AFTER_RELEASE = Duration.millis(1500);
 
 }

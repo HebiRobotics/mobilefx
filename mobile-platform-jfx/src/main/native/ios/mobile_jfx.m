@@ -5,6 +5,7 @@
 #import <UIKit/UIKit.h>
 #import <UIKit/UIGestureRecognizerSubclass.h>
 #import <objc/runtime.h>
+#include "mobile_platform.h"
 
 // Entry points of MobileFxPlatform.java, whose header does not exist yet when this compiles
 void mobile_jfx_safe_area(void *thread, double top, double right, double bottom, double left);
@@ -15,7 +16,6 @@ void mobile_jfx_touch(void *thread, int phase, long long nanos, double x, double
 extern void *jEnv;
 void GlassScreenDidChangeScreenParameters(void *env);
 
-static void *fxThread;
 static UIEdgeInsets lastInsets;
 
 static UIWindow *glassWindow(void) {
@@ -46,7 +46,7 @@ static void sendSafeArea(BOOL always) {
         return;
     }
     lastInsets = insets;
-    mobile_jfx_safe_area(fxThread, insets.top, insets.right, insets.bottom, insets.left);
+    mobile_jfx_safe_area(mobile_platform_thread(), insets.top, insets.right, insets.bottom, insets.left);
     // the visual bounds of the screens are the safe area
     GlassScreenDidChangeScreenParameters(jEnv);
 }
@@ -76,7 +76,7 @@ static void sendKeyboard(NSNotification *notification) {
         case UIViewAnimationCurveEaseOut: x1 = 0; y1 = 0; x2 = 0.58; y2 = 1; break;
         case UIViewAnimationCurveLinear: x1 = 0; y1 = 0; x2 = 1; y2 = 1; break;
     }
-    mobile_jfx_keyboard(fxThread, overlap, seconds, x1, y1, x2, y2);
+    mobile_jfx_keyboard(mobile_platform_thread(), overlap, seconds, x1, y1, x2, y2);
 }
 
 // UIKit changes the safe area in the rotation's own layout pass, so glass's controller is the one to tell
@@ -232,7 +232,7 @@ __attribute__((constructor)) static void openUrlWithScene(void) {
 // it in, which are the px of the JavaFX scene
 - (void)send:(int)phase sample:(UITouch *)sample of:(UITouch *)touch {
     CGPoint place = [sample preciseLocationInView:touch.view.superview];
-    mobile_jfx_touch(fxThread, phase, llround(sample.timestamp * 1e9), place.x, place.y);
+    mobile_jfx_touch(mobile_platform_thread(), phase, llround(sample.timestamp * 1e9), place.x, place.y);
 }
 
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
@@ -417,9 +417,15 @@ void mobile_jfx_app_dark(int dark) {
     });
 }
 
-// MobileFxPlatform in the image calls this directly, on the FX thread
-void mobile_jfx_observe(void *thread) {
-    fxThread = thread;
+// MobileFxPlatform in the image calls this directly, on the thread that first used it
+void mobile_jfx_observe(void) {
+    if (!NSThread.isMainThread) {
+        // UIKit is asked on the main thread. Not waited for, it may be waiting for this thread
+        dispatch_async(dispatch_get_main_queue(), ^{
+            mobile_jfx_observe();
+        });
+        return;
+    }
     // also when it hides, its end frame is then below the window
     [NSNotificationCenter.defaultCenter addObserverForName:UIKeyboardWillChangeFrameNotification object:nil
                                                      queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
@@ -500,7 +506,6 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
 @interface MobileFxTextInput : UIView <UITextInput>
 @property (nonatomic) int kind;
 @property (nonatomic) int version; // of the node's state from the image that the edits are made on
-@property (nonatomic) void *thread;
 - (void)take:(NSString *)state selection:(NSRange)selection;
 @end
 
@@ -547,7 +552,7 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
     unichar *chars = malloc(sizeof(unichar) * MAX(length, 1));
     [text getCharacters:chars range:NSMakeRange(0, length)];
     BOOL marks = marked.location != NSNotFound;
-    mobile_jfx_text_edited(self.thread, self.version, chars, (int) length, (int) selected.location, (int) NSMaxRange(selected),
+    mobile_jfx_text_edited(mobile_platform_thread(), self.version, chars, (int) length, (int) selected.location, (int) NSMaxRange(selected),
             marks ? (int) marked.location : -1, marks ? (int) NSMaxRange(marked) : -1);
     free(chars);
 }
@@ -573,7 +578,7 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
 // JavaFX takes a new line as the key, which is the action of a text field
 - (void)insertText:(NSString *)inserted {
     if ([inserted isEqualToString:@"\n"]) {
-        mobile_jfx_text_key(self.thread, KEY_ENTER);
+        mobile_jfx_text_key(mobile_platform_thread(), KEY_ENTER);
         return;
     }
     [self replace:marked.location != NSNotFound ? marked : selected with:inserted];
@@ -585,7 +590,7 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
     NSRange range = marked.location != NSNotFound ? marked : selected;
     if (range.length == 0) {
         if (range.location == 0) {
-            mobile_jfx_text_key(self.thread, KEY_BACKSPACE);
+            mobile_jfx_text_key(mobile_platform_thread(), KEY_BACKSPACE);
             return;
         }
         range = [text rangeOfComposedCharacterSequenceAtIndex:range.location - 1];
@@ -701,7 +706,7 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
 
 - (CGRect)boundsOf:(NSRange)range {
     double bounds[4] = {0, 0, 0, 0};
-    mobile_jfx_text_bounds(self.thread, (int) range.location, (int) NSMaxRange(range), bounds);
+    mobile_jfx_text_bounds(mobile_platform_thread(), (int) range.location, (int) NSMaxRange(range), bounds);
     return [self convertRect:CGRectMake(bounds[0], bounds[1], bounds[2], bounds[3]) fromView:nil];
 }
 
@@ -786,9 +791,8 @@ static MobileFxTextInput *editor(void) {
 
 // TextInput in the image calls these directly, on the FX thread, which is the main thread the keyboard's
 // calls arrive on
-void mobile_jfx_text_state(void *thread, int version, const unichar *chars, int length, int selectionStart, int selectionEnd) {
+void mobile_jfx_text_state(int version, const unichar *chars, int length, int selectionStart, int selectionEnd) {
     MobileFxTextInput *input = editor();
-    input.thread = thread;
     input.version = version;
     NSString *state = [NSString stringWithCharacters:chars length:length];
     NSUInteger from = MIN(selectionStart, length);

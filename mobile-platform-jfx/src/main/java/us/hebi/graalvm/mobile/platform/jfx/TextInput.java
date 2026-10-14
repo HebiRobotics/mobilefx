@@ -14,7 +14,6 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
-import org.graalvm.nativeimage.CurrentIsolate;
 import org.graalvm.nativeimage.IsolateThread;
 import org.graalvm.nativeimage.PinnedObject;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
@@ -321,7 +320,7 @@ final class TextInput {
     private static void send() {
         char[] chars = text.toCharArray();
         try (PinnedObject pinned = PinnedObject.create(chars)) {
-            textState(CurrentIsolate.getCurrentThread(), ++version, pinned.addressOfArrayElement(0), chars.length, start, end);
+            textState(++version, pinned.addressOfArrayElement(0), chars.length, start, end);
         }
     }
 
@@ -399,8 +398,7 @@ final class TextInput {
     // mobile_jfx.c and mobile_jfx.m: UTF-16. On iOS the FX thread is the host's main thread, which the
     // keyboard's edits arrive on
     @CFunction("mobile_jfx_text_state")
-    private static native void textState(IsolateThread fxThread, int version, PointerBase chars, int length,
-                                         int selectionStart, int selectionEnd);
+    private static native void textState(int version, PointerBase chars, int length, int selectionStart, int selectionEnd);
 
     private TextInput() {
     }

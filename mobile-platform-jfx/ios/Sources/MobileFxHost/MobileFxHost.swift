@@ -5,7 +5,8 @@ import UIKit
 ///     import MobileFxHost
 ///     MobileFxHost.run(application: "com.example.MyApplication")
 ///
-/// and its Info.plist needs a scene manifest (INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES).
+/// and its Info.plist needs a scene manifest (INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES),
+/// one scene, the host refuses a second window.
 /// Files of the document types that the Info.plist lists go to the open listeners of MobilePlatform.
 /// The entry points are found by name in the frameworks the app embeds, so the host fits every image
 /// that contains mobile-platform-jfx.
@@ -19,13 +20,15 @@ public enum MobileFxHost {
 
     fileprivate static var applicationClass = ""
     fileprivate static var started = false
+    fileprivate static weak var scene: UIScene? // the one JavaFX started in
 
     // Glass creates its window in the first connected scene, so JavaFX starts once that exists
-    fileprivate static func start() {
+    fileprivate static func start(in connected: UIScene) {
         if started {
             return
         }
         started = true
+        scene = connected
 
         let startPlatform: IsolateThread = symbol("mobile_platform_start")
         guard startPlatform() != nil else {
@@ -91,7 +94,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
-        MobileFxHost.start()
+        MobileFxHost.start(in: scene)
+        // Glass makes one window, another scene (an iPad's New Window, or one after the first is gone) would stay black
+        if MobileFxHost.scene !== scene {
+            UIApplication.shared.requestSceneSessionDestruction(session, options: nil)
+            return
+        }
         MobileFxHost.opened(options.urlContexts)
     }
 

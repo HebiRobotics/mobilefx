@@ -1,0 +1,5 @@
+device	os	source	model	response_s	damping_fraction	duration_ms	x1	y1	x2	y2
+iPhone 14 Pro	iOS 27.0.1	Core Animation	spring	0.267	1.0
+iPhone 14 Pro	iOS 27.0.1	UIKeyboardWillChangeFrameNotification	curve 7			383
+Samsung Galaxy S20	Android 13, One UI 5	insets animation per frame	cubic bezier			285	0.2	0	0	1
+Android 16 phone	Android 16	insets animation per frame	spring	0.244	1.0

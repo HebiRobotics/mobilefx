@@ -1,10 +1,12 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.animation.AnimationTimer;
+import javafx.animation.PauseTransition;
 import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 import java.util.Locale;
 import java.util.concurrent.Callable;
@@ -129,6 +131,27 @@ public class FxPlatform {
         } catch (ExecutionException | InterruptedException | TimeoutException e) {
             throw new RuntimeException(e);
         }
+        runAndWait(() -> {
+        });
+    }
+
+    /**
+     * Returns once a pause of that length has run on the pulses, which a timer of up to that length that started
+     * before it has outlasted, however late the pulses come
+     */
+    public static void waitOut(Duration duration) {
+        var done = new CompletableFuture<Void>();
+        runAndWait(() -> {
+            var pause = new PauseTransition(duration);
+            pause.setOnFinished(event -> done.complete(null));
+            pause.play();
+        });
+        try {
+            done.get((long) duration.toMillis() + FX_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
+        } catch (ExecutionException | InterruptedException | TimeoutException e) {
+            throw new RuntimeException(e);
+        }
+        // the rest of the pulse that ended it
         runAndWait(() -> {
         });
     }

@@ -456,10 +456,12 @@ final class SelectionHandles {
 
     }
 
-    // the caret at the end of the text is the trailing edge of the last character
+    // the caret at the end of the text is the trailing edge of the last character, after a line break on the empty line
     private PathElement[] caretShape(int index) {
-        int length = text.getText() == null ? 0 : text.getText().length();
-        return index >= length && length > 0 ? text.caretShape(length - 1, false) : text.caretShape(index, true);
+        String string = text.getText();
+        int length = string == null ? 0 : string.length();
+        return index >= length && length > 0 && string.charAt(length - 1) != '\n'
+                ? text.caretShape(length - 1, false) : text.caretShape(index, true);
     }
 
     // a line of the caret in the control's coordinates

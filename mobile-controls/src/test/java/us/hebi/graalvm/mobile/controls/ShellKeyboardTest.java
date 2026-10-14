@@ -15,6 +15,9 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicInteger;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -434,6 +437,108 @@ public class ShellKeyboardTest {
         }
     }
 
+    // Each pulse of the keyboard's animation lifts the pages and the frame where the reset to no padding before each
+    // pulse did (keyboard-pulses.txt, recorded on c0cac00), with one layout of the shell instead of two. A page that
+    // cannot shrink by the padding still takes the reset.
+    @Test
+    public void keyboardPulsesLayTheShellOutOnce() throws Exception {
+        var lifts = new StringBuilder();
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (String page : new String[]{"scroll", "list", "rows", "tall", "below"}) {
+                FxPlatform.runAndWait(() -> {
+                    var layouts = new AtomicInteger();
+                    var field = new TextField("Focused");
+                    var content = pulsePage(page, field);
+                    var shell = new Shell() {
+                        @Override
+                        protected void layoutChildren() {
+                            layouts.incrementAndGet();
+                            super.layoutChildren();
+                        }
+                    };
+                    shell.addTab("First", Icons.CHECK, new Page("First") {
+                        @Override
+                        public Node getContent() {
+                            return content;
+                        }
+                    });
+                    var root = new StackPane(new MobileRoot(shell));
+                    root.setPadding(new Insets(0, 0, page.equals("below") ? 34 : 0, 0));
+                    var scene = new Scene(root, PHONE_WIDTH, HEIGHT);
+                    scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                    scene.getPreferences().setReducedMotion(true);
+                    root.resize(PHONE_WIDTH, HEIGHT);
+                    root.applyCss();
+                    root.layout();
+                    field.requestFocus();
+                    layOut(shell);
+                    var pages = (Region) shell.lookup(".pages");
+                    var frame = shell.lookup(".frame");
+                    for (double keyboard : PULSES) {
+                        layouts.set(0);
+                        MobileRoot.of(shell).setKeyboard(keyboard, Duration.ZERO, Motion.STANDARD);
+                        String pulse = platform + " " + page + " " + keyboard;
+                        assertTrue(layouts.get() <= (page.equals("tall") ? 2 : 1), pulse + ": " + layouts.get() + " layouts of the shell");
+                        layOut(shell);
+                        lifts.append(pulse).append(" padding ").append(pages.getPadding().getBottom())
+                                .append(" pan ").append(frame.getTranslateY())
+                                .append(" field ").append(bounds(field).getMaxY()).append('\n');
+                    }
+                });
+            }
+        }
+        try (var in = ShellKeyboardTest.class.getResourceAsStream("keyboard-pulses.txt")) {
+            assertEquals(new String(in.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n"), lifts.toString());
+        }
+    }
+
+    // a focused field that the keyboard covers, on a page of each kind
+    private static Region pulsePage(String page, TextField field) {
+        return switch (page) {
+            case "scroll", "below" -> {
+                var fields = new VBox(8);
+                for (int i = 0; i < 20; i++) {
+                    fields.getChildren().add(i == 9 ? field : new TextField("Field " + i));
+                }
+                var scroll = new ScrollPane(fields);
+                scroll.setFitToWidth(true);
+                yield scroll;
+            }
+            case "list", "tall" -> {
+                var list = new ListView<String>();
+                for (int i = 1; i <= 100; i++) {
+                    list.getItems().add("Row " + i);
+                }
+                VBox.setVgrow(list, Priority.ALWAYS);
+                var space = new Region();
+                space.setMinHeight(page.equals("tall") ? 500 : 0);
+                yield new VBox(field, space, list);
+            }
+            case "rows" -> {
+                var rows = new VBox(8);
+                for (int i = 0; i < 6; i++) {
+                    var row = new Region();
+                    row.setPrefHeight(60);
+                    rows.getChildren().add(row);
+                }
+                rows.getChildren().add(field);
+                yield rows;
+            }
+            default -> throw new IllegalArgumentException(page);
+        };
+    }
+
+    // [px] the keyboard on each pulse of 15 up and 15 down, as the root's timeline sets it
+    private static double[] keyboardPulses() {
+        int frames = 15;
+        var pulses = new double[2 * frames];
+        for (int i = 1; i <= frames; i++) {
+            pulses[i - 1] = Motion.STANDARD.interpolate(0, KEYBOARD, i / (double) frames);
+            pulses[frames + i - 1] = Motion.STANDARD.interpolate(KEYBOARD, 0, i / (double) frames);
+        }
+        return pulses;
+    }
+
     // under reduced motion, so the keyboard jumps
     private static Shell shell(MobileOs platform, double width) {
         var shell = new Shell();
@@ -471,5 +576,5 @@ public class ShellKeyboardTest {
     private static final double TABLET_WIDTH = 840;
     private static final double HEIGHT = 700;
     private static final double KEYBOARD = 300;
-
+    private static final double[] PULSES = keyboardPulses();
 }

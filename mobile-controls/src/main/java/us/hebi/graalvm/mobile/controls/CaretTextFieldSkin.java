@@ -59,6 +59,10 @@ public class CaretTextFieldSkin extends TextFieldSkin {
         handles.layout();
     }
 
+    TextTouch touch() {
+        return touch;
+    }
+
     @Override
     public void dispose() {
         touch.dispose();
