@@ -3,6 +3,8 @@ package us.hebi.graalvm.mobile.controls;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.control.Button;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * A compact suggested action with an icon before the text, e.g. "Add to calendar" under a message. A
@@ -12,6 +14,7 @@ import javafx.scene.control.Button;
  * @author Florian Enner
  * @since 12 Oct 2026
  */
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class AssistChip extends Button {
 
     public AssistChip() {
@@ -19,25 +22,25 @@ public class AssistChip extends Button {
         icon.addListener((obs, old, value) -> setGraphic(value == null ? null : value.create()));
     }
 
-    public AssistChip(Icons icon, String text, Runnable action) {
+    public AssistChip(Icon icon, String text, Runnable action) {
         this();
         setIcon(icon);
         setText(text);
         setOnAction(event -> action.run());
     }
 
-    public final ObjectProperty<Icons> iconProperty() {
+    public final ObjectProperty<Icon> iconProperty() {
         return icon;
     }
 
-    public final Icons getIcon() {
+    public final Icon getIcon() {
         return icon.get();
     }
 
-    public final void setIcon(Icons value) {
+    public final void setIcon(Icon value) {
         icon.set(value);
     }
 
-    private final ObjectProperty<Icons> icon = new SimpleObjectProperty<>(this, "icon");
+    private final ObjectProperty<Icon> icon = new SimpleObjectProperty<>(this, "icon");
 
 }

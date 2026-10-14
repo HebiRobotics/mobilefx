@@ -12,6 +12,8 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * Text button with an optional leading icon. Variants are style classes: primary, danger, or
@@ -20,6 +22,7 @@ import javafx.scene.layout.HBox;
  * @author Florian Enner
  * @since 07 Oct 2026
  */
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class TextButton extends HBox {
 
     public TextButton() {
@@ -40,7 +43,7 @@ public class TextButton extends HBox {
         this(null, text, action);
     }
 
-    public TextButton(Icons icon, String text, Runnable action) {
+    public TextButton(Icon icon, String text, Runnable action) {
         this();
         setIcon(icon);
         setText(text);
@@ -71,15 +74,15 @@ public class TextButton extends HBox {
     /**
      * Before the text, null for none
      */
-    public final ObjectProperty<Icons> iconProperty() {
+    public final ObjectProperty<Icon> iconProperty() {
         return icon;
     }
 
-    public final Icons getIcon() {
+    public final Icon getIcon() {
         return icon.get();
     }
 
-    public final void setIcon(Icons value) {
+    public final void setIcon(Icon value) {
         icon.set(value);
     }
 
@@ -118,7 +121,7 @@ public class TextButton extends HBox {
     }
 
     private final Label label = new Label();
-    private final ObjectProperty<Icons> icon = new SimpleObjectProperty<>(this, "icon");
+    private final ObjectProperty<Icon> icon = new SimpleObjectProperty<>(this, "icon");
     private final ObjectProperty<EventHandler<ActionEvent>> onAction = new ObjectPropertyBase<>() {
         @Override
         protected void invalidated() {

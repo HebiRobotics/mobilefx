@@ -1,5 +1,5 @@
-# Presses, drags and the lift of swipes on a wheel as WheelPickerSkin's handler saw them on the phones (build
-# c2cbc48log, 2026-10-13), from scratch/parity/{ios,android}/c2cbc48log. One swipe per line:
+# Presses, drags and the lift of swipes on a wheel as WheelPickerSkin's handler saw them on the phones (c2cbc48
+# with logging, 2026-10-13), see mobile-controls/docs/measurements/wheel-fling. One swipe per line:
 #   phone name reference tolerance lift | time:y of the press and of every drag
 # Times in ms since the press, y in px. The reference is the speed [px/s] the estimate is held against,
 # within the tolerance in percent: on the iPhone 14 Pro the speed UIPickerView coasted with for the same

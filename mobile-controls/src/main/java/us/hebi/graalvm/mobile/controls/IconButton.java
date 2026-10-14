@@ -9,6 +9,8 @@ import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.layout.StackPane;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * A 48x48 touch target around a 24x24 icon, e.g. back, the bulb in a row or the app bar actions. A
@@ -17,6 +19,7 @@ import javafx.scene.layout.StackPane;
  * @author Florian Enner
  * @since 07 Oct 2026
  */
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class IconButton extends StackPane {
 
     public IconButton() {
@@ -32,21 +35,21 @@ public class IconButton extends StackPane {
         Gestures.install(this).onTap(this::fire);
     }
 
-    public IconButton(Icons icon, Runnable action) {
+    public IconButton(Icon icon, Runnable action) {
         this();
         setIcon(icon);
         setOnAction(event -> action.run());
     }
 
-    public final ObjectProperty<Icons> iconProperty() {
+    public final ObjectProperty<Icon> iconProperty() {
         return icon;
     }
 
-    public final Icons getIcon() {
+    public final Icon getIcon() {
         return icon.get();
     }
 
-    public final void setIcon(Icons value) {
+    public final void setIcon(Icon value) {
         icon.set(value);
     }
 
@@ -84,7 +87,7 @@ public class IconButton extends StackPane {
         }
     }
 
-    private final ObjectProperty<Icons> icon = new SimpleObjectProperty<>(this, "icon");
+    private final ObjectProperty<Icon> icon = new SimpleObjectProperty<>(this, "icon");
     private final ObjectProperty<EventHandler<ActionEvent>> onAction = new ObjectPropertyBase<>() {
         @Override
         protected void invalidated() {

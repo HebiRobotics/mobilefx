@@ -4,6 +4,8 @@ import javafx.beans.property.StringProperty;
 import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
 import javafx.scene.control.TextField;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * A text field for a search query with a magnifier in front and a clear button behind the text,
@@ -14,6 +16,7 @@ import javafx.scene.control.TextField;
  * @author Florian Enner
  * @since 12 Oct 2026
  */
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class SearchField extends Control {
 
     public SearchField() {

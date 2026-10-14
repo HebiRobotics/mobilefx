@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.beans.property.StringProperty;
 import javafx.css.PseudoClass;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
@@ -12,6 +13,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * Sheet that slides over the bottom of the screen, shown by {@link Shell#showSheet}. Holds grouped
@@ -21,9 +24,10 @@ import javafx.scene.layout.VBox;
  * @author Florian Enner
  * @since 07 Oct 2026
  */
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class BottomSheet extends VBox {
 
-    public BottomSheet(String title) {
+    public BottomSheet() {
         getStyleClass().add("bottom-sheet");
         var grab = new Region() {
             @Override
@@ -40,10 +44,26 @@ public class BottomSheet extends VBox {
         // a screen reader cannot drag the sheet down, so the handle closes it
         grab.setAccessibleRole(AccessibleRole.BUTTON);
         grab.setAccessibleText("Close sheet");
-        var titleLabel = new Label(title);
         titleLabel.getStyleClass().add("title");
         titleLabel.setWrapText(true);
         getChildren().addAll(new StackPane(grab), titleLabel);
+    }
+
+    public BottomSheet(String title) {
+        this();
+        setTitle(title);
+    }
+
+    public final StringProperty titleProperty() {
+        return titleLabel.textProperty();
+    }
+
+    public final String getTitle() {
+        return titleLabel.getText();
+    }
+
+    public final void setTitle(String value) {
+        titleLabel.setText(value);
     }
 
     public BottomSheet section(String name) {
@@ -53,7 +73,7 @@ public class BottomSheet extends VBox {
         return this;
     }
 
-    public BottomSheet action(Icons icon, String text, String hint, Runnable action) {
+    public BottomSheet action(Icon icon, String text, String hint, Runnable action) {
         var row = new HBox(icon.create()) {
             @Override
             public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
@@ -155,6 +175,7 @@ public class BottomSheet extends VBox {
         return scrollArea;
     }
 
+    private final Label titleLabel = new Label();
     private Node lastAction;
     private ScrollPane scrollArea;
 

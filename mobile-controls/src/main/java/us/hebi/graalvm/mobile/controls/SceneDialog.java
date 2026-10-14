@@ -5,8 +5,11 @@ import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.ParallelTransition;
 import javafx.animation.ScaleTransition;
+import javafx.beans.DefaultProperty;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.ListChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
@@ -23,6 +26,8 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -42,14 +47,19 @@ import java.util.function.Consumer;
  * @author Florian Enner
  * @since 12 Oct 2026
  */
+@DefaultProperty("dialogPane")
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class SceneDialog extends StackPane {
+
+    public SceneDialog() {
+        this(null, null);
+    }
 
     public SceneDialog(DialogPane pane) {
         this(pane, null);
     }
 
     private SceneDialog(DialogPane pane, Dialog<?> dialog) {
-        this.pane = pane;
         this.dialog = dialog;
         getStyleClass().add("scene-dialog");
         scrim.getStyleClass().add("scrim");
@@ -58,9 +68,20 @@ public class SceneDialog extends StackPane {
                 cancel();
             }
         });
-        getChildren().addAll(scrim, pane);
-        pane.getButtonTypes().addListener(buttonsChanged);
-        closeOnButtons();
+        getChildren().add(scrim);
+        dialogPane.addListener((obs, old, value) -> {
+            if (old != null) {
+                old.getButtonTypes().removeListener(buttonsChanged);
+                getChildren().remove(old);
+            }
+            this.pane = value;
+            if (value != null) {
+                getChildren().add(value);
+                value.getButtonTypes().addListener(buttonsChanged);
+                closeOnButtons();
+            }
+        });
+        setDialogPane(pane);
     }
 
     /**
@@ -102,8 +123,16 @@ public class SceneDialog extends StackPane {
         return shown;
     }
 
-    public DialogPane getDialogPane() {
-        return pane;
+    public final ObjectProperty<DialogPane> dialogPaneProperty() {
+        return dialogPane;
+    }
+
+    public final DialogPane getDialogPane() {
+        return dialogPane.get();
+    }
+
+    public final void setDialogPane(DialogPane value) {
+        dialogPane.set(value);
     }
 
     /**
@@ -259,6 +288,9 @@ public class SceneDialog extends StackPane {
     @Override
     protected void layoutChildren() {
         scrim.resizeRelocate(0, 0, getWidth(), getHeight());
+        if (pane == null) {
+            return;
+        }
         double x = snappedLeftInset();
         double y = snappedTopInset();
         double width = getWidth() - x - snappedRightInset();
@@ -377,7 +409,8 @@ public class SceneDialog extends StackPane {
         pane.setScaleY(1);
     }
 
-    private final DialogPane pane;
+    private final ObjectProperty<DialogPane> dialogPane = new SimpleObjectProperty<>(this, "dialogPane");
+    private DialogPane pane;
     // the Dialog whose pane it shows, which then decides about closing, otherwise null
     private final Dialog<?> dialog;
     private final EventHandler<DialogEvent> dialogHidden = event -> {

@@ -1,6 +1,13 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.beans.DefaultProperty;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.StringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.geometry.HPos;
 import javafx.scene.Node;
@@ -11,6 +18,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * App bar of a page: optional navigation button, title and action buttons. The contextual state
@@ -20,6 +29,8 @@ import javafx.scene.layout.VBox;
  * @author Florian Enner
  * @since 07 Oct 2026
  */
+@DefaultProperty("actions")
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class TopBar extends HBox {
 
     /**
@@ -28,13 +39,21 @@ public class TopBar extends HBox {
      */
     public enum TitleSize {SMALL, MEDIUM, LARGE}
 
-    public TopBar(String title) {
+    public TopBar() {
         getStyleClass().add("top-bar");
-        this.title.setText(title);
         this.title.getStyleClass().add("title");
         largeTitleText.textProperty().bind(this.title.textProperty());
         column.getStyleClass().add("large-title-content");
-        setTitleSize(TitleSize.SMALL);
+        titleSize.addListener(obs -> applyTitleSize());
+        applyTitleSize();
+        navigationButton.addListener((obs, old, button) -> {
+            if (button == null) {
+                navigation.getChildren().clear();
+            } else {
+                navigation.getChildren().setAll(button);
+            }
+        });
+        actionButtons.addListener((ListChangeListener<Node>) change -> layoutActions());
         largeTitle.localToSceneTransformProperty().addListener(obs -> collapse());
         largeTitle.heightProperty().addListener(obs -> collapse());
         this.title.setMaxWidth(Double.MAX_VALUE);
@@ -48,41 +67,59 @@ public class TopBar extends HBox {
         getChildren().addAll(navigation, this.title, actions);
     }
 
+    public TopBar(String title) {
+        this();
+        setTitle(title);
+    }
+
     /**
      * Back or close on the left, null for none
      */
-    public TopBar setNavigation(Node button) {
-        if (button == null) {
-            navigation.getChildren().clear();
-        } else {
-            navigation.getChildren().setAll(button);
-        }
-        return this;
+    public final ObjectProperty<Node> navigationProperty() {
+        return navigationButton;
     }
 
-    // null for none
-    Node getNavigation() {
-        return navigation.getChildren().isEmpty() ? null : navigation.getChildren().get(0);
+    public final Node getNavigation() {
+        return navigationButton.get();
     }
 
-    public TopBar setActions(Node... buttons) {
-        actions.getChildren().setAll(buttons);
-        if (fabAction != null) {
-            actions.getChildren().add(fabAction);
-        }
-        return this;
+    public final void setNavigation(Node button) {
+        navigationButton.set(button);
+    }
+
+    /**
+     * The buttons on the right, before the FAB's action that a shell adds on iOS
+     */
+    public final ObservableList<Node> getActions() {
+        return actionButtons;
+    }
+
+    public final void setActions(Node... buttons) {
+        actionButtons.setAll(buttons);
     }
 
     // the page's FAB as the last action on iOS, from the shell
     void setFabAction(Node button) {
-        actions.getChildren().remove(fabAction);
         fabAction = button;
-        if (button != null) {
-            actions.getChildren().add(button);
+        layoutActions();
+    }
+
+    private void layoutActions() {
+        actions.getChildren().setAll(actionButtons);
+        if (fabAction != null) {
+            actions.getChildren().add(fabAction);
         }
     }
 
-    public void setTitle(String text) {
+    public final StringProperty titleProperty() {
+        return title.textProperty();
+    }
+
+    public final String getTitle() {
+        return title.getText();
+    }
+
+    public final void setTitle(String text) {
         title.setText(text);
     }
 
@@ -90,21 +127,27 @@ public class TopBar extends HBox {
      * Takes effect when the page shows next, and only for a page whose content is a ScrollPane. Its
      * content, also one set later, then gets wrapped in a VBox ("large-title-content") below the title.
      */
-    public TopBar setTitleSize(TitleSize size) {
-        titleSize = size;
-        largeTitle.getStyleClass().setAll("large-title", size.name().toLowerCase());
-        largeTitle.setManaged(size != TitleSize.SMALL);
-        collapse();
-        return this;
+    public final ObjectProperty<TitleSize> titleSizeProperty() {
+        return titleSize;
     }
 
-    public TitleSize getTitleSize() {
-        return titleSize;
+    public final TitleSize getTitleSize() {
+        return titleSize.get();
+    }
+
+    public final void setTitleSize(TitleSize size) {
+        titleSize.set(size);
+    }
+
+    private void applyTitleSize() {
+        largeTitle.getStyleClass().setAll("large-title", getTitleSize().name().toLowerCase());
+        largeTitle.setManaged(getTitleSize() != TitleSize.SMALL);
+        collapse();
     }
 
     // The large title on top of the page's scroll content, once, from the shell
     void collapseWith(ScrollPane scroll) {
-        if (titleSize == TitleSize.SMALL || this.scroll != null) {
+        if (getTitleSize() == TitleSize.SMALL || this.scroll != null) {
             return;
         }
         this.scroll = scroll;
@@ -138,7 +181,7 @@ public class TopBar extends HBox {
     // the second half of its way under the bar. Each shows to a screen reader only while it shows.
     private void collapse() {
         double height = largeTitle.getHeight();
-        if (scroll == null || titleSize == TitleSize.SMALL || scroll.getContent() != column) {
+        if (scroll == null || getTitleSize() == TitleSize.SMALL || scroll.getContent() != column) {
             largeTitle.setVisible(false);
             showTitle(1);
             return;
@@ -208,11 +251,13 @@ public class TopBar extends HBox {
     private final StackPane navigation = new StackPane();
     private final Label title = new Label();
     private final HBox actions = new HBox();
+    private final ObjectProperty<Node> navigationButton = new SimpleObjectProperty<>(this, "navigation");
+    private final ObservableList<Node> actionButtons = FXCollections.observableArrayList();
     private Node fabAction;
     private final Label largeTitleText = new Label();
     private final StackPane largeTitle = new StackPane(largeTitleText);
     private final VBox column = new VBox();
-    private TitleSize titleSize;
+    private final ObjectProperty<TitleSize> titleSize = new SimpleObjectProperty<>(this, "titleSize", TitleSize.SMALL);
     private ScrollPane scroll;
 
     private static final PseudoClass CONTEXTUAL = PseudoClass.getPseudoClass("contextual");

@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import java.lang.String?>
+<?import javafx.scene.control.ButtonType?>
+<?import javafx.scene.control.DialogPane?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.util.Duration?>
 <?import us.hebi.graalvm.mobile.controls.*?>
 
 <!-- One element per control of the package, as an app's layout declares it, see FxmlTest -->
@@ -39,6 +42,50 @@
         <icon><Icons fx:constant="ADD"/></icon>
     </AssistChip>
     <InputChip fx:id="inputChip" text="Arm" onClose="#close"/>
+    <IconButton fx:id="appIconButton">
+        <icon><AppIcons fx:constant="ROBOT"/></icon>
+    </IconButton>
+    <TopBar fx:id="topBar" title="Devices" titleSize="LARGE">
+        <navigation>
+            <IconButton><icon><Icons fx:constant="BACK"/></icon></IconButton>
+        </navigation>
+        <IconButton><icon><Icons fx:constant="SEARCH"/></icon></IconButton>
+        <IconButton><icon><Icons fx:constant="MORE"/></icon></IconButton>
+    </TopBar>
+    <BottomAppBar fx:id="bottomAppBar">
+        <IconButton><icon><Icons fx:constant="SEARCH"/></icon></IconButton>
+        <IconButton><icon><Icons fx:constant="SETTINGS"/></icon></IconButton>
+    </BottomAppBar>
+    <Badge fx:id="badge" kind="WARNING" text="Hot"/>
+    <Chip fx:id="chip" text="Arms" selected="true"/>
+    <EmptyState fx:id="emptyState" title="No devices" text="Devices on the network show here">
+        <icon><Icons fx:constant="SEARCH"/></icon>
+    </EmptyState>
+    <FormField fx:id="formField" name="Address" text=" 10.0.0.2 "/>
+    <Snackbar fx:id="snackbar" message="Saved">
+        <duration><Duration fx:value="10s"/></duration>
+    </Snackbar>
+    <ActionSheet fx:id="actionSheet" title="Arm" message="Two modules"/>
+    <BottomSheet fx:id="bottomSheet" title="Add robot">
+        <Label text="Scanning the network"/>
+    </BottomSheet>
+    <SideSheet fx:id="sideSheet" title="Filters">
+        <VBox><Label text="Only connected"/></VBox>
+    </SideSheet>
+    <Popover fx:id="popover">
+        <VBox><Label text="Details"/></VBox>
+    </Popover>
+    <SwipeRow fx:id="swipeRow">
+        <ListRow/>
+    </SwipeRow>
+    <SceneDialog fx:id="sceneDialog">
+        <DialogPane headerText="Delete the log?" contentText="It cannot be undone.">
+            <buttonTypes>
+                <ButtonType fx:constant="OK"/>
+                <ButtonType fx:constant="CANCEL"/>
+            </buttonTypes>
+        </DialogPane>
+    </SceneDialog>
     <TimePicker fx:id="timePicker" use24Hour="true" minuteStep="5"/>
     <WheelDatePicker fx:id="wheelDatePicker"/>
     <WheelPicker fx:id="wheelPicker">

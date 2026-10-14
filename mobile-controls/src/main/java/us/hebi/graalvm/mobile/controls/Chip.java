@@ -1,6 +1,8 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.scene.control.ToggleButton;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * A compact on/off filter, e.g. one of several categories in a row above a list. A ToggleButton with
@@ -11,14 +13,19 @@ import javafx.scene.control.ToggleButton;
  * @author Florian Enner
  * @since 12 Oct 2026
  */
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class Chip extends ToggleButton {
 
-    public Chip(String text) {
-        super(text);
+    public Chip() {
         getStyleClass().add("chip");
         var check = Icons.CHECK.create();
         check.getStyleClass().add("check");
         setGraphic(check);
+    }
+
+    public Chip(String text) {
+        this();
+        setText(text);
     }
 
 }

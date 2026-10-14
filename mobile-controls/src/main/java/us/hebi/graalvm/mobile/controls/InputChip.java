@@ -6,6 +6,8 @@ import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.scene.control.Button;
 import javafx.scene.input.MouseEvent;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * An entered value as a compact token with a close button ("close") after the text, e.g. a recipient
@@ -17,6 +19,7 @@ import javafx.scene.input.MouseEvent;
  * @author Florian Enner
  * @since 12 Oct 2026
  */
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class InputChip extends Button {
 
     public InputChip() {

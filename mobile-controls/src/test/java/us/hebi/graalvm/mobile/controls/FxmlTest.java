@@ -4,14 +4,30 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Control;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.shape.Circle;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeSet;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -77,12 +93,195 @@ public class FxmlTest {
         });
     }
 
+    @Test
+    public void takesAnAppsOwnIcons() {
+        var controller = FxPlatform.runAndWait(FxmlTest::load);
+        FxPlatform.runAndWait(() -> {
+            var button = controller.appIconButton;
+            assertEquals(AppIcons.ROBOT, button.getIcon());
+            assertNotNull(button.lookup(".app-icon"));
+            assertEquals("Robot", button.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+
+            var shell = new Shell();
+            shell.addTab("Robots", AppIcons.ROBOT, new Page("Robots") {
+                @Override
+                public Node getContent() {
+                    return new Label("None");
+                }
+            });
+            assertNotNull(shell.lookup(".tab-bar .app-icon"), "in the tab bar");
+            assertInstanceOf(Circle.class, new EmptyState(AppIcons.ROBOT, "No robots", "").getChildren().getFirst());
+        });
+    }
+
+    @Test
+    public void barsTakeTheirActions() {
+        var controller = FxPlatform.runAndWait(FxmlTest::load);
+        FxPlatform.runAndWait(() -> {
+            var bar = controller.topBar;
+            assertEquals("Devices", bar.getTitle());
+            assertEquals(TopBar.TitleSize.LARGE, bar.getTitleSize());
+            assertEquals(Icons.BACK, ((IconButton) bar.getNavigation()).getIcon());
+            assertSame(bar.getNavigation(), bar.lookup(".navigation > .icon-button"));
+            assertEquals(2, bar.getActions().size());
+            assertEquals(bar.getActions(), ((Parent) bar.lookup(".actions")).getChildrenUnmodifiable());
+
+            bar.setFabAction(new IconButton(Icons.ADD, () -> {
+            }));
+            bar.getActions().remove(0);
+            assertEquals(1, bar.getActions().size(), "the FAB's action is not one of the app's");
+            assertEquals(2, ((Parent) bar.lookup(".actions")).getChildrenUnmodifiable().size(), "it stays last");
+            bar.setNavigation(null);
+            assertTrue(((Parent) bar.lookup(".navigation")).getChildrenUnmodifiable().isEmpty());
+
+            assertEquals(2, controller.bottomAppBar.getActions().size());
+            assertEquals(2, ((Parent) controller.bottomAppBar.lookup(".items")).getChildrenUnmodifiable().size());
+        });
+    }
+
+    @Test
+    public void textHoldersShowTheirText() {
+        var controller = FxPlatform.runAndWait(FxmlTest::load);
+        FxPlatform.runAndWait(() -> {
+            assertTrue(controller.badge.getStyleClass().containsAll(List.of("badge", "warning")));
+            controller.badge.setKind(Badge.Kind.OK);
+            assertTrue(controller.badge.getStyleClass().contains("ok"));
+            assertFalse(controller.badge.getStyleClass().contains("warning"), "one kind at a time");
+            assertTrue(controller.chip.isSelected());
+            assertNotNull(controller.chip.getGraphic(), "the check");
+
+            var empty = controller.emptyState;
+            assertEquals(3, empty.getChildren().size(), "icon, title and text");
+            assertEquals("No devices", ((Label) empty.lookup(".title")).getText());
+            assertEquals("Devices on the network show here", ((Label) empty.lookup(".text")).getText());
+
+            assertEquals("Address", controller.formField.getName());
+            assertEquals("Address", controller.formField.getField().getPromptText());
+            assertEquals(" 10.0.0.2 ", controller.formField.getField().getText());
+            assertEquals("10.0.0.2", controller.formField.getText(), "trimmed");
+
+            assertEquals("Saved", ((Label) controller.snackbar.lookup(".message")).getText());
+            assertEquals(Duration.seconds(10), controller.snackbar.getDuration());
+        });
+    }
+
+    @Test
+    public void overlaysTakeTheirContent() {
+        var controller = FxPlatform.runAndWait(FxmlTest::load);
+        FxPlatform.runAndWait(() -> {
+            var header = (Parent) controller.actionSheet.lookup(".header");
+            assertEquals(2, header.getChildrenUnmodifiable().size(), "title and message");
+            controller.actionSheet.setMessage(null);
+            assertEquals(1, header.getChildrenUnmodifiable().size());
+            controller.actionSheet.setTitle(null);
+            assertNull(controller.actionSheet.lookup(".header"), "no header without either");
+
+            var sheet = controller.bottomSheet;
+            assertEquals("Add robot", ((Label) sheet.lookup(".title")).getText());
+            assertEquals("Scanning the network", ((Label) sheet.getChildren().getLast()).getText(), "below the title");
+
+            var side = controller.sideSheet;
+            assertEquals("Filters", side.getTitle());
+            assertSame(side.lookup(".body"), side.getContent().getParent());
+            assertInstanceOf(VBox.class, controller.popover.getContent());
+
+            var swipe = controller.swipeRow;
+            assertInstanceOf(ListRow.class, swipe.getRow());
+            assertSame(swipe, swipe.getRow().getParent());
+            assertEquals(2, swipe.getChildren().size(), "the actions behind the row");
+
+            var pane = controller.sceneDialog.getDialogPane();
+            assertSame(controller.sceneDialog, pane.getParent());
+            assertEquals(2, pane.getButtonTypes().size());
+            assertNotNull(((Button) pane.lookupButton(ButtonType.OK)).getOnAction(), "closes the dialog");
+        });
+    }
+
+    @Test
+    public void declaresEveryControl() throws Exception {
+        var loader = FxPlatform.runAndWait(() -> loader(new Controller()));
+        var declared = new TreeSet<String>();
+        for (Object value : loader.getNamespace().values()) {
+            if (value instanceof Node && value.getClass().getPackage() == MobileRoot.class.getPackage()) {
+                declared.add(value.getClass().getName());
+            }
+        }
+        var controls = new TreeSet<String>();
+        for (Class<?> control : publicControls()) {
+            controls.add(control.getName());
+        }
+        assertEquals(controls, declared, "a new control is declared in controls.fxml too");
+    }
+
+    @Test
+    public void styledAndLaidOutByTheTheme() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            Parent root = FxPlatform.runAndWait(() -> loader(new Controller()).getRoot());
+            FxPlatform.runAndWait(() -> {
+                var scene = new Scene(new ScrollPane(root), 393, 852);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getRoot().applyCss();
+                scene.getRoot().layout();
+                for (Node node : root.getChildrenUnmodifiable()) {
+                    if (node instanceof Control control) {
+                        assertNotNull(control.getSkin(), platform + " " + control.getClass().getSimpleName());
+                    }
+                    assertTrue(node.getLayoutBounds().getWidth() > 0, platform + " " + node.getClass().getSimpleName());
+                }
+            });
+        }
+    }
+
+    @Test
+    public void registeredForNativeImage() throws Exception {
+        String metadata;
+        try (var in = MobileRoot.class.getResourceAsStream("/META-INF/native-image/reachability-generated/us.hebi.graalvm/mobile-controls/reflect-config.json")) {
+            metadata = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        var registered = new TreeSet<String>();
+        var entries = Pattern.compile("\"typeReachable\"\\s*:\\s*\"us\\.hebi\\.graalvm\\.mobile\\.controls\\.MobileFXML\"\\s*}\\s*,\\s*\"name\"\\s*:\\s*\"([^\"]+)\"").matcher(metadata);
+        while (entries.find()) {
+            registered.add(entries.group(1));
+        }
+        var controls = new TreeSet<String>();
+        for (Class<?> control : publicControls()) {
+            controls.add(control.getName());
+        }
+        assertEquals(controls, registered);
+    }
+
+    // The public Node classes of the package that a file can declare, found on the class path so that a new one is in
+    static List<Class<?>> publicControls() throws Exception {
+        var controls = new ArrayList<Class<?>>();
+        var directory = Path.of(MobileRoot.class.getResource("MobileRoot.class").toURI()).getParent();
+        try (var files = Files.list(directory)) {
+            for (Path file : files.sorted().toList()) {
+                String name = file.getFileName().toString();
+                if (!name.endsWith(".class") || name.contains("$")) {
+                    continue;
+                }
+                String className = MobileRoot.class.getPackageName() + "." + name.substring(0, name.length() - ".class".length());
+                var type = Class.forName(className, false, MobileRoot.class.getClassLoader());
+                if (Modifier.isPublic(type.getModifiers()) && !Modifier.isAbstract(type.getModifiers())
+                        && Node.class.isAssignableFrom(type) && type.getConstructors().length > 0) {
+                    controls.add(type);
+                }
+            }
+        }
+        return controls;
+    }
+
     private static Controller load() throws IOException {
-        var loader = new FXMLLoader(FxmlTest.class.getResource("controls.fxml"));
         var controller = new Controller();
+        loader(controller);
+        return controller;
+    }
+
+    private static FXMLLoader loader(Controller controller) throws IOException {
+        var loader = new FXMLLoader(FxmlTest.class.getResource("controls.fxml"));
         loader.setController(controller);
         loader.load();
-        return controller;
+        return loader;
     }
 
     public static class Controller {
@@ -105,6 +304,20 @@ public class FxmlTest {
         public FloatingActionButton floatingActionButton;
         public AssistChip assistChip;
         public InputChip inputChip;
+        public IconButton appIconButton;
+        public TopBar topBar;
+        public BottomAppBar bottomAppBar;
+        public Badge badge;
+        public Chip chip;
+        public EmptyState emptyState;
+        public FormField formField;
+        public Snackbar snackbar;
+        public ActionSheet actionSheet;
+        public BottomSheet bottomSheet;
+        public SideSheet sideSheet;
+        public Popover popover;
+        public SwipeRow swipeRow;
+        public SceneDialog sceneDialog;
 
         final List<String> actions = new ArrayList<>();
 

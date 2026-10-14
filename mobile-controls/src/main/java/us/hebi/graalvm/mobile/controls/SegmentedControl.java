@@ -8,6 +8,8 @@ import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * A row of mutually exclusive choices of equal width, UISegmentedControl on iOS and Material 3's
@@ -18,6 +20,7 @@ import javafx.scene.control.ToggleGroup;
  * @since 12 Oct 2026
  */
 @DefaultProperty("segments")
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class SegmentedControl extends Control {
 
     public SegmentedControl() {

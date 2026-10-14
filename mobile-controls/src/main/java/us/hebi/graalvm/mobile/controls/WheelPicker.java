@@ -15,6 +15,8 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
 import javafx.util.StringConverter;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.Collection;
 
@@ -29,6 +31,7 @@ import java.util.Collection;
  * @since 12 Oct 2026
  */
 @DefaultProperty("items")
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class WheelPicker<T> extends Control {
 
     public WheelPicker() {

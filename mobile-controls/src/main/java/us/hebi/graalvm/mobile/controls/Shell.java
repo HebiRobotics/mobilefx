@@ -50,6 +50,8 @@ import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.Window;
 import javafx.util.Duration;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -71,6 +73,7 @@ import java.util.function.LongSupplier;
  * @author Florian Enner
  * @since 07 Oct 2026
  */
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class Shell extends StackPane {
 
     /**
@@ -204,7 +207,7 @@ public class Shell extends StackPane {
         }
     }
 
-    public void addTab(String name, Icons icon, Page root) {
+    public void addTab(String name, Icon icon, Page root) {
         var tab = new Tab(name, icon, root);
         // tapping the tab that is already showing goes back to its root, as on both platforms
         Gestures.install(tab.button).onTap(() -> {
@@ -1046,7 +1049,7 @@ public class Shell extends StackPane {
 
     private static class Tab {
 
-        Tab(String name, Icons icon, Page root) {
+        Tab(String name, Icon icon, Page root) {
             this.name = name;
             stack.push(root);
             var pill = new StackPane(icon.create());

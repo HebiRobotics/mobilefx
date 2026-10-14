@@ -1,9 +1,12 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.beans.property.StringProperty;
 import javafx.css.PseudoClass;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * Labeled text field with its problem underneath, e.g. a malformed address
@@ -11,21 +14,26 @@ import javafx.scene.layout.VBox;
  * @author Florian Enner
  * @since 08 Oct 2026
  */
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class FormField extends VBox {
 
-    public FormField(String name, String value) {
+    public FormField() {
         getStyleClass().add("form-field");
-        var label = new Label(name);
-        label.getStyleClass().add("name");
-        field.setText(value);
-        field.setPromptText(name);
+        name.getStyleClass().add("name");
+        name.textProperty().addListener((obs, old, text) -> field.setPromptText(text));
         // focus only on a tap, a focused field at start would open the keyboard
         field.setFocusTraversable(false);
         problem.getStyleClass().add("problem");
         problem.setWrapText(true);
         problem.visibleProperty().bind(problem.textProperty().isNotEmpty());
         problem.managedProperty().bind(problem.visibleProperty());
-        getChildren().addAll(label, field, problem);
+        getChildren().addAll(name, field, problem);
+    }
+
+    public FormField(String name, String value) {
+        this();
+        setText(value);
+        setName(name);
     }
 
     public TextField getField() {
@@ -33,10 +41,36 @@ public class FormField extends VBox {
     }
 
     /**
+     * The label above the field, also its prompt
+     */
+    public final StringProperty nameProperty() {
+        return name.textProperty();
+    }
+
+    public final String getName() {
+        return name.getText();
+    }
+
+    public final void setName(String value) {
+        name.setText(value);
+    }
+
+    /**
+     * The field's text as typed, {@link #getText} trims it
+     */
+    public final StringProperty textProperty() {
+        return field.textProperty();
+    }
+
+    /**
      * The input without surrounding whitespace
      */
     public String getText() {
         return field.getText() == null ? "" : field.getText().trim();
+    }
+
+    public final void setText(String value) {
+        field.setText(value);
     }
 
     /**
@@ -47,6 +81,7 @@ public class FormField extends VBox {
         field.pseudoClassStateChanged(INVALID, message != null);
     }
 
+    private final Label name = new Label();
     private final TextField field = new TextField();
     private final Label problem = new Label();
 

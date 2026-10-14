@@ -21,7 +21,7 @@ The safe area given to `setSystemSafeArea` keeps a `Shell` without one of its ow
 
 Through `setSystemKeyboard` an editable `Spinner` and a `DatePicker` ask for the keys their text is typed with, a `MobileTheme.Keys`: digits for a spinner of integers, with the decimal separator for one of doubles and with a sign for a negative minimum, and the digits and separators of a date. The controls ask when their skins are made, so the app sets it before `install()`. `keyboardType` above is the app's own choice of a `KeyboardType` of `mobile-platform-jfx` for each, null for the text keyboard, as in `MobileSampler` of `mobile-sampler`. A date gets `KeyboardType.DATE`, which is Android's date keypad and on iOS, which has no date pad, the numbers page of the full keyboard. A keyboard only offers its keys. The editor of a spinner of integers or doubles takes no other characters either, from a hardware keyboard or a paste, with or without `setSystemKeyboard`; a date picker's field takes any text as before. Through `setSystemFocusWithoutKeyboard` a sheet, a side sheet and a dialog with a field of the Android theme hand the focus back when they close with the keyboard left down, which a tap on the field brings up again, as Android leaves it after a dismissed sheet. Without it, and on iOS, the field's keyboard comes back with the focus.
 
-The root of each scene carries `:ios` or `:android` for the app's own rules. The icons in the snippets are the `Icons` enum, line icons whose `create()` gives a node in the theme's colours and of the theme's size, 24x24 unless a rule for `.icon` sets another. `mobile-sampler` shows every control below in both themes, and its `SamplerPages` has more examples.
+The root of each scene carries `:ios` or `:android` for the app's own rules. The icons in the snippets are the `Icons` enum, line icons whose `create()` gives a node in the theme's colours and of the theme's size, 24x24 unless a rule for `.icon` sets another. Every control takes an `Icon`, the interface the enum implements, so an app passes its own icons the same way, usually from an enum of its own with a text for the screen reader and a `create()` that draws in the same box. `mobile-sampler` shows every control below in both themes, and its `SamplerPages` has more examples.
 
 ## Navigation
 
@@ -457,6 +457,54 @@ A `ChoiceBox` gets `DropDownChoiceBoxSkin`, whose menu in the scene drops below 
 A `MenuButton` and a `SplitMenuButton` get `TouchMenuButtonSkin`, which has the label and the arrow button of the stock skins without the accelerators and mnemonics of a desktop's menu items. A `SplitMenuButton` opens its menu from the arrow, and its label stays a button. On iOS the menu opens at the press and takes that finger, which in the scene lights the row it slides over, chooses the row it lifts on and leaves the menu open when it lifts anywhere else, on Android the button is pressed while held and opens the menu when the finger lifts on it. On iOS the menu of a `MenuButton` in the scene lies over its button as the lists do, so a tap where the button was picks the row under it, and a `SplitMenuButton`'s drops below it as on Android. On iOS a `MenuButton` is a plain capsule like UIKit's pull-down button, as with AtlantaFX's style class `no-arrow`, and the style class `arrow` marks its menu with a chevron, which a `SplitMenuButton` always has. On Android both mark it with Material's caret. An icon-only `MenuButton` takes AtlantaFX's style class `button-icon` and is then the touch target of an `IconButton` around its icon, 44 pt on iOS and 48 dp on Android, with no arrow on either platform.
 
 An app without a shell closes what shows on the root on back with the root's `back()`, and a popup window or the window of a stock `Dialog` with `MobileTheme.hidePopup(window)`.
+
+## FXML
+
+Every control has a no-argument constructor and plain bean properties, so FXML and SceneBuilder build them like the stock controls. The child elements of a container go to its natural list or slot: the actions of a `TopBar` or a `BottomAppBar`, the items of a `Carousel` or a `WheelPicker`, the segments of a `SegmentedControl`, the content of a `MobileRoot`, a `SideSheet` or a `Popover`, the row of a `SwipeRow` and the pane of a `SceneDialog`. A button's action is `onAction` on the controller, an input chip's close `onClose`, and an icon is an `fx:constant` of `Icons` or of an app's own icon enum, `<icon><Icons fx:constant="REFRESH"/></icon>`.
+
+Pages are code and page bodies are FXML: a `Page` loads its file once and its `getContent()` returns what `FXMLLoader` built, and the shell's tabs stay `addTab` calls. The overlays are declared in the file like any node and shown from the controller with their `show` methods or the shell's `showSheet`, they never show where the file puts them.
+
+In a native image an app that loads the controls from FXML calls `MobileFXML.enableReflection()` once, e.g. in `main` or `start`. That registers the controls' public constructors and methods for reflection, so they need no metadata of their own, and an app that never calls it carries none of it. The app's controllers, their `@FXML` fields and handler methods still need the app's own reflection metadata. The library itself does not depend on `javafx-fxml`, the app brings it.
+
+```xml
+<VBox xmlns:fx="http://javafx.com/fxml">
+    <TextButton text="Add robot" onAction="#addRobot"/>
+    <fx:define>
+        <BottomSheet fx:id="addSheet" title="Add robot">
+            <Label text="Scanning the network"/>
+        </BottomSheet>
+    </fx:define>
+</VBox>
+```
+
+```java
+class DevicesPage extends Page {
+
+    DevicesPage(Shell shell) throws IOException {
+        super("Devices");
+        this.shell = shell;
+        var loader = new FXMLLoader(DevicesPage.class.getResource("devices.fxml"));
+        loader.setController(this);
+        content = loader.load();
+    }
+
+    @Override
+    public Node getContent() {
+        return content;
+    }
+
+    @FXML
+    private void addRobot() {
+        shell.showSheet(addSheet);
+    }
+
+    @FXML
+    private BottomSheet addSheet;
+    private final Shell shell;
+    private final Node content;
+
+}
+```
 
 ## Known differences
 

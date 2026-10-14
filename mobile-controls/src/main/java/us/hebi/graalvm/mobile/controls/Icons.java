@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  * @author Florian Enner
  * @since 07 Oct 2026
  */
-public enum Icons {
+public enum Icons implements Icon {
 
     BACK("Back", "M15 5l-7 7 7 7"),
     // Material's arrow_back, the back of the top bar on Android
@@ -41,9 +41,7 @@ public enum Icons {
         this.path = path;
     }
 
-    /**
-     * What a screen reader says for a button that shows only this icon, e.g. "Back"
-     */
+    @Override
     public String getText() {
         return text;
     }
@@ -51,6 +49,7 @@ public enum Icons {
     /**
      * A node of the stylesheet's size, 24x24 unless a rule says otherwise, with the glyph drawn to that size
      */
+    @Override
     public Node create() {
         var shape = new SVGPath();
         var icon = new Region();

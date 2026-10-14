@@ -6,6 +6,8 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.control.Button;
 import javafx.scene.layout.Region;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * The main action of a page, e.g. a new recording. A Button with the style class "fab": Material 3's
@@ -17,6 +19,7 @@ import javafx.scene.layout.Region;
  * @author Florian Enner
  * @since 12 Oct 2026
  */
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class FloatingActionButton extends Button {
 
     /**
@@ -35,14 +38,14 @@ public class FloatingActionButton extends Button {
         setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
     }
 
-    public FloatingActionButton(Icons icon, Runnable action) {
+    public FloatingActionButton(Icon icon, Runnable action) {
         this(icon, null, action);
     }
 
     /**
      * The extended FAB, the label after the icon
      */
-    public FloatingActionButton(Icons icon, String text, Runnable action) {
+    public FloatingActionButton(Icon icon, String text, Runnable action) {
         this();
         setIcon(icon);
         setText(text == null ? "" : text);
@@ -57,15 +60,15 @@ public class FloatingActionButton extends Button {
         return this;
     }
 
-    public final ObjectProperty<Icons> iconProperty() {
+    public final ObjectProperty<Icon> iconProperty() {
         return icon;
     }
 
-    public final Icons getIcon() {
+    public final Icon getIcon() {
         return icon.get();
     }
 
-    public final void setIcon(Icons value) {
+    public final void setIcon(Icon value) {
         icon.set(value);
     }
 
@@ -107,7 +110,7 @@ public class FloatingActionButton extends Button {
         return text == null || text.isEmpty();
     }
 
-    private final ObjectProperty<Icons> icon = new SimpleObjectProperty<>(this, "icon");
+    private final ObjectProperty<Icon> icon = new SimpleObjectProperty<>(this, "icon");
     private IconButton toolbarButton;
     private FloatingActionButton railButton;
 

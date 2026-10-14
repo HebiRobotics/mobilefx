@@ -5,8 +5,12 @@ import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.beans.DefaultProperty;
 import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.StringProperty;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
@@ -23,6 +27,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -39,21 +45,64 @@ import java.util.function.LongSupplier;
  * @author Florian Enner
  * @since 12 Oct 2026
  */
+@DefaultProperty("content")
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class SideSheet extends StackPane implements Overlay {
 
     /**
      * A sheet at the end edge, e.g. filters beside a list on a tablet
      */
-    public SideSheet(String title, Node content) {
+    public SideSheet() {
         this(false);
-        var heading = new Label(title);
         heading.getStyleClass().add("title");
         heading.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(heading, Priority.ALWAYS);
         var header = new HBox(heading, new IconButton(Icons.CLOSE, this::close));
         header.getStyleClass().add("header");
-        VBox.setVgrow(content, Priority.ALWAYS);
-        body.getChildren().addAll(header, content);
+        body.getChildren().add(header);
+        content.addListener((obs, old, node) -> {
+            body.getChildren().remove(old);
+            if (node != null) {
+                VBox.setVgrow(node, Priority.ALWAYS);
+                body.getChildren().add(node);
+            }
+        });
+    }
+
+    public SideSheet(String title, Node content) {
+        this();
+        setTitle(title);
+        setContent(content);
+    }
+
+    /**
+     * The heading of a sheet at the end edge, a drawer has its own
+     */
+    public final StringProperty titleProperty() {
+        return heading.textProperty();
+    }
+
+    public final String getTitle() {
+        return heading.getText();
+    }
+
+    public final void setTitle(String value) {
+        heading.setText(value);
+    }
+
+    /**
+     * Below the heading of a sheet at the end edge, a drawer has its items instead
+     */
+    public final ObjectProperty<Node> contentProperty() {
+        return content;
+    }
+
+    public final Node getContent() {
+        return content.get();
+    }
+
+    public final void setContent(Node value) {
+        content.set(value);
     }
 
     SideSheet(boolean start) {
@@ -353,6 +402,8 @@ public class SideSheet extends StackPane implements Overlay {
         }
     };
     private final VBox body = new VBox();
+    private final Label heading = new Label();
+    private final ObjectProperty<Node> content = new SimpleObjectProperty<>(this, "content");
     private double keyboard;
     // the scene's focus owner when it was shown, until it has gone
     private Node focusBefore;

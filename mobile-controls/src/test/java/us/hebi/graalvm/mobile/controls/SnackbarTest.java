@@ -95,9 +95,9 @@ public class SnackbarTest {
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return scene;
         }, 393, 600);
-        var first = FxPlatform.runAndWait(() -> new Snackbar("First").duration(Duration.minutes(1)));
-        var second = FxPlatform.runAndWait(() -> new Snackbar("Second").duration(Duration.minutes(1)));
-        var third = FxPlatform.runAndWait(() -> new Snackbar("Third").duration(Duration.minutes(1)));
+        var first = FxPlatform.runAndWait(() -> snackbar("First", Duration.minutes(1)));
+        var second = FxPlatform.runAndWait(() -> snackbar("Second", Duration.minutes(1)));
+        var third = FxPlatform.runAndWait(() -> snackbar("Third", Duration.minutes(1)));
         FxPlatform.runAndWait(() -> {
             first.show(host);
             second.show(host);
@@ -124,7 +124,7 @@ public class SnackbarTest {
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return scene;
         }, 393, 600);
-        var snackbar = FxPlatform.runAndWait(() -> new Snackbar("Saved").duration(Duration.millis(200)));
+        var snackbar = FxPlatform.runAndWait(() -> snackbar("Saved", Duration.millis(200)));
         FxPlatform.runAndWait(() -> {
             snackbar.show(host);
             host.layout();
@@ -147,13 +147,19 @@ public class SnackbarTest {
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return scene;
         }, 393, 600);
-        var snackbar = FxPlatform.runAndWait(() -> new Snackbar("Saved").duration(Duration.millis(100)));
+        var snackbar = FxPlatform.runAndWait(() -> snackbar("Saved", Duration.millis(100)));
         FxPlatform.runAndWait(() -> snackbar.show(host));
         assertTrue(FxPlatform.runAndWait(() -> shown(host).contains(snackbar)));
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !shown(host).contains(snackbar)));
     }
 
     // on the root's snackbar layer
+    private static Snackbar snackbar(String message, Duration duration) {
+        var snackbar = new Snackbar(message);
+        snackbar.setDuration(duration);
+        return snackbar;
+    }
+
     private static List<Node> shown(MobileRoot root) {
         return List.copyOf(root.getLayer(MobileRoot.Layer.SNACKBAR).getChildrenUnmodifiable());
     }

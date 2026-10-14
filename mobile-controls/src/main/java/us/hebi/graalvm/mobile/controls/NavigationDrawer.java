@@ -6,6 +6,8 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -20,6 +22,7 @@ import java.util.Map;
  * @author Florian Enner
  * @since 12 Oct 2026
  */
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class NavigationDrawer extends SideSheet {
 
     public NavigationDrawer() {
@@ -39,7 +42,7 @@ public class NavigationDrawer extends SideSheet {
         }
     }
 
-    public NavigationDrawer addItem(String name, Icons icon, Runnable action) {
+    public NavigationDrawer addItem(String name, Icon icon, Runnable action) {
         var item = new HBox(icon.create(), new Label(name)) {
             @Override
             public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {

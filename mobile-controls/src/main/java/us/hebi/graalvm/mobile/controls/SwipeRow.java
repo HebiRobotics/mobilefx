@@ -4,6 +4,10 @@ import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.beans.DefaultProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.Styleable;
@@ -27,6 +31,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -46,21 +52,36 @@ import java.util.function.LongSupplier;
  * @author Florian Enner
  * @since 08 Oct 2026
  */
+@DefaultProperty("row")
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class SwipeRow extends StackPane {
 
-    public SwipeRow(Region row) {
-        this.row = row;
-        spring = new SpringTransition(PRECISION, row::setTranslateX);
+    public SwipeRow() {
+        spring = new SpringTransition(PRECISION, x -> {
+            if (getRow() != null) {
+                getRow().setTranslateX(x);
+            }
+        });
         getStyleClass().add("swipe-row");
         actions.getStyleClass().add("swipe-actions");
         actions.setMaxWidth(Region.USE_PREF_SIZE);
         StackPane.setAlignment(actions, Pos.CENTER_RIGHT);
-        // behind the row only while it moves away
-        actions.visibleProperty().bind(row.translateXProperty().lessThan(0));
-        // UIKit's actions fill what the row uncovers, the one at the edge takes what is beyond their own widths
-        row.translateXProperty().addListener((obs, old, x) -> actions.setMinWidth(
-                style.get() == Motion.Style.IOS ? Math.max(0, -x.doubleValue()) : Region.USE_COMPUTED_SIZE));
-        getChildren().addAll(actions, row);
+        actions.setVisible(false);
+        row.addListener((obs, old, node) -> {
+            actions.visibleProperty().unbind();
+            actions.setVisible(false);
+            if (old != null) {
+                old.translateXProperty().removeListener(uncovered);
+                getChildren().remove(old);
+            }
+            if (node != null) {
+                // behind the row only while it moves away
+                actions.visibleProperty().bind(node.translateXProperty().lessThan(0));
+                node.translateXProperty().addListener(uncovered);
+                getChildren().add(node);
+            }
+        });
+        getChildren().add(actions);
         setClip(clip);
         clip.widthProperty().bind(widthProperty());
         clip.heightProperty().bind(heightProperty());
@@ -72,10 +93,30 @@ public class SwipeRow extends StackPane {
         sceneProperty().addListener((obs, old, scene) -> watch(open));
     }
 
+    public SwipeRow(Region row) {
+        this();
+        setRow(row);
+    }
+
+    /**
+     * What a finger drags aside, e.g. a list row
+     */
+    public final ObjectProperty<Region> rowProperty() {
+        return row;
+    }
+
+    public final Region getRow() {
+        return row.get();
+    }
+
+    public final void setRow(Region value) {
+        row.set(value);
+    }
+
     /**
      * Adds an action from the right edge inwards, e.g. "delete", which the themes draw red. It closes the row first.
      */
-    public SwipeRow action(Icons icon, String text, String styleClass, Runnable action) {
+    public SwipeRow action(Icon icon, String text, String styleClass, Runnable action) {
         var label = new Label(text);
         var button = new VBox(icon.create(), label) {
             @Override
@@ -138,7 +179,8 @@ public class SwipeRow extends StackPane {
     }
 
     private void pressed(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY) {
+        var row = getRow();
+        if (event.getButton() != MouseButton.PRIMARY || row == null) {
             return;
         }
         motion.stop();
@@ -192,7 +234,7 @@ public class SwipeRow extends StackPane {
                 offset = -width + (offset + width) * OVERDRAG_RESISTANCE;
             }
         }
-        row.setTranslateX(offset);
+        getRow().setTranslateX(offset);
     }
 
     private void released(MouseEvent event) {
@@ -219,7 +261,7 @@ public class SwipeRow extends StackPane {
         // [px/s] of the finger, negative to the left
         double velocity = finger.lift(nanoTime.getAsLong(), style.get());
         boolean flick = Math.abs(velocity) > FLICK_VELOCITY;
-        settle(flick ? velocity < 0 : row.getTranslateX() < -width / 2,
+        settle(flick ? velocity < 0 : getRow().getTranslateX() < -width / 2,
                 Math.max(-MAX_SETTLE_VELOCITY, Math.min(MAX_SETTLE_VELOCITY, velocity)));
     }
 
@@ -337,7 +379,8 @@ public class SwipeRow extends StackPane {
         pseudoClassStateChanged(OPEN, open);
         double target = open ? -actionsWidth() : 0;
         motion.stop();
-        if (!Motion.isOn(this) || row.getTranslateX() == target) {
+        var row = getRow();
+        if (!Motion.isOn(this) || row == null || row.getTranslateX() == target) {
             spring.set(target);
         } else if (style.get() == Motion.Style.ANDROID) {
             spring.stop();
@@ -358,12 +401,15 @@ public class SwipeRow extends StackPane {
         pseudoClassStateChanged(SWIPEABLE, enabled && !actions.getChildren().isEmpty());
     }
 
-    private final Region row;
     private final HBox actions = new HBox();
     private final Rectangle clip = new Rectangle();
     private Timeline motion = new Timeline();
     private final SpringTransition spring;
     private final StyleableObjectProperty<Motion.Style> style = Motion.styleProperty(this, MOTION);
+    private final ObjectProperty<Region> row = new SimpleObjectProperty<>(this, "row");
+    // UIKit's actions fill what the row uncovers, the one at the edge takes what is beyond their own widths
+    private final ChangeListener<Number> uncovered = (obs, old, x) -> actions.setMinWidth(
+            style.get() == Motion.Style.IOS ? Math.max(0, -x.doubleValue()) : Region.USE_COMPUTED_SIZE);
     private final EventHandler<MouseEvent> onTouch = this::touched;
     private Scene watched;
     private Runnable onOpened;

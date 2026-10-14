@@ -1,13 +1,18 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.beans.DefaultProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.scene.Node;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Up to four actions of a page at the bottom, in place of the tab bar ({@link Page#setBottomBar}).
@@ -18,17 +23,27 @@ import java.util.List;
  * @author Florian Enner
  * @since 12 Oct 2026
  */
+@DefaultProperty("actions")
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class BottomAppBar extends StackPane {
 
-    public BottomAppBar(Node... actions) {
+    public BottomAppBar() {
         getStyleClass().add("bottom-app-bar");
         items.getStyleClass().add("items");
         // only what the theme draws of it, the page takes the touches beside and below UIToolbar's discs
         setPickOnBounds(false);
         items.setPickOnBounds(false);
         getChildren().add(items);
-        this.actions.addAll(List.of(actions));
-        rebuild();
+        actions.addListener((ListChangeListener<Node>) change -> rebuild());
+    }
+
+    public BottomAppBar(Node... actions) {
+        this();
+        this.actions.setAll(actions);
+    }
+
+    public final ObservableList<Node> getActions() {
+        return actions;
     }
 
     // the FAB and its iOS twin at the end, the shell shows one of them
@@ -72,7 +87,7 @@ public class BottomAppBar extends StackPane {
     }
 
     private final HBox items = new HBox();
-    private final List<Node> actions = new ArrayList<>();
+    private final ObservableList<Node> actions = FXCollections.observableArrayList();
     private FloatingActionButton fab;
     private boolean spread;
 

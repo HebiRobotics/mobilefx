@@ -3,7 +3,10 @@ package us.hebi.graalvm.mobile.controls;
 import javafx.animation.Animation;
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
+import javafx.beans.DefaultProperty;
 import javafx.beans.InvalidationListener;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
@@ -19,6 +22,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.List;
 
@@ -33,10 +38,11 @@ import java.util.List;
  * @author Florian Enner
  * @since 12 Oct 2026
  */
+@DefaultProperty("content")
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class Popover extends StackPane implements Overlay {
 
-    public Popover(Region content) {
-        this.content = content;
+    public Popover() {
         getStyleClass().add("scene-popover");
         scrim.getStyleClass().add("scrim");
         // UIKit's "Dismiss popup" over the dimming view, a screen reader cannot tap outside
@@ -55,6 +61,11 @@ public class Popover extends StackPane implements Overlay {
         frame.setAutoSizeChildren(false);
         frame.setManaged(false);
         getChildren().addAll(scrim, frame);
+    }
+
+    public Popover(Region content) {
+        this();
+        setContent(content);
     }
 
     /**
@@ -77,7 +88,7 @@ public class Popover extends StackPane implements Overlay {
                 : host.getWidth() < Shell.MEDIUM_WIDTH;
         if (inSheet && !compact) {
             // the leaving sheet keeps its height on the way out while the bubble takes the content
-            var sheet = (Region) content.getParent();
+            var sheet = (Region) getContent().getParent();
             sheet.setPrefHeight(sheet.getHeight());
             close();
         }
@@ -86,7 +97,7 @@ public class Popover extends StackPane implements Overlay {
         if (compact) {
             arrowSide = null;
             scroll.setContent(null);
-            var sheet = new VBox(content);
+            var sheet = new VBox(getContent());
             sheet.getStyleClass().addAll("bottom-sheet", "popover-sheet");
             // after the sheet it replaces, maybe its own, said that it closed
             modal = Shell.showSheet(anchor, sheet, () -> {
@@ -99,7 +110,7 @@ public class Popover extends StackPane implements Overlay {
             adaptToWidth();
             return;
         }
-        scroll.setContent(content);
+        scroll.setContent(getContent());
         scroll.setVvalue(0);
         // follows the anchor, e.g. the bar's layout or a rotation
         anchor.localToSceneTransformProperty().addListener(anchorMoved);
@@ -154,8 +165,19 @@ public class Popover extends StackPane implements Overlay {
         return arrowSide;
     }
 
-    public Region getContent() {
+    /**
+     * What the bubble or the sheet shows, takes effect when it shows next
+     */
+    public final ObjectProperty<Region> contentProperty() {
         return content;
+    }
+
+    public final Region getContent() {
+        return content.get();
+    }
+
+    public final void setContent(Region value) {
+        content.set(value);
     }
 
     // Below, above or beside the anchor within the padding and the safe area, the arrow at the
@@ -319,7 +341,7 @@ public class Popover extends StackPane implements Overlay {
         setOpacity(1);
     }
 
-    private final Region content;
+    private final ObjectProperty<Region> content = new SimpleObjectProperty<>(this, "content");
     private final Region scrim = new Region() {
         @Override
         public void executeAccessibleAction(AccessibleAction action, Object... parameters) {

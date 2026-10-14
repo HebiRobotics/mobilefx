@@ -37,8 +37,8 @@
             <artifactId>reachability-annotations</artifactId>
             <scope>provided</scope>
         </dependency>
-        <!-- an app that loads fxml brings its own, the tests load the controls from fxml. Maven Central's in every
-             profile since the jfx fork builds no fxml jar, without its JavaFX so a target keeps the fork's alone -->
+        <!-- the tests load the controls from fxml. The jfx fork ships no fxml jar, so this comes from Maven Central in
+             every profile, without its own JavaFX so the fork's jars stay the only ones -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-fxml</artifactId>
@@ -68,12 +68,21 @@
 
     <build>
         <plugins>
-            <!-- the FX helper of the tests, which the sampler's snapshot test uses too -->
+            <!-- the FX helper of the tests, which the sampler's snapshot test uses too, gets no module name -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
-                <version>3.4.2</version>
                 <executions>
+                    <execution>
+                        <id>default-jar</id>
+                        <configuration>
+                            <archive>
+                                <manifestEntries>
+                                    <Automatic-Module-Name>us.hebi.graalvm.mobile.controls</Automatic-Module-Name>
+                                </manifestEntries>
+                            </archive>
+                        </configuration>
+                    </execution>
                     <execution>
                         <goals>
                             <goal>test-jar</goal>

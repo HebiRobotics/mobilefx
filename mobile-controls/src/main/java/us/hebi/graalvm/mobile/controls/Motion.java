@@ -14,7 +14,7 @@ import java.util.function.Function;
 
 /**
  * The durations and curves of every animation in the app. Pages, sheets and switches move like the
- * platform's own as measured on iOS 27 and Android 13 (motion-reference.md in the notes): springs
+ * platform's own as measured on iOS 27 and Android 13 (motion-curves and wheel-fling in docs/measurements): springs
  * for -mobile-motion ios, Material 3's curves for android. Smaller motions follow Material 3's motion
  * tokens, things that enter decelerate, things that leave accelerate. The transitions in the themes
  * use the same values. Everything but the progress indicators runs only while the scene does not

@@ -6,6 +6,8 @@ import javafx.animation.Interpolator;
 import javafx.animation.ParallelTransition;
 import javafx.animation.PauseTransition;
 import javafx.animation.ScaleTransition;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.StringProperty;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
@@ -18,6 +20,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -34,20 +38,20 @@ import java.util.List;
  * @author Florian Enner
  * @since 12 Oct 2026
  */
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class Snackbar extends StackPane {
 
-    public Snackbar(String message) {
+    public Snackbar() {
         getStyleClass().add("snackbar");
         setPickOnBounds(false);
         setMaxHeight(Region.USE_PREF_SIZE);
-        var text = new Label(message);
-        text.getStyleClass().add("message");
-        text.setWrapText(true);
-        text.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(text, Priority.ALWAYS);
+        message.getStyleClass().add("message");
+        message.setWrapText(true);
+        message.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(message, Priority.ALWAYS);
         bar.getStyleClass().add("bar");
         bar.setMaxHeight(Region.USE_PREF_SIZE);
-        bar.getChildren().add(text);
+        bar.getChildren().add(message);
         getChildren().add(bar);
         Gestures.install(bar).onSwipe(swipe -> hide());
         // Material's pauseTimeout and restoreTimeoutIfPaused, which starts the duration over
@@ -58,6 +62,23 @@ public class Snackbar extends StackPane {
             }
         });
         timeout.setOnFinished(event -> hide());
+    }
+
+    public Snackbar(String message) {
+        this();
+        setMessage(message);
+    }
+
+    public final StringProperty messageProperty() {
+        return message.textProperty();
+    }
+
+    public final String getMessage() {
+        return message.getText();
+    }
+
+    public final void setMessage(String value) {
+        message.setText(value);
     }
 
     /**
@@ -77,9 +98,16 @@ public class Snackbar extends StackPane {
     /**
      * How long it shows, 4 s by default
      */
-    public Snackbar duration(Duration duration) {
+    public final ObjectProperty<Duration> durationProperty() {
+        return timeout.durationProperty();
+    }
+
+    public final Duration getDuration() {
+        return timeout.getDuration();
+    }
+
+    public final void setDuration(Duration duration) {
         timeout.setDuration(duration);
-        return this;
     }
 
     /**
@@ -217,6 +245,7 @@ public class Snackbar extends StackPane {
         bar.setTranslateY(0);
     }
 
+    private final Label message = new Label();
     private final HBox bar = new HBox();
     private final PauseTransition timeout = new PauseTransition(Duration.seconds(4));
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
