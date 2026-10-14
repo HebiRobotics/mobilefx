@@ -440,6 +440,22 @@ public class ShellNavigationTest {
         });
     }
 
+    // e.g. a deep link to the page that shows, or a second tap that lands before the first push took the row away
+    @Test
+    public void pushOfThePageThatShowsChangesNothing() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, 393, true);
+            var root = shell.getCurrentPage();
+            var pushed = page("Detail");
+            shell.push(pushed);
+            shell.push(pushed);
+            assertSame(pushed, shell.getCurrentPage());
+            assertTrue(shell.back());
+            assertSame(root, shell.getCurrentPage(), "one back to the root");
+            assertFalse(shell.back(), "nothing left to go back to");
+        });
+    }
+
     @Test
     public void navigationClosesTheSideSheet() {
         FxPlatform.runAndWait(() -> {

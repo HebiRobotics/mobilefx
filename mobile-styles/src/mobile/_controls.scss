@@ -104,6 +104,9 @@ $scroll-bar-end-margin: 0 !default;
 $scroll-bar-track: cfg.$scrollbar-color-track !default;
 // a hairline over the edge-to-edge tab bar
 $tab-bar-hairline: true !default;
+// a tab's label and the selected tab's, the rail's too
+$tab-label-font-weight: bold !default;
+$tab-selected-label-font-weight: bold !default;
 // Material 3's navigation rail, which Shell shows on Android from the medium width on
 $rail-width: 80px !default;
 $rail-item-height: 56px !default;
@@ -1024,7 +1027,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 
   .label {
     @include type(tab);
-    -fx-font-weight: bold;
+    -fx-font-weight: $tab-label-font-weight;
     -fx-text-fill: -color-fg-muted;
   }
 
@@ -1038,6 +1041,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     }
 
     .label {
+      -fx-font-weight: $tab-selected-label-font-weight;
       -fx-text-fill: -color-accent-fg;
     }
   }

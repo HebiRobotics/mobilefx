@@ -123,13 +123,17 @@ __attribute__((constructor)) static void beginWithoutMainThread(void) {
 /* Screen */
 
 // Glass takes the screen's visual bounds from UIScreen's applicationFrame, whose height is NaN in an app with a
-// scene, and JavaFX then moves every popup to the top edge. The safe area in its place, which keeps popups
-// out of the status bar and the home indicator
+// scene, and JavaFX then moves every popup to the top edge. The window's safe area in its place, which keeps popups
+// out of the status bar and the home indicator, and inside a window that is smaller than the iPad's screen
 static IMP uiApplicationFrame;
 
 static CGRect applicationFrameOrBounds(UIScreen *screen, SEL _cmd) {
     CGRect frame = ((CGRect (*)(id, SEL)) uiApplicationFrame)(screen, _cmd);
-    return frame.size.width > 0 && frame.size.height > 0 ? frame : UIEdgeInsetsInsetRect(screen.bounds, lastInsets);
+    if (frame.size.width > 0 && frame.size.height > 0) {
+        return frame;
+    }
+    UIWindow *window = glassWindow();
+    return UIEdgeInsetsInsetRect(window != nil ? window.bounds : screen.bounds, lastInsets);
 }
 
 __attribute__((constructor)) static void visualBoundsWithScene(void) {
@@ -139,6 +143,41 @@ __attribute__((constructor)) static void visualBoundsWithScene(void) {
     }
     uiApplicationFrame = method_getImplementation(frame);
     class_replaceMethod(UIScreen.class, @selector(applicationFrame), (IMP) applicationFrameOrBounds, method_getTypeEncoding(frame));
+}
+
+// Glass gives a stage without an owner its controller's view's bounds only when the phone turns
+// (willAnimateRotationToInterfaceOrientation), so a window that the iPad's windowed mode or Stage Manager resized
+// kept the stage at its old size, clipped. Any bounds make such a stage take the view's (GlassWindow setBounds)
+static IMP glassLayout;
+static Ivar glassOwner;
+
+static void stagesToWindow(UIViewController *controller, SEL _cmd) {
+    ((void (*)(id, SEL)) glassLayout)(controller, _cmd);
+    CGRect host = controller.view.bounds;
+    BOOL resized = NO;
+    for (UIView *stage in controller.view.subviews) {
+        if ([stage isKindOfClass:objc_getClass("GlassWindow")] && object_getIvar(stage, glassOwner) == nil
+                && !CGSizeEqualToSize(stage.bounds.size, host.size)) {
+            stage.bounds = host;
+            stage.center = CGPointMake(CGRectGetMidX(host), CGRectGetMidY(host));
+            resized = YES;
+        }
+    }
+    if (resized) {
+        // the visual bounds are the window's
+        GlassScreenDidChangeScreenParameters(jEnv);
+    }
+}
+
+__attribute__((constructor)) static void stagesFollowWindow(void) {
+    Method layout = class_getInstanceMethod(objc_getClass("GlassViewController"), @selector(viewDidLayoutSubviews));
+    glassOwner = class_getInstanceVariable(objc_getClass("GlassWindow"), "owner");
+    if (layout == NULL || glassOwner == NULL) {
+        return;
+    }
+    glassLayout = method_getImplementation(layout);
+    class_replaceMethod(objc_getClass("GlassViewController"), @selector(viewDidLayoutSubviews), (IMP) stagesToWindow,
+            method_getTypeEncoding(layout));
 }
 
 /* Focus */

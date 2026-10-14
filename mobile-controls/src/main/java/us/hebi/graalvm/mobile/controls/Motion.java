@@ -124,8 +124,11 @@ public class Motion {
     public static final Duration STEPPER_REPEAT = Duration.millis(500);
     public static final int STEPPER_REPEATS = 5;
     public static final Duration STEPPER_REPEAT_FAST = Duration.millis(100);
-    // UIScrollView back to the edge after a pull or a fling past it, not measured, 99 % in 0.42 s
+    // UIScrollView back to the edge after a pull past it, not measured, 99 % in 0.42 s
     public static final Spring BOUNCE = new Spring(0.40, 1.0);
+    // UIScrollView past the edge and back after a fling into it, from the speed at the edge: measured on iOS 27 as
+    // 0.033 s times that speed past the edge at about 90 ms, with an rms of 0.3 to 0.9 pt
+    public static final Spring ABSORB = new Spring(0.57, 1.0);
     // a flung page: UIScrollView's time constant and end speed [px/s], measured on a UITableView as the same from
     // 304 to 7766 pt/s
     public static final Fling SCROLL_DECAY = Fling.decay(0.4995, 10);

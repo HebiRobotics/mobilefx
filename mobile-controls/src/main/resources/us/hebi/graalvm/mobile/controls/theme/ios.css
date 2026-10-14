@@ -5918,7 +5918,7 @@ Text {
 }
 .tab-bar .tab .label, .rail .tab .label {
   -fx-font-size: 10px;
-  -fx-font-weight: bold;
+  -fx-font-weight: 500;
   -fx-text-fill: -color-fg-muted;
 }
 .tab-bar .tab:selected .pill, .rail .tab:selected .pill {
@@ -5928,6 +5928,7 @@ Text {
   -fx-border-color: -color-accent-fg;
 }
 .tab-bar .tab:selected .label, .rail .tab:selected .label {
+  -fx-font-weight: 600;
   -fx-text-fill: -color-accent-fg;
 }
 .tab-bar .tab:active .pill, .rail .tab:active .pill {
@@ -6884,7 +6885,7 @@ Text {
   -fx-opacity: 0;
 }
 .segmented-control > .segment:selected {
-  -fx-font-weight: bold;
+  -fx-font-weight: 500;
 }
 .segmented-control > .segment:armed {
   -fx-background-color: transparent;
@@ -6950,7 +6951,7 @@ Text {
   -fx-background-color: transparent;
 }
 .tab-pane > .tab-header-area > .headers-region > .tab:selected > .tab-container > .tab-label {
-  -fx-font-weight: bold;
+  -fx-font-weight: 500;
 }
 
 .search-field {
@@ -7506,7 +7507,7 @@ Text {
   -fx-alignment: bottom-left;
 }
 .large-title > .label {
-  -fx-font-weight: bold;
+  -fx-font-weight: 800;
 }
 .large-title.medium {
   -fx-min-height: 52px;

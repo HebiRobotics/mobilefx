@@ -14,6 +14,7 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.Selection;
+import android.view.Choreographer;
 import android.view.DisplayCutout;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
@@ -262,6 +263,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             @Override
             public void run() {
                 textKind = kind;
+                activity.backEndsSelection();
                 InputMethodManager keyboards = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
                 if (kind == TEXT_NONE) {
                     keyboards.hideSoftInputFromWindow(activity.view.getWindowToken(), 0);
@@ -308,6 +310,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 sentSelectionEnd = Selection.getSelectionEnd(text);
                 sentComposingStart = BaseInputConnection.getComposingSpanStart(text);
                 sentComposingEnd = BaseInputConnection.getComposingSpanEnd(text);
+                activity.backEndsSelection();
                 if (textKind == TEXT_NONE) {
                     return;
                 }
@@ -363,6 +366,28 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         nativeTextEdited(textVersion, state, Math.min(selectionStart, selectionEnd), Math.max(selectionStart, selectionEnd),
                 Math.min(composingStart, composingEnd), Math.max(composingStart, composingEnd));
         tellKeyboard((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE));
+        backEndsSelection();
+    }
+
+    // onKeyPreIme's on Android 13 and later, whose back reaches no key handler with enableOnBackInvokedCallback.
+    // Above the keyboard's own callback, which hides it
+    private void backEndsSelection() {
+        boolean selected = textKind != TEXT_NONE && Selection.getSelectionStart(text) != Selection.getSelectionEnd(text);
+        if (Build.VERSION.SDK_INT < 33 || selected == (selectionBack != null)) {
+            return;
+        }
+        if (selected) {
+            selectionBack = new OnBackInvokedCallback() {
+                @Override
+                public void onBackInvoked() {
+                    nativeTextBack();
+                }
+            };
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, selectionBack);
+        } else {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(selectionBack);
+            selectionBack = null;
+        }
     }
 
     // What an editor owes the keyboard after every change, whoever made it
@@ -381,6 +406,20 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         extracted.selectionStart = Selection.getSelectionStart(text);
         extracted.selectionEnd = Selection.getSelectionEnd(text);
         return extracted;
+    }
+
+    // AndroidVsync in the image, from JavaFX's threads: a pulse in every frame of the display while on
+    static void frames(final boolean on) {
+        instance.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (on) {
+                    Choreographer.getInstance().postFrameCallback(FRAME);
+                } else {
+                    Choreographer.getInstance().removeFrameCallback(FRAME);
+                }
+            }
+        });
     }
 
     // MobileFxPlatform in the image, from its FX thread, when a system back found the app at its root
@@ -577,6 +616,18 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 return super.dispatchKeyEvent(event);
             }
             sendKey(event);
+            return true;
+        }
+
+        // TextView's own: back ends a selection before the keyboard sees it, which stays up
+        @Override
+        public boolean onKeyPreIme(int keyCode, KeyEvent event) {
+            if (keyCode != KeyEvent.KEYCODE_BACK || textKind == TEXT_NONE || Selection.getSelectionStart(text) == Selection.getSelectionEnd(text)) {
+                return super.onKeyPreIme(keyCode, event);
+            }
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+                nativeTextBack();
+            }
             return true;
         }
 
@@ -878,6 +929,10 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     private static native void nativeBack();
 
+    private static native void nativeTextBack();
+
+    private static native void nativeVsync();
+
     private static boolean launched;
     private static volatile FxActivity instance;
     private static int appDark = -1; // 1 dark, 0 light, -1 as the system. Main thread, kept when the activity starts again
@@ -909,7 +964,15 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private int heldDegrees;
     private boolean portraitBeforeLock;
     private int sampledPointer = MotionEvent.INVALID_POINTER_ID; // the id of the finger whose samples go to the image
+    private OnBackInvokedCallback selectionBack; // while the editor has a selection, Android 13 and later
 
+    private static final Choreographer.FrameCallback FRAME = new Choreographer.FrameCallback() {
+        @Override
+        public void doFrame(long frameTimeNanos) {
+            Choreographer.getInstance().postFrameCallback(this);
+            nativeVsync();
+        }
+    };
     private static final long REDRAW_AGAIN_MILLIS = 100;
     private static final long NANOS_PER_MILLI = 1000000;
 

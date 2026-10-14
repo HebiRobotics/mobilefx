@@ -12,6 +12,7 @@ import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -1894,6 +1895,47 @@ public class TextTouchTest {
         }
     }
 
+    // AOSP's FloatingToolbar keeps 16 dp from the sides of the screen, measured on the S20 as 15 to 16 dp, UIKit's
+    // edit menu ours 8
+    @Test
+    public void editMenuKeepsClearOfTheSides() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            double side = platform == MobileOs.IOS ? 8 : 16;
+            for (boolean left : new boolean[]{true, false}) {
+                String name = platform + (left ? " left" : " right");
+                var field = FxPlatform.runAndWait(() -> {
+                    var created = new TextField("Ada Lovelace");
+                    created.setAlignment(left ? Pos.CENTER_LEFT : Pos.CENTER_RIGHT);
+                    return created;
+                });
+                var scene = showInRoot(platform, FxPlatform.runAndWait(() -> {
+                    var box = new VBox(field);
+                    box.setPadding(new Insets(150, 0, 20, 0));
+                    return box;
+                }), 600);
+                if (left) {
+                    select(field, 0, 3);
+                } else {
+                    select(field, 4, 12);
+                }
+                FxPlatform.runAndWait(() -> {
+                    Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
+                    touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                    touch(scene, MouseEvent.MOUSE_RELEASED, grab);
+                });
+                awaitMenu();
+                FxPlatform.runAndWait(() -> {
+                    var bar = sceneBounds(textMenu());
+                    if (left) {
+                        assertEquals(side, bar.getMinX(), 0.51, name);
+                    } else {
+                        assertEquals(scene.getWidth() - side, bar.getMaxX(), 0.51, name);
+                    }
+                });
+            }
+        }
+    }
+
     @Test
     public void editMenuClosesWithATapElsewhereTypingScrollingFocusLossNavigationAndBack() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1958,6 +2000,32 @@ public class TextTouchTest {
             assertTrue(menuItems().isEmpty(), platform + " back");
             assertFalse(FxPlatform.runAndWait(root::back), platform + " and nothing else");
         }
+    }
+
+    // Android's back ahead of the keyboard ends the selection at its end (TextInput in mobile-platform-jfx), which
+    // takes the toolbar and the handles along and leaves the field focused, as TextView's onKeyPreIme does
+    @Test
+    public void androidSelectionEndedByBackTakesTheMenuAndHandles() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var scene = showInRoot(MobileOs.ANDROID, FxPlatform.runAndWait(() -> {
+            var box = new VBox(field);
+            box.setPadding(new Insets(150, 20, 20, 20));
+            return box;
+        }));
+        select(field, 4, 12);
+        FxPlatform.runAndWait(() -> {
+            Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
+            touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+            touch(scene, MouseEvent.MOUSE_RELEASED, grab);
+        });
+        assertFalse(menuItems().isEmpty(), "menu shown");
+        FxPlatform.runAndWait(() -> field.selectRange(12, 12));
+        assertTrue(menuItems().isEmpty(), "the menu");
+        FxPlatform.runAndWait(() -> {
+            assertTrue(scene.getRoot().lookupAll(".text-handle").stream().noneMatch(handle -> handle.isVisible() && !handle.getStyleClass().contains("insertion")), "the handles");
+            assertTrue(field.isFocused(), "the focus stays");
+            assertFalse(((MobileRoot) scene.getRoot()).back(), "nothing left for the app's back");
+        });
     }
 
     // UIKit's bar after a tap on the caret comes about 0.45 s after the finger went down and fades in (parts 27 and
@@ -2817,12 +2885,16 @@ public class TextTouchTest {
 
     // as the root of an app, with the text handles' layer
     private static Scene showInRoot(MobileOs platform, Node content) throws Exception {
+        return showInRoot(platform, content, 300);
+    }
+
+    private static Scene showInRoot(MobileOs platform, Node content, double width) throws Exception {
         var scene = FxPlatform.showScene(() -> {
-            var created = new Scene(new MobileRoot(content), 300, 400);
+            var created = new Scene(new MobileRoot(content), width, 400);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             created.getPreferences().setColorScheme(ColorScheme.LIGHT);
             return created;
-        }, 300, 400);
+        }, width, 400);
         // after the show, where MobileTheme sets the platform's once a test before installed it
         FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
         FxPlatform.waitForEvents();

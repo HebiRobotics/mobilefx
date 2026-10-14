@@ -1121,9 +1121,10 @@ public class SamplerPages {
     // as a stylesheet, a padding set in code would replace the iOS theme's too
     private static final String ANDROID_ROW_SECTION = "data:text/css;base64," + Base64.getEncoder().encodeToString(
             ".root:android .list-header { -fx-padding: 12px 16px 4px 16px; }".getBytes(StandardCharsets.UTF_8));
-    // as the themes' titles: iOS's bold System font is SF Semibold, so its bold row is the same, Android's Medium is a family
+    // iOS's SF Semibold is 600 (and bold), its SF Bold 800; Android's Medium is a family
     private static final String TEXT_WEIGHTS = "data:text/css;base64," + Base64.getEncoder().encodeToString((
-            ".root:ios .text-page .medium, .text-page .bold { -fx-font-weight: bold; }"
+            ".root:ios .text-page .medium { -fx-font-weight: 600; } .text-page .bold { -fx-font-weight: bold; }"
+                    + " .root:ios .text-page .bold { -fx-font-weight: 800; }"
                     + " .root:android .text-page .medium { -fx-font-family: \"Roboto Medium\"; }").getBytes(StandardCharsets.UTF_8));
 
     private SamplerPages() {

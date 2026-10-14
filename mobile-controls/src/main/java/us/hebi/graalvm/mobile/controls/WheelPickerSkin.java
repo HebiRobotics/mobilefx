@@ -9,6 +9,7 @@ import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableDoubleProperty;
 import javafx.css.StyleableProperty;
+import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
@@ -83,6 +84,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
             }
         });
         control.addEventHandler(MouseEvent.ANY, onMouse);
+        control.addEventFilter(Gestures.CANCELED, onCanceled);
         control.addEventHandler(ScrollEvent.SCROLL, onScroll);
         control.addEventHandler(KeyEvent.KEY_PRESSED, onKey);
     }
@@ -93,6 +95,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         glide.stop();
         offset.stop();
         getSkinnable().removeEventHandler(MouseEvent.ANY, onMouse);
+        getSkinnable().removeEventFilter(Gestures.CANCELED, onCanceled);
         getSkinnable().removeEventHandler(ScrollEvent.SCROLL, onScroll);
         getSkinnable().removeEventHandler(KeyEvent.KEY_PRESSED, onKey);
         getSkinnable().setClip(null);
@@ -313,7 +316,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
             caught |= pressOffset != offset.getValue();
             finger.press(nanoTime.getAsLong(), pressY);
             dragged = false;
-        } else if (event.getEventType() == MouseEvent.MOUSE_DRAGGED) {
+        } else if (event.getEventType() == MouseEvent.MOUSE_DRAGGED && !Double.isNaN(pressY)) {
             boolean inSlop = !dragged && getMotion() == Motion.Style.ANDROID;
             if (Math.abs(event.getY() - pressY) > Gestures.TOUCH_SLOP) {
                 dragged = true;
@@ -325,16 +328,28 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
                 // NumberPicker stays until a move leaves the touch slop and follows the finger from where that one was
                 pressY = event.getY();
             }
-        } else if (event.getEventType() == MouseEvent.MOUSE_RELEASED) {
+        } else if (event.getEventType() == MouseEvent.MOUSE_RELEASED && !Double.isNaN(pressY)) {
+            pressY = Double.NaN;
             if (dragged) {
                 release(-finger.lift(nanoTime.getAsLong(), getMotion()) / rowHeight());
             } else if (caught) {
                 settle(Math.round(offset.getValue()), 0);
             } else {
-                // a tap turns the tapped row into the middle
-                double row = offset.getValue() + (event.getY() - centerY) / rowHeight();
+                // a tap turns the tapped row into the middle, back through the curve of placeRows and no farther
+                // than the last row that shows
+                double sin = (event.getY() - centerY) * ROW_ANGLE / rowHeight();
+                double away = Math.asin(Math.max(-1, Math.min(1, sin))) / ROW_ANGLE;
+                double row = offset.getValue() + Math.max(-LAST_SHOWN_ROW, Math.min(LAST_SHOWN_ROW, away));
                 tapTo((int) clamp(Math.round(row)));
             }
+        }
+    }
+
+    // another gesture took the finger, e.g. a swipe between tabs, and keeps its drags and release
+    private void canceled() {
+        if (!Double.isNaN(pressY)) {
+            pressY = Double.NaN;
+            release(0);
         }
     }
 
@@ -614,6 +629,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     };
     private final DragVelocity finger = new DragVelocity(Orientation.VERTICAL);
     private final EventHandler<MouseEvent> onMouse = this::handle;
+    private final EventHandler<Event> onCanceled = event -> canceled();
     private final EventHandler<ScrollEvent> onScroll = this::handle;
     private final EventHandler<KeyEvent> onKey = this::handle;
     // System.nanoTime, a test's own clock in its place
@@ -629,7 +645,8 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     private boolean dragged;
     // whether the press stopped a spinning wheel, which is then no tap on a row
     private boolean caught;
-    private double pressY;
+    // NaN without a finger on the wheel
+    private double pressY = Double.NaN;
     private double pressOffset;
     private double centerY;
     // where layoutChildren puts every row
@@ -643,6 +660,8 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     private static final double ROW_ANGLE = Math.PI / 9;
     // rows from the middle to where the wheel turns out of sight
     private static final double QUARTER_TURN_ROWS = Math.PI / 2 / ROW_ANGLE;
+    // rows from the middle to the last one that shows at rest
+    private static final double LAST_SHOWN_ROW = Math.ceil(QUARTER_TURN_ROWS) - 1;
     // the labels of an endless wheel, so that none is due at two places of the half turn that placeRows covers
     private static final int MIN_WRAP_ROWS = 2 * (int) Math.ceil(QUARTER_TURN_ROWS) + 1;
     // the angles a row flattens at, a part of a row apart so that a wheel at rest shows each row at its own, and

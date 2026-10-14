@@ -22,12 +22,14 @@ void androidJfx_requestGlassToRedraw(void);
 int to_jfx_touch_action(int state);
 extern JNIEnv *javaEnv; // the image's env of the thread that delivers the events
 
-// Entry points of MobileFx.java, MobileFxPlatform.java and TextInput.java, whose header does not exist yet
-// when this compiles
+// Entry points of MobileFx.java, MobileFxPlatform.java, TextInput.java and AndroidVsync.java, whose header does
+// not exist yet when this compiles
 void mobile_jfx_launch(void *thread, char *applicationClass);
 void mobile_jfx_safe_area(void *thread, double top, double right, double bottom, double left);
 void mobile_jfx_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
 void mobile_jfx_back(void *thread);
+void mobile_jfx_text_back(void *thread);
+void mobile_jfx_vsync(void *thread);
 void mobile_jfx_touch(void *thread, int phase, long long nanos, double x, double y);
 void mobile_jfx_text_edited(void *thread, int basedOn, const jchar *chars, int length,
                             int selectionStart, int selectionEnd, int composingStart, int composingEnd);
@@ -101,12 +103,25 @@ void mobile_jfx_text_state(void *fxThread, int version, const jchar *chars, int 
     mobile_platform_detach_dalvik(env, attached);
 }
 
+// AndroidVsync in the image calls this directly, from JavaFX's threads
+void mobile_jfx_frames(int on) {
+    callActivity("frames", "(Z)V", on != 0);
+}
+
 void mobile_jfx_move_to_back(void) {
     callActivity("moveToBack", "()V", JNI_FALSE);
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_jfx_android_FxActivity_nativeBack(JNIEnv *env, jclass type) {
     mobile_jfx_back(mobile_platform_thread());
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_jfx_android_FxActivity_nativeTextBack(JNIEnv *env, jclass type) {
+    mobile_jfx_text_back(mobile_platform_thread());
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_jfx_android_FxActivity_nativeVsync(JNIEnv *env, jclass type) {
+    mobile_jfx_vsync(mobile_platform_thread());
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_jfx_android_FxActivity_nativeSafeArea(

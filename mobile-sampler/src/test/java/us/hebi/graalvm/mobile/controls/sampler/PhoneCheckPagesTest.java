@@ -31,6 +31,8 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.stage.PopupWindow;
 import javafx.stage.Screen;
@@ -206,8 +208,12 @@ public class PhoneCheckPagesTest {
                     assertEquals(List.of("Roboto", "Roboto Medium", "Roboto Bold"), names, phone + " weights");
                     assertTrue(sceneBounds(rows.get(8)).getMaxX() > phone.width, phone + " past the edge " + sceneBounds(rows.get(8)));
                 } else {
-                    assertNotEquals(names.get(0), names.get(1), phone + " weights");
-                    assertEquals(names.get(1), names.get(2), phone + " semibold is the bold System font");
+                    // 400, 600 and 800 as the desktop resolves them, which has only regular and bold
+                    String family = rows.get(0).getFont().getFamily();
+                    var weights = List.of(FontWeight.NORMAL, FontWeight.SEMI_BOLD, FontWeight.EXTRA_BOLD).stream()
+                            .map(weight -> Font.font(family, weight, sizes[0]).getName()).toList();
+                    assertEquals(weights, names, phone + " weights");
+                    assertNotEquals(names.get(0), names.get(2), phone + " bold");
                 }
                 var scroll = (ScrollPane) content.getScene().lookup(".scroll-pane");
                 assertEquals(scroll.getViewportBounds().getWidth(), content.getLayoutBounds().getWidth(), phone + " no sideways scroll");

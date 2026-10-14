@@ -86,7 +86,10 @@
   $tab-capsule-item-overlap: math.div(20px, 3),
   $tab-capsule-icon-size: 30px,
   $tab-capsule-icon-top: 5px,
-  $tab-capsule-label-gap: 0
+  $tab-capsule-label-gap: 0,
+  // SF Medium, the selected tab's label in SF Semibold
+  $tab-label-font-weight: 500,
+  $tab-selected-label-font-weight: 600
 );
 // UITableViewCell of iOS 27, 53 pt and 69.33 pt with a subtitle, a third line not measured. The title in the
 // regular weight, the 1 pt separator ends at the trailing margin. A plain list's section header is a 28 pt band.
@@ -166,10 +169,13 @@
   $radius: shape.$radius-medium,
   $separator-height: 16px,
   $separator-width: 1px,
-  $padding-x: 12px
+  $padding-x: 12px,
+  // SF Medium, as UISegmentedControl's selected segment
+  $selected-font-weight: 500
 );
 @use "mobile/tab-pane" with (
   $platform: ios,
+  $selected-font-weight: 500,
   $height: 32px,
   $padding-x: 12px,
   $indicator: tab,
@@ -317,9 +323,9 @@
   $item-size: 48px,
   $item-outline-width: math.div(2px, 3)
 );
-// UINavigationBar's large title, one size. SF Bold there, JavaFX's bold System font is SF Semibold.
+// UINavigationBar's large title, one size, in SF Bold: 800 on iOS, where bold is SF Semibold
 @use "mobile/large-title" with (
-  $font-weight: bold,
+  $font-weight: 800,
   $medium-height: 52px,
   $medium-font-size: 34px,
   $medium-padding: 0 16px 8px 16px,

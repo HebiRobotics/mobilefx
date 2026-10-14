@@ -143,6 +143,17 @@ class ModalSheet extends StackPane implements Overlay {
                 }
             }
 
+            @Override
+            public void canceled(double pixels) {
+                if (!showing) {
+                    return;
+                }
+                // back up however far it was down, a dismiss needs the finger to let go
+                double down = pixels + caught;
+                caught = 0;
+                settle(down, 0);
+            }
+
             // back up to where it shows, also the fade of a sheet that was caught while it came up
             private void settle(double down, double pixelsPerSecond) {
                 if (material) {

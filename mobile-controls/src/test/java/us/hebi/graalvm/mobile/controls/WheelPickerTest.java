@@ -1,6 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.animation.Animation;
+import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
@@ -230,6 +231,37 @@ public class WheelPickerTest {
             picker.fireEvent(mouse(picker, MouseEvent.MOUSE_RELEASED, middle - 500));
             assertEquals("f", picker.getSelectedItem());
         });
+    }
+
+    @Test
+    public void tapOnARowTurnsToItWhereverItShows() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                // the rows lie on a curve, closer together toward the edges
+                var picker = new WheelPicker<>(IntStream.range(0, 20).boxed().toList());
+                picker.setSelectedIndex(10);
+                layOut(platform, picker);
+                var rows = picker.lookupAll(".item").stream()
+                        .sorted(Comparator.comparingInt(row -> Integer.parseInt(((Label) row).getText()))).toArray(Node[]::new);
+                for (int row = 6; row <= 14; row++) {
+                    picker.setSelectedIndex(10);
+                    assertTrue(rows[row].isVisible(), platform + " row " + row);
+                    double middle = rows[row].getLayoutY() + rows[row].getTranslateY() + rows[row].getLayoutBounds().getHeight() / 2;
+                    picker.fireEvent(mouse(picker, MouseEvent.MOUSE_PRESSED, middle));
+                    picker.fireEvent(mouse(picker, MouseEvent.MOUSE_RELEASED, middle));
+                    assertEquals(row, picker.getSelectedIndex(), platform + " a tap on the middle of row " + row + " at " + middle);
+                }
+                // below the last row that shows, onto that one
+                picker.setSelectedIndex(10);
+                picker.fireEvent(mouse(picker, MouseEvent.MOUSE_PRESSED, picker.getHeight() - 1));
+                picker.fireEvent(mouse(picker, MouseEvent.MOUSE_RELEASED, picker.getHeight() - 1));
+                assertEquals(14, picker.getSelectedIndex(), platform + " at the bottom edge");
+                picker.setSelectedIndex(10);
+                picker.fireEvent(mouse(picker, MouseEvent.MOUSE_PRESSED, 1));
+                picker.fireEvent(mouse(picker, MouseEvent.MOUSE_RELEASED, 1));
+                assertEquals(6, picker.getSelectedIndex(), platform + " at the top edge");
+            });
+        }
     }
 
     @Test
@@ -644,6 +676,47 @@ public class WheelPickerTest {
                 assertEquals(Math.round(caught), spinningSkin.offset.getValue(), 0, platform.name());
                 assertEquals(0, spinning.getSelectedIndex(), platform + " until the spring is there");
                 spinningSkin.offset.stop();
+            });
+        }
+    }
+
+    // e.g. a swipe between tabs or the edge swipe that starts on the wheel and takes the drags and the release
+    @Test
+    public void settlesWhenAnotherGestureTakesTheFinger() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var picker = wheel(platform, 60, 20);
+                var skin = (WheelPickerSkin<?>) picker.getSkin();
+                long[] nanos = clock(picker);
+                double middle = picker.getHeight() / 2;
+                picker.fireEvent(mouse(picker, MouseEvent.MOUSE_PRESSED, middle));
+                for (int i = 1; i <= 40; i++) {
+                    nanos[0] += FRAME_NANOS;
+                    picker.fireEvent(mouse(picker, MouseEvent.MOUSE_DRAGGED, middle - i));
+                }
+                double held = skin.offset.getValue();
+                assertTrue(held > 20.5 && held < 21.5, platform + " between two rows: " + held);
+                nanos[0] += STILL_NANOS;
+                Event.fireEvent(picker.lookup(".item"), new Event(Gestures.CANCELED));
+                // as after a lift at rest
+                if (platform == MobileOs.IOS) {
+                    assertEquals(Animation.Status.RUNNING, skin.offset.getStatus(), platform + " snaps");
+                    skin.offset.interpolate(1);
+                    assertEquals(21, skin.offset.getValue(), 0, platform + " on the nearest row");
+                    skin.offset.stop();
+                } else {
+                    assertEquals(Animation.Status.RUNNING, skin.glide.getStatus(), platform + " adjusts");
+                    skin.glide.interpolate(1);
+                    assertEquals(21, skin.offset.getValue(), 0, platform + " on the nearest row");
+                    assertEquals(21, picker.getSelectedIndex(), platform.name());
+                }
+
+                // the rest of that gesture is not the wheel's
+                nanos[0] += FRAME_NANOS;
+                picker.fireEvent(mouse(picker, MouseEvent.MOUSE_DRAGGED, middle - 200));
+                picker.fireEvent(mouse(picker, MouseEvent.MOUSE_RELEASED, middle - 200));
+                assertFalse(running(skin), platform.name());
+                assertEquals(21, skin.offset.getValue(), 0, platform + " stays");
             });
         }
     }

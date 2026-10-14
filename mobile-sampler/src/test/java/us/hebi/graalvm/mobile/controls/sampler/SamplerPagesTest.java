@@ -138,6 +138,53 @@ public class SamplerPagesTest {
         }
     }
 
+    // The menu scrolls the current page into its middle: the S20 showed Shell to Sheets above the menu's top
+    @Test
+    public void phonePickerShowsTheCurrentPage() throws Exception {
+        var hidden = new ArrayList<String>();
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var picker = FxPlatform.runAndWait(() -> {
+                MobileTheme.setPlatform(platform);
+                MobileTheme.animationsProperty().set(Animations.OFF);
+                return PagePicker.create();
+            });
+            // the S20's 360 dp below its system bars, the iPhone's 393 pt
+            FxPlatform.showScene(() -> {
+                var bar = new HBox(8, picker);
+                bar.setAlignment(Pos.CENTER_LEFT);
+                bar.setStyle("-fx-padding: 8 12 8 12");
+                var frame = new BorderPane();
+                frame.setTop(bar);
+                return new Scene(new MobileRoot(frame));
+            }, platform == MobileOs.IOS ? 393 : 360, platform == MobileOs.IOS ? 852 : 720);
+            FxPlatform.waitForEvents();
+            for (int i = 0; i < SamplerPages.all().size(); i++) {
+                int index = i;
+                FxPlatform.runAndWait(() -> {
+                    picker.getSelectionModel().select(PagePicker.page(picker, index));
+                    picker.show();
+                });
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var root = MobileRoot.of(picker);
+                    var rows = root.lookup(".scene-menu .menu-rows");
+                    var checked = root.lookup(".scene-menu .radio-menu-item:checked");
+                    assertEquals(String.valueOf(picker.getValue()), ((Label) checked.lookup(".label")).getText(), platform.name());
+                    var visible = rows.localToScene(rows.getLayoutBounds());
+                    var row = checked.localToScene(checked.getLayoutBounds());
+                    if (row.getMinY() < visible.getMinY() - 0.5) {
+                        hidden.add(platform + " " + picker.getValue() + " above");
+                    } else if (row.getMaxY() > visible.getMaxY() + 0.5) {
+                        hidden.add(platform + " " + picker.getValue() + " below");
+                    }
+                    picker.hide();
+                });
+                FxPlatform.waitForEvents();
+            }
+        }
+        assertEquals(List.of(), hidden, "pages outside the menu");
+    }
+
     private static List<String> texts(Node content) {
         return content.lookupAll(".label").stream().map(label -> ((Label) label).getText()).toList();
     }

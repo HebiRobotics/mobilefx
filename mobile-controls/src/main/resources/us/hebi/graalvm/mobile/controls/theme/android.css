@@ -5963,6 +5963,7 @@ Text {
   -fx-border-color: -color-accent-fg;
 }
 .tab-bar .tab:selected .label, .rail .tab:selected .label {
+  -fx-font-weight: bold;
   -fx-text-fill: -color-accent-fg;
 }
 .tab-bar .tab:active .pill, .rail .tab:active .pill {

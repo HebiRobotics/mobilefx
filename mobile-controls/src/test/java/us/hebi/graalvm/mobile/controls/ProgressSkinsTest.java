@@ -138,6 +138,41 @@ public class ProgressSkinsTest {
         }
     }
 
+    // e.g. on a tab that is not selected, whose content TabPaneSkin hides
+    @Test
+    public void pausesWhileAnAncestorIsHidden() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var bar = FxPlatform.runAndWait(() -> new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS));
+            var indicator = FxPlatform.runAndWait(() -> new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
+            var inner = FxPlatform.runAndWait(() -> new VBox(bar, indicator));
+            var outer = FxPlatform.runAndWait(() -> new VBox(inner));
+            var other = FxPlatform.runAndWait(() -> new VBox());
+            var scene = show(platform, new VBox(outer, other));
+            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(false));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertTrue(animating(bar), platform.name());
+                assertTrue(animating(indicator), platform.name());
+                outer.setVisible(false);
+                assertFalse(animating(bar), platform + " under a hidden parent");
+                assertFalse(animating(indicator), platform + " under a hidden parent");
+                outer.setVisible(true);
+                assertTrue(animating(bar), platform.name());
+                assertTrue(animating(indicator), platform.name());
+
+                // moved under another parent that is hidden, then shown
+                other.setVisible(false);
+                other.getChildren().add(inner);
+                assertFalse(animating(bar), platform + " moved under a hidden parent");
+                assertFalse(animating(indicator), platform + " moved under a hidden parent");
+                other.setVisible(true);
+                assertTrue(animating(bar), platform.name());
+                assertTrue(animating(indicator), platform.name());
+                other.getChildren().clear();
+            });
+        }
+    }
+
     @Test
     public void standsStillOutOfSight() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

@@ -86,7 +86,16 @@ public class PullToRefresh implements Scrolling.Pull {
 
     @Override
     public void released(double pixels, double pixelsPerSecond) {
-        boolean armed = Math.min(MAX_PULL, pixels * PULL_RESISTANCE) >= REFRESH_PULL;
+        letGo(Math.min(MAX_PULL, pixels * PULL_RESISTANCE) >= REFRESH_PULL);
+    }
+
+    @Override
+    public void canceled(double pixels) {
+        letGo(false);
+    }
+
+    // back, or to the threshold while a refresh runs
+    private void letGo(boolean armed) {
         indicator.pseudoClassStateChanged(ARMED, false);
         if (busy.getAsBoolean() || armed && refresh.getAsBoolean()) {
             spin();

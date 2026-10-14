@@ -231,6 +231,10 @@ public class Shell extends StackPane {
     }
 
     public void push(Page page) {
+        // on the stack once, e.g. a deep link to the page that shows
+        if (current.stack.peek() == page) {
+            return;
+        }
         closeOverlays();
         page.getTopBar().setNavigation(backButton());
         current.stack.push(page);

@@ -64,7 +64,7 @@ final class TextMenu {
         }
         var root = MobileRoot.of(control);
         if (root == null) {
-            showInWindow(control, control.localToScreen(around));
+            showInWindow(control, control.localToScreen(around), ios);
         } else {
             showOnLayer(root, control, line, around, ios);
         }
@@ -97,7 +97,8 @@ final class TextMenu {
         if (y < top) {
             y = Math.max(text.getMaxY() + (ios ? IOS_LINE_BELOW : ANDROID_LINE_BELOW), handles.getMaxY() + (ios ? IOS_HANDLE_BELOW : ANDROID_HANDLE_BELOW));
         }
-        double x = Math.max(MARGIN, Math.min(handles.getCenterX() - width / 2, layer.getWidth() - MARGIN - width));
+        double side = ios ? MARGIN : ANDROID_SIDE_MARGIN;
+        double x = Math.max(side, Math.min(handles.getCenterX() - width / 2, layer.getWidth() - side - width));
         bar.relocate(layer.snapPositionX(x), layer.snapPositionY(y));
         fade.stop();
         if (appears && ios && Motion.isOn(control)) {
@@ -112,7 +113,7 @@ final class TextMenu {
     }
 
     // as before the root's layers: a window that is larger than the bar by the shadow and takes the presses there
-    private void showInWindow(TextInputControl control, Bounds anchor) {
+    private void showInWindow(TextInputControl control, Bounds anchor, boolean ios) {
         if (root != null) {
             hide();
         }
@@ -139,7 +140,8 @@ final class TextMenu {
         if (y < top) {
             y = anchor.getMaxY() + Math.max(GAP, -drawn.getMinY());
         }
-        double x = Math.max(sceneX + MARGIN, Math.min(anchor.getCenterX() - width / 2, sceneX + scene.getWidth() - MARGIN - width));
+        double side = ios ? MARGIN : ANDROID_SIDE_MARGIN;
+        double x = Math.max(sceneX + side, Math.min(anchor.getCenterX() - width / 2, sceneX + scene.getWidth() - side - width));
         var shown = bar.localToScreen(0, 0);
         popup.setAnchorX(popup.getAnchorX() + x - shown.getX());
         popup.setAnchorY(popup.getAnchorY() + y - shown.getY());
@@ -220,6 +222,8 @@ final class TextMenu {
     private static final double GAP = 8;
     // from the edges of the scene
     static final double MARGIN = 8;
+    // AOSP's FloatingToolbar from the sides of the screen, measured on the S20 as 15 to 16 dp
+    private static final double ANDROID_SIDE_MARGIN = 16;
     // UIKit's edit menu of iOS 27: 14.67 pt above the line and about 1 pt above the start's dot, and with no room
     // above 15 pt below the line and on the end's dot
     private static final double IOS_LINE_ABOVE = 14.67;

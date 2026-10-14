@@ -64,6 +64,16 @@ public class Scrolling {
          */
         void released(double pixels, double pixelsPerSecond);
 
+        /**
+         * The finger left without lifting, e.g. to another gesture, and the pull goes back without acting on it.
+         * By default a release of nothing at rest.
+         *
+         * @param pixels how far it was pulled
+         */
+        default void canceled(double pixels) {
+            released(0, 0);
+        }
+
     }
 
     public static Scrolling install(ScrollPane scroll) {
@@ -265,7 +275,8 @@ public class Scrolling {
         lastY = start;
         dragging = false;
         scrolled = wasFlinging;
-        pulled = 0;
+        // a pull whose release never came, e.g. the app went to the background under the finger
+        cancelPull();
         pressNanos = nanoTime.getAsLong();
         finger.press(pressNanos, start);
         if (wasFlinging) {
@@ -454,11 +465,21 @@ public class Scrolling {
             return;
         }
         start = Double.NaN;
+        cancelPull();
         settleOverscroll(0);
         if (dragging) {
             dragging = false;
             rest(0);
             hideBar.playFromStart();
+        }
+    }
+
+    // as UIRefreshControl and SwipeRefreshLayout after a cancelled touch, the pull goes back without a refresh
+    private void cancelPull() {
+        if (pulled > 0) {
+            double pixels = pulled;
+            pulled = 0;
+            pull.canceled(pixels);
         }
     }
 
@@ -502,7 +523,7 @@ public class Scrolling {
         double before = target.position();
         // the pixels beyond the edge
         double rest = target.move(pixels);
-        if (finger && rest != 0 && bouncesAt(rest)) {
+        if (finger && rest != 0 && bouncesAt(rest, true)) {
             past = rest;
             showOverscroll(android ? past : rubberBand(past, viewport()));
             return true;
@@ -511,10 +532,11 @@ public class Scrolling {
     }
 
     /**
-     * @param side negative for the top or left edge
+     * @param side   negative for the top or left edge
+     * @param finger whether a finger moves it, which a pull takes at the top, a fling goes past it there too
      */
-    private boolean bouncesAt(double side) {
-        if (!Motion.isOn(scroll) || viewport() <= 0 || (side < 0 && pull != null)) {
+    private boolean bouncesAt(double side, boolean finger) {
+        if (!Motion.isOn(scroll) || viewport() <= 0 || (finger && side < 0 && pull != null)) {
             return false;
         }
         // UIScrollView's alwaysBounceVertical, which lists set, but not where a pull owns the top
@@ -551,13 +573,18 @@ public class Scrolling {
     private void absorb(double velocity) {
         bounce(0, android
                 ? velocity * ABSORB_VELOCITY_FACTOR
-                : Math.max(-MAX_BOUNCE_VELOCITY, Math.min(MAX_BOUNCE_VELOCITY, velocity)));
+                : Math.max(-MAX_BOUNCE_VELOCITY, Math.min(MAX_BOUNCE_VELOCITY, velocity)), Motion.ABSORB);
     }
 
     private void bounce(double from, double velocity) {
+        bounce(from, velocity, Motion.BOUNCE);
+    }
+
+    // with the spring for -mobile-motion ios
+    private void bounce(double from, double velocity, Spring ios) {
         bounceSide = Math.signum(from != 0 ? from : velocity);
         bounce.set(from);
-        bounce.animateTo(android ? Motion.STRETCH : Motion.BOUNCE, 0, velocity);
+        bounce.animateTo(android ? Motion.STRETCH : ios, 0, velocity);
         endWithTransitions(bounce);
     }
 
@@ -577,6 +604,19 @@ public class Scrolling {
             showOverscroll(stop);
         } else {
             showOverscroll(value);
+        }
+        if (bounce.getStatus() == Animation.Status.RUNNING) {
+            logStep(bounce.getCurrentTime().toSeconds());
+        }
+    }
+
+    // The time into a fling or bounce that its pulse computed the step for, the offset and what shows past an edge, and
+    // the clock at the handler, to hold against the drawn frames
+    // TODO remove after the phone check
+    private void logStep(double seconds) {
+        if (javafx.application.Platform.isSupported(javafx.application.ConditionalFeature.INPUT_TOUCH)) {
+            System.out.println("scrolling: step " + Math.round(seconds * 1E9) + " " + target.offset()
+                    + " " + overscroll + " at " + System.nanoTime());
         }
     }
 
@@ -795,7 +835,8 @@ public class Scrolling {
             done = at;
             velocity = (at - curve.position(way, seconds - SPEED_SECONDS)) / SPEED_SECONDS;
             boolean moved = scroll.getScene() != null && scrollBy(step, false);
-            if (moved && target.atEdge(way) && bouncesAt(way)) {
+            logStep(seconds);
+            if (moved && target.atEdge(way) && bouncesAt(way, false)) {
                 stop();
                 absorb(velocity);
                 return;

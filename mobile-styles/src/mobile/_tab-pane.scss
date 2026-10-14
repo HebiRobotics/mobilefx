@@ -29,6 +29,7 @@ $mode: scrollable !default;
 // iOS, as the segmented control's
 $indicator-shadow-radius: 8 !default;
 $indicator-shadow-offset-y: 3 !default;
+$selected-font-weight: bold !default;
 
 .tab-pane {
   -fx-skin: "us.hebi.graalvm.mobile.controls.IndicatorTabPaneSkin";
@@ -96,7 +97,7 @@ $indicator-shadow-offset-y: 3 !default;
       }
 
       &:selected > .tab-container > .tab-label {
-        -fx-font-weight: bold;
+        -fx-font-weight: $selected-font-weight;
       }
     }
   }

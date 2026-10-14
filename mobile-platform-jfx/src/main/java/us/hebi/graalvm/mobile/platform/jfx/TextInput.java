@@ -346,6 +346,25 @@ final class TextInput {
         });
     }
 
+    // Android's back ahead of the keyboard, which the host sends while the node has a selection, as TextView's
+    // onKeyPreIme stops its selection mode
+    @CEntryPoint(name = "mobile_jfx_text_back")
+    static void back(IsolateThread thread) {
+        Platform.runLater(() -> {
+            if (node != null) {
+                endSelection(editable);
+            }
+        });
+    }
+
+    // at its end, where TextView's caret goes when its selection mode ends
+    static void endSelection(EditableText text) {
+        int end = text.getSelectionEnd();
+        if (text.getSelectionStart() != end) {
+            text.select(end, end);
+        }
+    }
+
     // [scene px] x, y, width and height of where the node draws that part of its text, or of the node. On the FX
     // thread, for iOS to put what it shows next to the text
     @CEntryPoint(name = "mobile_jfx_text_bounds")

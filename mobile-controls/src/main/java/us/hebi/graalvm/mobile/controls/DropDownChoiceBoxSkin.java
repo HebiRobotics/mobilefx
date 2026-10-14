@@ -25,6 +25,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * ChoiceBox's own skin whose menu shows in the scene with a {@link MobileRoot} above the box
@@ -136,8 +137,11 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         if (sceneMenu == null) {
             sceneMenu = new SceneMenu(control, true, control::hide);
         }
-        var selection = control.getSelectionModel();
-        sceneMenu.show(root, items(), selection == null ? -1 : selection.getSelectedIndex(), motion.get() == Motion.Style.IOS);
+        var items = items();
+        // the selected item's row, the rows count neither the separators nor the titles among the box's items
+        var choices = items.stream().filter(RadioMenuItem.class::isInstance).map(RadioMenuItem.class::cast).toList();
+        int selected = IntStream.range(0, choices.size()).filter(i -> choices.get(i).isSelected()).findFirst().orElse(-1);
+        sceneMenu.show(root, items, selected, motion.get() == Motion.Style.IOS);
     }
 
     // The box's items as the rows of the stock skin's menu, which keeps its own private
