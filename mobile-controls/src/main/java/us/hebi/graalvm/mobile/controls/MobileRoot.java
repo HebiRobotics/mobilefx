@@ -13,6 +13,12 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.ObservableList;
+import javafx.css.CssMetaData;
+import javafx.css.SimpleStyleableBooleanProperty;
+import javafx.css.StyleConverter;
+import javafx.css.Styleable;
+import javafx.css.StyleableBooleanProperty;
+import javafx.css.StyleableProperty;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
@@ -27,6 +33,7 @@ import javafx.scene.layout.Region;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +47,7 @@ import java.util.Map;
  * that is shown from a node without one throws. Escape closes the overlay that was shown last as {@link #back}
  * does, and a sheet or a dialog gives the focus back when it closes. The handles of the focused text control
  * have a layer between the snackbars and the menus ({@link SelectionHandles}), the lens over its text one above
- * all others ({@link Magnifier}).
+ * all others ({@link Magnifier}). With -mobile-tooltips false a long press shows no tooltip below it.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -192,6 +199,20 @@ public class MobileRoot extends Region {
         // the keyboard covers the scene below the root first, e.g. the safe area the app pads the scene by
         double below = scene.getHeight() - localToScene(getLayoutBounds()).getMaxY();
         return Math.max(0, height - below);
+    }
+
+    // -mobile-tooltips, by default true: a long press shows the tooltip of a node below this root (TooltipPress)
+    boolean showsTooltips() {
+        return tooltips.get();
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
     }
 
     void show(Layer layer, Node overlay) {
@@ -483,6 +504,27 @@ public class MobileRoot extends Region {
     private final EventHandler<KeyEvent> escape = this::onKeyReleased;
     private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
     private Timeline keyboardMotion;
+    private final StyleableBooleanProperty tooltips = new SimpleStyleableBooleanProperty(TOOLTIPS, this, "tooltips", true);
+
+    private static final CssMetaData<MobileRoot, Boolean> TOOLTIPS = new CssMetaData<>("-mobile-tooltips",
+            StyleConverter.getBooleanConverter(), true) {
+        @Override
+        public boolean isSettable(MobileRoot root) {
+            return !root.tooltips.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Boolean> getStyleableProperty(MobileRoot root) {
+            return root.tooltips;
+        }
+    };
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(Region.getClassCssMetaData());
+        list.add(TOOLTIPS);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
 
     // top to bottom, back leaves a snackbar alone as Android's does
     private static final Layer[] BACK_ORDER = {Layer.TOOLTIP, Layer.MENU, Layer.POPOVER, Layer.DIALOG, Layer.SHEET};

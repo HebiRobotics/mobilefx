@@ -1,6 +1,6 @@
-// Tooltip on Android: Material 3's plain tooltip in inverse colours without an outline or a shadow, with
-// small text, which a long press shows (TooltipPress). Not on iOS, which has no tooltips, a pointer's
-// hover keeps AtlantaFX's. The colours are -color-tooltip-bg and -color-tooltip-fg.
+// Tooltip: Material 3's plain tooltip in inverse colours without an outline or a shadow, with small text,
+// which a long press shows (TooltipPress). UIKit has no tooltips on an iPhone, so iOS gets the same with its
+// own radius, padding and type. The colours are -color-tooltip-bg and -color-tooltip-fg.
 @use "type" as *;
 
 $radius: 4px !default;

@@ -6769,6 +6769,19 @@ Text {
   -fx-pref-height: 45px;
 }
 
+.tooltip {
+  -color-tooltip-bg: -color-neutral-emphasis-plus;
+  -color-tooltip-fg: -color-bg-default;
+  -fx-background-color: -color-tooltip-bg;
+  -fx-background-insets: 0;
+  -fx-background-radius: 6px;
+  -fx-text-fill: -color-tooltip-fg;
+  -fx-padding: 6px 10px;
+  -fx-opacity: 1;
+  -fx-effect: none;
+  -fx-font-size: 13px;
+}
+
 .segmented-control {
   -color-segment-separator: -color-border-muted;
   -fx-background-color: -color-segment-bg;

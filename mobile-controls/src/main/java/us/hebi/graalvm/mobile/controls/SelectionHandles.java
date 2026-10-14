@@ -33,7 +33,8 @@ import java.util.List;
  * teardrops under both ends (style class "text-handle" with "start" or "end", parts "stem" and "knob"), and
  * Material's insertion handle, a drop under the caret ("insertion"), while {@link TextTouch} shows it. A
  * finger takes them by their "target", a touch-sized area around the knob, which the theme moves along the
- * stem. A knob with a maximum size in the theme grows to it under the finger that drags it, as Android's. They
+ * stem. A knob with a maximum size in the theme grows to it under the finger that drags it, as Android's selection
+ * handles. They
  * follow the text as it scrolls and hide with their end out of view. While they show they are on
  * the text handle layer of the control's {@link MobileRoot}, as the platforms' are in windows above the app:
  * drawn over a neighbour of the control and taken there whatever lies under them. Without a root they stay

@@ -41,7 +41,7 @@ import java.util.function.Supplier;
  * dialogs and popups get it without app code. The appearance becomes each scene's colour scheme,
  * which the dark tokens of the stylesheets follow, the animations its reduced motion preference,
  * which {@link Motion#isOn} and the stylesheets' transitions follow, and the root of each scene gets
- * :ios or :android for the app's own stylesheets. On Android a long press shows a node's tooltip on its root, a
+ * :ios or :android for the app's own stylesheets. A long press shows a node's tooltip on its root, a
  * finger held past iOS's long press still acts when it lifts ({@link TouchHold}), and on iOS a button
  * also acts at a lift close to it ({@link LiftBand}). Everything switches live, on the FX thread. The
  * Android theme brings its Roboto along for an iPhone or a desktop.

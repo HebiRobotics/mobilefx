@@ -80,6 +80,42 @@ public class ScrollingSkinsTest {
         });
     }
 
+    // a strip or a plot in a page, with the bar policies a ScrollPane comes with
+    @Test
+    public void paneThatOverflowsSidewaysScrollsSidewaysInAPage() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var wide = new Region();
+                wide.setPrefSize(1000, 50);
+                var strip = new ScrollPane(wide);
+                // with room for the desktop's bar
+                strip.setPrefHeight(100);
+                var page = new ScrollPane(new VBox(strip, rows(40)));
+                page.setFitToWidth(true);
+                page.setPrefSize(300, 400);
+                layOut(platform, page);
+
+                var from = new Point2D(250, 50);
+                fire(wide, MouseEvent.MOUSE_PRESSED, from, 0);
+                for (double x = 240; x >= 100; x -= 10) {
+                    fire(wide, MouseEvent.MOUSE_DRAGGED, new Point2D(x, 50), 0);
+                }
+                double hvalue = strip.getHvalue();
+                assertTrue(hvalue > 0, platform + " the strip goes with the finger");
+                assertEquals(0, Scrolling.getOffset(page), platform + " the page stays");
+                fire(wide, MouseEvent.MOUSE_RELEASED, new Point2D(100, 50), 0);
+
+                fire(wide, MouseEvent.MOUSE_PRESSED, from, 0);
+                for (double dy = -10; dy >= -200; dy -= 10) {
+                    fire(wide, MouseEvent.MOUSE_DRAGGED, from, dy);
+                }
+                assertTrue(Scrolling.getOffset(page) > 150, platform + " up and down is the page's, scrolled " + Scrolling.getOffset(page));
+                assertEquals(hvalue, strip.getHvalue(), platform + " the strip stays");
+                fire(wide, MouseEvent.MOUSE_RELEASED, from, -200);
+            }
+        });
+    }
+
     @Test
     public void listViewScrollsByFinger() throws Exception {
         FxPlatform.runAndWait(() -> {
@@ -113,6 +149,134 @@ public class ScrollingSkinsTest {
                         .allMatch(transform -> transform instanceof Translate shift && shift.getY() == 0), platform + " the list stayed");
             }
         });
+    }
+
+    // as UIKit's and Android's nested scrolling are known to do it, not measured
+    @Test
+    public void nestedScrollerAtItsEndLeavesTheDragToThePage() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                for (boolean asList : new boolean[]{false, true}) {
+                    var what = platform + (asList ? " list" : " pane");
+
+                    var nested = new Nested(platform, asList, false);
+                    nested.press();
+                    nested.moveTo(100);
+                    assertTrue(nested.pageAt() < nested.pageStart - 50, what + " at its start, the finger goes down: the page goes, at " + nested.pageAt());
+                    assertEquals(0, nested.innerAt(), what + " stays at its start");
+                    assertFalse(nested.isPastAnEdge(), what + " stays inside its edges");
+                    nested.release();
+
+                    nested = new Nested(platform, asList, false);
+                    nested.press();
+                    nested.moveTo(-100);
+                    assertTrue(nested.innerAt() > 0, what + " at its start, the finger goes up: it scrolls");
+                    assertEquals(nested.pageStart, nested.pageAt(), what + " the page stays");
+                    nested.release();
+
+                    nested = new Nested(platform, asList, true);
+                    nested.press();
+                    nested.moveTo(-100);
+                    assertTrue(nested.pageAt() > nested.pageStart + 50, what + " at its end, the finger goes up: the page goes, at " + nested.pageAt());
+                    assertEquals(nested.innerStart, nested.innerAt(), what + " stays at its end");
+                    assertFalse(nested.isPastAnEdge(), what + " stays inside its edges");
+                    nested.release();
+
+                    nested = new Nested(platform, asList, true);
+                    nested.press();
+                    nested.moveTo(100);
+                    assertTrue(nested.innerAt() < nested.innerStart, what + " at its end, the finger goes down: it scrolls");
+                    assertEquals(nested.pageStart, nested.pageAt(), what + " the page stays");
+                    nested.release();
+
+                    // no change of hands on the way
+                    nested = new Nested(platform, asList, true);
+                    nested.press();
+                    nested.moveTo(40);
+                    nested.moveTo(-100);
+                    assertEquals(nested.innerStart, nested.innerAt(), what + " back at its end");
+                    assertTrue(nested.isPastAnEdge(), what + " goes on past its end");
+                    assertEquals(nested.pageStart, nested.pageAt(), what + " the page stays for the whole drag");
+                    nested.release();
+
+                    nested = new Nested(platform, asList, true);
+                    nested.page.setVvalue(nested.page.getVmax());
+                    nested.page.layout();
+                    nested.press();
+                    nested.moveTo(-100);
+                    assertTrue(nested.isPastAnEdge(), what + " goes past its end in a page that is at its own");
+                    assertEquals(nested.page.getVmax(), nested.page.getVvalue(), what + " the page stays at its end");
+                    nested.release();
+                }
+            }
+        });
+    }
+
+    // a pane or a list of 200 px in a page that can scroll both ways, and a finger on it
+    private static final class Nested {
+
+        Nested(MobileOs platform, boolean asList, boolean atEnd) {
+            inner = asList ? list(100) : new ScrollPane(rows(40));
+            inner.setMinHeight(200);
+            inner.setMaxHeight(200);
+            page = new ScrollPane(new VBox(rows(4), inner, rows(20)));
+            page.setFitToWidth(true);
+            page.setPrefSize(300, 400);
+            var root = layOut(platform, page);
+            page.setVvalue(0.1);
+            if (atEnd && inner instanceof ScrollPane pane) {
+                pane.setVvalue(pane.getVmax());
+            } else if (atEnd) {
+                ((VirtualFlow<?>) inner.lookup(".virtual-flow")).setPosition(1);
+            }
+            root.layout();
+            target = inner instanceof ScrollPane pane
+                    ? ((VBox) pane.getContent()).getChildren().getFirst()
+                    : inner.lookupAll(".list-cell").stream().filter(cell -> cell.isVisible() && !((ListCell<?>) cell).isEmpty()).findFirst().orElseThrow();
+            pageStart = pageAt();
+            innerStart = innerAt();
+        }
+
+        double pageAt() {
+            return Scrolling.getOffset(page);
+        }
+
+        double innerAt() {
+            return inner instanceof ScrollPane pane ? pane.getVvalue() : ((VirtualFlow<?>) inner.lookup(".virtual-flow")).getPosition();
+        }
+
+        boolean isPastAnEdge() {
+            var content = inner instanceof ScrollPane pane ? pane.getContent() : inner.lookup(".sheet");
+            return stretch(content) > 1 || shift(content) != 0;
+        }
+
+        void press() {
+            fire(target, MouseEvent.MOUSE_PRESSED, PRESS_Y);
+        }
+
+        /**
+         * @param dy [px] of the finger from where it pressed, positive downward
+         */
+        void moveTo(double dy) {
+            for (double step = Math.signum(dy - this.dy) * 10; this.dy != dy; ) {
+                this.dy += step;
+                fire(target, MouseEvent.MOUSE_DRAGGED, PRESS_Y + this.dy);
+            }
+        }
+
+        void release() {
+            fire(target, MouseEvent.MOUSE_RELEASED, PRESS_Y + dy);
+        }
+
+        final ScrollPane page;
+        final Region inner;
+        final Node target;
+        final double pageStart;
+        final double innerStart;
+        private double dy;
+
+        private static final double PRESS_Y = 300;
+
     }
 
     @Test

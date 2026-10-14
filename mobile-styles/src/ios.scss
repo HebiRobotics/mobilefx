@@ -139,6 +139,11 @@
   $shadow-radius: 16px,
   $shadow-offset-y: 4px
 );
+// no UIKit reference, the library's long-press tooltip in Footnote
+@use "mobile/tooltip" with (
+  $radius: shape.$radius-small,
+  $padding: 6px 10px
+);
 @use "mobile/segmented-control" with (
   $platform: ios,
   $height: 32px,

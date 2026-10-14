@@ -61,6 +61,11 @@ public class Gestures {
         return this;
     }
 
+    // for the long-press tooltip, which then stays away
+    boolean hasLongPress() {
+        return onLongPress != null;
+    }
+
     public Gestures onSwipe(Consumer<Swipe> action) {
         this.onSwipe = action;
         return this;

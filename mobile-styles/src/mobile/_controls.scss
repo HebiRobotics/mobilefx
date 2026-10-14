@@ -828,9 +828,12 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     -fx-background-color: -color-text-handle;
     -fx-pref-width: $handle-knob-size;
     -fx-pref-height: $handle-knob-size;
+  }
 
-    // SelectionHandles scales the knob up to it
-    @if $handle-knob-dragged-size != 0 {
+  // SelectionHandles scales the knob up to it, the insertion handle's has its own
+  @if $handle-knob-dragged-size != 0 {
+    &.start > .knob,
+    &.end > .knob {
       -fx-max-width: $handle-knob-dragged-size;
       -fx-max-height: $handle-knob-dragged-size;
     }

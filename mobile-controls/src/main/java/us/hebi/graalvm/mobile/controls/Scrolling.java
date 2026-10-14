@@ -38,7 +38,7 @@ import java.util.function.LongSupplier;
  * count as a tap, a pressed row or button lets go once the drag scrolls ({@link Gestures#CANCELED}).
  * With -mobile-motion ios a control that the finger rested on keeps the touch, as in a UIScrollView.
  * A list of the same direction inside scrolls by itself when it overflows, e.g. the one in a sheet, a
- * shorter one leaves the drag to the outer one.
+ * shorter one leaves the drag to the outer one, and so does one at its end for a drag that starts there.
  * <p>
  * Past an edge the content goes on like the theme's platform: UIScrollView's rubber band and bounce
  * for -mobile-motion ios, also for a list shorter than the screen, and the stretch of Android 12's
@@ -101,6 +101,17 @@ public class Scrolling {
             installed.uninstall();
         }
         return null;
+    }
+
+    /**
+     * The one for a pane that may show both bars, sideways while its content overflows only that way, e.g. a plot
+     * in a page. One with a pull or a rest stays as it is.
+     */
+    Scrolling along(ScrollPane scroll, boolean sideways) {
+        if (sideways == horizontal || pull != null || snap != null || scroll.getProperties().get(Scrolling.class) != this) {
+            return this;
+        }
+        return install(scroll, sideways);
     }
 
     /**
@@ -231,7 +242,9 @@ public class Scrolling {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
-        if (isInsideNested(event) || leavesDragToOuter()) {
+        nested = isInsideNested(event);
+        // content on its way goes on under a press on a list inside
+        if (nested && isMoving() || leavesDragToOuter()) {
             start = Double.NaN;
             scrolled = false;
             return;
@@ -267,6 +280,14 @@ public class Scrolling {
         if (!dragging) {
             double dy = Math.abs(y - start);
             if (dy <= Gestures.TOUCH_SLOP || dy < Math.abs(across(event) - startAcross)) {
+                return;
+            }
+            // A list inside keeps the drag, unless it starts at the list's end that way and the content here can go
+            // on, as with UIKit's and Android's nested scrolling (not measured)
+            double toward = start - y;
+            if (nested && (isClaimed(event.getTarget() instanceof Node node ? node : null, scroll, horizontal, toward)
+                    || !target.overflows() || target.atEdge(toward))) {
+                start = Double.NaN;
                 return;
             }
             // the control's from here on, unless the press stopped a fling and never reached it
@@ -364,14 +385,28 @@ public class Scrolling {
      * a list that scrolls that way or a node left alone, e.g. for a swipe between tabs
      */
     static boolean isClaimed(Node start, Node below, boolean horizontal) {
+        return isClaimed(start, below, horizontal, 0);
+    }
+
+    /**
+     * @param toward positive for a drag that scrolls toward the end and negative toward the start, which a list at
+     *               that end leaves alone unless its press caught it on its way, 0 for either
+     */
+    private static boolean isClaimed(Node start, Node below, boolean horizontal, double toward) {
         for (var node = start; node != null && node != below; node = node.getParent()) {
             var own = node.getProperties().get(Scrolling.class);
             if (own instanceof Scrolling nested && nested.horizontal == horizontal && nested.target.overflows()
+                    && (toward == 0 || nested.scrolled || !nested.target.atEdge(toward))
                     || own instanceof Orientation axis && (axis == Orientation.HORIZONTAL) == horizontal) {
                 return true;
             }
         }
         return false;
+    }
+
+    private boolean isMoving() {
+        return fling.running || bounce.getStatus() == Animation.Status.RUNNING
+                || settle.getStatus() == Animation.Status.RUNNING || overscroll != 0;
     }
 
     // a nested one that cannot move passes the drag up, like a UIScrollView in a scrolling one
@@ -1051,6 +1086,8 @@ public class Scrolling {
     private Pull pull;
     private DoubleUnaryOperator snap;
     private double start = Double.NaN;
+    // the press is on a list inside that scrolls the same way
+    private boolean nested;
     private double startAcross;
     private double lastY;
     private double pulled;

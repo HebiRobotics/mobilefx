@@ -5833,6 +5833,8 @@ Text {
   -fx-background-color: -color-text-handle;
   -fx-pref-width: 22px;
   -fx-pref-height: 22px;
+}
+.text-handle.start > .knob, .text-handle.end > .knob {
   -fx-max-width: 32px;
   -fx-max-height: 32px;
 }
@@ -5847,8 +5849,6 @@ Text {
   -fx-pref-height: 20px;
   -fx-background-radius: 0 10px 10px 10px;
   -fx-rotate: 45;
-  -fx-max-width: 30px;
-  -fx-max-height: 30px;
 }
 .text-handle > .target {
   -fx-pref-width: 44px;
@@ -6671,7 +6671,7 @@ Text {
 .text-magnifier {
   -color-text-magnifier-bg: -color-bg-default;
   -fx-background-color: -color-text-magnifier-bg;
-  -fx-background-radius: 1.5px;
+  -fx-background-radius: 8px;
   -fx-effect: dropshadow(gaussian, -color-shadow-default, 8px, 0, 0, 2px);
   -fx-pref-width: 100px;
   -fx-pref-height: 48px;

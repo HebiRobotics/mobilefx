@@ -542,11 +542,12 @@ public class PhoneCheckPagesTest {
                 });
                 FxPlatform.waitForEvents();
                 // the first tap focuses the field, the next two are the double tap in its last word
-                for (int count : new int[]{1, 1, 2}) {
+                // Three in one place are a triple tap, which selects the paragraph: the first is in the first word.
+                for (int count : new int[]{0, 1, 2}) {
                     FxPlatform.runAndWait(() -> {
                         var text = field.lookup(".text");
                         var drawn = text.localToScene(text.getBoundsInLocal());
-                        tap(scene, drawn.getMaxX() - 12, drawn.getCenterY(), count);
+                        tap(scene, count == 0 ? drawn.getMinX() + 4 : drawn.getMaxX() - 12, drawn.getCenterY(), Math.max(1, count));
                     });
                     FxPlatform.waitForEvents();
                 }

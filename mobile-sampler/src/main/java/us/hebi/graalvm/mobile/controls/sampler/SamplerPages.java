@@ -434,8 +434,6 @@ public class SamplerPages {
             strip.getChildren().add(new Button("Column " + i));
         }
         var sideways = new ScrollPane(strip);
-        // what tells the skin that a finger scrolls it sideways
-        sideways.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         // with room for the desktop's bar below the buttons, which would scroll them up and down
         sideways.setPrefHeight(64);
         return column(section("ListView"), list, section("ScrollPane"), scroll, section("ScrollPane, sideways"), sideways);
@@ -474,7 +472,7 @@ public class SamplerPages {
     }
 
     private static Region overlays() {
-        var withTooltip = new Button("Hover for a tooltip");
+        var withTooltip = new Button("Hold for a tooltip");
         withTooltip.setTooltip(new Tooltip("A tooltip"));
         // the look of a tooltip and a dialog without their windows, so the snapshots show them
         var tooltip = new Label("A tooltip");

@@ -8,11 +8,15 @@ import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
+import javafx.geometry.Point2D;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -36,11 +40,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Under a {@link MobileRoot} a long press shows a node's tooltip on Android, centred above it in Material 3's
- * small text as a label on the root's tooltip layer, which lays out and restyles nothing of the page. The
+ * Under a {@link MobileRoot} a long press shows a node's tooltip, centred above it in the platform's small
+ * text as a label on the root's tooltip layer, which lays out and restyles nothing of the page. The
  * button under the finger does not fire, and the tooltip goes 1.5 s after the release, on the next press, on
- * Escape or back, which then keep the page. iOS shows no tooltip on a press, and without a root a long press
- * shows none and the button fires.
+ * Escape or back, which then keep the page. None shows with -mobile-tooltips false on the root, where the long
+ * press is another's, and without a root, where the button fires.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -205,16 +209,149 @@ public class TooltipPressTest {
         });
     }
 
+    // The author's ruling of 14 Oct 2026: iOS gets Android's long-press tooltip, which UIKit does not have. By
+    // an iPhone's finger, whose long press glass reports as a right press and whose lift then has no release.
     @Test
-    public void noneOnIosUnderARoot() throws Exception {
-        var button = button(new AtomicInteger());
-        page(MobileOs.IOS, 100, button);
-        FxPlatform.runAndWait(() -> button.fireEvent(mouse(button, MouseEvent.MOUSE_PRESSED)));
-        Thread.sleep(700);
+    public void iosShowsItOnALongPress() throws Exception {
+        var fired = new AtomicInteger();
+        var button = button(fired);
+        var page = page(MobileOs.IOS, 100, button);
+        var finger = FxPlatform.runAndWait(() -> new TouchHoldTest.Finger(button.getScene()));
+        FxPlatform.runAndWait(() -> finger.down(center(button)));
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> isShown(button)));
+        FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
-            assertFalse(isShown(button));
-            button.fireEvent(mouse(button, MouseEvent.MOUSE_RELEASED));
+            var shown = inScene(button);
+            assertSame(page.root.getLayer(Layer.TOOLTIP), shown.getParent());
+            assertTrue(Window.getWindows().stream().noneMatch(popup -> popup instanceof PopupWindow), "no window under a root");
+            var label = shown.getLabel();
+            assertEquals("A tooltip", label.getText());
+            assertEquals(13, label.getFont().getSize(), "Footnote");
+            var bounds = fromButton(button);
+            assertEquals(Math.max(button.getWidth(), bounds.getWidth()) / 2, bounds.getCenterX(), 1, "centred, inside the root");
+            assertEquals(-4, bounds.getMaxY(), 1, "above");
+            finger.longPress();
+            assertTrue(isShown(button), "through glass's long press");
+            finger.lift();
+            assertEquals(0, fired.get(), "the long press does not fire");
+            assertFalse(button.isArmed());
+            assertTrue(isShown(button), "until a while after the release");
         });
+        long released = System.nanoTime();
+        FxPlatform.waitFor(3, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !isShown(button)));
+        // 1.5 s, loosely, a busy machine runs late
+        double millis = (System.nanoTime() - released) / 1e6;
+        assertTrue(millis > 1200 && millis < 2500, millis + " ms");
+
+        // back hides it, and a tap still fires
+        FxPlatform.runAndWait(() -> finger.down(center(button)));
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> isShown(button)));
+        FxPlatform.runAndWait(() -> {
+            finger.lift();
+            assertTrue(page.root.back(), "back");
+            assertFalse(isShown(button), "back");
+            finger.down(center(button));
+            finger.lift();
+            assertEquals(1, fired.get(), "a tap fires");
+        });
+    }
+
+    // -mobile-tooltips: false on the root, from a stylesheet
+    @Test
+    public void noneWithTooltipsOff() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var fired = new AtomicInteger();
+            var button = button(fired);
+            page(platform, 100, button);
+            var finger = FxPlatform.runAndWait(() -> {
+                button.getScene().getStylesheets().add(TOOLTIPS_OFF);
+                return new TouchHoldTest.Finger(button.getScene());
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> finger.down(center(button)));
+            Thread.sleep((long) Gestures.LONG_PRESS.toMillis() + 250);
+            FxPlatform.runAndWait(() -> {
+                assertFalse(isShown(button), platform + " no tooltip");
+                assertTrue(Window.getWindows().stream().noneMatch(popup -> popup instanceof PopupWindow), platform + " no window");
+                finger.lift();
+                assertEquals(1, fired.get(), platform + " the button fires");
+            });
+            // a positive control: the same press with the property at its default
+            FxPlatform.runAndWait(() -> button.getScene().getStylesheets().remove(TOOLTIPS_OFF));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> finger.down(center(button)));
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> isShown(button)));
+            FxPlatform.runAndWait(() -> {
+                finger.lift();
+                assertEquals(1, fired.get(), platform + " the long press does not fire");
+                assertTrue(MobileRoot.of(button).back());
+            });
+        }
+    }
+
+    // As a View's tooltip, which shows on a long click that nothing else handled: none where the long press
+    // opens a ContextMenu, edits a text control or runs a Gestures' long press
+    @Test
+    public void noneWhereTheLongPressIsAnothers() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var longPresses = new AtomicInteger();
+            var withMenu = button(new AtomicInteger());
+            var field = FxPlatform.runAndWait(() -> {
+                var created = new TextField("Ada Lovelace");
+                created.setTooltip(new Tooltip("A tooltip"));
+                return created;
+            });
+            var held = FxPlatform.runAndWait(() -> {
+                var label = Gestures.buttonLabel("Held");
+                Gestures.install(label).onLongPress(longPresses::incrementAndGet);
+                Tooltip.install(label, new Tooltip("A tooltip"));
+                return label;
+            });
+            var plain = button(new AtomicInteger());
+            var page = page(platform, 100, withMenu, field, held, plain);
+            var tooltips = FxPlatform.runAndWait(() -> {
+                withMenu.setContextMenu(new ContextMenu(new MenuItem("Item")));
+                return page.root.getLayer(Layer.TOOLTIP).children();
+            });
+            var finger = FxPlatform.runAndWait(() -> new TouchHoldTest.Finger(plain.getScene()));
+
+            FxPlatform.runAndWait(() -> finger.down(center(withMenu)));
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !page.root.getLayer(Layer.MENU).children().isEmpty()));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertTrue(tooltips.isEmpty(), platform + " the menu, no tooltip");
+                finger.lift();
+                assertTrue(page.root.back());
+            });
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> page.root.getLayer(Layer.MENU).children().isEmpty()));
+
+            FxPlatform.runAndWait(() -> finger.down(center(held)));
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> longPresses.get() > 0);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertTrue(tooltips.isEmpty(), platform + " the Gestures' long press, no tooltip");
+                finger.lift();
+            });
+
+            FxPlatform.runAndWait(() -> finger.down(center(field)));
+            Thread.sleep((long) Gestures.LONG_PRESS.toMillis() + 250);
+            FxPlatform.runAndWait(() -> {
+                assertTrue(tooltips.isEmpty(), platform + " the text field, no tooltip");
+                finger.lift();
+            });
+            FxPlatform.waitForEvents();
+            // a positive control: a button without another long press, after the edit menu of the field went
+            FxPlatform.runAndWait(() -> {
+                while (page.root.back()) {
+                }
+                finger.down(center(plain));
+            });
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> isShown(plain)));
+            FxPlatform.runAndWait(() -> {
+                finger.lift();
+                assertTrue(page.root.back());
+            });
+        }
     }
 
     @Test
@@ -392,6 +529,11 @@ public class TooltipPressTest {
         };
     }
 
+    private static Point2D center(Node node) {
+        var bounds = node.getLayoutBounds();
+        return node.localToScene(bounds.getCenterX(), bounds.getCenterY());
+    }
+
     // in the middle of the node, as the event carries scene coordinates
     private static MouseEvent mouse(Node node, EventType<MouseEvent> type) {
         var bounds = node.getLayoutBounds();
@@ -401,5 +543,6 @@ public class TooltipPressTest {
     }
 
     private static final String COUNTED = "data:text/css,.counted { -fx-opacity: 1; } .counted:test { -fx-opacity: 0.5; }";
+    private static final String TOOLTIPS_OFF = "data:text/css,.mobile-root { -mobile-tooltips: false; }";
 
 }

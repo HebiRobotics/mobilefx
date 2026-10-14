@@ -5,6 +5,7 @@ import javafx.application.Platform;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ScrollPane.ScrollBarPolicy;
 import javafx.scene.control.TextArea;
@@ -19,7 +20,8 @@ import java.util.List;
 
 /**
  * ScrollPane's own skin that a finger scrolls like a Shell page ({@link Scrolling}), sideways when
- * only the horizontal bar may show by the policies the skin is created with. A pane that scrolls
+ * only the horizontal bar may show by the policies the skin is created with, or when both may and the
+ * content overflows only sideways. A pane that scrolls
  * already keeps its own, e.g. a sheet's, and a text area's stays stock since its drags select text.
  * Either goes past an edge by the skin's -mobile-motion. As a {@link Page}'s content it shows on under a bar
  * that floats over its end and scrolls the end clear of the bar.
@@ -59,6 +61,11 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     protected void layoutChildren(double x, double y, double w, double h) {
         double inset = Math.min(h, Page.contentInset(getSkinnable()));
         super.layoutChildren(x, y, w, h - inset);
+        var control = getSkinnable();
+        // with both bars allowed the finger goes the way the content overflows
+        if (scrolling != null && control.getVbarPolicy() != ScrollBarPolicy.NEVER && control.getHbarPolicy() != ScrollBarPolicy.NEVER) {
+            scrolling = scrolling.along(control, overflows(getHorizontalScrollBar()) && !overflows(getVerticalScrollBar()));
+        }
         if (touch) {
             showVerticalBar(w, h - inset);
             showHorizontalBar(w, h - inset);
@@ -82,9 +89,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     private void showVerticalBar(double w, double h) {
         var control = getSkinnable();
         var bar = getVerticalScrollBar();
-        // the skin's own measure of the viewport against the content, from the layout above
-        boolean overflows = bar.getVisibleAmount() > 0 && bar.getVisibleAmount() * (bar.getMax() - bar.getMin()) < 1;
-        if (bar.isVisible() || !overflows || control.getVbarPolicy() == ScrollBarPolicy.NEVER) {
+        if (bar.isVisible() || !overflows(bar) || control.getVbarPolicy() == ScrollBarPolicy.NEVER) {
             return;
         }
         var padding = control.getPadding();
@@ -101,8 +106,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     private void showHorizontalBar(double w, double h) {
         var control = getSkinnable();
         var bar = getHorizontalScrollBar();
-        boolean overflows = bar.getVisibleAmount() > 0 && bar.getVisibleAmount() * (bar.getMax() - bar.getMin()) < 1;
-        if (bar.isVisible() || !overflows || control.getHbarPolicy() == ScrollBarPolicy.NEVER) {
+        if (bar.isVisible() || !overflows(bar) || control.getHbarPolicy() == ScrollBarPolicy.NEVER) {
             return;
         }
         var padding = control.getPadding();
@@ -113,6 +117,11 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         bar.setVisible(true);
         bar.resizeRelocate(snappedLeftInset() - left, snappedTopInset() + h - height + (bottom < 1 ? 0 : bottom - 1),
                 w + left + snapSizeX(padding.getRight()), height);
+    }
+
+    // the skin's own measure of the viewport against the content, from the layout above
+    private static boolean overflows(ScrollBar bar) {
+        return bar.getVisibleAmount() > 0 && bar.getVisibleAmount() * (bar.getMax() - bar.getMin()) < 1;
     }
 
     @Override
