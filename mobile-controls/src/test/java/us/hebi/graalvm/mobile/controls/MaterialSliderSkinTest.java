@@ -1,21 +1,25 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.event.EventType;
 import javafx.geometry.Orientation;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Android's sliders get Material 3's tracks with a gap around the handle and the stop dot, and
- * over the handle a bubble with the value while a snapping one is pressed
+ * Android's sliders get Material 3's tracks with a gap around the handle and the stop dot, over the
+ * handle a bubble with the value while a snapping one is pressed, and keep a scrolling page still under a drag
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -145,6 +149,55 @@ public class MaterialSliderSkinTest {
         });
     }
 
+    @Test
+    public void draggedHandleKeepsThePageStill() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var slider = new Slider(0, 100, 20);
+            var scroll = inAPage(slider, MobileOs.ANDROID);
+            var thumb = part(slider, "thumb");
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, xOf(slider, 20)));
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 35)));
+            // 200 px below and above the slider
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 40), 200));
+            assertEquals(40, slider.getValue(), 1, "with the finger below");
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 25), -200));
+            assertEquals(25, slider.getValue(), 1, "with the finger above");
+            assertEquals(0, Scrolling.getOffset(scroll), "the page stays");
+
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 25), -200));
+            assertEquals(25, slider.getValue(), 1, "stays at the release");
+            assertFalse(slider.isValueChanging());
+
+            // a drag up from the handle is still the page's
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, xOf(slider, 25)));
+            for (double dy = -10; dy >= -60; dy -= 10) {
+                thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 25), dy));
+            }
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 25), -60));
+            assertTrue(Scrolling.getOffset(scroll) > 0, "the page scrolls");
+            assertEquals(25, slider.getValue(), 1, "under a scroll");
+        });
+    }
+
+    @Test
+    public void dragFromTheTrackKeepsThePageStill() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var slider = new Slider(0, 100, 20);
+            var scroll = inAPage(slider, MobileOs.ANDROID);
+            var track = part(slider, "track");
+            // 60 px and more beside the handle
+            track.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, xOf(slider, 45)));
+            assertEquals(45, slider.getValue(), 1, "jumps to the press");
+            track.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 55)));
+            track.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 60), 200));
+            track.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 65), -200));
+            assertEquals(65, slider.getValue(), 1, "with the finger above");
+            assertEquals(0, Scrolling.getOffset(scroll), "the page stays");
+            track.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 65), -200));
+            assertEquals(65, slider.getValue(), 1, "stays at the release");
+        });
+    }
+
     private static class PressableSlider extends Slider {
 
         PressableSlider(double min, double max, double value) {
@@ -167,10 +220,48 @@ public class MaterialSliderSkinTest {
         root.layout();
     }
 
+    // under a gap in a page of the theme's scroller that is longer than the screen
+    private static ScrollPane inAPage(Slider slider, MobileOs platform) {
+        var above = new Region();
+        above.setMinHeight(250);
+        var below = new Region();
+        below.setMinHeight(2000);
+        var scroll = new ScrollPane(new VBox(above, slider, below));
+        scroll.setFitToWidth(true);
+        var scene = new Scene(scroll, 300, 700);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        Scrolling.install(scroll);
+        // the first pass creates the skins
+        scroll.applyCss();
+        scroll.applyCss();
+        scroll.layout();
+        return scroll;
+    }
+
+    // where the thumb's middle is at the value, half a thumb inside either end
+    private static double xOf(Slider slider, double value) {
+        double reach = part(slider, "thumb").getWidth() / 2;
+        double left = slider.snappedLeftInset() + reach;
+        return left + value / 100 * (slider.getWidth() - slider.snappedRightInset() - reach - left);
+    }
+
     private static Region part(Slider slider, String styleClass) {
         return (Region) slider.getChildrenUnmodifiable().stream()
                 .filter(child -> child.getStyleClass().contains(styleClass))
                 .findFirst().orElse(null);
+    }
+
+    // at x in the node, vertically in its middle, as the event carries scene coordinates
+    private static MouseEvent mouse(Node node, EventType<MouseEvent> type, double x) {
+        return mouse(node, type, x, 0);
+    }
+
+    // below the node's middle by dy
+    private static MouseEvent mouse(Node node, EventType<MouseEvent> type, double x, double dy) {
+        var scene = node.localToScene(x, node.getLayoutBounds().getHeight() / 2 + dy);
+        return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
+                false, false, false, false, true, false, false, true, false, false, null);
     }
 
 }

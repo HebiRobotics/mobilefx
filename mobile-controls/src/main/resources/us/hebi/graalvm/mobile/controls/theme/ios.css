@@ -5529,6 +5529,23 @@ Text {
   -fx-background-color: -color-button-fg;
 }
 
+.menu-button.button-icon {
+  -fx-min-width: 44px;
+  -fx-max-width: 44px;
+  -fx-min-height: 44px;
+  -fx-max-height: 44px;
+  -fx-alignment: center;
+  -fx-background-insets: 5px;
+}
+.menu-button.button-icon > .label {
+  -fx-padding: 0;
+}
+.menu-button.button-icon > .arrow-button {
+  visibility: hidden;
+  -fx-pref-width: 0;
+  -fx-padding: 0;
+}
+
 .dialog-pane:header > .header-panel, .dialog-pane.information > .header-panel, .dialog-pane.warning > .header-panel, .dialog-pane.error > .header-panel {
   -fx-background-color: transparent;
 }
@@ -6609,6 +6626,17 @@ Text {
 .context-menu .menu-item > .label, .context-menu .menu-item:focused > .label {
   -fx-text-fill: -color-fg-default;
   -fx-padding: 0;
+}
+.context-menu .menu-item.title {
+  -fx-font-size: 13px;
+  -fx-pref-height: 28px;
+  -fx-opacity: 1;
+}
+.context-menu .menu-item.title:active {
+  -fx-background-color: transparent;
+}
+.context-menu .menu-item.title > .label {
+  -fx-text-fill: -color-fg-muted;
 }
 .context-menu .separator-menu-item {
   -fx-pref-height: -1;

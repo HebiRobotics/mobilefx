@@ -225,9 +225,6 @@ public class PhoneCheckPagesTest {
                 var scene = content.getScene();
                 var page = (ScrollPane) scene.lookup(".scroll-pane");
                 var strip = strip(content);
-                // wherever the page has it
-                page.setVvalue(page.getVmax());
-                page.layout();
                 double pageAt = page.getVvalue();
                 // between two buttons, with iOS's motion a button keeps a finger that rested on it
                 var second = sceneBounds(((HBox) strip.getContent()).getChildren().get(1));

@@ -350,6 +350,30 @@ public class PressStatesTest {
         assertNotEquals(glyphs.get(0), glyphs.get(1), "no caret on iOS");
     }
 
+    // AtlantaFX's button-icon on a MenuButton without a text
+    @Test
+    public void iconMenuButtonIsAnIconButtonsTarget() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var icon = Icons.SETTINGS.create();
+                var menu = new MenuButton(null, icon);
+                menu.getStyleClass().add("button-icon");
+                var button = new IconButton(Icons.SETTINGS, () -> {
+                });
+                layOut(platform, menu, button);
+                double target = platform == MobileOs.IOS ? 44 : 48;
+                assertEquals(target, menu.getWidth(), platform.name());
+                assertEquals(target, menu.getHeight(), platform.name());
+                assertEquals(button.getWidth(), menu.getWidth(), platform.name());
+                assertEquals(button.getHeight(), menu.getHeight(), platform.name());
+                assertFalse(hasArrow(menu), platform.name());
+                var glyph = menu.sceneToLocal(icon.localToScene(icon.getLayoutBounds()));
+                assertEquals(target / 2, glyph.getCenterX(), 0.5, platform.name() + " the icon in the middle");
+                assertEquals(target / 2, glyph.getCenterY(), 0.5, platform.name() + " the icon in the middle");
+            });
+        }
+    }
+
     @Test
     public void iosDimFadesBackAfterTheRelease() throws Exception {
         var controls = new ButtonBase[]{new Button("button"), new ToggleButton("toggle"), new Hyperlink("link")};

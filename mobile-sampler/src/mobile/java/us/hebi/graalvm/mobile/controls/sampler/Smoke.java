@@ -24,7 +24,7 @@ class Smoke {
     /**
      * @param area where a page without a shell shows, as the second one
      */
-    static void start(Path marker, ChoiceBox<?> pages, Parent area) {
+    static void start(Path marker, ChoiceBox<Object> pages, Parent area) {
         if (!Files.exists(marker)) {
             return;
         }
@@ -40,17 +40,18 @@ class Smoke {
                     failed("the page picker did not open, popups " + popups(pages));
                     return;
                 }
-                pages.getSelectionModel().select(1);
+                var second = PagePicker.page(pages, 1);
+                pages.getSelectionModel().select(second);
                 pages.hide();
                 after(() -> {
                     if (pages.isShowing() || popups(pages) != 0) {
                         failed("the page picker did not close, popups " + popups(pages));
-                    } else if (pages.getSelectionModel().getSelectedIndex() != 1 || area.lookup(".label") == null) {
+                    } else if (pages.getSelectionModel().getSelectedItem() != second || area.lookup(".label") == null) {
                         failed("the second page does not show");
                     } else {
                         System.out.println("sampler: smoke ok");
                     }
-                    pages.getSelectionModel().select(0);
+                    pages.getSelectionModel().select(PagePicker.page(pages, 0));
                 });
             });
         });

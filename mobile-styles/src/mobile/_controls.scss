@@ -175,6 +175,38 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   }
 }
 
+// An icon-only MenuButton (AtlantaFX's style class button-icon) is the icon button's target around its icon
+// and has no arrow: UIKit's image-only pull-down button as a round capsule of 34 pt, Material's standard icon
+// button without a container. Neither is measured.
+.menu-button.button-icon {
+  -fx-min-width: $min-target;
+  -fx-max-width: $min-target;
+  -fx-min-height: $min-target;
+  -fx-max-height: $min-target;
+  -fx-alignment: center;
+  @if $ios {
+    -fx-background-insets: 5px;
+  } @else {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 999px;
+
+    &:armed, &:showing {
+      -fx-background-color: -color-bg-pressed;
+    }
+  }
+
+  > .label {
+    -fx-padding: 0;
+  }
+
+  > .arrow-button {
+    visibility: hidden;
+    -fx-pref-width: 0;
+    -fx-padding: 0;
+  }
+}
+
 // AtlantaFX's desktop header band on the pane of a Dialog or an Alert, which neither platform's alert has
 .dialog-pane:header, .dialog-pane.information, .dialog-pane.warning, .dialog-pane.error {
   > .header-panel {

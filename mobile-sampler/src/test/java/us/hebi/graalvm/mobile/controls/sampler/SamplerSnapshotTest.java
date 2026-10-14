@@ -99,6 +99,8 @@ public class SamplerSnapshotTest {
                 var images = new LinkedHashMap<String, BufferedImage>();
                 for (var page : SamplerPages.all()) {
                     var content = FxPlatform.runAndWait(page::create);
+                    // whole, as in the sampler's scroll pane: a page taller than the stage would squeeze its lists
+                    FxPlatform.runAndWait(() -> content.setMinHeight(Region.USE_PREF_SIZE));
                     // in a frame as the sampler's, as tall as the stage like a phone's, so a menu has its room
                     // below a short page
                     var frame = new MobileRoot(new VBox(content));
@@ -187,10 +189,10 @@ public class SamplerSnapshotTest {
         return image;
     }
 
+    // to the end of a page that is taller than the stage, which draws past its frame
     private static Image snapshot(Region root, double width, double contentHeight) {
-        double height = Math.min(STAGE_HEIGHT, Math.ceil(contentHeight));
         var params = new SnapshotParameters();
-        params.setViewport(new Rectangle2D(0, 0, width, height));
+        params.setViewport(new Rectangle2D(0, 0, width, Math.ceil(contentHeight)));
         params.setFill(javafx.scene.paint.Color.TRANSPARENT);
         return root.snapshot(params, null);
     }

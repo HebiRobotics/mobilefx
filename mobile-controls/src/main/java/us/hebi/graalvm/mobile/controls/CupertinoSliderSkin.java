@@ -31,6 +31,7 @@ public class CupertinoSliderSkin extends SliderSkin {
         thumb = Skins.part(this, "thumb");
         addActiveTrack();
         track.addEventFilter(MouseEvent.ANY, onTrackMouse);
+        control.addEventFilter(MouseEvent.ANY, onMouse);
         // SliderSkin moves the thumb without a layout pass when the value changes
         thumb.layoutXProperty().addListener(onThumbMoved);
         thumb.layoutYProperty().addListener(onThumbMoved);
@@ -40,6 +41,7 @@ public class CupertinoSliderSkin extends SliderSkin {
     @Override
     public void dispose() {
         track.removeEventFilter(MouseEvent.ANY, onTrackMouse);
+        getSkinnable().removeEventFilter(MouseEvent.ANY, onMouse);
         thumb.layoutXProperty().removeListener(onThumbMoved);
         thumb.layoutYProperty().removeListener(onThumbMoved);
         motion.stop();
@@ -47,6 +49,7 @@ public class CupertinoSliderSkin extends SliderSkin {
         thumb.setTranslateY(0);
         getChildren().remove(active);
         getSkinnable().getProperties().remove(Drag.class);
+        getSkinnable().getProperties().remove(Scrolling.class);
         super.dispose();
     }
 
@@ -124,6 +127,22 @@ public class CupertinoSliderSkin extends SliderSkin {
         event.consume();
     }
 
+    // the slider sees a press on the thumb and one beside it, the value is changing while either holds the thumb
+    private void handleMouse(MouseEvent event) {
+        var type = event.getEventType();
+        double along = horizontal() ? event.getSceneX() : event.getSceneY();
+        if (type == MouseEvent.MOUSE_PRESSED) {
+            pressAlong = along;
+        } else if (type == MouseEvent.MOUSE_DRAGGED) {
+            // past the slop along the track the finger is the thumb's until the lift, wherever it strays
+            if (getSkinnable().isValueChanging() && Math.abs(along - pressAlong) > Gestures.TOUCH_SLOP) {
+                Scrolling.leaveAlone(getSkinnable(), Orientation.VERTICAL);
+            }
+        } else if (type == MouseEvent.MOUSE_RELEASED) {
+            getSkinnable().getProperties().remove(Scrolling.class);
+        }
+    }
+
     private boolean isNearThumb(MouseEvent event) {
         var point = track.localToParent(event.getX(), event.getY());
         var bounds = thumb.getBoundsInParent();
@@ -143,9 +162,11 @@ public class CupertinoSliderSkin extends SliderSkin {
     // the thumb's position along the slider, layoutX or layoutY plus the translate
     private final SpringTransition motion = new SpringTransition(PRECISION, this::showThumb);
     private final EventHandler<MouseEvent> onTrackMouse = this::handleTrack;
+    private final EventHandler<MouseEvent> onMouse = this::handleMouse;
     private final InvalidationListener onThumbMoved = obs -> thumbMoved();
     private boolean inLayout;
     private boolean grabbed;
+    private double pressAlong;
 
     // half of the 44 pt touch target around the thumb's middle
     private static final double GRAB_DISTANCE = 22;

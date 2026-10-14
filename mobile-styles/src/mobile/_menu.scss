@@ -24,6 +24,8 @@ $row-separator: 0.5px !default;
 // a SeparatorMenuItem: the space around the line and its width
 $group-padding: 0 !default;
 $group-separator: 8px !default;
+// a section's caption, a MenuItem with the style class title. Not measured.
+$title-height: 28px !default;
 $shadow-radius: 32px !default;
 $shadow-offset-y: 8px !default;
 // the closed box of a ComboBox and a ChoiceBox: selected for the selected value's width, longest for the
@@ -83,6 +85,22 @@ $list-max-width: null !default;
     > .label, &:focused > .label {
       -fx-text-fill: -color-fg-default;
       -fx-padding: 0;
+    }
+  }
+
+  // UIMenu's inline section title. Material's menu has none, there it is a list's section header. Muted in
+  // place of AtlantaFX's dimmed disabled item.
+  .menu-item.title {
+    @include type(section);
+    -fx-pref-height: $title-height;
+    -fx-opacity: 1;
+
+    &:active {
+      -fx-background-color: transparent;
+    }
+
+    > .label {
+      -fx-text-fill: -color-fg-muted;
     }
   }
 

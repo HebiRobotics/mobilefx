@@ -9,23 +9,20 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import us.hebi.graalvm.mobile.controls.KeyboardLift;
 import us.hebi.graalvm.mobile.controls.MobileOs;
 import us.hebi.graalvm.mobile.controls.MobileRoot;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
-import us.hebi.graalvm.mobile.controls.MobileTheme.Animations;
-import us.hebi.graalvm.mobile.controls.MobileTheme.Appearance;
 import us.hebi.graalvm.mobile.controls.MobileTheme.Keys;
 import us.hebi.graalvm.mobile.controls.Motion;
 import us.hebi.graalvm.mobile.controls.Shell;
@@ -44,7 +41,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * The sampler on a phone: one page at a time below the switches, the system's dark mode, reduced
+ * The sampler on a phone: one page at a time below the {@link PagePicker} and the {@link SettingsMenu}, the system's dark mode, reduced
  * motion and touches from the platform library. At the start it logs the skin and the -mobile-motion of every
  * control of every page in both themes, the theme's CSS errors and the locale and time zone it started with,
  * then every change of the scene's colour scheme and reduced motion. A stylesheet pushed into the theme
@@ -72,24 +69,23 @@ public class MobileSampler extends Application {
         page.setAlignment(Pos.TOP_CENTER);
         var scroll = new ScrollPane(page);
         scroll.setFitToWidth(true);
-        // The switches as an app's own bar in its root: an overlay of the page covers them. The root is the scene's and
+        // Picker and settings as an app's own bar in its root: an overlay of the page covers them. The root is the scene's and
         // the frame keeps out of the system's bars, so a scrim dims the whole screen.
         var frame = new BorderPane();
         frame.paddingProperty().bind(MobileFxPlatform.safeAreaProperty());
         var area = new MobileRoot(frame);
 
-        var pages = new ChoiceBox<SamplerPages.SamplerPage>();
-        pages.getItems().setAll(SamplerPages.all());
-        pages.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) ->
-                show(selected.create(), page, scroll, frame));
-        var platform = Sampler.choice(new String[]{"iOS", "Android"}, MobileTheme.getPlatform() == MobileOs.IOS ? 0 : 1,
-                index -> MobileTheme.setPlatform(index == 0 ? MobileOs.IOS : MobileOs.ANDROID));
-        var appearance = Sampler.choice(new String[]{"System", "Light", "Dark"}, MobileTheme.appearanceProperty().get().ordinal(),
-                index -> MobileTheme.appearanceProperty().set(Appearance.values()[index]));
-        var animations = Sampler.choice(new String[]{"System", "On", "Off"}, MobileTheme.animationsProperty().get().ordinal(),
-                index -> MobileTheme.animationsProperty().set(Animations.values()[index]));
-        var switches = new FlowPane(8, 8, platform, appearance, animations);
-        var bar = new VBox(8, pages, switches);
+        var pages = PagePicker.create();
+        pages.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) -> {
+            // not a group's title, which the keys can reach
+            if (selected instanceof SamplerPages.SamplerPage sample) {
+                show(sample.create(), page, scroll, frame);
+            }
+        });
+        var spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        var bar = new HBox(8, pages, spacer, SettingsMenu.create());
+        bar.setAlignment(Pos.CENTER_LEFT);
         bar.setStyle("-fx-padding: 8 12 8 12");
         // the page after the bar, so that one that pans up with the keyboard lies over it as a window's top leaves the screen
         frame.setTop(bar);
@@ -112,7 +108,7 @@ public class MobileSampler extends Application {
         check(page);
         // after the check, which switches the platform for every page
         CssReload.start(MobilePlatform.getFilesDirectory().resolve("theme"));
-        pages.getSelectionModel().select(0);
+        pages.getSelectionModel().select(PagePicker.page(pages, 0));
 
         scene.getPreferences().colorSchemeProperty().addListener(obs -> log(scene));
         scene.getPreferences().reducedMotionProperty().addListener(obs -> log(scene));
@@ -123,7 +119,7 @@ public class MobileSampler extends Application {
         Smoke.start(MobilePlatform.getFilesDirectory().resolve("smoke"), pages, page);
         var probe = System.getenv("SAMPLER_POPUP");
         if (probe != null && !probe.isBlank()) {
-            PopupProbe.start(probe, pages, switches, area);
+            PopupProbe.start(probe, pages, bar, area);
         }
     }
 
@@ -141,7 +137,7 @@ public class MobileSampler extends Application {
         };
     }
 
-    // A page with a shell fills the area below the switches as an app's would, instead of the desktop's
+    // A page with a shell fills the area below the bar as an app's would, instead of the desktop's
     // phone-sized one in the scrolling page, whose tab bar would end below the screen
     private static void show(Region content, StackPane page, ScrollPane scroll, BorderPane frame) {
         logMenuItems(content);

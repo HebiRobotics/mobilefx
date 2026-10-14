@@ -458,6 +458,9 @@ final class MenuRows extends Region {
             } else if (item instanceof CheckMenuItem check) {
                 setAccessibleRole(AccessibleRole.CHECK_MENU_ITEM);
                 listen(check.selectedProperty(), () -> pseudoClassStateChanged(CHECKED, check.isSelected()));
+            } else if (item.getStyleClass().contains(SceneMenu.TITLE)) {
+                // a section's caption, not a dimmed item
+                setAccessibleRole(AccessibleRole.TEXT);
             } else {
                 setAccessibleRole(item instanceof Menu ? AccessibleRole.MENU : AccessibleRole.MENU_ITEM);
             }

@@ -283,10 +283,11 @@ public class Scrolling {
                 return;
             }
             // A list inside keeps the drag, unless it starts at the list's end that way and the content here can go
-            // on, as with UIKit's and Android's nested scrolling (not measured)
+            // on, as with UIKit's and Android's nested scrolling (not measured). A control that took the finger since
+            // the press keeps it too, e.g. a range slider's thumb once it is dragged.
             double toward = start - y;
-            if (nested && (isClaimed(event.getTarget() instanceof Node node ? node : null, scroll, horizontal, toward)
-                    || !target.overflows() || target.atEdge(toward))) {
+            if (isClaimed(event.getTarget() instanceof Node node ? node : null, scroll, horizontal, toward)
+                    || nested && (!target.overflows() || target.atEdge(toward))) {
                 start = Double.NaN;
                 return;
             }

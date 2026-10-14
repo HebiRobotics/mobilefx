@@ -3,11 +3,13 @@ package us.hebi.graalvm.mobile.controls;
 import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -17,8 +19,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * iOS's sliders move only with the thumb, also when grabbed just beside it on the track, and spring
- * to a value set by code
+ * iOS's sliders move only with the thumb, also when grabbed just beside it on the track, spring
+ * to a value set by code, and keep a scrolling page still under a dragged thumb
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -148,6 +150,36 @@ public class CupertinoSliderSkinTest {
         });
     }
 
+    @Test
+    public void draggedThumbKeepsThePageStill() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var slider = new Slider(0, 100, 20);
+            var scroll = inAPage(slider, MobileOs.IOS);
+            var thumb = part(slider, "thumb");
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, xOf(slider, 20)));
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 35)));
+            // 200 px below and above the slider
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 40), 200));
+            assertEquals(40, slider.getValue(), 1, "with the finger below");
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 25), -200));
+            assertEquals(25, slider.getValue(), 1, "with the finger above");
+            assertEquals(0, Scrolling.getOffset(scroll), "the page stays");
+
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 25), -200));
+            assertEquals(25, slider.getValue(), 1, "stays at the release");
+            assertFalse(slider.isValueChanging());
+
+            // a drag up from the thumb is still the page's
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, xOf(slider, 25)));
+            for (double dy = -10; dy >= -60; dy -= 10) {
+                thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 25), dy));
+            }
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 25), -60));
+            assertTrue(Scrolling.getOffset(scroll) > 0, "the page scrolls");
+            assertEquals(25, slider.getValue(), 1, "under a scroll");
+        });
+    }
+
     private static void layOut(Slider slider, boolean reducedMotion) {
         var root = new StackPane(slider);
         var scene = new Scene(root, 300, 300);
@@ -158,6 +190,32 @@ public class CupertinoSliderSkinTest {
         root.layout();
     }
 
+    // under a gap in a page of the theme's scroller that is longer than the screen
+    private static ScrollPane inAPage(Slider slider, MobileOs platform) {
+        var above = new Region();
+        above.setMinHeight(250);
+        var below = new Region();
+        below.setMinHeight(2000);
+        var scroll = new ScrollPane(new VBox(above, slider, below));
+        scroll.setFitToWidth(true);
+        var scene = new Scene(scroll, 300, 700);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        Scrolling.install(scroll);
+        // the first pass creates the skins
+        scroll.applyCss();
+        scroll.applyCss();
+        scroll.layout();
+        return scroll;
+    }
+
+    // where the thumb's middle is at the value, half a thumb inside either end
+    private static double xOf(Slider slider, double value) {
+        double reach = part(slider, "thumb").getWidth() / 2;
+        double left = slider.snappedLeftInset() + reach;
+        return left + value / 100 * (slider.getWidth() - slider.snappedRightInset() - reach - left);
+    }
+
     private static Region part(Slider slider, String styleClass) {
         return (Region) slider.getChildrenUnmodifiable().stream()
                 .filter(child -> child.getStyleClass().contains(styleClass))
@@ -166,7 +224,12 @@ public class CupertinoSliderSkinTest {
 
     // at x in the node, vertically in its middle, as the event carries scene coordinates
     private static MouseEvent mouse(Node node, EventType<MouseEvent> type, double x) {
-        var scene = node.localToScene(x, node.getLayoutBounds().getHeight() / 2);
+        return mouse(node, type, x, 0);
+    }
+
+    // below the node's middle by dy
+    private static MouseEvent mouse(Node node, EventType<MouseEvent> type, double x, double dy) {
+        var scene = node.localToScene(x, node.getLayoutBounds().getHeight() / 2 + dy);
         return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
                 false, false, false, false, true, false, false, true, false, false, null);
     }

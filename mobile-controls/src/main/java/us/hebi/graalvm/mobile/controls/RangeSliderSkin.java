@@ -81,6 +81,7 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
         getSkinnable().removeEventHandler(KeyEvent.KEY_PRESSED, onKey);
         getSkinnable().removeEventFilter(Gestures.CANCELED, onCanceled);
         getSkinnable().getProperties().remove(Drag.class);
+        getSkinnable().getProperties().remove(Scrolling.class);
         super.dispose();
     }
 
@@ -212,6 +213,10 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
             grab(position < pressPosition ? lowThumb : highThumb, pressPosition);
         }
         if (grabbed != null) {
+            // past the slop along the track the finger is the thumb's until the lift, wherever it strays
+            if (Math.abs(position - pressPosition) > Gestures.TOUCH_SLOP) {
+                Scrolling.leaveAlone(getSkinnable(), Orientation.VERTICAL);
+            }
             grabbed.setValue(valueAt(position - grabOffset));
         }
     }
@@ -232,6 +237,7 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
     // a snapping thumb goes to the nearest tick, which it springs to on iOS
     private void release() {
         tied = false;
+        getSkinnable().getProperties().remove(Scrolling.class);
         var thumb = grabbed;
         if (thumb != null) {
             grabbed = null;

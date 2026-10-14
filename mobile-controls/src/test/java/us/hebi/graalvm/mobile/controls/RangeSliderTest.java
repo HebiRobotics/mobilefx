@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.css.PseudoClass;
 import javafx.event.EventType;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
@@ -7,6 +8,7 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -14,6 +16,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Low stays under high in the model and under a finger, a press takes the nearer thumb, snapping on
  * the release, keys and screen readers move one thumb, Material's tracks around the handles on Android
- * and UISlider's thumbs on iOS, and a drag in a side sheet stays with the thumb
+ * and UISlider's thumbs on iOS, and a drag in a side sheet or a scrolling page stays with the thumb
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -295,6 +298,47 @@ public class RangeSliderTest {
     }
 
     @Test
+    public void grabbedThumbFollowsAFingerOffTheSlider() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                for (boolean high : new boolean[]{false, true}) {
+                    String thumb = platform + (high ? " high" : " low");
+                    var slider = new RangeSlider(0, 100, 20, 70);
+                    var scroll = inAPage(slider, platform);
+                    slider.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, xOf(slider, high ? 70 : 20)));
+                    slider.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, high ? 80 : 30)));
+                    // 200 px above and below the slider, then past its end
+                    slider.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, high ? 90 : 40), -200));
+                    assertEquals(high ? 90 : 40, value(slider, high), 1, thumb + " with the finger above");
+                    slider.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, high ? 75 : 25), 200));
+                    assertEquals(high ? 75 : 25, value(slider, high), 1, thumb + " with the finger below");
+                    slider.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, high ? slider.getWidth() + 100 : -100, 200));
+                    assertEquals(high ? 100 : 0, value(slider, high), thumb + " with the finger past the end");
+                    slider.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, high ? 85 : 35), -200));
+                    assertEquals(0, Scrolling.getOffset(scroll), thumb + ": the page stays");
+
+                    slider.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, high ? 85 : 35), -200));
+                    assertEquals(high ? 85 : 35, value(slider, high), 1, thumb + " stays at the release");
+                    assertEquals(high ? 20 : 70, value(slider, !high), thumb + ": the other thumb");
+                    assertFalse(part(slider, "thumb", high ? "high" : "low").getPseudoClassStates().contains(PRESSED));
+                    slider.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 50), -200));
+                    assertEquals(high ? 85 : 35, value(slider, high), 1, thumb + " after the release");
+
+                    // a drag up from a thumb is still the page's
+                    double grab = centre(part(slider, "thumb", high ? "high" : "low"));
+                    slider.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, grab));
+                    for (double dy = -10; dy >= -60; dy -= 10) {
+                        slider.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, grab, dy));
+                    }
+                    slider.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, grab, -60));
+                    assertTrue(Scrolling.getOffset(scroll) > 0, thumb + ": the page scrolls");
+                    assertEquals(high ? 85 : 35, value(slider, high), 1, thumb + " under a scroll");
+                }
+            }
+        });
+    }
+
+    @Test
     public void valueByCodeSpringsOnIos() throws Exception {
         var slider = FxPlatform.runAndWait(() -> {
             var created = new RangeSlider(0, 100, 20, 70);
@@ -331,6 +375,29 @@ public class RangeSliderTest {
         root.layout();
     }
 
+    // under a gap in a page of the theme's scroller that is longer than the screen
+    private static ScrollPane inAPage(RangeSlider slider, MobileOs platform) {
+        var above = new Region();
+        above.setMinHeight(250);
+        var below = new Region();
+        below.setMinHeight(2000);
+        var scroll = new ScrollPane(new VBox(above, slider, below));
+        scroll.setFitToWidth(true);
+        var scene = new Scene(scroll, 300, 700);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        Scrolling.install(scroll);
+        // the first pass creates the skins
+        scroll.applyCss();
+        scroll.applyCss();
+        scroll.layout();
+        return scroll;
+    }
+
+    private static double value(RangeSlider slider, boolean high) {
+        return high ? slider.getHigh() : slider.getLow();
+    }
+
     private static Region part(RangeSlider slider, String styleClass, String side) {
         return (Region) slider.getChildrenUnmodifiable().stream()
                 .filter(child -> child.getStyleClass().contains(styleClass) && (side == null || child.getStyleClass().contains(side)))
@@ -358,9 +425,16 @@ public class RangeSliderTest {
 
     // at x in the node, vertically in its middle, as the event carries scene coordinates, picked on the node
     private static MouseEvent mouse(Node node, EventType<MouseEvent> type, double x) {
-        var scene = node.localToScene(x, node.getLayoutBounds().getHeight() / 2);
+        return mouse(node, type, x, 0);
+    }
+
+    // below the node's middle by dy
+    private static MouseEvent mouse(Node node, EventType<MouseEvent> type, double x, double dy) {
+        var scene = node.localToScene(x, node.getLayoutBounds().getHeight() / 2 + dy);
         return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
                 false, false, false, false, true, false, false, true, false, false, new PickResult(node, scene.getX(), scene.getY()));
     }
+
+    private static final PseudoClass PRESSED = PseudoClass.getPseudoClass("pressed");
 
 }

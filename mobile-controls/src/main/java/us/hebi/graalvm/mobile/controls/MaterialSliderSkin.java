@@ -44,6 +44,7 @@ public class MaterialSliderSkin extends SliderSkin {
         thumb = Skins.part(this, "thumb");
         addParts();
         track.addEventFilter(MouseEvent.MOUSE_PRESSED, onTrackPress);
+        control.addEventFilter(MouseEvent.ANY, onMouse);
         // SliderSkin moves the thumb without a layout pass when the value changes
         thumb.layoutXProperty().addListener(onThumbMoved);
         thumb.layoutYProperty().addListener(onThumbMoved);
@@ -57,10 +58,12 @@ public class MaterialSliderSkin extends SliderSkin {
     @Override
     public void dispose() {
         track.removeEventFilter(MouseEvent.MOUSE_PRESSED, onTrackPress);
+        getSkinnable().removeEventFilter(MouseEvent.ANY, onMouse);
         thumb.layoutXProperty().removeListener(onThumbMoved);
         thumb.layoutYProperty().removeListener(onThumbMoved);
         getChildren().removeAll(active, inactive, stop, bubble);
         getSkinnable().getProperties().remove(Drag.class);
+        getSkinnable().getProperties().remove(Scrolling.class);
         super.dispose();
     }
 
@@ -135,6 +138,23 @@ public class MaterialSliderSkin extends SliderSkin {
         event.consume();
     }
 
+    // a press anywhere in the slider drags the handle, on the track from where the value jumped to
+    private void handleMouse(MouseEvent event) {
+        var type = event.getEventType();
+        boolean horizontal = getSkinnable().getOrientation() == Orientation.HORIZONTAL;
+        double along = horizontal ? event.getSceneX() : event.getSceneY();
+        if (type == MouseEvent.MOUSE_PRESSED) {
+            pressAlong = along;
+        } else if (type == MouseEvent.MOUSE_DRAGGED) {
+            // past the slop along the track the finger is the handle's until the lift, wherever it strays
+            if (Math.abs(along - pressAlong) > Gestures.TOUCH_SLOP) {
+                Scrolling.leaveAlone(getSkinnable(), Orientation.VERTICAL);
+            }
+        } else if (type == MouseEvent.MOUSE_RELEASED) {
+            getSkinnable().getProperties().remove(Scrolling.class);
+        }
+    }
+
     // a part from "from" to "to" along the slider, centred across it on "middle"
     private void place(Region part, boolean horizontal, double trackStart, double from, double to, double middle, double size) {
         part.setVisible(to > from);
@@ -164,7 +184,9 @@ public class MaterialSliderSkin extends SliderSkin {
     private final StackPane bubble = new StackPane();
     private final Label bubbleLabel = new Label();
     private final EventHandler<MouseEvent> onTrackPress = this::pressTrack;
+    private final EventHandler<MouseEvent> onMouse = this::handleMouse;
     private final InvalidationListener onThumbMoved = obs -> placeParts();
+    private double pressAlong;
 
     // Material 3's 6 dp between the handle and either track
     private static final double GAP = 6;

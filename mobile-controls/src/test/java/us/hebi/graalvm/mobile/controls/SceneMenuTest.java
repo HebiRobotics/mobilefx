@@ -25,6 +25,7 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Control;
 import javafx.scene.control.DateCell;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
@@ -1573,6 +1574,40 @@ public class SceneMenuTest {
             FxPlatform.runAndWait(() -> {
                 assertEquals(List.of("One"), fired, platform + ": fired once");
                 assertFalse(button.isShowing(), platform + ": closed by the tap");
+            });
+        }
+    }
+
+    // a section's title is a lower row in smaller type that is a text to a screen reader, and a tap chooses nothing
+    @Test
+    public void titleIsACaptionAboveItsRows() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var fired = new ArrayList<String>();
+            var button = (MenuButton) control(platform, "MenuButton");
+            FxPlatform.runAndWait(() -> {
+                var title = SceneMenu.title("Section");
+                title.setOnAction(event -> fired.add(title.getText()));
+                button.getItems().add(0, title);
+            });
+            var page = page(button, 100, 60);
+            FxPlatform.runAndWait(button::show);
+            FxPlatform.waitForEvents();
+            var onTitle = FxPlatform.runAndWait(() -> {
+                var title = (Region) rows(page.root).get(0);
+                var row = (Region) rows(page.root).get(1);
+                assertEquals("Section", text(title), platform.name());
+                assertEquals(platform == MobileOs.IOS ? 28 : 32, title.getHeight(), platform.name());
+                assertEquals(platform == MobileOs.IOS ? 42 : 48, row.getHeight(), platform.name());
+                assertTrue(((Label) title.lookup(".label")).getFont().getSize() < ((Label) row.lookup(".label")).getFont().getSize(), platform.name());
+                assertEquals(AccessibleRole.TEXT, title.getAccessibleRole(), platform.name());
+                assertEquals(AccessibleRole.MENU_ITEM, row.getAccessibleRole(), platform.name());
+                return sceneCenter(title);
+            });
+            touch(page.scene, platform == MobileOs.IOS, onTitle, onTitle);
+            FxPlatform.runAndWait(() -> {
+                assertTrue(button.isShowing(), platform + ": a tap on the title keeps the menu");
+                assertEquals(List.of(), fired, platform.name());
+                button.hide();
             });
         }
     }

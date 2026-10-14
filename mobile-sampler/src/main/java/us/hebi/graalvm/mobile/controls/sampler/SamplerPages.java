@@ -101,14 +101,22 @@ public class SamplerPages {
 
     public static final class SamplerPage {
 
-        SamplerPage(String name, Supplier<Region> content) {
-            this(name, content, PHONE_WIDTH);
+        SamplerPage(String group, String name, Supplier<Region> content) {
+            this(group, name, content, PHONE_WIDTH);
         }
 
-        SamplerPage(String name, Supplier<Region> content, double width) {
+        SamplerPage(String group, String name, Supplier<Region> content, double width) {
+            this.group = group;
             this.name = name;
             this.content = content;
             this.width = width;
+        }
+
+        /**
+         * The title that the pickers show its pages under
+         */
+        public String getGroup() {
+            return group;
         }
 
         public String getName() {
@@ -134,48 +142,62 @@ public class SamplerPages {
             return name;
         }
 
+        private final String group;
         private final String name;
         private final Supplier<Region> content;
         private final double width;
 
     }
 
+    /**
+     * Group by group, the checks last: fixtures for one behaviour each, which the tests and the device scripts open
+     */
     public static List<SamplerPage> all() {
         return List.of(
-                new SamplerPage("Buttons", SamplerPages::buttons),
-                new SamplerPage("Text input", SamplerPages::textInput),
-                new SamplerPage("Selection", SamplerPages::selection),
-                new SamplerPage("Values", SamplerPages::values),
-                new SamplerPage("Pickers", SamplerPages::pickers),
-                new SamplerPage("Date and time", SamplerPages::dateAndTime),
-                new SamplerPage("Calendar", SamplerPages::calendar),
-                new SamplerPage("Cards", SamplerPages::cards),
-                new SamplerPage("Carousel", SamplerPages::carousels),
-                new SamplerPage("Open choice box", SamplerPages::openChoiceBox),
-                new SamplerPage("Open menu button", SamplerPages::openMenuButton),
-                new SamplerPage("Open combo box", SamplerPages::openComboBox),
-                new SamplerPage("Menus at the bottom", SamplerPages::menusAtTheBottom),
-                new SamplerPage("Long menus", SamplerPages::longMenus),
-                new SamplerPage("Context menu", SamplerPages::contextMenu),
-                new SamplerPage("Lists", SamplerPages::lists),
-                new SamplerPage("Long list", SamplerPages::longList),
-                new SamplerPage("Navigation", SamplerPages::navigation),
-                new SamplerPage("Overlays", SamplerPages::overlays),
-                new SamplerPage("Stacked overlays", SamplerPages::stackedOverlays),
-                new SamplerPage("Library rows", SamplerPages::libraryRows),
-                new SamplerPage("List rows", SamplerPages::listRows),
-                new SamplerPage("Library forms", SamplerPages::libraryForms),
-                new SamplerPage("Shell", SamplerPages::shell),
-                new SamplerPage("Navigation drawer", SamplerPages::navigationDrawer),
-                new SamplerPage("Side sheet", SamplerPages::sideSheet),
-                new SamplerPage("Bottom app bar", SamplerPages::bottomAppBar),
-                new SamplerPage("Large title", SamplerPages::largeTitle),
-                new SamplerPage("Medium title scrolled", SamplerPages::mediumTitleScrolled),
-                new SamplerPage("Tab bar list", SamplerPages::tabBarList),
-                new SamplerPage("Keyboard pan", SamplerPages::keyboardPan),
-                new SamplerPage("Popover", SamplerPages::popover, TABLET_WIDTH),
-                new SamplerPage("Popover compact", SamplerPages::popoverCompact),
-                new SamplerPage("Wide shell", SamplerPages::wideShell, TABLET_WIDTH));
+                new SamplerPage(CONTROLS, "Buttons", SamplerPages::buttons),
+                new SamplerPage(CONTROLS, "Text input", SamplerPages::textInput),
+                new SamplerPage(CONTROLS, "Selection", () -> merged(selection(), part("Values", values()))),
+                new SamplerPage(CONTROLS, "Pickers", () -> merged(pickers(), part("Date and time", dateAndTime()))),
+                new SamplerPage(CONTROLS, "Calendar", SamplerPages::calendar),
+                new SamplerPage(MENUS, "Menus", () -> merged(menus(), part("Context menu", contextMenu()))),
+                new SamplerPage(LISTS, "Lists", () -> merged(lists(), part("List rows", listRows()), part("Library rows", libraryRows()))),
+                new SamplerPage(LISTS, "Long list", SamplerPages::longList),
+                new SamplerPage(LISTS, "Cards", () -> merged(cards(), part("Carousel", carousels()))),
+                new SamplerPage(LISTS, "Forms", SamplerPages::forms),
+                new SamplerPage(NAVIGATION, "Shell", SamplerPages::shell),
+                new SamplerPage(NAVIGATION, "Bars", SamplerPages::bars),
+                new SamplerPage(NAVIGATION, "Navigation drawer", SamplerPages::navigationDrawer),
+                new SamplerPage(NAVIGATION, "Wide shell", SamplerPages::wideShell, TABLET_WIDTH),
+                new SamplerPage(NAVIGATION, "Navigation", SamplerPages::navigation),
+                new SamplerPage(OVERLAYS, "Overlays", SamplerPages::overlays),
+                new SamplerPage(OVERLAYS, "Sheets", SamplerPages::sheets),
+                new SamplerPage(OVERLAYS, "Side sheet", SamplerPages::sideSheet),
+                new SamplerPage(OVERLAYS, "Stacked overlays", SamplerPages::stackedOverlays),
+                new SamplerPage(OVERLAYS, "Popover", SamplerPages::popover, TABLET_WIDTH),
+                new SamplerPage(CHECKS, "Open choice box", SamplerPages::openChoiceBox),
+                new SamplerPage(CHECKS, "Open menu button", SamplerPages::openMenuButton),
+                new SamplerPage(CHECKS, "Open combo box", SamplerPages::openComboBox),
+                new SamplerPage(CHECKS, "Menus at the bottom", SamplerPages::menusAtTheBottom),
+                new SamplerPage(CHECKS, "Long menus", SamplerPages::longMenus),
+                new SamplerPage(CHECKS, "Keyboard pan", SamplerPages::keyboardPan),
+                new SamplerPage(CHECKS, "Popover compact", SamplerPages::popoverCompact),
+                new SamplerPage(CHECKS, "Medium title scrolled", SamplerPages::mediumTitleScrolled),
+                new SamplerPage(CHECKS, "Tab bar list", SamplerPages::tabBarList));
+    }
+
+    // Former pages as one that scrolls, the first as it was and each other one below its name
+    private static Region merged(Region first, Region... parts) {
+        var page = new VBox(first);
+        page.getChildren().addAll(parts);
+        page.getStyleClass().add("page");
+        return page;
+    }
+
+    private static Region part(String name, Region content) {
+        var heading = new Label(name);
+        heading.getStyleClass().add("title-3");
+        heading.setPadding(new Insets(24, 16, 0, 16));
+        return new VBox(heading, content);
     }
 
     private static Region buttons() {
@@ -324,7 +346,7 @@ public class SamplerPages {
                 section("WheelDatePicker, Mar 15 to Feb 10 next year"), range);
     }
 
-    // the rest of date and time, which is as tall as the snapshots already, with the DatePicker's calendar open
+    // on a page of its own, where the phone checks open the DatePicker's calendar whole on the screen, as the snapshots do
     private static Region calendar() {
         var calendar = new CalendarView(LocalDate.of(2026, 10, 14));
         calendar.setMin(LocalDate.of(2026, 10, 5));
@@ -351,6 +373,19 @@ public class SamplerPages {
                 section("Carousel, multi-browse at the end"), end,
                 section("Carousel, hero"), carousel(Carousel.Layout.HERO, 200),
                 section("Carousel, uncontained"), carousel(Carousel.Layout.UNCONTAINED, 120));
+    }
+
+    // the three that open a menu, to tap
+    private static Region menus() {
+        var disabled = new MenuItem("Disabled");
+        disabled.setDisable(true);
+        var menu = new MenuButton("Menu", null, new MenuItem("Copy"), new MenuItem("Duplicate"),
+                new SeparatorMenuItem(), new MenuItem("Rename"), disabled);
+        var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three", "Four"));
+        choice.getSelectionModel().select(1);
+        var combo = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry", "Date"));
+        combo.getSelectionModel().select(2);
+        return column(section("MenuButton"), menu, section("ChoiceBox"), choice, section("ComboBox"), combo);
     }
 
     // The snapshots show the popup of the node with the id open, which the sampler leaves to a tap
@@ -673,7 +708,7 @@ public class SamplerPages {
         return label;
     }
 
-    private static Region libraryForms() {
+    private static Region forms() {
         var field = new FormField("Address", "10.0.0.");
         field.setProblem("Not an IP address");
         var buttons = new FlowPane(8, 8,
@@ -687,6 +722,15 @@ public class SamplerPages {
                 }).withStyle("flat"),
                 new IconButton(Icons.REFRESH, () -> {
                 }));
+        var empty = new EmptyState(Icons.REFRESH, "EmptyState", "Nothing to show yet, pull to refresh.");
+        var content = new VBox(16, column(section("FormField"), new FormField("Name", "Arm"), field,
+                section("TextButton, IconButton"), buttons), empty);
+        content.getStyleClass().add("page");
+        return content;
+    }
+
+    // the look of the sheets and the snackbar without their overlays, so the snapshots show them
+    private static Region sheets() {
         var sheet = new BottomSheet("BottomSheet")
                 .section("Actions")
                 .action(Icons.REFRESH, "Refresh", "a hint", () -> {
@@ -697,7 +741,6 @@ public class SamplerPages {
                 })
                 .choice("Not chosen", false, () -> {
                 });
-        var empty = new EmptyState(Icons.REFRESH, "EmptyState", "Nothing to show yet, pull to refresh.");
         var actions = new ActionSheet("ActionSheet", "Arm, 3 modules")
                 .action("Share", () -> {
                 })
@@ -705,8 +748,7 @@ public class SamplerPages {
                 }).destructive();
         var snackbar = new Snackbar("Arm deleted").action("Undo", () -> {
         });
-        var content = new VBox(16, column(section("FormField"), new FormField("Name", "Arm"), field,
-                section("TextButton, IconButton"), buttons), sheet, actions, snackbar, empty);
+        var content = new VBox(16, sheet, actions, snackbar);
         content.getStyleClass().add("page");
         return content;
     }
@@ -779,26 +821,22 @@ public class SamplerPages {
         return shell;
     }
 
-    // a toolbar on iOS, the FAB's action as its last button
-    private static Region bottomAppBar() {
-        var page = new SamplePage("Recordings");
-        page.setBottomBar(new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
+    // The bars of a shell, a tab each over its tab bar: UINavigationBar's large title on iOS and Material 3's large
+    // top app bar on Android, then the bottom app bar, a toolbar on iOS with the FAB's action as its last button
+    private static Region bars() {
+        var toolbar = new SamplePage("Recordings");
+        toolbar.setBottomBar(new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
         }), new IconButton(Icons.REFRESH, () -> {
         }), new IconButton(Icons.CHECK, () -> {
         })));
-        page.setFab(new FloatingActionButton(Icons.ADD, () -> {
+        toolbar.setFab(new FloatingActionButton(Icons.ADD, () -> {
         }));
         var shell = pageShell();
-        shell.addTab("First", Icons.CHECK, page);
-        shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
+        shell.addTab("Large title", Icons.CHECK, new ScrollPage("Modules", TopBar.TitleSize.LARGE));
+        shell.addTab("Bottom app bar", Icons.REFRESH, toolbar);
         shell.setPrefSize(PHONE_WIDTH, 560);
         shell.setMaxSize(PHONE_WIDTH, 560);
         return new MobileRoot(shell);
-    }
-
-    // UINavigationBar's large title on iOS, Material 3's large top app bar on Android
-    private static Region largeTitle() {
-        return new MobileRoot(titleShell(new ScrollPage("Modules", TopBar.TitleSize.LARGE)));
     }
 
     // scrolled past the title, which shows in the bar
@@ -1015,6 +1053,13 @@ public class SamplerPages {
         link.setVisited(true);
         return link;
     }
+
+    private static final String CONTROLS = "Controls";
+    private static final String MENUS = "Menus";
+    private static final String LISTS = "Lists and content";
+    private static final String NAVIGATION = "Navigation";
+    private static final String OVERLAYS = "Overlays";
+    private static final String CHECKS = "Checks";
 
     // iPhone 14 Pro in points
     public static final double PHONE_WIDTH = 393;

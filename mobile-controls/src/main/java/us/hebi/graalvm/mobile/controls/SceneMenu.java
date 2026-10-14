@@ -77,6 +77,17 @@ public final class SceneMenu extends Region implements Overlay {
     }
 
     /**
+     * A section's caption above its rows, e.g. "Appearance": a disabled item with the style class title, which
+     * the themes draw small and muted and no tap chooses
+     */
+    public static MenuItem title(String text) {
+        var item = new MenuItem(text);
+        item.getStyleClass().add(TITLE);
+        item.setDisable(true);
+        return item;
+    }
+
+    /**
      * @param opener   the control the menu belongs to and is placed at
      * @param dropDown a box's list of values, at least as wide as the box, instead of a menu of actions
      * @param onClose  when the menu closes other than through {@link #hide}, for the control to follow
@@ -451,6 +462,8 @@ public final class SceneMenu extends Region implements Overlay {
     private boolean android;
     private Animation motion;
 
+    // the style class of a section's caption
+    static final String TITLE = "title";
     private static final double IOS_FROM = 0.6;
     private static final double MATERIAL_FROM = 0.5;
     private static final double PRECISION = 0.002;

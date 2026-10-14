@@ -6,28 +6,30 @@ import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.ToggleButton;
-import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-import us.hebi.graalvm.mobile.controls.MobileOs;
 import us.hebi.graalvm.mobile.controls.MobileRoot;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
-import us.hebi.graalvm.mobile.controls.MobileTheme.Appearance;
 import us.hebi.graalvm.mobile.controls.SceneDialog;
+import us.hebi.graalvm.mobile.controls.SearchField;
 import us.hebi.graalvm.mobile.controls.Shell;
+import us.hebi.graalvm.mobile.controls.sampler.SamplerPages.SamplerPage;
 
-import java.util.function.Consumer;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 /**
- * The controls on a phone-wide column, with the pages on the left and a switch for the platform,
- * which swaps the stylesheet, and the appearance, which sets the scene's colour scheme
+ * The controls on a phone-wide column, with the pages in their groups on the left below a search for their
+ * names, and the settings ({@link SettingsMenu}) in the bar
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -38,9 +40,32 @@ public class Sampler extends Application {
     public void start(Stage stage) {
         MobileTheme.install();
 
-        var pages = new ListView<SamplerPages.SamplerPage>();
-        pages.getItems().setAll(SamplerPages.all());
-        pages.setPrefWidth(180);
+        // the pages below their groups' names, which are rows that take no press
+        var pages = new ListView<Object>();
+        pages.setCellFactory(list -> new ListCell<>() {
+            @Override
+            protected void updateItem(Object item, boolean empty) {
+                super.updateItem(item, empty);
+                boolean group = item instanceof String;
+                title.setText(group ? item.toString() : null);
+                setGraphic(group ? title : null);
+                setText(empty || group ? null : item.toString());
+                setDisable(group);
+            }
+
+            private final Label title = new Label();
+
+            {
+                title.getStyleClass().addAll("text-caption", "text-muted");
+            }
+        });
+        var search = new SearchField();
+        search.textProperty().addListener((obs, old, text) -> filter(pages, text));
+        filter(pages, "");
+        VBox.setMargin(search, new Insets(0, 8, 8, 8));
+        var side = new VBox(search, pages);
+        VBox.setVgrow(pages, Priority.ALWAYS);
+        side.setPrefWidth(200);
         // the page's root as an app's, whose overlays stay inside the phone
         var frame = new MobileRoot();
         var page = new StackPane(frame);
@@ -51,22 +76,22 @@ public class Sampler extends Application {
         phone.setFitToHeight(true);
         phone.setMaxWidth(SamplerPages.PHONE_WIDTH + 16);
         pages.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) -> {
-            phone.setMaxWidth(selected.getWidth() + 16);
-            frame.setContent(selected.create());
+            // the page that shows stays as it is while the search takes it from the list and brings it back
+            if (selected instanceof SamplerPage sample && sample != shown) {
+                shown = sample;
+                phone.setMaxWidth(sample.getWidth() + 16);
+                frame.setContent(sample.create());
+            }
         });
-        pages.getSelectionModel().select(0);
+        pages.getSelectionModel().select(all.getFirst());
 
-        var platform = choice(new String[]{"iOS", "Android"}, MobileTheme.getPlatform() == MobileOs.IOS ? 0 : 1,
-                index -> MobileTheme.setPlatform(index == 0 ? MobileOs.IOS : MobileOs.ANDROID));
-        var appearance = choice(new String[]{"System", "Light", "Dark"}, MobileTheme.appearanceProperty().get().ordinal(),
-                index -> MobileTheme.appearanceProperty().set(Appearance.values()[index]));
         var spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        var bar = new HBox(8, new Label("mobile-controls"), spacer, platform, appearance);
+        var bar = new HBox(8, new Label("mobile-controls"), spacer, SettingsMenu.create());
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.setPadding(new Insets(8, 12, 8, 12));
 
-        var root = new BorderPane(phone, bar, null, null, pages);
+        var root = new BorderPane(phone, bar, null, null, side);
         BorderPane.setAlignment(phone, Pos.TOP_CENTER);
         stage.setTitle("mobile-controls sampler");
         // room for the wide shell beside the list
@@ -76,22 +101,22 @@ public class Sampler extends Application {
         stage.show();
     }
 
-    static HBox choice(String[] names, int selected, Consumer<Integer> onSelect) {
-        var group = new ToggleGroup();
-        var box = new HBox();
-        for (int i = 0; i < names.length; i++) {
-            int index = i;
-            var button = new ToggleButton(names[i]);
-            button.setToggleGroup(group);
-            button.setSelected(i == selected);
-            button.setOnAction(event -> {
-                // a group of radio buttons, a second click keeps the selection
-                button.setSelected(true);
-                onSelect.accept(index);
-            });
-            box.getChildren().add(button);
+    // The pages whose name has the text, each group's below its name, and the page that shows selected while it is listed
+    private void filter(ListView<Object> pages, String text) {
+        var items = new ArrayList<>();
+        String group = null;
+        for (SamplerPage page : all) {
+            if (!page.getName().toLowerCase(Locale.ROOT).contains(text.strip().toLowerCase(Locale.ROOT))) {
+                continue;
+            }
+            if (!page.getGroup().equals(group)) {
+                group = page.getGroup();
+                items.add(group);
+            }
+            items.add(page);
         }
-        return box;
+        pages.getItems().setAll(items);
+        pages.getSelectionModel().select(shown);
     }
 
     // Android's back on the phone: the page's shell goes back, otherwise an open popup closes, then a SceneDialog
@@ -112,5 +137,8 @@ public class Sampler extends Application {
         }
         return false;
     }
+
+    private final List<SamplerPage> all = SamplerPages.all();
+    private SamplerPage shown;
 
 }

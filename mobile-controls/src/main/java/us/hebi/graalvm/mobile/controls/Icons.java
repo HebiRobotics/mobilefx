@@ -27,7 +27,14 @@ public enum Icons {
     MENU("Menu", "M4 7h16M4 12h16M4 17h16"),
     // the disclosure of a row that opens a page on iOS
     CHEVRON("Open", "M9 5l7 7-7 7"),
-    INFO("Details", "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 11v6M12 7.5v.5");
+    INFO("Details", "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 11v6M12 7.5v.5"),
+    // a gear of eight teeth around its hub
+    SETTINGS("Settings", "M10.2 5.4L10.7 3.1 13.3 3.1 13.8 5.4 15.4 6.1 17.4 4.8 19.2 6.6 17.9 8.6 18.6 10.2 20.9 10.7"
+            + " 20.9 13.3 18.6 13.8 17.9 15.4 19.2 17.4 17.4 19.2 15.4 17.9 13.8 18.6 13.3 20.9 10.7 20.9 10.2 18.6"
+            + " 8.6 17.9 6.6 19.2 4.8 17.4 6.1 15.4 5.4 13.8 3.1 13.3 3.1 10.7 5.4 10.2 6.1 8.6 4.8 6.6 6.6 4.8 8.6 6.1z"
+            + "M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"),
+    // Material's more_vert, three dots one above the other
+    MORE("More", "M12 4a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM12 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM12 18a1 1 0 1 1 0 2 1 1 0 0 1 0-2z");
 
     Icons(String text, String path) {
         this.text = text;
