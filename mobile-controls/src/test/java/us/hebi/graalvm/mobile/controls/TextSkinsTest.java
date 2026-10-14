@@ -50,7 +50,7 @@ public class TextSkinsTest {
                 var password = new PasswordField();
                 var area = new TextArea("text");
                 layOut(platform, field, password, area);
-                Color accent = Color.web(platform == MobileOs.IOS ? "#007aff" : "#6750a4");
+                Color accent = accent(field);
                 for (TextInputControl control : new TextInputControl[]{field, password, area}) {
                     var caret = (Path) control.lookup(".caret");
                     assertNotNull(caret, platform + " " + control);
@@ -68,7 +68,7 @@ public class TextSkinsTest {
                 var field = new TextField("text");
                 var area = new TextArea("text");
                 layOut(platform, field, area);
-                Color accent = Color.web(platform == MobileOs.IOS ? "#007aff" : "#6750a4");
+                Color accent = accent(field);
                 double opacity = platform == MobileOs.IOS ? 0.2 : 0.4;
                 var highlight = (Path) field.lookup(".selection-highlight");
                 assertEquals(accent, highlight.getFill(), platform.name());
@@ -482,6 +482,17 @@ public class TextSkinsTest {
         root.layout();
         root.applyCss();
         root.layout();
+    }
+
+    // the theme's -color-accent where the control is
+    private static Color accent(Control control) {
+        var probe = new Region();
+        probe.setStyle("-fx-background-color: -color-accent;");
+        var parent = (VBox) control.getParent();
+        parent.getChildren().add(probe);
+        probe.applyCss();
+        parent.getChildren().remove(probe);
+        return (Color) probe.getBackground().getFills().get(0).getFill();
     }
 
 }

@@ -96,7 +96,7 @@ final class Caret {
 
     private void restart() {
         cycle.stop();
-        cycle.getKeyFrames().setAll(motion.getValue() == Motion.Style.ANDROID ? ANDROID_BLINK : IOS_BLINK);
+        cycle.getKeyFrames().setAll(motion.getValue() == Motion.Style.ANDROID ? androidBlink : iosBlink);
         blink.set(1);
         if (control.isFocused()) {
             cycle.playFromStart();
@@ -141,12 +141,12 @@ final class Caret {
     private final Timeline cycle = new Timeline();
     private final InvalidationListener restart = obs -> restart();
 
-    private final List<KeyFrame> IOS_BLINK = iosBlink();
-    private final List<KeyFrame> ANDROID_BLINK = List.of(
+    private final List<KeyFrame> iosBlink = iosFrames();
+    private final List<KeyFrame> androidBlink = List.of(
             new KeyFrame(Duration.millis(500), new KeyValue(blink, 0, Interpolator.DISCRETE)),
             new KeyFrame(Duration.millis(1000), new KeyValue(blink, 1, Interpolator.DISCRETE)));
 
-    private List<KeyFrame> iosBlink() {
+    private List<KeyFrame> iosFrames() {
         double on = 500, off = 200, step = 150.0 / 4;
         var frames = new ArrayList<KeyFrame>();
         for (int i = 0; i <= 4; i++) {

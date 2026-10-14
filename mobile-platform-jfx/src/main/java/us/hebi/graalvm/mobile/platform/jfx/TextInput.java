@@ -4,6 +4,7 @@ import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.event.Event;
 import javafx.event.EventTarget;
+import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -372,7 +373,7 @@ final class TextInput {
             if (node == null) {
                 return;
             }
-            Bounds area = from < text.length() ? editable.getBounds(from, to) : null;
+            Bounds area = from == to ? caret(editable, text, from) : from < text.length() ? editable.getBounds(from, to) : null;
             if (area == null) {
                 area = node.localToScreen(node.getBoundsInLocal());
             }
@@ -385,6 +386,17 @@ final class TextInput {
         } catch (RuntimeException e) {
             e.printStackTrace();
         }
+    }
+
+    // A line of no width behind the character before the caret, or else in front of the one after it. Null next to
+    // line breaks only, as on an empty line, where the node's bounds stay the answer
+    static Bounds caret(EditableText editable, String text, int at) {
+        Bounds before = at > 0 && at <= text.length() && text.charAt(at - 1) != '\n' ? editable.getBounds(at - 1, at) : null;
+        if (before != null) {
+            return new BoundingBox(before.getMaxX(), before.getMinY(), 0, before.getHeight());
+        }
+        Bounds after = at >= 0 && at < text.length() && text.charAt(at) != '\n' ? editable.getBounds(at, at + 1) : null;
+        return after == null ? null : new BoundingBox(after.getMinX(), after.getMinY(), 0, after.getHeight());
     }
 
     // mobile_jfx.c and mobile_jfx.m: starts the keyboard of that KeyboardType on the state sent before, NONE hides it

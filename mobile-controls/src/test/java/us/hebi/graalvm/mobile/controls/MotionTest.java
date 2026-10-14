@@ -45,6 +45,17 @@ public class MotionTest {
         assertTrue(fast < Motion.settleDuration(100, 2000, 360, 800).toMillis() && fast > 100, "faster with a faster finger: " + fast);
     }
 
+    // the numbers behind the constants that other tests take from Motion and Gestures, so a retune shows here
+    @Test
+    public void durationsTheOtherTestsReadBack() {
+        // RadioButton on the S20: the ring about 110 ms, the gap about 125 ms of about 330 ms in all
+        assertEquals(110, Motion.RADIO_FILL.toMillis());
+        assertEquals(125, Motion.RADIO_GAP.toMillis());
+        assertEquals(330, Motion.RADIO_GAP_DELAY.add(Motion.RADIO_GAP).toMillis());
+        assertEquals(200, Motion.SIDE_SHEET_CLOSE.toMillis());
+        assertEquals(450, Gestures.LONG_PRESS.toMillis());
+    }
+
     private static void assertNative(Interpolator curve, double startMillis, double durationMillis, double[][] points) {
         for (double[] point : points) {
             double fraction = (point[0] - startMillis) / durationMillis;

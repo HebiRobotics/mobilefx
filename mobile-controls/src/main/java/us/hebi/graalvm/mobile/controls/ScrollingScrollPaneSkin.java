@@ -2,6 +2,7 @@ package us.hebi.graalvm.mobile.controls;
 
 import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
+import javafx.beans.InvalidationListener;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
@@ -22,7 +23,7 @@ import java.util.List;
  * ScrollPane's own skin that a finger scrolls like a Shell page ({@link Scrolling}), sideways when
  * only the horizontal bar may show by the policies the skin is created with, or when both may and the
  * content overflows only sideways. A pane that scrolls
- * already keeps its own, e.g. a sheet's, and a text area's stays stock since its drags select text.
+ * already keeps its own, e.g. a sheet's, and a text area's scrolls by the finger only with -mobile-motion ios.
  * Either goes past an edge by the skin's -mobile-motion. As a {@link Page}'s content it shows on under a bar
  * that floats over its end and scrolls the end clear of the bar.
  *
@@ -34,10 +35,29 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
 
     public ScrollingScrollPaneSkin(ScrollPane control) {
         super(control);
-        if (!(control.getParent() instanceof TextArea) && !(control.getProperties().get(Scrolling.class) instanceof Scrolling)) {
-            scrolling = control.getVbarPolicy() == ScrollBarPolicy.NEVER && control.getHbarPolicy() != ScrollBarPolicy.NEVER
-                    ? Scrolling.installHorizontal(control)
-                    : Scrolling.install(control);
+        if (control.getParent() instanceof TextArea) {
+            motion.addListener(textScrolling);
+            followMotion();
+        } else if (!(control.getProperties().get(Scrolling.class) instanceof Scrolling)) {
+            scrolling = install(control);
+        }
+    }
+
+    private static Scrolling install(ScrollPane control) {
+        return control.getVbarPolicy() == ScrollBarPolicy.NEVER && control.getHbarPolicy() != ScrollBarPolicy.NEVER
+                ? Scrolling.installHorizontal(control)
+                : Scrolling.install(control);
+    }
+
+    // A text area's finger scrolls its text with UIKit's motion, as a UITextView's in a UIScrollView does, and the page
+    // with Android's, where an EditText in a ScrollView never scrolls by the finger (both measured)
+    private void followMotion() {
+        boolean ios = getMotion() == Motion.Style.IOS;
+        if (ios && scrolling == null) {
+            scrolling = install(getSkinnable());
+        } else if (!ios && scrolling != null) {
+            scrolling.uninstall();
+            scrolling = null;
         }
     }
 
@@ -126,6 +146,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
 
     @Override
     public void dispose() {
+        motion.removeListener(textScrolling);
         if (scrolling != null) {
             scrolling.uninstall();
         }
@@ -137,6 +158,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     // the phones, where the stock skin hides its bars
     private final boolean touch = Platform.isSupported(ConditionalFeature.INPUT_TOUCH);
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final InvalidationListener textScrolling = obs -> followMotion();
 
     private static final CssMetaData<ScrollPane, Motion.Style> MOTION = Motion.styleMetaData(
             control -> ((ScrollingScrollPaneSkin) control.getSkin()).motion);

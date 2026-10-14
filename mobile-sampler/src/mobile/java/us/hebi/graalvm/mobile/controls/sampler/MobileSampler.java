@@ -25,6 +25,8 @@ import us.hebi.graalvm.mobile.controls.MobileRoot;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
 import us.hebi.graalvm.mobile.controls.MobileTheme.Keys;
 import us.hebi.graalvm.mobile.controls.Motion;
+import us.hebi.graalvm.mobile.controls.PullToRefresh;
+import us.hebi.graalvm.mobile.controls.Scrolling;
 import us.hebi.graalvm.mobile.controls.Shell;
 import us.hebi.graalvm.mobile.controls.TouchSamples;
 import us.hebi.graalvm.mobile.platform.MobilePlatform;
@@ -117,7 +119,7 @@ public class MobileSampler extends Application {
 
         StallWatchdog.start();
         Smoke.start(MobilePlatform.getFilesDirectory().resolve("smoke"), pages, page);
-        var probe = System.getenv("SAMPLER_POPUP");
+        var probe = PopupProbe.kinds(MobilePlatform.getFilesDirectory().resolve("popup"));
         if (probe != null && !probe.isBlank()) {
             PopupProbe.start(probe, pages, bar, area);
         }
@@ -148,8 +150,20 @@ public class MobileSampler extends Application {
             frame.setCenter(content);
         } else {
             page.getChildren().setAll(content);
-            frame.setCenter(scroll);
+            frame.setCenter(refreshing(content, page, scroll));
         }
+    }
+
+    // the scroll, with a pull at its top above it for a page that refreshes
+    private static Region refreshing(Region content, StackPane page, ScrollPane scroll) {
+        if (!SamplerPages.refreshes(content)) {
+            Scrolling.install(scroll).onPullDown(null);
+            return scroll;
+        }
+        return new PullToRefresh(scroll, page, () -> {
+            System.out.println("sampler: refreshed");
+            return true;
+        }).getArea();
     }
 
     // A row of a MenuButton changes nothing on its page, so the log says that it fired

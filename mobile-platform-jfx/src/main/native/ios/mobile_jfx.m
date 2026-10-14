@@ -102,7 +102,8 @@ static void watchSafeArea(void) {
 
 // Since JDK-8377706 the renderer waits for the main thread in GlassViewGL's begin while it holds the render
 // lock, and the main thread is the FX thread, which takes that lock when a shown window resizes (a ChoiceBox
-// popup). Begin runs on the renderer's thread again, as before that change
+// popup). Begin runs on the renderer's thread again, as before that change. It reads the layer's bounds and scale
+// there, which an iPad window resize (stagesToWindow) sets on the main thread, so one frame of a resize may be stretched
 static IMP glassBegin;
 
 static void beginOnRenderer(id view, SEL _cmd) {
@@ -362,14 +363,15 @@ void mobile_jfx_lock_landscape(int locked) {
     dispatch_async(dispatch_get_main_queue(), ^{
         UIWindow *window = glassWindow();
         UIViewController *root = window.rootViewController;
-        if (root == nil) {
+        // an unlock of an unlocked app leaves it as the system turned it
+        if (root == nil || (!locked && !landscapeLocked)) {
             return;
         }
-        // unlockedOrientation reads UIDevice's orientation, which stays unknown without it
-        [UIDevice.currentDevice beginGeneratingDeviceOrientationNotifications];
         makeLockable(root);
         if (locked && !landscapeLocked) {
             orientationBeforeLock = window.windowScene.interfaceOrientation;
+            // unlockedOrientation reads UIDevice's orientation, which stays unknown without it. A count, the unlock ends it
+            [UIDevice.currentDevice beginGeneratingDeviceOrientationNotifications];
         }
         landscapeLocked = locked;
         if (@available(iOS 16.0, *)) {
@@ -383,6 +385,9 @@ void mobile_jfx_lock_landscape(int locked) {
             }];
         } else {
             [UIViewController attemptRotationToDeviceOrientation];
+        }
+        if (!locked) {
+            [UIDevice.currentDevice endGeneratingDeviceOrientationNotifications];
         }
     });
 }

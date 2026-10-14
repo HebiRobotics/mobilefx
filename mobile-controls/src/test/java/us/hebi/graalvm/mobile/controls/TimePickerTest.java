@@ -179,6 +179,7 @@ public class TimePickerTest {
                 var period = wheels(picker).get(2);
                 double y = drag(platform, hours, 1);
                 assertEquals("PM", text(period), platform + " under the finger");
+                assertEquals(LocalTime.of(11, 59), picker.getValue(), platform + " not 11 PM under the finger");
                 lift(hours, y);
                 assertEquals(LocalTime.of(12, 59), picker.getValue(), platform + " 11 AM to 12");
                 lift(hours, drag(platform, hours, -1));
@@ -199,6 +200,9 @@ public class TimePickerTest {
                 assertEquals(LocalTime.of(23, 30), picker.getValue(), platform + " 12 AM to 11");
                 hours.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DOWN, false, false, false, false));
                 assertEquals(LocalTime.of(0, 30), picker.getValue(), platform + " a key");
+                // once around back onto 12, which only the other half of the day changes
+                lift(hours, drag(platform, hours, 12));
+                assertEquals(LocalTime.of(12, 30), picker.getValue(), platform + " once around");
 
                 picker.setUse24Hour(true);
                 picker.getParent().applyCss();

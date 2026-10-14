@@ -294,12 +294,13 @@ public class Scrolling {
             if (dy <= Gestures.TOUCH_SLOP || dy < Math.abs(across(event) - startAcross)) {
                 return;
             }
-            // A list inside keeps the drag, unless it starts at the list's end that way and the content here can go
-            // on, as with UIKit's and Android's nested scrolling (not measured). A control that took the finger since
-            // the press keeps it too, e.g. a range slider's thumb once it is dragged.
+            // A list inside keeps the drag, unless it starts at the list's end that way: then the content here goes on,
+            // with UIKit's motion also past its own edge, as on an iPhone, and with Android's only short of it, as on the
+            // S20 (both measured). A control that took the finger since the press keeps it too, e.g. a range slider's
+            // thumb once it is dragged.
             double toward = start - y;
             if (isClaimed(event.getTarget() instanceof Node node ? node : null, scroll, horizontal, toward)
-                    || nested && (!target.overflows() || target.atEdge(toward))) {
+                    || nested && (!target.overflows() || android && target.atEdge(toward))) {
                 start = Double.NaN;
                 return;
             }
@@ -605,19 +606,6 @@ public class Scrolling {
         } else {
             showOverscroll(value);
         }
-        if (bounce.getStatus() == Animation.Status.RUNNING) {
-            logStep(bounce.getCurrentTime().toSeconds());
-        }
-    }
-
-    // The time into a fling or bounce that its pulse computed the step for, the offset and what shows past an edge, and
-    // the clock at the handler, to hold against the drawn frames
-    // TODO remove after the phone check
-    private void logStep(double seconds) {
-        if (javafx.application.Platform.isSupported(javafx.application.ConditionalFeature.INPUT_TOUCH)) {
-            System.out.println("scrolling: step " + Math.round(seconds * 1E9) + " " + target.offset()
-                    + " " + overscroll + " at " + System.nanoTime());
-        }
     }
 
     /**
@@ -835,7 +823,6 @@ public class Scrolling {
             done = at;
             velocity = (at - curve.position(way, seconds - SPEED_SECONDS)) / SPEED_SECONDS;
             boolean moved = scroll.getScene() != null && scrollBy(step, false);
-            logStep(seconds);
             if (moved && target.atEdge(way) && bouncesAt(way, false)) {
                 stop();
                 absorb(velocity);

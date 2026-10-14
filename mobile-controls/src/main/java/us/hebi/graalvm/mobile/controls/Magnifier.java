@@ -83,7 +83,9 @@ final class Magnifier {
         shown.setY(-inText.getY());
         Point2D onLayer = layer.sceneToLocal(control.localToScene(at));
         x = Math.max(0, Math.min(onLayer.getX() - width / 2, layer.getWidth() - width));
-        y = onLayer.getY() - height;
+        // below the status bar, as Android's Magnifier stays inside the window's insets
+        double top = layer.sceneToLocal(0, MobileTheme.getSafeArea(control).getTop()).getY() - lens.getTranslateY();
+        y = Math.max(top, onLayer.getY() - height);
         start = layer.sceneToLocal(control.localToScene(line));
         if (!appears) {
             place();

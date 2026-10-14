@@ -57,9 +57,13 @@ final class LiftBand {
     }
 
     // The stock button that the scene keeps :pressed until the touch's release. A MenuButton has MenuTouch, a
-    // switch and the segments of a SegmentedControl their skins.
+    // switch and the segments of a SegmentedControl their skins. An IconButton in a button is a target of its own,
+    // e.g. an InputChip's close.
     private static ButtonBase pressedButton(EventTarget target) {
         for (var node = target instanceof Node hit ? hit : null; node != null; node = node.getParent()) {
+            if (node instanceof IconButton) {
+                return null;
+            }
             if (node instanceof ButtonBase button) {
                 boolean stock = !(button instanceof MenuButton) && !(button.getSkin() instanceof SwitchSkin)
                         && !(button.getParent() instanceof SegmentedControl);

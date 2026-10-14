@@ -18,6 +18,9 @@ import javafx.stage.Screen;
 import javafx.stage.Window;
 import javafx.util.Duration;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayDeque;
 import java.util.Arrays;
@@ -26,8 +29,9 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 /**
- * Opens popup windows without a touch, from the environment variable SAMPLER_POPUP, a comma
- * separated list of choice, combo, menu, date, context, popup and tooltip. Each one shows for four
+ * Opens popup windows without a touch, from the environment variable SAMPLER_POPUP or once from a file
+ * "popup" in the app's files, a comma separated list of choice, combo, menu, date, context, popup and
+ * tooltip. The file is for Android, which starts an app without adb's environment. Each one shows for four
  * seconds and logs every second with the popup windows' bounds, so the device log tells a hanging
  * FX thread from a window that swallows the touches or sits in the wrong place. Combo, menu and
  * date are added to the host for their turn.
@@ -36,6 +40,23 @@ import java.util.stream.Collectors;
  * @since 12 Oct 2026
  */
 class PopupProbe {
+
+    /**
+     * @return what SAMPLER_POPUP or else that file asks for, null for neither. The file goes once read
+     */
+    static String kinds(Path file) {
+        var kinds = System.getenv("SAMPLER_POPUP");
+        if (kinds != null || !Files.exists(file)) {
+            return kinds;
+        }
+        try {
+            kinds = Files.readString(file);
+            Files.delete(file);
+        } catch (IOException e) {
+            System.out.println("probe: cannot read " + file + ": " + e);
+        }
+        return kinds;
+    }
 
     static void start(String kinds, ChoiceBox<?> choice, Pane host, Region root) {
         var queue = new ArrayDeque<>(Arrays.asList(kinds.split(",")));

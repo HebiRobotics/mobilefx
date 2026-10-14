@@ -20,7 +20,8 @@ import java.util.function.BooleanSupplier;
  * Pulling a list down past its top shows a refresh indicator, letting go past the threshold
  * refreshes. The indicator follows the finger at half its speed, and with -mobile-motion ios so does
  * the list, as under a UIRefreshControl. With android the list stays and the indicator comes down
- * over it, as in a SwipeRefreshLayout.
+ * over it, as in a SwipeRefreshLayout. Put it on the page's own scroll: nested in another vertical scroller it pulls on
+ * Android only with the outer one at its top and on iOS never, as natively.
  *
  * @author Florian Enner
  * @since 09 Oct 2026

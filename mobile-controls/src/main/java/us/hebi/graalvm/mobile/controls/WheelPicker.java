@@ -141,6 +141,8 @@ public class WheelPicker<T> extends Control {
     // the times a finger, a fling or a step took an endless wheel on from its last row to its first, less the times
     // back, for a picker whose wheels carry over. A selection set from outside turns the wheel without it.
     final IntegerProperty turns = new SimpleIntegerProperty(this, "turns");
+    // the times the wheel came to rest on a row, also on the one it had selected, for a picker that waits for it
+    final IntegerProperty rests = new SimpleIntegerProperty(this, "rests");
     private final ObjectProperty<StringConverter<T>> converter = new SimpleObjectProperty<>(this, "converter", new StringConverter<>() {
         @Override
         public String toString(T item) {

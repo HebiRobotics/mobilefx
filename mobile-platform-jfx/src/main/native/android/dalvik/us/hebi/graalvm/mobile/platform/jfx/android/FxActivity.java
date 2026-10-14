@@ -120,18 +120,35 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             });
         }
 
-        // A recreated activity goes on with the reports the image asked the first one for
+        // A recreated activity goes on with the reports the image asked the first one for, and with the editor's
+        // selection, which the editor keeps
         boolean observing = instance != null && instance.observing;
         instance = this;
         if (observing) {
             observe();
         }
+        backEndsSelection();
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         MobileHost.opened(intent);
+    }
+
+    // The orientation sensor of a landscape lock runs while the app is seen
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (landscapeLocked) {
+            held.enable();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        held.disable();
+        super.onStop();
     }
 
     @Override
@@ -213,6 +230,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
+                activity.landscapeLocked = locked;
                 if (locked) {
                     activity.portraitBeforeLock = activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
                     activity.heldDegrees = OrientationEventListener.ORIENTATION_UNKNOWN;
@@ -963,6 +981,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private OrientationEventListener held; // ORIENTATION_UNKNOWN while flat
     private int heldDegrees;
     private boolean portraitBeforeLock;
+    private boolean landscapeLocked;
     private int sampledPointer = MotionEvent.INVALID_POINTER_ID; // the id of the finger whose samples go to the image
     private OnBackInvokedCallback selectionBack; // while the editor has a selection, Android 13 and later
 

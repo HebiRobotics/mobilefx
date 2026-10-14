@@ -143,11 +143,14 @@ public class MobileRoot extends Region {
 
     /**
      * Closes the tooltip, menu, popover or sheet that was shown last, or cancels the dialog when that was the
-     * last, which may keep it. A snackbar stays.
+     * last, which may keep it. A snackbar stays. On Android a selection in the focused text ends before that.
      *
      * @return false when none showed
      */
     public boolean back() {
+        if (getScene() != null && TextTouch.back(getScene().getFocusOwner())) {
+            return true;
+        }
         Node last = null;
         for (Layer layer : BACK_ORDER) {
             var children = layers.get(layer).children();

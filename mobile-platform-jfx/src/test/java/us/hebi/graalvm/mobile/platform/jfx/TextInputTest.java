@@ -1,5 +1,7 @@
 package us.hebi.graalvm.mobile.platform.jfx;
 
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.scene.Group;
 import org.junit.jupiter.api.Test;
 
@@ -47,6 +49,26 @@ public class TextInputTest {
         assertEquals(1, text.selects, "a caret");
     }
 
+    // What iOS gets for a caret: a line at it, not the node, also at the end of the text where typing puts it
+    @Test
+    public void caretIsALineAtIt() {
+        var text = new Text(0, 0);
+        assertCaret(120, TextInput.caret(text, "Ada Lovelace", 12), "at the end");
+        assertCaret(30, TextInput.caret(text, "Ada Lovelace", 3), "between two characters");
+        assertCaret(0, TextInput.caret(text, "Ada Lovelace", 0), "at the start");
+        assertCaret(40, TextInput.caret(text, "Ada\nLovelace", 4), "at the start of a line");
+        assertCaret(30, TextInput.caret(text, "Ada\nLovelace", 3), "at the end of a line");
+        assertNull(TextInput.caret(text, "Ada\n\nLovelace", 4), "an empty line");
+        assertNull(TextInput.caret(text, "", 0), "no text");
+    }
+
+    private static void assertCaret(double x, Bounds caret, String where) {
+        assertNotNull(caret, where);
+        assertEquals(x, caret.getMinX(), where);
+        assertEquals(0, caret.getWidth(), where);
+        assertEquals(20, caret.getHeight(), where);
+    }
+
     private static class Text implements EditableText {
 
         Text(int start, int end) {
@@ -79,6 +101,12 @@ public class TextInputTest {
         @Override
         public void replace(int start, int end, String committed, String composed) {
             throw new UnsupportedOperationException();
+        }
+
+        // one line, 10 px a character
+        @Override
+        public Bounds getBounds(int start, int end) {
+            return new BoundingBox(10 * start, 0, 10 * (end - start), 20);
         }
 
         @Override

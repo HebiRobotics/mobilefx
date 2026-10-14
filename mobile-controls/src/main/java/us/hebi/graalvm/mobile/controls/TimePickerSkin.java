@@ -56,6 +56,7 @@ public class TimePickerSkin extends WheelsSkin<TimePicker> {
         registerChangeListener(minutes.selectedIndexProperty(), obs -> pick());
         registerChangeListener(period.selectedIndexProperty(), obs -> pick());
         registerChangeListener(hours.turns, obs -> passTwelve());
+        registerChangeListener(hours.rests, obs -> pick());
     }
 
     private void rebuild() {
@@ -93,12 +94,15 @@ public class TimePickerSkin extends WheelsSkin<TimePicker> {
     }
 
     // AM/PM changes each time the hour wheel passes between 11 and 12 under a finger or in a fling, as remembered of
-    // UIDatePicker and of TimePickerSpinnerDelegate's hour spinner, not measured
+    // UIDatePicker and of TimePickerSpinnerDelegate's hour spinner, not measured. The value follows once the hour
+    // wheel rests, before that it would pair the new half of the day with the old hour.
     private void passTwelve() {
         boolean odd = (hours.turns.get() - hourTurns) % 2 != 0;
         hourTurns = hours.turns.get();
         if (odd && !getSkinnable().isUse24Hour()) {
+            syncing = true;
             period.setSelectedIndex(1 - period.getSelectedIndex());
+            syncing = false;
         }
     }
 

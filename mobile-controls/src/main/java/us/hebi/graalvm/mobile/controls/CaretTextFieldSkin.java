@@ -28,10 +28,6 @@ public class CaretTextFieldSkin extends TextFieldSkin {
 
     public CaretTextFieldSkin(TextField control) {
         super(control);
-        // TODO remove after the phone check
-        if (control.getSkin() != null) {
-            TextTouch.log("skin of " + control + " replaces " + control.getSkin());
-        }
         caret = Objects.requireNonNull(Caret.find(control, getChildren(), motion), "TextFieldSkin has no caret path");
         handles = Objects.requireNonNull(SelectionHandles.find(control, getChildren(), motion), "TextFieldSkin has no text");
         touch = new TextTouch(control, handles, this::getIndex, motion, handlesCross);

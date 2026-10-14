@@ -466,6 +466,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         settling = true;
         getSkinnable().setSelectedIndex(wraps ? Math.floorMod(row, getSkinnable().getItems().size()) : row);
         settling = false;
+        getSkinnable().rests.set(getSkinnable().rests.get() + 1);
     }
 
     // no farther than the first and last row, which an endless wheel does not have

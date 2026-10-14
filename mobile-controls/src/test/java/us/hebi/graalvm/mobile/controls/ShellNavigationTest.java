@@ -1,6 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
-import javafx.animation.Timeline;
+import javafx.animation.Animation;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.SetChangeListener;
 import javafx.css.PseudoClass;
@@ -24,6 +24,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -544,16 +545,17 @@ public class ShellNavigationTest {
             shell.openDrawer();
             shell.finishTransitions();
             drawer.close();
-            var out = (Timeline) drawer.current;
+            Animation out = drawer.current;
             assertEquals(512, out.getCycleDuration().toMillis(), "ViewDragHelper's settle over the whole width");
-            var curve = out.getKeyFrames().get(0).getValues().iterator().next().getInterpolator();
+            var panel = drawer.getPanel();
             double[] millis = {25, 50, 75, 100, 150, 200, 250, 300};
             double[] measured = {0.20, 0.38, 0.53, 0.65, 0.81, 0.91, 0.96, 0.99};
             for (int i = 0; i < millis.length; i++) {
-                assertEquals(measured[i], curve.interpolate(0.0, 1.0, millis[i] / 512), 0.025, "of the way after " + millis[i] + " ms");
+                out.jumpTo(Duration.millis(millis[i]));
+                assertEquals(measured[i], -panel.getTranslateX() / panel.getWidth(), 0.025, "of the way after " + millis[i] + " ms");
             }
-            // within the last of the 296 dp
-            assertEquals(1, curve.interpolate(0.0, 1.0, 400.0 / 512), 1.0 / 296);
+            out.jumpTo(Duration.millis(400));
+            assertEquals(panel.getWidth(), -panel.getTranslateX(), 1, "within the last pixel after 400 ms");
             shell.finishTransitions();
             assertNull(drawer.getParent());
 
@@ -561,7 +563,7 @@ public class ShellNavigationTest {
             side.show(shell);
             shell.finishTransitions();
             side.close();
-            assertEquals(Motion.SIDE_SHEET_CLOSE, ((Timeline) side.current).getCycleDuration(), "the side sheet");
+            assertEquals(Motion.SIDE_SHEET_CLOSE, side.current.getCycleDuration(), "the side sheet");
         });
     }
 

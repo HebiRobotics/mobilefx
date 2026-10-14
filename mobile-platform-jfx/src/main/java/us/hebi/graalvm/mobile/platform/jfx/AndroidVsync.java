@@ -29,14 +29,14 @@ final class AndroidVsync {
     static void pause() {
         if (running) {
             running = false;
-            frames(false);
+            frames(0);
         }
     }
 
     static void resume() {
         if (!running && pulse != null) {
             running = true;
-            frames(true);
+            frames(1);
         }
     }
 
@@ -56,7 +56,7 @@ final class AndroidVsync {
 
     // mobile_jfx.c
     @CFunction("mobile_jfx_frames")
-    private static native void frames(boolean on);
+    private static native void frames(int on);
 
     private AndroidVsync() {
     }

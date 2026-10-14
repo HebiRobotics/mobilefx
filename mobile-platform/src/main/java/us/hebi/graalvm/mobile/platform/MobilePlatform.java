@@ -223,7 +223,8 @@ public final class MobilePlatform {
      * Files that another app hands to this one: Open with and Share on Android, Open in and AirDrop
      * on iOS, for the types the app's manifest or Info.plist takes. The host copies each into the
      * tmp directory's "opened" while the system lets it read the original, under the original's
-     * name, so a later file of that name replaces it. The copy is the listener's to move or delete.
+     * name, so a later file of that name replaces it. Of two that arrive together the second is
+     * name-1.pdf. The copy is the listener's to move or delete.
      *
      * @param listener called with the copy on the host's main thread. Files that arrived before the
      *                 first listener, as the one the app was started with, go to that one right here

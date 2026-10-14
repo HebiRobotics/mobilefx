@@ -1076,7 +1076,7 @@ public class WheelPickerTest {
                 flick(hours, 2500, 40, 1, 0);
                 int underTheFinger = changes[0];
                 assertEquals(1, underTheFinger, platform + " past 11 in the drag");
-                assertEquals(LocalTime.of(22, 30), time.getValue(), platform + " while it spins");
+                assertEquals(LocalTime.of(10, 30), time.getValue(), platform + " while it spins, not 10 PM");
                 for (int i = 1; i <= 200 && skin.spin.getStatus() == Animation.Status.RUNNING; i++) {
                     skin.spin.interpolate(i / 200.0);
                 }

@@ -4,6 +4,7 @@ import com.sun.javafx.scene.SceneHelper;
 import com.sun.javafx.tk.Toolkit;
 import javafx.animation.Animation;
 import javafx.application.ColorScheme;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
@@ -1484,6 +1485,39 @@ public class TextTouchTest {
         }
     }
 
+    // a UITextView's handles go along with its text, also past its top
+    @Test
+    public void handlesFollowTheTextPastTheTop() throws Exception {
+        var area = FxPlatform.runAndWait(() -> {
+            var created = new TextArea(lines(40));
+            created.setPrefHeight(200);
+            return created;
+        });
+        var scene = showInRoot(MobileOs.IOS, FxPlatform.runAndWait(() -> new VBox(area)));
+        FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(false));
+        long[] nanos = clock(area);
+        FxPlatform.runAndWait(() -> ((Scrolling) area.lookup(".scroll-pane").getProperties().get(Scrolling.class)).nanoTime = () -> nanos[0]);
+        select(area, 7, 12);
+        Point2D finger = at(area, area.getText().indexOf("line 5"));
+        FxPlatform.runAndWait(() -> {
+            var knob = shownHandle(scene, "end").lookup(".knob");
+            double handle = center(knob).getY();
+            double word = at(area, 12).getY();
+            var content = area.lookup(".content");
+            fire(content, MouseEvent.MOUSE_PRESSED, finger);
+            for (double dy = 10; dy <= 60; dy += 10) {
+                nanos[0] += 8_000_000;
+                fire(content, MouseEvent.MOUSE_DRAGGED, finger.add(0, dy));
+            }
+            assertEquals(new IndexRange(7, 12), area.getSelection(), "the finger scrolls");
+            double moved = at(area, 12).getY() - word;
+            assertTrue(moved > 10, "past the top by " + moved);
+            assertEquals(moved, center(knob).getY() - handle, 0.5, "the end's handle with the text");
+            fire(content, MouseEvent.MOUSE_RELEASED, finger.add(0, 60));
+        });
+        hidePopups();
+    }
+
     // after a line break at the end the caret is on the empty last line, where JavaFX draws it
     @Test
     public void caretOnAnEmptyLastLine() throws Exception {
@@ -2177,6 +2211,45 @@ public class TextTouchTest {
         });
     }
 
+    // The host's editor has no selection to end in a read-only text or a field focused without the keyboard, so the
+    // app's back ends it, as TextView's first back ends its selection mode. iOS has no back of its own to end one
+    @Test
+    public void backEndsTheSelectionTheHostDoesNotHave() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            boolean android = platform == MobileOs.ANDROID;
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            FxPlatform.runAndWait(() -> field.setEditable(false));
+            var scene = showInRoot(platform, FxPlatform.runAndWait(() -> {
+                var box = new VBox(field);
+                box.setPadding(new Insets(150, 20, 20, 20));
+                return box;
+            }));
+            var root = FxPlatform.runAndWait(() -> (MobileRoot) scene.getRoot());
+            select(field, 4, 12);
+            FxPlatform.runAndWait(() -> {
+                Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
+                touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                touch(scene, MouseEvent.MOUSE_RELEASED, grab);
+            });
+            assertEquals("Copy", menuItems().get(0), platform + " menu shown");
+            assertTrue(FxPlatform.runAndWait(root::back), platform + " back takes it");
+            assertTrue(menuItems().isEmpty(), platform + " the menu");
+            assertEquals(android ? new IndexRange(12, 12) : new IndexRange(4, 12), FxPlatform.runAndWait(field::getSelection),
+                    platform + " the selection");
+            FxPlatform.runAndWait(() -> {
+                assertEquals(!android, scene.getRoot().lookupAll(".text-handle").stream().anyMatch(Node::isVisible), platform + " the handles");
+                assertTrue(field.isFocused(), platform + " the focus stays");
+                assertFalse(root.back(), platform + " nothing left for the app's back");
+            });
+
+            // also without the menu
+            select(field, 4, 12);
+            assertEquals(android, FxPlatform.runAndWait(root::back), platform + " back without the menu");
+            assertEquals(android ? new IndexRange(12, 12) : new IndexRange(4, 12), FxPlatform.runAndWait(field::getSelection),
+                    platform + " the selection without the menu");
+        }
+    }
+
     // UIKit's bar after a tap on the caret comes about 0.45 s after the finger went down and fades in (parts 27 and
     // 28): ours waits out the double tap, which selects the word without the caret's bar in between
     @Test
@@ -2697,6 +2770,37 @@ public class TextTouchTest {
             touch(scene, MouseEvent.MOUSE_RELEASED, after.add(40, 0));
         });
         hidePopups();
+    }
+
+    // a field right under the status bar has the lens below it, over the line, as Android's Magnifier in its window
+    @Test
+    public void magnifierStaysBelowTheStatusBar() throws Exception {
+        FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(30, 0, 0, 0))));
+        try {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+                var scene = showInRoot(platform, FxPlatform.runAndWait(() -> {
+                    var box = new VBox(field);
+                    box.setPadding(new Insets(34, 20, 20, 20));
+                    return box;
+                }));
+                var root = FxPlatform.runAndWait(() -> (MobileRoot) scene.getRoot());
+                select(field, 4, 8);
+                FxPlatform.runAndWait(() -> {
+                    Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
+                    touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                    root.finishTransitions();
+                    var lens = lens(scene);
+                    assertNotNull(lens, platform.toString());
+                    assertEquals(30, drawn(lens).getMinY(), 0.51, platform + " at the status bar's lower edge");
+                    assertEquals(at(field, 8).getX(), drawn(lens).getCenterX(), 1, platform + " over the dragged end");
+                    touch(scene, MouseEvent.MOUSE_RELEASED, grab);
+                });
+                hidePopups();
+            }
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(null));
+        }
     }
 
     // the lens is on a layer of the root: a text control without one edits as before

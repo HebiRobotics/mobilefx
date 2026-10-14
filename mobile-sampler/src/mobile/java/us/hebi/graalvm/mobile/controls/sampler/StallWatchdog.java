@@ -51,6 +51,10 @@ class StallWatchdog {
                 long start = System.nanoTime();
                 Platform.runLater(answered::countDown);
                 if (!answered.await(FIRST_DUMP_SECONDS, TimeUnit.SECONDS)) {
+                    // woken this late, the whole app was suspended in the background, this thread with it
+                    if (System.nanoTime() - start > SUSPENDED_NANOS) {
+                        continue;
+                    }
                     System.out.println("stall: FX thread silent for " + FIRST_DUMP_SECONDS + " s\n" + threads());
                     if (!answered.await(SECOND_DUMP_SECONDS - FIRST_DUMP_SECONDS, TimeUnit.SECONDS)) {
                         System.out.println("stall: FX thread silent for " + SECOND_DUMP_SECONDS + " s\n" + threads());
@@ -72,5 +76,6 @@ class StallWatchdog {
     private static final long FIRST_DUMP_SECONDS = 2;
     private static final long SECOND_DUMP_SECONDS = 10;
     private static final long INTERVAL_MILLIS = 500;
+    private static final long SUSPENDED_NANOS = TimeUnit.SECONDS.toNanos(FIRST_DUMP_SECONDS + 1);
 
 }

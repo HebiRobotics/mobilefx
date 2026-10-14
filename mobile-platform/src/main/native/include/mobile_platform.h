@@ -52,7 +52,8 @@ jobject mobile_platform_context(void);
 // Activity changes. NULL while the app has none.
 jobject mobile_platform_activity(void);
 
-// Dalvik's JNIEnv for the calling thread, NULL if it could not attach
+// Dalvik's JNIEnv for the calling thread, NULL if it could not attach. A thread that it attaches stays attached
+// until the thread ends, attached is always 0
 JNIEnv *mobile_platform_attach_dalvik(int *attached);
 
 // Logs and clears a pending Dalvik exception, detaches if the attach call attached

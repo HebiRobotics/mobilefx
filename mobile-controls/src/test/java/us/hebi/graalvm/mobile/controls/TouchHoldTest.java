@@ -678,6 +678,24 @@ public class TouchHoldTest {
         });
     }
 
+    // the close is a target of its own, the chip that the scene keeps pressed under it stays unarmed
+    @Test
+    public void inputChipCloseLeavesTheChipAlone() throws Exception {
+        var closes = new AtomicInteger();
+        var chip = FxPlatform.runAndWait(() -> new InputChip("Ada", closes::incrementAndGet));
+        var scene = show(MobileOs.IOS, chip);
+        FxPlatform.runAndWait(() -> {
+            var finger = new Finger(scene);
+            Point2D close = center(chip.lookup(".close"));
+            finger.down(close);
+            finger.move(close.add(2, 0));
+            assertFalse(chip.isArmed(), "under the finger");
+            finger.lift();
+            assertEquals(1, closes.get());
+            assertFalse(chip.isArmed(), "after the lift");
+        });
+    }
+
     // a View's press is gone once the finger leaves it
     @Test
     public void androidButtonLetsGoAtItsEdge() throws Exception {

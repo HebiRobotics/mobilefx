@@ -34,8 +34,7 @@ import java.util.List;
  * Material's insertion handle, a drop under the caret ("insertion"), while {@link TextTouch} shows it. A
  * finger takes them by their "target", a touch-sized area around the knob, which the theme moves along the
  * stem. A knob with a maximum size in the theme grows to it under the finger that drags it, as Android's selection
- * handles. They
- * follow the text as it scrolls and hide with their end out of view. While they show they are on
+ * handles. They follow the text as it scrolls and hide with their end out of view. While they show they are on
  * the text handle layer of the control's {@link MobileRoot}, as the platforms' are in windows above the app:
  * drawn over a neighbour of the control and taken there whatever lies under them. Without a root they stay
  * with the skin's nodes. The highlight under the selected text gets the style class "selection-highlight".
@@ -69,13 +68,15 @@ final class SelectionHandles {
             highlight.getStyleClass().add("selection-highlight");
         }
         skinNodes.addAll(panes);
+        // also for the caret's moves: TextInputControl.doSelectRange sets a new range after the caret
         control.selectionProperty().addListener(update);
-        control.caretPositionProperty().addListener(update);
         control.focusedProperty().addListener(update);
         control.disabledProperty().addListener(update);
         control.editableProperty().addListener(update);
         control.sceneProperty().addListener(update);
         control.localToSceneTransformProperty().addListener(update);
+        // also a text area's text past an edge of its own scroll pane
+        text.localToSceneTransformProperty().addListener(update);
         text.layoutBoundsProperty().addListener(update);
         for (Node node : moving) {
             node.layoutXProperty().addListener(update);
@@ -90,12 +91,12 @@ final class SelectionHandles {
 
     void dispose() {
         control.selectionProperty().removeListener(update);
-        control.caretPositionProperty().removeListener(update);
         control.focusedProperty().removeListener(update);
         control.disabledProperty().removeListener(update);
         control.editableProperty().removeListener(update);
         control.sceneProperty().removeListener(update);
         control.localToSceneTransformProperty().removeListener(update);
+        text.localToSceneTransformProperty().removeListener(update);
         text.layoutBoundsProperty().removeListener(update);
         for (Node node : moving) {
             node.layoutXProperty().removeListener(update);
@@ -123,21 +124,13 @@ final class SelectionHandles {
         host(shown ? MobileRoot.of(control) : null);
         // read, or the property tells of no further move
         control.getLocalToSceneTransform();
+        text.getLocalToSceneTransform();
         Bounds visible = shown ? visibleBox(text) : null;
         // UIKit cuts a handle flat at the edge of the scroll view around its field, Android's is a window of its own
         cut = shown && !material && layer != null ? visibleBox(control) : null;
         // the leading edge of the first character and the trailing edge of the last, on their lines
         start.place(ranged ? lineBounds(text.caretShape(selection.getStart(), true)) : null, material, visible);
         end.place(ranged ? lineBounds(text.caretShape(selection.getEnd() - 1, false)) : null, material, visible);
-        // TODO remove after the phone check
-        if (selection.getLength() > 0) {
-            String state = "handles of " + selection + " shown " + shown + " held " + held + " on layer " + (layer != null)
-                    + " cut " + box(cut) + " visible box " + box(visible) + " start " + start.state() + " end " + end.state();
-            if (!state.equals(logged)) {
-                logged = state;
-                TextTouch.log(state);
-            }
-        }
         // no caret to move in a text that cannot be typed, e.g. a spinner's value
         insertion.place(shown && !held && material && insertionShown && control.isEditable() && selection.getLength() == 0
                 ? lineBounds(caretShape(control.getCaretPosition())) : null, material, visible);
@@ -174,10 +167,6 @@ final class SelectionHandles {
             insertionShown = value;
             layout();
         }
-    }
-
-    boolean isInsertionShown() {
-        return insertionShown;
     }
 
     /**
@@ -344,7 +333,6 @@ final class SelectionHandles {
         }
 
         void place(Bounds line, boolean material, Bounds visible) {
-            placed = line;
             if (line == null) {
                 pane.setVisible(false);
                 return;
@@ -427,12 +415,6 @@ final class SelectionHandles {
             return target.getBoundsInParent().contains(local.subtract(origin));
         }
 
-        // TODO remove after the phone check: the line in the control, what is drawn in the scene and the knob's size
-        String state() {
-            return "visible " + pane.isVisible() + " line " + box(placed)
-                    + " in scene " + box(pane.localToScene(pane.getBoundsInLocal())) + " knob " + Skins.width(knob);
-        }
-
         // in the control's coordinates, also on the layer
         Bounds bounds() {
             var drawn = pane.getBoundsInLocal();
@@ -451,8 +433,6 @@ final class SelectionHandles {
         // [control px] the top of the line at the handle's end
         Point2D origin = Point2D.ZERO;
         double lineHeight;
-        // TODO remove after the phone check
-        Bounds placed;
 
     }
 
@@ -472,11 +452,6 @@ final class SelectionHandles {
         Point2D from = control.sceneToLocal(text.localToScene(top.getX(), top.getY()));
         Point2D to = control.sceneToLocal(text.localToScene(bottom.getX(), bottom.getY()));
         return new BoundingBox(from.getX(), from.getY(), 0, to.getY() - from.getY());
-    }
-
-    // TODO remove after the phone check
-    private static String box(Bounds bounds) {
-        return bounds == null ? "null" : "[" + bounds.getMinX() + ", " + bounds.getMinY() + " to " + bounds.getMaxX() + ", " + bounds.getMaxY() + "]";
     }
 
     private static Bounds union(Bounds a, Bounds b) {
@@ -588,8 +563,6 @@ final class SelectionHandles {
     private Bounds cut;
     private boolean insertionShown;
     private boolean held;
-    // TODO remove after the phone check
-    private String logged;
     private final InvalidationListener update = obs -> layout();
 
     // the caret at the end of a field's text sits on the edge of its clip

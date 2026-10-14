@@ -76,7 +76,27 @@ public class ScrollingSkinsTest {
             assertSame(own, Scrolling.installHorizontal(chips), "sideways without a vertical bar");
             var inArea = (ScrollPane) area.lookup(".scroll-pane");
             assertInstanceOf(ScrollingScrollPaneSkin.class, inArea.getSkin());
-            assertNull(inArea.getProperties().get(Scrolling.class), "a text area's drags select text");
+            assertInstanceOf(Scrolling.class, inArea.getProperties().get(Scrolling.class), "a UITextView's text scrolls");
+        });
+    }
+
+    // with the theme's -mobile-motion, also when the sampler switches it
+    @Test
+    public void textAreaScrollsOnlyOnIos() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var area = new TextArea("text");
+            var root = layOut(MobileOs.ANDROID, area);
+            // the pane's own CSS, which the pass that made the area's skin left out
+            root.applyCss();
+            var inArea = (ScrollPane) area.lookup(".scroll-pane");
+            assertNull(inArea.getProperties().get(Scrolling.class), "an EditText's drags are the page's");
+            root.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            root.applyCss();
+            assertSame(inArea, area.lookup(".scroll-pane"), "the same skin");
+            assertInstanceOf(Scrolling.class, inArea.getProperties().get(Scrolling.class), "iOS");
+            root.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            root.applyCss();
+            assertNull(inArea.getProperties().get(Scrolling.class), "Android again");
         });
     }
 
@@ -151,7 +171,8 @@ public class ScrollingSkinsTest {
         });
     }
 
-    // as UIKit's and Android's nested scrolling are known to do it, not measured
+    // as UIKit's and Android's nested scrolling are known to do it, and with both at their ends as measured on an iPhone
+    // and the S20: the iPhone's page goes past its end, the S20's list
     @Test
     public void nestedScrollerAtItsEndLeavesTheDragToThePage() throws Exception {
         FxPlatform.runAndWait(() -> {
@@ -204,8 +225,13 @@ public class ScrollingSkinsTest {
                     nested.page.layout();
                     nested.press();
                     nested.moveTo(-100);
-                    assertTrue(nested.isPastAnEdge(), what + " goes past its end in a page that is at its own");
                     assertEquals(nested.page.getVmax(), nested.page.getVvalue(), what + " the page stays at its end");
+                    if (platform == MobileOs.IOS) {
+                        assertFalse(nested.isPastAnEdge(), what + " stays inside its edges in a page that is at its own");
+                        assertTrue(shift(nested.page.getContent()) != 0, what + " the page goes past its end");
+                    } else {
+                        assertTrue(nested.isPastAnEdge(), what + " goes past its end in a page that is at its own");
+                    }
                     nested.release();
                 }
             }
@@ -229,6 +255,8 @@ public class ScrollingSkinsTest {
             } else if (atEnd) {
                 ((VirtualFlow<?>) inner.lookup(".virtual-flow")).setPosition(1);
             }
+            // the panes' own CSS, which the pass that made their skins left out
+            root.applyCss();
             root.layout();
             target = inner instanceof ScrollPane pane
                     ? ((VBox) pane.getContent()).getChildren().getFirst()

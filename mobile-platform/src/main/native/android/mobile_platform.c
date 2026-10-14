@@ -205,6 +205,19 @@ jobject mobile_platform_activity(void) {
     return activity;
 }
 
+// A thread of the image stays attached until it ends, as each attach costs ART a java.lang.Thread (the FX thread
+// sent every keystroke through one). ART aborts on a thread that ends attached, so the key's destructor detaches it
+static pthread_key_t attachedThread;
+static pthread_once_t attachedThreadOnce = PTHREAD_ONCE_INIT;
+
+static void detachAtExit(void *vm) {
+    (*(JavaVM *) vm)->DetachCurrentThread((JavaVM *) vm);
+}
+
+static void createAttachedThread(void) {
+    pthread_key_create(&attachedThread, detachAtExit);
+}
+
 JNIEnv *mobile_platform_attach_dalvik(int *attached) {
     JNIEnv *env;
     *attached = 0;
@@ -213,7 +226,8 @@ JNIEnv *mobile_platform_attach_dalvik(int *attached) {
             __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "could not attach to Dalvik");
             return NULL;
         }
-        *attached = 1;
+        pthread_once(&attachedThreadOnce, createAttachedThread);
+        pthread_setspecific(attachedThread, dalvikVM);
     }
     return env;
 }

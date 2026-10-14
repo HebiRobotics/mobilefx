@@ -925,6 +925,159 @@ public class ScrollingTest {
         });
     }
 
+    // A pull to refresh at its top in a page that is scrolled away from its own leaves a drag down to the page, without a
+    // pull, as a list without one does: measured with a UIRefreshControl's table in a UIScrollView on an iPhone and a
+    // SwipeRefreshLayout in a ScrollView on the S20. With the page at its top it pulls on the S20, and the iPhone's
+    // page goes past its top.
+    @Test
+    public void nestedPullLeavesItsTopToThePage() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var plain = lines();
+                var plainPage = page(platform, plain);
+                scrollTo(plainPage, 150);
+                dragOnce(plainPage, plain, 100);
+                assertEquals(60, Scrolling.getOffset(plainPage), 1E-6, platform + " a plain list leaves it to the page");
+                assertEquals(0, Scrolling.getOffset(plain), 0, platform + " the plain list stays at its top");
+
+                var inner = lines();
+                var pull = new PullToRefresh(inner, inner.getContent(), () -> true);
+                var page = page(platform, pull.getArea());
+                var indicator = pull.getArea().lookup(".pull-indicator");
+                scrollTo(page, 150);
+                dragOnce(page, inner, 100);
+                assertEquals(60, Scrolling.getOffset(page), 1E-6, platform + " the page scrolls");
+                assertEquals(-40, indicator.getTranslateY(), 0, platform + " not pulled");
+                assertEquals(0, Scrolling.getOffset(inner), 0, platform + " the list stays at its top");
+
+                scrollTo(page, 0);
+                dragOnce(page, inner, 100);
+                assertEquals(0, Scrolling.getOffset(page), 0, platform + " the page stays at its top");
+                assertEquals(0, Scrolling.getOffset(inner), 0, platform + " the list stays at its top");
+                if (platform == MobileOs.IOS) {
+                    assertEquals(-40, indicator.getTranslateY(), 0, platform + " not pulled with the page at its top");
+                    assertTrue(pastTheEdge(page.getContent()) > 0, platform + " the page goes past its top");
+                    var bounce = ((Scrolling) page.getProperties().get(Scrolling.class)).bounce;
+                    bounce.interpolate(1);
+                    bounce.stop();
+                } else {
+                    assertTrue(indicator.getTranslateY() > -40, platform + " pulled with the page at its top");
+                    assertEquals(0, pastTheEdge(page.getContent()), 0, platform + " the page stays inside its edges");
+                    pull.motion.jumpTo(pull.motion.getCycleDuration());
+                    pull.motion.stop();
+                }
+
+                scrollTo(page, 150);
+                dragOnce(page, inner, -60);
+                assertEquals(50, Scrolling.getOffset(inner), 1E-6, platform + " a drag up scrolls the list");
+                assertEquals(150, Scrolling.getOffset(page), 1E-6, platform + " the page stays");
+            }
+        });
+    }
+
+    // A UITextView in a UIScrollView on the iPhone: a drag that starts with the text able to go that way scrolls the text
+    // and goes on past its end, one at the end the drag pushes toward moves the page, past the page's edge when it is at
+    // that edge too. An EditText in a ScrollView on
+    // the S20 never scrolls by the finger, the page takes every drag.
+    @Test
+    public void textAreaScrollsItsTextOnIos() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var area = new TextArea(String.join("\n", IntStream.rangeClosed(1, 40).mapToObj(i -> "Line " + i).toList()));
+                area.setMinHeight(112);
+                area.setMaxHeight(112);
+                var page = page(platform, area);
+                var inner = (ScrollPane) area.lookup(".scroll-pane");
+                var text = inner.getContent();
+                double range = text.getLayoutBounds().getHeight() - inner.getViewportBounds().getHeight();
+                assertTrue(range > 300, platform + " the text overflows by " + range);
+                scrollTo(inner, 200);
+                scrollTo(page, 50);
+                dragArea(page, area, -60);
+                dragArea(page, area, 30);
+                if (platform == MobileOs.ANDROID) {
+                    assertNull(inner.getProperties().get(Scrolling.class), "an EditText's drags are the page's");
+                    assertEquals(50 + 50 - 20, Scrolling.getOffset(page), 1E-6, platform + " the page follows the finger");
+                    assertEquals(200, Scrolling.getOffset(inner), 1E-6, platform + " the text stays");
+                    continue;
+                }
+                assertEquals(200 + 50 - 20, Scrolling.getOffset(inner), 1E-6, platform + " the text follows the finger");
+                assertEquals(50, Scrolling.getOffset(page), 1E-6, platform + " the page stays");
+
+                scrollTo(page, 150);
+                scrollTo(inner, 0);
+                dragArea(page, area, 60);
+                assertEquals(150 - 50, Scrolling.getOffset(page), 1E-6, platform + " the page takes a drag down from the text's top");
+                assertEquals(0, Scrolling.getOffset(inner), 0, platform + " the text stays at its top");
+
+                scrollTo(page, 0);
+                dragArea(page, area, 60);
+                assertEquals(0, Scrolling.getOffset(page), 0, platform + " the page stays at its top");
+                assertTrue(pastTheEdge(page.getContent()) > 0, platform + " and goes past it");
+                assertEquals(0, Scrolling.getOffset(inner), 0, platform + " the text stays at its top");
+                assertEquals(0, pastTheEdge(text), 0, platform + " inside its edges");
+                var pageBounce = ((Scrolling) page.getProperties().get(Scrolling.class)).bounce;
+                pageBounce.interpolate(1);
+                pageBounce.stop();
+
+                scrollTo(page, 50);
+                scrollTo(inner, range - 20);
+                long[] nanos = clock(page);
+                Scrolling.install(inner).nanoTime = () -> nanos[0];
+                var on = area.lookup(".content");
+                double y = centerY(area);
+                fire(on, MouseEvent.MOUSE_PRESSED, y);
+                for (double dy = 10; dy <= 100; dy += 10) {
+                    nanos[0] += TOUCH_NANOS;
+                    fire(on, MouseEvent.MOUSE_DRAGGED, y - dy);
+                }
+                assertEquals(range, Scrolling.getOffset(inner), 1E-6, platform + " the text at its end");
+                assertTrue(pastTheEdge(text) > 0, platform + " and past it");
+                assertEquals(50, Scrolling.getOffset(page), 1E-6, platform + " the page stays");
+                nanos[0] += 1_000_000_000L;
+                fire(on, MouseEvent.MOUSE_RELEASED, y - 100);
+                var bounce = ((Scrolling) inner.getProperties().get(Scrolling.class)).bounce;
+                bounce.interpolate(1);
+                bounce.stop();
+                assertEquals(0, pastTheEdge(text), 0, platform + " back at its end");
+                assertEquals(50, Scrolling.getOffset(page), 1E-6, platform + " the page stays");
+            }
+        });
+    }
+
+    // presses the middle of the area, drags it by the pixels in steps of 10, holds and lifts
+    private static void dragArea(ScrollPane page, TextArea area, double pixels) {
+        long[] nanos = clock(page);
+        if (area.lookup(".scroll-pane").getProperties().get(Scrolling.class) instanceof Scrolling inner) {
+            inner.nanoTime = () -> nanos[0];
+        }
+        var on = area.lookup(".content");
+        double y = centerY(area);
+        fire(on, MouseEvent.MOUSE_PRESSED, y);
+        for (double dy = 10; dy <= Math.abs(pixels); dy += 10) {
+            nanos[0] += TOUCH_NANOS;
+            fire(on, MouseEvent.MOUSE_DRAGGED, y + Math.signum(pixels) * dy);
+        }
+        nanos[0] += 1_000_000_000L;
+        fire(on, MouseEvent.MOUSE_RELEASED, y + pixels);
+    }
+
+    // presses a line of the inner pane, drags it by the pixels in steps of 10, holds and lifts
+    private static void dragOnce(ScrollPane page, ScrollPane inner, double pixels) {
+        long[] nanos = clock(page);
+        Scrolling.install(inner).nanoTime = () -> nanos[0];
+        var line = ((VBox) inner.getContent()).getChildren().get(3);
+        fire(line, MouseEvent.MOUSE_PRESSED, FINGER);
+        for (double dy = 10; dy <= Math.abs(pixels); dy += 10) {
+            nanos[0] += TOUCH_NANOS;
+            fire(line, MouseEvent.MOUSE_DRAGGED, FINGER + Math.signum(pixels) * dy);
+        }
+        nanos[0] += 1_000_000_000L;
+        fire(line, MouseEvent.MOUSE_RELEASED, FINGER + pixels);
+    }
+
     // the sampler's: 20 lines in a pane of 112 px
     private static ScrollPane lines() {
         var lines = new VBox();

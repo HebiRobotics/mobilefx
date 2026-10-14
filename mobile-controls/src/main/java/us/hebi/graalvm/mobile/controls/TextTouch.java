@@ -41,17 +41,18 @@ import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 /**
- * The phones' touch editing over the stock behaviour of a text skin, which places the caret on a tap, on iOS
- * a finger's at the start or the end of the word as UIKit does: a
- * long press moves the caret under the finger on iOS, unless it rests near the caret, and on Android
- * selects the word there or puts the caret on the empty space after the text. A double tap selects the word, and on by words where its second tap drags, a triple tap the paragraph, the {@link SelectionHandles} drag the ends of a selection, past the other end to its far
- * side unless -mobile-handles-cross is false, and Android's insertion handle, shown for a few seconds after a tap, the caret. The {@link Magnifier}
- * shows the text under a held finger and a dragged handle. The {@link TextMenu} comes up when the finger
- * lifts, on iOS from a long press only where that left the caret in its place, and also for a tap on the caret, and goes on typing, scrolling, a tap elsewhere and the focus
- * loss. Dragged past the edge of the text, it scrolls. A finger focuses a field when it lifts as a tap, where
- * the stock behaviour does at the press, so a scroll that starts on a field leaves the keyboard down. iOS's
- * glass turns a long press into a right press and leaves out the release, so the touch's release ends a
- * gesture too.
+ * The phones' touch editing over the stock behaviour of a text skin. A tap places the caret, on iOS at the start
+ * or the end of the word as UIKit does. A long press moves the caret under the finger on iOS, unless it rests near
+ * the caret, and on Android selects the word there or puts the caret on the empty space after the text. A double
+ * tap selects the word, and a drag of its second tap goes on by words, a triple tap selects the paragraph. The
+ * {@link SelectionHandles} drag the ends of a selection, past the other end to its far side unless
+ * -mobile-handles-cross is false, and Android's insertion handle, shown for a few seconds after a tap, drags the
+ * caret. The {@link Magnifier} shows the text under a held finger and a dragged handle. The {@link TextMenu} comes
+ * up when the finger lifts, on iOS from a long press only where that left the caret in its place, and for a tap on
+ * the caret. It goes with typing, a scroll, a tap elsewhere and the loss of the focus. A drag past the edge of the
+ * text scrolls it. A finger focuses a field when it lifts as a tap, where the stock behaviour does at the press, so
+ * a scroll that starts on a field leaves the keyboard down. iOS's glass turns a long press into a right press and
+ * leaves out the release, so the touch's release ends a gesture too.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -101,6 +102,28 @@ final class TextTouch {
             area.scrollTopProperty().addListener(scrolled);
             area.scrollLeftProperty().addListener(scrolled);
         }
+        control.getProperties().put(TextTouch.class, this);
+    }
+
+    /**
+     * Android's back ends the selection of the focused text first, as it ends TextView's selection mode, also
+     * where the host's editor has none: a read-only text or a field focused without the keyboard
+     *
+     * @return false where there was none to end
+     */
+    static boolean back(Node focused) {
+        return focused instanceof TextInputControl control && control.getProperties().get(TextTouch.class) instanceof TextTouch touch
+                && touch.endSelection();
+    }
+
+    // at its end, where TextView's caret goes when its selection mode ends
+    private boolean endSelection() {
+        var selection = control.getSelection();
+        if (!isMaterial() || !control.isFocused() || selection.getLength() == 0) {
+            return false;
+        }
+        control.selectRange(selection.getEnd(), selection.getEnd());
+        return true;
     }
 
     /**
@@ -154,6 +177,7 @@ final class TextTouch {
             area.scrollTopProperty().removeListener(scrolled);
             area.scrollLeftProperty().removeListener(scrolled);
         }
+        control.getProperties().remove(TextTouch.class, this);
     }
 
     private enum Mode {NONE, PRESSED, LONG_PRESS, WORDS, HANDLE}
@@ -205,8 +229,6 @@ final class TextTouch {
         // by the taps on the text alone, the scene also counts those on a handle
         thirdTap = byFinger && ownTaps(now) == 3;
         dragged = control.isFocused() ? handles.handleAt(event.getPickResult().getIntersectedNode(), finger) : null;
-        log("press at " + finger + " handle " + dragged + " focused " + control.isFocused() + " selection " + control.getSelection()
-                + " picked " + event.getPickResult().getIntersectedNode() + " target " + event.getTarget());
         if (dragged != null) {
             mode = Mode.HANDLE;
             handles.setDragged(dragged);
@@ -276,7 +298,6 @@ final class TextTouch {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
-        log("release in " + mode + " moved " + moved + " at " + finger + " selection " + control.getSelection());
         if (liftedByTouch) {
             liftedByTouch = false;
             event.consume();
@@ -464,11 +485,12 @@ final class TextTouch {
     // the long press's caret or word, the double tap's word, or the dragged handle, under the finger and on past the edge
     private void follow() {
         Point2D at = finger.add(grab);
-        int index = index(onLines(at));
+        Point2D onLine = onLines(at);
+        int index = index(onLine);
         if (mode == Mode.LONG_PRESS && !heldWord || mode == Mode.HANDLE && dragged == SelectionHandles.Kind.INSERTION) {
             control.positionCaret(index);
         } else if (mode != Mode.HANDLE) {
-            selectWords(onLines(at));
+            selectWords(onLine);
         } else {
             // On the other end a handle keeps one character, on the side it came from. Past it the selection is on
             // the far side of that end and the handle is the other kind, as UIKit's and Android's (parts 26 and 27).
@@ -752,15 +774,7 @@ final class TextTouch {
     }
 
     // another gesture took the finger, e.g. the edge swipe back
-    // TODO remove after the phone check
-    static void log(String line) {
-        if (javafx.application.Platform.isSupported(javafx.application.ConditionalFeature.INPUT_TOUCH)) {
-            System.out.println("text touch: " + line);
-        }
-    }
-
     private void canceled() {
-        log("canceled in " + mode + " by itself " + canceling);
         if (!canceling) {
             stop();
             mode = Mode.NONE;

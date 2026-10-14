@@ -163,7 +163,7 @@ public class SamplerPages {
                 new SamplerPage(CONTROLS, "Pickers", () -> merged(pickers(), part("Date and time", dateAndTime()))),
                 new SamplerPage(CONTROLS, "Calendar", SamplerPages::calendar),
                 new SamplerPage(MENUS, "Menus", () -> merged(menus(), part("Context menu", contextMenu()))),
-                new SamplerPage(LISTS, "Lists", () -> merged(lists(), part("List rows", listRows()), part("Library rows", libraryRows()))),
+                new SamplerPage(LISTS, "Lists", () -> refreshing(merged(lists(), part("List rows", listRows()), part("Library rows", libraryRows())))),
                 new SamplerPage(LISTS, "Long list", SamplerPages::longList),
                 new SamplerPage(LISTS, "Cards", () -> merged(cards(), part("Carousel", carousels()))),
                 new SamplerPage(LISTS, "Forms", SamplerPages::forms),
@@ -195,6 +195,19 @@ public class SamplerPages {
         page.getChildren().addAll(parts);
         page.getStyleClass().add("page");
         return page;
+    }
+
+    // the phone sampler's own scroll refreshes it when pulled at its top, the way an app's list page does on both platforms
+    private static Region refreshing(Region page) {
+        page.getProperties().put(PullToRefresh.class, Boolean.TRUE);
+        return page;
+    }
+
+    /**
+     * Whether the page wants a {@link PullToRefresh} on the scroll that shows it
+     */
+    static boolean refreshes(Region page) {
+        return page.getProperties().containsKey(PullToRefresh.class);
     }
 
     private static Region part(String name, Region content) {
@@ -659,18 +672,7 @@ public class SamplerPages {
                 })
                 .action(Icons.REFRESH, "Again", "again", () -> {
                 });
-        var rows = new VBox();
-        for (int i = 1; i <= 8; i++) {
-            var item = new ListRow();
-            item.getTitle().setText("Pulled row " + i);
-            item.getSubtitle().setText("PullToRefresh above the list");
-            rows.getChildren().add(item);
-        }
-        var scroll = new ScrollPane(rows);
-        scroll.setFitToWidth(true);
-        scroll.setPrefHeight(180);
-        var pull = new PullToRefresh(scroll, rows, () -> true);
-        var content = new VBox(bar, contextual, row, selected, setting, swipe, pull.getArea());
+        var content = new VBox(bar, contextual, row, selected, setting, swipe);
         content.getStyleClass().add("page");
         return content;
     }

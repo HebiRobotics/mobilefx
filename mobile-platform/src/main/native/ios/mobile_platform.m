@@ -177,7 +177,7 @@ void mobile_platform_open_app_settings(void) {
 }
 
 // Staged in tmp, so "opened" only ever has whole files, then moved over one of the same name
-static NSString *copyOpened(NSURL *url, bool inPlace) {
+static NSString *copyOpened(NSURL *url, NSString *name, bool inPlace) {
     NSFileManager *files = NSFileManager.defaultManager;
     NSString *opened = [NSTemporaryDirectory() stringByAppendingPathComponent:@"opened"];
     NSURL *staged = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString]];
@@ -208,7 +208,7 @@ static NSString *copyOpened(NSURL *url, bool inPlace) {
         NSLog(@"mobile-platform: could not copy %@: %@", url, error);
         return nil;
     }
-    NSString *copy = [opened stringByAppendingPathComponent:url.lastPathComponent];
+    NSString *copy = [opened stringByAppendingPathComponent:name];
     [files createDirectoryAtPath:opened withIntermediateDirectories:YES attributes:nil error:nil];
     [files removeItemAtPath:copy error:nil];
     if (![files moveItemAtURL:staged toURL:[NSURL fileURLWithPath:copy] error:&error]) {
@@ -219,17 +219,31 @@ static NSString *copyOpened(NSURL *url, bool inPlace) {
     return copy;
 }
 
+// Names of the files still on their way to the image, main thread only. The copies run side by side, and two
+// files of one name that arrive together both stay, the second as name-1.pdf
+static NSMutableSet<NSString *> *arriving;
+
 void mobile_platform_open_url(NSURL *url, bool inPlace) {
     if (!url.isFileURL) {
         return;
     }
+    if (arriving == nil) {
+        arriving = [NSMutableSet set];
+    }
+    NSString *original = url.lastPathComponent;
+    NSString *name = original;
+    for (int n = 1; [arriving containsObject:name]; n++) {
+        NSString *numbered = [NSString stringWithFormat:@"%@-%d", original.stringByDeletingPathExtension, n];
+        name = original.pathExtension.length > 0 ? [numbered stringByAppendingPathExtension:original.pathExtension] : numbered;
+    }
+    [arriving addObject:name];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        NSString *copy = copyOpened(url, inPlace);
-        if (copy == nil) {
-            return;
-        }
+        NSString *copy = copyOpened(url, name, inPlace);
         dispatch_async(dispatch_get_main_queue(), ^{
-            mobile_platform_opened(mobile_platform_thread(), (char *) copy.UTF8String);
+            [arriving removeObject:name];
+            if (copy != nil) {
+                mobile_platform_opened(mobile_platform_thread(), (char *) copy.UTF8String);
+            }
         });
     });
 }
