@@ -7318,6 +7318,7 @@ Text {
 .calendar-view {
   -color-calendar-nav: -color-accent-fg;
   -mobile-weekday-style: short-standalone;
+  -mobile-year-picker: wheels;
   -fx-padding: 0 8px;
 }
 .calendar-view > .title {
@@ -7376,6 +7377,33 @@ Text {
 }
 .calendar-view > .pages > .month > .day:disabled {
   -fx-opacity: 0.38;
+}
+.calendar-view > .years .year-grid {
+  -fx-padding: 0;
+}
+.calendar-view > .years .year-grid > .year {
+  -fx-pref-width: 72px;
+  -fx-pref-height: 52px;
+  -fx-alignment: center;
+  -fx-text-fill: -color-fg-muted;
+  -fx-background-insets: 8px 0;
+  -fx-background-radius: 999px;
+  -fx-border-insets: 8px 0;
+  -fx-border-radius: 999px;
+  -fx-font-size: 17px;
+}
+.calendar-view > .years .year-grid > .year:active {
+  -fx-background-color: -color-bg-pressed;
+}
+.calendar-view > .years .year-grid > .year:today {
+  -fx-text-fill: -color-accent-fg;
+  -fx-border-color: -color-accent-fg;
+  -fx-border-width: 0;
+}
+.calendar-view > .years .year-grid > .year:selected {
+  -fx-background-color: -color-accent-emphasis;
+  -fx-text-fill: -color-fg-emphasis;
+  -fx-font-weight: bold;
 }
 
 .combo-box-popup > .calendar-view {

@@ -1,6 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
 import com.sun.javafx.scene.SceneHelper;
+import javafx.animation.Animation;
 import javafx.application.ColorScheme;
 import javafx.collections.FXCollections;
 import javafx.css.PseudoClass;
@@ -45,6 +46,7 @@ import javafx.scene.text.Text;
 import javafx.stage.Popup;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
+import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -2027,9 +2029,9 @@ public class TextTouchTest {
         });
     }
 
-    // UIKit's loupe of iOS 27 (parts 24, 27 and 33, desk M-T5): a capsule of 117 x 86 pt from the press of a knob on,
-    // grown out of its lower edge, its middle on the dragged end and its lower edge 20.8 pt above the top of the end's
-    // line, which is in its middle
+    // UIKit's loupe of iOS 27 (parts 24, 27 and 33, desk M-T5, loupe hero): a capsule of 117 x 86 pt from the press of
+    // a knob on, risen out of the end's line, its middle on the dragged end and its lower edge 20.8 pt above the top of
+    // that line, which is in its middle
     @Test
     public void iosMagnifierOverADraggedEnd() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -2053,14 +2055,15 @@ public class TextTouchTest {
             assertTrue(lens.getParent().isMouseTransparent(), "takes no touch");
             assertTrue(lens.getPseudoClassStates().contains(PseudoClass.getPseudoClass("handle")));
             assertTrue(lens.getScaleX() < 0.5 && lens.getOpacity() < 0.5, "small and faint at first: " + lens.getScaleX());
-            double bottom = drawn(lens).getMaxY();
+            var first = drawn(lens);
+            assertEquals(at(field, 8).getX(), first.getCenterX(), 1, "first on the dragged end");
+            assertEquals(sceneBounds(text).getCenterY(), first.getCenterY(), 1, "on its line");
             root.finishTransitions();
             assertEquals(1, lens.getScaleX());
             assertEquals(1, lens.getOpacity());
             var bounds = drawn(lens);
             assertEquals(117, bounds.getWidth(), 0.01);
             assertEquals(86, bounds.getHeight(), 0.01);
-            assertEquals(bounds.getMaxY(), bottom, 0.51, "grown out of its lower edge");
             assertEquals(at(field, 8).getX(), bounds.getCenterX(), 1, "over the dragged end");
             assertEquals(sceneBounds(text).getMinY() - 20.8, bounds.getMaxY(), 0.51, "above the line");
             assertEquals(86, ((Rectangle) lens.getChildrenUnmodifiable().get(0).getClip()).getArcWidth(), 0.01, "a capsule");
@@ -2103,6 +2106,76 @@ public class TextTouchTest {
             assertNull(lens(scene), "gone at the lift");
         });
         hidePopups();
+    }
+
+    // UIKit's loupe of iOS 27 (loupe hero): first seen on the line at a quarter of its size and faint, it rises to its
+    // place while it grows, half its width after 0.1 s, 90 % after 0.25 s, and its width alone past its own for a while.
+    // Android's Magnifier is at its place at once
+    @Test
+    public void magnifierRisesFromTheLine() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var scene = showInRoot(platform, FxPlatform.runAndWait(() -> {
+                var box = new VBox(field);
+                box.setPadding(new Insets(150, 20, 20, 20));
+                return box;
+            }));
+            Point2D end = at(field, 8);
+            FxPlatform.runAndWait(() -> {
+                scene.getPreferences().setReducedMotion(false);
+                var text = (Text) field.lookup(".text");
+                var line = sceneBounds(text);
+                var magnifier = new Magnifier(field, text);
+                boolean ios = platform == MobileOs.IOS;
+                Point2D point = field.sceneToLocal(end.getX(), line.getCenterY());
+                Point2D at = field.sceneToLocal(end.getX(), ios ? line.getMinY() : line.getCenterY());
+                magnifier.show(point, at, true, ios);
+                var lens = lens(scene);
+                var first = drawn(lens);
+                if (!ios) {
+                    assertEquals(Animation.Status.STOPPED, magnifier.growth.getStatus(), "no motion");
+                    assertEquals(1, lens.getOpacity());
+                    assertEquals(100, first.getWidth(), 0.01, "at its size at once");
+                    assertEquals(end.getX(), first.getCenterX(), 1, "over the point");
+                    assertEquals(line.getCenterY() - 19, first.getMaxY(), 1, "above the line");
+                    magnifier.hide();
+                    return;
+                }
+                assertEquals(0.25 * 117, first.getWidth(), 0.01, "a quarter wide");
+                assertEquals(0.25 * 86, first.getHeight(), 0.01, "and high");
+                assertEquals(0, lens.getOpacity(), "faint");
+                assertEquals(end.getX(), first.getCenterX(), 1, "on the end");
+                assertEquals(line.getCenterY(), first.getCenterY(), 1, "on its line");
+
+                double widest = 0, highest = 0, top = first.getMinY();
+                for (int millis = 10; millis <= 1500; millis += 10) {
+                    magnifier.rise.jumpTo(Duration.millis(millis));
+                    magnifier.growth.jumpTo(Duration.millis(millis));
+                    var bounds = drawn(lens);
+                    if (millis == 100) {
+                        assertTrue(bounds.getWidth() > 0.5 * 117, "half its width after 0.1 s: " + bounds.getWidth());
+                        assertEquals(1, lens.getOpacity(), "opaque after 0.1 s");
+                    } else if (millis == 250) {
+                        assertTrue(bounds.getWidth() > 0.9 * 117, "90 % after 0.25 s: " + bounds.getWidth());
+                    }
+                    assertEquals(end.getX(), bounds.getCenterX(), 1, "over the end at " + millis + " ms");
+                    widest = Math.max(widest, bounds.getWidth());
+                    highest = Math.max(highest, bounds.getHeight());
+                    top = Math.min(top, bounds.getMinY());
+                }
+                assertTrue(widest > 1.05 * 117, "wider than its width for a while: " + widest);
+                assertEquals(86, highest, 0.01, "not higher than its height");
+                ((MobileRoot) scene.getRoot()).finishTransitions();
+                var rest = drawn(lens);
+                assertEquals(117, rest.getWidth(), 0.01);
+                assertEquals(86, rest.getHeight(), 0.01);
+                assertEquals(1, lens.getOpacity());
+                assertEquals(end.getX(), rest.getCenterX(), 1, "over the end");
+                assertEquals(line.getMinY() - 20.8, rest.getMaxY(), 0.51, "above the line");
+                assertEquals(rest.getMinY(), top, 0.51, "not past its place");
+                magnifier.hide();
+            });
+        }
     }
 
     // UIKit's loupe over a held finger (parts 27 and 33): its middle on the finger's x, its lower edge 20.8 pt above the
@@ -2748,9 +2821,10 @@ public class TextTouchTest {
             var created = new Scene(new MobileRoot(content), 300, 400);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             created.getPreferences().setColorScheme(ColorScheme.LIGHT);
-            created.getPreferences().setReducedMotion(true);
             return created;
         }, 300, 400);
+        // after the show, where MobileTheme sets the platform's once a test before installed it
+        FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
         FxPlatform.waitForEvents();
         return scene;
     }

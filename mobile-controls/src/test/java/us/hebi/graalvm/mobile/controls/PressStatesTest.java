@@ -390,6 +390,34 @@ public class PressStatesTest {
         });
     }
 
+    // Material 3's text button, a pill of 40 dp inside the 48 dp target, pressed or not, 12 dp in and 16 dp after an icon
+    @Test
+    public void androidTextButtonIsMaterialsPill() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var plain = new TextButton("Neutral", () -> {
+            });
+            var icon = new TextButton(Icons.CHECK, "Primary", () -> {
+            }).withStyle("primary");
+            var flat = new TextButton("Flat", () -> {
+            }).withStyle("flat");
+            layOut(MobileOs.ANDROID, plain, icon, flat);
+            for (var text : List.of(plain, icon, flat)) {
+                for (boolean pressed : new boolean[]{false, true}) {
+                    text.pseudoClassStateChanged(Gestures.ACTIVE, pressed);
+                    text.applyCss();
+                    var name = text.getLabel().getText() + (pressed ? " pressed" : "");
+                    assertEquals(48, text.getHeight(), name);
+                    var fill = text.getBackground().getFills().getFirst();
+                    assertEquals(4, fill.getInsets().getTop(), name);
+                    assertEquals(4, fill.getInsets().getBottom(), name);
+                    assertTrue(fill.getRadii().getTopLeftHorizontalRadius() >= 20, name);
+                    assertEquals(12, text.getPadding().getLeft(), name);
+                    assertEquals(text == icon ? 16 : 12, text.getPadding().getRight(), name);
+                }
+            }
+        });
+    }
+
     @Test
     public void iosDimFadesBackAfterTheRelease() throws Exception {
         var controls = new ButtonBase[]{new Button("button"), new ToggleButton("toggle"), new Hyperlink("link")};

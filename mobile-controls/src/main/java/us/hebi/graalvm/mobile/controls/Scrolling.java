@@ -13,6 +13,7 @@ import javafx.event.EventTarget;
 import javafx.geometry.Orientation;
 import javafx.scene.CacheHint;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Control;
 import javafx.scene.control.ScrollBar;
@@ -853,7 +854,8 @@ public class Scrolling {
         PaneTarget(ScrollPane scroll, boolean horizontal) {
             this.scroll = scroll;
             this.horizontal = horizontal;
-            // with INPUT_TOUCH, i.e. on the phones, the skin pans by itself and on past the edges, so the drags end at the content
+            // With INPUT_TOUCH, i.e. on the phones, the skin pans by itself and on past the edges, so the drags end in the
+            // skin's pane that holds the content, which fills the viewport also beside short content, e.g. right of lines.
             scroll.contentProperty().addListener(contentChanged);
             endDragsAt(null, scroll.getContent());
         }
@@ -922,10 +924,12 @@ public class Scrolling {
 
         private void endDragsAt(Node old, Node content) {
             if (old != null) {
-                old.removeEventHandler(MouseEvent.MOUSE_DRAGGED, endDrag);
+                old.parentProperty().removeListener(parentChanged);
+                parentChanged.changed(null, old.getParent(), null);
             }
             if (content != null) {
-                content.addEventHandler(MouseEvent.MOUSE_DRAGGED, endDrag);
+                content.parentProperty().addListener(parentChanged);
+                parentChanged.changed(null, null, content.getParent());
             }
         }
 
@@ -933,6 +937,14 @@ public class Scrolling {
         private final boolean horizontal;
         private final EventHandler<MouseEvent> endDrag = MouseEvent::consume;
         private final ChangeListener<Node> contentChanged = (obs, old, content) -> endDragsAt(old, content);
+        private final ChangeListener<Parent> parentChanged = (obs, old, parent) -> {
+            if (old != null) {
+                old.removeEventHandler(MouseEvent.MOUSE_DRAGGED, endDrag);
+            }
+            if (parent != null) {
+                parent.addEventHandler(MouseEvent.MOUSE_DRAGGED, endDrag);
+            }
+        };
 
     }
 

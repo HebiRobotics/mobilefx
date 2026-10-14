@@ -142,7 +142,7 @@ public class ShimFeature implements Feature {
                         }
                     }
                 }
-            } else if (Files.isRegularFile(classPathEntry)) {
+            } else if (classPathEntry.getFileName().toString().endsWith(".jar") && Files.isRegularFile(classPathEntry)) {
                 try (ZipFile jar = new ZipFile(classPathEntry.toFile())) {
                     for (ZipEntry entry : jar.stream().toList()) {
                         String name = entry.getName();

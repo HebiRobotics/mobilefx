@@ -29,7 +29,8 @@ import static us.hebi.graalvm.mobile.controls.TimePickerTest.layOut;
 
 /**
  * A tap picks a day inside min and max, the chevrons, a swipe and the arrow keys change the month,
- * the weekdays start on the locale's first day, the title shows the month and year wheels
+ * the weekdays start on the locale's first day, the title shows the month and year wheels on iOS and a grid
+ * of the years on Android
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -246,6 +247,98 @@ public class CalendarViewTest {
             tap(title(calendar));
             assertFalse(wheels.get(0).isVisible());
             assertEquals("February 2030", title(calendar).getText());
+            assertFalse(calendar.lookup(".years").isVisible(), "no grid of years");
+        });
+    }
+
+    @Test
+    public void titleShowsYearGridOnAndroid() {
+        FxPlatform.runAndWait(() -> {
+            var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
+            calendar.setMin(LocalDate.of(2024, 1, 1));
+            calendar.setMax(LocalDate.of(2028, 12, 31));
+            layOut(MobileOs.ANDROID, calendar);
+            var grid = calendar.lookup(".years");
+            assertFalse(grid.isVisible());
+            tap(title(calendar));
+            pulse(calendar);
+            assertTrue(grid.isVisible());
+            assertTrue(calendar.lookupAll(".wheel-picker").stream().noneMatch(Node::isVisible), "no wheels");
+            assertFalse(day(calendar, 12).getParent().getParent().isVisible(), "instead of the days");
+            assertFalse(button(calendar, "next").isVisible(), "the months stay on the arrows");
+            assertTrue(title(calendar).getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("expanded")));
+            assertEquals(List.of("2024", "2025", "2026", "2027", "2028"), years(calendar).stream().map(Label::getText).toList());
+            assertTrue(selected(year(calendar, 2026)));
+            assertFalse(selected(year(calendar, 2027)));
+
+            // three to a row, the sizes from the theme
+            var first = year(calendar, 2024).getBoundsInParent();
+            var third = year(calendar, 2026).getBoundsInParent();
+            var fourth = year(calendar, 2027).getBoundsInParent();
+            assertEquals(first.getMinY(), third.getMinY());
+            assertTrue(third.getMinX() > first.getMinX());
+            assertEquals(first.getMinX(), fourth.getMinX());
+            assertEquals(52, fourth.getMinY() - first.getMinY(), "row pitch");
+            assertEquals(72, first.getWidth());
+
+            tap(year(calendar, 2028));
+            assertFalse(grid.isVisible());
+            assertTrue(day(calendar, 12).isVisible());
+            assertEquals(YearMonth.of(2028, 10), calendar.getDisplayedMonth(), "the same month in that year");
+            assertEquals("October 2028", title(calendar).getText());
+            assertEquals(LocalDate.of(2026, 10, 12), calendar.getValue(), "picks no day");
+            assertFalse(title(calendar).getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("expanded")));
+        });
+    }
+
+    @Test
+    public void yearGridKeepsInsideMinAndMax() {
+        FxPlatform.runAndWait(() -> {
+            var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
+            calendar.setMin(LocalDate.of(2024, 3, 10));
+            calendar.setMax(LocalDate.of(2028, 5, 20));
+            layOut(MobileOs.ANDROID, calendar);
+            tap(title(calendar));
+            pulse(calendar);
+            assertEquals(List.of("2024", "2025", "2026", "2027", "2028"), years(calendar).stream().map(Label::getText).toList());
+            tap(year(calendar, 2028));
+            assertEquals(YearMonth.of(2028, 5), calendar.getDisplayedMonth(), "October 2028 is after max");
+            assertTrue(button(calendar, "next").isDisabled());
+
+            calendar.setDisplayedMonth(YearMonth.of(2026, 1));
+            tap(title(calendar));
+            pulse(calendar);
+            tap(year(calendar, 2024));
+            assertEquals(YearMonth.of(2024, 3), calendar.getDisplayedMonth(), "January 2024 is before min");
+        });
+    }
+
+    @Test
+    public void yearGridOpensAtTheShownYear() {
+        FxPlatform.runAndWait(() -> {
+            var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
+            layOut(MobileOs.ANDROID, calendar);
+            tap(title(calendar));
+            pulse(calendar);
+            var grid = calendar.lookup(".years");
+            var years = years(calendar);
+            assertEquals("1900", years.get(0).getText(), "Material's range without min and max");
+            assertEquals("2100", years.get(years.size() - 1).getText());
+            var view = grid.localToScene(grid.getLayoutBounds());
+            var shown = year(calendar, 2026);
+            var bounds = shown.localToScene(shown.getLayoutBounds());
+            assertTrue(view.contains(bounds), "2026 in view");
+            assertEquals(view.getMinY(), bounds.getMinY(), 1, "in the top row");
+
+            // the year of the month on screen, not the value's
+            tap(year(calendar, 2026));
+            calendar.setDisplayedMonth(YearMonth.of(2071, 4));
+            tap(title(calendar));
+            pulse(calendar);
+            var later = year(calendar, 2071);
+            assertTrue(view.contains(later.localToScene(later.getLayoutBounds())), "2071 in view");
+            assertTrue(selected(year(calendar, 2026)), "the value's year stays filled");
+            assertFalse(selected(later));
         });
     }
 
@@ -254,6 +347,8 @@ public class CalendarViewTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
+                // Android's by an app's own rule
+                calendar.setStyle("-mobile-year-picker: wheels;");
                 layOut(platform, calendar);
                 var wheels = calendar.lookupAll(".wheel-picker").stream().map(node -> (WheelPicker<?>) node).toList();
                 var months = wheels.get(0);
@@ -312,6 +407,23 @@ public class CalendarViewTest {
                 .filter(day -> day.isVisible() && day.getParent().getTranslateX() == 0 && day.getText().equals(String.valueOf(dayOfMonth)))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no day " + dayOfMonth));
+    }
+
+    private static List<Label> years(CalendarView calendar) {
+        return calendar.lookupAll(".year").stream().map(node -> (Label) node).toList();
+    }
+
+    private static Label year(CalendarView calendar, int year) {
+        return years(calendar).stream()
+                .filter(label -> label.getText().equals(String.valueOf(year)))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no year " + year));
+    }
+
+    // as the next frame, which styles and lays out the grid that just opened
+    private static void pulse(CalendarView calendar) {
+        calendar.getScene().getRoot().applyCss();
+        calendar.getScene().getRoot().layout();
     }
 
     private static Node button(CalendarView calendar, String styleClass) {

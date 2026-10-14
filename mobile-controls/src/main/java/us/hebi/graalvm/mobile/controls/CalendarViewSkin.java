@@ -17,6 +17,7 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -49,16 +50,28 @@ import java.util.stream.IntStream;
  * "M" (narrow-standalone), and six rows of days ("day") in a "month". A day is :selected, :today,
  * :disabled outside min and max, and :keyboard-focus where the arrow keys are. The month slides sideways
  * after a chevron and follows a finger's swipe, it jumps under reduced motion. A tap on the title shows
- * month and year wheels ("wheel-picker") under a band ("selection") instead of the days, the title is
- * then :expanded. The wheels show their month at once, and a tap on the title again or anywhere below
- * it but on another row of a wheel shows the days of the month they are on. A screen reader sees the
- * days as radio buttons with their full date.
+ * what -mobile-year-picker says instead of the days, the title is then :expanded. UIKit's wheels for month
+ * and year ("wheel-picker") under a band ("selection") show their month at once, and a tap on the title
+ * again or anywhere below it but on another row of a wheel shows the days of the month they are on.
+ * Material's grid of the years between min and max ("years", a scroll pane, with the "year" buttons in a
+ * "year-grid") opens with the shown year in its top row, the year of the value :selected and the current
+ * one :today, and a tap on a year shows the days of the same month in it. A screen reader sees the days as
+ * radio buttons with their full date.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
  */
 @Reachable(condition = CalendarView.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
 public class CalendarViewSkin extends MotionSkin<CalendarView> {
+
+    /**
+     * The value of -mobile-year-picker, what a tap on the title shows: UIKit's month and year wheels or Material's
+     * grid of years, which leaves the months to the chevrons
+     */
+    public enum YearPicker {
+        WHEELS,
+        GRID
+    }
 
     public CalendarViewSkin(CalendarView control) {
         super(control);
@@ -70,7 +83,7 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
         title.getStyleClass().add("title");
         title.setGraphic(Icons.CHEVRON.create());
         title.setContentDisplay(ContentDisplay.RIGHT);
-        Gestures.install(title).onTap(() -> showWheels(!wheelsShowing));
+        Gestures.install(title).onTap(() -> showYears(!yearsShowing));
         previous.getStyleClass().add("previous");
         previous.setAccessibleText("Previous month");
         next.getStyleClass().add("next");
@@ -110,13 +123,16 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
             }
         });
         months.getItems().setAll(Month.values());
+        yearScroll.getStyleClass().add("years");
+        yearScroll.setFitToWidth(true);
+        yearScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
 
         var children = new ArrayList<Node>(List.of(title, previous, next));
         children.addAll(weekdays);
-        children.addAll(List.of(pages, band, months, years));
+        children.addAll(List.of(pages, band, months, years, yearScroll));
         getChildren().setAll(children);
         fill(current, month());
-        showWheels(false);
+        showYears(false);
         updateDays();
 
         registerChangeListener(control.displayedMonthProperty(), obs -> monthChanged());
@@ -207,6 +223,16 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
         double left = snapPositionX(x + Math.max(0, width - monthsWidth - yearsWidth) / 2);
         months.resizeRelocate(left, wheelsTop, monthsWidth, wheelsHeight);
         years.resizeRelocate(left + monthsWidth, wheelsTop, yearsWidth, wheelsHeight);
+
+        // the grid of years in the place of the weekdays and the days, the shown year in its top row once it opened
+        yearScroll.resizeRelocate(x, y + header, width, Math.max(0, height - header));
+        if (revealYear) {
+            revealYear = false;
+            yearScroll.layout();
+            double range = yearGrid.getHeight() - yearScroll.getViewportBounds().getHeight();
+            double row = yearGrid.rowTop(month().getYear());
+            yearScroll.setVvalue(range > 0 ? Math.min(range, row) / range : 0);
+        }
     }
 
     private double headerHeight() {
@@ -226,7 +252,7 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
         var month = month();
         if (!month.equals(current.month)) {
             long delta = current.month.until(month, ChronoUnit.MONTHS);
-            if (Math.abs(delta) == 1 && !wheelsShowing && pages.getWidth() > 0) {
+            if (Math.abs(delta) == 1 && !yearsShowing && pages.getWidth() > 0) {
                 int direction = (int) delta;
                 if (!month.equals(other.month)) {
                     fill(other, month);
@@ -279,6 +305,7 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
     private void updateDays() {
         update(current);
         update(other);
+        yearGrid.update();
         previous.setDisable(!canShow(month().minusMonths(1)));
         next.setDisable(!canShow(month().plusMonths(1)));
     }
@@ -311,20 +338,27 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
         getSkinnable().fireEvent(new ActionEvent());
     }
 
-    private void showWheels(boolean show) {
-        wheelsShowing = show;
+    private void showYears(boolean show) {
+        yearsShowing = show;
+        boolean grid = yearPicker.get() == YearPicker.GRID;
         if (show) {
             var month = month();
             int first = getSkinnable().getMin() == null ? Math.min(DEFAULT_FIRST_YEAR, month.getYear()) : getSkinnable().getMin().getYear();
-            int last = getSkinnable().getMax() == null ? Math.max(DEFAULT_LAST_YEAR, month.getYear()) : getSkinnable().getMax().getYear();
-            syncing = true;
-            var range = IntStream.rangeClosed(first, Math.max(first, last)).boxed().toList();
-            if (!years.getItems().equals(range)) {
-                years.getItems().setAll(range);
+            int last = Math.max(first, getSkinnable().getMax() == null ? Math.max(DEFAULT_LAST_YEAR, month.getYear()) : getSkinnable().getMax().getYear());
+            if (grid) {
+                yearGrid.fill(first, last);
+                revealYear = true;
+                getSkinnable().requestLayout();
+            } else {
+                syncing = true;
+                var range = IntStream.rangeClosed(first, last).boxed().toList();
+                if (!years.getItems().equals(range)) {
+                    years.getItems().setAll(range);
+                }
+                months.setSelectedIndex(month.getMonthValue() - 1);
+                years.setSelectedIndex(Math.max(0, years.getItems().indexOf(month.getYear())));
+                syncing = false;
             }
-            months.setSelectedIndex(month.getMonthValue() - 1);
-            years.setSelectedIndex(Math.max(0, years.getItems().indexOf(month.getYear())));
-            syncing = false;
         }
         title.pseudoClassStateChanged(EXPANDED, show);
         for (var node : List.of(previous, next, pages)) {
@@ -332,27 +366,25 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
         }
         weekdays.forEach(weekday -> weekday.setVisible(!show));
         for (var node : List.of(band, months, years)) {
-            node.setVisible(show);
+            node.setVisible(show && !grid);
         }
+        yearScroll.setVisible(show && grid);
     }
 
     private void pickWheels() {
         if (syncing || months.getSelectedItem() == null || years.getSelectedItem() == null) {
             return;
         }
-        var month = YearMonth.of(years.getSelectedItem(), months.getSelectedItem());
-        var min = getSkinnable().getMin();
-        var max = getSkinnable().getMax();
-        if (min != null && month.isBefore(YearMonth.from(min))) {
-            month = YearMonth.from(min);
-        } else if (max != null && month.isAfter(YearMonth.from(max))) {
-            month = YearMonth.from(max);
-        }
-        getSkinnable().setDisplayedMonth(month);
+        getSkinnable().setDisplayedMonth(clamp(YearMonth.of(years.getSelectedItem(), months.getSelectedItem())));
         // the wheels turn back onto a month that was outside, one that came to rest after they went stays away
-        if (wheelsShowing) {
-            showWheels(true);
+        if (yearsShowing) {
+            showYears(true);
         }
+    }
+
+    private void pickYear(int year) {
+        getSkinnable().setDisplayedMonth(clamp(month().withYear(year)));
+        showYears(false);
     }
 
     // A tap below the title shows the days again, on the band as well, one on another row turns its wheel to it. A
@@ -361,6 +393,7 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
+        boolean wheelsShowing = yearsShowing && yearPicker.get() == YearPicker.WHEELS;
         if (event.getEventType() == MouseEvent.MOUSE_PRESSED) {
             tapStart = wheelsShowing ? new Point2D(event.getSceneX(), event.getSceneY()) : null;
         } else if (event.getEventType() == MouseEvent.MOUSE_RELEASED && tapStart != null) {
@@ -370,7 +403,7 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
             boolean onRow = (months.getBoundsInParent().contains(at) || years.getBoundsInParent().contains(at))
                     && !band.getBoundsInParent().contains(at);
             if (tapped && at.getY() >= title.getBoundsInParent().getMaxY() && !onRow) {
-                showWheels(false);
+                showYears(false);
             }
         }
     }
@@ -422,7 +455,7 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
 
     private void handle(KeyEvent event) {
         var control = getSkinnable();
-        if (wheelsShowing) {
+        if (yearsShowing) {
             return;
         }
         var value = control.getValue();
@@ -481,6 +514,15 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
         return min != null && date.isBefore(min) ? min : max != null && date.isAfter(max) ? max : date;
     }
 
+    private YearMonth clamp(YearMonth month) {
+        var min = getSkinnable().getMin();
+        var max = getSkinnable().getMax();
+        if (min != null && month.isBefore(YearMonth.from(min))) {
+            return YearMonth.from(min);
+        }
+        return max != null && month.isAfter(YearMonth.from(max)) ? YearMonth.from(max) : month;
+    }
+
     private Label day(MonthGrid grid, int index) {
         var day = new Label() {
             @Override
@@ -533,6 +575,83 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
 
     }
 
+    // three years to a row, each as wide as CSS says in the middle of its column
+    private final class YearGrid extends Region {
+
+        YearGrid() {
+            getStyleClass().add("year-grid");
+        }
+
+        void fill(int first, int last) {
+            this.first = first;
+            int count = last - first + 1;
+            while (buttons.size() < count) {
+                var year = Gestures.buttonLabel("");
+                year.getStyleClass().add("year");
+                int index = buttons.size();
+                Gestures.install(year).onTap(() -> pickYear(this.first + index));
+                buttons.add(year);
+            }
+            for (int i = 0; i < count; i++) {
+                buttons.get(i).setText(String.valueOf(first + i));
+            }
+            getChildren().setAll(buttons.subList(0, count));
+            update();
+        }
+
+        void update() {
+            var value = getSkinnable().getValue();
+            int today = LocalDate.now().getYear();
+            for (int i = 0; i < getChildren().size(); i++) {
+                int year = first + i;
+                var label = getChildren().get(i);
+                label.pseudoClassStateChanged(SELECTED, value != null && value.getYear() == year);
+                label.pseudoClassStateChanged(TODAY, year == today);
+            }
+        }
+
+        double rowTop(int year) {
+            return snappedTopInset() + Math.max(0, year - first) / COLUMNS * rowHeight();
+        }
+
+        private double rowHeight() {
+            return getChildren().isEmpty() ? 0 : snapSizeY(getChildren().get(0).prefHeight(-1));
+        }
+
+        private int rows() {
+            return (getChildren().size() + COLUMNS - 1) / COLUMNS;
+        }
+
+        @Override
+        protected double computePrefWidth(double height) {
+            double year = getChildren().isEmpty() ? 0 : getChildren().get(0).prefWidth(-1);
+            return snappedLeftInset() + COLUMNS * year + snappedRightInset();
+        }
+
+        @Override
+        protected double computePrefHeight(double width) {
+            return snappedTopInset() + rows() * rowHeight() + snappedBottomInset();
+        }
+
+        @Override
+        protected void layoutChildren() {
+            double left = snappedLeftInset();
+            double column = (getWidth() - left - snappedRightInset()) / COLUMNS;
+            double row = rowHeight();
+            for (int i = 0; i < getChildren().size(); i++) {
+                var year = getChildren().get(i);
+                double width = snapSizeX(Math.min(column, year.prefWidth(-1)));
+                double x = snapPositionX(left + (i % COLUMNS) * column + (column - width) / 2);
+                year.resizeRelocate(x, snappedTopInset() + (i / COLUMNS) * row, width, row);
+            }
+        }
+
+        // all made so far, the grid shows the first ones
+        private final List<Label> buttons = new ArrayList<>();
+        private int first;
+
+    }
+
     private final Locale locale;
     private final DateTimeFormatter titleFormat;
     private final DateTimeFormatter dayFormat;
@@ -565,8 +684,19 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
     private final WheelPicker<Integer> years = new WheelPicker<>();
     private final EventHandler<MouseEvent> onMouse = this::handle;
     private final EventHandler<KeyEvent> onKey = this::handle;
+    private final YearGrid yearGrid = new YearGrid();
+    private final ScrollPane yearScroll = new ScrollPane(yearGrid);
+    private final StyleableObjectProperty<YearPicker> yearPicker = new SimpleStyleableObjectProperty<>(YEAR_PICKER, this, "yearPicker", DEFAULT_YEAR_PICKER) {
+        @Override
+        protected void invalidated() {
+            showYears(yearsShowing);
+        }
+    };
     private final EventHandler<MouseEvent> onWheelsTap = this::handleWheelsTap;
-    private boolean wheelsShowing;
+    // the wheels or the grid of years instead of the days
+    private boolean yearsShowing;
+    // the grid of years opened, its next layout scrolls to the shown year
+    private boolean revealYear;
     // where a press went down while the wheels showed
     private Point2D tapStart;
     private boolean syncing;
@@ -578,7 +708,9 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
     private boolean keyboardFocus;
 
     private static final int ROWS = 6;
-    // the year wheel's range without min and max, the same as WheelDatePicker's on purpose
+    // of the grid of years
+    private static final int COLUMNS = 3;
+    // the years without min and max, the same as WheelDatePicker's on purpose, and MaterialDatePicker's
     private static final int DEFAULT_FIRST_YEAR = WheelDatePicker.DEFAULT_MIN.getYear();
     private static final int DEFAULT_LAST_YEAR = WheelDatePicker.DEFAULT_MAX.getYear();
     // as Gestures' swipe
@@ -591,6 +723,7 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
     private static final PseudoClass EXPANDED = PseudoClass.getPseudoClass("expanded");
     // UICalendarView's "MON" and Material's "M", by default the phone's system's
     private static final TextStyle DEFAULT_WEEKDAY_STYLE = Motion.ANDROID ? TextStyle.NARROW_STANDALONE : TextStyle.SHORT_STANDALONE;
+    private static final YearPicker DEFAULT_YEAR_PICKER = Motion.ANDROID ? YearPicker.GRID : YearPicker.WHEELS;
 
     private static final CssMetaData<CalendarView, TextStyle> WEEKDAY_STYLE = new CssMetaData<>("-mobile-weekday-style",
             StyleConverter.getEnumConverter(TextStyle.class), DEFAULT_WEEKDAY_STYLE) {
@@ -604,11 +737,24 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
             return ((CalendarViewSkin) control.getSkin()).weekdayStyle;
         }
     };
+    private static final CssMetaData<CalendarView, YearPicker> YEAR_PICKER = new CssMetaData<>("-mobile-year-picker",
+            StyleConverter.getEnumConverter(YearPicker.class), DEFAULT_YEAR_PICKER) {
+        @Override
+        public boolean isSettable(CalendarView control) {
+            return control.getSkin() instanceof CalendarViewSkin skin && !skin.yearPicker.isBound();
+        }
+
+        @Override
+        public StyleableProperty<YearPicker> getStyleableProperty(CalendarView control) {
+            return ((CalendarViewSkin) control.getSkin()).yearPicker;
+        }
+    };
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(MotionSkin.getClassCssMetaData());
         list.add(WEEKDAY_STYLE);
+        list.add(YEAR_PICKER);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 

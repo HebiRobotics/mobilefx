@@ -28,10 +28,19 @@ $nav-color: -color-accent-fg !default;
 // of the title's chevron, and while the month and year wheels show
 $chevron-rotate: 0 !default;
 $chevron-rotate-expanded: 90 !default;
+// what a tap on the title shows, wheels for month and year or a grid of the years
+$year-picker: wheels !default;
+// the grid's years in pills, three to a row, a row as tall as a year's touch target
+$year-width: 72px !default;
+$year-height: 36px !default;
+$year-row-height: 52px !default;
+$year-grid-padding: 0 !default;
+$year-role: body !default;
 
 .calendar-view {
   -color-calendar-nav: $nav-color;
   -mobile-weekday-style: $weekday-style;
+  -mobile-year-picker: $year-picker;
   -fx-padding: $padding;
 
   > .title {
@@ -100,6 +109,38 @@ $chevron-rotate-expanded: 90 !default;
 
     &:disabled {
       -fx-opacity: 0.38;
+    }
+  }
+
+  > .years .year-grid {
+    -fx-padding: $year-grid-padding;
+
+    > .year {
+      -fx-pref-width: $year-width;
+      -fx-pref-height: $year-row-height;
+      -fx-alignment: center;
+      -fx-text-fill: -color-fg-muted;
+      -fx-background-insets: ($year-row-height - $year-height) * 0.5 0;
+      -fx-background-radius: shape.$radius-full;
+      -fx-border-insets: ($year-row-height - $year-height) * 0.5 0;
+      -fx-border-radius: shape.$radius-full;
+      @include type($year-role);
+
+      &:active {
+        -fx-background-color: -color-bg-pressed;
+      }
+
+      &:today {
+        -fx-text-fill: -color-accent-fg;
+        -fx-border-color: -color-accent-fg;
+        -fx-border-width: $today-border-width;
+      }
+
+      &:selected {
+        -fx-background-color: -color-accent-emphasis;
+        -fx-text-fill: -color-fg-emphasis;
+        -fx-font-weight: $selected-font-weight;
+      }
     }
   }
 }

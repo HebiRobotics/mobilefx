@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.css.PseudoClass;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -23,6 +24,7 @@ public class TextButton extends HBox {
         getStyleClass().add("text-button");
         if (icon != null) {
             getChildren().add(icon.create());
+            pseudoClassStateChanged(LEADING_ICON, true);
         }
         label.setText(text);
         getChildren().add(label);
@@ -55,5 +57,7 @@ public class TextButton extends HBox {
     }
 
     private final Label label = new Label();
+
+    private static final PseudoClass LEADING_ICON = PseudoClass.getPseudoClass("leading-icon");
 
 }

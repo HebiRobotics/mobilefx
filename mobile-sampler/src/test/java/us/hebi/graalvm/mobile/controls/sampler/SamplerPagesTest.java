@@ -185,6 +185,7 @@ public class SamplerPagesTest {
             {"Large title", "Bars", "Large title"},
             {"Medium title scrolled", "Medium title scrolled", null},
             {"Tab bar list", "Tab bar list", null},
+            {"Text", "Text", null},
             {"Keyboard pan", "Keyboard pan", null},
             {"Popover", "Popover", null},
             {"Popover compact", "Popover compact", null},

@@ -1,8 +1,12 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.css.CssMetaData;
+import javafx.css.SimpleStyleableBooleanProperty;
+import javafx.css.StyleConverter;
 import javafx.css.Styleable;
+import javafx.css.StyleableBooleanProperty;
 import javafx.css.StyleableObjectProperty;
+import javafx.css.StyleableProperty;
 import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.control.ChoiceBox;
@@ -28,7 +32,9 @@ import java.util.List;
  * it without room below, and for -mobile-motion ios it lies over the box as UIMenu over its button, like
  * {@link ScrollingComboBoxSkin}'s list. Without a root the stock skin shows its menu in a window over
  * the box with the selected item on it, as a desktop's popup button does. The closed box is as wide as
- * -mobile-width says ({@link BoxWidth}).
+ * -mobile-width says ({@link BoxWidth}). With -mobile-group-titles false the menu leaves out the groups' titles
+ * (a SeparatorMenuItem whose content has the style class title), as Material's menu, whose groups only a
+ * divider parts.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -143,7 +149,9 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         for (int i = 0; i < control.getItems().size(); i++) {
             T value = control.getItems().get(i);
             if (value instanceof SeparatorMenuItem separator) {
-                items.add(separator);
+                if (groupTitles.get() || !isTitle(separator)) {
+                    items.add(separator);
+                }
             } else if (value instanceof Separator) {
                 items.add(new SeparatorMenuItem());
             } else {
@@ -165,11 +173,16 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         return items;
     }
 
+    private static boolean isTitle(SeparatorMenuItem separator) {
+        return separator.getContent() != null && separator.getContent().getStyleClass().contains(SceneMenu.TITLE);
+    }
+
     private final Label label;
     private final Region openButton;
     private final LongestItem<T> longest = new LongestItem<>(() -> getSkinnable().requestLayout());
     private final StyleableObjectProperty<BoxWidth> width = BoxWidth.property(this, getSkinnable(), WIDTH);
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableBooleanProperty groupTitles = new SimpleStyleableBooleanProperty(GROUP_TITLES, this, "groupTitles", true);
     private final EventHandler<MouseEvent> onPressed = event -> openAtPress = getSkinnable().isShowing();
     private final EventHandler<MouseEvent> onReleased = this::released;
     private boolean openAtPress;
@@ -181,12 +194,25 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
             control -> ((DropDownChoiceBoxSkin<?>) control.getSkin()).width);
     private static final CssMetaData<ChoiceBox<?>, Motion.Style> MOTION = Motion.styleMetaData(
             control -> ((DropDownChoiceBoxSkin<?>) control.getSkin()).motion);
+    private static final CssMetaData<ChoiceBox<?>, Boolean> GROUP_TITLES = new CssMetaData<>("-mobile-group-titles",
+            StyleConverter.getBooleanConverter(), true) {
+        @Override
+        public boolean isSettable(ChoiceBox<?> control) {
+            return control.getSkin() instanceof DropDownChoiceBoxSkin<?> skin && !skin.groupTitles.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Boolean> getStyleableProperty(ChoiceBox<?> control) {
+            return ((DropDownChoiceBoxSkin<?>) control.getSkin()).groupTitles;
+        }
+    };
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(ChoiceBoxSkin.getClassCssMetaData());
         list.add(WIDTH);
         list.add(MOTION);
+        list.add(GROUP_TITLES);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 

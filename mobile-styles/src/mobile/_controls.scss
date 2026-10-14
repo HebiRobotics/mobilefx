@@ -79,6 +79,13 @@ $spinner-target-padding: math.div($min-target - $spinner-button-height, 2);
 // an action of UIAlertController and the gap to the next one, beside or below it
 $alert-button-height: 48px !default;
 $alert-button-spacing: 8px !default;
+// TextButton's fill inside the minimum target, its text's inset, the flat one's, and the inset after the text
+// beside a leading icon, null for the same as before it
+$text-button-height: $min-target !default;
+$text-button-radius: $radius !default;
+$text-button-padding-x: 14px !default;
+$text-button-flat-padding-x: 10px !default;
+$text-button-icon-padding-end: null !default;
 // UIRefreshControl's spinner and one of its spokes
 $refresh-size: 30px !default;
 $refresh-spoke-width: 3.67px !default;
@@ -95,6 +102,8 @@ $scroll-bar-width: 8px !default;
 $scroll-bar-margin: 0 !default;
 $scroll-bar-end-margin: 0 !default;
 $scroll-bar-track: cfg.$scrollbar-color-track !default;
+// a hairline over the edge-to-edge tab bar
+$tab-bar-hairline: true !default;
 // Material 3's navigation rail, which Shell shows on Android from the medium width on
 $rail-width: 80px !default;
 $rail-item-height: 56px !default;
@@ -992,7 +1001,9 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 
 .tab-bar {
   -fx-background-color: -color-bg-default;
-  -fx-border-color: -color-border-default transparent transparent transparent;
+  @if $tab-bar-hairline {
+    -fx-border-color: -color-border-default transparent transparent transparent;
+  }
   -fx-padding: 4px 0 8px 0;
 }
 
@@ -1247,16 +1258,10 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   -fx-min-height: $min-target;
   -fx-alignment: center;
   -fx-spacing: 6px;
-  -fx-padding: 0 14px;
+  -fx-padding: 0 $text-button-padding-x;
   -fx-background-color: -color-neutral-muted;
-
-  // UIButton's capsule of 34 pt inside the target, as the stock buttons
-  @if $ios {
-    -fx-background-insets: 5px 0;
-    -fx-background-radius: 999px;
-  } @else {
-    -fx-background-radius: $radius;
-  }
+  -fx-background-insets: math.div($min-target - $text-button-height, 2) 0;
+  -fx-background-radius: $text-button-radius;
 
   .label {
     -fx-font-weight: bold;
@@ -1303,7 +1308,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   // text only, e.g. in a group header
   &.flat {
     -fx-background-color: transparent;
-    -fx-padding: 0 10px;
+    -fx-padding: 0 $text-button-flat-padding-x;
 
     .label {
       -fx-text-fill: -color-accent-fg;
@@ -1312,6 +1317,12 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 
     &:active {
       -fx-background-color: -color-bg-pressed;
+    }
+  }
+
+  @if $text-button-icon-padding-end {
+    &:leading-icon {
+      -fx-padding: 0 $text-button-icon-padding-end 0 $text-button-padding-x;
     }
   }
 

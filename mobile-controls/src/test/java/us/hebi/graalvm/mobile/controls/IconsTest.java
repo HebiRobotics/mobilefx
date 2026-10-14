@@ -50,6 +50,7 @@ public class IconsTest {
                 assertEquals(StrokeLineCap.ROUND, stroke.getTopStyle().getLineCap(), platform.name());
                 assertEquals(StrokeLineJoin.ROUND, stroke.getTopStyle().getLineJoin(), platform.name());
                 assertFalse(icon.isScaleShape(), platform.name() + " a scaled shape gets an inner stroke");
+                assertTrue(icon.isCache(), platform.name() + " drawn from a texture, not rasterized for every frame");
             });
         }
     }

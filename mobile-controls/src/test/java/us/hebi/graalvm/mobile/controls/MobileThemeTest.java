@@ -12,6 +12,8 @@ import javafx.scene.control.Labeled;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -145,6 +147,9 @@ public class MobileThemeTest {
             assertEquals("Roboto", FxPlatform.runAndWait(() -> plain.getFont().getName()));
             assertEquals("Roboto Bold", FxPlatform.runAndWait(() -> bold.getFont().getName()));
             assertEquals("Roboto Medium", FxPlatform.runAndWait(() -> medium.getFont().getName()));
+            var font = Font.font("Roboto", FontWeight.BOLD, 17);
+            assertEquals("Roboto Bold", font.getName());
+            assertEquals("Bold", font.getStyle());
         } finally {
             FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         }

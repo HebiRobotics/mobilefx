@@ -1,9 +1,11 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -12,6 +14,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -136,6 +139,31 @@ public class ProgressSkinsTest {
     }
 
     @Test
+    public void standsStillOutOfSight() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var bar = FxPlatform.runAndWait(() -> bar(ProgressBar.INDETERMINATE_PROGRESS));
+            var indicator = FxPlatform.runAndWait(() -> new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
+            var scroll = FxPlatform.runAndWait(() -> {
+                var space = new Region();
+                space.setMinHeight(1000);
+                return new ScrollPane(new VBox(space, bar, indicator));
+            });
+            var scene = show(platform, scroll);
+            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(false));
+            FxPlatform.waitForEvents();
+            String still = FxPlatform.runAndWait(() -> parts(bar) + parts(indicator));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertTrue(animating(bar), platform.name());
+                assertTrue(animating(indicator), platform.name());
+                assertEquals(still, parts(bar) + parts(indicator), platform.name() + " below the viewport");
+                scroll.setVvalue(1);
+            });
+            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !still.equals(parts(bar) + parts(indicator))));
+        }
+    }
+
+    @Test
     public void runsUnderReducedMotion() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var bar = FxPlatform.runAndWait(() -> bar(ProgressBar.INDETERMINATE_PROGRESS));
@@ -216,6 +244,20 @@ public class ProgressSkinsTest {
                 .filter(node -> node != control && node.isVisible())
                 .map(Region.class::cast)
                 .toList();
+    }
+
+    // where every part is and how it shows
+    private static String parts(Parent control) {
+        var text = new StringBuilder();
+        for (Node part : control.getChildrenUnmodifiable()) {
+            text.append(part.getLayoutX()).append(' ').append(part.getLayoutBounds()).append(' ').append(part.getOpacity())
+                    .append(' ').append(part.getRotate()).append(' ').append(part.isVisible());
+            if (part instanceof Arc arc) {
+                text.append(' ').append(arc.getStartAngle()).append(' ').append(arc.getLength());
+            }
+            text.append('\n');
+        }
+        return text.toString();
     }
 
     private static Arc arc(Node control, String selector) {

@@ -5,6 +5,8 @@ import javafx.animation.Interpolator;
 import javafx.animation.Transition;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ProgressIndicator;
 import javafx.stage.Window;
@@ -14,6 +16,7 @@ import javafx.util.Duration;
  * The endless cycle of the progress skins: runs while the control is indeterminate, visible and in a
  * showing window, also under reduced motion as UIKit's and Material's do, otherwise the skin shows a
  * still frame. A running animation holds its skin, so it stops as soon as the control leaves the scene.
+ * Out of sight, e.g. scrolled away, the parts stay where they are until it shows again.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -36,7 +39,10 @@ final class ProgressLoop {
             @Override
             protected void interpolate(double fraction) {
                 ProgressLoop.this.fraction = fraction;
-                onFrame.run();
+                // a frame out of sight still repaints the whole scene, 11 ms of the render thread on the S20
+                if (isInSight()) {
+                    onFrame.run();
+                }
             }
         };
         showing = control.sceneProperty().flatMap(Scene::windowProperty).flatMap(Window::showingProperty).orElse(false);
@@ -68,6 +74,21 @@ final class ProgressLoop {
     private void update() {
         playOrStop();
         onFrame.run();
+    }
+
+    // within the scene and every clip above it, e.g. not scrolled out of a ScrollPane's viewport
+    private boolean isInSight() {
+        var scene = control.getScene();
+        if (scene == null) {
+            return false;
+        }
+        Bounds bounds = control.localToScene(control.getBoundsInLocal());
+        for (Node node = control; node != null; node = node.getParent()) {
+            if (!node.isVisible() || node.getClip() != null && !node.localToScene(node.getClip().getBoundsInParent()).intersects(bounds)) {
+                return false;
+            }
+        }
+        return bounds.intersects(0, 0, scene.getWidth(), scene.getHeight());
     }
 
     private void playOrStop() {

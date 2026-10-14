@@ -14,7 +14,7 @@ import javafx.scene.transform.Translate;
 
 /**
  * The lens over the text under a finger, on the magnifier layer of the control's {@link MobileRoot} while
- * {@link TextTouch} shows it: UIKit's loupe, which grows out of the finger, or Android's Magnifier (style class
+ * {@link TextTouch} shows it: UIKit's loupe, which rises out of the line, or Android's Magnifier (style class
  * "text-magnifier", pseudo-class "handle" over a dragged handle, parts "highlight" and "caret").
  * It draws the text again, larger, with its selection and caret, so a move of the finger is a move of that
  * text and nothing is rendered twice. It takes no touch and there is none without a root.
@@ -48,7 +48,7 @@ final class Magnifier {
      * @param at     [control px] the lens's middle sideways and its lower edge, above which the theme lifts it: on
      *               the top of the line for UIKit's, on its middle for Android's
      * @param handle over a dragged handle
-     * @param grows  out of its lower edge as UIKit's, where the scene does not prefer reduced motion
+     * @param grows  out of the line point as UIKit's, where the scene does not prefer reduced motion
      */
     void show(Point2D line, Point2D at, boolean handle, boolean grows) {
         var root = MobileRoot.of(control);
@@ -84,18 +84,24 @@ final class Magnifier {
         Point2D onLayer = layer.sceneToLocal(control.localToScene(at));
         x = Math.max(0, Math.min(onLayer.getX() - width / 2, layer.getWidth() - width));
         y = onLayer.getY() - height;
+        start = layer.sceneToLocal(control.localToScene(line));
         if (!appears) {
-            scale(growth.getValue());
+            place();
         } else if (grows && Motion.isOn(control)) {
+            rise.set(0);
             growth.set(START);
+            rise.animateTo(Motion.IOS_MAGNIFIER_RISE, 1);
             growth.animateTo(Motion.IOS_MAGNIFIER, 1, START_VELOCITY);
+            root.play(rise);
             root.play(growth);
         } else {
+            rise.set(1);
             growth.set(1);
         }
     }
 
     void hide() {
+        rise.stop();
         growth.stop();
         if (layer != null) {
             layer.children().remove(lens);
@@ -127,13 +133,16 @@ final class Magnifier {
         caret.getElements().setAll(ranged || copy.getCaretShape() == null ? NONE : copy.getCaretShape());
     }
 
-    // about the middle of its lower edge, opaque from 100 ms on
-    private void scale(double value) {
-        lens.setScaleX(value);
-        lens.setScaleY(value);
-        lens.setOpacity(Math.max(0, Math.min(1, (value - START) / (OPAQUE - START))));
+    // from its middle on the line point up to its place, wider than its width for a while
+    private void place() {
+        double risen = rise.getValue();
+        lens.setScaleX(growth.getValue());
+        lens.setScaleY(START + (1 - START) * risen);
+        lens.setOpacity(Math.min(1, risen / OPAQUE));
         if (layer != null) {
-            lens.relocate(layer.snapPositionX(x), layer.snapPositionY(y + (1 - value) * height / 2));
+            double fromX = start.getX() - width / 2;
+            double fromY = start.getY() - height / 2 - lens.getTranslateY();
+            lens.relocate(layer.snapPositionX(fromX + (x - fromX) * risen), layer.snapPositionY(fromY + (y - fromY) * risen));
         }
     }
 
@@ -149,17 +158,20 @@ final class Magnifier {
     // the lens's middle, and the text's point that is on it
     private final Translate middle = new Translate();
     private final Translate shown = new Translate();
-    private final SpringTransition growth = new SpringTransition(0.001, this::scale);
+    // the way up and the height, and the width, also for the tests
+    final SpringTransition rise = new SpringTransition(0.001, value -> place());
+    final SpringTransition growth = new SpringTransition(0.001, value -> place());
     private MobileRoot.LayerRegion layer;
-    // [layer px] the lens at its full size, before the theme's gap
+    // [layer px] the lens at its full size, before the theme's gap, and the line point it rises from
     private double x, y, width, height;
+    private Point2D start = Point2D.ZERO;
 
     private static final PseudoClass HANDLE = PseudoClass.getPseudoClass("handle");
     private static final PathElement[] NONE = {};
-    // UIKit's loupe of iOS 27 is first seen at about a third of its size, growing by 4 sizes a second, and is
-    // opaque after 100 ms, where Motion.IOS_MAGNIFIER has it at 0.68
-    private static final double START = 0.3;
-    private static final double START_VELOCITY = 4;
-    private static final double OPAQUE = 0.68;
+    // UIKit's loupe of iOS 27 is first seen on the line at about a quarter of its size, its width growing by 3.5 sizes
+    // a second, and is opaque after about 100 ms, where Motion.IOS_MAGNIFIER_RISE has it at 0.55
+    private static final double START = 0.25;
+    private static final double START_VELOCITY = 3.5;
+    private static final double OPAQUE = 0.45;
 
 }

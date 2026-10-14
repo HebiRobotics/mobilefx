@@ -14,7 +14,8 @@ import java.time.YearMonth;
 /**
  * A month of days to pick a date from, like UICalendarView and the inline UIDatePicker on iOS and
  * Material 3's date picker on Android, one implementation for both ({@link CalendarViewSkin}). The
- * chevrons and a sideways swipe change the month, a tap on the month and year shows wheels for both.
+ * chevrons and a sideways swipe change the month, a tap on the month and year shows wheels for both on
+ * iOS and a grid of the years on Android.
  * Named after UICalendarView and Android's CalendarView, the stock DatePicker is the field that opens
  * one in its popup ({@link CalendarDatePickerSkin}).
  *

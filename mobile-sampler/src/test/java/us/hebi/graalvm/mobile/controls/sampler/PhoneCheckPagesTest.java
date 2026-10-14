@@ -31,6 +31,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.text.Text;
 import javafx.stage.PopupWindow;
 import javafx.stage.Screen;
 import javafx.stage.Window;
@@ -56,7 +57,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * The pages for what only a phone shows, each in its theme on its phone's screen below the phone sampler's bar:
  * the Shell page pushes a page for iOS's swipe back and opens an action sheet over the page, and the menus at
  * the bottom sit in the lower half of the screen, where they open upward, and the stacked overlays open from
- * rows that fit without scrolling, each on its layer of the page's root, where back closes the topmost first
+ * rows that fit without scrolling, each on its layer of the page's root, where back closes the topmost first,
+ * and the Text page has the rows of MotionRef's
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -177,6 +179,39 @@ public class PhoneCheckPagesTest {
                 hidePopups();
                 FxPlatform.waitForEvents();
             }
+        }
+    }
+
+    // MotionRef's rows from x = 16 on the screen, Android's weights from the bundled Roboto, and a 34 row past the
+    // S20's edge without a sideways scroll
+    @Test
+    public void textPageHasMotionRefsRows() throws Exception {
+        double[] sizes = {13, 13, 13, 17, 17, 17, 34, 34, 34, 34, 34, 34};
+        for (Phone phone : Phone.values()) {
+            var content = showInThePhoneSampler(phone, "Text");
+            FxPlatform.runAndWait(() -> {
+                var rows = content.getChildrenUnmodifiable().stream().map(Text.class::cast).toList();
+                assertEquals(sizes.length, rows.size(), phone + " rows");
+                double y = phone.pageTop + 16;
+                for (int i = 0; i < rows.size(); i++) {
+                    double pitch = 2 * sizes[i] + 8;
+                    var origin = rows.get(i).localToScene(0, 0);
+                    assertEquals(16, origin.getX(), 1e-9, phone + " row " + i);
+                    assertEquals(y + pitch / 2, origin.getY(), 1e-9, phone + " row " + i);
+                    assertEquals(sizes[i], rows.get(i).getFont().getSize(), phone + " row " + i);
+                    y += pitch;
+                }
+                var names = rows.subList(0, 3).stream().map(row -> row.getFont().getName()).toList();
+                if (phone.platform == MobileOs.ANDROID) {
+                    assertEquals(List.of("Roboto", "Roboto Medium", "Roboto Bold"), names, phone + " weights");
+                    assertTrue(sceneBounds(rows.get(8)).getMaxX() > phone.width, phone + " past the edge " + sceneBounds(rows.get(8)));
+                } else {
+                    assertNotEquals(names.get(0), names.get(1), phone + " weights");
+                    assertEquals(names.get(1), names.get(2), phone + " semibold is the bold System font");
+                }
+                var scroll = (ScrollPane) content.getScene().lookup(".scroll-pane");
+                assertEquals(scroll.getViewportBounds().getWidth(), content.getLayoutBounds().getWidth(), phone + " no sideways scroll");
+            });
         }
     }
 

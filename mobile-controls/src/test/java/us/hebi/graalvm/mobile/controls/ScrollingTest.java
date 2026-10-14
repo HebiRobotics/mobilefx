@@ -144,6 +144,17 @@ public class ScrollingTest {
             fire(last, MouseEvent.MOUSE_RELEASED, 100);
             assertEquals(0, skinDrags[0], "drags that reached the skin");
             assertEquals(scroll.getVmax(), scroll.getVvalue(), 0);
+
+            // a finger beside content narrower than the viewport, e.g. right of the sampler's lines, is on the skin's
+            // pane that holds the content, where with INPUT_TOUCH the skin panned it a second time and on past the end
+            var beside = rows.getParent();
+            fire(beside, MouseEvent.MOUSE_PRESSED, 300);
+            for (double y = 290; y >= 100; y -= 10) {
+                fire(beside, MouseEvent.MOUSE_DRAGGED, y);
+            }
+            fire(beside, MouseEvent.MOUSE_RELEASED, 100);
+            assertEquals(0, skinDrags[0], "drags beside the content that reached the skin");
+            assertEquals(scroll.getVmax(), scroll.getVvalue(), 0);
         });
     }
 
@@ -612,6 +623,131 @@ public class ScrollingTest {
                 fire(content, MouseEvent.MOUSE_RELEASED, 200);
             }
         });
+    }
+
+    // UIScrollView in a scrolling one, measured on an iPhone 14 Pro (iOS 27): a drag on the inner one that goes past its
+    // end rubber-bands it by its own viewport and springs it back after the lift, the page stays. Android stretches it.
+    @Test
+    public void nestedPaneGoesPastItsEnd() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var inner = lines();
+                var page = page(platform, inner);
+                long[] nanos = clock(inner);
+                var lines = inner.getContent();
+                double viewport = inner.getViewportBounds().getHeight();
+                double range = lines.getLayoutBounds().getHeight() - viewport;
+                scrollTo(inner, range - 100);
+                var line = ((VBox) lines).getChildren().get(10);
+
+                // the first drag passes the slop, the next 100 px reach the end
+                fire(line, MouseEvent.MOUSE_PRESSED, FINGER);
+                for (double dy = 10; dy <= 180; dy += 10) {
+                    nanos[0] += TOUCH_NANOS;
+                    fire(line, MouseEvent.MOUSE_DRAGGED, FINGER - dy);
+                }
+                assertEquals(range, Scrolling.getOffset(inner), 1E-6, platform + " at its end");
+                if (platform == MobileOs.IOS) {
+                    assertEquals(Scrolling.rubberBand(70, viewport), pastTheEdge(lines), 1E-6, platform + " past its end");
+                } else {
+                    assertEquals(Scrolling.stretch(70, viewport), pastTheEdge(lines), 1E-6, platform + " stretched");
+                }
+                assertEquals(0, Scrolling.getOffset(page), 0, platform + " the page stays");
+                assertEquals(0, pastTheEdge(page.getContent()), 0, platform + " the page stays inside its edges");
+
+                // held, then lifted
+                nanos[0] += 1_000_000_000L;
+                fire(line, MouseEvent.MOUSE_RELEASED, FINGER - 180);
+                var bounce = ((Scrolling) inner.getProperties().get(Scrolling.class)).bounce;
+                assertEquals(Animation.Status.RUNNING, bounce.getStatus(), platform + " springs back");
+                bounce.interpolate(1);
+                assertEquals(0, pastTheEdge(lines), 0, platform + " back at its end");
+                assertEquals(range, Scrolling.getOffset(inner), 1E-6, platform.name());
+                assertEquals(0, Scrolling.getOffset(page), 0, platform + " the page stays");
+                bounce.stop();
+            }
+        });
+    }
+
+    // the same for a fling into either end, which bounces the inner one past it and not the page
+    @Test
+    public void nestedPaneBouncesAtItsEnds() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                for (double speed : new double[]{1200, -1200}) {
+                    var what = platform + (speed > 0 ? " at its end" : " at its top");
+                    var inner = lines();
+                    var page = page(platform, inner);
+                    var lines = inner.getContent();
+                    double range = lines.getLayoutBounds().getHeight() - inner.getViewportBounds().getHeight();
+                    scrollTo(inner, speed > 0 ? range - 150 : 150);
+                    var line = ((VBox) lines).getChildren().get(10);
+                    var scrolling = flick(inner, line, false, speed, 4, 1, 0);
+                    var fling = scrolling.fling;
+                    assertEquals(Animation.Status.RUNNING, fling.getStatus(), what + " flung");
+                    double seconds = fling.getCycleDuration().toSeconds();
+                    for (double t = FRAME_SECONDS; fling.getStatus() == Animation.Status.RUNNING; t += FRAME_SECONDS) {
+                        assertTrue(t < seconds, what + " reaches it");
+                        fling.interpolate(t / seconds);
+                    }
+                    assertEquals(speed > 0 ? range : 0, Scrolling.getOffset(inner), 1E-6, what);
+
+                    var bounce = scrolling.bounce;
+                    assertEquals(Animation.Status.RUNNING, bounce.getStatus(), what + " goes on past it");
+                    double cycle = bounce.getCycleDuration().toSeconds(), peak = 0;
+                    for (double s = 0; s < cycle; s += 0.001) {
+                        bounce.interpolate(s / cycle);
+                        peak = Math.max(peak, pastTheEdge(lines));
+                        assertEquals(0, Scrolling.getOffset(page), 0, what + " the page stays");
+                        assertEquals(0, pastTheEdge(page.getContent()), 0, what + " the page stays inside its edges");
+                    }
+                    // pixels on iOS, a part of the length on Android
+                    assertTrue(peak > (platform == MobileOs.IOS ? 10 : 0), what + " bounced " + peak + " past it");
+                    bounce.interpolate(1);
+                    assertEquals(0, pastTheEdge(lines), 0, what + " back");
+                    bounce.stop();
+                }
+            }
+        });
+    }
+
+    // a drag that starts with the inner one at its end moves the page, as UIScrollView hands it on at the touch
+    @Test
+    public void nestedPaneAtItsEndLeavesTheDragToThePage() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var inner = lines();
+                var page = longPage(platform, inner);
+                var lines = inner.getContent();
+                double range = lines.getLayoutBounds().getHeight() - inner.getViewportBounds().getHeight();
+                scrollTo(inner, range);
+                var line = ((VBox) lines).getChildren().get(10);
+                fire(line, MouseEvent.MOUSE_PRESSED, FINGER);
+                for (double dy = 10; dy <= 180; dy += 10) {
+                    fire(line, MouseEvent.MOUSE_DRAGGED, FINGER - dy);
+                }
+                assertEquals(170, Scrolling.getOffset(page), 1E-6, platform + " the page follows the finger");
+                assertEquals(range, Scrolling.getOffset(inner), 1E-6, platform + " stays at its end");
+                assertEquals(0, pastTheEdge(lines), 0, platform + " stays inside its edges");
+                fire(line, MouseEvent.MOUSE_RELEASED, FINGER - 180);
+                ((Scrolling) page.getProperties().get(Scrolling.class)).stop();
+            }
+        });
+    }
+
+    // the sampler's: 20 lines in a pane of 112 px
+    private static ScrollPane lines() {
+        var lines = new VBox();
+        for (int i = 1; i <= 20; i++) {
+            lines.getChildren().add(new Label("Line " + i));
+        }
+        var scroll = new ScrollPane(lines);
+        scroll.setMinHeight(112);
+        scroll.setMaxHeight(112);
+        return scroll;
     }
 
     /**

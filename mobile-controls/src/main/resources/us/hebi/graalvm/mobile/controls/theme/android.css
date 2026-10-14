@@ -5934,7 +5934,6 @@ Text {
 
 .tab-bar {
   -fx-background-color: -color-bg-default;
-  -fx-border-color: -color-border-default transparent transparent transparent;
   -fx-padding: 4px 0 8px 0;
 }
 
@@ -6072,9 +6071,10 @@ Text {
   -fx-min-height: 48px;
   -fx-alignment: center;
   -fx-spacing: 6px;
-  -fx-padding: 0 14px;
+  -fx-padding: 0 12px;
   -fx-background-color: -color-neutral-muted;
-  -fx-background-radius: 20px;
+  -fx-background-insets: 4px 0;
+  -fx-background-radius: 999px;
 }
 .text-button .label {
   -fx-font-weight: bold;
@@ -6110,7 +6110,7 @@ Text {
 }
 .text-button.flat {
   -fx-background-color: transparent;
-  -fx-padding: 0 10px;
+  -fx-padding: 0 12px;
 }
 .text-button.flat .label {
   -fx-text-fill: -color-accent-fg;
@@ -6118,6 +6118,9 @@ Text {
 }
 .text-button.flat:active {
   -fx-background-color: -color-bg-pressed;
+}
+.text-button:leading-icon {
+  -fx-padding: 0 16px 0 12px;
 }
 .text-button:disabled {
   -fx-opacity: 0.4;
@@ -7271,6 +7274,7 @@ Text {
 .calendar-view {
   -color-calendar-nav: -color-fg-muted;
   -mobile-weekday-style: narrow-standalone;
+  -mobile-year-picker: grid;
   -fx-padding: 0 12px;
 }
 .calendar-view > .title {
@@ -7329,6 +7333,33 @@ Text {
 }
 .calendar-view > .pages > .month > .day:disabled {
   -fx-opacity: 0.38;
+}
+.calendar-view > .years .year-grid {
+  -fx-padding: 0 22px;
+}
+.calendar-view > .years .year-grid > .year {
+  -fx-pref-width: 72px;
+  -fx-pref-height: 52px;
+  -fx-alignment: center;
+  -fx-text-fill: -color-fg-muted;
+  -fx-background-insets: 8px 0;
+  -fx-background-radius: 999px;
+  -fx-border-insets: 8px 0;
+  -fx-border-radius: 999px;
+  -fx-font-size: 16px;
+}
+.calendar-view > .years .year-grid > .year:active {
+  -fx-background-color: -color-bg-pressed;
+}
+.calendar-view > .years .year-grid > .year:today {
+  -fx-text-fill: -color-accent-fg;
+  -fx-border-color: -color-accent-fg;
+  -fx-border-width: 1px;
+}
+.calendar-view > .years .year-grid > .year:selected {
+  -fx-background-color: -color-accent-emphasis;
+  -fx-text-fill: -color-fg-emphasis;
+  -fx-font-weight: normal;
 }
 
 .combo-box-popup > .calendar-view {

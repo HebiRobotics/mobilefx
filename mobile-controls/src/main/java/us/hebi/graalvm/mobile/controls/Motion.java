@@ -111,9 +111,11 @@ public class Motion {
     public static final Spring SEGMENT_TAP = new Spring(0.63, 0.70);
     // under Reduce Motion it does not slide and fades in at the new segment, measured on iOS 27 as about 0.13 s
     public static final Duration SEGMENT_DISSOLVE = Duration.millis(130);
-    // UIKit's loupe over the text under a finger: from about a third of its size past it, 109 % at 0.4 s, settled at
-    // 0.8 s, fitted to its width per frame on iOS 27 with an rms of 0.015 (Magnifier has the start)
-    public static final Spring IOS_MAGNIFIER = new Spring(0.78, 0.64);
+    // UIKit's loupe over the text under a finger rises from the line to its place while its height grows, and its width
+    // grows past it, 109 % at 0.42 s, 100 % at 0.8 s. Fitted to its width and top edge per frame on iOS 27 with an rms
+    // of 3.2 pt (Magnifier has the start)
+    public static final Spring IOS_MAGNIFIER = new Spring(0.85, 0.60);
+    public static final Spring IOS_MAGNIFIER_RISE = new Spring(0.34, 1.0);
     // UISlider's thumb to a value set by code, not measured
     public static final Spring SLIDER = new Spring(0.40, 0.85);
     // UIStepper while held: the first step 0.654 s after the press, five more 0.50 s apart, then one every 0.10 s,

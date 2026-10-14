@@ -195,6 +195,8 @@ public class ShellContentInsetTest {
             var shell = phone(MobileOs.ANDROID, WIDTH, HEIGHT, page, listPage);
             var tabBar = shell.lookup(".tab-bar");
             assertEquals(HEIGHT, inScene(tabBar).getMaxY());
+            var border = ((Region) tabBar).getBorder();
+            assertTrue(border == null || border.getStrokes().isEmpty(), "no line over Material's navigation bar");
             assertEquals(0, page.getContentInset());
             assertEquals(inScene(tabBar).getMinY(), inScene(scroll).getMaxY(), "the page ends above the bar");
             var viewport = scroll.lookup(".viewport");

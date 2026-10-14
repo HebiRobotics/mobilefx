@@ -35,6 +35,7 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.PopupControl;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Separator;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.SplitMenuButton;
 import javafx.scene.control.TextField;
@@ -65,6 +66,7 @@ import us.hebi.graalvm.mobile.controls.MobileRoot.Layer;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 
@@ -1662,6 +1664,79 @@ public class SceneMenuTest {
                 });
             }
         }
+    }
+
+    // a ChoiceBox's titled groups break as a menu's: the line, then the title as a menu's section title. Without
+    // titles (-mobile-group-titles false) only the line parts them, in Material's 4 + 1 + 4 dp band on Android and
+    // UIMenu's 10 + 1 + 10 pt on iOS.
+    @Test
+    public void choiceBoxGroupsBreakAsAMenusOrByTheLineAlone() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var button = (MenuButton) control(platform, "MenuButton");
+            FxPlatform.runAndWait(() -> button.getItems().setAll(SceneMenu.title("A"), new MenuItem("One"),
+                    new SeparatorMenuItem(), SceneMenu.title("B"), new MenuItem("Two")));
+            var buttonPage = page(button, 100, 60);
+            FxPlatform.runAndWait(button::show);
+            FxPlatform.waitForEvents();
+            var menu = FxPlatform.runAndWait(() -> {
+                var groupBreak = groupBreak(buttonPage.root, buttonPage.root.lookupAll(".scene-menu .menu-item.title > .label"));
+                button.hide();
+                return groupBreak;
+            });
+            for (boolean titles : new boolean[]{true, false}) {
+                var what = platform + (titles ? " with titles" : " without titles");
+                var choice = FxPlatform.runAndWait(() -> {
+                    MobileTheme.setPlatform(platform);
+                    var box = new ChoiceBox<Object>();
+                    box.getItems().addAll(choiceTitle("A"), "One", new Separator(), choiceTitle("B"), "Two");
+                    if (!titles) {
+                        box.setStyle("-mobile-group-titles: false");
+                    }
+                    return box;
+                });
+                var page = page(choice, 100, 60);
+                FxPlatform.runAndWait(() -> show(choice));
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var shown = page.root.lookupAll(".scene-menu .label.title");
+                    var groupBreak = groupBreak(page.root, shown);
+                    assertEquals(1, page.root.lookupAll(".scene-menu .separator .line").size(), what + " lines");
+                    if (titles) {
+                        assertEquals(List.of("A", "B"), shown.stream().map(title -> ((Label) title).getText()).toList(), what);
+                        assertTrue(shown.stream().allMatch(title -> title.isVisible() && title.getLayoutBounds().getHeight() > 0), what);
+                        for (int i = 0; i < menu.size(); i++) {
+                            assertEquals(menu.get(i), groupBreak.get(i), 0.5, what + " as the menu's " + groupBreak + " " + menu);
+                        }
+                    } else {
+                        assertEquals(Set.of(), shown, what);
+                        double band = platform == MobileOs.IOS ? 10 : 4;
+                        assertEquals(band, groupBreak.get(0), 0.5, what + " above the line");
+                        assertEquals(1, groupBreak.get(1), 0.5, what + " line");
+                        assertEquals(band, groupBreak.get(3), 0.5, what + " below the line");
+                    }
+                    hide(choice);
+                });
+            }
+        }
+    }
+
+    // [px] the last row's bottom to the line's top, the line's height, its bottom to the second title's text and
+    // to the second group's row
+    private static List<Double> groupBreak(MobileRoot root, Set<Node> titles) {
+        var rows = rows(root).stream().filter(row -> !row.getStyleClass().contains(SceneMenu.TITLE)).toList();
+        var line = bounds(root.lookup(".scene-menu .separator .line"));
+        var title = titles.size() < 2 ? null : bounds(List.copyOf(titles).get(1).lookup(".text"));
+        return List.of(line.getMinY() - bounds(rows.get(0)).getMaxY(), line.getHeight(),
+                title == null ? Double.NaN : title.getMinY() - line.getMaxY(), bounds(rows.get(1)).getMinY() - line.getMaxY());
+    }
+
+    // a ChoiceBox's item cannot be a MenuItem, a group's title is a label in a separator
+    private static SeparatorMenuItem choiceTitle(String text) {
+        var label = new Label(text);
+        label.getStyleClass().add(SceneMenu.TITLE);
+        var title = new SeparatorMenuItem();
+        title.setContent(label);
+        return title;
     }
 
     // back and Escape through the root, and a navigation

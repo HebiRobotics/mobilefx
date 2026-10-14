@@ -4,6 +4,7 @@ import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -40,11 +41,13 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
 import us.hebi.graalvm.mobile.controls.ActionSheet;
 import us.hebi.graalvm.mobile.controls.AssistChip;
 import us.hebi.graalvm.mobile.controls.Badge;
@@ -182,7 +185,8 @@ public class SamplerPages {
                 new SamplerPage(CHECKS, "Keyboard pan", SamplerPages::keyboardPan),
                 new SamplerPage(CHECKS, "Popover compact", SamplerPages::popoverCompact),
                 new SamplerPage(CHECKS, "Medium title scrolled", SamplerPages::mediumTitleScrolled),
-                new SamplerPage(CHECKS, "Tab bar list", SamplerPages::tabBarList));
+                new SamplerPage(CHECKS, "Tab bar list", SamplerPages::tabBarList),
+                new SamplerPage(CHECKS, "Text", SamplerPages::text));
     }
 
     // Former pages as one that scrolls, the first as it was and each other one below its name
@@ -349,12 +353,12 @@ public class SamplerPages {
     // on a page of its own, where the phone checks open the DatePicker's calendar whole on the screen, as the snapshots do
     private static Region calendar() {
         var calendar = new CalendarView(LocalDate.of(2026, 10, 14));
-        calendar.setMin(LocalDate.of(2026, 10, 5));
-        calendar.setMax(LocalDate.of(2026, 11, 20));
+        calendar.setMin(LocalDate.of(2024, 1, 1));
+        calendar.setMax(LocalDate.of(2028, 12, 31));
         var date = new DatePicker(LocalDate.of(2026, 10, 14));
         date.setId(OPEN);
         return column(
-                section("CalendarView, Oct 5 to Nov 20"), calendar,
+                section("CalendarView, 2024 to 2028"), calendar,
                 section("DatePicker, its calendar"), date);
     }
 
@@ -867,6 +871,37 @@ public class SamplerPages {
         }));
     }
 
+    // MotionRef's Text page: "Hamburgefonstiv 0123" at 13, 17 and 34 and the l's at 34, each in regular, the theme's
+    // semibold or medium and bold, black on white in either colour scheme. A 34 row runs past the S20's screen.
+    private static Region text() {
+        var page = new Pane();
+        page.getStyleClass().add("text-page");
+        page.getStylesheets().add(TEXT_WEIGHTS);
+        page.setStyle("-fx-background-color: white;");
+        double y = 16;
+        for (int size : new int[]{13, 17, 34}) {
+            y = textRows(page, "Hamburgefonstiv 0123", size, y);
+        }
+        textRows(page, "llllllllll", 34, y);
+        return page;
+    }
+
+    // the three weights at x = 16 with a pitch of 2 x size + 8, each centered on its row as UILabel and TextView center their line
+    private static double textRows(Pane page, String string, int size, double y) {
+        for (String weight : new String[]{"regular", "medium", "bold"}) {
+            double pitch = 2 * size + 8;
+            var text = new Text(string);
+            text.getStyleClass().add(weight);
+            text.setStyle("-fx-font-size: " + size + "px; -fx-fill: black;");
+            text.setTextOrigin(VPos.CENTER);
+            text.setLayoutX(16);
+            text.setLayoutY(y + pitch / 2);
+            page.getChildren().add(text);
+            y += pitch;
+        }
+        return y;
+    }
+
     // A page that cannot scroll, which Android moves up bars and all for the field that the keyboard covers and
     // UIKit leaves in place. The first field stays above the keyboard of both phones below the phone sampler's bar.
     // The space puts Note under both keyboards and pans Name over the S20's bar, only between 128 and 146 dp.
@@ -1086,6 +1121,10 @@ public class SamplerPages {
     // as a stylesheet, a padding set in code would replace the iOS theme's too
     private static final String ANDROID_ROW_SECTION = "data:text/css;base64," + Base64.getEncoder().encodeToString(
             ".root:android .list-header { -fx-padding: 12px 16px 4px 16px; }".getBytes(StandardCharsets.UTF_8));
+    // as the themes' titles: iOS's bold System font is SF Semibold, so its bold row is the same, Android's Medium is a family
+    private static final String TEXT_WEIGHTS = "data:text/css;base64," + Base64.getEncoder().encodeToString((
+            ".root:ios .text-page .medium, .text-page .bold { -fx-font-weight: bold; }"
+                    + " .root:android .text-page .medium { -fx-font-family: \"Roboto Medium\"; }").getBytes(StandardCharsets.UTF_8));
 
     private SamplerPages() {
     }
