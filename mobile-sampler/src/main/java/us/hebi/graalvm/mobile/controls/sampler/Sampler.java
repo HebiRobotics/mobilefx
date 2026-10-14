@@ -119,17 +119,18 @@ public class Sampler extends Application {
         pages.getSelectionModel().select(shown);
     }
 
-    // Android's back on the phone: the page's shell goes back, otherwise an open popup closes, then a SceneDialog
+    // Android's back on the phone: an open popup closes, then a menu in the scene, then the page's shell goes back,
+    // otherwise a SceneDialog closes
     static boolean back(Parent page) {
-        if (page.lookup(".shell") instanceof Shell shell) {
-            return shell.back();
-        }
         if (page.getScene() != null && MobileTheme.hidePopup(page.getScene().getWindow())) {
             return true;
         }
-        // a menu in the scene, on the root of a page without a shell
+        // on the root that also holds the bar's menus over a page with a shell of its own
         if (MobileRoot.of(page) instanceof MobileRoot root && root.back()) {
             return true;
+        }
+        if (page.lookup(".shell") instanceof Shell shell) {
+            return shell.back();
         }
         if (page.lookup(".scene-dialog") instanceof SceneDialog dialog) {
             dialog.cancel();

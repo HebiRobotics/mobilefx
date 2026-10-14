@@ -147,6 +147,34 @@ public class SamplerBackTest {
         });
     }
 
+    // the phone sampler's bar is on the area's root, above a page whose shell has a root of its own
+    @Test
+    public void closesTheBarsMenuBeforeTheShellGoesBack() throws Exception {
+        var choice = FxPlatform.runAndWait(() -> {
+            var created = new ChoiceBox<String>();
+            created.getItems().addAll("One", "Two");
+            return created;
+        });
+        var shell = FxPlatform.runAndWait(Shell::new);
+        var detail = FxPlatform.runAndWait(() -> page(new Label("Detail")));
+        var area = FxPlatform.runAndWait(() -> {
+            shell.addTab("Root", Icons.CHECK, page(new Label("Root")));
+            return new MobileRoot(new VBox(choice, new MobileRoot(shell)));
+        });
+        show(new StackPane(area));
+        FxPlatform.runAndWait(() -> shell.push(detail));
+        FxPlatform.runAndWait(choice::show);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertTrue(choice.isShowing());
+            assertTrue(Sampler.back(area));
+            assertFalse(choice.isShowing(), "the bar's menu first");
+            assertSame(detail, shell.getCurrentPage());
+            assertTrue(Sampler.back(area));
+            assertNotSame(detail, shell.getCurrentPage(), "then the shell");
+        });
+    }
+
     private static void show(StackPane page) throws Exception {
         FxPlatform.showScene(() -> {
             var scene = new Scene(page);

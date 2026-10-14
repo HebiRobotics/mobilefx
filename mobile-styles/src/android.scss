@@ -61,7 +61,7 @@
   // Material 3's navigation bar has no line over it
   $tab-bar-hairline: false
 );
-// Material 3's one-, two- and three-line list items
+// Material 3's one-, two- and three-line list items, the headline in the regular weight
 @use "mobile/list-row" with (
   $platform: android,
   $height-one: 56px,
@@ -70,6 +70,7 @@
   $padding-x: 16px,
   $padding-y: 8px,
   $spacing: 16px,
+  $title-font-weight: normal,
   $divider-width: 1px
 );
 // PopupMenu of Material Components 1.13 (S20 Android 13, the Android 16 phone): 8 dp above the first row and below the

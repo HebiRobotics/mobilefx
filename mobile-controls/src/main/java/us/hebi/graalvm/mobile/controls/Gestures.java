@@ -37,7 +37,7 @@ public class Gestures {
     public enum Swipe {LEFT, RIGHT, UP, DOWN}
 
     /**
-     * Makes the node a touch target, which the harness 'targets' check holds to the minimum size
+     * Makes the node a touch target of at least the platform's minimum size
      */
     public static Gestures install(Node node) {
         node.getStyleClass().add(TAPPABLE);

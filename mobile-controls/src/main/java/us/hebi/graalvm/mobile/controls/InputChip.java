@@ -1,6 +1,9 @@
 package us.hebi.graalvm.mobile.controls;
 
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.ObjectProperty;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.scene.control.Button;
 import javafx.scene.input.MouseEvent;
 
@@ -16,15 +19,38 @@ import javafx.scene.input.MouseEvent;
  */
 public class InputChip extends Button {
 
-    public InputChip(String text, Runnable onClose) {
-        super(text);
+    public InputChip() {
         getStyleClass().addAll("chip", "input");
-        var close = new IconButton(Icons.CLOSE, onClose);
+        close.setIcon(Icons.CLOSE);
         close.getStyleClass().add("close");
         close.accessibleTextProperty().bind(Bindings.concat("Remove ", textProperty()));
-        // the chip would arm under the close and fire its own action as well
+        // the chip would arm under the close or get its action and fire its own action as well
         close.addEventHandler(MouseEvent.ANY, MouseEvent::consume);
+        close.addEventHandler(ActionEvent.ACTION, ActionEvent::consume);
         setGraphic(close);
     }
+
+    public InputChip(String text, Runnable onClose) {
+        this();
+        setText(text);
+        setOnClose(event -> onClose.run());
+    }
+
+    /**
+     * Called by a tap on the close, which is not the chip's action
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onCloseProperty() {
+        return close.onActionProperty();
+    }
+
+    public final EventHandler<ActionEvent> getOnClose() {
+        return close.getOnAction();
+    }
+
+    public final void setOnClose(EventHandler<ActionEvent> handler) {
+        close.setOnAction(handler);
+    }
+
+    private final IconButton close = new IconButton();
 
 }

@@ -213,7 +213,7 @@ public final class MobileTheme {
     /**
      * The system's dark mode for {@link Appearance#SYSTEM} where JavaFX's platform preferences do not
      * have it. The iOS and Android ports of glass report none, so an app on the phones passes the
-     * platform's dark property here (MobileFxPlatform.darkProperty() of mobile-platform-jfx).
+     * platform's dark property here (MobileFxPlatform.darkProperty() of mobile-platform-jfx). Takes effect at once.
      *
      * @param dark null for JavaFX's own preferences, as on the desktop
      */
@@ -240,7 +240,7 @@ public final class MobileTheme {
     /**
      * The system's reduced motion for {@link Animations#SYSTEM} where JavaFX's platform preferences
      * do not have it, which the iOS and Android ports of glass do not report either
-     * (MobileFxPlatform.reducedMotionProperty() of mobile-platform-jfx)
+     * (MobileFxPlatform.reducedMotionProperty() of mobile-platform-jfx). Takes effect at once.
      *
      * @param reduced null for JavaFX's own preferences, as on the desktop
      */
@@ -260,7 +260,7 @@ public final class MobileTheme {
     /**
      * The edges of the scene the system bars and a cutout cover, for a {@link Shell} without its own and the
      * menus on a {@link MobileRoot}, e.g. a ChoiceBox's. Android's screen bounds include the bars
-     * (MobileFxPlatform.safeAreaProperty() of mobile-platform-jfx).
+     * (MobileFxPlatform.safeAreaProperty() of mobile-platform-jfx). Takes effect at once.
      *
      * @param safeArea [scene px] null for none, as on the desktop
      */
@@ -281,7 +281,7 @@ public final class MobileTheme {
      * The finger behind the mouse event that is being handled as the system sampled it, for the speed it
      * lifts with, e.g. of a {@link WheelPicker}. JavaFX's events carry no time, and the times their
      * handlers run at come in bunches while the FX thread is busy (MobileFxPlatform.getTouch() of
-     * mobile-platform-jfx).
+     * mobile-platform-jfx). Takes effect at once.
      *
      * @param touch asked on the FX thread in a handler of the release, null for the handlers' times, as on
      *              the desktop
@@ -319,8 +319,8 @@ public final class MobileTheme {
 
     /**
      * The software keyboard for the controls whose text is a number or a date, an editable Spinner and a
-     * DatePicker, which get the keyboard for text otherwise. Their skins ask when they are made, so set it
-     * before {@link #install} (MobileFxPlatform.setKeyboardType of mobile-platform-jfx).
+     * DatePicker, which get the keyboard for text otherwise (MobileFxPlatform.setKeyboardType of
+     * mobile-platform-jfx). Read when a skin is made, so set it before {@link #install} and the first scene.
      *
      * @param keyboard gets the control, which is the node that has the focus while its editor is typed in,
      *                 and its keys, null for text. Null for none, as on the desktop
@@ -339,7 +339,7 @@ public final class MobileTheme {
      * The focus for a node with the software keyboard left down until a tap on the node. With Android's
      * motion a sheet, a side sheet and a dialog hand the focus back that way when they close, as Android
      * leaves the keyboard down under a dismissed sheet (MobileFxPlatform.focusWithoutKeyboard of
-     * mobile-platform-jfx).
+     * mobile-platform-jfx). Takes effect at once.
      *
      * @param focus gives the node the focus, null for its requestFocus, as on the desktop
      */

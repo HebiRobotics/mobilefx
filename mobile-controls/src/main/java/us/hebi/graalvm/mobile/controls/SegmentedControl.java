@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.beans.DefaultProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -16,9 +17,10 @@ import javafx.scene.control.ToggleGroup;
  * @author Florian Enner
  * @since 12 Oct 2026
  */
+@DefaultProperty("segments")
 public class SegmentedControl extends Control {
 
-    public SegmentedControl(String... texts) {
+    public SegmentedControl() {
         getStyleClass().add("segmented-control");
         segments.addListener(this::onSegmentsChanged);
         // a tap on the selected segment does not clear the selection, as on both platforms
@@ -27,6 +29,10 @@ public class SegmentedControl extends Control {
                 old.setSelected(true);
             }
         });
+    }
+
+    public SegmentedControl(String... texts) {
+        this();
         for (String text : texts) {
             segments.add(new ToggleButton(text));
         }

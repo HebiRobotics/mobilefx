@@ -96,13 +96,6 @@ public abstract class Page {
         return column;
     }
 
-    /**
-     * Name for the harness and logs, e.g. 'devices' or 'module'
-     */
-    public String getName() {
-        return getClass().getSimpleName().replace("Page", "").toLowerCase();
-    }
-
     private final TopBar topBar;
     private FloatingActionButton fab;
     private BottomAppBar bottomBar;

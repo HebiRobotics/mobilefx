@@ -80,6 +80,7 @@ public class ChipTest {
                 assertEquals("Remove Arm", close.queryAccessibleAttribute(AccessibleAttribute.TEXT));
                 close.executeAccessibleAction(AccessibleAction.FIRE);
                 assertEquals(2, closes.get());
+                assertEquals(1, actions.get(), "not the chip's action");
             });
         }
     }

@@ -1,5 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.control.Button;
 
 /**
@@ -12,10 +14,30 @@ import javafx.scene.control.Button;
  */
 public class AssistChip extends Button {
 
-    public AssistChip(Icons icon, String text, Runnable action) {
-        super(text, icon.create());
+    public AssistChip() {
         getStyleClass().addAll("chip", "assist");
+        icon.addListener((obs, old, value) -> setGraphic(value == null ? null : value.create()));
+    }
+
+    public AssistChip(Icons icon, String text, Runnable action) {
+        this();
+        setIcon(icon);
+        setText(text);
         setOnAction(event -> action.run());
     }
+
+    public final ObjectProperty<Icons> iconProperty() {
+        return icon;
+    }
+
+    public final Icons getIcon() {
+        return icon.get();
+    }
+
+    public final void setIcon(Icons value) {
+        icon.set(value);
+    }
+
+    private final ObjectProperty<Icons> icon = new SimpleObjectProperty<>(this, "icon");
 
 }

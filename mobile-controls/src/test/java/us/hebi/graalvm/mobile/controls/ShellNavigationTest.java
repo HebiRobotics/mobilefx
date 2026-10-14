@@ -459,6 +459,28 @@ public class ShellNavigationTest {
         });
     }
 
+    // a page pushed again or swapped back in keeps the back button of its first push
+    @Test
+    public void pushReusesThePagesBackButton() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, 393, true);
+            var root = shell.getCurrentPage();
+            var pushed = page("Detail");
+            var sibling = page("Sibling");
+            shell.push(pushed);
+            var button = pushed.getTopBar().lookup(".back-button");
+            assertNotNull(button);
+            assertTrue(shell.back());
+            shell.push(pushed);
+            assertSame(button, pushed.getTopBar().lookup(".back-button"), "pushed again");
+            shell.replace(sibling, true);
+            shell.replace(pushed, false);
+            assertSame(button, pushed.getTopBar().lookup(".back-button"), "swapped back in");
+            button.executeAccessibleAction(AccessibleAction.FIRE);
+            assertSame(root, shell.getCurrentPage(), "and it still goes back");
+        });
+    }
+
     @Test
     public void navigationClosesTheSideSheet() {
         FxPlatform.runAndWait(() -> {

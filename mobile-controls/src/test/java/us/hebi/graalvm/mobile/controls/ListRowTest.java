@@ -159,6 +159,18 @@ public class ListRowTest {
         });
     }
 
+    // Material 3's list item headline is Body Large in the regular weight
+    @Test
+    public void androidTitleIsRegular() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var row = row("Row", "A subtitle");
+            layOut(MobileOs.ANDROID, row);
+            assertEquals(16, row.getTitle().getFont().getSize());
+            assertFalse(row.getTitle().getFont().getStyle().toLowerCase().contains("bold"), row.getTitle().getFont().toString());
+            assertEquals(14, row.getSubtitle().getFont().getSize());
+        });
+    }
+
     // UITableView's header of a section in a plain list, which Android's theme leaves a plain label
     @Test
     public void iosListHeader() throws Exception {

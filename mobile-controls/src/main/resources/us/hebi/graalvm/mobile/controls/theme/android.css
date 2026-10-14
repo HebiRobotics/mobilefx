@@ -6271,9 +6271,7 @@ Text {
   -fx-managed: false;
 }
 .form-field .text-field {
-  -fx-pref-height: 48px;
   -fx-font-size: 16px;
-  -fx-padding: 0 12px;
 }
 .form-field .text-field:invalid {
   -fx-background-color: -color-danger-fg, -color-bg-default;
@@ -6513,7 +6511,7 @@ Text {
 }
 .list-row .title {
   -fx-font-size: 16px;
-  -fx-font-weight: bold;
+  -fx-font-weight: normal;
 }
 .list-row .subtitle {
   -fx-font-size: 14px;

@@ -6303,9 +6303,7 @@ Text {
   -fx-text-fill: -color-fg-muted;
 }
 .form-field .text-field {
-  -fx-pref-height: 44px;
   -fx-font-size: 17px;
-  -fx-padding: 0 12px;
 }
 .form-field .text-field:invalid {
   -fx-background-color: -color-danger-fg, -color-bg-default;

@@ -1552,9 +1552,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   }
 
   .text-field {
-    -fx-pref-height: $min-target;
     @include type(body);
-    -fx-padding: 0 12px;
 
     &:invalid {
       -fx-background-color: -color-danger-fg, -color-bg-default;

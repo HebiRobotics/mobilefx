@@ -237,7 +237,7 @@ public class Shell extends StackPane {
             return;
         }
         closeOverlays();
-        page.getTopBar().setNavigation(backButton());
+        setBackButton(page);
         current.stack.push(page);
         show(page, Move.FORWARD);
     }
@@ -249,7 +249,7 @@ public class Shell extends StackPane {
      */
     public void replace(Page page, boolean next) {
         closeOverlays();
-        page.getTopBar().setNavigation(backButton());
+        setBackButton(page);
         current.stack.pop();
         current.stack.push(page);
         show(page, next ? Move.NEXT : Move.PREVIOUS);
@@ -382,8 +382,10 @@ public class Shell extends StackPane {
         return appliedSafeArea.get();
     }
 
-    // the shell above the node or the node itself, null without one
-    static Shell of(Node node) {
+    /**
+     * The nearest shell above the node or the node itself, null without one, e.g. for a page's row that pushes
+     */
+    public static Shell of(Node node) {
         for (Node parent = node; parent != null; parent = parent.getParent()) {
             if (parent instanceof Shell shell) {
                 return shell;
@@ -453,7 +455,7 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Jumps every running slide and fade to its end, e.g. before the harness looks at the screen
+     * Jumps every running slide and fade to its end, e.g. for a screenshot test
      */
     public void finishTransitions() {
         finishPageMotion();
@@ -505,6 +507,14 @@ public class Shell extends StackPane {
         return button;
     }
 
+    // a page that was pushed before keeps its button
+    private void setBackButton(Page page) {
+        var navigation = page.getTopBar().getNavigation();
+        if (navigation == null || !navigation.getStyleClass().contains("back-button")) {
+            page.getTopBar().setNavigation(backButton());
+        }
+    }
+
     private IconButton menuButton() {
         return new IconButton(Icons.MENU, this::openDrawer);
     }
@@ -521,10 +531,8 @@ public class Shell extends StackPane {
         return current.name;
     }
 
-    /**
-     * Counts every page or sheet change, which lets the harness tell when a tap navigated
-     */
-    public ReadOnlyIntegerProperty navigationsProperty() {
+    // counts every page or sheet change
+    ReadOnlyIntegerProperty navigationsProperty() {
         return navigations.getReadOnlyProperty();
     }
 

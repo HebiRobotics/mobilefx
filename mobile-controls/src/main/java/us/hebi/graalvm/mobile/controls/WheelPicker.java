@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.beans.DefaultProperty;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
@@ -27,6 +28,7 @@ import java.util.Collection;
  * @author Florian Enner
  * @since 12 Oct 2026
  */
+@DefaultProperty("items")
 public class WheelPicker<T> extends Control {
 
     public WheelPicker() {

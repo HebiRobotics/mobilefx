@@ -39,7 +39,7 @@ public class Motion {
      * iOS, also on the desktop unless {@link MobileOs#family} says otherwise. Scrolling past an edge,
      * swipe rows and the motion of the controls' look come from -mobile-motion ({@link Style}).
      */
-    public static final boolean ANDROID = MobileOs.family() == MobileOs.ANDROID;
+    static final boolean ANDROID = MobileOs.family() == MobileOs.ANDROID;
 
     /**
      * The value of -mobile-motion, which the themes set on every node: UIKit's springs
@@ -55,7 +55,7 @@ public class Motion {
      *
      * @param property the styleable's own property, from {@link #styleProperty}
      */
-    public static <S extends Styleable> CssMetaData<S, Style> styleMetaData(Function<S, StyleableObjectProperty<Style>> property) {
+    static <S extends Styleable> CssMetaData<S, Style> styleMetaData(Function<S, StyleableObjectProperty<Style>> property) {
         return new CssMetaData<>("-mobile-motion", StyleConverter.getEnumConverter(Style.class), DEFAULT_STYLE, true) {
             @Override
             public boolean isSettable(S styleable) {
@@ -72,7 +72,7 @@ public class Motion {
     /**
      * @param bean the styleable, or for a skin's property the skin
      */
-    public static StyleableObjectProperty<Style> styleProperty(Object bean, CssMetaData<? extends Styleable, Style> metaData) {
+    static StyleableObjectProperty<Style> styleProperty(Object bean, CssMetaData<? extends Styleable, Style> metaData) {
         return new SimpleStyleableObjectProperty<>(metaData, bean, "motion", DEFAULT_STYLE);
     }
 
@@ -82,179 +82,179 @@ public class Motion {
     }
 
     // small state changes, e.g. the scroll bar showing up
-    public static final Duration SHORT = Duration.millis(100);
+    static final Duration SHORT = Duration.millis(100);
     // fades, e.g. the tab switch, a released press and leaving sheets
-    public static final Duration MEDIUM = Duration.millis(200);
+    static final Duration MEDIUM = Duration.millis(200);
     // slides across the screen, e.g. pages and entering sheets
-    public static final Duration LONG = Duration.millis(300);
+    static final Duration LONG = Duration.millis(300);
 
     // also Material 3's emphasizedDecelerate and emphasizedAccelerate
-    public static final Interpolator ENTER = Interpolator.SPLINE(0.05, 0.7, 0.1, 1);
-    public static final Interpolator EXIT = Interpolator.SPLINE(0.3, 0, 0.8, 0.15);
+    static final Interpolator ENTER = Interpolator.SPLINE(0.05, 0.7, 0.1, 1);
+    static final Interpolator EXIT = Interpolator.SPLINE(0.3, 0, 0.8, 0.15);
     // moves within the screen, e.g. springing back after a drag
-    public static final Interpolator STANDARD = Interpolator.SPLINE(0.2, 0, 0, 1);
+    static final Interpolator STANDARD = Interpolator.SPLINE(0.2, 0, 0, 1);
 
     /* iOS, UIKit's springs */
 
     // push and pop, both pages
-    public static final Spring PAGE = new Spring(0.24, 1.1);
+    static final Spring PAGE = new Spring(0.24, 1.1);
     // the page after an edge swipe let go of it, with the finger's velocity
-    public static final Spring EDGE_SWIPE = new Spring(0.30, 0.85);
+    static final Spring EDGE_SWIPE = new Spring(0.30, 0.85);
     // present, dismiss and the release of a drag
-    public static final Spring SHEET = new Spring(0.344, 1.0);
-    public static final Spring SWITCH = new Spring(0.30, 1.0);
+    static final Spring SHEET = new Spring(0.344, 1.0);
+    static final Spring SWITCH = new Spring(0.30, 1.0);
     // UIButton's highlight back after the release, in the themes with cubic-bezier(0.41, 0.1, 0.58, 1.04), measured
     // on a .filled() button with an rms of 0.002
-    public static final Duration BUTTON_RELEASE = Duration.millis(240);
+    static final Duration BUTTON_RELEASE = Duration.millis(240);
     // UISegmentedControl's indicator, set by code and after a tap
-    public static final Spring SEGMENT = new Spring(0.40, 0.85);
-    public static final Spring SEGMENT_TAP = new Spring(0.63, 0.70);
+    static final Spring SEGMENT = new Spring(0.40, 0.85);
+    static final Spring SEGMENT_TAP = new Spring(0.63, 0.70);
     // under Reduce Motion it does not slide and fades in at the new segment, measured on iOS 27 as about 0.13 s
-    public static final Duration SEGMENT_DISSOLVE = Duration.millis(130);
+    static final Duration SEGMENT_DISSOLVE = Duration.millis(130);
     // UIKit's loupe over the text under a finger rises from the line to its place while its height grows, and its width
     // grows past it, 109 % at 0.42 s, 100 % at 0.8 s. Fitted to its width and top edge per frame on iOS 27 with an rms
     // of 3.2 pt (Magnifier has the start)
-    public static final Spring IOS_MAGNIFIER = new Spring(0.85, 0.60);
-    public static final Spring IOS_MAGNIFIER_RISE = new Spring(0.34, 1.0);
+    static final Spring IOS_MAGNIFIER = new Spring(0.85, 0.60);
+    static final Spring IOS_MAGNIFIER_RISE = new Spring(0.34, 1.0);
     // UISlider's thumb to a value set by code, not measured
-    public static final Spring SLIDER = new Spring(0.40, 0.85);
+    static final Spring SLIDER = new Spring(0.40, 0.85);
     // UIStepper while held: the first step 0.654 s after the press, five more 0.50 s apart, then one every 0.10 s,
     // measured on iOS 27 as 14 steps in a 4.0 s hold
-    public static final Duration STEPPER_HOLD = Duration.millis(654);
-    public static final Duration STEPPER_REPEAT = Duration.millis(500);
-    public static final int STEPPER_REPEATS = 5;
-    public static final Duration STEPPER_REPEAT_FAST = Duration.millis(100);
+    static final Duration STEPPER_HOLD = Duration.millis(654);
+    static final Duration STEPPER_REPEAT = Duration.millis(500);
+    static final int STEPPER_REPEATS = 5;
+    static final Duration STEPPER_REPEAT_FAST = Duration.millis(100);
     // UIScrollView back to the edge after a pull past it, not measured, 99 % in 0.42 s
-    public static final Spring BOUNCE = new Spring(0.40, 1.0);
+    static final Spring BOUNCE = new Spring(0.40, 1.0);
     // UIScrollView past the edge and back after a fling into it, from the speed at the edge: measured on iOS 27 as
     // 0.033 s times that speed past the edge at about 90 ms, with an rms of 0.3 to 0.9 pt
-    public static final Spring ABSORB = new Spring(0.57, 1.0);
+    static final Spring ABSORB = new Spring(0.57, 1.0);
     // a flung page: UIScrollView's time constant and end speed [px/s], measured on a UITableView as the same from
     // 304 to 7766 pt/s
-    public static final Fling SCROLL_DECAY = Fling.decay(0.4995, 10);
+    static final Fling SCROLL_DECAY = Fling.decay(0.4995, 10);
     // [px/s] a slower release does not fling, measured on a UITableView as between 250 and 304 pt/s
-    public static final double SCROLL_DECAY_MIN = 300;
+    static final double SCROLL_DECAY_MIN = 300;
     // a banner in and out from the top edge, not measured
-    public static final Spring BANNER = new Spring(0.40, 0.85);
+    static final Spring BANNER = new Spring(0.40, 0.85);
     // UIAlertController's present and dismiss: the dim and the alpha, on the way in also the scale from 1.2
-    public static final Spring ALERT = new Spring(0.275, 1.0);
+    static final Spring ALERT = new Spring(0.275, 1.0);
     // UIMenu grows from its button while it fades in, not measured
-    public static final Spring MENU = new Spring(0.40, 0.85);
+    static final Spring MENU = new Spring(0.40, 0.85);
     // a wheel picker onto its row, not measured
-    public static final Spring WHEEL = new Spring(0.40, 1.0);
+    static final Spring WHEEL = new Spring(0.40, 1.0);
     // a flicked wheel picker: UIScrollView's time constant and end speed [px/s], measured on a UITableView, and on
     // UIPickerView as 0.49 to 0.51 s of way per speed
-    public static final Fling WHEEL_DECAY = Fling.decay(0.4995, 10);
+    static final Fling WHEEL_DECAY = Fling.decay(0.4995, 10);
     // [px/s] a slower release does not fling on UIPickerView, measured between 240 and 300
-    public static final double WHEEL_MIN_FLING = 270;
+    static final double WHEEL_MIN_FLING = 270;
     // UIPickerView onto the row under the band after such a release, measured at rest 0.24 to 0.32 s after the lift,
     // here 1 % left after 0.28 s
-    public static final Spring WHEEL_SNAP = new Spring(0.265, 1.0);
+    static final Spring WHEEL_SNAP = new Spring(0.265, 1.0);
     // UIPickerView's rubber band past an end is UIScrollView's for a view this many times the picker's height,
     // measured as 42.3 pt for 90 pt of finger on the 216 pt picker, whose table is 291 pt high
-    public static final double WHEEL_BAND_HEIGHTS = 291 / 216.0;
+    static final double WHEEL_BAND_HEIGHTS = 291 / 216.0;
     // UIPickerView back to its end after a hold past it, measured from 42 pt at 19, 8 and 3 pt after 0.1, 0.2 and
     // 0.3 s, here 19.1, 8.0 and 3.4 pt
-    public static final Spring WHEEL_END_RETURN = new Spring(0.194, 2.0);
+    static final Spring WHEEL_END_RETURN = new Spring(0.194, 2.0);
     // UIPickerView past its end and back after a fling into it, measured at about 1200 pt/s as 35 to 49 pt past the
     // end and within 3 pt 0.5 s later, here 42 pt and 0.51 s
-    public static final Spring WHEEL_END_BOUNCE = new Spring(0.60, 1.0);
+    static final Spring WHEEL_END_BOUNCE = new Spring(0.60, 1.0);
     // UIPickerView to a tapped row one or two rows away, measured at 5, 11, 33, 58, 82 and 97 % of the way 25, 50,
     // 100, 150, 200 and 250 ms after it started, here 2, 9, 32, 59, 81 and 95 %
-    public static final Duration WHEEL_TAP = Duration.millis(300);
-    public static final Interpolator WHEEL_TAP_CURVE = Interpolator.SPLINE(0.3, 0, 0.55, 1);
+    static final Duration WHEEL_TAP = Duration.millis(300);
+    static final Interpolator WHEEL_TAP_CURVE = Interpolator.SPLINE(0.3, 0, 0.55, 1);
     // a carousel onto its item after the release, with the finger's velocity, not measured
-    public static final Spring CAROUSEL = new Spring(0.40, 1.0);
+    static final Spring CAROUSEL = new Spring(0.40, 1.0);
     // a calendar onto the next month after a chevron or a swipe, on Android LONG with STANDARD, not measured
-    public static final Spring CALENDAR = new Spring(0.40, 1.0);
+    static final Spring CALENDAR = new Spring(0.40, 1.0);
     // UIActivityIndicatorView's turn in eight steps, not measured
-    public static final Duration ACTIVITY_TURN = Duration.millis(1000);
+    static final Duration ACTIVITY_TURN = Duration.millis(1000);
     // a segment across an indeterminate bar, which UIProgressView does not have
-    public static final Duration PROGRESS_SLIDE = Duration.millis(1500);
+    static final Duration PROGRESS_SLIDE = Duration.millis(1500);
 
     /* Android, Material 3 as Material Components 1.13 plays it */
 
     // shared axis X: both pages slide, the old one fades out at once and the new one fades in after it
-    public static final Duration AXIS = Duration.millis(450);
-    public static final Duration AXIS_FADE_OUT = Duration.millis(75);
-    public static final Duration AXIS_FADE_IN_DELAY = Duration.millis(70);
-    public static final Duration AXIS_FADE_IN = Duration.millis(360);
+    static final Duration AXIS = Duration.millis(450);
+    static final Duration AXIS_FADE_OUT = Duration.millis(75);
+    static final Duration AXIS_FADE_IN_DELAY = Duration.millis(70);
+    static final Duration AXIS_FADE_IN = Duration.millis(360);
     // fade through between tabs, the new one also grows a little
-    public static final Duration FADE_THROUGH_OUT = Duration.millis(70);
-    public static final Duration FADE_THROUGH_IN = Duration.millis(365);
+    static final Duration FADE_THROUGH_OUT = Duration.millis(70);
+    static final Duration FADE_THROUGH_IN = Duration.millis(365);
     // BottomSheetDialog's window animations and its linear dim
-    public static final Duration SHEET_OPEN = Duration.millis(270);
-    public static final Duration SHEET_CLOSE = Duration.millis(200);
-    public static final Duration SCRIM_IN = Duration.millis(400);
-    public static final Duration SCRIM_OUT = Duration.millis(350);
-    public static final Interpolator SHEET_CLOSING = Interpolator.SPLINE(0.34, 0.10, 0.49, 0.34);
+    static final Duration SHEET_OPEN = Duration.millis(270);
+    static final Duration SHEET_CLOSE = Duration.millis(200);
+    static final Duration SCRIM_IN = Duration.millis(400);
+    static final Duration SCRIM_OUT = Duration.millis(350);
+    static final Interpolator SHEET_CLOSING = Interpolator.SPLINE(0.34, 0.10, 0.49, 0.34);
     // a modal drawer or side sheet in with emphasized decelerate and the side sheet out with emphasized accelerate,
     // not measured. The drawer goes out like a released one, see settleDuration
-    public static final Duration SIDE_SHEET_OPEN = Duration.millis(400);
-    public static final Duration SIDE_SHEET_CLOSE = Duration.millis(200);
+    static final Duration SIDE_SHEET_OPEN = Duration.millis(400);
+    static final Duration SIDE_SHEET_CLOSE = Duration.millis(200);
     // a menu expands from its edge at the control while it fades in, not measured
-    public static final Duration MENU_EXPAND = Duration.millis(250);
+    static final Duration MENU_EXPAND = Duration.millis(250);
     // a menu fades out without a scale, a box's list of values faster, measured on the S20
-    public static final Duration MENU_CLOSE = Duration.millis(230);
-    public static final Duration DROPDOWN_CLOSE = Duration.millis(85);
+    static final Duration MENU_CLOSE = Duration.millis(230);
+    static final Duration DROPDOWN_CLOSE = Duration.millis(85);
     // UIMenu's dismissal shrinks to its control and speeds up, 100 to 135 ms at 30 fps on iOS 27
-    public static final Duration IOS_MENU_CLOSE = SHORT;
-    public static final Interpolator IOS_MENU_CLOSING = Interpolator.SPLINE(0.4, 0, 1, 1);
+    static final Duration IOS_MENU_CLOSE = SHORT;
+    static final Interpolator IOS_MENU_CLOSING = Interpolator.SPLINE(0.4, 0, 1, 1);
     // UIKit's edit menu over a text fades in, 130 to 140 ms at 30 fps on iOS 27
-    public static final Duration IOS_TEXT_MENU_FADE = Duration.millis(130);
+    static final Duration IOS_TEXT_MENU_FADE = Duration.millis(130);
     // MaterialSwitch's thumb, with which the themes fade the track and the handle's colour
-    public static final Duration SWITCH_SLIDE = Duration.millis(250);
+    static final Duration SWITCH_SLIDE = Duration.millis(250);
     // its handle to the pressed size before it leaves, in the themes, measured on the S20 as about 70 ms
-    public static final Duration SWITCH_HANDLE_GROW = Duration.millis(70);
+    static final Duration SWITCH_HANDLE_GROW = Duration.millis(70);
     // the text in the lens of UIKit's loupe and Android's Magnifier, measured as 1.23 to 1.27 on both
-    public static final double MAGNIFIER_ZOOM = 1.25;
+    static final double MAGNIFIER_ZOOM = 1.25;
     // Android's text handle to its size under the finger that drags it and back at the lift, 170 to 180 ms and
     // 190 to 225 ms on the S20 (Android 13), both easing out
-    public static final Duration TEXT_HANDLE_GROW = Duration.millis(175);
-    public static final Duration TEXT_HANDLE_SHRINK = Duration.millis(200);
+    static final Duration TEXT_HANDLE_GROW = Duration.millis(175);
+    static final Duration TEXT_HANDLE_SHRINK = Duration.millis(200);
     // CheckBox's fill and its check mark, in the themes, measured on the S20 as about 50 and 65 ms
-    public static final Duration CHECK_BOX_FILL = Duration.millis(50);
-    public static final Duration CHECK_MARK = Duration.millis(65);
+    static final Duration CHECK_BOX_FILL = Duration.millis(50);
+    static final Duration CHECK_MARK = Duration.millis(65);
     // RadioButton's ring thickens until it is solid, in the themes by a fade of its inside, holds, and the gap to the
     // dot opens, measured on the S20 as about 110 and 125 ms of about 330 in all
-    public static final Duration RADIO_FILL = Duration.millis(110);
-    public static final Duration RADIO_GAP_DELAY = Duration.millis(205);
-    public static final Duration RADIO_GAP = Duration.millis(125);
+    static final Duration RADIO_FILL = Duration.millis(110);
+    static final Duration RADIO_GAP_DELAY = Duration.millis(205);
+    static final Duration RADIO_GAP = Duration.millis(125);
     // TabLayout's indicator to the selected tab, with the emphasized curve, not measured
-    public static final Duration TAB_INDICATOR = Duration.millis(250);
+    static final Duration TAB_INDICATOR = Duration.millis(250);
     // Snackbar's fade in with a scale from 0.8, and its fade out
-    public static final Duration SNACKBAR_IN = Duration.millis(150);
-    public static final Duration SNACKBAR_OUT = Duration.millis(75);
+    static final Duration SNACKBAR_IN = Duration.millis(150);
+    static final Duration SNACKBAR_OUT = Duration.millis(75);
     // MaterialAlertDialog's window animation as measured on the S20: the card grows from 0.86 with ENTER, within 1 %
     // of its size after 166 ms (here 173), and fades in sooner, the dim is linear, card and dim fade out together
-    public static final Duration DIALOG_IN = Duration.millis(400);
-    public static final Duration DIALOG_FADE_IN = Duration.millis(100);
-    public static final Duration DIALOG_SCRIM_IN = Duration.millis(411);
-    public static final Duration DIALOG_OUT = Duration.millis(157);
+    static final Duration DIALOG_IN = Duration.millis(400);
+    static final Duration DIALOG_FADE_IN = Duration.millis(100);
+    static final Duration DIALOG_SCRIM_IN = Duration.millis(411);
+    static final Duration DIALOG_OUT = Duration.millis(157);
     // the indeterminate progress indicators, four times grow and shrink of the circular one, two segments of the linear one
-    public static final Duration CIRCULAR_INDETERMINATE = Duration.millis(5400);
-    public static final Duration LINEAR_INDETERMINATE = Duration.millis(1800);
+    static final Duration CIRCULAR_INDETERMINATE = Duration.millis(5400);
+    static final Duration LINEAR_INDETERMINATE = Duration.millis(1800);
     // the ends of the arc and of the segments, Android's FastOutSlowInInterpolator
-    public static final Interpolator FAST_OUT_SLOW_IN = Interpolator.SPLINE(0.4, 0, 0.2, 1);
+    static final Interpolator FAST_OUT_SLOW_IN = Interpolator.SPLINE(0.4, 0, 0.2, 1);
     // EdgeEffect's stretch recedes with NATURAL_FREQUENCY 24.657 rad/s and DAMPING_RATIO 0.98 (AOSP, Android 12)
-    public static final Spring STRETCH = new Spring(2 * Math.PI / 24.657, 0.98);
+    static final Spring STRETCH = new Spring(2 * Math.PI / 24.657, 0.98);
     // a flung page: OverScroller's fling with ViewConfiguration's scroll friction and maximum fling velocity [dp/s],
     // from AOSP's source, measured on the Android 16 phone's RecyclerView as the same way at 11 speeds. One UI's goes
     // farther when slow and less far when fast
-    public static final Fling SCROLL_SPLINE = Fling.spline(0.015, 8000);
+    static final Fling SCROLL_SPLINE = Fling.spline(0.015, 8000);
     // [px/s] ViewConfiguration's minimum fling velocity, a slower release does not fling
-    public static final double SCROLL_SPLINE_MIN = 50;
+    static final double SCROLL_SPLINE_MIN = 50;
     // a flicked NumberPicker: Scroller's fling with ViewConfiguration's scroll friction, at most an eighth of its
     // 8000 dp/s (SELECTOR_MAX_FLING_VELOCITY_ADJUSTMENT), from AOSP's source, as measured on One UI's NumberPicker
-    public static final Fling WHEEL_SPLINE = Fling.spline(0.015, 8000 / 8.0);
+    static final Fling WHEEL_SPLINE = Fling.spline(0.015, 8000 / 8.0);
     // NumberPicker from where its fling ended onto the nearest row: SELECTOR_ADJUSTMENT_DURATION_MILLIS with
     // DecelerateInterpolator(2.5), which is QUINTIC_OUT, from AOSP's source, measured as 90 % within about 300 ms
-    public static final Duration WHEEL_ADJUST = Duration.millis(800);
+    static final Duration WHEEL_ADJUST = Duration.millis(800);
 
     /**
      * Material 3's emphasized easing, which is a path of two cubic segments and has no SPLINE
      */
-    public static final Interpolator EMPHASIZED = new Interpolator() {
+    static final Interpolator EMPHASIZED = new Interpolator() {
         @Override
         protected double curve(double t) {
             return t < EMPHASIZED_JOINT_X
@@ -271,7 +271,7 @@ public class Motion {
     /**
      * Android's AccelerateDecelerateInterpolator, a half cosine
      */
-    public static final Interpolator ACCELERATE_DECELERATE = new Interpolator() {
+    static final Interpolator ACCELERATE_DECELERATE = new Interpolator() {
         @Override
         protected double curve(double t) {
             return 0.5 - 0.5 * Math.cos(Math.PI * t);
@@ -286,7 +286,7 @@ public class Motion {
     /**
      * ViewDragHelper's settle curve, with which a dragged bottom sheet goes back or away
      */
-    public static final Interpolator QUINTIC_OUT = new Interpolator() {
+    static final Interpolator QUINTIC_OUT = new Interpolator() {
         @Override
         protected double curve(double t) {
             double u = 1 - t;
@@ -308,7 +308,7 @@ public class Motion {
      * @param width           of the parent, which scales the way that a fling covers
      * @param range           how far the view can move at most
      */
-    public static Duration settleDuration(double pixels, double pixelsPerSecond, double width, double range) {
+    static Duration settleDuration(double pixels, double pixelsPerSecond, double width, double range) {
         pixels = Math.abs(pixels);
         if (pixels == 0) {
             return Duration.ZERO;

@@ -5,6 +5,7 @@ import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.beans.DefaultProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyDoubleProperty;
@@ -52,6 +53,7 @@ import java.util.Map;
  * @author Florian Enner
  * @since 13 Oct 2026
  */
+@DefaultProperty("content")
 public class MobileRoot extends Region {
 
     // bottom to top

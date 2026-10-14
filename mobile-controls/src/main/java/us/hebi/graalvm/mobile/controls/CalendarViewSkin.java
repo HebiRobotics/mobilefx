@@ -88,6 +88,9 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
         previous.setAccessibleText("Previous month");
         next.getStyleClass().add("next");
         next.setAccessibleText("Next month");
+        // the calendar's action is a picked day, not a month change
+        previous.addEventHandler(ActionEvent.ACTION, ActionEvent::consume);
+        next.addEventHandler(ActionEvent.ACTION, ActionEvent::consume);
         for (int i = 0; i < 7; i++) {
             DayOfWeek day = firstDayOfWeek.plus(i);
             var weekday = new Label();

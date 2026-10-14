@@ -85,6 +85,31 @@ public class FloatingActionButtonTest {
     }
 
     @Test
+    public void toolbarAndRailButtonsFollowTheFab() {
+        FxPlatform.runAndWait(() -> {
+            var fab = new FloatingActionButton(Icons.ADD, "Record", () -> {
+            });
+            var toolbarButton = fab.toolbarButton();
+            var railButton = fab.railButton();
+            assertEquals("Record", text(toolbarButton));
+            assertEquals("Record", text(railButton));
+
+            fab.setIcon(Icons.REFRESH);
+            fab.setText("");
+            assertEquals(Icons.REFRESH, toolbarButton.getIcon());
+            assertEquals(Icons.REFRESH, railButton.getIcon());
+            assertEquals("Refresh", text(toolbarButton), "the icon's text without a label");
+            assertEquals("Refresh", text(railButton));
+
+            fab.setText("Again");
+            assertEquals("Again", text(toolbarButton));
+            fab.setAccessibleText("Record again");
+            assertEquals("Record again", text(toolbarButton));
+            assertEquals("Record again", text(railButton));
+        });
+    }
+
+    @Test
     public void overThePageClearOfTabBarAndSafeArea() {
         FxPlatform.runAndWait(() -> {
             var page = page();

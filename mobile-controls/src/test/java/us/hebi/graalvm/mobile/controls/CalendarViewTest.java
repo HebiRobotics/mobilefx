@@ -104,9 +104,12 @@ public class CalendarViewTest {
     public void chevronsChangeTheMonth() {
         FxPlatform.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 12, 31));
+            var actions = new AtomicInteger();
+            calendar.setOnAction(event -> actions.incrementAndGet());
             layOut(MobileOs.ANDROID, calendar);
             assertEquals("December 2026", title(calendar).getText());
             tap(button(calendar, "next"));
+            assertEquals(0, actions.get(), "a month change is not the calendar's action");
             assertEquals(YearMonth.of(2027, 1), calendar.getDisplayedMonth());
             assertEquals("January 2027", title(calendar).getText());
             assertEquals(LocalDate.of(2026, 12, 31), calendar.getValue(), "only the month changes");

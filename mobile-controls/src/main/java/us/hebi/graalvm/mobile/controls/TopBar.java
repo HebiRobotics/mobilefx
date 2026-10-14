@@ -60,6 +60,11 @@ public class TopBar extends HBox {
         return this;
     }
 
+    // null for none
+    Node getNavigation() {
+        return navigation.getChildren().isEmpty() ? null : navigation.getChildren().get(0);
+    }
+
     public TopBar setActions(Node... buttons) {
         actions.getChildren().setAll(buttons);
         if (fabAction != null) {

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.lang.String?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.layout.VBox?>
+<?import us.hebi.graalvm.mobile.controls.*?>
+
+<!-- One element per control of the package, as an app's layout declares it, see FxmlTest -->
+<VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml">
+    <MobileRoot fx:id="mobileRoot">
+        <Label text="Content"/>
+    </MobileRoot>
+    <Shell fx:id="shell"/>
+    <CalendarView fx:id="calendarView"/>
+    <Carousel fx:id="carousel" layout="HERO">
+        <Label text="First"/>
+        <Label text="Second"/>
+    </Carousel>
+    <ColorGrid fx:id="colorGrid"/>
+    <ListRow fx:id="listRow" accessory="DISCLOSURE"/>
+    <NavigationDrawer fx:id="navigationDrawer"/>
+    <RangeSlider fx:id="rangeSlider" min="0" max="100" low="10" high="20"/>
+    <SearchField fx:id="searchField" promptText="Search"/>
+    <SegmentedControl fx:id="segmentedControl">
+        <ToggleButton text="Day"/>
+        <ToggleButton text="Week"/>
+        <ToggleButton text="Month"/>
+    </SegmentedControl>
+    <Switch fx:id="switchButton" selected="true"/>
+    <IconButton fx:id="iconButton" onAction="#refresh">
+        <icon><Icons fx:constant="REFRESH"/></icon>
+    </IconButton>
+    <TextButton fx:id="textButton" text="Save" styleClass="primary" onAction="#save"/>
+    <FloatingActionButton fx:id="floatingActionButton" text="Record" onAction="#record">
+        <icon><Icons fx:constant="ADD"/></icon>
+    </FloatingActionButton>
+    <AssistChip fx:id="assistChip" text="Add module" onAction="#assist">
+        <icon><Icons fx:constant="ADD"/></icon>
+    </AssistChip>
+    <InputChip fx:id="inputChip" text="Arm" onClose="#close"/>
+    <TimePicker fx:id="timePicker" use24Hour="true" minuteStep="5"/>
+    <WheelDatePicker fx:id="wheelDatePicker"/>
+    <WheelPicker fx:id="wheelPicker">
+        <String fx:value="Small"/>
+        <String fx:value="Medium"/>
+        <String fx:value="Large"/>
+    </WheelPicker>
+</VBox>

@@ -42,6 +42,14 @@ public class SearchField extends Control {
         return editor.promptTextProperty();
     }
 
+    public final String getPromptText() {
+        return editor.getPromptText();
+    }
+
+    public final void setPromptText(String value) {
+        editor.setPromptText(value);
+    }
+
     @Override
     protected Skin<?> createDefaultSkin() {
         return new SearchFieldSkin(this);

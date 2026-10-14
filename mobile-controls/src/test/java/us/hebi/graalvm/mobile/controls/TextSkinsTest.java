@@ -306,6 +306,21 @@ public class TextSkinsTest {
         });
     }
 
+    // a FormField's field is the plain outlined field, its text as far in
+    @Test
+    public void androidFormFieldIsThePlainField() throws Exception {
+        var plain = FxPlatform.runAndWait(() -> new TextField("Ada"));
+        var form = FxPlatform.runAndWait(() -> new FormField("Name", "Ada"));
+        show(MobileOs.ANDROID, FxPlatform.runAndWait(() -> {
+            plain.setPromptText("Name");
+            return new VBox(plain, form);
+        }));
+        FxPlatform.runAndWait(() -> {
+            assertEquals(plain.getPadding(), form.getField().getPadding());
+            assertEquals(plain.getHeight(), form.getField().getHeight());
+        });
+    }
+
     @Test
     public void iosKeepsThePrompt() throws Exception {
         FxPlatform.runAndWait(() -> {
@@ -368,10 +383,7 @@ public class TextSkinsTest {
                 var text = texts[i].lookup(".text");
                 Bounds line = text.localToScene(text.getLayoutBounds());
                 assertEquals(22, targets[i].sceneToLocal(line).getCenterY(), 0.5, name + " text in the middle");
-                // a FormField's text has its own inset
-                if (!(targets[i].getParent() instanceof FormField)) {
-                    assertEquals(7, rects[i].sceneToLocal(line).getMinX() - outline.getInsets().getLeft(), 0.5, name + " text inset");
-                }
+                assertEquals(7, rects[i].sceneToLocal(line).getMinX() - outline.getInsets().getLeft(), 0.5, name + " text inset");
             }
             assertEquals(0, area.getBackground().getFills().get(0).getInsets().getTop(), "a TextArea is its own box");
             // the selection and its handles are on the text

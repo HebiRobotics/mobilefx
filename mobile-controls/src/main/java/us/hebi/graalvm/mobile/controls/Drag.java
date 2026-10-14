@@ -34,7 +34,7 @@ public class Drag {
     }
 
     /**
-     * Makes the node a touch target, which the harness 'targets' check holds to the minimum size
+     * Makes the node a touch target of at least the platform's minimum size
      */
     public static Drag install(Node node, Listener listener) {
         node.getStyleClass().add(Gestures.TAPPABLE);
