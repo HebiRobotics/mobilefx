@@ -52,13 +52,13 @@ $color-bg-selected: -color-base-2 !default;
   }
 
   .title {
-    @include type(body);
     -fx-font-weight: $title-font-weight;
+    @include type(body);
   }
 
   .subtitle {
-    @include type(secondary);
     -fx-text-fill: -color-fg-muted;
+    @include type(secondary);
   }
 
   .trailing {
@@ -146,9 +146,9 @@ $color-bg-selected: -color-base-2 !default;
   .list-header {
     -fx-min-height: $header-height;
     -fx-padding: 0 $padding-x;
-    @include type(body);
     -fx-font-weight: bold;
     -fx-text-fill: -color-fg-muted;
+    @include type(body);
   }
 }
 

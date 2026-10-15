@@ -33,14 +33,14 @@ $action-padding-x: 24px !default;
   }
 
   .title {
-    @include type($title-role);
     -fx-font-weight: bold;
     -fx-text-fill: -color-fg-muted;
+    @include type($title-role);
   }
 
   .message {
-    @include type($message-role);
     -fx-text-fill: -color-fg-muted;
+    @include type($message-role);
   }
 
   .action, .cancel {

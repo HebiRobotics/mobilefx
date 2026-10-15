@@ -37,16 +37,16 @@ $elevation: dropshadow(gaussian, -color-shadow-default, 16, 0, 0, 4) !default;
     -fx-effect: $elevation;
 
     > .message {
-      @include type(secondary);
       -fx-text-fill: -color-snackbar-fg;
+      @include type(secondary);
     }
 
     > .action {
-      @include type(label);
       -fx-font-weight: bold;
       -fx-text-fill: -color-snackbar-action;
       -fx-padding: $action-padding;
       -fx-background-radius: $action-radius;
+      @include type(label);
 
       &:active {
         -fx-background-color: -color-bg-pressed;

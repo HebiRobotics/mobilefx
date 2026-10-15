@@ -127,7 +127,7 @@ public class TooltipPressTest {
             assertTrue(page.root.getLayer(Layer.TOOLTIP).isMouseTransparent(), "takes no touch");
             var label = shown.getLabel();
             assertEquals("A tooltip", label.getText());
-            assertEquals(List.of("tooltip"), label.getStyleClass());
+            assertEquals(List.of("tooltip", "type-small"), label.getStyleClass());
             assertEquals(AccessibleRole.TOOLTIP, label.getAccessibleRole());
             assertEquals(12, label.getFont().getSize(), "Body Small");
             var bounds = fromButton(button);

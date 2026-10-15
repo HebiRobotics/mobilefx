@@ -17,7 +17,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 public class FilterChip extends ToggleButton {
 
     public FilterChip() {
-        getStyleClass().add("chip");
+        getStyleClass().addAll("chip", TextRole.CHIP.styleClass());
         var check = Icons.CHECK.create();
         check.getStyleClass().add("check");
         setGraphic(check);

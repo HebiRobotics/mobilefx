@@ -40,7 +40,6 @@ $color-separator: -color-border-muted !default;
 
   > .segment {
     -fx-min-height: $height - 2 * $inset;
-    -fx-pref-height: $height - 2 * $inset;
     -fx-padding: 0 $padding-x;
     @include type(chip);
 

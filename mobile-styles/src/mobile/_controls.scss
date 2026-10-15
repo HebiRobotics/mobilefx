@@ -325,8 +325,8 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   // over their whole height, two side by side with Cancel first or more stacked (CupertinoButtonBarSkin)
   .dialog-pane {
     > .header-panel > .label {
-      @include type(title);
       -fx-font-weight: bold;
+      @include type(title);
     }
 
     > .content.label {
@@ -669,8 +669,8 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
       -fx-background-radius: shape.$radius-full;
 
       > .label {
-        @include type(label);
         -fx-text-fill: -color-bg-default;
+        @include type(label);
       }
     }
   }
@@ -1063,9 +1063,9 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   .label {
-    @include type(tab);
     -fx-font-weight: $tab-label-font-weight;
     -fx-text-fill: -color-fg-muted;
+    @include type(tab);
   }
 
   &:selected {
@@ -1240,7 +1240,6 @@ $ios-safe-area-bottom: 34px !default;
   // a min height on the bar itself would replace its padding, which carries the safe area
   .title {
     -fx-min-height: $bar-height;
-    @include type(title);
     -fx-padding: $bar-title-padding;
     @if $ios {
       // UINavigationBar's title is semibold, JavaFX knows only regular and bold (PrismFontLoader), and its
@@ -1253,6 +1252,7 @@ $ios-safe-area-bottom: 34px !default;
       -fx-font-weight: normal;
       -fx-alignment: center-left;
     }
+    @include type(title);
   }
 
   &:contextual {
@@ -1410,12 +1410,12 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 .badge {
-  @include type(badge);
   -fx-font-weight: bold;
   // "monospace" resolves to Courier on iOS (Droid Sans Mono on Android)
   -fx-font-family: if($ios, "Menlo", "monospace");
   -fx-padding: 2px 6px;
   -fx-background-radius: 4px;
+  @include type(badge);
 
   &.ok {
     -fx-text-fill: -color-success-fg;
@@ -1466,8 +1466,8 @@ $ios-safe-area-bottom: 34px !default;
   -fx-background-color: -color-neutral-muted;
 
   .label {
-    @include type(label);
     -fx-font-weight: bold;
+    @include type(label);
   }
 
   &:active {
@@ -1497,9 +1497,9 @@ $ios-safe-area-bottom: 34px !default;
   -fx-spacing: 6px;
 
   .name {
-    @include type(small);
     -fx-font-weight: bold;
     -fx-text-fill: -color-fg-muted;
+    @include type(small);
   }
 
   // Material's floating label already names the field
@@ -1523,8 +1523,8 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   .problem {
-    @include type(small);
     -fx-text-fill: -color-danger-fg;
+    @include type(small);
   }
 }
 
@@ -1637,16 +1637,16 @@ $ios-safe-area-bottom: 34px !default;
 
   // like the bar's title
   > .title {
-    @include type(title);
     -fx-font-weight: if($ios, bold, normal);
     -fx-padding: 8px 20px 4px 20px;
+    @include type(title);
   }
 
   .section {
-    @include type(section);
     -fx-font-weight: bold;
     -fx-text-fill: -color-fg-muted;
     -fx-padding: 12px 20px 2px 20px;
+    @include type(section);
   }
 
   .message {
@@ -1671,8 +1671,8 @@ $ios-safe-area-bottom: 34px !default;
     }
 
     .hint {
-      @include type(secondary);
       -fx-text-fill: -color-fg-muted;
+      @include type(secondary);
     }
 
     &:active {
@@ -1739,9 +1739,9 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   .title {
-    @include type(display);
     -fx-font-weight: bold;
     -fx-padding: 16px 0 0 0;
+    @include type(display);
   }
 
   .text {

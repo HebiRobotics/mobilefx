@@ -19,6 +19,8 @@ $type-ios: (
   tab: 10px, // the tab bar
   title: 17px, // the navigation bar, semibold
   display: 22px, // Title 2
+  large-title: 34px, // Large Title, the navigation bar's large title
+  wheel: 21px, // UIPickerView's rows, measured on iOS 27
 );
 
 $type-android: (
@@ -36,12 +38,25 @@ $type-android: (
   tab: 12px, // Label Medium of the navigation bar
   title: 22px, // Title Large of the top app bar, regular
   display: 24px, // Headline Small
+  large-title: 28px, // Headline Medium, the large top app bar's title
+  wheel: 24px, // Headline Small as display
 );
 
 @function size($role) {
   @return map.get(if($platform == android, $type-android, $type-ios), $role);
 }
 
+// The role's size, also for its style class type-<role>, which the controls give their text and MobileTheme's
+// FontScaleSheet sizes for the system's text size. Last among a rule's declarations (Sass's mixed-decls).
 @mixin type($role) {
-  -fx-font-size: size($role);
+  @at-root #{&}, .type-#{$role} {
+    -fx-font-size: size($role);
+  }
+}
+
+// every role once, also those no rule here uses, for an app's own text
+@each $role, $size in if($platform == android, $type-android, $type-ios) {
+  .type-#{$role} {
+    -fx-font-size: $size;
+  }
 }

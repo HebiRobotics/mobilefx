@@ -18,7 +18,7 @@ public class Badge extends Label {
     public enum Kind {OK, WARNING, ERROR, MUTED}
 
     public Badge() {
-        getStyleClass().add("badge");
+        getStyleClass().addAll("badge", TextRole.BADGE.styleClass());
         kind.addListener((obs, old, value) -> {
             if (old != null) {
                 getStyleClass().remove(old.name().toLowerCase());

@@ -18,6 +18,7 @@
   $radius-large: 18px
 );
 
+@use "mobile/type" with ($platform: ios);
 @use "mobile/root" with (
   $light: palette.$light,
   $dark: palette.$dark,
@@ -26,7 +27,6 @@
 @use "general/text";
 @use "general/extras";
 @use "mobile/atlantafx" with ($platform: ios);
-@use "mobile/type" with ($platform: ios);
 @use "mobile/controls" with (
   $platform: ios,
   $min-target: 44px,
@@ -278,7 +278,6 @@
   $item-height: 32px,
   $band-height: 34px,
   $padding-x: 16px,
-  $font-size: 21px,
   $selected-font-size: 23.5px,
   $item-opacity: 0.35,
   $selection-radius: shape.$radius-full
@@ -335,10 +334,10 @@
 @use "mobile/large-title" with (
   $font-weight: 800,
   $medium-height: 52px,
-  $medium-font-size: 34px,
+  $medium-role: large-title,
   $medium-padding: 0 16px 8px 16px,
   $large-height: 52px,
-  $large-font-size: 34px,
+  $large-role: large-title,
   $large-padding: 0 16px 8px 16px
 );
 @use "mobile/popover" with (

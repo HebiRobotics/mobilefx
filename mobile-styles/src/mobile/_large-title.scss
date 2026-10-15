@@ -2,12 +2,14 @@
 // large title on iOS, 34 pt bold at the start of a 52 pt band, one size for both; the expanded part of
 // Material 3's medium and large top app bars on Android, 48 and 88 dp under the 64 dp row (112 and 152 dp),
 // Headline Small and Medium. The text sits at the band's bottom start.
+@use "type" as *;
+
 $font-weight: bold !default;
 $medium-height: 52px !default;
-$medium-font-size: 34px !default;
+$medium-role: large-title !default;
 $medium-padding: 0 16px 8px 16px !default;
 $large-height: 52px !default;
-$large-font-size: 34px !default;
+$large-role: large-title !default;
 $large-padding: 0 16px 8px 16px !default;
 
 .large-title {
@@ -19,23 +21,21 @@ $large-padding: 0 16px 8px 16px !default;
 
   &.medium {
     -fx-min-height: $medium-height;
-    -fx-pref-height: $medium-height;
     -fx-max-height: $medium-height;
     -fx-padding: $medium-padding;
 
     > .label {
-      -fx-font-size: $medium-font-size;
+      @include type($medium-role);
     }
   }
 
   &.large {
     -fx-min-height: $large-height;
-    -fx-pref-height: $large-height;
     -fx-max-height: $large-height;
     -fx-padding: $large-padding;
 
     > .label {
-      -fx-font-size: $large-font-size;
+      @include type($large-role);
     }
   }
 }

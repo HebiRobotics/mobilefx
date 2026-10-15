@@ -92,8 +92,8 @@ $color-thumb-border: -color-border-muted !default;
     -fx-background-radius: shape.$radius-full;
 
     > .label {
-      @include type(label);
       -fx-text-fill: -color-bg-default;
+      @include type(label);
     }
   }
 

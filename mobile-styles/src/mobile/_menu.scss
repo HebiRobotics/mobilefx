@@ -87,9 +87,9 @@ $list-max-width: null !default;
 
 .context-menu {
   @include container();
-  @include type(body);
   -fx-min-width: $min-width;
   -fx-max-width: $max-width;
+  @include type(body);
 
   .menu-item {
     @include row-separator();
@@ -117,9 +117,9 @@ $list-max-width: null !default;
   // UIMenu's inline section title. Material's menu has none, there it is drawn as a navigation drawer's
   // headline, Title Small in Medium. Muted in place of AtlantaFX's dimmed disabled item.
   .menu-item.title {
-    @include type(section);
     -fx-pref-height: $title-height;
     -fx-opacity: 1;
+    @include type(section);
 
     &:active {
       -fx-background-color: transparent;
@@ -138,13 +138,13 @@ $list-max-width: null !default;
   // a SeparatorMenuItem's content, which the menu lays out at its start. Its text starts at the rows' labels,
   // after the check column of a ChoiceBox's rows on iOS, at the rows' size.
   .label.title {
-    @include type(section);
     -fx-pref-height: $title-height;
     -fx-padding: 0 $row-padding-x $title-padding-bottom
       ($row-padding-x + if($ios, math.ceil(px($check-before) + px($check-size) + px($check-after)), 0px));
     -fx-text-fill: -color-fg-muted;
     -fx-font-family: $title-font-family;
     -fx-font-weight: $title-font-weight;
+    @include type(section);
   }
 
   .separator-menu-item {
@@ -297,7 +297,6 @@ $list-max-width: null !default;
   }
 
   > .virtual-flow > .clipped-container > .sheet > .list-cell {
-    @include type(body);
     -fx-cell-size: $row-height;
     -fx-padding: 0 $row-padding-x;
     -fx-background-radius: 0;
@@ -349,6 +348,9 @@ $list-max-width: null !default;
         -fx-background-color: -color-fg-default;
       }
     }
+
+    // after the skin above, which Sass moves up into the rule
+    @include type(body);
   }
 }
 

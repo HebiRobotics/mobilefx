@@ -4,6 +4,7 @@
 @use "sass:map";
 @use "settings/config" as cfg;
 @use "palette";
+@use "type" as *;
 
 $light: () !default;
 $dark: () !default;
@@ -21,12 +22,12 @@ $font-family: "System" !default;
   // default props inherited by all nodes
   -fx-background-color: -color-bg-default;
   -fx-font-family: $font-family;
-  -fx-font-size: cfg.$font-default;
 
   // these are needed for Popup
   -fx-background-radius: inherit;
   -fx-background-insets: inherit;
   -fx-padding: inherit;
+  @include type(body);
 
   // make popups transparent
   &.popup {

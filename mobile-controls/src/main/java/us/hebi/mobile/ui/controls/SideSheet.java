@@ -55,7 +55,7 @@ public class SideSheet extends StackPane implements Overlay {
      */
     public SideSheet() {
         this(false);
-        heading.getStyleClass().add("title");
+        heading.getStyleClass().addAll("title", TextRole.TITLE.styleClass());
         heading.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(heading, Priority.ALWAYS);
         var header = new HBox(heading, new IconButton(Icons.CLOSE, this::close));

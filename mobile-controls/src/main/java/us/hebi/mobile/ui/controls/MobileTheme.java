@@ -278,6 +278,23 @@ public final class MobileTheme {
     }
 
     /**
+     * The system's text size, which the controls' text follows by its role, the style class "type-body",
+     * "type-title" and so on, also on an app's own nodes. 1.0 is the platform's default size; takes effect at
+     * once on every window.
+     *
+     * @param scale of the platform's default size, e.g. Android's fontScale
+     */
+    public static void setSystemFontScale(double scale) {
+        if (!(scale > 0) || Double.isInfinite(scale)) {
+            throw new IllegalArgumentException("font scale " + scale);
+        }
+        systemFontScale = scale;
+        if (installed) {
+            Window.getWindows().forEach(MobileTheme::follow);
+        }
+    }
+
+    /**
      * The finger behind the mouse event that is being handled as the system sampled it, for the speed it
      * lifts with, e.g. of a {@link WheelPicker}. JavaFX's events carry no time, and the times their
      * handlers run at come in bunches while the FX thread is busy (MobileFxPlatform.getTouch() of
@@ -382,6 +399,15 @@ public final class MobileTheme {
         }
         scene.getPreferences().setColorScheme(colorScheme());
         scene.getPreferences().setReducedMotion(reducedMotion());
+        // first, so the app's own stylesheets win over it. A popup's scene has its owner's (PopupWindow) already.
+        String sheet = FontScaleSheet.of(platform.get(), systemFontScale);
+        Object old = scene.getProperties().put(FontScaleSheet.class, sheet);
+        if (!sheet.equals(old)) {
+            scene.getStylesheets().remove(old);
+            if (!scene.getStylesheets().contains(sheet)) {
+                scene.getStylesheets().add(0, sheet);
+            }
+        }
         var root = scene.getRoot();
         if (root != null) {
             root.pseudoClassStateChanged(IOS, platform.get() == MobileOs.IOS);
@@ -468,6 +494,7 @@ public final class MobileTheme {
     private static ObservableBooleanValue systemDark;
     private static ObservableBooleanValue systemReducedMotion;
     private static final ObjectProperty<Insets> systemSafeArea = new SimpleObjectProperty<>();
+    private static double systemFontScale = 1;
     private static Supplier<TouchSamples> systemTouch;
     private static BiConsumer<Node, Keys> systemKeyboard;
     private static Consumer<Node> systemFocusWithoutKeyboard;

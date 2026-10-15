@@ -20,11 +20,14 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The appearance as the scene's colour scheme and the platform as the application's stylesheet,
- * both switched live on a showing scene, and the Android theme's own Roboto
+ * both switched live on a showing scene, the system's text size by the text roles, and the Android
+ * theme's own Roboto
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -159,6 +162,37 @@ public class MobileThemeTest {
         assertThrows(IllegalArgumentException.class, () -> MobileTheme.setPlatform(MobileOs.DESKTOP));
     }
 
+    // a text of the body role follows the system's text size through the scene's FontScaleSheet, swapped in place
+    @Test
+    public void fontScaleSizesTheRoles() throws Exception {
+        var row = new ListRow();
+        row.setTitle("title");
+        var scene = FxPlatform.showScene(() -> new Scene(new StackPane(row)), 300, 200);
+        try {
+            for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
+                FxPlatform.waitForEvents();
+                int base = TextRole.BODY.basePx(platform);
+                assertEquals(base, titleSize(row), platform + " at 1.0");
+
+                FxPlatform.runAndWait(() -> MobileTheme.setSystemFontScale(1.3));
+                FxPlatform.waitForEvents();
+                assertEquals(Math.round(base * 1.3), titleSize(row), platform + " at 1.3");
+
+                FxPlatform.runAndWait(() -> MobileTheme.setSystemFontScale(1));
+                FxPlatform.waitForEvents();
+                assertEquals(base, titleSize(row), platform + " back at 1.0");
+            }
+            assertEquals(1, FxPlatform.runAndWait(() -> scene.getStylesheets().size()), "one sheet, swapped");
+            assertThrows(IllegalArgumentException.class, () -> MobileTheme.setSystemFontScale(0));
+        } finally {
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.setSystemFontScale(1);
+                MobileTheme.setPlatform(MobileOs.IOS);
+            });
+        }
+    }
+
     // On a system without Roboto the Android theme's text is in the bundled one, bold text in its Bold, and
     // Medium is a family of its own since JavaFX knows a regular and a bold font per family
     @Test
@@ -181,6 +215,10 @@ public class MobileThemeTest {
         } finally {
             FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         }
+    }
+
+    private static double titleSize(ListRow row) {
+        return FxPlatform.runAndWait(() -> row.getTitleLabel().getFont().getSize());
     }
 
     private static double brightness(Labeled labeled) {

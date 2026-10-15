@@ -7,16 +7,16 @@ $item-height: 32px !default;
 // of the band, which UIPickerView draws taller than its rows, also under the wheels of a date or time picker
 $band-height: 34px !default;
 $padding-x: 16px !default;
-// the text of the rows and of the row in the band, and how strong the rows outside of the band show at most
-$font-size: size(display) !default;
-$selected-font-size: $font-size !default;
+// the text of the row in the band, the other rows' is the wheel role's, and how strong the rows outside of the
+// band show at most
+$selected-font-size: size(wheel) !default;
 $item-opacity: 1 !default;
 // of the band's corners, also under the wheels of a date or time picker
 $selection-radius: shape.$radius-small !default;
 
 .wheel-picker {
   -color-wheel-picker-selection: -color-neutral-muted;
-  -mobile-selected-scale: math.div($selected-font-size, $font-size);
+  -mobile-selected-scale: math.div($selected-font-size, size(wheel));
   -mobile-item-opacity: $item-opacity;
 
   > .selection {
@@ -31,6 +31,6 @@ $selection-radius: shape.$radius-small !default;
     -fx-alignment: center;
     -fx-padding: 0 $padding-x;
     -fx-text-fill: -color-fg-default;
-    -fx-font-size: $font-size;
+    @include type(wheel);
   }
 }

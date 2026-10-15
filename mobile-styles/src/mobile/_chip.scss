@@ -38,7 +38,6 @@ $inset: ($target - $height) * 0.5;
   -color-chip-fg-selected: $color-fg-selected;
   -color-chip-border-selected: transparent;
   -fx-min-height: $target;
-  -fx-pref-height: $target;
   -fx-max-height: $target;
   -fx-padding: 0 $padding-x;
   -fx-graphic-text-gap: $graphic-gap;

@@ -46,7 +46,7 @@ public class Snackbar extends StackPane {
         getStyleClass().add("snackbar");
         setPickOnBounds(false);
         setMaxHeight(Region.USE_PREF_SIZE);
-        message.getStyleClass().add("message");
+        message.getStyleClass().addAll("message", TextRole.SECONDARY.styleClass());
         message.setWrapText(true);
         message.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(message, Priority.ALWAYS);
@@ -87,7 +87,7 @@ public class Snackbar extends StackPane {
      */
     public Snackbar action(String text, Runnable action) {
         var button = Gestures.buttonLabel(text);
-        button.getStyleClass().add("action");
+        button.getStyleClass().addAll("action", TextRole.LABEL.styleClass());
         Gestures.install(button).onTap(() -> {
             hide();
             action.run();

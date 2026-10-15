@@ -44,8 +44,8 @@ public class ListRow extends HBox {
 
     public ListRow(boolean tappable) {
         getStyleClass().add("list-row");
-        title.getStyleClass().add("title");
-        subtitle.getStyleClass().add("subtitle");
+        title.getStyleClass().addAll("title", TextRole.BODY.styleClass());
+        subtitle.getStyleClass().addAll("subtitle", TextRole.SECONDARY.styleClass());
         leading.getStyleClass().add("leading");
         // a row without a status dot or icon starts with its text
         leading.managedProperty().bind(Bindings.isNotEmpty(leading.getChildren()));

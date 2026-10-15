@@ -1,4 +1,69 @@
 /* generated from mobile-styles/src/android.scss by the build, do not edit */
+.type-body {
+  -fx-font-size: 16px;
+}
+
+.type-value {
+  -fx-font-size: 14px;
+}
+
+.type-secondary {
+  -fx-font-size: 14px;
+}
+
+.type-label {
+  -fx-font-size: 14px;
+}
+
+.type-chip {
+  -fx-font-size: 14px;
+}
+
+.type-button {
+  -fx-font-size: 14px;
+}
+
+.type-action {
+  -fx-font-size: 16px;
+}
+
+.type-section {
+  -fx-font-size: 14px;
+}
+
+.type-small {
+  -fx-font-size: 12px;
+}
+
+.type-caption {
+  -fx-font-size: 12px;
+}
+
+.type-badge {
+  -fx-font-size: 11px;
+}
+
+.type-tab {
+  -fx-font-size: 12px;
+}
+
+.type-title {
+  -fx-font-size: 22px;
+}
+
+.type-display {
+  -fx-font-size: 24px;
+}
+
+.type-large-title {
+  -fx-font-size: 28px;
+}
+
+.type-wheel {
+  -fx-font-size: 24px;
+}
+
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
 .root {
   -color-dark: #000000;
   -color-light: #ffffff;
@@ -119,11 +184,14 @@
   -color-bg-pressed: rgba(0, 0, 0, 0.08);
   -fx-background-color: -color-bg-default;
   -fx-font-family: "Roboto";
-  -fx-font-size: 16px;
   -fx-background-radius: inherit;
   -fx-background-insets: inherit;
   -fx-padding: inherit;
 }
+.root, .type-body {
+  -fx-font-size: 16px;
+}
+
 .root.popup {
   -fx-background-color: transparent;
 }
@@ -5499,6 +5567,7 @@ Text {
 
 /*! @module:tooltip:end */
 /*! @module:button:start */
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
 * {
   -mobile-motion: android;
 }
@@ -5517,7 +5586,7 @@ Text {
   -fx-min-width: 48px;
 }
 
-.button, .toggle-button, .menu-button, .split-menu-button {
+.button, .toggle-button, .menu-button, .split-menu-button, .type-button {
   -fx-font-size: 14px;
 }
 
@@ -5665,8 +5734,10 @@ Text {
   -fx-background-radius: 999px;
 }
 .slider > .value-indicator > .label {
-  -fx-font-size: 14px;
   -fx-text-fill: -color-bg-default;
+}
+.slider > .value-indicator > .label, .type-label {
+  -fx-font-size: 14px;
 }
 
 .slider:horizontal > .track {
@@ -5948,10 +6019,13 @@ Text {
   -fx-max-width: 64px;
 }
 .tab-bar .tab .label, .rail .tab .label {
-  -fx-font-size: 12px;
   -fx-font-weight: bold;
   -fx-text-fill: -color-fg-muted;
 }
+.tab-bar .tab .label, .rail .tab .label, .type-tab {
+  -fx-font-size: 12px;
+}
+
 .tab-bar .tab:selected .pill, .rail .tab:selected .pill {
   -fx-background-color: -color-accent-subtle;
 }
@@ -6028,11 +6102,14 @@ Text {
 }
 .top-app-bar .title {
   -fx-min-height: 64px;
-  -fx-font-size: 22px;
   -fx-padding: 0 0 0 12px;
   -fx-font-weight: normal;
   -fx-alignment: center-left;
 }
+.top-app-bar .title, .type-title {
+  -fx-font-size: 22px;
+}
+
 .top-app-bar:contextual {
   -fx-background-color: -color-accent-emphasis;
 }
@@ -6129,12 +6206,15 @@ Text {
 }
 
 .badge {
-  -fx-font-size: 11px;
   -fx-font-weight: bold;
   -fx-font-family: "monospace";
   -fx-padding: 2px 6px;
   -fx-background-radius: 4px;
 }
+.badge, .type-badge {
+  -fx-font-size: 11px;
+}
+
 .badge.ok {
   -fx-text-fill: -color-success-fg;
   -fx-background-color: derive(-color-success-fg, 85%);
@@ -6174,9 +6254,12 @@ Text {
   -fx-background-color: -color-neutral-muted;
 }
 .swipe-action .label {
-  -fx-font-size: 14px;
   -fx-font-weight: bold;
 }
+.swipe-action .label, .type-label {
+  -fx-font-size: 14px;
+}
+
 .swipe-action:active {
   -fx-background-color: derive(-color-neutral-muted, -10%);
 }
@@ -6198,23 +6281,29 @@ Text {
   -fx-spacing: 6px;
 }
 .form-field .name {
-  -fx-font-size: 12px;
   -fx-font-weight: bold;
   -fx-text-fill: -color-fg-muted;
 }
+.form-field .name, .type-small {
+  -fx-font-size: 12px;
+}
+
 .form-field .name {
   visibility: hidden;
   -fx-managed: false;
 }
-.form-field .text-field {
+.form-field .text-field, .type-body {
   -fx-font-size: 16px;
 }
+
 .form-field .text-field:invalid {
   -fx-background-color: -color-danger-fg, -color-bg-default;
 }
 .form-field .problem {
-  -fx-font-size: 12px;
   -fx-text-fill: -color-danger-fg;
+}
+.form-field .problem, .type-small {
+  -fx-font-size: 12px;
 }
 
 .toggle-button.switch {
@@ -6294,16 +6383,22 @@ Text {
   -fx-background-radius: 2px;
 }
 .bottom-sheet > .title {
-  -fx-font-size: 22px;
   -fx-font-weight: normal;
   -fx-padding: 8px 20px 4px 20px;
 }
+.bottom-sheet > .title, .type-title {
+  -fx-font-size: 22px;
+}
+
 .bottom-sheet .section {
-  -fx-font-size: 14px;
   -fx-font-weight: bold;
   -fx-text-fill: -color-fg-muted;
   -fx-padding: 12px 20px 2px 20px;
 }
+.bottom-sheet .section, .type-section {
+  -fx-font-size: 14px;
+}
+
 .bottom-sheet .message {
   -fx-padding: 4px 20px 12px 20px;
   -fx-text-fill: -color-fg-muted;
@@ -6323,9 +6418,12 @@ Text {
   -fx-border-color: -color-fg-muted;
 }
 .bottom-sheet .action .hint {
-  -fx-font-size: 14px;
   -fx-text-fill: -color-fg-muted;
 }
+.bottom-sheet .action .hint, .type-secondary {
+  -fx-font-size: 14px;
+}
+
 .bottom-sheet .action:active {
   -fx-background-color: -color-bg-pressed;
 }
@@ -6373,10 +6471,13 @@ Text {
   -fx-border-color: -color-fg-muted;
 }
 .empty-state .title {
-  -fx-font-size: 24px;
   -fx-font-weight: bold;
   -fx-padding: 16px 0 0 0;
 }
+.empty-state .title, .type-display {
+  -fx-font-size: 24px;
+}
+
 .empty-state .text {
   -fx-text-fill: -color-fg-muted;
   -fx-text-alignment: center;
@@ -6420,6 +6521,7 @@ Text {
     transition: all 0ms !important;
   }
 }
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
 .list-row {
   -color-list-row-bg-selected: -color-accent-subtle;
   -fx-min-height: 56px;
@@ -6439,13 +6541,19 @@ Text {
   -fx-spacing: 1px;
 }
 .list-row .title {
-  -fx-font-size: 16px;
   -fx-font-weight: normal;
 }
+.list-row .title, .type-body {
+  -fx-font-size: 16px;
+}
+
 .list-row .subtitle {
-  -fx-font-size: 14px;
   -fx-text-fill: -color-fg-muted;
 }
+.list-row .subtitle, .type-secondary {
+  -fx-font-size: 14px;
+}
+
 .list-row .trailing {
   -fx-alignment: center-right;
   -fx-spacing: 6px;
@@ -6500,6 +6608,7 @@ Text {
   }
 }
 /*! @module:button:start */
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
 .context-menu, .combo-box-popup, .menu-surface {
   -color-menu-bg: -color-bg-overlay;
   -color-menu-separator: -color-border-muted;
@@ -6513,10 +6622,13 @@ Text {
   -fx-border-width: 0;
   -fx-padding: 8px 0;
   -fx-effect: dropshadow(gaussian, -color-shadow-default, 8px, 0, 0, 2px);
-  -fx-font-size: 16px;
   -fx-min-width: 112px;
   -fx-max-width: 280px;
 }
+.context-menu, .type-body {
+  -fx-font-size: 16px;
+}
+
 .context-menu .menu-item {
   -fx-pref-height: 48px;
   -fx-padding: 0 16px;
@@ -6533,10 +6645,13 @@ Text {
   -fx-padding: 0;
 }
 .context-menu .menu-item.title {
-  -fx-font-size: 14px;
   -fx-pref-height: 32px;
   -fx-opacity: 1;
 }
+.context-menu .menu-item.title, .type-section {
+  -fx-font-size: 14px;
+}
+
 .context-menu .menu-item.title:active {
   -fx-background-color: transparent;
 }
@@ -6546,12 +6661,15 @@ Text {
   -fx-font-family: "Roboto Medium";
 }
 .context-menu .label.title {
-  -fx-font-size: 14px;
   -fx-pref-height: 32px;
   -fx-padding: 0 16px 0 16px;
   -fx-text-fill: -color-fg-muted;
   -fx-font-family: "Roboto Medium";
 }
+.context-menu .label.title, .type-section {
+  -fx-font-size: 14px;
+}
+
 .context-menu .separator-menu-item {
   -fx-pref-height: -1;
   -fx-padding: 0;
@@ -6653,7 +6771,6 @@ Text {
   -fx-effect: dropshadow(gaussian, -color-shadow-default, 8px, 0, 0, 2px);
 }
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell {
-  -fx-font-size: 16px;
   -fx-cell-size: 48px;
   -fx-padding: 0 16px;
   -fx-background-radius: 0;
@@ -6670,6 +6787,9 @@ Text {
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected:hover, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected:active {
   -fx-background-color: -color-menu-selected;
   -fx-text-fill: -color-fg-default;
+}
+.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell, .type-body {
+  -fx-font-size: 16px;
 }
 
 .combo-box {
@@ -6712,6 +6832,7 @@ Text {
   -fx-stroke: -color-accent;
 }
 
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
 .text-menu {
   -color-text-menu-bg: -color-bg-overlay;
   -color-text-menu-fg: -color-fg-default;
@@ -6721,16 +6842,18 @@ Text {
   -fx-background-radius: 8px;
   -fx-effect: dropshadow(gaussian, -color-shadow-default, 8px, 0, 0, 2px);
   -fx-alignment: center;
-  -fx-pref-height: 48px;
+  -fx-min-height: 48px;
 }
 .text-menu > .item {
-  -fx-font-size: 14px;
   -fx-text-fill: -color-text-menu-fg;
   -fx-padding: 0 16px;
   -fx-min-height: 48px;
-  -fx-pref-height: 48px;
   -fx-alignment: center;
 }
+.text-menu > .item, .type-button {
+  -fx-font-size: 14px;
+}
+
 .text-menu > .item:active {
   -fx-background-color: -color-text-menu-pressed;
   -fx-background-radius: 8px;
@@ -6740,9 +6863,10 @@ Text {
   -fx-min-width: 0;
   -fx-pref-width: 0;
   -fx-max-width: 0;
-  -fx-pref-height: 48px;
+  -fx-min-height: 48px;
 }
 
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
 .segmented-control {
   -color-segment-separator: -color-segment-border;
   -fx-background-color: -color-segment-bg;
@@ -6763,10 +6887,12 @@ Text {
 }
 .segmented-control > .segment {
   -fx-min-height: 38px;
-  -fx-pref-height: 38px;
   -fx-padding: 0 12px;
+}
+.segmented-control > .segment, .type-chip {
   -fx-font-size: 14px;
 }
+
 .segmented-control > .segment, .segmented-control > .segment:hover, .segmented-control > .segment:focused, .segmented-control > .segment:armed, .segmented-control > .segment:selected, .segmented-control > .segment:selected:focused {
   -fx-background-color: transparent;
   -fx-background-insets: 0;
@@ -6793,6 +6919,7 @@ Text {
   -fx-background-radius: 0 999px 999px 0;
 }
 
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
 .tab-pane {
   -fx-skin: "us.hebi.mobile.ui.controls.IndicatorTabPaneSkin";
   -mobile-tab-indicator: label;
@@ -6824,6 +6951,8 @@ Text {
 }
 .tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label {
   -fx-padding: 0;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label, .type-label {
   -fx-font-size: 14px;
 }
 
@@ -6837,6 +6966,7 @@ Text {
   -fx-fill: -color-fg-default;
 }
 
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
 .tooltip {
   -color-tooltip-bg: -color-neutral-emphasis-plus;
   -color-tooltip-fg: -color-bg-default;
@@ -6847,9 +6977,12 @@ Text {
   -fx-padding: 4px 8px;
   -fx-opacity: 1;
   -fx-effect: none;
+}
+.tooltip, .type-small {
   -fx-font-size: 12px;
 }
 
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
 .search-bar {
   -color-search-bar-bg: -color-bg-inset;
 }
@@ -6868,8 +7001,11 @@ Text {
   -fx-skin: "us.hebi.mobile.ui.controls.CaretTextFieldSkin";
   -fx-min-height: 0;
   -fx-padding: 0;
+}
+.search-bar > .field > .text-field, .type-body {
   -fx-font-size: 16px;
 }
+
 .search-bar > .field > .text-field, .search-bar > .field > .text-field:focused {
   -fx-background-color: transparent;
   -fx-border-color: transparent;
@@ -6891,6 +7027,7 @@ Text {
   -fx-padding: 0 0 0 12px;
 }
 
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
 .action-sheet {
   -color-action-sheet-bg: -color-bg-overlay;
   -fx-padding: 8px 0 16px 0;
@@ -6899,18 +7036,27 @@ Text {
   -fx-spacing: 4px;
 }
 .action-sheet .title {
-  -fx-font-size: 14px;
   -fx-font-weight: bold;
   -fx-text-fill: -color-fg-muted;
 }
+.action-sheet .title, .type-section {
+  -fx-font-size: 14px;
+}
+
 .action-sheet .message {
-  -fx-font-size: 12px;
   -fx-text-fill: -color-fg-muted;
 }
+.action-sheet .message, .type-small {
+  -fx-font-size: 12px;
+}
+
 .action-sheet .action, .action-sheet .cancel {
   -fx-min-height: 56px;
+}
+.action-sheet .action, .action-sheet .cancel, .type-action {
   -fx-font-size: 16px;
 }
+
 .action-sheet .action:active, .action-sheet .cancel:active {
   -fx-background-color: -color-bg-pressed;
 }
@@ -6940,6 +7086,7 @@ Text {
   -fx-text-fill: -color-danger-fg;
 }
 
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
 .snackbar {
   -color-snackbar-bg: -color-neutral-emphasis-plus;
   -color-snackbar-fg: -color-bg-default;
@@ -6956,20 +7103,27 @@ Text {
   -fx-effect: none;
 }
 .snackbar > .bar > .message {
-  -fx-font-size: 14px;
   -fx-text-fill: -color-snackbar-fg;
 }
-.snackbar > .bar > .action {
+.snackbar > .bar > .message, .type-secondary {
   -fx-font-size: 14px;
+}
+
+.snackbar > .bar > .action {
   -fx-font-weight: bold;
   -fx-text-fill: -color-snackbar-action;
   -fx-padding: 10px 8px;
   -fx-background-radius: 999px;
 }
+.snackbar > .bar > .action, .type-label {
+  -fx-font-size: 14px;
+}
+
 .snackbar > .bar > .action:active {
   -fx-background-color: -color-bg-pressed;
 }
 
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
 .toggle-button.chip, .button.chip {
   -color-chip-bg: transparent;
   -color-chip-fg: -color-fg-default;
@@ -6978,13 +7132,15 @@ Text {
   -color-chip-fg-selected: -color-fg-default;
   -color-chip-border-selected: transparent;
   -fx-min-height: 48px;
-  -fx-pref-height: 48px;
   -fx-max-height: 48px;
   -fx-padding: 0 16px;
   -fx-graphic-text-gap: 8px;
   -fx-content-display: text-only;
+}
+.toggle-button.chip, .button.chip, .type-chip {
   -fx-font-size: 14px;
 }
+
 .toggle-button.chip, .toggle-button.chip:hover, .toggle-button.chip:focused, .toggle-button.chip:armed, .toggle-button.chip:selected, .toggle-button.chip:selected:focused, .button.chip, .button.chip:hover, .button.chip:focused, .button.chip:armed, .button.chip:selected, .button.chip:selected:focused {
   -fx-background-color: -color-chip-bg;
   -fx-background-insets: 8px 0;
@@ -7051,6 +7207,7 @@ Text {
   -fx-border-color: -color-chip-fg;
 }
 
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
 .range-slider {
   -color-range-slider-track: -color-neutral-muted;
   -color-range-slider-active: -color-accent;
@@ -7104,9 +7261,12 @@ Text {
   -fx-background-radius: 999px;
 }
 .range-slider > .value-indicator > .label {
-  -fx-font-size: 14px;
   -fx-text-fill: -color-bg-default;
 }
+.range-slider > .value-indicator > .label, .type-label {
+  -fx-font-size: 14px;
+}
+
 .range-slider:disabled {
   -fx-opacity: 0.4;
 }
@@ -7115,6 +7275,7 @@ Text {
   visibility: visible;
 }
 
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
 .scene-dialog {
   -color-scene-dialog-bg: -color-bg-overlay;
   -fx-padding: 24px;
@@ -7149,6 +7310,7 @@ Text {
   -fx-padding: 0 8px;
 }
 
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
 .wheel-picker {
   -color-wheel-picker-selection: -color-neutral-muted;
   -mobile-selected-scale: 1;
@@ -7164,6 +7326,8 @@ Text {
   -fx-alignment: center;
   -fx-padding: 0 16px;
   -fx-text-fill: -color-fg-default;
+}
+.wheel-picker > .item, .wheel-picker > .selected-items > .selected-item, .type-wheel {
   -fx-font-size: 24px;
 }
 
@@ -7199,6 +7363,7 @@ Text {
   visibility: hidden;
 }
 
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
 .calendar-view {
   -color-calendar-nav: -color-fg-muted;
   -mobile-weekday-style: narrow-standalone;
@@ -7211,8 +7376,11 @@ Text {
   -fx-graphic-text-gap: 4px;
   -fx-text-fill: -color-fg-default;
   -fx-font-weight: normal;
+}
+.calendar-view > .title, .type-label {
   -fx-font-size: 14px;
 }
+
 .calendar-view > .title > .icon {
   -fx-rotate: 90;
 }
@@ -7229,8 +7397,11 @@ Text {
   -fx-pref-height: 48px;
   -fx-alignment: center;
   -fx-text-fill: -color-fg-subtle;
+}
+.calendar-view > .weekday, .type-body {
   -fx-font-size: 16px;
 }
+
 .calendar-view > .pages > .month > .day {
   -fx-pref-width: 48px;
   -fx-pref-height: 48px;
@@ -7240,8 +7411,11 @@ Text {
   -fx-background-radius: 999px;
   -fx-border-insets: 4px;
   -fx-border-radius: 999px;
+}
+.calendar-view > .pages > .month > .day, .type-body {
   -fx-font-size: 16px;
 }
+
 .calendar-view > .pages > .month > .day:active {
   -fx-background-color: -color-bg-pressed;
 }
@@ -7274,8 +7448,11 @@ Text {
   -fx-background-radius: 999px;
   -fx-border-insets: 8px 0;
   -fx-border-radius: 999px;
+}
+.calendar-view > .years .year-grid > .year, .type-body {
   -fx-font-size: 16px;
 }
+
 .calendar-view > .years .year-grid > .year:active {
   -fx-background-color: -color-bg-pressed;
 }
@@ -7371,6 +7548,7 @@ Text {
   -fx-spacing: 0;
 }
 
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
 .large-title {
   -fx-alignment: bottom-left;
 }
@@ -7379,20 +7557,19 @@ Text {
 }
 .large-title.medium {
   -fx-min-height: 48px;
-  -fx-pref-height: 48px;
   -fx-max-height: 48px;
   -fx-padding: 0 16px 10px 16px;
 }
-.large-title.medium > .label {
+.large-title.medium > .label, .type-display {
   -fx-font-size: 24px;
 }
+
 .large-title.large {
   -fx-min-height: 88px;
-  -fx-pref-height: 88px;
   -fx-max-height: 88px;
   -fx-padding: 0 16px 28px 16px;
 }
-.large-title.large > .label {
+.large-title.large > .label, .type-large-title {
   -fx-font-size: 28px;
 }
 
@@ -7424,6 +7601,7 @@ Text {
   -fx-shape: "M 0 13 L 13 0 L 26 13 Z";
 }
 
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
 .side-sheet {
   -color-side-sheet-bg: -color-bg-subtle;
   -fx-padding: 0 0 0 56px;
@@ -7445,7 +7623,7 @@ Text {
   -fx-alignment: center-left;
   -fx-padding: 12px 0;
 }
-.side-sheet > .panel > .body > .header > .title {
+.side-sheet > .panel > .body > .header > .title, .type-title {
   -fx-font-size: 22px;
 }
 
@@ -7462,11 +7640,14 @@ Text {
   -fx-padding: 12px;
 }
 .navigation-drawer > .panel > .body > .headline {
-  -fx-font-size: 14px;
   -fx-text-fill: -color-fg-muted;
   -fx-min-height: 56px;
   -fx-padding: 0 16px;
 }
+.navigation-drawer > .panel > .body > .headline, .type-section {
+  -fx-font-size: 14px;
+}
+
 .navigation-drawer > .panel > .body > .item {
   -fx-alignment: center-left;
   -fx-spacing: 12px;
@@ -7476,9 +7657,12 @@ Text {
   -fx-background-radius: 999px;
 }
 .navigation-drawer > .panel > .body > .item .label {
-  -fx-font-size: 14px;
   -fx-text-fill: -color-fg-muted;
 }
+.navigation-drawer > .panel > .body > .item .label, .type-label {
+  -fx-font-size: 14px;
+}
+
 .navigation-drawer > .panel > .body > .item .icon {
   -fx-border-color: -color-fg-muted;
 }

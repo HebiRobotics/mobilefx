@@ -70,10 +70,10 @@ $safe-area: 0 !default;
     -fx-padding: $drawer-padding;
 
     > .headline {
-      @include type(section);
       -fx-text-fill: -color-fg-muted;
       -fx-min-height: $headline-height;
       -fx-padding: $headline-padding;
+      @include type(section);
     }
 
     > .item {
@@ -85,8 +85,8 @@ $safe-area: 0 !default;
       -fx-background-radius: $item-radius;
 
       .label {
-        @include type(label);
         -fx-text-fill: -color-fg-muted;
+        @include type(label);
       }
 
       .icon {

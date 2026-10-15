@@ -41,7 +41,7 @@ public class TopAppBar extends HBox {
 
     public TopAppBar() {
         getStyleClass().add("top-app-bar");
-        this.title.getStyleClass().add("title");
+        this.title.getStyleClass().addAll("title", TextRole.TITLE.styleClass());
         largeTitleText.textProperty().bind(this.title.textProperty());
         column.getStyleClass().add("large-title-content");
         titleSize.addListener(obs -> applyTitleSize());

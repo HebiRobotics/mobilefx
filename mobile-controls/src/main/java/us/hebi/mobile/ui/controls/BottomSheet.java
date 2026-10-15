@@ -44,7 +44,7 @@ public class BottomSheet extends VBox {
         // a screen reader cannot drag the sheet down, so the handle closes it
         grab.setAccessibleRole(AccessibleRole.BUTTON);
         grab.setAccessibleText("Close sheet");
-        titleLabel.getStyleClass().add("title");
+        titleLabel.getStyleClass().addAll("title", TextRole.TITLE.styleClass());
         titleLabel.setWrapText(true);
         getChildren().addAll(new StackPane(grab), titleLabel);
     }
@@ -68,7 +68,7 @@ public class BottomSheet extends VBox {
 
     public BottomSheet section(String name) {
         var label = new Label(name);
-        label.getStyleClass().add("section");
+        label.getStyleClass().addAll("section", TextRole.SECTION.styleClass());
         getChildren().add(label);
         return this;
     }
@@ -100,7 +100,7 @@ public class BottomSheet extends VBox {
         row.getChildren().add(label);
         if (hint != null) {
             var hintLabel = new Label(hint);
-            hintLabel.getStyleClass().add("hint");
+            hintLabel.getStyleClass().addAll("hint", TextRole.SECONDARY.styleClass());
             row.getChildren().add(hintLabel);
         }
         Gestures.install(row).onTap(action);

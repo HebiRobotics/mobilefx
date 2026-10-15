@@ -1,0 +1,148 @@
+package us.hebi.mobile.ui.controls;
+
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The text roles of the compiled ios.css and android.css as {@link TextRole} has them, read as text without
+ * a toolkit, and no text size outside of them in the themes or in the controls' code
+ *
+ * @author Florian Enner
+ * @since 15 Oct 2026
+ */
+public class TextRoleTest {
+
+    @Test
+    public void cssAgreesWithTextRole() throws IOException {
+        for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            var seen = EnumSet.noneOf(TextRole.class);
+            for (Rule rule : rules(platform)) {
+                for (String selector : rule.selectors) {
+                    if (selector.startsWith(".type-")) {
+                        var role = Arrays.stream(TextRole.values())
+                                .filter(value -> selector.equals("." + value.styleClass()))
+                                .findFirst()
+                                .orElseThrow(() -> new AssertionError(platform + ": no TextRole for " + selector));
+                        assertEquals(role.basePx(platform) + "px", rule.fontSize, platform + ": " + rule);
+                        seen.add(role);
+                    }
+                }
+            }
+            assertEquals(EnumSet.allOf(TextRole.class), seen, platform + ": every role in the css");
+        }
+    }
+
+    // An absolute font size only in a rule that also has the role's style class, as the type mixin of _type.scss
+    // writes it. A relative one (em, %) follows the role of the text it is in.
+    @Test
+    public void cssSizesTextByRole() throws IOException {
+        var problems = new ArrayList<String>();
+        for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            for (Rule rule : rules(platform)) {
+                if (rule.fontSize != null && !rule.fontSize.endsWith("em") && !rule.fontSize.endsWith("%")
+                        && rule.selectors.stream().noneMatch(selector -> selector.startsWith(".type-"))
+                        && !NOT_TEXT.contains(String.join(", ", rule.selectors))) {
+                    problems.add(platform + ": " + rule);
+                }
+            }
+        }
+        assertEquals(List.of(), problems);
+    }
+
+    // No font size in Java but the role sizes of FontScaleSheet, the copies of a node's font and the font loader's
+    // nominal size
+    @Test
+    public void javaSizesNoText() throws IOException {
+        var problems = new ArrayList<String>();
+        var sources = Path.of("src", "main", "java");
+        assertTrue(Files.isDirectory(sources), sources.toAbsolutePath().toString());
+        try (var files = Files.walk(sources)) {
+            for (Path file : files.filter(path -> path.toString().endsWith(".java")).toList()) {
+                String name = file.getFileName().toString();
+                if (name.equals("FontScaleSheet.java") || name.equals("LongestItem.java") || name.equals("Magnifier.java")) {
+                    continue;
+                }
+                var lines = Files.readAllLines(file, StandardCharsets.UTF_8);
+                for (int i = 0; i < lines.size(); i++) {
+                    String line = lines.get(i);
+                    boolean loader = name.equals("MobileTheme.java") && line.contains("Font.loadFont(font, 16)");
+                    if (CSS_SIZE.matcher(line).find() || (FONT_SIZE.matcher(line).find() && !loader)) {
+                        problems.add(name + ":" + (i + 1) + ": " + line.trim());
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), problems);
+    }
+
+    // The style rules of the platform's stylesheet, also those under a media query
+    private static List<Rule> rules(MobileOs platform) throws IOException {
+        String name = platform == MobileOs.IOS ? "theme/ios.css" : "theme/android.css";
+        String css;
+        try (var in = Objects.requireNonNull(MobileTheme.class.getResourceAsStream(name), name)) {
+            css = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        css = COMMENT.matcher(css).replaceAll("");
+        var rules = new ArrayList<Rule>();
+        var matcher = RULE.matcher(css);
+        while (matcher.find()) {
+            var selectors = Arrays.stream(matcher.group(1).split(","))
+                    .map(selector -> selector.trim().replaceAll("\\s+", " "))
+                    .toList();
+            String fontSize = null;
+            for (String declaration : matcher.group(2).split(";")) {
+                var parts = declaration.split(":", 2);
+                if (parts.length == 2 && parts[0].trim().equals("-fx-font-size")) {
+                    fontSize = parts[1].trim();
+                }
+            }
+            rules.add(new Rule(selectors, fontSize));
+        }
+        return rules;
+    }
+
+    private static final class Rule {
+
+        Rule(List<String> selectors, String fontSize) {
+            this.selectors = selectors;
+            this.fontSize = fontSize;
+        }
+
+        @Override
+        public String toString() {
+            return String.join(", ", selectors) + " { -fx-font-size: " + fontSize + "; }";
+        }
+
+        final List<String> selectors;
+        // null without one
+        final String fontSize;
+
+    }
+
+    // AtlantaFX's own at its default size and the arrows of the iOS pagination, whose size makes 8 px dots
+    private static final Set<String> NOT_TEXT = Set.of(
+            ".tooltip",
+            ".text-input .context-menu",
+            ".rich-text-area .context-menu",
+            ".pagination > .pagination-control > .control-box > .left-arrow-button, "
+                    + ".pagination > .pagination-control > .control-box > .right-arrow-button");
+    private static final Pattern CSS_SIZE = Pattern.compile("\"[^\"]*-fx-font-size");
+    private static final Pattern FONT_SIZE = Pattern.compile("\\bFont\\.(font|loadFont)\\([^)]*\\d|new Font\\(");
+    private static final Pattern COMMENT = Pattern.compile("/\\*.*?\\*/", Pattern.DOTALL);
+    // innermost blocks, so a rule under a media query starts after the query's brace
+    private static final Pattern RULE = Pattern.compile("([^{}]*)\\{([^{}]*)}");
+
+}
