@@ -9,7 +9,6 @@ $platform: ios !default;
 $ios: $platform == ios;
 $action-height: 57px !default;
 $radius: shape.$radius-medium !default;
-// Shell repeats it inline with its safe area when the sheet sits in one, a change goes there too
 $padding: 8px 0 16px 0 !default;
 $header-spacing: 4px !default;
 $header-padding: 14px 16px !default;

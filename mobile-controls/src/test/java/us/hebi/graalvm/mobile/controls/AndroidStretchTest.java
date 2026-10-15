@@ -81,7 +81,7 @@ public class AndroidStretchTest {
 
     private static RowsPage show() throws Exception {
         var page = new RowsPage();
-        page.getTopBar().setTitleSize(TopBar.TitleSize.LARGE);
+        page.getTopBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         var shell = new Shell();
         shell.addTab("First", Icons.CHECK, page);
         FxPlatform.showScene(() -> {

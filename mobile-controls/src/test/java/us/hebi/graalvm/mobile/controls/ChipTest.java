@@ -37,7 +37,7 @@ public class ChipTest {
     public void targetAndCheck() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
-                var chip = new Chip("Arms");
+                var chip = new FilterChip("Arms");
                 var root = new StackPane(chip);
                 var scene = new Scene(root, 393, 200);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));

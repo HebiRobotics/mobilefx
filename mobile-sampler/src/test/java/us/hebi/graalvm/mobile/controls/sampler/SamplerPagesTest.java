@@ -236,6 +236,7 @@ public class SamplerPagesTest {
             {"Keyboard pan", "Keyboard pan", null},
             {"Popover", "Popover", null},
             {"Popover compact", "Popover compact", null},
-            {"Wide shell", "Wide shell", null}};
+            {"Wide shell", "Wide shell", null},
+            {"FXML", "FXML", null}};
 
 }

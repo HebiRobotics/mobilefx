@@ -60,7 +60,7 @@ public class FxmlTest {
             assertEquals("3 modules", controller.listRow.getSubtitleLabel().getText());
             assertEquals(10, controller.rangeSlider.getLow());
             assertEquals(20, controller.rangeSlider.getHigh());
-            assertEquals("Search", controller.searchField.getPromptText());
+            assertEquals("Search", controller.searchBar.getPromptText());
             assertEquals(3, controller.segmentedControl.getSegments().size());
             assertSame(controller.segmentedControl.getToggleGroup(), controller.segmentedControl.getSegments().get(2).getToggleGroup());
             assertTrue(controller.switchButton.isSelected());
@@ -122,7 +122,7 @@ public class FxmlTest {
         FxPlatform.runAndWait(() -> {
             var bar = controller.topBar;
             assertEquals("Devices", bar.getTitle());
-            assertEquals(TopBar.TitleSize.LARGE, bar.getTitleSize());
+            assertEquals(TopAppBar.TitleSize.LARGE, bar.getTitleSize());
             assertEquals(Icons.BACK, ((IconButton) bar.getNavigation()).getIcon());
             assertSame(bar.getNavigation(), bar.lookup(".navigation > .icon-button"));
             assertEquals(2, bar.getActions().size());
@@ -305,7 +305,7 @@ public class FxmlTest {
         public ListRow listRow;
         public NavigationDrawer navigationDrawer;
         public RangeSlider rangeSlider;
-        public SearchField searchField;
+        public SearchBar searchBar;
         public SegmentedControl segmentedControl;
         public Switch switchButton;
         public TimePicker timePicker;
@@ -317,10 +317,10 @@ public class FxmlTest {
         public AssistChip assistChip;
         public InputChip inputChip;
         public IconButton appIconButton;
-        public TopBar topBar;
+        public TopAppBar topBar;
         public BottomAppBar bottomAppBar;
         public Badge badge;
-        public Chip chip;
+        public FilterChip chip;
         public EmptyState emptyState;
         public FormField formField;
         public Snackbar snackbar;

@@ -31,7 +31,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  */
 @DefaultProperty("actions")
 @Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
-public class TopBar extends HBox {
+public class TopAppBar extends HBox {
 
     /**
      * SMALL is the title in the bar. MEDIUM and LARGE are Material 3's medium and large top app bars on
@@ -39,8 +39,8 @@ public class TopBar extends HBox {
      */
     public enum TitleSize {SMALL, MEDIUM, LARGE}
 
-    public TopBar() {
-        getStyleClass().add("top-bar");
+    public TopAppBar() {
+        getStyleClass().add("top-app-bar");
         this.title.getStyleClass().add("title");
         largeTitleText.textProperty().bind(this.title.textProperty());
         column.getStyleClass().add("large-title-content");
@@ -67,7 +67,7 @@ public class TopBar extends HBox {
         getChildren().addAll(navigation, this.title, actions);
     }
 
-    public TopBar(String title) {
+    public TopAppBar(String title) {
         this();
         setTitle(title);
     }
@@ -206,7 +206,7 @@ public class TopBar extends HBox {
      * Another bar in this one's row, e.g. the module's beside the devices list, while this bar keeps
      * the given width. Null for none.
      */
-    public void setDetail(TopBar detail, double width) {
+    public void setDetail(TopAppBar detail, double width) {
         title.prefWidthProperty().unbind();
         if (detail == null) {
             title.setPrefWidth(Region.USE_COMPUTED_SIZE);

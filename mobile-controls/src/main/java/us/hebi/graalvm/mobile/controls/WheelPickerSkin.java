@@ -196,8 +196,10 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
             // The text and not the row: Prism draws a Region that is not opaque into a texture of its own
             // first (NGRegion.hasOverlappingContents), one more render target per row and frame
             double opacity = Math.min(Math.max(0, 1 - Math.abs(angle) / (Math.PI / 2)), itemOpacity.get());
-            for (Node part : row.getChildrenUnmodifiable()) {
-                part.setOpacity(opacity);
+            // by index, a for-each takes an iterator per row in every pulse
+            var parts = row.getChildrenUnmodifiable();
+            for (int j = 0; j < parts.size(); j++) {
+                parts.get(j).setOpacity(opacity);
             }
         }
         placeSelected(at, rowHeight);
@@ -314,7 +316,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
             pressOffset = unbanded(offset.getValue());
             // also one that is on its way back from past an end
             caught |= pressOffset != offset.getValue();
-            finger.press(nanoTime.getAsLong(), pressY);
+            finger.press(nanoTime.getAsLong(), pressY, event.isSynthesized());
             dragged = false;
         } else if (event.getEventType() == MouseEvent.MOUSE_DRAGGED && !Double.isNaN(pressY)) {
             boolean inSlop = !dragged && getMotion() == Motion.Style.ANDROID;
@@ -656,7 +658,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     private int shownFirst;
     private int shownLast = -1;
 
-    // rows above and below the middle that show, and the angle between two rows on the wheel
+    // rows the wheel is tall, and the angle between two rows on the wheel
     private static final int VISIBLE_ROWS = 7;
     private static final double ROW_ANGLE = Math.PI / 9;
     // rows from the middle to where the wheel turns out of sight

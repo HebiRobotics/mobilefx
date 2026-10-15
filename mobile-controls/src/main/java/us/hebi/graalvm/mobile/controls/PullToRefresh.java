@@ -4,9 +4,12 @@ import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.beans.binding.Bindings;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
@@ -100,6 +103,9 @@ public class PullToRefresh implements Scrolling.Pull {
         indicator.pseudoClassStateChanged(ARMED, false);
         if (busy.getAsBoolean() || armed && refresh.getAsBoolean()) {
             spin();
+        } else if (!Motion.isOn(area)) {
+            motion.stop();
+            showRest();
         } else {
             motion = new Timeline(new KeyFrame(SETTLE,
                     new KeyValue(list.translateYProperty(), 0, Motion.ENTER),
@@ -115,6 +121,11 @@ public class PullToRefresh implements Scrolling.Pull {
         // holds at the threshold while the indicator turns at least once, then everything slides back
         motion.stop();
         showSpokes(1);
+        if (!Motion.isOn(area)) {
+            // at the threshold at once, the turn still shows the refresh as a progress indicator does
+            list.setTranslateY(listShift(REFRESH_PULL));
+            indicator.setTranslateY(REFRESH_PULL - INDICATOR_SIZE);
+        }
         motion = new Timeline(
                 new KeyFrame(SETTLE, new KeyValue(list.translateYProperty(), listShift(REFRESH_PULL), Motion.ENTER),
                         new KeyValue(indicator.translateYProperty(), REFRESH_PULL - INDICATOR_SIZE, Motion.ENTER)),
@@ -126,16 +137,30 @@ public class PullToRefresh implements Scrolling.Pull {
     }
 
     private void turnOrReturn() {
+        if (busy.getAsBoolean() && area.getScene() == null) {
+            // a page that went away keeps no pulses running, it turns on once it is back
+            area.sceneProperty().removeListener(turnWhenBack);
+            area.sceneProperty().addListener(turnWhenBack);
+            return;
+        }
         if (busy.getAsBoolean()) {
             motion = new Timeline(new KeyFrame(SPIN,
                     new KeyValue(indicator.rotateProperty(), indicator.getRotate() + 360, Motion.STANDARD)));
             motion.setOnFinished(event -> turnOrReturn());
+        } else if (!Motion.isOn(area)) {
+            showRest();
+            return;
         } else {
             motion = new Timeline(new KeyFrame(SETTLE,
                     new KeyValue(list.translateYProperty(), 0, Motion.EXIT),
                     new KeyValue(indicator.translateYProperty(), -INDICATOR_SIZE, Motion.EXIT)));
         }
         motion.play();
+    }
+
+    private void showRest() {
+        list.setTranslateY(0);
+        indicator.setTranslateY(-INDICATOR_SIZE);
     }
 
     // UIRefreshControl's spokes come one by one with the pull. Here the last one comes at the pull that refreshes,
@@ -161,6 +186,15 @@ public class PullToRefresh implements Scrolling.Pull {
     private final ProgressIndicator spinner = new ProgressIndicator();
     private final StackPane indicator = new StackPane(Icons.REFRESH.create(), spinner);
     private final StackPane area;
+    private final ChangeListener<Scene> turnWhenBack = new ChangeListener<>() {
+        @Override
+        public void changed(ObservableValue<? extends Scene> property, Scene before, Scene scene) {
+            if (scene != null) {
+                property.removeListener(this);
+                turnOrReturn();
+            }
+        }
+    };
     // back, to the threshold or the turn, also for the tests
     Timeline motion = new Timeline();
 

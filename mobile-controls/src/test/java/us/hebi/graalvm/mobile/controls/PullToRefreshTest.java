@@ -1,16 +1,19 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.animation.Animation;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -163,6 +166,67 @@ public class PullToRefreshTest {
                 pull.motion.stop();
             });
         }
+    }
+
+    // Motion: everything but the progress indicators only while the scene does not prefer reduced motion
+    @Test
+    public void listJumpsWithReducedMotion() {
+        FxPlatform.runAndWait(() -> {
+            var rows = new VBox(new Label("First"), new Label("Second"));
+            var scroll = new ScrollPane(rows);
+            var busy = new AtomicBoolean();
+            var pull = new PullToRefresh(scroll, rows, () -> true, busy::get);
+            var scene = new Scene(pull.getArea(), 393, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            pull.getArea().applyCss();
+            pull.getArea().applyCss();
+            Node indicator = pull.getArea().lookup(".pull-indicator");
+
+            pull.pulled(100);
+            pull.released(100, 0);
+            assertEquals(0, rows.getTranslateY(), "back at once");
+            assertFalse(indicator.isVisible());
+
+            busy.set(true);
+            pull.pulled(160);
+            pull.released(160, 0);
+            assertEquals(64, rows.getTranslateY(), "at the threshold at once");
+            assertEquals(64 - 40, indicator.getTranslateY());
+            assertEquals(Animation.Status.RUNNING, pull.motion.getStatus(), "turns while it refreshes");
+            busy.set(false);
+            pull.motion.jumpTo(pull.motion.getTotalDuration());
+            pull.motion.stop();
+            pull.motion.getOnFinished().handle(null);
+            assertEquals(0, rows.getTranslateY(), "back at once after the refresh");
+            assertFalse(indicator.isVisible());
+        });
+    }
+
+    @Test
+    public void stopsTurningOffTheScene() {
+        FxPlatform.runAndWait(() -> {
+            var rows = new VBox(new Label("First"), new Label("Second"));
+            var busy = new AtomicBoolean(true);
+            var pull = new PullToRefresh(new ScrollPane(rows), rows, () -> true, busy::get);
+            var scene = new Scene(pull.getArea(), 393, 600);
+            scene.getPreferences().setReducedMotion(false);
+            pull.pulled(160);
+            pull.released(160, 0);
+            var turn = pull.motion;
+
+            // the page went away while it refreshes
+            scene.setRoot(new StackPane());
+            turn.jumpTo(turn.getTotalDuration());
+            turn.stop();
+            turn.getOnFinished().handle(null);
+            assertSame(turn, pull.motion, "no next turn");
+
+            scene.setRoot(pull.getArea());
+            assertNotSame(turn, pull.motion, "turns again once it is back");
+            assertEquals(Animation.Status.RUNNING, pull.motion.getStatus());
+            pull.motion.stop();
+        });
     }
 
     private static PullToRefresh shown(MobileOs platform) throws Exception {

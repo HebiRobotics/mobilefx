@@ -4,6 +4,7 @@ import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.ObjectBinding;
@@ -140,6 +141,8 @@ public class Shell extends StackPane {
                 scene.addEventFilter(KeyEvent.KEY_RELEASED, backKey);
                 scene.focusOwnerProperty().addListener(focus);
                 Window.getWindows().addListener(popups);
+                // the theme's paddings read once the bars have the scene, which they get after the shell
+                Platform.runLater(this::applyChrome);
             }
         });
     }
@@ -700,7 +703,7 @@ public class Shell extends StackPane {
         }
         edgeStart = new Point2D(event.getSceneX(), event.getSceneY());
         edgeNanos = nanoTime.getAsLong();
-        edgeFinger.press(edgeNanos, event.getSceneX());
+        edgeFinger.press(edgeNanos, event.getSceneX(), event.isSynthesized());
     }
 
     private void edgeDragged(MouseEvent event) {
@@ -817,7 +820,7 @@ public class Shell extends StackPane {
         // not consumed, as for the swipe back
         Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
         drawerSwiping = true;
-        drawer.showDragged(this, event.getSceneX());
+        drawer.showDragged(this, event.getSceneX(), event.isSynthesized());
     }
 
     private void drawerEdgeReleased(MouseEvent event) {

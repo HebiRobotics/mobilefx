@@ -145,7 +145,7 @@
   $radius: 4px,
   $padding: 4px 8px
 );
-@use "mobile/search-field" with (
+@use "mobile/search-bar" with (
   $platform: android,
   $height: 56px,
   $radius: shape.$radius-full,

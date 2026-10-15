@@ -26,7 +26,7 @@
         <Label text="Version 1.0"/>
     </NavigationDrawer>
     <RangeSlider fx:id="rangeSlider" min="0" max="100" low="10" high="20"/>
-    <SearchField fx:id="searchField" promptText="Search"/>
+    <SearchBar fx:id="searchBar" promptText="Search"/>
     <SegmentedControl fx:id="segmentedControl">
         <ToggleButton text="Day"/>
         <ToggleButton text="Week"/>
@@ -47,19 +47,19 @@
     <IconButton fx:id="appIconButton">
         <icon><AppIcons fx:constant="ROBOT"/></icon>
     </IconButton>
-    <TopBar fx:id="topBar" title="Devices" titleSize="LARGE">
+    <TopAppBar fx:id="topBar" title="Devices" titleSize="LARGE">
         <navigation>
             <IconButton><icon><Icons fx:constant="BACK"/></icon></IconButton>
         </navigation>
         <IconButton><icon><Icons fx:constant="SEARCH"/></icon></IconButton>
         <IconButton><icon><Icons fx:constant="MORE"/></icon></IconButton>
-    </TopBar>
+    </TopAppBar>
     <BottomAppBar fx:id="bottomAppBar">
         <IconButton><icon><Icons fx:constant="SEARCH"/></icon></IconButton>
         <IconButton><icon><Icons fx:constant="SETTINGS"/></icon></IconButton>
     </BottomAppBar>
     <Badge fx:id="badge" kind="WARNING" text="Hot"/>
-    <Chip fx:id="chip" text="Arms" selected="true"/>
+    <FilterChip fx:id="chip" text="Arms" selected="true"/>
     <EmptyState fx:id="emptyState" title="No devices" text="Devices on the network show here">
         <icon><Icons fx:constant="SEARCH"/></icon>
     </EmptyState>

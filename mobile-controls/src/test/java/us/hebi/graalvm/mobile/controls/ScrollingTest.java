@@ -261,6 +261,41 @@ public class ScrollingTest {
         });
     }
 
+    // the handlers' times bunch while the FX thread is busy, the system's samples of the finger tell its rest
+    @Test
+    public void restedPressBySystemSamples() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            var touch = new TouchSamples[1];
+            try {
+                MobileTheme.setSystemTouch(() -> touch[0]);
+                // [ms] of the handlers and of the system's samples
+                for (long[] rest : new long[][]{{120, 40}, {50, 120}}) {
+                    String name = rest[0] + " ms by the handlers, " + rest[1] + " ms by the samples";
+                    boolean kept = rest[1] >= 100;
+                    var button = new Button("Button");
+                    button.setMinHeight(200);
+                    var scroll = page(MobileOs.IOS, button);
+                    long[] nanos = clock(scroll);
+                    double y = centerY(button);
+                    fire(button, MouseEvent.MOUSE_PRESSED, y);
+                    nanos[0] += rest[0] * 1_000_000;
+                    // a finger that is still down and left the slop after its rest
+                    touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS, UPTIME_NANOS + rest[1] * 1_000_000},
+                            new double[]{150, 150}, new double[]{y, y - 10});
+                    for (double to = y - 10; to >= y - 80; to -= 10) {
+                        fire(button, MouseEvent.MOUSE_DRAGGED, to);
+                    }
+                    assertEquals(kept, Scrolling.getOffset(scroll) == 0, name + " the page stays at " + Scrolling.getOffset(scroll));
+                    assertEquals(kept, button.isArmed(), name + " armed");
+                    fire(button, MouseEvent.MOUSE_RELEASED, y - 80);
+                }
+            } finally {
+                MobileTheme.setSystemTouch(null);
+            }
+        });
+    }
+
     @Test
     public void restedPressOnARowScrolls() throws Exception {
         FxPlatform.startOrAttach();
@@ -295,7 +330,7 @@ public class ScrollingTest {
             row.getTrailing().getChildren().add(inRow);
             var area = new TextArea("Area");
             var scroll = page(MobileOs.IOS, new Button("Button"), new ToggleButton("Toggle"), new CheckBox("Check"),
-                    new RadioButton("Radio"), new MenuButton("Menu"), new Chip("Chip"), new Switch(), segments, spinner, new TextField("Field"), new PasswordField(), row, area,
+                    new RadioButton("Radio"), new MenuButton("Menu"), new FilterChip("Chip"), new Switch(), segments, spinner, new TextField("Field"), new PasswordField(), row, area,
                     new Label("Label"), new Slider());
             long rest = Gestures.CONTROL_REST_NANOS;
             for (Node node : ((VBox) scroll.getContent()).getChildren()) {
@@ -378,6 +413,40 @@ public class ScrollingTest {
         });
     }
 
+    // e.g. for a snapshot of the harness, a fling into the end rests at it
+    @Test
+    public void finishTransitionsEndsAFling() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var scroll = longPage(platform);
+                var shell = new Shell();
+                scroll.getScene().setRoot(shell);
+                shell.getChildren().add(scroll);
+                shell.applyCss();
+                shell.layout();
+                var scrolling = flick(scroll, 3000, 16, 1, 0);
+                double released = Scrolling.getOffset(scroll);
+                assertTrue(scrolling.fling.running, platform + " flung");
+                shell.finishTransitions();
+                assertFalse(scrolling.fling.running, platform.name());
+                assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
+                assertEquals(nativeDistance(platform, 3000), Scrolling.getOffset(scroll) - released, WAY_TOLERANCE, platform + " where it ends");
+
+                double range = scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
+                // released 100 px before the end
+                scrollTo(scroll, range - 100 - 3000 * 16 * TOUCH_NANOS * 1E-9);
+                flick(scroll, 3000, 16, 1, 0);
+                assertTrue(scrolling.fling.running, platform + " flung");
+                shell.finishTransitions();
+                assertFalse(scrolling.fling.running, platform.name());
+                assertEquals(Animation.Status.STOPPED, scrolling.bounce.getStatus(), platform + " no bounce");
+                assertEquals(range, Scrolling.getOffset(scroll), 1E-6, platform + " at the end");
+                assertEquals(0, pastTheEdge(scroll.getContent()), 0, platform.name());
+            }
+        });
+    }
+
     // UIScrollView was not measured below 304 pt/s. ViewConfiguration: 50 to 8000 dp/s, as measured on the S20.
     @Test
     public void flingsWithinThePlatformsSpeeds() throws Exception {
@@ -443,6 +512,18 @@ public class ScrollingTest {
                     touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
                     flick(scroll, 1000, 18, 1, 0);
                     assertEquals(nativeDistance(platform, 1000), land(scroll), WAY_TOLERANCE, platform + " with another finger down");
+
+                    // the device console's mouse events after a real finger lifted at 1000 px/s
+                    touch[0] = sampled(false, 1000, 18, 0);
+                    var console = longPage(platform);
+                    long[] nanos = clock(console);
+                    fire(console.getContent(), MouseEvent.MOUSE_PRESSED, finger(false, 500, 0), false);
+                    for (int i = 1; i <= 16; i++) {
+                        nanos[0] = i * TOUCH_NANOS;
+                        fire(console.getContent(), MouseEvent.MOUSE_DRAGGED, finger(false, 500, i), false);
+                    }
+                    fire(console.getContent(), MouseEvent.MOUSE_RELEASED, finger(false, 500, 16), false);
+                    assertEquals(nativeDistance(platform, 500), land(console), WAY_TOLERANCE, platform + " without a touch");
 
                     // a row of chips takes the x of the samples, whose y stands still
                     var chips = widePage(platform);
@@ -700,6 +781,31 @@ public class ScrollingTest {
             }
             bounce.interpolate(1);
             bounce.stop();
+        });
+    }
+
+    // e.g. a pane that replaces its content after a pull past the edge
+    @Test
+    public void contentAtRestKeepsNoTransform() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var scroll = page(platform);
+                var content = scroll.getContent();
+                long[] nanos = clock(scroll);
+                fire(content, MouseEvent.MOUSE_PRESSED, FINGER);
+                for (double dy = 10; dy <= 100; dy += 10) {
+                    nanos[0] += TOUCH_NANOS;
+                    fire(content, MouseEvent.MOUSE_DRAGGED, FINGER + dy);
+                }
+                assertTrue(pastTheEdge(content) > 0, platform + " past the top");
+                nanos[0] += 1_000_000_000L;
+                fire(content, MouseEvent.MOUSE_RELEASED, FINGER + 100);
+                var bounce = Scrolling.install(scroll).bounce;
+                bounce.interpolate(1);
+                bounce.stop();
+                assertEquals(List.of(), content.getTransforms(), platform + " back at the top");
+            }
         });
     }
 
@@ -1217,8 +1323,15 @@ public class ScrollingTest {
     }
 
     private static void fire(Node target, EventType<MouseEvent> type, Point2D scene) {
+        fire(target, type, scene, true);
+    }
+
+    /**
+     * @param byTouch whether JavaFX synthesized it from a touch, which the device console's are not
+     */
+    private static void fire(Node target, EventType<MouseEvent> type, Point2D scene, boolean byTouch) {
         Event.fireEvent(target, new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
-                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, byTouch, false, false, null));
     }
 
     // the nodes and rows to scroll under them in the theme's scroller

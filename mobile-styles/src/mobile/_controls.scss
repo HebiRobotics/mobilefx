@@ -989,16 +989,27 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   -fx-background-color: -color-bg-default;
 }
 
+$top-app-bar-padding: 0 4px;
+$bottom-sheet-padding: 8px 0 16px 0;
+
 @if $ios {
-  // The :ios rules hold the iPhone 14 Pro's safe area, Shell.applyChrome replaces them with the
-  // platform's insets and repeats the other values
-  .mobile-root:ios .shell .top-bar, .shell:ios .top-bar {
+  // The :ios rules hold the iPhone 14 Pro's safe area. In the platform's (:safe-area) the bar and the sheet
+  // take their own padding, which Java adds the platform's insets to.
+  .mobile-root:ios .shell .top-app-bar, .shell:ios .top-app-bar {
     -fx-padding: 59px 4px 0 4px; // safeAreaInsets.top of the iPhone 14 Pro
+  }
+
+  .mobile-root:ios .shell .top-app-bar:safe-area, .shell:ios .top-app-bar:safe-area {
+    -fx-padding: $top-app-bar-padding;
   }
 
   // the sheet shows on the root's layer, and in a shell without a root
   .mobile-root:ios .bottom-sheet, .shell:ios .bottom-sheet {
     -fx-padding: 8px 0 34px 0;
+  }
+
+  .mobile-root:ios .bottom-sheet:safe-area, .shell:ios .bottom-sheet:safe-area {
+    -fx-padding: $bottom-sheet-padding;
   }
 }
 
@@ -1145,7 +1156,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     }
   }
 
-  .top-bar .title {
+  .top-app-bar .title {
     -fx-min-height: $min-target;
   }
 }
@@ -1195,9 +1206,9 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 
 /* App bar */
 
-.top-bar {
+.top-app-bar {
   -fx-alignment: center-left;
-  -fx-padding: 0 4px;
+  -fx-padding: $top-app-bar-padding;
   -fx-background-color: -color-bg-default;
 
   // a min height on the bar itself would replace its padding, which carries the safe area
@@ -1208,7 +1219,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     @if $ios {
       // UINavigationBar's title is semibold, JavaFX knows only regular and bold (PrismFontLoader), and its
       // bold System font is the emphasized one, SF Semibold on an iPhone.
-      // The center alignment makes TopBar center it on the bar.
+      // The center alignment makes TopAppBar center it on the bar.
       -fx-font-weight: bold;
       -fx-alignment: center;
     } @else {
@@ -1673,7 +1684,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 .bottom-sheet {
   -fx-background-color: -color-bg-default;
   -fx-background-radius: 18px 18px 0 0;
-  -fx-padding: 8px 0 16px 0;
+  -fx-padding: $bottom-sheet-padding;
 
   .grab {
     -fx-min-width: 36px;
@@ -1816,7 +1827,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     transition: -fx-background-color $motion-medium ease-out, -fx-opacity $motion-short;
   }
 
-  .top-bar {
+  .top-app-bar {
     transition: -fx-background-color $motion-medium ease-out;
   }
 

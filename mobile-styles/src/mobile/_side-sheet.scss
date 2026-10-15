@@ -2,7 +2,7 @@
 // title and a close button, and its modal navigation drawer from the start edge, 360 dp with the items on
 // a pill. Both are a panel over the scrim with the corners away from the edge rounded. On iOS, which has
 // neither, the items are the rows of the iPad's sidebar. The panel's colour is -color-side-sheet-bg,
-// Shell pads the panel for its safe area and repeats the iOS default below.
+// Shell pads the panel for its safe area (:safe-area), the iOS default below stands in for one without it.
 @use "type" as *;
 @use "shape";
 
@@ -114,6 +114,10 @@ $safe-area: 0 !default;
 
 .mobile-root:ios .side-sheet > .panel, .shell:ios .side-sheet > .panel {
   -fx-padding: $safe-area;
+}
+
+.mobile-root:ios .side-sheet > .panel:safe-area, .shell:ios .side-sheet > .panel:safe-area {
+  -fx-padding: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {

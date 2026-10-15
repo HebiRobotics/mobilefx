@@ -108,10 +108,11 @@ public class Gestures {
      * a button, switch, segment, stepper or text field, not a row or a text area
      *
      * @param below     the scroller around it, which then leaves the touch alone for good
-     * @param restNanos from the press to the drag that left the touch slop
+     * @param restNanos from the press to the drag that left the touch slop by the handlers' times, in place of which it
+     *                  takes the system's samples of a finger that is down where the app hands them over
      */
     static boolean isKeptByControl(EventTarget pressed, Node below, long restNanos) {
-        if (restNanos < CONTROL_REST_NANOS) {
+        if (systemRest(restNanos) < CONTROL_REST_NANOS) {
             return false;
         }
         for (var node = pressed instanceof Node hit ? hit : null; node != null && node != below; node = node.getParent()) {
@@ -121,6 +122,16 @@ public class Gestures {
             }
         }
         return false;
+    }
+
+    // The handlers' times bunch while the FX thread is busy, e.g. with the press's restyle. The samples start at the
+    // press or reach back a tenth of a second at least, longer than the rest.
+    private static long systemRest(long handlerNanos) {
+        TouchSamples touch = MobileTheme.getSystemTouch();
+        if (touch == null || touch.liftNanos != 0 || touch.nanos.length == 0) {
+            return handlerNanos;
+        }
+        return touch.nanos[touch.nanos.length - 1] - touch.nanos[0];
     }
 
     private Gestures(Node node) {

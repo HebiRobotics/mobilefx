@@ -76,7 +76,7 @@ MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) ->
 
 ### Page
 
-One screen of the shell: a `TopBar` and the content that `getContent()` returns. A page is built once and shown many times, `onShow` and `onHide` say when. `setFab` gives it a main action and `setBottomBar` a bar of actions in place of the tab bar, both set before the page shows. `onBack` returns true when the page handled back itself, e.g. to leave a selection, and `isFullScreen` hides the tab bar. `Page.column` centres single column content at a readable width on tablets. Pages look the same on both platforms, their bars do not.
+One screen of the shell: a `TopAppBar` and the content that `getContent()` returns. A page is built once and shown many times, `onShow` and `onHide` say when. `setFab` gives it a main action and `setBottomBar` a bar of actions in place of the tab bar, both set before the page shows. `onBack` returns true when the page handled back itself, e.g. to leave a selection, and `isFullScreen` hides the tab bar. `Page.column` centres single column content at a readable width on tablets. Pages look the same on both platforms, their bars do not.
 
 ```java
 class DevicesPage extends Page {
@@ -98,13 +98,13 @@ class DevicesPage extends Page {
 }
 ```
 
-### TopBar
+### TopAppBar
 
 The app bar of a page, with a navigation button, the title and action buttons. On iOS the title is centred and semibold like UINavigationBar's, on Android it sits at the start like Material's top app bar. The shell sets the back button of a pushed page, a chevron on iOS and Material's arrow on Android, and the menu button of the drawer. `setTitleSize(MEDIUM)` or `LARGE` puts a large title above the page's content that collapses into the bar's title while it scrolls: UINavigationBar's large title on iOS, which has one size, and Material 3's medium and large top app bars on Android. It needs a page whose content is a `ScrollPane`. On iOS a page that a finger lets go with the title half under the bar settles so that the title shows whole or not at all. `setContextual(true)` turns the bar into a selection bar in the accent colour, and `setDetail` puts a second bar into the same row for a list beside its detail.
 
 ```java
-page.getTopBar().setTitleSize(TopBar.TitleSize.LARGE);
-var selection = new TopBar("2 selected");
+page.getTopBar().setTitleSize(TopAppBar.TitleSize.LARGE);
+var selection = new TopAppBar("2 selected");
 selection.setContextual(true);
 ```
 
@@ -251,12 +251,12 @@ var address = new FormField("Address", "10.0.0.");
 address.setProblem("Not an IP address");
 ```
 
-### SearchField
+### SearchBar
 
-A field for a search query with a magnifier in front and a clear button behind the text. On iOS it is UISearchBar's rounded field with a Cancel button beside it while it has the focus, which clears the text and gives up the focus. On Android it is Material 3's capsule search bar without Cancel. The app listens to the text, or to Enter through the editor's action.
+A field for a search query with a magnifying-glass icon in front and a clear button behind the text. On iOS it is UISearchBar's rounded field with a Cancel button beside it while it has the focus, which clears the text and gives up the focus. On Android it is Material 3's capsule search bar without Cancel. The app listens to the text, or to Enter through the editor's action.
 
 ```java
-var search = new SearchField();
+var search = new SearchBar();
 search.textProperty().addListener((obs, old, text) -> filter(text));
 search.getEditor().setOnAction(event -> submit(search.getText()));
 ```
@@ -299,10 +299,10 @@ period.getToggleGroup().selectedToggleProperty().addListener(obs -> show(period.
 
 ### Chips
 
-`Chip` is a compact on and off filter, a `ToggleButton` with the style class `chip`: Material 3's filter chip on Android with a check in front while selected, a capsule on iOS, gray and in the tint while selected. `InputChip` is an entered value with a close button after the text, e.g. a recipient or a tag, Material 3's input chip on Android and a token like a mail recipient on iOS. `AssistChip` is a suggested action with an icon before the text, Material 3's outlined assist chip on Android and a plain capsule button on iOS. The last two are buttons with the style classes `chip` and `input` or `assist`.
+`FilterChip` is a compact on and off filter, a `ToggleButton` with the style class `chip`: Material 3's filter chip on Android with a check in front while selected, a capsule on iOS, gray and in the tint while selected. `InputChip` is an entered value with a close button after the text, e.g. a recipient or a tag, Material 3's input chip on Android and a token like a mail recipient on iOS. `AssistChip` is a suggested action with an icon before the text, Material 3's outlined assist chip on Android and a plain capsule button on iOS. The last two are buttons with the style classes `chip` and `input` or `assist`.
 
 ```java
-var grippers = new Chip("Grippers");
+var grippers = new FilterChip("Grippers");
 grippers.setSelected(true);
 var tag = new InputChip("Arm", () -> removeTag("Arm"));
 var add = new AssistChip(Icons.ADD, "Add module", this::addModule);
@@ -460,7 +460,7 @@ An app without a shell closes what shows on the root on back with the root's `ba
 
 ## FXML
 
-Every control has a no-argument constructor and plain bean properties, so FXML and SceneBuilder build them like the stock controls. The child elements of a container go to its natural list or slot: the actions of a `TopBar` or a `BottomAppBar`, the items of a `Carousel` or a `WheelPicker`, the segments of a `SegmentedControl`, the content of a `MobileRoot`, a `SideSheet` or a `Popover`, the row of a `SwipeRow` and the pane of a `SceneDialog`. A button's action is `onAction` on the controller, an input chip's close `onClose`, and an icon is an `fx:constant` of `Icons` or of an app's own icon enum, `<icon><Icons fx:constant="REFRESH"/></icon>`.
+Every control has a no-argument constructor and plain bean properties, so FXML and SceneBuilder build them like the stock controls. The child elements of a container go to its natural list or slot: the actions of a `TopAppBar` or a `BottomAppBar`, the items of a `Carousel` or a `WheelPicker`, the segments of a `SegmentedControl`, the content of a `MobileRoot`, a `SideSheet` or a `Popover`, the row of a `SwipeRow` and the pane of a `SceneDialog`. A button's action is `onAction` on the controller, an input chip's close `onClose`, and an icon is an `fx:constant` of `Icons` or of an app's own icon enum, `<icon><Icons fx:constant="REFRESH"/></icon>`.
 
 Pages are code and page bodies are FXML: a `Page` loads its file once and its `getContent()` returns what `FXMLLoader` built, and the shell's tabs stay `addTab` calls. The overlays are declared in the file like any node and shown from the controller with their `show` methods or the shell's `showSheet`, they never show where the file puts them.
 

@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Florian Enner
  * @since 12 Oct 2026
  */
-public class SearchFieldTest {
+public class SearchBarTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
@@ -31,9 +31,9 @@ public class SearchFieldTest {
     public void partsAndSizesFromTheThemes() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
-                var control = new SearchField();
+                var control = new SearchBar();
                 layOut(platform, control);
-                assertInstanceOf(SearchFieldSkin.class, control.getSkin(), platform.name());
+                assertInstanceOf(SearchBarSkin.class, control.getSkin(), platform.name());
                 assertEquals(platform == MobileOs.IOS ? 36 : 56, field(control).getHeight(), platform.name());
                 assertEquals(CaretTextFieldSkin.class, control.getEditor().getSkin().getClass(), platform.name());
                 assertNotNull(control.lookup(".search-icon"), platform.name());
@@ -47,7 +47,7 @@ public class SearchFieldTest {
     @Test
     public void clearOnlyWithText() throws Exception {
         FxPlatform.runAndWait(() -> {
-            var control = new SearchField();
+            var control = new SearchBar();
             layOut(MobileOs.IOS, control);
             var clear = control.lookup(".clear");
             assertFalse(clear.isVisible());
@@ -62,7 +62,7 @@ public class SearchFieldTest {
     @Test
     public void cancelOpensWithTheFocusOnIos() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var control = FxPlatform.runAndWait(SearchField::new);
+            var control = FxPlatform.runAndWait(SearchBar::new);
             FxPlatform.showScene(() -> {
                 var scene = new Scene(new StackPane(control));
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -82,7 +82,7 @@ public class SearchFieldTest {
 
     @Test
     public void cancelDropsTheFocusUnderARootThatRefusesIt() throws Exception {
-        var control = FxPlatform.runAndWait(SearchField::new);
+        var control = FxPlatform.runAndWait(SearchBar::new);
         var scene = FxPlatform.showScene(() -> {
             // ignores a focus request, as one that forwards it would
             var root = new StackPane(new VBox(control)) {
@@ -114,11 +114,11 @@ public class SearchFieldTest {
         root.layout();
     }
 
-    private static Region field(SearchField control) {
+    private static Region field(SearchBar control) {
         return (Region) control.lookup(".field");
     }
 
-    private static Button cancel(SearchField control) {
+    private static Button cancel(SearchBar control) {
         return (Button) control.lookup(".cancel");
     }
 

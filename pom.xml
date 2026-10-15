@@ -150,6 +150,13 @@
                 <version>${javafx.version}</version>
                 <classifier>${javafx.classifier}</classifier>
             </dependency>
+            <!-- for the phones from the same SDK zip by scratch/toolchain/platform/install-fxml.sh -->
+            <dependency>
+                <groupId>${javafx.group}</groupId>
+                <artifactId>javafx-fxml</artifactId>
+                <version>${javafx.version}</version>
+                <classifier>${javafx.classifier}</classifier>
+            </dependency>
             <dependency>
                 <groupId>${javafx.group}</groupId>
                 <artifactId>jfx-static-libs</artifactId>

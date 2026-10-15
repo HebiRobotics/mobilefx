@@ -10,18 +10,18 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * The field ("field") holds the magnifier ("search-icon"), the editor and the clear button ("clear"),
- * which shows while there is text. Beside the field sits a Cancel button ("cancel") that clears the
- * text and gives up the focus. It is as wide as its max width allows, which the themes open under
+ * The field ("field") holds the magnifying-glass icon ("search-icon"), the editor and the clear button
+ * ("clear"), which shows while there is text. Beside the field sits a Cancel button ("cancel") that
+ * clears the text and gives up the focus. It is as wide as its max width allows, which the themes open under
  * :focus-within on iOS and keep at zero on Android.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
  */
-@Reachable(condition = SearchField.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class SearchFieldSkin extends SkinBase<SearchField> {
+@Reachable(condition = SearchBar.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
+public class SearchBarSkin extends SkinBase<SearchBar> {
 
-    public SearchFieldSkin(SearchField control) {
+    public SearchBarSkin(SearchBar control) {
         super(control);
         var editor = control.getEditor();
         var icon = Icons.SEARCH.create();

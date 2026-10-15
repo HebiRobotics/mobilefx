@@ -205,7 +205,7 @@ public class PopoverTest {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
             var popover = new Popover(content(240, 200));
-            popover.show(shell.lookup(".top-bar"));
+            popover.show(shell.lookup(".top-app-bar"));
             assertTrue(popover.isShowing());
             var detail = new StackPane();
             shell.push(new Page("Detail") {
@@ -228,7 +228,7 @@ public class PopoverTest {
             var shell = shell(MobileOs.IOS, 393);
             var content = content(240, 200);
             var popover = new Popover(content);
-            popover.show(shell.lookup(".top-bar"));
+            popover.show(shell.lookup(".top-app-bar"));
             assertTrue(shell.isSheetShowing());
             assertTrue(popover.isShowing());
             assertNull(popover.getArrowSide());
@@ -239,7 +239,7 @@ public class PopoverTest {
             assertFalse(shell.isSheetShowing());
             assertFalse(popover.isShowing(), "the sheet's close counts");
 
-            popover.show(shell.lookup(".top-bar"));
+            popover.show(shell.lookup(".top-app-bar"));
             popover.close();
             assertFalse(shell.isSheetShowing());
         });
@@ -251,7 +251,7 @@ public class PopoverTest {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
             var content = content(240, 200);
             var popover = new Popover(content);
-            var anchor = shell.lookup(".top-bar");
+            var anchor = shell.lookup(".top-app-bar");
             popover.show(anchor);
             layOut(shell);
             assertNotNull(popover.getParent());
@@ -290,7 +290,7 @@ public class PopoverTest {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var shell = shell(platform, 393);
                 var popover = new Popover(content(240, 200));
-                popover.show(shell.lookup(".top-bar"));
+                popover.show(shell.lookup(".top-app-bar"));
                 layOut(shell);
                 var sheet = (Region) MobileRoot.of(shell).lookup(".sheet-scroll");
                 double height = sheet.getHeight();

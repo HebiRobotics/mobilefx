@@ -100,7 +100,7 @@ class ModalSheet extends StackPane implements Overlay {
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scroll.setMaxWidth(MAX_SHEET_WIDTH);
-        Scrolling.Pull pull = new Scrolling.Pull() {
+        pull = new Scrolling.Pull() {
 
             @Override
             public void pulled(double pixels) {
@@ -174,7 +174,7 @@ class ModalSheet extends StackPane implements Overlay {
         // a sheet with a list of its own fits the screen, only the list scrolls
         if (content instanceof BottomSheet bottomSheet && bottomSheet.getScrollArea() != null) {
             scroll.setFitToHeight(true);
-            Scrolling.install(bottomSheet.getScrollArea()).onPullDown(pull);
+            list = Scrolling.install(bottomSheet.getScrollArea()).onPullDown(pull);
         }
         getChildren().addAll(scrim, scroll);
     }
@@ -205,14 +205,13 @@ class ModalSheet extends StackPane implements Overlay {
         return content;
     }
 
-    // The content's padding for the safe area of the shell it came from, else the system's. An inline style
-    // beats the stylesheet, so it repeats the other paddings of the .bottom-sheet and .action-sheet rules.
+    // The content's padding for the safe area of the shell it came from, else the system's
     void pad() {
         var insets = Shell.safeArea(from);
         boolean none = insets == null || insets.equals(Insets.EMPTY);
         // a card in the middle stays out of the status bar as well
         boolean centered = StackPane.getAlignment(scroll) == Pos.CENTER;
-        content.setStyle(none ? "" : Chrome.padding(centered ? Math.max(16, insets.getTop()) : 8, 0, Math.max(16, insets.getBottom()), 0));
+        Chrome.padForSafeArea(content, none ? null : new Insets(centered ? insets.getTop() : 0, 0, insets.getBottom(), 0));
         setKeyboard(keyboard);
     }
 
@@ -319,6 +318,10 @@ class ModalSheet extends StackPane implements Overlay {
         }
         // a sheet that the app keeps would hold on to the page's node
         focusBefore = null;
+        // a BottomSheet that the app keeps would drag the sheet that went
+        if (list != null) {
+            list.removePull(pull);
+        }
     }
 
     private void play(Runnable end, Animation animation) {
@@ -372,6 +375,7 @@ class ModalSheet extends StackPane implements Overlay {
     private final Region content;
     private final Region scrim = new Region();
     private final ScrollPane scroll;
+    private final Scrolling.Pull pull;
     private final StyleableObjectProperty<Motion.Style> style = Motion.styleProperty(this, MOTION);
     private Runnable onClose;
     private boolean showing = true;
@@ -383,6 +387,8 @@ class ModalSheet extends StackPane implements Overlay {
     private Animation motion;
     private SpringTransition progress;
     private Runnable motionEnd;
+    // of a BottomSheet's own list, which the pull drags down too
+    private Scrolling list;
 
     private static final double MAX_SHEET_HEIGHT = 0.92;
     private static final double MAX_SHEET_WIDTH = 600;

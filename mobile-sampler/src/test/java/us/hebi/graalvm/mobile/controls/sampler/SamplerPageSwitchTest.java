@@ -12,7 +12,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.graalvm.mobile.controls.FxPlatform;
 import us.hebi.graalvm.mobile.controls.MobileRoot;
-import us.hebi.graalvm.mobile.controls.SearchField;
+import us.hebi.graalvm.mobile.controls.SearchBar;
 import us.hebi.graalvm.mobile.controls.sampler.SamplerPages.SamplerPage;
 
 import java.util.List;
@@ -94,7 +94,7 @@ public class SamplerPageSwitchTest {
     public void searchFiltersThePages() {
         var pages = pages();
         FxPlatform.runAndWait(() -> {
-            var search = (SearchField) stage.getScene().lookup(".search-field");
+            var search = (SearchBar) stage.getScene().lookup(".search-bar");
             var frame = (MobileRoot) stage.getScene().lookup(".mobile-root");
             int all = pages.getItems().size();
             pages.getSelectionModel().select(page(pages, "Buttons"));

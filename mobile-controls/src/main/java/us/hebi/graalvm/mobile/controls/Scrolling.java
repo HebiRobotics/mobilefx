@@ -134,6 +134,16 @@ public class Scrolling {
     }
 
     /**
+     * Gives the top back to the content, unless another pull took it since, e.g. a sheet's on a list that stays
+     */
+    void removePull(Pull pull) {
+        if (this.pull == pull) {
+            this.pull = null;
+            pulled = 0;
+        }
+    }
+
+    /**
      * Where the content settles once a finger let go of it without a fling or its fling ran out, with
      * UIKit's motion only, e.g. a large title that shows whole or not at all
      *
@@ -278,7 +288,7 @@ public class Scrolling {
         // a pull whose release never came, e.g. the app went to the background under the finger
         cancelPull();
         pressNanos = nanoTime.getAsLong();
-        finger.press(pressNanos, start);
+        finger.press(pressNanos, start, event.isSynthesized());
         if (wasFlinging) {
             event.consume();
         }
@@ -376,17 +386,17 @@ public class Scrolling {
         endWithTransitions(settle);
     }
 
-    // the shell above ends a running spring in its finishTransitions, the root above that of a sheet's or a popover's scroller
-    private void endWithTransitions(SpringTransition spring) {
-        if (spring.getStatus() != Animation.Status.RUNNING) {
+    // the shell above ends a running spring or fling in its finishTransitions, the root above that of a sheet's or a popover's scroller
+    private void endWithTransitions(Animation animation) {
+        if (animation.getStatus() != Animation.Status.RUNNING) {
             return;
         }
         var shell = Shell.of(scroll);
         var root = MobileRoot.of(scroll);
         if (shell != null) {
-            shell.play(spring);
+            shell.play(animation);
         } else if (root != null) {
-            root.play(spring);
+            root.play(animation);
         }
     }
 
@@ -614,6 +624,15 @@ public class Scrolling {
      */
     private void showOverscroll(double value) {
         overscroll = value;
+        if (value == 0) {
+            // no transform and no hold at rest on content that the pane may replace
+            cache(null);
+            if (overscrolled != null) {
+                overscrolled.getTransforms().removeAll(shift, stretch);
+                overscrolled = null;
+            }
+            return;
+        }
         var content = target.content();
         var transform = android ? stretch : shift;
         if (content != overscrolled) {
@@ -800,6 +819,7 @@ public class Scrolling {
             setCycleDuration(Duration.seconds(curve.seconds(way)));
             playFromStart();
             running = true;
+            endWithTransitions(this);
         }
 
         @Override
@@ -823,7 +843,8 @@ public class Scrolling {
             done = at;
             velocity = (at - curve.position(way, seconds - SPEED_SECONDS)) / SPEED_SECONDS;
             boolean moved = scroll.getScene() != null && scrollBy(step, false);
-            if (moved && target.atEdge(way) && bouncesAt(way, false)) {
+            // a jump to the end, e.g. of finishTransitions, rests at the edge
+            if (moved && fraction < 1 && target.atEdge(way) && bouncesAt(way, false)) {
                 stop();
                 absorb(velocity);
                 return;

@@ -13,9 +13,9 @@ import javafx.geometry.Orientation;
  * come in bunches whenever the FX thread is busy: logged on the phones as two drags a millisecond
  * apart every 30 ms while a wheel turned. Hence a sample lasts a few milliseconds and keeps the
  * newest position handled in them, a hole between two drags is no stop, and the line runs through
- * the whole window instead of its end. On iOS it takes the last 40 ms once they hold enough samples,
- * which is the speed UIPickerView was measured to coast with. The parabola of Android's
- * VelocityTracker (LSQ2) needs the touches' own times: its slope at the end follows the bunching.
+ * the whole window instead of its end. On iOS it takes the last 40 ms once they hold enough samples.
+ * The parabola of Android's VelocityTracker (LSQ2) needs the touches' own times: its slope at the
+ * end follows the bunching.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -32,8 +32,11 @@ final class DragVelocity {
     /**
      * @param nanos    when the press was handled, System.nanoTime
      * @param position [px] of the finger along the axis
+     * @param byTouch  whether a touch made it (MouseEvent.isSynthesized), whose lift the system's samples tell, and
+     *                 not e.g. the device console, whose release would take the last real finger's speed
      */
-    void press(long nanos, double position) {
+    void press(long nanos, double position, boolean byTouch) {
+        this.byTouch = byTouch;
         count = 0;
         pressNanos = lastNanos = nanos;
         pressPosition = position;
@@ -66,7 +69,7 @@ final class DragVelocity {
      * @return [px/s] of the finger, 0 when it rested before it lifted
      */
     double lift(long nanos, Motion.Style style) {
-        TouchSamples touch = MobileTheme.getSystemTouch();
+        TouchSamples touch = byTouch ? MobileTheme.getSystemTouch() : null;
         // one that is down is not the finger of this release
         if (touch != null && touch.liftNanos != 0) {
             return lift(touch, axis, style);
@@ -194,6 +197,7 @@ final class DragVelocity {
     private int count;
     private long pressNanos;
     private double pressPosition;
+    private boolean byTouch;
     // of the last drag, also one that only moved the newest sample
     private long lastNanos;
 

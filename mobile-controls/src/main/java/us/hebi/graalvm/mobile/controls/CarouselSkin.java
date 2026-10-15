@@ -281,7 +281,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
             pressY = event.getSceneY();
             pressPosition = position;
             pressNanos = nanoTime.getAsLong();
-            finger.press(pressNanos, pressX);
+            finger.press(pressNanos, pressX, event.isSynthesized());
             tracking = false;
         } else if (event.getEventType() == MouseEvent.MOUSE_DRAGGED) {
             dragged(event);

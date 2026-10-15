@@ -1,5 +1,5 @@
-// SearchField: UISearchBar's rounded field with Cancel beside it while searching on iOS, Material 3's
-// capsule search bar on Android. -color-search-field-bg is the field's fill.
+// SearchBar: UISearchBar's rounded field with Cancel beside it while searching on iOS, Material 3's
+// capsule search bar on Android. -color-search-bar-bg is the field's fill.
 @use "type" as *;
 @use "shape";
 
@@ -14,15 +14,15 @@ $clear-size: 28px !default;
 // between the field and Cancel
 $cancel-gap: 12px !default;
 
-.search-field {
-  -color-search-field-bg: -color-bg-inset;
+.search-bar {
+  -color-search-bar-bg: -color-bg-inset;
 
   > .field {
     -fx-pref-height: $height;
     -fx-padding: 0 $padding-x;
     -fx-spacing: $spacing;
     -fx-alignment: center-left;
-    -fx-background-color: -color-search-field-bg;
+    -fx-background-color: -color-search-bar-bg;
     -fx-background-radius: $radius;
 
     > .search-icon, > .clear .icon {
@@ -64,13 +64,13 @@ $cancel-gap: 12px !default;
 }
 
 @if $ios {
-  .search-field:focus-within > .cancel {
+  .search-bar:focus-within > .cancel {
     -fx-max-width: 100px;
     -fx-opacity: 1;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .search-field > .cancel {
+    .search-bar > .cancel {
       transition: -fx-max-width 250ms ease-out, -fx-opacity 250ms ease-out;
     }
   }

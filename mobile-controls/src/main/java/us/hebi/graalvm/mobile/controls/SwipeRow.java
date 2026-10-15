@@ -190,7 +190,7 @@ public class SwipeRow extends StackPane {
         startY = event.getSceneY();
         startOffset = row.getTranslateX();
         pressNanos = nanoTime.getAsLong();
-        finger.press(pressNanos, startX);
+        finger.press(pressNanos, startX, event.isSynthesized());
         // a tap on the open row closes it instead of reaching the row
         closing = open && row.localToScene(row.getBoundsInLocal()).contains(event.getSceneX(), event.getSceneY());
         if (closing) {

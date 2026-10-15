@@ -688,7 +688,7 @@ public class PhoneCheckPagesTest {
 
     // the button in the first page's bar that opens the action sheet
     private static Button actions(Node content) {
-        return content.lookupAll(".top-bar .button").stream().map(Button.class::cast)
+        return content.lookupAll(".top-app-bar .button").stream().map(Button.class::cast)
                 .filter(button -> "Actions".equals(button.getText())).findFirst().orElseThrow();
     }
 

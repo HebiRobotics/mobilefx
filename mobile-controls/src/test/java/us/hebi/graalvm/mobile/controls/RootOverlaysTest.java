@@ -450,6 +450,38 @@ public class RootOverlaysTest {
         });
     }
 
+    // e.g. an app that keeps the BottomSheet and shows it inline later
+    @Test
+    public void keptBottomSheetsListLetsGoOfTheSheet() {
+        FxPlatform.runAndWait(() -> {
+            var content = new StackPane();
+            var root = root(MobileOs.IOS, content);
+            var rows = new VBox();
+            for (int i = 0; i < 40; i++) {
+                var row = new Region();
+                row.setPrefHeight(60);
+                rows.getChildren().add(row);
+            }
+            var list = new ScrollPane(rows);
+            var bottomSheet = new BottomSheet("Sheet").scrollArea(list);
+            ModalSheet.show(content, bottomSheet, null).close();
+            content.getChildren().add(bottomSheet);
+            layOut(root);
+            var rest = bounds(rows);
+
+            root.getScene().getPreferences().setReducedMotion(false);
+            var row = rows.getChildren().get(2);
+            double y = bounds(row).getCenterY();
+            fire(row, MouseEvent.MOUSE_PRESSED, y);
+            for (int i = 1; i <= 10; i++) {
+                fire(row, MouseEvent.MOUSE_DRAGGED, y + 10 * i);
+            }
+            assertTrue(bounds(rows).getMinY() > rest.getMinY(), "past its top at " + bounds(rows));
+            fire(row, MouseEvent.MOUSE_RELEASED, y + 100);
+            ((Scrolling) list.getProperties().get(Scrolling.class)).bounce.stop();
+        });
+    }
+
     @Test
     public void sheetStaysAboveTheKeyboardWithoutAShell() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

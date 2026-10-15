@@ -5888,12 +5888,20 @@ Text {
   -fx-background-color: -color-bg-default;
 }
 
-.mobile-root:ios .shell .top-bar, .shell:ios .top-bar {
+.mobile-root:ios .shell .top-app-bar, .shell:ios .top-app-bar {
   -fx-padding: 59px 4px 0 4px;
+}
+
+.mobile-root:ios .shell .top-app-bar:safe-area, .shell:ios .top-app-bar:safe-area {
+  -fx-padding: 0 4px;
 }
 
 .mobile-root:ios .bottom-sheet, .shell:ios .bottom-sheet {
   -fx-padding: 8px 0 34px 0;
+}
+
+.mobile-root:ios .bottom-sheet:safe-area, .shell:ios .bottom-sheet:safe-area {
+  -fx-padding: 8px 0 16px 0;
 }
 
 .tab-bar {
@@ -6013,7 +6021,7 @@ Text {
 .shell:compact .tab-bar .tab:active .pill {
   -fx-background-color: -color-bg-pressed;
 }
-.shell:compact .top-bar .title {
+.shell:compact .top-app-bar .title {
   -fx-min-height: 44px;
 }
 
@@ -6054,25 +6062,25 @@ Text {
 }
 
 /* App bar */
-.top-bar {
+.top-app-bar {
   -fx-alignment: center-left;
   -fx-padding: 0 4px;
   -fx-background-color: -color-bg-default;
 }
-.top-bar .title {
+.top-app-bar .title {
   -fx-min-height: 44px;
   -fx-font-size: 17px;
   -fx-padding: 0 8px;
   -fx-font-weight: bold;
   -fx-alignment: center;
 }
-.top-bar:contextual {
+.top-app-bar:contextual {
   -fx-background-color: -color-accent-emphasis;
 }
-.top-bar:contextual > .title {
+.top-app-bar:contextual > .title {
   -fx-text-fill: -color-fg-emphasis;
 }
-.top-bar:contextual > .navigation .icon, .top-bar:contextual > .actions .icon {
+.top-app-bar:contextual > .navigation .icon, .top-app-bar:contextual > .actions .icon {
   -fx-border-color: -color-fg-emphasis;
 }
 
@@ -6476,7 +6484,7 @@ Text {
   .text-button {
     transition: -fx-background-color 200ms ease-out, -fx-opacity 100ms;
   }
-  .top-bar {
+  .top-app-bar {
     transition: -fx-background-color 200ms ease-out;
   }
   .toggle-button.switch > .track {
@@ -6952,54 +6960,54 @@ Text {
   -fx-font-weight: 500;
 }
 
-.search-field {
-  -color-search-field-bg: -color-bg-inset;
+.search-bar {
+  -color-search-bar-bg: -color-bg-inset;
 }
-.search-field > .field {
+.search-bar > .field {
   -fx-pref-height: 36px;
   -fx-padding: 0 8px;
   -fx-spacing: 6px;
   -fx-alignment: center-left;
-  -fx-background-color: -color-search-field-bg;
+  -fx-background-color: -color-search-bar-bg;
   -fx-background-radius: 10px;
 }
-.search-field > .field > .search-icon, .search-field > .field > .clear .icon {
+.search-bar > .field > .search-icon, .search-bar > .field > .clear .icon {
   -fx-border-color: -color-fg-muted;
 }
-.search-field > .field > .text-field {
+.search-bar > .field > .text-field {
   -fx-skin: "us.hebi.graalvm.mobile.controls.CaretTextFieldSkin";
   -fx-min-height: 0;
   -fx-padding: 0;
   -fx-font-size: 17px;
 }
-.search-field > .field > .text-field, .search-field > .field > .text-field:focused {
+.search-bar > .field > .text-field, .search-bar > .field > .text-field:focused {
   -fx-background-color: transparent;
   -fx-border-color: transparent;
   -fx-prompt-text-fill: -color-fg-muted;
 }
-.search-field > .field > .clear {
+.search-bar > .field > .clear {
   -fx-min-width: 28px;
   -fx-min-height: 28px;
   -fx-max-width: 28px;
   -fx-max-height: 28px;
 }
-.search-field > .field > .clear > .icon {
+.search-bar > .field > .clear > .icon {
   -fx-scale-x: 0.75;
   -fx-scale-y: 0.75;
 }
-.search-field > .cancel {
+.search-bar > .cancel {
   -fx-max-width: 0;
   -fx-opacity: 0;
   -fx-padding: 0 0 0 12px;
 }
 
-.search-field:focus-within > .cancel {
+.search-bar:focus-within > .cancel {
   -fx-max-width: 100px;
   -fx-opacity: 1;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .search-field > .cancel {
+  .search-bar > .cancel {
     transition: -fx-max-width 250ms ease-out, -fx-opacity 250ms ease-out;
   }
 }
@@ -7627,6 +7635,10 @@ Text {
 
 .mobile-root:ios .side-sheet > .panel, .shell:ios .side-sheet > .panel {
   -fx-padding: 59px 0 34px 0;
+}
+
+.mobile-root:ios .side-sheet > .panel:safe-area, .shell:ios .side-sheet > .panel:safe-area {
+  -fx-padding: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -19,7 +19,7 @@ import javafx.stage.Stage;
 import us.hebi.graalvm.mobile.controls.MobileRoot;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
 import us.hebi.graalvm.mobile.controls.SceneDialog;
-import us.hebi.graalvm.mobile.controls.SearchField;
+import us.hebi.graalvm.mobile.controls.SearchBar;
 import us.hebi.graalvm.mobile.controls.Shell;
 import us.hebi.graalvm.mobile.controls.sampler.SamplerPages.SamplerPage;
 
@@ -59,7 +59,7 @@ public class Sampler extends Application {
                 title.getStyleClass().addAll("text-caption", "text-muted");
             }
         });
-        var search = new SearchField();
+        var search = new SearchBar();
         search.textProperty().addListener((obs, old, text) -> filter(pages, text));
         filter(pages, "");
         VBox.setMargin(search, new Insets(0, 8, 8, 8));

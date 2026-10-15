@@ -26,7 +26,7 @@ public class DragVelocityTest {
     public void steadyFinger() {
         for (Motion.Style style : Motion.Style.values()) {
             var finger = new DragVelocity(Orientation.VERTICAL);
-            finger.press(0, 0);
+            finger.press(0, 0, true);
             assertEquals(0, finger.lift(0, style), 0, style + " without a drag");
             finger.add(millis(8), 8);
             assertEquals(1000, finger.lift(millis(8), style), 1E-6, style + " after one drag, from the press");
@@ -44,7 +44,7 @@ public class DragVelocityTest {
         // pressed for 50 ms, then 100 px in 100 ms from a standstill: 2000 px/s at the lift, 1600 px/s over the
         // last 40 ms, 1000 px/s over the move
         var accelerating = new DragVelocity(Orientation.VERTICAL);
-        accelerating.press(0, 0);
+        accelerating.press(0, 0, true);
         for (double moved : new double[]{8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 100}) {
             accelerating.add(millis(50 + moved), 100 * (moved / 100) * (moved / 100));
         }
@@ -53,7 +53,7 @@ public class DragVelocityTest {
 
         // the same press, then 100 px in 32 ms: the press lies in the window and is no part of the move
         var fast = new DragVelocity(Orientation.VERTICAL);
-        fast.press(0, 0);
+        fast.press(0, 0, true);
         for (int i = 1; i <= 4; i++) {
             fast.add(millis(50 + 8 * i), 25 * i);
         }
@@ -67,7 +67,7 @@ public class DragVelocityTest {
         // 1120 px/s that fall to 750 px/s over the last 40 ms, as the finger of the iPhone's test drags: UIPickerView
         // coasted from 903 to 940 pt/s then
         var finger = new DragVelocity(Orientation.VERTICAL);
-        finger.press(0, 0);
+        finger.press(0, 0, true);
         for (int i = 1; i <= 15; i++) {
             double t = 8 * i, slowing = Math.max(0, t - 80);
             finger.add(millis(t), 1.12 * t - 0.5 * (0.37 / 40) * slowing * slowing);
@@ -84,7 +84,7 @@ public class DragVelocityTest {
             // 600 px/s as a turning wheel had its drags on the phones: two a millisecond apart, the second with
             // where the finger is by then, and nothing for 31 ms, once for 43.4 ms
             var bunched = new DragVelocity(Orientation.VERTICAL);
-            bunched.press(0, 0);
+            bunched.press(0, 0, true);
             double t = 60;
             for (int i = 0; i < 7; i++) {
                 bunched.add(millis(t), 0.6 * t - 5);
@@ -95,7 +95,7 @@ public class DragVelocityTest {
 
             // the last two samples 25.8 ms apart at the same place are no rest
             var flat = new DragVelocity(Orientation.VERTICAL);
-            flat.press(0, 0);
+            flat.press(0, 0, true);
             flat.add(millis(30), 10);
             flat.add(millis(60), 30);
             flat.add(millis(90), 50);
@@ -106,7 +106,7 @@ public class DragVelocityTest {
             // the same time or microseconds apart
             for (long gap : new long[]{0, 20_000}) {
                 var queued = new DragVelocity(Orientation.VERTICAL);
-                queued.press(0, 0);
+                queued.press(0, 0, true);
                 for (int i = 1; i <= 36; i++) {
                     int last = (i + 2) / 3 * 3;
                     queued.add(millis(4 * last) - (last - i) * gap, 4 * i);
@@ -116,7 +116,7 @@ public class DragVelocityTest {
 
             // a whole drag that queued up tells no speed of its own, only the way since the press
             var stalled = new DragVelocity(Orientation.VERTICAL);
-            stalled.press(0, 0);
+            stalled.press(0, 0, true);
             for (int i = 1; i <= 10; i++) {
                 stalled.add(millis(150) + i * 20_000, 20 * i);
             }
@@ -143,7 +143,7 @@ public class DragVelocityTest {
                     long nanos = millis(Double.parseDouble(event[0]));
                     double y = Double.parseDouble(event[1]);
                     if (i == 0) {
-                        finger.press(nanos, y);
+                        finger.press(nanos, y, true);
                     } else {
                         finger.add(nanos, y);
                     }
@@ -298,7 +298,7 @@ public class DragVelocityTest {
     public void systemSamplesInPlaceOfTheHandlersTimes() {
         // a finger at 1000 px/s whose drags were all handled long after the press and at once, which tells no speed
         var finger = new DragVelocity(Orientation.VERTICAL);
-        finger.press(0, 0);
+        finger.press(0, 0, true);
         double[] track = new double[2 * 19];
         for (int i = 1; i <= 18; i++) {
             finger.add(millis(150), 8 * i);

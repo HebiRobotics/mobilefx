@@ -8,19 +8,19 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * A text field for a search query with a magnifier in front and a clear button behind the text,
- * UISearchBar's field with Cancel beside it while it has the focus on iOS, Material 3's search bar on
- * Android ({@link SearchFieldSkin}). The app reacts to the text, or to Enter through the editor's
+ * A text field for a search query with a magnifying-glass icon in front and a clear button behind the
+ * text, UISearchBar's field with Cancel beside it while it has the focus on iOS, Material 3's search bar
+ * on Android ({@link SearchBarSkin}). The app reacts to the text, or to Enter through the editor's
  * action.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
  */
 @Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
-public class SearchField extends Control {
+public class SearchBar extends Control {
 
-    public SearchField() {
-        getStyleClass().add("search-field");
+    public SearchBar() {
+        getStyleClass().add("search-bar");
         setFocusTraversable(false);
         editor.setPromptText("Search");
     }
@@ -55,7 +55,7 @@ public class SearchField extends Control {
 
     @Override
     protected Skin<?> createDefaultSkin() {
-        return new SearchFieldSkin(this);
+        return new SearchBarSkin(this);
     }
 
     private final TextField editor = new TextField();

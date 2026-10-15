@@ -14,16 +14,16 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * @since 12 Oct 2026
  */
 @Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
-public class Chip extends ToggleButton {
+public class FilterChip extends ToggleButton {
 
-    public Chip() {
+    public FilterChip() {
         getStyleClass().add("chip");
         var check = Icons.CHECK.create();
         check.getStyleClass().add("check");
         setGraphic(check);
     }
 
-    public Chip(String text) {
+    public FilterChip(String text) {
         this();
         setText(text);
     }

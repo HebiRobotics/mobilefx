@@ -188,7 +188,7 @@
   $indicator-shadow-radius: 8,
   $indicator-shadow-offset-y: 3
 );
-@use "mobile/search-field" with (
+@use "mobile/search-bar" with (
   $platform: ios,
   $height: 36px,
   $radius: shape.$radius-medium,

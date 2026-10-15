@@ -20,6 +20,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import us.hebi.graalvm.mobile.controls.KeyboardLift;
+import us.hebi.graalvm.mobile.controls.MobileFXML;
 import us.hebi.graalvm.mobile.controls.MobileOs;
 import us.hebi.graalvm.mobile.controls.MobileRoot;
 import us.hebi.graalvm.mobile.controls.MobileTheme;
@@ -66,6 +67,9 @@ public class MobileSampler extends Application {
         MobileTheme.setSystemKeyboard((node, keys) -> MobileFxPlatform.setKeyboardType(node, keyboardType(keys)));
         MobileTheme.setSystemFocusWithoutKeyboard(MobileFxPlatform::focusWithoutKeyboard);
         MobileTheme.install();
+        if (FxmlPage.ON) {
+            MobileFXML.enableReflection();
+        }
 
         var page = new StackPane();
         page.setAlignment(Pos.TOP_CENTER);

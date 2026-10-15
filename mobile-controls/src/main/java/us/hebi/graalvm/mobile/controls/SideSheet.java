@@ -187,18 +187,18 @@ public class SideSheet extends StackPane implements Overlay {
     }
 
     // from the shell's edge swipe, which moves it on with dragTo and dragReleased
-    void showDragged(Node from, double sceneX) {
+    void showDragged(Node from, double sceneX, boolean byTouch) {
         attach(from);
-        dragStarted(sceneX);
+        dragStarted(sceneX, byTouch);
     }
 
-    void dragStarted(double sceneX) {
+    void dragStarted(double sceneX, boolean byTouch) {
         stopMotion();
         closing = false;
         dragOrigin = sceneX;
         dragFrom = progress.get();
         // where the finger left the touch slop is its first place
-        finger.press(nanoTime.getAsLong(), sceneX);
+        finger.press(nanoTime.getAsLong(), sceneX, byTouch);
     }
 
     void dragTo(double sceneX) {
@@ -369,7 +369,7 @@ public class SideSheet extends StackPane implements Overlay {
             // not consumed, so an item under the finger sees it leave the touch slop and lets go
             Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
             dragging = true;
-            dragStarted(event.getSceneX());
+            dragStarted(event.getSceneX(), event.isSynthesized());
             return;
         }
         event.consume();

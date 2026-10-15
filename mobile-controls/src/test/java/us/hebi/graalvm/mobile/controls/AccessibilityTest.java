@@ -125,9 +125,9 @@ public class AccessibilityTest {
     }
 
     @Test
-    public void searchFieldClearAndCancel() {
+    public void searchBarClearAndCancel() {
         FxPlatform.runAndWait(() -> {
-            var search = new SearchField();
+            var search = new SearchBar();
             layOut(new StackPane(search));
             search.setText("arm");
             var clear = search.lookup(".clear");
@@ -227,7 +227,7 @@ public class AccessibilityTest {
         FxPlatform.runAndWait(() -> {
             var segments = new SegmentedControl("Day", "Week");
             segments.select(0);
-            var chip = new Chip("Arms");
+            var chip = new FilterChip("Arms");
             var toggle = new Switch();
             toggle.setAccessibleText("Wi-Fi");
             layOut(new VBox(segments, chip, toggle));

@@ -267,7 +267,7 @@ public class TouchHoldTest {
     @Test
     public void toggleButtonAndChipToggleAtTheLift() throws Exception {
         var toggle = FxPlatform.runAndWait(() -> new ToggleButton("Toggle"));
-        var chip = FxPlatform.runAndWait(() -> new Chip("Chip"));
+        var chip = FxPlatform.runAndWait(() -> new FilterChip("Chip"));
         var scene = show(MobileOs.IOS, toggle, chip);
         FxPlatform.runAndWait(() -> {
             var finger = new Finger(scene);

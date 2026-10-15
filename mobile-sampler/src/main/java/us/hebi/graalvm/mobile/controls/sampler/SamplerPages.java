@@ -57,7 +57,7 @@ import us.hebi.graalvm.mobile.controls.BottomAppBar;
 import us.hebi.graalvm.mobile.controls.BottomSheet;
 import us.hebi.graalvm.mobile.controls.CalendarView;
 import us.hebi.graalvm.mobile.controls.Carousel;
-import us.hebi.graalvm.mobile.controls.Chip;
+import us.hebi.graalvm.mobile.controls.FilterChip;
 import us.hebi.graalvm.mobile.controls.ColorGrid;
 import us.hebi.graalvm.mobile.controls.EmptyState;
 import us.hebi.graalvm.mobile.controls.FloatingActionButton;
@@ -74,7 +74,7 @@ import us.hebi.graalvm.mobile.controls.PullToRefresh;
 import us.hebi.graalvm.mobile.controls.RangeSlider;
 import us.hebi.graalvm.mobile.controls.SceneDialog;
 import us.hebi.graalvm.mobile.controls.SceneMenu;
-import us.hebi.graalvm.mobile.controls.SearchField;
+import us.hebi.graalvm.mobile.controls.SearchBar;
 import us.hebi.graalvm.mobile.controls.SegmentedControl;
 import us.hebi.graalvm.mobile.controls.Shell;
 import us.hebi.graalvm.mobile.controls.SideSheet;
@@ -83,13 +83,14 @@ import us.hebi.graalvm.mobile.controls.SwipeRow;
 import us.hebi.graalvm.mobile.controls.Switch;
 import us.hebi.graalvm.mobile.controls.TextButton;
 import us.hebi.graalvm.mobile.controls.TimePicker;
-import us.hebi.graalvm.mobile.controls.TopBar;
+import us.hebi.graalvm.mobile.controls.TopAppBar;
 import us.hebi.graalvm.mobile.controls.WheelDatePicker;
 import us.hebi.graalvm.mobile.controls.WheelPicker;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.function.Supplier;
@@ -158,7 +159,7 @@ public class SamplerPages {
      * Group by group, the checks last: fixtures for one behaviour each, which the tests and the device scripts open
      */
     public static List<SamplerPage> all() {
-        return List.of(
+        var pages = new ArrayList<>(List.of(
                 new SamplerPage(CONTROLS, "Buttons", SamplerPages::buttons),
                 new SamplerPage(CONTROLS, "Text input", SamplerPages::textInput),
                 new SamplerPage(CONTROLS, "Selection", () -> merged(selection(), part("Values", values()))),
@@ -188,7 +189,11 @@ public class SamplerPages {
                 new SamplerPage(CHECKS, "Popover compact", SamplerPages::popoverCompact),
                 new SamplerPage(CHECKS, "Medium title scrolled", SamplerPages::mediumTitleScrolled),
                 new SamplerPage(CHECKS, "Tab bar list", SamplerPages::tabBarList),
-                new SamplerPage(CHECKS, "Text", SamplerPages::text));
+                new SamplerPage(CHECKS, "Text", SamplerPages::text)));
+        if (FxmlPage.ON) {
+            pages.add(new SamplerPage(CHECKS, "FXML", FxmlPage::create));
+        }
+        return List.copyOf(pages);
     }
 
     // Former pages as one that scrolls, the first as it was and each other one below its name
@@ -261,13 +266,13 @@ public class SamplerPages {
         password.setText("secret");
         var area = new TextArea("Several lines\nof text");
         area.setPrefRowCount(3);
-        var query = new SearchField();
+        var query = new SearchBar();
         query.setText("Arm");
         return column(
                 section("TextField"), new TextField("Text"), prompt, labelled, disabled,
                 section("PasswordField"), password,
                 section("TextArea"), area,
-                section("SearchField"), new SearchField(), query);
+                section("SearchBar"), new SearchBar(), query);
     }
 
     private static Region selection() {
@@ -306,7 +311,7 @@ public class SamplerPages {
                 section("ToggleButton in a group"), flow(left, right),
                 section("Switch"), flow(new Switch(), on),
                 section("SegmentedControl"), segments, ends,
-                section("Chip"), flow(chip("Modules", true), chip("Arms", false), chip("Grippers", true)),
+                section("FilterChip"), flow(chip("Modules", true), chip("Arms", false), chip("Grippers", true)),
                 section("InputChip and AssistChip"), tokens);
     }
 
@@ -650,12 +655,12 @@ public class SamplerPages {
     }
 
     private static Region libraryRows() {
-        var bar = new TopBar("TopBar");
+        var bar = new TopAppBar("TopAppBar");
         bar.setNavigation(new IconButton(Icons.BACK, () -> {
         }));
         bar.setActions(new IconButton(Icons.CHECK, () -> {
         }));
-        var contextual = new TopBar("2 selected");
+        var contextual = new TopAppBar("2 selected");
         contextual.setContextual(true);
         var row = new ListRow();
         row.setTitle("ListRow");
@@ -858,7 +863,7 @@ public class SamplerPages {
         var push = listRow("With a bottom app bar", null, ListRow.Accessory.DISCLOSURE);
         push.gestures().onTap(() -> shell.push(toolbar));
         recordings.content.getChildren().add(push);
-        shell.addTab("Large title", Icons.CHECK, new ScrollPage("Modules", TopBar.TitleSize.LARGE));
+        shell.addTab("Large title", Icons.CHECK, new ScrollPage("Modules", TopAppBar.TitleSize.LARGE));
         shell.addTab("Bottom app bar", Icons.REFRESH, recordings);
         shell.setPrefSize(PHONE_WIDTH, 560);
         shell.setMaxSize(PHONE_WIDTH, 560);
@@ -867,7 +872,7 @@ public class SamplerPages {
 
     // scrolled past the title, which shows in the bar
     private static Region mediumTitleScrolled() {
-        var page = new ScrollPage("Modules", TopBar.TitleSize.MEDIUM);
+        var page = new ScrollPage("Modules", TopAppBar.TitleSize.MEDIUM);
         page.scroll.setVvalue(0.25);
         return new MobileRoot(titleShell(page));
     }
@@ -988,7 +993,7 @@ public class SamplerPages {
 
     private static class ScrollPage extends Page {
 
-        ScrollPage(String title, TopBar.TitleSize size) {
+        ScrollPage(String title, TopAppBar.TitleSize size) {
             super(title);
             getTopBar().setTitleSize(size);
             var rows = new VBox();
@@ -1103,8 +1108,8 @@ public class SamplerPages {
         return carousel;
     }
 
-    private static Chip chip(String text, boolean selected) {
-        var chip = new Chip(text);
+    private static FilterChip chip(String text, boolean selected) {
+        var chip = new FilterChip(text);
         chip.setSelected(selected);
         return chip;
     }

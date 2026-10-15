@@ -362,7 +362,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         }
         pressX = event.getSceneX();
         pressY = event.getSceneY();
-        finger.press(nanoTime.getAsLong(), pressX);
+        finger.press(nanoTime.getAsLong(), pressX, event.isSynthesized());
     }
 
     private void swipeDragged(MouseEvent event) {

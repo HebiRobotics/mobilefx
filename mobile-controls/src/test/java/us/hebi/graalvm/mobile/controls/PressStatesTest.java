@@ -88,7 +88,7 @@ public class PressStatesTest {
     public void androidToggleRipples() throws Exception {
         FxPlatform.runAndWait(() -> {
             var toggle = new ToggleButton("toggle");
-            var chip = new Chip("chip");
+            var chip = new FilterChip("chip");
             var segments = new SegmentedControl("one", "two");
             var on = new Switch();
             layOut(MobileOs.ANDROID, toggle, chip, segments, on);

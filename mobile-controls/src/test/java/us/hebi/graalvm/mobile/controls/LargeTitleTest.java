@@ -36,7 +36,7 @@ public class LargeTitleTest {
     @Test
     public void collapsesIntoTheBarOnIos() {
         FxPlatform.runAndWait(() -> {
-            var page = new ScrollPage(TopBar.TitleSize.LARGE);
+            var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             var shell = shell(MobileOs.IOS, page, true);
             var bar = page.getTopBar();
             var large = bar.getLargeTitle();
@@ -64,7 +64,7 @@ public class LargeTitleTest {
     @Test
     public void followsThePullPastTheTop() {
         FxPlatform.runAndWait(() -> {
-            var page = new ScrollPage(TopBar.TitleSize.LARGE);
+            var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             var shell = shell(MobileOs.IOS, page, false);
             var large = page.getTopBar().getLargeTitle();
             double top = large.localToScene(0, 0).getY();
@@ -94,7 +94,7 @@ public class LargeTitleTest {
         double[][] ios = {{30, 0}, {40, 52}, {70, 60}};
         double[][] android = {{30, 20}, {40, 30}};
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var page = FxPlatform.runAndWait(() -> new ScrollPage(TopBar.TitleSize.LARGE));
+            var page = FxPlatform.runAndWait(() -> new ScrollPage(TopAppBar.TitleSize.LARGE));
             var shell = FxPlatform.runAndWait(() -> shell(platform, page, false));
             // the skin made in the first pass gets its -mobile-motion in the second
             FxPlatform.runAndWait(shell::applyCss);
@@ -130,15 +130,15 @@ public class LargeTitleTest {
     @Test
     public void materialBarHeights() {
         FxPlatform.runAndWait(() -> {
-            for (var size : new TopBar.TitleSize[]{TopBar.TitleSize.MEDIUM, TopBar.TitleSize.LARGE}) {
+            for (var size : new TopAppBar.TitleSize[]{TopAppBar.TitleSize.MEDIUM, TopAppBar.TitleSize.LARGE}) {
                 var page = new ScrollPage(size);
                 var shell = shell(MobileOs.ANDROID, page, true);
                 var bar = page.getTopBar();
                 var large = bar.getLargeTitle();
-                double expanded = size == TopBar.TitleSize.MEDIUM ? 112 : 152;
+                double expanded = size == TopAppBar.TitleSize.MEDIUM ? 112 : 152;
                 assertEquals(64, bar.getHeight(), size + " collapsed");
                 assertEquals(expanded, bar.getHeight() + large.getHeight(), size + " expanded");
-                assertEquals(size == TopBar.TitleSize.MEDIUM ? 24 : 28, ((Label) large.lookup(".label")).getFont().getSize(), 0, size.name());
+                assertEquals(size == TopAppBar.TitleSize.MEDIUM ? 24 : 28, ((Label) large.lookup(".label")).getFont().getSize(), 0, size.name());
 
                 scrollTo(shell, page.scroll, large.getHeight() + 1);
                 assertEquals(1, bar.lookup(".title").getOpacity(), 0.02, size + " collapsed");
@@ -153,14 +153,14 @@ public class LargeTitleTest {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 boolean ios = platform == MobileOs.IOS;
-                for (var size : TopBar.TitleSize.values()) {
+                for (var size : TopAppBar.TitleSize.values()) {
                     var page = new ScrollPage(size);
                     shell(platform, page, true);
                     var title = (Label) page.getTopBar().lookup(".title");
                     var large = (Label) page.getTopBar().getLargeTitle().lookup(".label");
                     assertEquals(ios ? 17 : 22, title.getFont().getSize(), platform + " " + size);
                     assertEquals(ios, isBold(title), platform + " " + size + " bar title " + title.getFont());
-                    if (size != TopBar.TitleSize.SMALL) {
+                    if (size != TopAppBar.TitleSize.SMALL) {
                         assertEquals(ios, isBold(large), platform + " " + size + " large title " + large.getFont());
                     }
                 }
@@ -171,7 +171,7 @@ public class LargeTitleTest {
     @Test
     public void smallAndOtherContentStayAsTheyWere() {
         FxPlatform.runAndWait(() -> {
-            var page = new ScrollPage(TopBar.TitleSize.SMALL);
+            var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
             shell(MobileOs.IOS, page, true);
             assertSame(page.rows, page.scroll.getContent(), "no title on top");
             assertEquals(1, page.getTopBar().lookup(".title").getOpacity());
@@ -184,7 +184,7 @@ public class LargeTitleTest {
                     return content;
                 }
             };
-            plain.getTopBar().setTitleSize(TopBar.TitleSize.LARGE);
+            plain.getTopBar().setTitleSize(TopAppBar.TitleSize.LARGE);
             shell(MobileOs.IOS, plain, true);
             assertNull(plain.getTopBar().getLargeTitle().getParent());
             assertEquals(1, plain.getTopBar().lookup(".title").getOpacity());
@@ -197,7 +197,7 @@ public class LargeTitleTest {
     public void barRestsAfterItsLayout() {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-                for (var size : TopBar.TitleSize.values()) {
+                for (var size : TopAppBar.TitleSize.values()) {
                     var page = new ScrollPage(size);
                     var shell = shell(platform, page, true);
                     var bar = page.getTopBar();
@@ -228,7 +228,7 @@ public class LargeTitleTest {
     @Test
     public void screenReaderSeesOneTitle() {
         FxPlatform.runAndWait(() -> {
-            var page = new ScrollPage(TopBar.TitleSize.LARGE);
+            var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             var shell = shell(MobileOs.IOS, page, true);
             var title = page.getTopBar().lookup(".title");
             var large = page.getTopBar().getLargeTitle();
@@ -244,7 +244,7 @@ public class LargeTitleTest {
     @Test
     public void contentSetLaterKeepsTheTitle() {
         FxPlatform.runAndWait(() -> {
-            var page = new ScrollPage(TopBar.TitleSize.LARGE);
+            var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             var shell = shell(MobileOs.IOS, page, true);
             var large = page.getTopBar().getLargeTitle();
             var column = (VBox) large.getParent();
@@ -292,7 +292,7 @@ public class LargeTitleTest {
 
     private static class ScrollPage extends Page {
 
-        ScrollPage(TopBar.TitleSize size) {
+        ScrollPage(TopAppBar.TitleSize size) {
             super("Modules");
             getTopBar().setTitleSize(size);
             for (int i = 0; i < 30; i++) {

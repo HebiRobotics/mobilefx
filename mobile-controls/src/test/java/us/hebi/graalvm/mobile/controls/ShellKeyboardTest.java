@@ -159,7 +159,7 @@ public class ShellKeyboardTest {
             var content = new VBox(field);
             content.setPadding(new Insets(16));
             var popover = new Popover(content);
-            popover.show(shell.lookup(".top-bar"));
+            popover.show(shell.lookup(".top-app-bar"));
             layOut(shell);
             assertTrue(shell.isSheetShowing());
             var before = bounds(field);

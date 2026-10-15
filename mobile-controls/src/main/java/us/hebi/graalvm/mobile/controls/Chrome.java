@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.layout.BorderPane;
@@ -71,9 +72,8 @@ class Chrome {
         this.visible = visible;
     }
 
-    // The only place that shows or hides the bars and pads them for the safe area. Inline styles beat
-    // the stylesheet, so these repeat the other paddings of the .top-bar, .tab-bar and .snackbar rules.
-    // A hidden bar's edge pads the frame instead. Also shows or hides the FAB or its twin.
+    // The only place that shows or hides the bars and pads them for the safe area. A hidden bar's edge pads
+    // the frame instead. Also shows or hides the FAB or its twin.
     void apply(Page page) {
         var bottomBar = page.getBottomBar();
         Region bottom = bottomBar != null ? bottomBar : tabBar;
@@ -115,21 +115,19 @@ class Chrome {
                 visible ? 0 : insets.getTop(), insets.getRight(),
                 bottomVisible ? 0 : insets.getBottom(), insets.getLeft()));
         // UIKit's bars float over the home indicator where the stylesheet puts them, the tab bar except in landscape
-        tabBar.setStyle(none || floats ? "" : compact
-                ? padding(0, 0, Math.max(2, insets.getBottom()), 0)
-                : padding(4, 0, Math.max(8, insets.getBottom()), 0));
+        padForSafeArea(tabBar, none || floats ? null : new Insets(0, 0, insets.getBottom(), 0));
         if (bottomBar != null) {
-            bottomBar.setStyle(none || !material ? "" : padding(0, 0, insets.getBottom(), 0));
+            padForSafeArea(bottomBar, none || !material ? null : new Insets(0, 0, insets.getBottom(), 0));
         }
-        page.getTopBar().setStyle(none ? "" : padding(insets.getTop(), 4, 0, 4));
-        rail.setStyle(none ? "" : padding(insets.getTop(), 0, 0, 0));
+        padForSafeArea(page.getTopBar(), none ? null : new Insets(insets.getTop(), 0, 0, 0));
+        padForSafeArea(rail, none ? null : new Insets(insets.getTop(), 0, 0, 0));
     }
 
     // The panel reaches under the status bar and the bottom edge's bars, its body stays out of them and
     // out of a cutout on the panel's side
     void padSideSheet(SideSheet side) {
         var insets = Shell.safeArea(shell);
-        side.getPanel().setStyle(insets == null || insets.equals(Insets.EMPTY) ? "" : padding(insets.getTop(),
+        padForSafeArea(side.getPanel(), insets == null || insets.equals(Insets.EMPTY) ? null : new Insets(insets.getTop(),
                 side.isStart() ? 0 : insets.getRight(), insets.getBottom(), side.isStart() ? insets.getLeft() : 0));
     }
 
@@ -151,9 +149,10 @@ class Chrome {
                 page.getFab().applyCss();
                 below += FAB_MARGIN + page.getFab().prefHeight(-1);
             }
-            snackbar.setStyle(padding(0, Math.max(16, insets.getRight()), below + 16, Math.max(16, insets.getLeft())));
+            // its own padding above what is below it
+            padForSafeArea(snackbar, new Insets(0, insets.getRight(), below + themePadding(snackbar).getBottom(), insets.getLeft()));
         } else {
-            snackbar.setStyle(padding(Math.max(8, insets.getTop()), Math.max(8, insets.getRight()), 8, Math.max(8, insets.getLeft())));
+            padForSafeArea(snackbar, new Insets(insets.getTop(), insets.getRight(), 0, insets.getLeft()));
         }
     }
 
@@ -162,7 +161,30 @@ class Chrome {
         bar.setManaged(visible);
     }
 
-    static String padding(double top, double right, double bottom, double left) {
+    // Pads the node per side with the larger of the stylesheet's padding and the inset, which takes the edge it
+    // covers. An inline style, as JavaFX CSS cannot add the platform's numbers. Null leaves the stylesheet's.
+    static void padForSafeArea(Region node, Insets inset) {
+        if (inset == null) {
+            node.pseudoClassStateChanged(SAFE_AREA, false);
+            node.setStyle("");
+            return;
+        }
+        var theme = themePadding(node);
+        node.setStyle(padding(Math.max(theme.getTop(), inset.getTop()), Math.max(theme.getRight(), inset.getRight()),
+                Math.max(theme.getBottom(), inset.getBottom()), Math.max(theme.getLeft(), inset.getLeft())));
+    }
+
+    // The stylesheet's padding of a node in a safe area, read without the inline style each time, since it
+    // follows the platform and states such as :compact. :safe-area takes off the :ios rules that stand in
+    // for the iPhone 14 Pro's safe area.
+    static Insets themePadding(Region node) {
+        node.pseudoClassStateChanged(SAFE_AREA, true);
+        node.setStyle("");
+        node.applyCss();
+        return node.getPadding();
+    }
+
+    private static String padding(double top, double right, double bottom, double left) {
         return "-fx-padding: " + top + "px " + right + "px " + bottom + "px " + left + "px;";
     }
 
@@ -182,5 +204,6 @@ class Chrome {
 
     // Material's 16 dp between the FAB and the edges of the content
     static final double FAB_MARGIN = 16;
+    private static final PseudoClass SAFE_AREA = PseudoClass.getPseudoClass("safe-area");
 
 }
