@@ -42,9 +42,10 @@ import java.util.function.Supplier;
  * dialogs and popups get it without app code. The appearance becomes each scene's colour scheme,
  * which the dark tokens of the stylesheets follow, the animations its reduced motion preference and
  * :motion-reduced, :motion-cross-fade or :motion-off on its root, which {@link Motion} and the stylesheets'
- * transitions follow, and the root of each scene gets :ios or :android for the app's own stylesheets. A long press
- * shows a node's tooltip on its root, a finger held past iOS's long press still acts when it lifts
- * ({@link TouchHold}), and on iOS a button also acts at a lift close to it ({@link LiftBand}).
+ * transitions follow, as they follow Android's motion scheme ({@link #androidMotionProperty()}), and the
+ * root of each scene gets :ios or :android for the app's own stylesheets. A long press shows a node's
+ * tooltip on its root, a finger held past iOS's long press still acts when it lifts ({@link TouchHold}),
+ * and on iOS a button also acts at a lift close to it ({@link LiftBand}).
  * Everything switches live, on the FX thread. The Android theme brings its Roboto along, also for
  * Android, whose own JavaFX finds as regular only.
  *
@@ -91,6 +92,24 @@ public final class MobileTheme {
     }
 
     /**
+     * How Android's motion moves, as Compose Material3's MotionScheme. iOS's motion does not change with it.
+     */
+    public enum AndroidMotion {
+        /**
+         * MotionScheme.standard(), the springs of Compose's MaterialTheme
+         */
+        STANDARD,
+        /**
+         * MotionScheme.expressive(), the bouncier and slower springs of Material 3 Expressive
+         */
+        EXPRESSIVE,
+        /**
+         * The durations and curves of Material Components (Views), as before the springs
+         */
+        EASING
+    }
+
+    /**
      * Sets the stylesheet and starts following the windows, once
      */
     public static void install() {
@@ -105,6 +124,7 @@ public final class MobileTheme {
         });
         appearance.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
         animations.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
+        androidMotion.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
         // for the level of SYSTEM without a source, as on the desktop
         Platform.getPreferences().reducedMotionProperty().addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
         Window.getWindows().addListener((ListChangeListener<Window>) change -> {
@@ -256,6 +276,15 @@ public final class MobileTheme {
      */
     public static ObjectProperty<Animations> animationsProperty() {
         return animations;
+    }
+
+    /**
+     * STANDARD by default. Sets :motion-standard, :motion-expressive or :motion-easing on the root of each scene for
+     * the stylesheets' transitions, and through them -mobile-motion-scheme on every node for the skins, which an
+     * app's stylesheet may set on a part of the scene.
+     */
+    public static ObjectProperty<AndroidMotion> androidMotionProperty() {
+        return androidMotion;
     }
 
     /**
@@ -457,6 +486,9 @@ public final class MobileTheme {
             root.pseudoClassStateChanged(MOTION_REDUCED, level == Animations.REDUCED || level == Animations.CROSS_FADE);
             root.pseudoClassStateChanged(MOTION_CROSS_FADE, level == Animations.CROSS_FADE);
             root.pseudoClassStateChanged(MOTION_OFF, level == Animations.OFF);
+            root.pseudoClassStateChanged(MOTION_STANDARD, androidMotion.get() == AndroidMotion.STANDARD);
+            root.pseudoClassStateChanged(MOTION_EXPRESSIVE, androidMotion.get() == AndroidMotion.EXPRESSIVE);
+            root.pseudoClassStateChanged(MOTION_EASING, androidMotion.get() == AndroidMotion.EASING);
         }
     }
 
@@ -551,6 +583,12 @@ public final class MobileTheme {
             super.set(Objects.requireNonNull(value));
         }
     };
+    private static final ObjectProperty<AndroidMotion> androidMotion = new SimpleObjectProperty<>(AndroidMotion.STANDARD) {
+        @Override
+        public void set(AndroidMotion value) {
+            super.set(Objects.requireNonNull(value));
+        }
+    };
     private static ObservableBooleanValue systemDark;
     private static ObservableBooleanValue systemReducedMotion;
     private static ObservableBooleanValue systemCrossFade;
@@ -568,5 +606,8 @@ public final class MobileTheme {
     static final PseudoClass MOTION_REDUCED = PseudoClass.getPseudoClass("motion-reduced");
     static final PseudoClass MOTION_CROSS_FADE = PseudoClass.getPseudoClass("motion-cross-fade");
     static final PseudoClass MOTION_OFF = PseudoClass.getPseudoClass("motion-off");
+    static final PseudoClass MOTION_STANDARD = PseudoClass.getPseudoClass("motion-standard");
+    static final PseudoClass MOTION_EXPRESSIVE = PseudoClass.getPseudoClass("motion-expressive");
+    static final PseudoClass MOTION_EASING = PseudoClass.getPseudoClass("motion-easing");
 
 }

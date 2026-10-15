@@ -8,6 +8,7 @@ import javafx.scene.control.ToggleGroup;
 import us.hebi.mobile.ui.controls.Icons;
 import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileTheme;
+import us.hebi.mobile.ui.controls.MobileTheme.AndroidMotion;
 import us.hebi.mobile.ui.controls.MobileTheme.Animations;
 import us.hebi.mobile.ui.controls.MobileTheme.Appearance;
 import us.hebi.mobile.ui.controls.SceneMenu;
@@ -16,8 +17,8 @@ import java.util.function.Consumer;
 
 /**
  * The sampler's settings, the same on the desktop and on a phone: a button for its bar whose menu has the
- * platform, which swaps the stylesheet, the appearance, which sets the scene's colour scheme, and the
- * animations, each with a check at the current choice
+ * platform, which swaps the stylesheet, the appearance, which sets the scene's colour scheme, the
+ * animations and Android's motion scheme, each with a check at the current choice
  *
  * @author Florian Enner
  * @since 14 Oct 2026
@@ -32,6 +33,7 @@ final class SettingsMenu {
         var platform = new ToggleGroup();
         var appearance = new ToggleGroup();
         var animations = new ToggleGroup();
+        var androidMotion = new ToggleGroup();
         Consumer<MobileOs> setPlatform = value -> {
             // closed first, the switch restyles the scene with the open menu in it
             button.hide();
@@ -52,7 +54,12 @@ final class SettingsMenu {
                 choice(button, "Full", animations, MobileTheme.animationsProperty(), Animations.FULL, MobileTheme.animationsProperty()::set),
                 choice(button, "Reduced", animations, MobileTheme.animationsProperty(), Animations.REDUCED, MobileTheme.animationsProperty()::set),
                 choice(button, "Cross-fade", animations, MobileTheme.animationsProperty(), Animations.CROSS_FADE, MobileTheme.animationsProperty()::set),
-                choice(button, "Off", animations, MobileTheme.animationsProperty(), Animations.OFF, MobileTheme.animationsProperty()::set));
+                choice(button, "Off", animations, MobileTheme.animationsProperty(), Animations.OFF, MobileTheme.animationsProperty()::set),
+                new SeparatorMenuItem(),
+                SceneMenu.title("Android motion"),
+                choice(button, "Standard", androidMotion, MobileTheme.androidMotionProperty(), AndroidMotion.STANDARD, MobileTheme.androidMotionProperty()::set),
+                choice(button, "Expressive", androidMotion, MobileTheme.androidMotionProperty(), AndroidMotion.EXPRESSIVE, MobileTheme.androidMotionProperty()::set),
+                choice(button, "Easing", androidMotion, MobileTheme.androidMotionProperty(), AndroidMotion.EASING, MobileTheme.androidMotionProperty()::set));
         return button;
     }
 

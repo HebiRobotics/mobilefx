@@ -1,14 +1,21 @@
 // FloatingActionButton, a Button with the class fab: Material 3's FAB, a rounded square in the primary
-// container with a level 3 shadow, the ripple of RippleButtonSkin on Android. The sizes small, large and
-// extended (icon and label) are style classes, the small one sits in the touch target. In a bottom app
-// bar it lies flat. The colours are -color-fab-bg and -color-fab-fg.
+// container with a level 3 shadow, the ripple of RippleButtonSkin on Android. The sizes small, medium, large
+// and extended (icon and label) are style classes, the small one sits in the touch target. Material 3
+// Expressive deprecates small and adds medium. In a bottom app bar it lies flat. The colours are -color-fab-bg
+// and -color-fab-fg.
+@use "sass:math";
+
 $target: 48px !default;
 $size-small: 40px !default;
 $size: 56px !default;
+$size-medium: 80px !default;
 $size-large: 96px !default;
 $radius-small: 12px !default;
 $radius: 16px !default;
+$radius-medium: 20px !default;
 $radius-large: 28px !default;
+// Material's icons of 28 and 36 dp over 24
+$icon-scale-medium: math.div(28, 24) !default;
 $icon-scale-large: 1.5 !default;
 $extended-min-width: 80px !default;
 $extended-padding: 0 20px 0 16px !default;
@@ -46,6 +53,22 @@ $elevation: none !default;
     &, &:hover, &:focused, &:armed {
       -fx-background-insets: ($target - $size-small) * 0.5;
       -fx-background-radius: $radius-small;
+    }
+  }
+
+  &.medium {
+    -fx-min-width: $size-medium;
+    -fx-min-height: $size-medium;
+    -fx-pref-width: $size-medium;
+    -fx-pref-height: $size-medium;
+
+    &, &:hover, &:focused, &:armed {
+      -fx-background-radius: $radius-medium;
+    }
+
+    .icon {
+      -fx-scale-x: $icon-scale-medium;
+      -fx-scale-y: $icon-scale-medium;
     }
   }
 

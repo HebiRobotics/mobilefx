@@ -45,6 +45,14 @@ $radio-fill: 110ms !default;
 $radio-gap: 125ms !default;
 $radio-gap-delay: 205ms !default;
 $radio-dot-grown: math.div(18, 11.6) !default;
+// Compose's springs (Motion.Token) as transitions, which have a duration and a curve only. FastEffects and
+// DefaultEffects are critically damped: from rest to within 0.4 % of the way, with an rms of 0.009 of the way.
+// FastSpatial of MotionScheme.standard() with an rms of 0.007, of expressive() with an rms of 0.023 and one overshoot
+// of 9 % (the spring's 10 % and a smaller second swing).
+$effects-fast: 130ms cubic-bezier(0.3, 0.45, 0.12, 1);
+$effects-default: 200ms cubic-bezier(0.3, 0.45, 0.12, 1);
+$spatial-fast-standard: 165ms cubic-bezier(0.3, 0.3, 0.19, 1);
+$spatial-fast-expressive: 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96);
 // Material's state layer around a pressed check box, radio button or switch handle, which are 20, 22 and 28 px,
 // and around the glyph of a spinner's button
 $state-layer-size: 40px !default;
@@ -138,9 +146,11 @@ $tab-pill-padding: 4px 18px !default;
 $tab-pill-width: 64px !default;
 // over the page underneath an iOS slide
 $page-dim: rgba(0, 0, 0, 0.1) !default;
-// a tab's label and the selected tab's, the rail's too
-$tab-label-font-weight: bold !default;
-$tab-selected-label-font-weight: bold !default;
+// a tab's label and the selected tab's, the rail's too: Medium, also selected, as Material 3 Expressive's
+// navigation bar and rail
+$tab-label-font-family: $medium-font-family !default;
+$tab-label-font-weight: $medium-font-weight !default;
+$tab-selected-label-font-weight: $medium-font-weight !default;
 // Material 3's navigation rail, which Shell shows on Android from the medium width on
 $rail-width: 80px !default;
 $rail-item-height: 56px !default;
@@ -185,6 +195,14 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 // never reaches the skins inside a scroll pane, a tab pane or the shell
 * {
   -mobile-motion: $platform;
+}
+
+// Android's motion scheme for the skins, from MobileTheme's :motion-standard, :motion-expressive or :motion-easing
+// on the root, also on every node. Without one the skins take standard.
+@each $scheme in standard, expressive, easing {
+  .root:motion-#{$scheme}, .root:motion-#{$scheme} * {
+    -mobile-motion-scheme: $scheme;
+  }
 }
 
 /* Stock controls */
@@ -1013,7 +1031,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 
 $top-app-bar-padding: 0 4px !default;
 $bottom-sheet-padding: 8px 0 16px 0 !default;
-$bottom-sheet-radius: 18px !default;
+$bottom-sheet-radius: shape.$radius-large !default;
 // safeAreaInsets.top and .bottom of the iPhone 14 Pro
 $ios-safe-area-top: 59px !default;
 $ios-safe-area-bottom: 34px !default;
@@ -1063,6 +1081,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   .label {
+    -fx-font-family: $tab-label-font-family;
     -fx-font-weight: $tab-label-font-weight;
     -fx-text-fill: -color-fg-muted;
     @include type(tab);
@@ -1466,7 +1485,7 @@ $ios-safe-area-bottom: 34px !default;
   -fx-background-color: -color-neutral-muted;
 
   .label {
-    -fx-font-weight: bold;
+    @include medium;
     @include type(label);
   }
 
@@ -1643,7 +1662,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   .section {
-    -fx-font-weight: bold;
+    @include medium;
     -fx-text-fill: -color-fg-muted;
     -fx-padding: 12px 20px 2px 20px;
     @include type(section);
@@ -1832,6 +1851,55 @@ $ios-safe-area-bottom: 34px !default;
   .radio-button:selected > .radio > .dot {
     transition: -fx-opacity $radio-fill linear, -fx-scale-x $radio-gap linear $radio-gap-delay,
         -fx-scale-y $radio-gap linear $radio-gap-delay;
+  }
+
+  // The same on Compose's springs, the rules above stay for :motion-easing. The order of the rules counts, they are
+  // as specific as each other.
+  @each $scheme, $spatial-fast in (standard: $spatial-fast-standard, expressive: $spatial-fast-expressive) {
+    .root:motion-#{$scheme} {
+      // NavigationBar's indicator and TopAppBar's container colour
+      .tab-bar .tab .pill, .rail .tab .pill, .top-app-bar {
+        transition: -fx-background-color $effects-default;
+      }
+
+      .tab-bar .tab:active .pill, .rail .tab:active .pill {
+        transition: all 0ms;
+      }
+
+      // Compose's Switch changes its colours at once and its handle's size on FastSpatial, snapped while pressed
+      .toggle-button.switch > .track {
+        transition: all 0ms;
+      }
+
+      .toggle-button.switch > .track > .thumb {
+        transition: -fx-scale-x $spatial-fast, -fx-scale-y $spatial-fast;
+      }
+
+      .toggle-button.switch:armed > .track > .thumb {
+        transition: all 0ms;
+      }
+
+      // Checkbox's box out on FastEffects and in on DefaultEffects, the mark, which Compose draws on
+      // DefaultSpatial, fades in with the box
+      .check-box > .box, .check-box > .box > .mark {
+        transition: -fx-background-color $effects-fast;
+      }
+
+      .check-box:selected > .box, .check-box:indeterminate > .box,
+      .check-box:selected > .box > .mark, .check-box:indeterminate > .box > .mark {
+        transition: -fx-background-color $effects-default;
+      }
+
+      .check-box:armed > .box {
+        transition: all 0ms;
+      }
+
+      // RadioButton's colour on DefaultEffects and its dot's size on FastSpatial, after the fill as above
+      .radio-button:selected > .radio > .dot {
+        transition: -fx-opacity $effects-default, -fx-scale-x $spatial-fast $radio-gap-delay,
+            -fx-scale-y $spatial-fast $radio-gap-delay;
+      }
+    }
   }
 }
 

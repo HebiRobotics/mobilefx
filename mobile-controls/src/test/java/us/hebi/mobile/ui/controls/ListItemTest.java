@@ -171,19 +171,19 @@ public class ListItemTest {
         });
     }
 
-    // UITableView's header of a section in a plain list, which Android's theme leaves a plain label
+    // UITableView's header of a section in a plain list, Headline in a 28 pt band, and Material's list subheader,
+    // Title Small in Medium in a 48 dp band
     @Test
-    public void iosListHeader() throws Exception {
+    public void listHeader() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 boolean ios = platform == MobileOs.IOS;
                 var header = new Label("Accessories");
                 header.getStyleClass().add("list-header");
-                var plain = new Label("Accessories");
-                layOut(platform, header, plain);
-                assertEquals(ios ? 28 : plain.getHeight(), header.getHeight(), platform.name());
-                assertEquals(ios ? 16 : 0, header.lookup(".text").getBoundsInParent().getMinX(), 0.5, platform.name());
-                assertEquals(ios ? 17 : plain.getFont().getSize(), header.getFont().getSize(), platform.name());
+                layOut(platform, header);
+                assertEquals(ios ? 28 : 48, header.getHeight(), platform.name());
+                assertEquals(16, header.lookup(".text").getBoundsInParent().getMinX(), 0.5, platform.name());
+                assertEquals(ios ? 17 : 14, header.getFont().getSize(), platform.name());
                 assertEquals(ios, header.getFont().getStyle().toLowerCase().contains("bold"), platform + " " + header.getFont());
             });
         }

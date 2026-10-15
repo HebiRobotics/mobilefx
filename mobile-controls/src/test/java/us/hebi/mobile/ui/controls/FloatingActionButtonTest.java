@@ -41,11 +41,13 @@ public class FloatingActionButtonTest {
             }).withStyle("small");
             var regular = new FloatingActionButton(Icons.ADD, () -> {
             });
+            var medium = new FloatingActionButton(Icons.ADD, () -> {
+            }).withStyle("medium");
             var large = new FloatingActionButton(Icons.ADD, () -> {
             }).withStyle("large");
             var extended = new FloatingActionButton(Icons.ADD, "Record", () -> {
             });
-            var root = new VBox(small, regular, large, extended);
+            var root = new VBox(small, regular, medium, large, extended);
             var scene = new Scene(root, 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             root.applyCss();
@@ -55,6 +57,8 @@ public class FloatingActionButtonTest {
             assertEquals(56, regular.getWidth());
             assertEquals(56, regular.getHeight());
             assertEquals(16, regular.getBackground().getFills().get(0).getRadii().getTopLeftHorizontalRadius());
+            assertEquals(80, medium.getHeight());
+            assertEquals(20, medium.getBackground().getFills().get(0).getRadii().getTopLeftHorizontalRadius());
             assertEquals(96, large.getHeight());
             assertEquals(56, extended.getHeight());
             assertTrue(extended.getWidth() > 56, "the label after the icon");

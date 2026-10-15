@@ -18,7 +18,7 @@ $action-radius: 8px !default;
 // the banner's light card with its shadow by default
 $color-bg: -color-bg-overlay !default;
 $color-fg: -color-fg-default !default;
-$color-action: -color-accent !default;
+$color-action: -color-accent-fg !default;
 $elevation: dropshadow(gaussian, -color-shadow-default, 16, 0, 0, 4) !default;
 
 .snackbar {
@@ -42,7 +42,7 @@ $elevation: dropshadow(gaussian, -color-shadow-default, 16, 0, 0, 4) !default;
     }
 
     > .action {
-      -fx-font-weight: bold;
+      @include medium;
       -fx-text-fill: -color-snackbar-action;
       -fx-padding: $action-padding;
       -fx-background-radius: $action-radius;

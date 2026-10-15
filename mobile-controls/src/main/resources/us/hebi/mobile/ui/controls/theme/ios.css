@@ -5573,6 +5573,18 @@ Text {
   -mobile-motion: ios;
 }
 
+.root:motion-standard, .root:motion-standard * {
+  -mobile-motion-scheme: standard;
+}
+
+.root:motion-expressive, .root:motion-expressive * {
+  -mobile-motion-scheme: expressive;
+}
+
+.root:motion-easing, .root:motion-easing * {
+  -mobile-motion-scheme: easing;
+}
+
 /* Stock controls */
 .button, .toggle-button, .menu-button, .split-menu-button, .combo-box-base, .choice-box,
 .text-field, .password-field, .spinner, .check-box, .radio-button, .hyperlink {
@@ -7161,7 +7173,7 @@ Text {
 .snackbar {
   -color-snackbar-bg: -color-bg-overlay;
   -color-snackbar-fg: -color-fg-default;
-  -color-snackbar-action: -color-accent;
+  -color-snackbar-action: -color-accent-fg;
   -fx-padding: 8px;
 }
 .snackbar > .bar {
@@ -7579,6 +7591,19 @@ Text {
 .button.fab.small, .button.fab.small:hover, .button.fab.small:focused, .button.fab.small:armed {
   -fx-background-insets: 2px;
   -fx-background-radius: 12px;
+}
+.button.fab.medium {
+  -fx-min-width: 80px;
+  -fx-min-height: 80px;
+  -fx-pref-width: 80px;
+  -fx-pref-height: 80px;
+}
+.button.fab.medium, .button.fab.medium:hover, .button.fab.medium:focused, .button.fab.medium:armed {
+  -fx-background-radius: 20px;
+}
+.button.fab.medium .icon {
+  -fx-scale-x: 1.1666666667;
+  -fx-scale-y: 1.1666666667;
 }
 .button.fab.large {
   -fx-min-width: 96px;

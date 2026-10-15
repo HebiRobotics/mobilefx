@@ -11,8 +11,9 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * The main action of a page, e.g. a new recording. A Button with the style class "fab": Material 3's
- * FAB with the ripple of Android's buttons, small, large or extended with a label by style class. iOS
- * has no FAB, so a {@link Shell} shows the action as the last button of the top bar there instead.
+ * FAB with the ripple of Android's buttons, medium, large or extended with a label by style class, and small,
+ * which Material 3 Expressive deprecates. iOS has no FAB, so a {@link Shell} shows the action as the last
+ * button of the top bar there instead.
  * A screen reader says the label, or the icon's text unless the app sets the accessible text. On a
  * {@link Page} the shell controls its visibility.
  *
@@ -53,7 +54,7 @@ public class FloatingActionButton extends Button {
     }
 
     /**
-     * Adds a style class, small or large for the other sizes
+     * Adds a style class, medium or large for the other sizes (small is deprecated by Material 3 Expressive)
      */
     public FloatingActionButton withStyle(String styleClass) {
         getStyleClass().add(styleClass);

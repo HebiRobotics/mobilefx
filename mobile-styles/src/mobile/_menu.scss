@@ -217,7 +217,7 @@ $list-max-width: null !default;
         -fx-shape: none;
         -fx-background-color: -color-fg-muted, -color-menu-bg;
         -fx-background-insets: 0, 2px;
-        -fx-background-radius: 999px;
+        -fx-background-radius: shape.$radius-full;
         -fx-min-width: 20px;
         -fx-min-height: 20px;
         -fx-max-width: 20px;

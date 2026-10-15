@@ -20,13 +20,15 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The appearance as the scene's colour scheme, the animations as its reduced motion and the root's level of
- * motion, and the platform as the application's stylesheet, all switched live on a showing scene, the
+ * motion, Android's motion scheme as the root's pseudo-class and -mobile-motion-scheme, and the platform as the application's stylesheet, all switched live on a showing scene, the
  * system's text size by the text roles, and the Android theme's own Roboto
  *
  * @author Florian Enner
@@ -47,6 +49,7 @@ public class MobileThemeTest {
             MobileTheme.setSystemDark(null);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
             MobileTheme.setSystemReducedMotion(null);
+            MobileTheme.androidMotionProperty().set(MobileTheme.AndroidMotion.STANDARD);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
         });
@@ -202,6 +205,55 @@ public class MobileThemeTest {
             assertEquals(crossFade, root.contains(PseudoClass.getPseudoClass("motion-cross-fade")), level + " " + message);
             assertEquals(level == MobileTheme.Animations.OFF, root.contains(PseudoClass.getPseudoClass("motion-off")), level + " " + message);
         });
+    }
+
+    // STANDARD by default, each scheme as one pseudo-class on the root and as -mobile-motion-scheme on every node,
+    // which an app's stylesheet sets for a part of the scene. The levels of the animations stay as they were.
+    @Test
+    public void androidMotionSchemes() throws Exception {
+        var outer = new Switch();
+        var inner = new Switch();
+        var part = new StackPane(new VBox(inner));
+        part.getStyleClass().add("easing-part");
+        var scene = FxPlatform.showScene(() -> {
+            var content = new Scene(new VBox(new StackPane(outer), part), 300, 200);
+            content.getStylesheets().add("data:text/css;base64," + Base64.getEncoder().encodeToString(
+                    ".easing-part, .easing-part * { -mobile-motion-scheme: easing; }".getBytes(StandardCharsets.UTF_8)));
+            return content;
+        }, 300, 200);
+        try {
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.setPlatform(MobileOs.ANDROID);
+                MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL);
+            });
+            assertEquals(MobileTheme.AndroidMotion.STANDARD, MobileTheme.androidMotionProperty().get(), "the default");
+            for (var scheme : List.of(MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE,
+                    MobileTheme.AndroidMotion.EASING, MobileTheme.AndroidMotion.STANDARD)) {
+                FxPlatform.runAndWait(() -> MobileTheme.androidMotionProperty().set(scheme));
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var root = scene.getRoot().getPseudoClassStates();
+                    for (var each : MobileTheme.AndroidMotion.values()) {
+                        assertEquals(each == scheme, root.contains(PseudoClass.getPseudoClass("motion-" + each.name().toLowerCase())),
+                                scheme + " " + each);
+                    }
+                    assertFalse(root.contains(PseudoClass.getPseudoClass("motion-reduced")), scheme + " full motion");
+                    assertEquals(scheme, ((SwitchSkin) outer.getSkin()).getMotionScheme(), scheme + " on a node in the scene");
+                    assertEquals(MobileTheme.AndroidMotion.EASING, ((SwitchSkin) inner.getSkin()).getMotionScheme(), scheme + " the app's part");
+                });
+            }
+            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> assertTrue(scene.getRoot().getPseudoClassStates().contains(PseudoClass.getPseudoClass("motion-standard")),
+                    "also on iOS, whose motion ignores it"));
+        } finally {
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.androidMotionProperty().set(MobileTheme.AndroidMotion.STANDARD);
+                MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
+                MobileTheme.setPlatform(MobileOs.IOS);
+            });
+        }
+        assertThrows(NullPointerException.class, () -> MobileTheme.androidMotionProperty().set(null));
     }
 
     @Test

@@ -4,6 +4,9 @@ import javafx.animation.Animation;
 import javafx.animation.Interpolator;
 import javafx.animation.Transition;
 import javafx.beans.InvalidationListener;
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.BoundingBox;
@@ -22,8 +25,12 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.transform.Scale;
 import javafx.stage.WindowEvent;
+import javafx.util.Duration;
+import us.hebi.mobile.ui.controls.motion.Spring;
 import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -197,6 +204,15 @@ public final class SceneMenu extends Region implements Overlay {
         return showing;
     }
 
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
+    }
+
     /**
      * As back, a navigation and a press beside the menu close it
      */
@@ -236,10 +252,12 @@ public final class SceneMenu extends Region implements Overlay {
         // with cross-fade it only fades
         boolean shrinks = !android && !Motion.isCrossFade(this);
         double from = frame.getOpacity();
+        Spring effects = android ? Motion.Token.FAST_EFFECTS.spring(scheme.get(), this) : null;
         var fade = new Transition() {
             {
-                setCycleDuration(android ? dropDown ? Motion.DROPDOWN_CLOSE : Motion.MENU_CLOSE : Motion.IOS_MENU_CLOSE);
-                setInterpolator(android ? Interpolator.LINEAR : Motion.IOS_MENU_CLOSING);
+                setCycleDuration(Motion.duration(effects,
+                        android ? dropDown ? Motion.DROPDOWN_CLOSE : Motion.MENU_CLOSE : Motion.IOS_MENU_CLOSE));
+                setInterpolator(Motion.curve(effects, android ? Interpolator.LINEAR : Motion.IOS_MENU_CLOSING));
             }
 
             @Override
@@ -327,6 +345,29 @@ public final class SceneMenu extends Region implements Overlay {
             };
             apply(1, 0);
             play(fade, this::stopMotion);
+        } else if (android && Motion.Token.FAST_SPATIAL.spring(scheme.get(), this) != null) {
+            // Compose's DropdownMenu: the size on FastSpatial, the opacity on FastEffects
+            var size = Motion.Token.FAST_SPATIAL.spring(scheme.get(), this);
+            var opacity = Motion.Token.FAST_EFFECTS.spring(scheme.get(), this);
+            double sizeSeconds = Motion.duration(size).toSeconds();
+            double opacitySeconds = Motion.duration(opacity).toSeconds();
+            var sizeCurve = Motion.curve(size);
+            var opacityCurve = Motion.curve(opacity);
+            var expand = new Transition() {
+                {
+                    setCycleDuration(Duration.seconds(Math.max(sizeSeconds, opacitySeconds)));
+                    setInterpolator(Interpolator.LINEAR);
+                }
+
+                @Override
+                protected void interpolate(double fraction) {
+                    double seconds = fraction * getCycleDuration().toSeconds();
+                    apply(sizeCurve.interpolate(0.0, 1.0, Math.min(1, seconds / sizeSeconds)),
+                            opacityCurve.interpolate(0.0, 1.0, Math.min(1, seconds / opacitySeconds)));
+                }
+            };
+            apply(0, 0);
+            play(expand, this::stopMotion);
         } else if (android) {
             var expand = new Transition() {
                 {
@@ -479,11 +520,20 @@ public final class SceneMenu extends Region implements Overlay {
     private boolean over;
     private boolean android;
     private Animation motion;
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
 
     // the style class of a section's caption
     static final String TITLE = "title";
     private static final double IOS_FROM = 0.6;
     private static final double MATERIAL_FROM = 0.5;
     private static final double PRECISION = 0.002;
+    private static final CssMetaData<SceneMenu, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(menu -> menu.scheme);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(Region.getClassCssMetaData());
+        list.add(SCHEME);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
 
 }

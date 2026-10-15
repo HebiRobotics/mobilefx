@@ -3,12 +3,13 @@
 // -color-text-menu-bg is the bar, -color-text-menu-fg the items, -color-text-menu-pressed an item under the
 // finger, -color-text-menu-hairline the lines.
 @use "type" as *;
+@use "shape";
 
 $platform: ios !default;
 
 $ios: $platform == ios;
 $height: 38px !default;
-$radius: 10px !default;
+$radius: shape.$radius-medium !default;
 $padding-x: 14px !default;
 // between two items, 0 for none
 $hairline: 0.5px !default;

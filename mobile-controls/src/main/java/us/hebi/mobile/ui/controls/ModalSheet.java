@@ -1,6 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.animation.Animation;
+import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
@@ -13,6 +14,8 @@ import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
+import us.hebi.mobile.ui.controls.motion.Spring;
 import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 import java.util.ArrayList;
@@ -272,7 +275,7 @@ class ModalSheet extends StackPane implements Overlay {
             play(this::placeShown, new Timeline(
                     new KeyFrame(Motion.SHEET_OPEN, new KeyValue(scroll.translateYProperty(), 0, Motion.ENTER),
                             new KeyValue(scroll.opacityProperty(), 1, Motion.ENTER)),
-                    new KeyFrame(Motion.SCRIM_IN, new KeyValue(scrim.opacityProperty(), 1))));
+                    scrimFrame(1, Motion.SCRIM_IN)));
         } else {
             progress = new SpringTransition(PRECISION, this::place);
             progress.set(0);
@@ -308,15 +311,22 @@ class ModalSheet extends StackPane implements Overlay {
             var settle = Motion.settleDuration(scroll.getHeight() - scroll.getTranslateY(), fingerPixelsPerSecond, host.getWidth(), host.getHeight());
             play(this::remove, new Timeline(
                     new KeyFrame(settle, new KeyValue(scroll.translateYProperty(), scroll.getHeight(), Motion.QUINTIC_OUT)),
-                    new KeyFrame(Motion.SCRIM_OUT, new KeyValue(scrim.opacityProperty(), 0))));
+                    scrimFrame(0, Motion.SCRIM_OUT)));
         } else {
             double down = fades ? 0 : host.getHeight() * CLOSE_SLIDE;
             play(this::remove, new Timeline(
                     new KeyFrame(Motion.SHEET_CLOSE, new KeyValue(scroll.opacityProperty(), 0, Motion.SHEET_CLOSING),
                             new KeyValue(scroll.translateYProperty(), scroll.getTranslateY() + down, Motion.SHEET_CLOSING)),
-                    new KeyFrame(Motion.SCRIM_OUT, new KeyValue(scrim.opacityProperty(), 0))));
+                    scrimFrame(0, Motion.SCRIM_OUT)));
         }
         closed();
+    }
+
+    // the dialog's linear dim, Compose's DefaultEffects with its springs (ModalBottomSheet's scrim)
+    private KeyFrame scrimFrame(double opacity, Duration eased) {
+        Spring effects = Motion.Token.DEFAULT_EFFECTS.spring(scheme.get(), this);
+        return new KeyFrame(Motion.duration(effects, eased),
+                new KeyValue(scrim.opacityProperty(), opacity, Motion.curve(effects, Interpolator.LINEAR)));
     }
 
     private void closed() {
@@ -411,6 +421,7 @@ class ModalSheet extends StackPane implements Overlay {
     private final ScrollPane scroll;
     private final Scrolling.Pull pull;
     private final StyleableObjectProperty<Motion.Style> style = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     private Runnable onClose;
     private boolean showing = true;
     private boolean material;
@@ -434,11 +445,13 @@ class ModalSheet extends StackPane implements Overlay {
     private static final double DISMISS_VELOCITY = 1000;
 
     private static final CssMetaData<ModalSheet, Motion.Style> MOTION = Motion.styleMetaData(sheet -> sheet.style);
+    private static final CssMetaData<ModalSheet, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(sheet -> sheet.scheme);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(StackPane.getClassCssMetaData());
         list.add(MOTION);
+        list.add(SCHEME);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 

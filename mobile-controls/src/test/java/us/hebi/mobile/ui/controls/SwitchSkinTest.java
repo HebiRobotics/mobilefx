@@ -285,8 +285,8 @@ public class SwitchSkinTest {
         });
     }
 
-    // MaterialSwitch as measured on the S20: the handle changes its size in about 70 ms where it is and its colour
-    // with the track on the thumb's 250 ms across
+    // MaterialSwitch as measured on the S20, Android's easing scheme: the handle changes its size in about 70 ms where it
+    // is and its colour with the track on the thumb's 250 ms across
     @Test
     public void androidHandleChangesOnItsWay() throws Exception {
         var control = new Switch();
@@ -297,7 +297,10 @@ public class SwitchSkinTest {
                 return content;
             }, 393, 600);
             // once shown, where a MobileTheme that another test installed gives the scene its own
-            FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, reducedMotion ? Animations.OFF : Animations.FULL));
+            FxPlatform.runAndWait(() -> {
+                FxPlatform.setAnimations(scene, reducedMotion ? Animations.OFF : Animations.FULL);
+                FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.EASING);
+            });
             FxPlatform.waitForEvents();
             for (boolean on : new boolean[]{true, false}) {
                 String what = (on ? "on" : "off") + (reducedMotion ? " without motion" : "");
@@ -326,6 +329,47 @@ public class SwitchSkinTest {
                     assertEquals(on ? 0.857 : 0.571, thumb.getScaleX(), what);
                 });
             }
+        }
+    }
+
+    // Compose's Switch: colours at once, the handle's size on FastSpatial as the thumb across, which overshoots with
+    // the expressive scheme only. The size snaps while pressed (androidThumbGrowsInItsStateLayerWhileHeld).
+    @Test
+    public void androidSchemesSpringTheThumb() throws Exception {
+        for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
+            var control = FxPlatform.runAndWait(() -> new Switch());
+            var scene = FxPlatform.showScene(() -> {
+                var content = new Scene(new VBox(control), 393, 600);
+                content.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+                return content;
+            }, 393, 600);
+            FxPlatform.runAndWait(() -> {
+                FxPlatform.setAnimations(scene, Animations.FULL);
+                FxPlatform.setAndroidMotion(scene, scheme);
+            });
+            FxPlatform.waitForEvents();
+            var events = new ArrayList<TransitionEvent>();
+            var thumb = (Region) FxPlatform.runAndWait(() -> thumb(control));
+            double end = FxPlatform.runAndWait(() -> track(control).getWidth() - track(control).snappedLeftInset()
+                    - track(control).snappedRightInset() - thumb.getWidth());
+            double[] farthest = {0};
+            FxPlatform.runAndWait(() -> {
+                control.addEventHandler(TransitionEvent.ANY, events::add);
+                thumb.translateXProperty().addListener((obs, old, x) -> farthest[0] = Math.max(farthest[0], x.doubleValue()));
+                control.setSelected(true);
+            });
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() ->
+                    ended(events, thumb, "-fx-scale-x") != null && thumb.getTranslateX() == end));
+            FxPlatform.runAndWait(() -> {
+                var spring = Motion.Token.FAST_SPATIAL.spring(scheme, false);
+                var size = ended(events, thumb, "-fx-scale-x");
+                assertEquals(scheme == MobileTheme.AndroidMotion.STANDARD ? 165 : 350, size.toMillis(), scheme + " size");
+                assertNull(ended(events, thumb, "-fx-background-color"), scheme + " handle's colour at once");
+                assertNull(ended(events, track(control), "-fx-background-color"), scheme + " track's colour at once");
+                assertEquals(scheme == MobileTheme.AndroidMotion.EXPRESSIVE, farthest[0] > end + 0.5, scheme + " past the end " + farthest[0]
+                        + " of " + end + " with " + spring);
+                assertEquals(0.857, thumb.getScaleX(), scheme.name());
+            });
         }
     }
 

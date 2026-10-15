@@ -20,8 +20,22 @@ Branding is one line in the app's stylesheet:
 .root { -color-accent: #E96E38; }
 ```
 
+The accent has two tokens. `-color-accent` fills: buttons, switches, the slider, a selected tab's pill. `-color-accent-fg` draws text and strokes in the accent: links, flat buttons, a selected tab's label, check marks. It follows `-color-accent` unless the app sets it, which a light accent needs for readable text. HEBI's Field Orange is about 3:1 on white, short of the 4.5:1 for text, so its text takes a darker orange in the light scheme and the accent itself in the dark one:
+
+```css
+.root { -color-accent: #E96E38; -color-accent-fg: #B5501F; }
+
+@media (prefers-color-scheme: dark) {
+    .root { -color-accent-fg: #E96E38; }
+}
+```
+
+On iOS `-color-bg-default` is the white of a grouped cell and `-color-bg-subtle` the grey page behind it, where AtlantaFX's `-color-bg-default` is the page itself, so a component written for AtlantaFX that paints its background with it stands out white on an iOS page.
+
 Light or dark is the scene's colour scheme, which `MobileTheme` sets from the system or from the app's choice, and the dark tokens follow it. The root of each scene carries `:ios` or `:android`, so an app's rule can differ by platform, e.g. `.root:ios .my-header { ... }`.
 
 CSS properties of the library start with `-mobile-`. `-mobile-motion` is `ios` or `android` and picks how the skins and the shell move, UIKit's springs or Material's curves. The themes set it on every node, since JavaFX inherits a property only from the nearest styled ancestor.
+
+Android's motion follows one of Compose Material3's motion schemes, chosen with `MobileTheme.androidMotionProperty()`: `STANDARD` (the default, as Compose's `MaterialTheme`) and `EXPRESSIVE` move with Material's spatial and effects springs, `EASING` keeps the durations and curves of Material Components (Views). Bottom sheets and progress indicators keep their curves in every scheme, as Compose does. The root of each scene gets `:motion-standard`, `:motion-expressive` or `:motion-easing` for the themes' transitions, which can only approximate a spring with a duration and a cubic-bezier, and every node gets `-mobile-motion-scheme` for the skins, so an app's stylesheet can give a part of the scene another scheme, e.g. `.my-pane, .my-pane * { -mobile-motion-scheme: easing; }`. That part keeps the root's transitions. iOS ignores the scheme.
 
 Sizes, radii, paddings and border widths are not tokens, as JavaFX looks up colours only. An app overrides the rule itself, or compiles the SCSS with its own values for the `!default` variables that `src/ios.scss` and `src/android.scss` pass to AtlantaFX's `settings/config`, the radius scale in `mobile/_shape.scss` and each component's partial.

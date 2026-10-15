@@ -26,6 +26,7 @@ import us.hebi.mobile.ui.controls.FxPlatform;
 import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
+import us.hebi.mobile.ui.controls.MobileTheme.AndroidMotion;
 import us.hebi.mobile.ui.controls.MobileTheme.Animations;
 import us.hebi.mobile.ui.controls.MobileTheme.Appearance;
 
@@ -38,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The sampler's settings menu in the phone sampler's bar, where it shows in the scene, and in the desktop's:
- * three sections with a check at the current choice, a row sets its property and closes the menu, and the
+ * four sections with a check at the current choice, a row sets its property and closes the menu, and the
  * checks follow the properties when it opens again
  *
  * @author Florian Enner
@@ -61,6 +62,7 @@ public class SettingsMenuTest {
         FxPlatform.runAndWait(() -> {
             MobileTheme.appearanceProperty().set(Appearance.SYSTEM);
             MobileTheme.animationsProperty().set(Animations.SYSTEM);
+            MobileTheme.androidMotionProperty().set(AndroidMotion.STANDARD);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
         });
@@ -79,10 +81,11 @@ public class SettingsMenuTest {
             open(button);
             FxPlatform.runAndWait(() -> {
                 assertEquals("Settings", button.getAccessibleText());
-                assertEquals(List.of("Platform", "Appearance", "Animations"), texts(root, ".menu-item:disabled"), start + " sections");
-                assertEquals(2, root.lookupAll(".scene-menu .separator").size(), start + " lines between them");
-                assertEquals(List.of("iOS", "Android", "System", "Light", "Dark", "System", "Full", "Reduced", "Cross-fade", "Off"), texts(root, ".radio-menu-item"), start.name());
-                assertEquals(List.of(start == MobileOs.IOS ? "iOS" : "Android", "System", "System"), texts(root, ".radio-menu-item:checked"), start.name());
+                assertEquals(List.of("Platform", "Appearance", "Animations", "Android motion"), texts(root, ".menu-item:disabled"), start + " sections");
+                assertEquals(3, root.lookupAll(".scene-menu .separator").size(), start + " lines between them");
+                assertEquals(List.of("iOS", "Android", "System", "Light", "Dark", "System", "Full", "Reduced", "Cross-fade", "Off",
+                        "Standard", "Expressive", "Easing"), texts(root, ".radio-menu-item"), start.name());
+                assertEquals(List.of(start == MobileOs.IOS ? "iOS" : "Android", "System", "System", "Standard"), texts(root, ".radio-menu-item:checked"), start.name());
                 var card = root.lookup(".scene-menu .context-menu");
                 var bounds = root.sceneToLocal(card.localToScene(card.getLayoutBounds()));
                 assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= root.getWidth() && bounds.getMinY() >= 0 && bounds.getMaxY() <= root.getHeight(),
@@ -96,7 +99,7 @@ public class SettingsMenuTest {
 
             open(button);
             FxPlatform.runAndWait(() -> {
-                assertEquals(List.of(other == MobileOs.IOS ? "iOS" : "Android", "System", "System"), texts(root, ".radio-menu-item:checked"), start + " in " + other);
+                assertEquals(List.of(other == MobileOs.IOS ? "iOS" : "Android", "System", "System", "Standard"), texts(root, ".radio-menu-item:checked"), start + " in " + other);
                 tap(rows(root, ".radio-menu-item").get(4));
                 assertEquals(Appearance.DARK, MobileTheme.appearanceProperty().get(), start.name());
                 assertFalse(button.isShowing(), start.name());
@@ -109,15 +112,22 @@ public class SettingsMenuTest {
             });
             open(button);
             FxPlatform.runAndWait(() -> {
-                assertEquals(List.of(other == MobileOs.IOS ? "iOS" : "Android", "Dark", "Off"), texts(root, ".radio-menu-item:checked"), start + " the checks moved");
+                tap(rows(root, ".radio-menu-item").get(11));
+                assertEquals(AndroidMotion.EXPRESSIVE, MobileTheme.androidMotionProperty().get(), start.name());
+                assertFalse(button.isShowing(), start.name());
+            });
+            open(button);
+            FxPlatform.runAndWait(() -> {
+                assertEquals(List.of(other == MobileOs.IOS ? "iOS" : "Android", "Dark", "Off", "Expressive"), texts(root, ".radio-menu-item:checked"), start + " the checks moved");
                 button.hide();
                 // from elsewhere, e.g. the smoke hook
                 MobileTheme.appearanceProperty().set(Appearance.LIGHT);
+                MobileTheme.androidMotionProperty().set(AndroidMotion.STANDARD);
                 MobileTheme.setPlatform(start);
             });
             open(button);
             FxPlatform.runAndWait(() -> {
-                assertEquals(List.of(start == MobileOs.IOS ? "iOS" : "Android", "Light", "Off"), texts(root, ".radio-menu-item:checked"), start + " follows the properties");
+                assertEquals(List.of(start == MobileOs.IOS ? "iOS" : "Android", "Light", "Off", "Standard"), texts(root, ".radio-menu-item:checked"), start + " follows the properties");
                 button.hide();
             });
         }
@@ -145,7 +155,7 @@ public class SettingsMenuTest {
                 });
                 open(button);
                 FxPlatform.runAndWait(() -> {
-                    assertEquals(List.of(other == MobileOs.IOS ? "iOS" : "Android", "System", "Full"), texts(root, ".radio-menu-item:checked"), start + " opens again in " + other);
+                    assertEquals(List.of(other == MobileOs.IOS ? "iOS" : "Android", "System", "Full", "Standard"), texts(root, ".radio-menu-item:checked"), start + " opens again in " + other);
                     button.hide();
                 });
             }
@@ -176,7 +186,7 @@ public class SettingsMenuTest {
                 FxPlatform.runAndWait(() -> {
                     assertNull(MobileRoot.of(button), start + " no root above the bar");
                     var menu = window(button);
-                    assertEquals(List.of(start == MobileOs.IOS ? "iOS" : "Android", "System", "System"), checked(button), start.name());
+                    assertEquals(List.of(start == MobileOs.IOS ? "iOS" : "Android", "System", "System", "Standard"), checked(button), start.name());
                     tap(List.copyOf(menu.getSkin().getNode().lookupAll(".radio-menu-item")).get(other == MobileOs.IOS ? 0 : 1));
                     assertEquals(other, MobileTheme.getPlatform(), start + " applied at once");
                     assertFalse(button.isShowing(), start + " and the menu closes");
@@ -186,10 +196,10 @@ public class SettingsMenuTest {
                 FxPlatform.runAndWait(button::show);
                 FxPlatform.waitForEvents();
                 FxPlatform.runAndWait(() -> {
-                    assertEquals(List.of(other == MobileOs.IOS ? "iOS" : "Android", "System", "System"), checked(button), start + " in " + other);
+                    assertEquals(List.of(other == MobileOs.IOS ? "iOS" : "Android", "System", "System", "Standard"), checked(button), start + " in " + other);
                     tap(List.copyOf(window(button).getSkin().getNode().lookupAll(".radio-menu-item")).get(4));
                     assertEquals(Appearance.DARK, MobileTheme.appearanceProperty().get(), start.name());
-                    assertEquals(List.of(other == MobileOs.IOS ? "iOS" : "Android", "Dark", "System"), checked(button), start.name());
+                    assertEquals(List.of(other == MobileOs.IOS ? "iOS" : "Android", "Dark", "System", "Standard"), checked(button), start.name());
                     assertFalse(button.isShowing(), start.name());
                 });
             } finally {

@@ -3,6 +3,10 @@
 @use "sass:map";
 
 $platform: ios !default;
+// the Medium weight of labels: a family of its own on Android, as Roboto Medium, and JavaFX's bold of System on
+// iOS until a face of SF Medium is found that JavaFX resolves
+$medium-font-family: null !default;
+$medium-font-weight: bold !default;
 
 $type-ios: (
   body: 17px, // Body
@@ -52,6 +56,11 @@ $type-android: (
   @at-root #{&}, .type-#{$role} {
     -fx-font-size: size($role);
   }
+}
+
+@mixin medium {
+  -fx-font-family: $medium-font-family;
+  -fx-font-weight: $medium-font-weight;
 }
 
 // every role once, also those no rule here uses, for an app's own text

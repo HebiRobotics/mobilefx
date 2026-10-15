@@ -17,7 +17,8 @@ import java.util.function.Function;
 /**
  * The durations and curves of every animation in the app. Pages, sheets and switches move like the
  * platform's own as measured on iOS 27 and Android 13 (motion-curves and wheel-fling in docs/measurements): springs
- * for -mobile-motion ios, Material 3's curves for android. Smaller motions follow Material 3's motion
+ * for -mobile-motion ios, Material 3's curves for android, or where Compose has them Material's springs of the
+ * scheme that {@link MobileTheme#androidMotionProperty()} picks ({@link Token}). Smaller motions follow Material 3's motion
  * tokens, things that enter decelerate, things that leave accelerate. The transitions in the themes
  * use the same values. The progress indicators always run, everything else by the level of
  * {@link MobileTheme#animationsProperty()}: reduced motion leaves out what stretches or zooms, cross-fade also
@@ -80,19 +81,7 @@ public class Motion {
      *                 control has another skin
      */
     static <S extends Styleable> CssMetaData<S, Style> styleMetaData(Function<S, StyleableObjectProperty<Style>> property) {
-        return new CssMetaData<>("-mobile-motion", StyleConverter.getEnumConverter(Style.class), DEFAULT_STYLE, true) {
-            @Override
-            public boolean isSettable(S styleable) {
-                var style = property.apply(styleable);
-                return style != null && !style.isBound();
-            }
-
-            @Override
-            public StyleableProperty<Style> getStyleableProperty(S styleable) {
-                var style = property.apply(styleable);
-                return style != null ? style : Skins.detached(this);
-            }
-        };
+        return enumMetaData("-mobile-motion", Style.class, DEFAULT_STYLE, property);
     }
 
     /**
@@ -100,6 +89,39 @@ public class Motion {
      */
     static StyleableObjectProperty<Style> styleProperty(Object bean, CssMetaData<? extends Styleable, Style> metaData) {
         return new SimpleStyleableObjectProperty<>(metaData, bean, "motion", DEFAULT_STYLE);
+    }
+
+    /**
+     * -mobile-motion-scheme for a styleable's CSS metadata, inherited, by default STANDARD. The themes set it on every
+     * node from {@link MobileTheme#androidMotionProperty()}, only android's motion reads it.
+     *
+     * @param property as for {@link #styleMetaData}
+     */
+    static <S extends Styleable> CssMetaData<S, MobileTheme.AndroidMotion> schemeMetaData(
+            Function<S, StyleableObjectProperty<MobileTheme.AndroidMotion>> property) {
+        return enumMetaData("-mobile-motion-scheme", MobileTheme.AndroidMotion.class, MobileTheme.AndroidMotion.STANDARD, property);
+    }
+
+    static StyleableObjectProperty<MobileTheme.AndroidMotion> schemeProperty(Object bean,
+            CssMetaData<? extends Styleable, MobileTheme.AndroidMotion> metaData) {
+        return new SimpleStyleableObjectProperty<>(metaData, bean, "motionScheme", MobileTheme.AndroidMotion.STANDARD);
+    }
+
+    private static <S extends Styleable, E extends Enum<E>> CssMetaData<S, E> enumMetaData(String name, Class<E> type, E initial,
+            Function<S, StyleableObjectProperty<E>> property) {
+        return new CssMetaData<>(name, StyleConverter.getEnumConverter(type), initial, true) {
+            @Override
+            public boolean isSettable(S styleable) {
+                var value = property.apply(styleable);
+                return value != null && !value.isBound();
+            }
+
+            @Override
+            public StyleableProperty<E> getStyleableProperty(S styleable) {
+                var value = property.apply(styleable);
+                return value != null ? value : Skins.detached(this);
+            }
+        };
     }
 
     private static final Style DEFAULT_STYLE = ANDROID ? Style.ANDROID : Style.IOS;
@@ -294,6 +316,96 @@ public class Motion {
     // DecelerateInterpolator(2.5), which is QUINTIC_OUT, from AOSP's source, measured as 90 % within about 300 ms
     static final Duration WHEEL_ADJUST = Duration.millis(800);
 
+    /* Android, Material 3's motion schemes as Compose plays them */
+
+    /**
+     * The springs of Compose Material3's MotionScheme, by which a component moves under
+     * {@link MobileTheme.AndroidMotion#STANDARD} and {@link MobileTheme.AndroidMotion#EXPRESSIVE}: spatial for what
+     * moves or changes its bounds, effects for colour and opacity, which never overshoot. Damping ratio and
+     * stiffness of MotionScheme.standard() and expressive() (Compose Material3 androidx-main, MotionSchemeKeyTokens
+     * and the spring tokens of StandardMotionTokens and ExpressiveMotionTokens, fetched 2026-10-15), here with a
+     * response of 2 pi / sqrt(stiffness).
+     */
+    enum Token {
+        FAST_SPATIAL(0.9, 1400, 0.6, 800),
+        DEFAULT_SPATIAL(0.9, 700, 0.8, 380),
+        SLOW_SPATIAL(0.9, 300, 0.8, 200),
+        FAST_EFFECTS(1, 3800, 1, 3800),
+        DEFAULT_EFFECTS(1, 1600, 1, 1600),
+        SLOW_EFFECTS(1, 800, 1, 800);
+
+        Token(double standardDamping, double standardStiffness, double expressiveDamping, double expressiveStiffness) {
+            standard = new Spring(2 * Math.PI / Math.sqrt(standardStiffness), standardDamping);
+            expressive = new Spring(2 * Math.PI / Math.sqrt(expressiveStiffness), expressiveDamping);
+            // without the overshoot under reduced motion
+            standardReduced = new Spring(2 * Math.PI / Math.sqrt(standardStiffness), 1);
+            expressiveReduced = new Spring(2 * Math.PI / Math.sqrt(expressiveStiffness), 1);
+        }
+
+        /**
+         * @return null for {@link MobileTheme.AndroidMotion#EASING}, whose durations and curves stay
+         */
+        Spring spring(MobileTheme.AndroidMotion scheme, boolean reduced) {
+            return switch (scheme) {
+                case STANDARD -> reduced ? standardReduced : standard;
+                case EXPRESSIVE -> reduced ? expressiveReduced : expressive;
+                case EASING -> null;
+            };
+        }
+
+        /**
+         * For the node's reduced motion ({@link #isReduced})
+         */
+        Spring spring(MobileTheme.AndroidMotion scheme, Node node) {
+            return spring(scheme, isReduced(node));
+        }
+
+        private final Spring standard;
+        private final Spring expressive;
+        private final Spring standardReduced;
+        private final Spring expressiveReduced;
+    }
+
+    /**
+     * How long a spring takes from rest to its target, for the key frames and transitions that play it with
+     * {@link #curve}
+     */
+    static Duration duration(Spring spring) {
+        return Duration.seconds(spring.settleTime(1, 0, CURVE_PRECISION));
+    }
+
+    /**
+     * @param spring null for the duration of the easing scheme
+     */
+    static Duration duration(Spring spring, Duration eased) {
+        return spring != null ? duration(spring) : eased;
+    }
+
+    /**
+     * @param spring null for the curve of the easing scheme
+     */
+    static Interpolator curve(Spring spring, Interpolator eased) {
+        return spring != null ? curve(spring) : eased;
+    }
+
+    /**
+     * A spring from rest as a curve over {@link #duration}, which may pass 1 where the spring overshoots
+     */
+    static Interpolator curve(Spring spring) {
+        double seconds = duration(spring).toSeconds();
+        return new Interpolator() {
+            @Override
+            protected double curve(double t) {
+                return t >= 1 ? 1 : 1 - spring.displacement(1, 0, t * seconds);
+            }
+
+            @Override
+            public String toString() {
+                return "Motion.curve(" + spring + ")";
+            }
+        };
+    }
+
     /**
      * Material 3's emphasized easing, which is a path of two cubic segments and has no SPLINE
      */
@@ -386,6 +498,8 @@ public class Motion {
     }
 
     private static final double EMPHASIZED_JOINT_X = 0.166666;
+    // of the way, where a spring played as a curve ends
+    private static final double CURVE_PRECISION = 0.001;
     // ViewDragHelper and ViewConfiguration, in dp
     private static final double BASE_SETTLE_MILLIS = 256;
     private static final double MAX_SETTLE_MILLIS = 600;

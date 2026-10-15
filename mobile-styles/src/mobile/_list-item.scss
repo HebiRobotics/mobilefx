@@ -27,6 +27,7 @@ $disclosure-shift: 3px !default;
 $release: 480ms cubic-bezier(0.42, 0.02, 0.58, 0.99) !default;
 // the band of a section's header, the style class list-header on a label, which a theme without it leaves alone
 $header-height: null !default;
+$header-role: body !default;
 // UITableViewCell's systemGray4 highlight by default, also for the press
 $color-bg-selected: -color-base-2 !default;
 
@@ -141,14 +142,15 @@ $color-bg-selected: -color-base-2 !default;
   }
 }
 
-// the header of a section in a plain UITableView: Headline in the secondary label colour at the rows' margin
+// the header of a section in a plain UITableView, Headline in the secondary label colour at the rows' margin, and
+// Material's list subheader in Title Small
 @if $header-height {
   .list-header {
     -fx-min-height: $header-height;
     -fx-padding: 0 $padding-x;
-    -fx-font-weight: bold;
+    @include medium;
     -fx-text-fill: -color-fg-muted;
-    @include type(body);
+    @include type($header-role);
   }
 }
 

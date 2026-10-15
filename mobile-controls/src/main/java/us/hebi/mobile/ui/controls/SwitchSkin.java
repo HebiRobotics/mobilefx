@@ -187,7 +187,8 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
 
     private final StackPane track = new StackPane();
     private final Region thumb = new Region();
-    private final Value position = value(Motion.SWITCH, Motion.SWITCH_SLIDE, Motion.ACCELERATE_DECELERATE, PRECISION, this::placeThumb);
+    private final Value position = value(Motion.SWITCH, Motion.SWITCH_SLIDE, Motion.ACCELERATE_DECELERATE,
+            Motion.Token.FAST_SPATIAL, PRECISION, this::placeThumb);
     private final EventHandler<MouseEvent> onMouse = this::handle;
     private final EventHandler<KeyEvent> onKey = this::handle;
     private final EventHandler<Event> onCanceled = this::cancel;

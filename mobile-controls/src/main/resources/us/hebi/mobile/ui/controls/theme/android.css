@@ -5572,6 +5572,18 @@ Text {
   -mobile-motion: android;
 }
 
+.root:motion-standard, .root:motion-standard * {
+  -mobile-motion-scheme: standard;
+}
+
+.root:motion-expressive, .root:motion-expressive * {
+  -mobile-motion-scheme: expressive;
+}
+
+.root:motion-easing, .root:motion-easing * {
+  -mobile-motion-scheme: easing;
+}
+
 /* Stock controls */
 .button, .toggle-button, .menu-button, .split-menu-button, .combo-box-base, .choice-box,
 .text-field, .password-field, .spinner, .check-box, .radio-button, .hyperlink {
@@ -6019,7 +6031,8 @@ Text {
   -fx-max-width: 64px;
 }
 .tab-bar .tab .label, .rail .tab .label {
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
   -fx-text-fill: -color-fg-muted;
 }
 .tab-bar .tab .label, .rail .tab .label, .type-tab {
@@ -6033,7 +6046,7 @@ Text {
   -fx-border-color: -color-accent-fg;
 }
 .tab-bar .tab:selected .label, .rail .tab:selected .label {
-  -fx-font-weight: bold;
+  -fx-font-weight: normal;
   -fx-text-fill: -color-accent-fg;
 }
 .tab-bar .tab:active .pill, .rail .tab:active .pill {
@@ -6254,7 +6267,8 @@ Text {
   -fx-background-color: -color-neutral-muted;
 }
 .swipe-action .label {
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
 }
 .swipe-action .label, .type-label {
   -fx-font-size: 14px;
@@ -6371,7 +6385,7 @@ Text {
 /* Bottom sheet */
 .bottom-sheet {
   -fx-background-color: -color-bg-default;
-  -fx-background-radius: 18px 18px 0 0;
+  -fx-background-radius: 28px 28px 0 0;
   -fx-padding: 8px 0 16px 0;
 }
 .bottom-sheet .grab {
@@ -6391,7 +6405,8 @@ Text {
 }
 
 .bottom-sheet .section {
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
   -fx-text-fill: -color-fg-muted;
   -fx-padding: 12px 20px 2px 20px;
 }
@@ -6520,6 +6535,64 @@ Text {
   transition: -fx-opacity 110ms linear, -fx-scale-x 125ms linear 205ms, -fx-scale-y 125ms linear 205ms;
 }
 
+.root:motion-standard .tab-bar .tab .pill, .root:motion-standard .rail .tab .pill, .root:motion-standard .top-app-bar {
+  transition: -fx-background-color 200ms cubic-bezier(0.3, 0.45, 0.12, 1);
+}
+.root:motion-standard .tab-bar .tab:active .pill, .root:motion-standard .rail .tab:active .pill {
+  transition: all 0ms;
+}
+.root:motion-standard .toggle-button.switch > .track {
+  transition: all 0ms;
+}
+.root:motion-standard .toggle-button.switch > .track > .thumb {
+  transition: -fx-scale-x 165ms cubic-bezier(0.3, 0.3, 0.19, 1), -fx-scale-y 165ms cubic-bezier(0.3, 0.3, 0.19, 1);
+}
+.root:motion-standard .toggle-button.switch:armed > .track > .thumb {
+  transition: all 0ms;
+}
+.root:motion-standard .check-box > .box, .root:motion-standard .check-box > .box > .mark {
+  transition: -fx-background-color 130ms cubic-bezier(0.3, 0.45, 0.12, 1);
+}
+.root:motion-standard .check-box:selected > .box, .root:motion-standard .check-box:indeterminate > .box,
+.root:motion-standard .check-box:selected > .box > .mark, .root:motion-standard .check-box:indeterminate > .box > .mark {
+  transition: -fx-background-color 200ms cubic-bezier(0.3, 0.45, 0.12, 1);
+}
+.root:motion-standard .check-box:armed > .box {
+  transition: all 0ms;
+}
+.root:motion-standard .radio-button:selected > .radio > .dot {
+  transition: -fx-opacity 200ms cubic-bezier(0.3, 0.45, 0.12, 1), -fx-scale-x 165ms cubic-bezier(0.3, 0.3, 0.19, 1) 205ms, -fx-scale-y 165ms cubic-bezier(0.3, 0.3, 0.19, 1) 205ms;
+}
+
+.root:motion-expressive .tab-bar .tab .pill, .root:motion-expressive .rail .tab .pill, .root:motion-expressive .top-app-bar {
+  transition: -fx-background-color 200ms cubic-bezier(0.3, 0.45, 0.12, 1);
+}
+.root:motion-expressive .tab-bar .tab:active .pill, .root:motion-expressive .rail .tab:active .pill {
+  transition: all 0ms;
+}
+.root:motion-expressive .toggle-button.switch > .track {
+  transition: all 0ms;
+}
+.root:motion-expressive .toggle-button.switch > .track > .thumb {
+  transition: -fx-scale-x 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96), -fx-scale-y 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96);
+}
+.root:motion-expressive .toggle-button.switch:armed > .track > .thumb {
+  transition: all 0ms;
+}
+.root:motion-expressive .check-box > .box, .root:motion-expressive .check-box > .box > .mark {
+  transition: -fx-background-color 130ms cubic-bezier(0.3, 0.45, 0.12, 1);
+}
+.root:motion-expressive .check-box:selected > .box, .root:motion-expressive .check-box:indeterminate > .box,
+.root:motion-expressive .check-box:selected > .box > .mark, .root:motion-expressive .check-box:indeterminate > .box > .mark {
+  transition: -fx-background-color 200ms cubic-bezier(0.3, 0.45, 0.12, 1);
+}
+.root:motion-expressive .check-box:armed > .box {
+  transition: all 0ms;
+}
+.root:motion-expressive .radio-button:selected > .radio > .dot {
+  transition: -fx-opacity 200ms cubic-bezier(0.3, 0.45, 0.12, 1), -fx-scale-x 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96) 205ms, -fx-scale-y 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96) 205ms;
+}
+
 .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .bottom-sheet .action:active {
   transition: all 0ms;
 }
@@ -6604,6 +6677,17 @@ Text {
 
 .dividers .list-item > .divider, .list-item.dividers > .divider {
   visibility: visible;
+}
+
+.list-header {
+  -fx-min-height: 48px;
+  -fx-padding: 0 16px;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
+  -fx-text-fill: -color-fg-muted;
+}
+.list-header, .type-section {
+  -fx-font-size: 14px;
 }
 
 .list-item {
@@ -7043,7 +7127,8 @@ Text {
   -fx-spacing: 4px;
 }
 .action-sheet .title {
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
   -fx-text-fill: -color-fg-muted;
 }
 .action-sheet .title, .type-section {
@@ -7117,7 +7202,8 @@ Text {
 }
 
 .snackbar > .bar > .action {
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
   -fx-text-fill: -color-snackbar-action;
   -fx-padding: 10px 8px;
   -fx-background-radius: 999px;
@@ -7517,6 +7603,19 @@ Text {
 .button.fab.small, .button.fab.small:hover, .button.fab.small:focused, .button.fab.small:armed {
   -fx-background-insets: 4px;
   -fx-background-radius: 12px;
+}
+.button.fab.medium {
+  -fx-min-width: 80px;
+  -fx-min-height: 80px;
+  -fx-pref-width: 80px;
+  -fx-pref-height: 80px;
+}
+.button.fab.medium, .button.fab.medium:hover, .button.fab.medium:focused, .button.fab.medium:armed {
+  -fx-background-radius: 20px;
+}
+.button.fab.medium .icon {
+  -fx-scale-x: 1.1666666667;
+  -fx-scale-y: 1.1666666667;
 }
 .button.fab.large {
   -fx-min-width: 96px;

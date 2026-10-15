@@ -11,14 +11,21 @@
   $checkbox-mark-size: 0.85em
 );
 
-// Material 3's shape scale
+// Material 3's shape scale, our large is its extra large
 @use "mobile/shape" with (
   $radius-small: 8px,
   $radius-medium: 12px,
-  $radius-large: 28px
+  $radius-medium-increased: 20px,
+  $radius-large: 28px,
+  $radius-large-increased: 32px,
+  $radius-extra-large: 48px
 );
 
-@use "mobile/type" with ($platform: android);
+@use "mobile/type" with (
+  $platform: android,
+  $medium-font-family: "Roboto Medium",
+  $medium-font-weight: normal
+);
 @use "mobile/root" with (
   $light: palette.$light,
   $dark: palette.$dark,
@@ -92,7 +99,8 @@
   // Material 3's navigation bar has no line over it
   $tab-bar-hairline: false
 );
-// Material 3's one-, two- and three-line list items, the headline in the regular weight
+// Material 3's one-, two- and three-line list items, the headline in the regular weight, and the
+// list subheader of 48 dp in Title Small at the rows' 16 dp
 @use "mobile/list-item" with (
   $platform: android,
   $height-one: 56px,
@@ -103,6 +111,8 @@
   $spacing: 16px,
   $title-font-weight: normal,
   $divider-width: 1px,
+  $header-height: 48px,
+  $header-role: section,
   $color-bg-selected: -color-accent-subtle
 );
 // PopupMenu of Material Components 1.13 (S20 Android 13, the Android 16 phone): 8 dp above the first row and below the
@@ -305,6 +315,7 @@
   $target: 48px,
   $radius-small: shape.$radius-medium,
   $radius: 16px,
+  $radius-medium: shape.$radius-medium-increased,
   $radius-large: shape.$radius-large,
   $elevation: dropshadow(gaussian, -color-shadow-default, 12, 0, 0, 4)
 );

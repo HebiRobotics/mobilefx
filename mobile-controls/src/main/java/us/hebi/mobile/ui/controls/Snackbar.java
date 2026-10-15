@@ -22,6 +22,7 @@ import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.ui.controls.motion.Spring;
 import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 import java.util.ArrayList;
@@ -156,16 +157,19 @@ public class Snackbar extends StackPane {
             playMotion(fade);
         } else if (Motion.isOn(this)) {
             if (material) {
-                var fade = new FadeTransition(Motion.SNACKBAR_IN, bar);
+                // Compose's SnackbarHost: FastEffects and FastSpatial
+                Spring effects = Motion.Token.FAST_EFFECTS.spring(scheme.get(), this);
+                Spring spatial = Motion.Token.FAST_SPATIAL.spring(scheme.get(), this);
+                var fade = new FadeTransition(Motion.duration(effects, Motion.SNACKBAR_IN), bar);
                 fade.setFromValue(0);
                 fade.setToValue(1);
-                fade.setInterpolator(Interpolator.LINEAR);
-                var scale = new ScaleTransition(Motion.SNACKBAR_IN, bar);
+                fade.setInterpolator(Motion.curve(effects, Interpolator.LINEAR));
+                var scale = new ScaleTransition(Motion.duration(spatial, Motion.SNACKBAR_IN), bar);
                 scale.setFromX(0.8);
                 scale.setFromY(0.8);
                 scale.setToX(1);
                 scale.setToY(1);
-                scale.setInterpolator(Motion.ENTER);
+                scale.setInterpolator(Motion.curve(spatial, Motion.ENTER));
                 playMotion(new ParallelTransition(fade, scale));
             } else {
                 var slide = new SpringTransition(PRECISION, bar::setTranslateY);
@@ -199,9 +203,10 @@ public class Snackbar extends StackPane {
         Animation exit;
         boolean material = motion.get() == Motion.Style.ANDROID;
         if (material || Motion.isCrossFade(this)) {
-            var fade = new FadeTransition(material ? Motion.SNACKBAR_OUT : Motion.CROSS_FADE, bar);
+            Spring effects = material && !Motion.isCrossFade(this) ? Motion.Token.FAST_EFFECTS.spring(scheme.get(), this) : null;
+            var fade = new FadeTransition(Motion.duration(effects, material ? Motion.SNACKBAR_OUT : Motion.CROSS_FADE), bar);
             fade.setToValue(0);
-            fade.setInterpolator(Interpolator.LINEAR);
+            fade.setInterpolator(Motion.curve(effects, Interpolator.LINEAR));
             exit = fade;
         } else {
             var slide = new SpringTransition(PRECISION, bar::setTranslateY);
@@ -258,6 +263,7 @@ public class Snackbar extends StackPane {
     private final HBox bar = new HBox();
     private final PauseTransition timeout = new PauseTransition(Duration.seconds(4));
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     private Animation current;
     private boolean leaving;
     // the node it was shown from
@@ -268,11 +274,13 @@ public class Snackbar extends StackPane {
     // [px] of the slide
     private static final double PRECISION = 0.1;
     private static final CssMetaData<Snackbar, Motion.Style> MOTION = Motion.styleMetaData(snackbar -> snackbar.motion);
+    private static final CssMetaData<Snackbar, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(snackbar -> snackbar.scheme);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(StackPane.getClassCssMetaData());
         list.add(MOTION);
+        list.add(SCHEME);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 

@@ -22,6 +22,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -178,6 +179,44 @@ public class MotionSkinTest {
         });
     }
 
+    // Material's springs by -mobile-motion-scheme: a spatial value overshoots with the expressive scheme only, and not
+    // under reduced motion, an effects value never, and easing keeps the value's own curve, here none
+    @Test
+    public void androidSchemesPickTheSprings() throws Exception {
+        FxPlatform.startOrAttach();
+        for (var scheme : MobileTheme.AndroidMotion.values()) {
+            for (boolean reduced : new boolean[]{false, true}) {
+                String what = scheme + (reduced ? " reduced" : "");
+                double[] farthest = {0, 0};
+                var skin = FxPlatform.runAndWait(() -> {
+                    var label = new Label("x");
+                    var created = new SchemeSkin(label, farthest);
+                    label.setSkin(created);
+                    var root = new StackPane(new StackPane(label));
+                    var scene = new Scene(root);
+                    FxPlatform.setAnimations(scene, reduced ? MobileTheme.Animations.REDUCED : MobileTheme.Animations.FULL);
+                    scene.getStylesheets().add(stylesheet(".root { -mobile-motion: android; -mobile-motion-scheme: "
+                            + scheme.name().toLowerCase() + "; }"));
+                    root.applyCss();
+                    assertEquals(scheme, created.getMotionScheme(), what + " inherited from the root");
+                    created.spatial.animateTo(20);
+                    created.effects.animateTo(20);
+                    assertEquals(scheme != MobileTheme.AndroidMotion.EASING, created.spatial.isRunning(), what);
+                    assertEquals(scheme != MobileTheme.AndroidMotion.EASING, created.effects.isRunning(), what);
+                    return created;
+                });
+                FxPlatform.waitFor(3, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !skin.spatial.isRunning() && !skin.effects.isRunning()));
+                FxPlatform.runAndWait(() -> {
+                    assertEquals(20, skin.spatial.get(), what);
+                    assertEquals(20, skin.effects.get(), what);
+                    assertEquals(scheme == MobileTheme.AndroidMotion.EXPRESSIVE && !reduced, farthest[0] > 20.5, what + " spatial " + farthest[0]);
+                    assertTrue(farthest[1] <= 20, what + " effects " + farthest[1]);
+                    skin.getSkinnable().setSkin(null);
+                });
+            }
+        }
+    }
+
     // the stylesheet change resets the old skin's properties through its metadata
     @Test
     public void otherSkinSurvivesAStylesheetChange() throws Exception {
@@ -208,6 +247,22 @@ public class MotionSkinTest {
 
     private static String stylesheet(String css) {
         return "data:text/css;base64," + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8));
+    }
+
+    // a value of each kind of Material's springs, without a curve of its own
+    private static class SchemeSkin extends MotionSkin<Label> {
+
+        SchemeSkin(Label label, double[] farthest) {
+            super(label);
+            spatial = value(Motion.SWITCH, Duration.ZERO, Motion.STANDARD, Motion.Token.FAST_SPATIAL, 0.05,
+                    value -> farthest[0] = Math.max(farthest[0], value));
+            effects = value(Motion.SWITCH, Duration.ZERO, Motion.STANDARD, Motion.Token.FAST_EFFECTS, 0.05,
+                    value -> farthest[1] = Math.max(farthest[1], value));
+        }
+
+        final Value spatial;
+        final Value effects;
+
     }
 
     /**

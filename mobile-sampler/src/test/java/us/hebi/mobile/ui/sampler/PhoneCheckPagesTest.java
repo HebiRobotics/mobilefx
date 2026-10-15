@@ -192,7 +192,7 @@ public class PhoneCheckPagesTest {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Text");
             FxPlatform.runAndWait(() -> {
-                var rows = content.getChildrenUnmodifiable().stream().map(Text.class::cast).toList();
+                var rows = content.getChildrenUnmodifiable().stream().filter(Text.class::isInstance).map(Text.class::cast).toList();
                 assertEquals(sizes.length, rows.size(), phone + " rows");
                 double y = phone.pageTop + 16;
                 for (int i = 0; i < rows.size(); i++) {

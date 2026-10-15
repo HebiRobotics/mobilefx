@@ -29,6 +29,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.ui.controls.motion.Spring;
 import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 import java.util.ArrayList;
@@ -191,9 +192,12 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
 
     private void slideTo(int index) {
         easing.stop();
+        boolean android = motion.get() == Motion.Style.ANDROID;
+        // Material's spring, null with easing
+        Spring material = android ? Motion.Token.DEFAULT_SPATIAL.spring(scheme.get(), getSkinnable()) : null;
         if (!Motion.isOn(getSkinnable())) {
             spring.set(index);
-        } else if (motion.get() == Motion.Style.ANDROID) {
+        } else if (android && material == null) {
             spring.stop();
             from = position;
             to = index;
@@ -203,7 +207,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
             if (spring.getStatus() != Animation.Status.RUNNING) {
                 spring.set(position);
             }
-            spring.animateTo(tapped ? Motion.SEGMENT_TAP : Motion.SEGMENT, index);
+            spring.animateTo(android ? material : tapped ? Motion.SEGMENT_TAP : Motion.SEGMENT, index);
         }
         tapped = false;
     }
@@ -491,6 +495,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     };
 
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     private final StyleableObjectProperty<Span> span = new SimpleStyleableObjectProperty<>(SPAN, this, "span", DEFAULT_SPAN);
     private final StyleableObjectProperty<Mode> mode = new SimpleStyleableObjectProperty<>(MODE, this, "mode", DEFAULT_MODE);
     // the pane's own tabMinWidth and tabMaxWidth while the fixed mode has set them
@@ -528,6 +533,8 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
 
     private static final CssMetaData<TabPane, Motion.Style> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof IndicatorTabPaneSkin skin ? skin.motion : null);
+    private static final CssMetaData<TabPane, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
+            control -> control.getSkin() instanceof IndicatorTabPaneSkin skin ? skin.scheme : null);
     private static final CssMetaData<TabPane, Span> SPAN = new CssMetaData<>("-mobile-tab-indicator",
             StyleConverter.getEnumConverter(Span.class), DEFAULT_SPAN) {
         @Override
@@ -557,6 +564,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     static {
         var list = new ArrayList<>(TabPaneSkin.getClassCssMetaData());
         list.add(MOTION);
+        list.add(SCHEME);
         list.add(SPAN);
         list.add(MODE);
         CSS_META_DATA = Collections.unmodifiableList(list);

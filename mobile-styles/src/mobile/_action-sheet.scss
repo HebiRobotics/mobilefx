@@ -33,7 +33,7 @@ $action-padding-x: 24px !default;
   }
 
   .title {
-    -fx-font-weight: bold;
+    @include medium;
     -fx-text-fill: -color-fg-muted;
     @include type($title-role);
   }

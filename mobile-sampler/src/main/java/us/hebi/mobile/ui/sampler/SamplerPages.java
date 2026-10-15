@@ -250,6 +250,7 @@ public class SamplerPages {
                 flow(new FloatingActionButton(Icons.ADD, () -> {
                 }).withStyle("small"), new FloatingActionButton(Icons.ADD, () -> {
                 }), new FloatingActionButton(Icons.ADD, () -> {
+                }).withStyle("medium"), new FloatingActionButton(Icons.ADD, () -> {
                 }).withStyle("large"), new FloatingActionButton(Icons.ADD, "Record", () -> {
                 })));
     }
@@ -735,11 +736,10 @@ public class SamplerPages {
         return row;
     }
 
-    // the theme's header of a section on iOS, the caption where a theme has none
+    // the theme's header of a section
     private static Label rowSection(String text) {
         var label = new Label(text);
-        label.getStyleClass().addAll("text-caption", "text-muted", "list-header");
-        label.getStylesheets().add(ANDROID_ROW_SECTION);
+        label.getStyleClass().add("list-header");
         return label;
     }
 
@@ -895,6 +895,7 @@ public class SamplerPages {
 
     // MotionRef's Text page: "Hamburgefonstiv 0123" at 13, 17 and 34 and the l's at 34, each in regular, the theme's
     // semibold or medium and bold, black on white in either colour scheme. A 34 row runs past the S20's screen.
+    // Below them, for a device check, the candidate names of SF's Medium and Semibold faces.
     private static Region text() {
         var page = new Pane();
         page.getStyleClass().add("text-page");
@@ -904,8 +905,23 @@ public class SamplerPages {
         for (int size : new int[]{13, 17, 34}) {
             y = textRows(page, "Hamburgefonstiv 0123", size, y);
         }
-        textRows(page, "llllllllll", 34, y);
+        y = textRows(page, "llllllllll", 34, y);
+        page.getChildren().add(faceCandidates(y + 16));
         return page;
+    }
+
+    // each candidate in its own family, named with the font JavaFX resolved for it
+    private static Region faceCandidates(double y) {
+        var column = new VBox(4);
+        for (String family : SF_CANDIDATES) {
+            var label = new Label(family);
+            label.setStyle("-fx-font-family: \"" + family + "\"; -fx-font-size: 15px; -fx-text-fill: black;");
+            label.fontProperty().addListener((obs, old, font) -> label.setText(family + ": " + font.getName()));
+            column.getChildren().add(label);
+        }
+        column.setLayoutX(16);
+        column.setLayoutY(y);
+        return column;
     }
 
     // the three weights at x = 16 with a pitch of 2 x size + 8, each centered on its row as UILabel and TextView center their line
@@ -1149,9 +1165,11 @@ public class SamplerPages {
      */
     public static final String OPEN = "open";
 
-    // as a stylesheet, a padding set in code would replace the iOS theme's too
-    private static final String ANDROID_ROW_SECTION = "data:text/css;base64," + Base64.getEncoder().encodeToString(
-            ".root:android .list-header { -fx-padding: 12px 16px 4px 16px; }".getBytes(StandardCharsets.UTF_8));
+    // names under which an iPhone might know SF Medium or Semibold, JavaFX's System has only regular and bold
+    private static final List<String> SF_CANDIDATES = List.of("System", "System Medium", "System Semibold",
+            ".SFUI-Medium", ".SFUI-Semibold", ".SFUIText-Medium", ".SFUIText-Semibold", "SF Pro Text Medium",
+            "SF Pro Text Semibold", "SFProText-Medium", "SFProText-Semibold", "SF Pro Display Medium",
+            ".AppleSystemUIFontMedium", ".AppleSystemUIFontDemi", "-apple-system", "-apple-system-headline");
     // iOS's SF Semibold is 600 (and bold), its SF Bold 800; Android's Medium is a family
     private static final String TEXT_WEIGHTS = "data:text/css;base64," + Base64.getEncoder().encodeToString((
             ".root:ios .text-page .medium { -fx-font-weight: 600; } .text-page .bold { -fx-font-weight: bold; }"
