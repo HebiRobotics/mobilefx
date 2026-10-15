@@ -1,5 +1,10 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
 import javafx.css.PseudoClass;
 import javafx.scene.AccessibleAction;
@@ -16,16 +21,39 @@ import javafx.scene.layout.VBox;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
+
 /**
  * Sheet that slides over the bottom of the screen, shown by {@link Shell#showSheet}. Holds grouped
  * actions (the selection's action sheet), a message with buttons (a confirmation) or a list that
- * scrolls below a fixed top (Add robot).
+ * scrolls below a fixed top (Add robot). It rests at its {@link #detents(Detent...)}, the whole sheet by default.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
  */
 @Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class BottomSheet extends VBox {
+
+    /**
+     * A height where the sheet rests, UISheetPresentationController's detents and the anchors of Compose's
+     * ModalBottomSheet
+     */
+    @Reachable(condition = MobileFXML.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    public enum Detent {
+        /**
+         * Part of the sheet: about half the screen on iOS (UIKit's medium()), with Compose's motion schemes half the
+         * sheet and at most half the screen (PartiallyExpanded), with the easing scheme BottomSheetBehavior's peek
+         * height. None where that shows the whole sheet.
+         */
+        MEDIUM,
+        /**
+         * The whole sheet, as tall as its content up to most of the screen (Compose's Expanded)
+         */
+        LARGE
+    }
 
     public BottomSheet() {
         getStyleClass().add("bottom-sheet");
@@ -34,16 +62,19 @@ public class BottomSheet extends VBox {
             public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
                 var sheet = action == AccessibleAction.FIRE ? ModalSheet.of(this) : null;
                 if (sheet != null) {
-                    sheet.close();
+                    sheet.grabbed();
                 } else {
                     super.executeAccessibleAction(action, parameters);
                 }
             }
         };
         grab.getStyleClass().add("grab");
-        // a screen reader cannot drag the sheet down, so the handle closes it
+        // a screen reader cannot drag the sheet, so the handle expands it below its largest detent and closes it there,
+        // as the drag handle of Compose's ModalBottomSheet
         grab.setAccessibleRole(AccessibleRole.BUTTON);
-        grab.setAccessibleText("Close sheet");
+        grab.accessibleTextProperty().bind(Bindings.createStringBinding(
+                () -> getSelectedDetent() != null && getSelectedDetent() != largestDetent() ? "Expand sheet" : "Close sheet",
+                selectedDetent, detents));
         titleLabel.getStyleClass().addAll("title", TextRole.TITLE.styleClass());
         titleLabel.setWrapText(true);
         getChildren().addAll(new StackPane(grab), titleLabel);
@@ -171,11 +202,57 @@ public class BottomSheet extends VBox {
         return this;
     }
 
+    /**
+     * The heights where the sheet rests, as UISheetPresentationController's detents. A drag moves it between them and
+     * one up from below the largest expands it before its content scrolls. {@link Detent#LARGE} alone by default.
+     */
+    public BottomSheet detents(Detent... detents) {
+        if (detents.length == 0) {
+            throw new IllegalArgumentException("A sheet rests at one detent at least");
+        }
+        this.detents.set(Collections.unmodifiableSet(EnumSet.copyOf(Arrays.asList(detents))));
+        return this;
+    }
+
+    /**
+     * The ones {@link #detents(Detent...)} set
+     */
+    public final ReadOnlyObjectProperty<Set<Detent>> detentsProperty() {
+        return detents.getReadOnlyProperty();
+    }
+
+    public final Set<Detent> getDetents() {
+        return detents.get();
+    }
+
+    /**
+     * The detent it rests at, which a drag changes, and a new one moves it there while it shows. Null, the default,
+     * opens it at its smallest, and it goes back to null when the sheet closes, as Compose's show() opens its sheet at
+     * the partially expanded state each time. One set before the sheet shows opens it there.
+     */
+    public final ObjectProperty<Detent> selectedDetentProperty() {
+        return selectedDetent;
+    }
+
+    public final Detent getSelectedDetent() {
+        return selectedDetent.get();
+    }
+
+    public final void setSelectedDetent(Detent value) {
+        selectedDetent.set(value);
+    }
+
+    Detent largestDetent() {
+        return Collections.max(getDetents());
+    }
+
     ScrollPane getScrollArea() {
         return scrollArea;
     }
 
     private final Label titleLabel = new Label();
+    private final ReadOnlyObjectWrapper<Set<Detent>> detents = new ReadOnlyObjectWrapper<>(this, "detents", Collections.unmodifiableSet(EnumSet.of(Detent.LARGE)));
+    private final ObjectProperty<Detent> selectedDetent = new SimpleObjectProperty<>(this, "selectedDetent");
     private Node lastAction;
     private ScrollPane scrollArea;
 

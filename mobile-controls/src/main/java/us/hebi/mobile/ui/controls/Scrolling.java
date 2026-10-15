@@ -60,7 +60,8 @@ public class Scrolling {
     public interface Pull {
 
         /**
-         * @param pixels how far the finger pulled down past the top, 0 when it let go of the pull
+         * @param pixels how far the finger pulled down past the top, up to minus {@link #roomUp} when it let go of
+         *               the pull
          */
         void pulled(double pixels);
 
@@ -78,6 +79,14 @@ public class Scrolling {
          */
         default void canceled(double pixels) {
             released(0, 0);
+        }
+
+        /**
+         * [px] how far a drag up goes to the pull before the content scrolls, e.g. a sheet below its largest detent.
+         * None by default.
+         */
+        default double roomUp() {
+            return 0;
         }
 
     }
@@ -132,7 +141,8 @@ public class Scrolling {
     }
 
     /**
-     * Drags down at the top go here instead of being clamped, e.g. to drag a sheet away
+     * Drags down at the top go here instead of being clamped, e.g. to drag a sheet away, and drags up before the content
+     * scrolls as far as {@link Pull#roomUp}
      */
     public Scrolling onPullDown(Pull pull) {
         this.pull = pull;
@@ -402,7 +412,7 @@ public class Scrolling {
         dragging = false;
         // [px/s] of the content, positive when scrolling down
         double velocity = -finger.lift(nanoTime.getAsLong(), android ? Motion.Style.ANDROID : Motion.Style.IOS);
-        if (pulled > 0) {
+        if (pulled != 0) {
             double pixels = pulled;
             pulled = 0;
             pull.released(pixels, -velocity);
@@ -561,7 +571,7 @@ public class Scrolling {
 
     // as UIRefreshControl and SwipeRefreshLayout after a cancelled touch, the pull goes back without a refresh
     private void cancelPull() {
-        if (pulled > 0) {
+        if (pulled != 0) {
             double pixels = pulled;
             pulled = 0;
             pull.canceled(pixels);
@@ -588,9 +598,19 @@ public class Scrolling {
      * @return false when the content could not move any further that way
      */
     private boolean scrollBy(double pixels, boolean finger) {
-        if (finger && pull != null && past == 0 && (pulled > 0 || (pixels < 0 && target.atEdge(-1)))) {
-            pulled = Math.max(0, pulled - pixels);
+        if (finger && pull != null && past == 0 && (pulled != 0 || (pixels < 0 && target.atEdge(-1)) || (pixels > 0 && pull.roomUp() > 0))) {
+            double top = -pull.roomUp();
+            double next = pulled - pixels;
+            pulled = Math.max(top, next);
             pull.pulled(pulled);
+            // let go of at its top, the content takes the finger from here
+            if (pulled == top) {
+                pulled = 0;
+                // with the rest of a step up, as Compose's nested scrolling hands on what the sheet did not consume
+                if (top < 0 && next < top) {
+                    scrollBy(top - next, true);
+                }
+            }
             return true;
         }
         if (finger && past != 0) {
@@ -1236,6 +1256,7 @@ public class Scrolling {
     private boolean nested;
     private double startAcross;
     private double lastY;
+    // [px] of the pull, down from where it started, negative up into its roomUp
     private double pulled;
     // finger pixels past an edge, negative before the start
     private double past;

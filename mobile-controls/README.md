@@ -181,13 +181,17 @@ card.getStyleClass().addAll("card", "elevated");
 
 ### BottomSheet
 
-A sheet over the bottom of the screen that `Shell.showSheet` brings up over a fading scrim and that a drag down or back closes. It holds grouped actions with an optional hint, choices with a check on the current one, a message with buttons, or a list in a `scrollArea` that scrolls below a fixed top. `danger()` marks the last action as destructive and `disabled()` greys it out. An action does not close the sheet by itself, the app calls `Shell.closeSheet`. On iOS the sheet moves with UIKit's spring, on Android with Material's curves.
+A sheet over the bottom of the screen that `Shell.showSheet` brings up over a fading scrim and that a drag down or back closes. It holds grouped actions with an optional hint, choices with a check on the current one, a message with buttons, or a list in a `scrollArea` that scrolls below a fixed top. `danger()` marks the last action as destructive and `disabled()` greys it out. An action does not close the sheet by itself, the app calls `Shell.closeSheet`. On iOS the sheet moves with UIKit's spring. On Android it moves as Compose's ModalBottomSheet with the Standard and Expressive motion schemes: it slides up from the bottom edge on the DefaultSpatial spring, goes back down on FastEffects, and a drag that lets it go flings it away on DefaultSpatial with the finger's speed. With the easing scheme it moves as Views' BottomSheetDialog, whose window rises a little while it fades in.
+
+By default the sheet rests at its whole height, as tall as its content up to most of the screen. `detents(Detent.MEDIUM, Detent.LARGE)` lets it rest at part of its height as well, as the detents of UISheetPresentationController and the partially expanded state of Compose's ModalBottomSheet: about half the screen on iOS, half the sheet and at most half the screen with Compose's motion schemes on Android, BottomSheetBehavior's peek height with the easing scheme. It opens at the smallest, a drag or a fling moves it between them or away from the smallest, and a drag up below the largest moves the sheet before its content scrolls. `selectedDetentProperty()` is where it rests, which the app can set to move it or, before the sheet shows, to open it at another detent. It goes back to null when the sheet closes, so the next show opens it at the smallest again, as Compose's show(). On Android with Compose's schemes back first takes it from the largest down to the medium one. Where Compose's spring overshoots the largest detent the sheet stops at its top, while Compose stretches the sheet over the gap.
 
 ```java
 shell.showSheet(new BottomSheet("Arm")
         .section("Actions")
         .action(Icons.REFRESH, "Restart", "takes a few seconds", this::restart)
         .action(Icons.CLOSE, "Remove", null, this::remove).danger());
+
+shell.showSheet(new BottomSheet("Modules").detents(Detent.MEDIUM, Detent.LARGE).scrollArea(modules));
 ```
 
 ### ActionSheet
@@ -225,7 +229,7 @@ button.setOnAction(event -> popover.show(button));
 
 ### Snackbar
 
-A short message about something that just happened, with at most one action, that goes away by itself after 4 s or the time given to `duration`. On Android it is Material's snackbar, a dark bar above the tab bar or the FAB that fades in while it grows. iOS has no snackbar, so it is a light banner like a notification that slides down from under the status bar. A swipe dismisses it and a finger on the bar holds it until it lifts. A new one on the same root sends the one showing away and shows once it has gone, only the newest of them waits, and back leaves it alone, as Android's does.
+A short message about something that just happened, with at most one action, that goes away by itself after 4 s or the time given to `duration`. On Android it is Material's snackbar, a dark bar above the tab bar or the FAB that fades in while it grows. iOS has no snackbar, so it is a light banner like a notification that slides down from under the status bar. A swipe dismisses it and a finger on the bar holds it until it lifts. A new one on the same root waits until the one showing and those before it have gone, as Compose's SnackbarHostState queues them, and back leaves it alone, as Android's does. With the easing scheme on Android it sends the one showing away instead and only the newest waits, as Views' SnackbarManager.
 
 ```java
 new Snackbar("Arm deleted").action("Undo", this::restore).show(shell);

@@ -258,7 +258,7 @@ public class Motion {
     // fade through between tabs, the new one also grows a little
     static final Duration FADE_THROUGH_OUT = Duration.millis(70);
     static final Duration FADE_THROUGH_IN = Duration.millis(365);
-    // BottomSheetDialog's window animations and its linear dim
+    // BottomSheetDialog's window animations and its linear dim, the easing scheme's sheet
     static final Duration SHEET_OPEN = Duration.millis(270);
     static final Duration SHEET_CLOSE = Duration.millis(200);
     static final Duration SCRIM_IN = Duration.millis(400);

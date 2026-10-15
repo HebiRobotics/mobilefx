@@ -26,18 +26,21 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.ui.controls.motion.Spring;
 import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.List;
 
 /**
  * A short message about something that just happened, with at most one action, that goes away by
  * itself. Material's snackbar at the bottom on Android, fading in while it grows from 80 %; on iOS a
  * banner that slides down from the top, as iOS has no snackbar. A swipe dismisses it, a finger on it holds
- * it until it lifts. A new one on the same root sends the one showing away and follows once it is gone,
- * as Material's SnackbarManager, which keeps only the newest one waiting. The node fills the root's
- * snackbar layer and its padding keeps the bar ("bar") off the edges, so only the bar takes taps. A screen
- * reader announces the message as it appears.
+ * it until it lifts. A new one on the same root waits until the one showing has gone, after any that wait
+ * before it, as Compose's SnackbarHostState queues them, also for the banner. With the easing scheme it sends
+ * the one showing away and follows once it is gone, as Views' SnackbarManager, which keeps only the newest one
+ * waiting. The node fills the root's snackbar layer and its padding keeps the bar ("bar") off the edges, so only
+ * the bar takes taps. A screen reader announces the message as it appears.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -132,11 +135,22 @@ public class Snackbar extends StackPane {
                 .map(Snackbar.class::cast)
                 .findFirst();
         if (showing.isPresent()) {
-            if (host.getProperties().put(Snackbar.class, this) instanceof Snackbar dropped && dropped != this) {
-                dropped.waitingOn = null;
+            var waiting = waiting(host);
+            boolean sendsAway = showing.get().sendsAway();
+            if (sendsAway) {
+                // the newest one alone waits
+                for (Snackbar dropped : waiting) {
+                    dropped.waitingOn = null;
+                }
+                waiting.clear();
+            }
+            if (!waiting.contains(this)) {
+                waiting.add(this);
             }
             waitingOn = host;
-            showing.get().hide();
+            if (sendsAway) {
+                showing.get().hide();
+            }
             return;
         }
         waitingOn = null;
@@ -191,7 +205,7 @@ public class Snackbar extends StackPane {
     public void hide() {
         timeout.stop();
         if (waitingOn != null) {
-            waitingOn.getProperties().remove(Snackbar.class, this);
+            waiting(waitingOn).remove(this);
             waitingOn = null;
             return;
         }
@@ -228,10 +242,23 @@ public class Snackbar extends StackPane {
 
     private void leave(MobileRoot.LayerRegion host) {
         host.children().remove(this);
-        if (host.getProperties().remove(Snackbar.class) instanceof Snackbar next) {
+        var next = waiting(host).poll();
+        if (next != null) {
             next.waitingOn = null;
             next.show(next.from);
         }
+    }
+
+    // As Views' SnackbarManager with the easing scheme, which sends the one showing away for a new one. Compose's
+    // SnackbarHostState and the banner on iOS keep it until its time is up.
+    private boolean sendsAway() {
+        return motion.get() == Motion.Style.ANDROID && scheme.get() == MobileTheme.AndroidMotion.EASING;
+    }
+
+    // the ones to show on the host's layer after the one there, in their order
+    @SuppressWarnings("unchecked")
+    private static Deque<Snackbar> waiting(Region host) {
+        return (Deque<Snackbar>) host.getProperties().computeIfAbsent(Snackbar.class, key -> new ArrayDeque<Snackbar>());
     }
 
     HBox getBar() {

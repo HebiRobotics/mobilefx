@@ -349,7 +349,7 @@ public class ActionSheetTest {
         }
     }
 
-    // Material's modal bottom sheet from a source and without one alike, coming up from the bottom
+    // Compose's modal bottom sheet from a source and without one alike, coming up from the bottom
     @Test
     public void androidBottomSheetEitherWay() {
         FxPlatform.runAndWait(() -> {
@@ -367,7 +367,7 @@ public class ActionSheetTest {
                 assertTrue(shell.isSheetShowing(), how);
                 assertNull(popover(shell), how);
                 var modal = ModalSheet.of(sheet);
-                assertFalse(modal.motion instanceof SpringTransition, how + " Material's curves");
+                assertTrue(modal.motion instanceof SpringTransition, how + " Compose's spring with the default scheme");
                 assertTrue(modal.lookup(".sheet-scroll").getTranslateY() > 0, how + " comes up");
                 shell.finishTransitions();
                 layOut(shell);

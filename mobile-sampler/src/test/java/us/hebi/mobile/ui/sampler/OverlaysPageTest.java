@@ -92,7 +92,7 @@ public class OverlaysPageTest {
     @Test
     public void shellPagesShowTheirOverlaysOnTheirRoot() {
         String[][] pages = {{"Navigation drawer", ".navigation-drawer"}, {"Side sheet", ".side-sheet"},
-                {"Popover", ".scene-popover"}, {"Popover compact", ".overlay .popover-sheet"}};
+                {"Popover", ".scene-popover"}, {"Popover compact", ".overlay .popover-sheet"}, {"Sheet detents", ".overlay .bottom-sheet"}};
         for (String[] page : pages) {
             FxPlatform.runAndWait(() -> {
                 var content = SamplerPages.all().stream().filter(sample -> sample.getName().equals(page[0])).findFirst().orElseThrow().create();

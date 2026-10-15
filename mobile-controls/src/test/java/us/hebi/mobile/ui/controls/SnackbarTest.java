@@ -23,7 +23,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * At the bottom on Android and the top on iOS, clear of a shell's safe area and tab bar, one per
- * host with the newest one waiting until it has gone, gone after its duration unless a finger holds it
+ * host with the others waiting their turn (the newest alone sending the one showing away with the easing
+ * scheme), gone after its duration unless a finger holds it
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -49,6 +50,8 @@ public class SnackbarTest {
                 var second = new Snackbar("Second").action("Undo", () -> {
                 });
                 second.show(host);
+                // which waits its turn
+                first.hide();
                 host.layout();
                 assertEquals(List.of(second), shown(host), platform.name());
                 assertEquals(platform == MobileOs.IOS ? Pos.TOP_CENTER : Pos.BOTTOM_CENTER, second.getAlignment());
@@ -89,14 +92,16 @@ public class SnackbarTest {
         }
     }
 
+    // Views' SnackbarManager with the easing scheme
     @Test
     public void newestWaitsUntilTheOneShowingHasGone() throws Exception {
         var host = FxPlatform.runAndWait(() -> new MobileRoot());
-        FxPlatform.showScene(() -> {
-            var scene = new Scene(host);
-            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
-            return scene;
+        var scene = FxPlatform.showScene(() -> {
+            var created = new Scene(host);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            return created;
         }, 393, 600);
+        FxPlatform.runAndWait(() -> FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.EASING));
         var first = FxPlatform.runAndWait(() -> snackbar("First", Duration.minutes(1)));
         var second = FxPlatform.runAndWait(() -> snackbar("Second", Duration.minutes(1)));
         var third = FxPlatform.runAndWait(() -> snackbar("Third", Duration.minutes(1)));
@@ -116,6 +121,39 @@ public class SnackbarTest {
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> shown(host).isEmpty()));
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> assertTrue(shown(host).isEmpty(), "none waiting: " + shown(host)));
+    }
+
+    // Compose's SnackbarHostState with its motion schemes, and the banner on iOS
+    @Test
+    public void eachWaitsItsTurnBehindTheOneShowing() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var host = new MobileRoot();
+                var scene = new Scene(host, 393, 600);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.STANDARD);
+                scene.getPreferences().setReducedMotion(true);
+                var first = snackbar("First", Duration.minutes(1));
+                var second = snackbar("Second", Duration.minutes(1));
+                var third = snackbar("Third", Duration.minutes(1));
+                var fourth = snackbar("Fourth", Duration.minutes(1));
+                first.show(host);
+                second.show(host);
+                third.show(host);
+                fourth.show(host);
+                assertEquals(List.of(first), shown(host), platform + ": the first one stays");
+                assertEquals(1, first.getBar().getOpacity(), platform.name());
+
+                // a waiting one that hides never shows, the others in their order
+                third.hide();
+                first.hide();
+                assertEquals(List.of(second), shown(host), platform.name());
+                second.hide();
+                assertEquals(List.of(fourth), shown(host), platform.name());
+                fourth.hide();
+                assertTrue(shown(host).isEmpty(), platform + " none waiting: " + shown(host));
+            });
+        }
     }
 
     @Test

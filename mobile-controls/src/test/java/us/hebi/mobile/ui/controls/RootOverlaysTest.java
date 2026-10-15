@@ -27,6 +27,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import us.hebi.mobile.ui.controls.MobileRoot.Layer;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -38,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * The library's overlays on the root's layers: each on its own layer and none in the shell, back and Escape
  * from the top down, a navigation that leaves the dialog, the focus a sheet takes and gives back, on Android
  * without the keyboard, the focus that Android's alert leaves with a field, the bounce of a sheet's list that the shell's finishTransitions ends, the keyboard under
- * a sheet without a shell, the drag that lets Android's sheet go, and the error where there is no root.
+ * a sheet without a shell, the drag that lets Android's sheet go and how it slides, and the error where there is no root.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -567,21 +568,83 @@ public class RootOverlaysTest {
     @Test
     public void androidSheetLetsGoAsTheScheme() {
         for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
-            assertTrue(ModalSheet.dismisses(scheme, 10, 125, 400), scheme + ": a fling");
-            assertFalse(ModalSheet.dismisses(scheme, 390, -125, 400), scheme + ": a fling back up");
-            assertTrue(ModalSheet.dismisses(scheme, 56, 100, 400), scheme + ": a slow finger past 56 dp");
-            assertFalse(ModalSheet.dismisses(scheme, 55, 100, 400), scheme + ": short of it");
-            assertTrue(ModalSheet.dismisses(scheme, 350, -100, 400), scheme + ": a slow finger back up within 56 dp of the end");
-            assertFalse(ModalSheet.dismisses(scheme, 340, -100, 400), scheme + ": farther up");
-            assertTrue(ModalSheet.dismisses(scheme, 201, 0, 400), scheme + ": at rest, the nearer end");
-            assertFalse(ModalSheet.dismisses(scheme, 199, 0, 400), scheme.name());
+            assertTrue(dismisses(scheme, 10, 125, 400), scheme + ": a fling");
+            assertFalse(dismisses(scheme, 390, -125, 400), scheme + ": a fling back up");
+            assertTrue(dismisses(scheme, 56, 100, 400), scheme + ": a slow finger past 56 dp");
+            assertFalse(dismisses(scheme, 55, 100, 400), scheme + ": short of it");
+            assertTrue(dismisses(scheme, 350, -100, 400), scheme + ": a slow finger back up within 56 dp of the end");
+            assertFalse(dismisses(scheme, 340, -100, 400), scheme + ": farther up");
+            assertTrue(dismisses(scheme, 201, 0, 400), scheme + ": at rest, the nearer end");
+            assertFalse(dismisses(scheme, 199, 0, 400), scheme.name());
         }
         var easing = MobileTheme.AndroidMotion.EASING;
-        assertTrue(ModalSheet.dismisses(easing, 201, 0, 400), "half of it");
-        assertFalse(ModalSheet.dismisses(easing, 199, 400, 400), "short of half, too slow");
-        assertTrue(ModalSheet.dismisses(easing, 101, 1000, 400), "a fast finger half of it 0.1 s ahead");
-        assertFalse(ModalSheet.dismisses(easing, 99, 1000, 400), "short of it");
-        assertFalse(ModalSheet.dismisses(easing, 300, -50, 400), "on its way up");
+        assertTrue(dismisses(easing, 201, 0, 400), "half of it");
+        assertFalse(dismisses(easing, 199, 400, 400), "short of half, too slow");
+        assertTrue(dismisses(easing, 101, 1000, 400), "a fast finger half of it 0.1 s ahead");
+        assertFalse(dismisses(easing, 99, 1000, 400), "short of it");
+        assertFalse(dismisses(easing, 300, -50, 400), "on its way up");
+    }
+
+    // Compose's ModalBottomSheet with the spring schemes: from the bottom edge on DefaultSpatial without a fade, away on
+    // FastEffects or a released drag on DefaultSpatial; the easing scheme keeps BottomSheetDialog's window
+    @Test
+    public void androidSheetSlidesAsTheScheme() {
+        for (var scheme : MobileTheme.AndroidMotion.values()) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(MobileOs.ANDROID, content);
+                FxPlatform.setAndroidMotion(root.getScene(), scheme);
+                root.getScene().getPreferences().setReducedMotion(false);
+                var sheet = ModalSheet.show(content, new BottomSheet("Sheet").message("Message"), null);
+                var scroll = sheet.lookup(".sheet-scroll");
+                boolean compose = scheme != MobileTheme.AndroidMotion.EASING;
+                assertEquals(compose, sheet.motion instanceof SpringTransition, scheme + " in on a spring");
+                assertEquals(compose ? 1 : 0, scroll.getOpacity(), scheme + " fades in only with the easing scheme");
+                assertEquals(0, sheet.lookup(".scrim").getOpacity(), scheme.name());
+                if (compose) {
+                    assertTrue(scroll.getTranslateY() >= scroll.prefHeight(-1) - 1, scheme + " from below the screen: " + scroll.getTranslateY());
+                }
+                sheet.finishMotion();
+                layOut(root);
+
+                sheet.close();
+                assertEquals(compose, sheet.motion instanceof SpringTransition, scheme + " out on a spring");
+                assertEquals(1, scroll.getOpacity(), scheme.name());
+                sheet.finishMotion();
+                assertNull(sheet.getParent(), scheme + " gone");
+
+                var dragged = ModalSheet.show(content, new BottomSheet("Sheet").message("Message"), null);
+                dragged.finishMotion();
+                layOut(root);
+                var pane = (ScrollPane) dragged.lookup(".sheet-scroll");
+                var nanos = new long[]{1};
+                ((Scrolling) pane.getProperties().get(Scrolling.class)).nanoTime = () -> nanos[0];
+                double y = bounds(pane).getMinY() + 20;
+                fire(pane, MouseEvent.MOUSE_PRESSED, y);
+                for (int i = 1; i <= 6; i++) {
+                    nanos[0] += 16_000_000;
+                    fire(pane, MouseEvent.MOUSE_DRAGGED, y + 30 * i);
+                }
+                fire(pane, MouseEvent.MOUSE_RELEASED, y + 180);
+                assertFalse(dragged.isShowing(), scheme + " flung away");
+                assertEquals(compose, dragged.motion instanceof SpringTransition, scheme + " flung on a spring");
+                dragged.finishMotion();
+            });
+        }
+    }
+
+    @Test
+    public void androidSheetsFlingSlowsDownAboveHidden() {
+        assertEquals(1000, ModalSheet.dampened(1000, 125), "outside the zone");
+        assertEquals(-1000, ModalSheet.dampened(-1000, 10), "up");
+        assertEquals(250, ModalSheet.dampened(1000, 62.5), 1e-9, "a quarter at half the zone");
+        assertEquals(125, ModalSheet.dampened(1000, 10), 1e-9, "a fling stays one");
+        assertEquals(25, ModalSheet.dampened(100, 62.5), 1e-9, "a slow finger");
+    }
+
+    // a sheet that rests only at its whole height
+    private static boolean dismisses(MobileTheme.AndroidMotion scheme, double down, double pixelsPerSecond, double height) {
+        return ModalSheet.settles(scheme, new double[]{0}, height, down, pixelsPerSecond) == height;
     }
 
     private static List<Node> overlays(MobileRoot root, Layer layer) {

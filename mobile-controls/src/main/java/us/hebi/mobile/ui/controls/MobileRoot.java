@@ -143,7 +143,8 @@ public class MobileRoot extends Region {
 
     /**
      * Closes the tooltip, menu, popover, sheet or search view that was shown last, or cancels the dialog when that
-     * was the last, which may keep it. A snackbar stays. On Android a selection in the focused text ends before that.
+     * was the last, which may keep it. A sheet at its largest of several detents goes to the next smaller one instead
+     * with Compose's motion schemes. A snackbar stays. On Android a selection in the focused text ends before that.
      *
      * @return false when none showed
      */
@@ -165,6 +166,8 @@ public class MobileRoot extends Region {
         }
         if (last instanceof SceneDialog dialog) {
             dialog.cancel();
+        } else if (last instanceof ModalSheet sheet) {
+            sheet.back();
         } else if (last instanceof Overlay overlay) {
             overlay.close();
         }

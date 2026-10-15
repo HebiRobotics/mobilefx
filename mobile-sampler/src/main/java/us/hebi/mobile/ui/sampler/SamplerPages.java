@@ -178,6 +178,7 @@ public class SamplerPages {
                 new SamplerPage(NAVIGATION, "Search", SamplerPages::search),
                 new SamplerPage(OVERLAYS, "Overlays", SamplerPages::overlays),
                 new SamplerPage(OVERLAYS, "Sheets", SamplerPages::sheets),
+                new SamplerPage(OVERLAYS, "Sheet detents", SamplerPages::sheetDetents),
                 new SamplerPage(OVERLAYS, "Side sheet", SamplerPages::sideSheet),
                 new SamplerPage(OVERLAYS, "Stacked overlays", SamplerPages::stackedOverlays),
                 new SamplerPage(OVERLAYS, "Popover", SamplerPages::popover, TABLET_WIDTH),
@@ -816,6 +817,27 @@ public class SamplerPages {
         var root = new MobileRoot(shell);
         shell.openDrawer();
         return root;
+    }
+
+    // A sheet with a medium and a large detent, open at the medium one for the snapshots, and a row that opens it again
+    private static Region sheetDetents() {
+        var shell = sampleShell(PHONE_WIDTH);
+        var root = new MobileRoot(shell);
+        var open = listItem("Sheet with two detents", null, ListItem.Accessory.NONE);
+        open.gestures().onTap(() -> shell.showSheet(detentSheet()));
+        ((SamplePage) shell.getCurrentPage()).content.getChildren().add(open);
+        shell.showSheet(detentSheet());
+        return root;
+    }
+
+    private static BottomSheet detentSheet() {
+        var sheet = new BottomSheet("Modules").detents(BottomSheet.Detent.MEDIUM, BottomSheet.Detent.LARGE)
+                .message("Drag up for the whole list, which scrolls from there.");
+        for (int i = 1; i <= 16; i++) {
+            sheet.choice("Module " + i, i == 1, () -> {
+            });
+        }
+        return sheet;
     }
 
     private static Region sideSheet() {
