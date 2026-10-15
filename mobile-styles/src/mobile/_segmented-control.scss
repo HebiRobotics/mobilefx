@@ -17,6 +17,9 @@ $separator-width: 1px !default;
 $padding-x: 12px !default;
 $selected-font-weight: bold !default;
 $color-separator: -color-border-muted !default;
+// Android's check before the selected label and the space between them
+$check-size: 18px !default;
+$check-gap: 8px !default;
 
 .segmented-control {
   -color-segment-separator: $color-separator;
@@ -114,6 +117,20 @@ $color-separator: -color-border-muted !default;
       &:last {
         -fx-background-radius: 0 $radius $radius 0;
       }
+    }
+
+    > .segment {
+      -fx-graphic-text-gap: $check-gap;
+    }
+
+    > .check {
+      -fx-min-width: $check-size;
+      -fx-min-height: $check-size;
+      -fx-pref-width: $check-size;
+      -fx-pref-height: $check-size;
+      -fx-max-width: $check-size;
+      -fx-max-height: $check-size;
+      -fx-border-color: -color-segment-fg-selected;
     }
   }
 }

@@ -1,17 +1,26 @@
 package us.hebi.mobile.ui.controls;
 
-import javafx.animation.Transition;
+import javafx.animation.Animation;
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Material 3's outlined text field: the prompt text is the label (style class "floating-label"),
  * inside the field while it is empty and unfocused, otherwise shrunk to 12 of 16 dp on the outline,
- * whose line its background covers. It moves with the emphasized curve in about 400 ms as on the
- * phones, the caret is in the tint.
+ * whose line its background covers. It moves on FastSpatial as Compose's TextField with the standard and
+ * expressive schemes, with easing on the emphasized curve in about 400 ms as Views' on the phones. The
+ * caret is in the tint.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -27,9 +36,18 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
         label.setManaged(false);
         label.setMouseTransparent(true);
         getChildren().add(label);
-        progress = isFloating() ? 1 : 0;
+        move.set(isFloating() ? 1 : 0);
         registerInvalidationListener(control.focusedProperty(), obs -> moveLabel());
         registerInvalidationListener(control.textProperty(), obs -> moveLabel());
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
     }
 
     @Override
@@ -57,22 +75,22 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
 
     private void moveLabel() {
         double target = isFloating() ? 1 : 0;
-        if (target == progress && move.getStatus() != Transition.Status.RUNNING) {
+        if (target == move.getValue() && move.getStatus() != Animation.Status.RUNNING) {
             return;
         }
-        move.stop();
-        from = progress;
-        to = target;
-        if (Motion.isOn(getSkinnable())) {
-            move.playFromStart();
+        var spring = Motion.Token.FAST_SPATIAL.spring(scheme.get(), getSkinnable());
+        if (!Motion.isOn(getSkinnable())) {
+            move.set(target);
+        } else if (spring != null) {
+            move.animateTo(spring, target);
         } else {
-            progress = target;
-            showLabel();
+            move.animateTo(target, MOVE, Motion.EMPHASIZED);
         }
     }
 
     // scaled from its left edge, its middle on the outline at the top
     private void showLabel() {
+        double progress = move.getValue();
         double scale = 1 - (1 - FLOATING_SCALE) * progress;
         label.setScaleX(scale);
         label.setScaleY(scale);
@@ -81,26 +99,23 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
     }
 
     private final Label label = new Label();
-    private double progress;
-    private double from;
-    private double to;
-
-    private final Transition move = new Transition() {
-        {
-            setCycleDuration(MOVE);
-            setInterpolator(Motion.EMPHASIZED);
-        }
-
-        @Override
-        protected void interpolate(double fraction) {
-            progress = from + (to - from) * fraction;
-            showLabel();
-        }
-    };
+    // 0 in the field, 1 on the outline
+    final SpringTransition move = new SpringTransition(PRECISION, progress -> showLabel());
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
 
     // bodySmall over bodyLarge
     private static final double FLOATING_SCALE = 12.0 / 16;
     // measured on the S20 and the Android 16 phone, emphasized in about 403 ms both ways
     private static final Duration MOVE = Duration.millis(400);
+    private static final double PRECISION = 0.001;
+    private static final CssMetaData<TextField, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
+            control -> control.getSkin() instanceof MaterialTextFieldSkin skin ? skin.scheme : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(CaretTextFieldSkin.getClassCssMetaData());
+        list.add(SCHEME);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
 
 }

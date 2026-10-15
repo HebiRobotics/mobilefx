@@ -175,6 +175,9 @@
   $separator-height: 40px,
   $separator-width: 1px,
   $padding-x: 12px,
+  // Compose's SegmentedButtonDefaults.IconSize (OutlinedSegmentedButtonTokens) and IconSpacing
+  $check-size: 18px,
+  $check-gap: 8px,
   $color-separator: -color-segment-border
 );
 @use "mobile/tab-pane" with (

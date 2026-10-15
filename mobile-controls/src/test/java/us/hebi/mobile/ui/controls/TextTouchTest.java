@@ -404,6 +404,28 @@ public class TextTouchTest {
         }
     }
 
+    // Compose's text field takes a second tap within the touch slop of the first as the double tap (ClicksCounter),
+    // iOS our own 32 px
+    @Test
+    public void doubleTapWithinTheSlop() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            show(platform, field);
+            long[] nanos = clock(field);
+            focus(field, 0);
+            tap(field, at(field, 8));
+            tap(field, at(field, 8).add(6, 0));
+            assertEquals(new IndexRange(4, 12), FxPlatform.runAndWait(field::getSelection), platform + " 6 px apart");
+            hidePopups();
+            nanos[0] += LATER_TAP_NANOS;
+            FxPlatform.runAndWait(() -> field.positionCaret(0));
+            tap(field, at(field, 8));
+            tap(field, at(field, 8).add(20, 0));
+            assertEquals(platform == MobileOs.IOS ? 8 : 0, FxPlatform.runAndWait(() -> field.getSelection().getLength()), platform + " 20 px apart");
+            hidePopups();
+        }
+    }
+
     // Not measured, as the platforms are known: the second tap that stays down and moves takes whole words into the
     // selection, the tapped one always, by the rule of Android's hold-drag. Handles and menu come at the lift.
     @Test

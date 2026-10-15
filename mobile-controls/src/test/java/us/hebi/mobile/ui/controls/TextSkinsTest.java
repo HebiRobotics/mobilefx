@@ -21,6 +21,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Path;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobile.ui.controls.motion.SpringTransitions;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -291,6 +292,39 @@ public class TextSkinsTest {
             field.setText("");
             assertEquals(1, label.getScaleX());
         });
+    }
+
+    // Compose's TextField floats the label on FastSpatial, there 0.2 s in, the easing scheme on Views' 400 ms
+    // emphasized curve, still moving then
+    @Test
+    public void labelFloatsOnTheSchemesMotion() throws Exception {
+        for (var scheme : MobileTheme.AndroidMotion.values()) {
+            FxPlatform.runAndWait(() -> {
+                var field = new TextField();
+                field.setPromptText("Name");
+                layOut(MobileOs.ANDROID, field);
+                field.getScene().getPreferences().setReducedMotion(false);
+                FxPlatform.setAndroidMotion(field.getScene(), scheme);
+                field.getScene().getRoot().applyCss();
+                var label = (Label) field.lookup(".floating-label");
+                var move = ((MaterialTextFieldSkin) field.getSkin()).move;
+                field.setText("Ada");
+                assertEquals(1, label.getScaleX(), scheme.name() + " starts in the field");
+                if (scheme == MobileTheme.AndroidMotion.EASING) {
+                    assertEquals(400, move.getCycleDuration().toMillis(), scheme.name());
+                } else {
+                    assertTrue(move.getCycleDuration().toMillis() < 450, scheme.name());
+                }
+                SpringTransitions.interpolate(move, 0.2 / move.getCycleDuration().toSeconds());
+                double way = (1 - label.getScaleX()) / 0.25;
+                if (scheme == MobileTheme.AndroidMotion.EASING) {
+                    assertTrue(way < 0.96, scheme + " " + way);
+                } else {
+                    assertEquals(1, way, 0.04, scheme.name());
+                }
+                move.stop();
+            });
+        }
     }
 
     // Material's outlined field, which the pickers have around their text and buttons

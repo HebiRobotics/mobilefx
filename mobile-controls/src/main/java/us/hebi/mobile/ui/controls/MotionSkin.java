@@ -3,6 +3,7 @@ package us.hebi.mobile.ui.controls;
 import javafx.animation.Animation;
 import javafx.animation.Interpolator;
 import javafx.animation.Transition;
+import javafx.beans.value.ObservableValue;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
@@ -54,6 +55,13 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
      */
     protected MobileTheme.AndroidMotion getMotionScheme() {
         return scheme.get();
+    }
+
+    /**
+     * -mobile-motion-scheme as a property, e.g. for a layout that depends on it
+     */
+    protected ObservableValue<MobileTheme.AndroidMotion> motionSchemeProperty() {
+        return scheme;
     }
 
     /**

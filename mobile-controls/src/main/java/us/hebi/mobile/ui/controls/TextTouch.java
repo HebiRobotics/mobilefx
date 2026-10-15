@@ -327,13 +327,15 @@ final class TextTouch {
     }
 
     // The scene's own count, within Monocle's 500 ms and 20 px, or a finger's next tap that missed those, each within
-    // the double tap's time and slop of the one before. A fourth tap and on count as the third (not measured).
+    // the double tap's time and slop of the one before. On Android only the latter within the touch slop, as Compose's
+    // text field counts (ClicksCounter). A fourth tap and on count as the third (not measured).
     private int tapCount(MouseEvent event, long now) {
-        return Math.min(3, Math.max(event.getClickCount(), ownTaps(now)));
+        return Math.min(3, Math.max(isMaterial() ? 1 : event.getClickCount(), ownTaps(now)));
     }
 
     private int ownTaps(long now) {
-        boolean next = lastTap != null && now - lastTapNanos < DOUBLE_TAP_NANOS && lastTap.distance(start) < DOUBLE_TAP_SLOP;
+        double slop = isMaterial() ? Gestures.TOUCH_SLOP : DOUBLE_TAP_SLOP;
+        boolean next = lastTap != null && now - lastTapNanos < DOUBLE_TAP_NANOS && lastTap.distance(start) < slop;
         return next ? Math.min(3, taps + 1) : 1;
     }
 
@@ -913,7 +915,7 @@ final class TextTouch {
     // FloatingActionMode's MOVING_HIDE_DELAY, from the AOSP source (not timed on the S20)
     private static final Duration ANDROID_MENU_REST = Duration.millis(50);
     private static final Duration EDGE_SCROLL_STEP = Duration.millis(50);
-    // Android's double tap timeout, about UIKit's
+    // Android's double tap timeout, about UIKit's, and our own radius between the taps on iOS, not measured
     private static final long DOUBLE_TAP_NANOS = 300_000_000L;
     private static final double DOUBLE_TAP_SLOP = 32;
     // [px] how far from the caret a held finger leaves it in its place: between 39 and 43 pt on iOS 27, sideways on

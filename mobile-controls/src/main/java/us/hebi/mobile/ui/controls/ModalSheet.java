@@ -145,7 +145,9 @@ class ModalSheet extends StackPane implements Overlay {
                 }
                 double down = pixels + caught;
                 caught = 0;
-                if (down > scroll.getHeight() * DISMISS_FRACTION || pixelsPerSecond > DISMISS_VELOCITY) {
+                boolean dismiss = material ? dismisses(scheme.get(), down, pixelsPerSecond, scroll.getHeight())
+                        : down > scroll.getHeight() * DISMISS_FRACTION || pixelsPerSecond > DISMISS_VELOCITY;
+                if (dismiss) {
                     close(pixelsPerSecond);
                 } else {
                     settle(down, pixelsPerSecond);
@@ -446,6 +448,33 @@ class ModalSheet extends StackPane implements Overlay {
         return scroll.getHeight() > 0 ? scroll.getHeight() : host.getHeight();
     }
 
+    /**
+     * Whether Android's sheet goes away where a drag let go of it. With the spring schemes as Compose's
+     * ModalBottomSheet: a fling decides, a slower finger takes it on in its direction past the positional threshold,
+     * one at rest to the nearer end (AnchoredDraggable's computeTarget). With the easing scheme as BottomSheetBehavior
+     * (onViewReleased, shouldHide), whose peek height is the sheet's here.
+     *
+     * @param down            [px] from where it shows
+     * @param pixelsPerSecond downward at the release
+     * @param height          of the sheet
+     */
+    static boolean dismisses(MobileTheme.AndroidMotion scheme, double down, double pixelsPerSecond, double height) {
+        if (scheme == MobileTheme.AndroidMotion.EASING) {
+            return pixelsPerSecond >= 0 && (down > height / 2
+                    || pixelsPerSecond > HIDE_VELOCITY && down + HIDE_FRICTION * pixelsPerSecond > height / 2);
+        }
+        if (Math.abs(pixelsPerSecond) >= DISMISS_FLING) {
+            return pixelsPerSecond > 0;
+        }
+        if (pixelsPerSecond > 0) {
+            return down >= DISMISS_DISTANCE;
+        }
+        if (pixelsPerSecond < 0) {
+            return height - down < DISMISS_DISTANCE;
+        }
+        return down > height / 2;
+    }
+
     private final Node from;
     // the root's layer, whose size is the screen's
     private final MobileRoot.LayerRegion host;
@@ -479,8 +508,15 @@ class ModalSheet extends StackPane implements Overlay {
     // Android's dialog window comes 15 % of the screen up and leaves 12 % down
     private static final double OPEN_SLIDE = 0.15;
     private static final double CLOSE_SLIDE = 0.12;
+    // a drag that dismisses the sheet on iOS
     private static final double DISMISS_FRACTION = 0.25;
     private static final double DISMISS_VELOCITY = 1000;
+    // Compose's BottomSheetDefaults.PositionalThreshold [dp] and AnchoredDraggableMinFlingVelocity [dp/s]
+    private static final double DISMISS_DISTANCE = 56;
+    private static final double DISMISS_FLING = 125;
+    // BottomSheetBehavior's DEFAULT_SIGNIFICANT_VEL_THRESHOLD, in the device's pixels there, and its HIDE_FRICTION [s]
+    private static final double HIDE_VELOCITY = 500;
+    private static final double HIDE_FRICTION = 0.1;
 
     private static final CssMetaData<ModalSheet, Motion.Style> MOTION = Motion.styleMetaData(sheet -> sheet.style);
     private static final CssMetaData<ModalSheet, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(sheet -> sheet.scheme);

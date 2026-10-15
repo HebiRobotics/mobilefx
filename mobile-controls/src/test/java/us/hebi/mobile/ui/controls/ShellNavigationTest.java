@@ -18,7 +18,9 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
+import javafx.scene.control.TextField;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
@@ -234,6 +236,9 @@ public class ShellNavigationTest {
                 double y = content.localToScene(0, 20).getY();
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_PRESSED, 5, y));
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_DRAGGED, 40, y));
+                // Compose's drawer leaves the first drag to the controls under the finger
+                assertEquals(platform == MobileOs.IOS, drawer.getParent() != null, platform.name());
+                Event.fireEvent(content, mouse(MouseEvent.MOUSE_DRAGGED, 60, y));
                 assertNotNull(drawer.getParent());
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_DRAGGED, 200, y));
                 assertTrue(panel.getTranslateX() < 0, "follows the finger");
@@ -389,6 +394,70 @@ public class ShellNavigationTest {
         return new TouchSamples(nanos[drags] + restNanos, nanos, x, y);
     }
 
+    // Compose's ModalNavigationDrawer opens by a drag from anywhere on the page, unless a control under the finger takes
+    // it, e.g. a sideways scroller or a swipe row, and never from a text, whose drag selects; Views' DrawerLayout of the
+    // easing scheme and iOS from the edge only
+    @Test
+    public void drawerFromAnywhereWithComposesSchemes() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (var scheme : MobileTheme.AndroidMotion.values()) {
+                FxPlatform.runAndWait(() -> {
+                    var shell = shell(platform, 393, true);
+                    var drawer = drawer(shell);
+                    FxPlatform.setAndroidMotion(shell.getScene(), scheme);
+                    layOut(shell, 393);
+                    String what = platform + " " + scheme;
+                    boolean anywhere = platform == MobileOs.ANDROID && scheme != MobileTheme.AndroidMotion.EASING;
+                    var content = (StackPane) shell.getCurrentPage().getContent();
+                    assertEquals(anywhere, swipes(drawer, content, 150, null), what + " from the middle");
+                    drawer.close();
+                    assertTrue(swipes(drawer, content, EDGE, null), what + " from the edge");
+                    drawer.close();
+
+                    // a control that takes the drag, as a swipe row or the tabs' pages do
+                    var taker = new Region();
+                    taker.setManaged(false);
+                    taker.resizeRelocate(100, 0, 200, 100);
+                    taker.addEventFilter(MouseEvent.MOUSE_DRAGGED,
+                            event -> Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED)));
+                    content.getChildren().add(taker);
+                    assertFalse(swipes(drawer, taker, 150, taker), what + " a control's");
+
+                    // a sideways scroller
+                    var wide = new Region();
+                    wide.setPrefSize(1000, 100);
+                    var scroller = new ScrollPane(wide);
+                    scroller.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+                    scroller.setManaged(false);
+                    scroller.resizeRelocate(0, 120, 393, 100);
+                    content.getChildren().add(scroller);
+                    layOut(shell, 393);
+                    assertFalse(swipes(drawer, wide, 150, wide), what + " a scroller's");
+                    assertNull(drawer.getParent(), what);
+
+                    // a text field's selection
+                    var field = new TextField("Ada Lovelace");
+                    field.setManaged(false);
+                    field.resizeRelocate(100, 240, 250, 56);
+                    content.getChildren().add(field);
+                    layOut(shell, 393);
+                    assertFalse(swipes(drawer, field, 150, field), what + " a text's");
+                });
+            }
+        }
+    }
+
+    // A swipe to the right across a third of the page, picked on the node, whether it leaves the drawer open
+    private static boolean swipes(NavigationDrawer drawer, Node node, double sceneX, Node picked) {
+        double y = node.localToScene(0, 20).getY();
+        Event.fireEvent(node, mouse(MouseEvent.MOUSE_PRESSED, sceneX, y, picked));
+        for (int i = 1; i <= 10; i++) {
+            Event.fireEvent(node, mouse(MouseEvent.MOUSE_DRAGGED, sceneX + i * 15, y, picked));
+        }
+        Event.fireEvent(node, mouse(MouseEvent.MOUSE_RELEASED, sceneX + 150, y, picked));
+        return drawer.isShowing();
+    }
+
     @Test
     public void edgeSwipeLeavesASliderAlone() {
         FxPlatform.runAndWait(() -> {
@@ -541,8 +610,10 @@ public class ShellNavigationTest {
     public void androidDrawerClosesAsMeasured() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, false);
+            FxPlatform.setAndroidMotion(shell.getScene(), MobileTheme.AndroidMotion.EASING);
             var drawer = drawer(shell);
             shell.openDrawer();
+            assertEquals(Motion.SIDE_SHEET_OPEN, drawer.current.getCycleDuration(), "SideSheetDialog's enter");
             shell.finishTransitions();
             drawer.close();
             Animation out = drawer.current;
@@ -564,6 +635,35 @@ public class ShellNavigationTest {
             shell.finishTransitions();
             side.close();
             assertEquals(Motion.SIDE_SHEET_CLOSE, side.current.getCycleDuration(), "the side sheet");
+        });
+    }
+
+    // Compose's ModalNavigationDrawer with the spring schemes: DefaultSpatial in, FastEffects out by a tap, while
+    // the side sheet, which Compose does not have, keeps SideSheetDialog's
+    @Test
+    public void androidDrawerSpringsWithComposeSchemes() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, false);
+            for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
+                FxPlatform.setAndroidMotion(shell.getScene(), scheme);
+                var drawer = drawer(shell);
+                shell.openDrawer();
+                assertEquals(Motion.duration(Motion.Token.DEFAULT_SPATIAL.spring(scheme, false)), drawer.current.getCycleDuration(), scheme + " in");
+                shell.finishTransitions();
+                assertEquals(0, drawer.getPanel().getTranslateX(), 0, scheme + " open");
+                drawer.close();
+                assertEquals(Motion.duration(Motion.Token.FAST_EFFECTS.spring(scheme, false)), drawer.current.getCycleDuration(), scheme + " out");
+                shell.finishTransitions();
+                assertNull(drawer.getParent(), scheme + " closed");
+
+                var side = new SideSheet("Filters", new Label("Content"));
+                side.show(shell);
+                assertEquals(Motion.SIDE_SHEET_OPEN, side.current.getCycleDuration(), scheme + " the side sheet");
+                shell.finishTransitions();
+                side.close();
+                assertEquals(Motion.SIDE_SHEET_CLOSE, side.current.getCycleDuration(), scheme + " the side sheet");
+                shell.finishTransitions();
+            }
         });
     }
 

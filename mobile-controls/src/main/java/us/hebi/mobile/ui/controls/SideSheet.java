@@ -29,6 +29,7 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.ui.controls.motion.Spring;
 import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 import java.util.ArrayList;
@@ -39,9 +40,10 @@ import java.util.function.LongSupplier;
 /**
  * A panel ("panel") from a side of the root over a scrim, inside the scene: Material 3's modal side sheet
  * at the end edge with a title and a close button, and the base of the {@link NavigationDrawer} at the
- * start edge. It slides with Material's curves on Android and the sheet's spring on iOS, which has no side
- * sheet. A tap on the scrim, back through {@link MobileRoot#back} or a swipe towards its edge closes it. The
- * root's keyboard shortens the body, so content in a ScrollPane scrolls the focused field above it.
+ * start edge. It slides with Material's curves on Android, the drawer with Compose's springs where the motion
+ * scheme has them, and with the sheet's spring on iOS, which has no side sheet. A tap on the scrim, back through
+ * {@link MobileRoot#back} or a swipe towards its edge closes it. The root's keyboard shortens the body, so content
+ * in a ScrollPane scrolls the focused field above it.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -209,7 +211,8 @@ public class SideSheet extends StackPane implements Overlay {
         }
     }
 
-    // a fling decides, otherwise whether more than half of it shows, as DrawerLayout does
+    // a fling decides, otherwise whether more than half of it shows, as Compose's ModalNavigationDrawer and
+    // DrawerLayout do
     void dragReleased() {
         // [px/s] towards opening, none left of a finger that stopped before it lifted
         double velocity = opening(finger.lift(nanoTime.getAsLong(), motion.get()));
@@ -291,7 +294,14 @@ public class SideSheet extends StackPane implements Overlay {
         } else if (motion.get() == Motion.Style.ANDROID) {
             Duration duration;
             Interpolator curve;
-            if (Double.isNaN(pixelsPerSecond) && (target == 1 || !start)) {
+            // Compose's ModalNavigationDrawer: DefaultSpatial in, FastEffects out by a tap, a released drag settles as
+            // DrawerLayout's
+            Spring spring = start && Double.isNaN(pixelsPerSecond)
+                    ? (target == 1 ? Motion.Token.DEFAULT_SPATIAL : Motion.Token.FAST_EFFECTS).spring(scheme.get(), this) : null;
+            if (spring != null) {
+                duration = Motion.duration(spring);
+                curve = Motion.curve(spring);
+            } else if (Double.isNaN(pixelsPerSecond) && (target == 1 || !start)) {
                 duration = target == 1 ? Motion.SIDE_SHEET_OPEN : Motion.SIDE_SHEET_CLOSE;
                 curve = Motion.EMPHASIZED;
             } else {
@@ -430,6 +440,7 @@ public class SideSheet extends StackPane implements Overlay {
     // 0 hidden, 1 showing
     private final DoubleProperty progress = new SimpleDoubleProperty();
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     // on the way in or out, also for the tests
     Animation current;
     private double motionTarget;
@@ -443,15 +454,17 @@ public class SideSheet extends StackPane implements Overlay {
     LongSupplier nanoTime = System::nanoTime;
 
     private static final double PRECISION = 0.001;
-    // DrawerLayout's minimum fling, in dp/s
+    // the minimum fling of Compose's drawer (DrawerVelocityThreshold) and DrawerLayout's, in dp/s
     private static final double MIN_FLING_VELOCITY = 400;
 
     private static final CssMetaData<SideSheet, Motion.Style> MOTION = Motion.styleMetaData(sheet -> sheet.motion);
+    private static final CssMetaData<SideSheet, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(sheet -> sheet.scheme);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(StackPane.getClassCssMetaData());
         list.add(MOTION);
+        list.add(SCHEME);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 

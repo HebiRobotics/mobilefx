@@ -109,6 +109,7 @@ public class Shell extends StackPane {
         pages.addEventFilter(MouseEvent.MOUSE_PRESSED, this::drawerEdgePressed);
         pages.addEventFilter(MouseEvent.MOUSE_DRAGGED, this::drawerEdgeDragged);
         pages.addEventFilter(MouseEvent.MOUSE_RELEASED, this::drawerEdgeReleased);
+        pages.addEventFilter(Gestures.CANCELED, this::drawerEdgeCanceled);
         compact.addListener((obs, old, value) -> {
             pseudoClassStateChanged(COMPACT, value);
             applyChrome();
@@ -795,17 +796,38 @@ public class Shell extends StackPane {
 
     /* The drawer's swipe from the left edge on a tab's first page, where iOS has no swipe back. The filters
        are on both platforms, but Android's gesture navigation takes the edge first for its back gesture, so
-       there it only reaches the app with the navigation buttons. */
+       there it only reaches the app with the navigation buttons. Compose's ModalNavigationDrawer takes a
+       drag from anywhere on the page with the standard and expressive schemes, after the controls under it. */
 
     private void drawerEdgePressed(MouseEvent event) {
         drawerStart = null;
+        var node = event.getPickResult().getIntersectedNode();
+        drawerAnywhere = isMaterial() && scheme.get() != MobileTheme.AndroidMotion.EASING;
         if (drawer == null || event.getButton() != MouseButton.PRIMARY || current != null && current.stack.size() > 1 || isSheetShowing()
-                || pages.sceneToLocal(event.getSceneX(), event.getSceneY()).getX() > EDGE_WIDTH
-                || Drag.isWithin(event.getPickResult().getIntersectedNode())) {
+                || !drawerAnywhere && pages.sceneToLocal(event.getSceneX(), event.getSceneY()).getX() > EDGE_WIDTH
+                || Drag.isWithin(node) || drawerAnywhere && (Scrolling.isClaimed(node, pages, true) || isInTextInput(node))) {
             return;
         }
         drawerStart = new Point2D(event.getSceneX(), event.getSceneY());
         drawerSwiping = false;
+        drawerWaiting = false;
+    }
+
+    // a text's own drag, which selects or moves the caret, as DrawerLayout leaves it
+    private boolean isInTextInput(Node node) {
+        for (; node != null && node != pages; node = node.getParent()) {
+            if (node instanceof TextInputControl) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // a control under the finger that took the drag, e.g. a swipe row or the tabs' pages
+    private void drawerEdgeCanceled(Event event) {
+        if (!drawerSwiping) {
+            drawerStart = null;
+        }
     }
 
     private void drawerEdgeDragged(MouseEvent event) {
@@ -824,9 +846,15 @@ public class Shell extends StackPane {
             drawerStart = null;
             return;
         }
+        // away from the edge the controls under the finger see this drag first and may take it, then the drawer the next,
+        // which also holds back a swipe from the edge by one drag
+        if (drawerAnywhere && !drawerWaiting) {
+            drawerWaiting = true;
+            return;
+        }
+        drawerSwiping = true;
         // not consumed, as for the swipe back
         Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
-        drawerSwiping = true;
         drawer.showDragged(this, event.getSceneX(), event.isSynthesized());
     }
 
@@ -1118,9 +1146,13 @@ public class Shell extends StackPane {
     // the sheet of showSheet until it closes
     private ModalSheet sheet;
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     private NavigationDrawer drawer;
     private Point2D drawerStart;
     private boolean drawerSwiping;
+    // a drawer swipe from anywhere on the page, which waits one drag for the controls under the finger
+    private boolean drawerAnywhere;
+    private boolean drawerWaiting;
     private Animation pageMotion;
     private Runnable pageMotionEnd;
     private Point2D edgeStart;
@@ -1147,7 +1179,7 @@ public class Shell extends StackPane {
     private static final double PARALLAX = 0.30;
     private static final double PAGE_PRECISION = 0.001;
     // UIKit's edge swipe starts within about 20 pt of the edge and goes back when the page would coast past half,
-    // DrawerLayout's drag starts within 20 dp
+    // DrawerLayout's drag of the easing scheme starts within 20 dp
     private static final double EDGE_WIDTH = 20;
     private static final double EDGE_PROJECTION_SECONDS = 0.15;
     // [px/s] a faster flick would only shorten the spring to nothing
@@ -1161,11 +1193,13 @@ public class Shell extends StackPane {
     private static final Duration PAN = Duration.millis(250);
 
     private static final CssMetaData<Shell, Motion.Style> MOTION = Motion.styleMetaData(shell -> shell.motion);
+    private static final CssMetaData<Shell, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(shell -> shell.scheme);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(StackPane.getClassCssMetaData());
         list.add(MOTION);
+        list.add(SCHEME);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 

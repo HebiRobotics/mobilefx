@@ -10,6 +10,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
+import javafx.scene.transform.Scale;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +20,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Equal segments at the theme's height, the indicator under the selection, springing on iOS and
- * jumping on Android, a pressed segment that dims in its shape, a selection that a tap cannot clear, and
+ * jumping on Android with a check before the selected label, a pressed segment that dims in its shape, a
+ * selection that a tap cannot clear, and
  * on iOS a drag of the selected segment that takes the indicator along and selects where it lifts, and one
  * from another segment that leaves the indicator until then
  *
@@ -177,6 +179,95 @@ public class SegmentedControlTest {
             control.select(2);
             assertEquals(1, indicator(control).getOpacity(), "no fade on the slide");
         });
+    }
+
+    // Compose's SegmentedButton: an 18 dp check 8 dp before the selected label, which moves aside by half of that
+    // room, every segment wide enough for it; none on iOS
+    @Test
+    public void androidCheckBeforeTheSelectedLabel() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var control = new SegmentedControl("One", "Two", "Three");
+                control.select(0);
+                layOut(platform, true, control);
+                var check = (Region) control.lookup(".check");
+                var segments = control.getSegments();
+                if (platform == MobileOs.IOS) {
+                    assertFalse(check.isVisible());
+                    for (var segment : segments) {
+                        assertEquals(0, label(segment).getTranslateX(), segment.getText());
+                    }
+                    return;
+                }
+                assertTrue(check.isVisible());
+                assertEquals(18, check.getWidth());
+                assertEquals(18, check.getHeight());
+                assertCheckBefore(control, 0);
+                for (var segment : segments) {
+                    double label = label(segment).getLayoutBounds().getWidth();
+                    assertTrue(segment.getWidth() >= 12 + 26 + label + 12, segment.getText() + " room for the check");
+                }
+
+                control.select(2);
+                control.layout();
+                assertCheckBefore(control, 2);
+                assertEquals(0, label(segments.get(0)).getTranslateX(), "back in the middle");
+                assertEquals(0, label(segments.get(1)).getTranslateX());
+
+                control.getSegments().remove(2);
+                control.layout();
+                assertFalse(check.isVisible(), "without a selection");
+            });
+        }
+    }
+
+    // grows and fades in on the scheme's springs while the label moves aside and the other one's back; easing has none
+    // as Views' MaterialButtonToggleGroup
+    @Test
+    public void androidCheckGrowsIn() throws Exception {
+        for (var scheme : MobileTheme.AndroidMotion.values()) {
+            FxPlatform.runAndWait(() -> {
+                var control = new SegmentedControl("One", "Two", "Three");
+                control.select(0);
+                layOut(MobileOs.ANDROID, false, control);
+                FxPlatform.setAndroidMotion(control.getScene(), scheme);
+                control.getScene().getRoot().applyCss();
+                control.select(2);
+                control.layout();
+                var check = (Region) control.lookup(".check");
+                var segments = control.getSegments();
+                var scale = (Scale) check.getTransforms().get(0);
+                if (scheme == MobileTheme.AndroidMotion.EASING) {
+                    assertFalse(check.isVisible(), scheme.name());
+                    for (var segment : segments) {
+                        assertEquals(0, label(segment).getTranslateX(), scheme + " " + segment.getText());
+                    }
+                } else {
+                    assertTrue(check.isVisible(), scheme.name());
+                    assertEquals(0, scale.getX(), scheme.name() + " grows from nothing");
+                    assertEquals(check.getHeight(), scale.getPivotY(), scheme.name() + " from its lower left corner");
+                    assertEquals(0, check.getOpacity(), scheme.name());
+                    assertEquals(0, label(segments.get(2)).getTranslateX(), scheme.name() + " still in the middle");
+                    assertEquals(13, label(segments.get(0)).getTranslateX(), scheme.name() + " still aside");
+                }
+            });
+        }
+    }
+
+    // the check's right edge the gap before the label that moved aside for it
+    private static void assertCheckBefore(SegmentedControl control, int index) {
+        var check = (Region) control.lookup(".check");
+        var segment = control.getSegments().get(index);
+        var label = label(segment);
+        assertTrue(check.isVisible());
+        assertEquals(13, label.getTranslateX(), segment.getText() + " aside");
+        double labelLeft = segment.getLayoutX() + label.getBoundsInParent().getMinX();
+        assertEquals(labelLeft - 8, check.getLayoutX() + check.getWidth(), 0.5, segment.getText());
+        assertEquals(segment.getLayoutY() + segment.getHeight() / 2, check.getLayoutY() + check.getHeight() / 2, 0.5);
+    }
+
+    private static Node label(ToggleButton segment) {
+        return segment.lookup(".text");
     }
 
     @Test

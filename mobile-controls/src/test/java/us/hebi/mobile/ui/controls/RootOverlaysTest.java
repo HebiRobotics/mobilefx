@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * The library's overlays on the root's layers: each on its own layer and none in the shell, back and Escape
  * from the top down, a navigation that leaves the dialog, the focus a sheet takes and gives back, on Android
  * without the keyboard, the focus that Android's alert leaves with a field, the bounce of a sheet's list that the shell's finishTransitions ends, the keyboard under
- * a sheet without a shell, and the error where there is no root.
+ * a sheet without a shell, the drag that lets Android's sheet go, and the error where there is no root.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -560,6 +560,28 @@ public class RootOverlaysTest {
             assertEquals(1, shell.getChildrenUnmodifiable().size(), "nor in the shell");
             assertFalse(shell.isSheetShowing());
         });
+    }
+
+    // Android's sheet of 400 px dragged down: Compose's ModalBottomSheet with the spring schemes, BottomSheetBehavior
+    // with the easing scheme
+    @Test
+    public void androidSheetLetsGoAsTheScheme() {
+        for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
+            assertTrue(ModalSheet.dismisses(scheme, 10, 125, 400), scheme + ": a fling");
+            assertFalse(ModalSheet.dismisses(scheme, 390, -125, 400), scheme + ": a fling back up");
+            assertTrue(ModalSheet.dismisses(scheme, 56, 100, 400), scheme + ": a slow finger past 56 dp");
+            assertFalse(ModalSheet.dismisses(scheme, 55, 100, 400), scheme + ": short of it");
+            assertTrue(ModalSheet.dismisses(scheme, 350, -100, 400), scheme + ": a slow finger back up within 56 dp of the end");
+            assertFalse(ModalSheet.dismisses(scheme, 340, -100, 400), scheme + ": farther up");
+            assertTrue(ModalSheet.dismisses(scheme, 201, 0, 400), scheme + ": at rest, the nearer end");
+            assertFalse(ModalSheet.dismisses(scheme, 199, 0, 400), scheme.name());
+        }
+        var easing = MobileTheme.AndroidMotion.EASING;
+        assertTrue(ModalSheet.dismisses(easing, 201, 0, 400), "half of it");
+        assertFalse(ModalSheet.dismisses(easing, 199, 400, 400), "short of half, too slow");
+        assertTrue(ModalSheet.dismisses(easing, 101, 1000, 400), "a fast finger half of it 0.1 s ahead");
+        assertFalse(ModalSheet.dismisses(easing, 99, 1000, 400), "short of it");
+        assertFalse(ModalSheet.dismisses(easing, 300, -50, 400), "on its way up");
     }
 
     private static List<Node> overlays(MobileRoot root, Layer layer) {
