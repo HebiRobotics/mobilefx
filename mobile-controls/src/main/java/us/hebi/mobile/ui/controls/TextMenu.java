@@ -6,6 +6,7 @@ import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.MouseEvent;
@@ -13,6 +14,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.stage.Popup;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -22,7 +25,8 @@ import java.util.Map;
  * (style class "text-menu", items "item", lines "hairline"). It shows on the menu layer of the control's
  * {@link MobileRoot}, above the text handles and below the lens, where its shadow takes no press and a handle
  * beside it stays the finger's. A tap elsewhere, back and a navigation close it, and the tap still reaches what
- * it hit. Without a root it is a Popup, which keeps its window clear of the handles.
+ * it hit. Without a root it is a Popup, which keeps its window clear of the handles. On iOS the items that do not
+ * fit the width go to further pages behind UIKit's chevrons (style class "pager"), which replace them in place.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -31,6 +35,8 @@ final class TextMenu {
 
     TextMenu() {
         bar.getStyleClass().add("text-menu");
+        next = pager(true);
+        previous = pager(false);
         fade.setNode(bar);
         popup.setAutoHide(true);
         popup.setHideOnEscape(true);
@@ -49,13 +55,8 @@ final class TextMenu {
             hide();
             return;
         }
-        bar.getChildren().clear();
+        this.items.clear();
         for (var item : items.entrySet()) {
-            if (ios && !bar.getChildren().isEmpty()) {
-                var hairline = new Region();
-                hairline.getStyleClass().add("hairline");
-                bar.getChildren().add(hairline);
-            }
             var label = Gestures.buttonLabel(item.getKey());
             label.getStyleClass().add("item");
             label.setMinWidth(Region.USE_PREF_SIZE);
@@ -63,14 +64,93 @@ final class TextMenu {
                 hide();
                 item.getValue().run();
             });
-            bar.getChildren().add(label);
+            this.items.add(label);
         }
+        this.control = control;
+        this.line = line;
+        this.around = around;
+        this.ios = ios;
+        page = 0;
+        place();
+    }
+
+    private void place() {
         var root = MobileRoot.of(control);
         if (root == null) {
             showInWindow(control, control.localToScreen(around), ios);
         } else {
             showOnLayer(root, control, line, around, ios);
         }
+    }
+
+    // UIKit's next page of items or the last one, in place
+    private void turn(int pages) {
+        page += pages;
+        place();
+    }
+
+    /**
+     * Lays the items into the bar, on iOS as many as fit with UIKit's chevron to the next page at the end, after
+     * the first page from the one back at the start
+     *
+     * @param available [px] the width the bar may take
+     */
+    private void fill(double available) {
+        bar.getChildren().setAll(items);
+        if (!ios) {
+            return;
+        }
+        bar.getChildren().addAll(hairline(), next, previous);
+        bar.applyCss();
+        double hairline = bar.getChildren().get(items.size()).prefWidth(-1);
+        double pager = Math.max(next.prefWidth(-1), previous.prefWidth(-1));
+        double insets = bar.snappedLeftInset() + bar.snappedRightInset();
+        double[] widths = items.stream().mapToDouble(item -> item.prefWidth(-1)).toArray();
+        // where each page starts, and the end of the last
+        var starts = new ArrayList<Integer>();
+        for (int start = 0; start < widths.length; ) {
+            starts.add(start);
+            double width = insets + (start > 0 ? pager + hairline : 0) + widths[start];
+            int end = start + 1;
+            while (end < widths.length && width + hairline + widths[end] + (end + 1 < widths.length ? hairline + pager : 0) <= available) {
+                width += hairline + widths[end];
+                end++;
+            }
+            start = end;
+        }
+        page = Math.max(0, Math.min(page, starts.size() - 1));
+        int from = starts.get(page);
+        int to = page + 1 < starts.size() ? starts.get(page + 1) : items.size();
+        bar.getChildren().clear();
+        if (page > 0) {
+            bar.getChildren().add(previous);
+        }
+        for (int i = from; i < to; i++) {
+            if (!bar.getChildren().isEmpty()) {
+                bar.getChildren().add(hairline());
+            }
+            bar.getChildren().add(items.get(i));
+        }
+        if (to < items.size()) {
+            bar.getChildren().addAll(hairline(), next);
+        }
+    }
+
+    private static Region hairline() {
+        var hairline = new Region();
+        hairline.getStyleClass().add("hairline");
+        return hairline;
+    }
+
+    // UIKit's chevron item, the one back is the same glyph turned by the stylesheet, which a right-to-left bar mirrors
+    private Label pager(boolean forward) {
+        var pager = Gestures.buttonLabel(null);
+        pager.getStyleClass().addAll("item", "pager", forward ? "next" : "previous");
+        pager.setGraphic(Icons.CHEVRON.create());
+        pager.setMinWidth(Region.USE_PREF_SIZE);
+        pager.setAccessibleText(forward ? "More" : "Previous");
+        Gestures.install(pager).onTap(() -> turn(forward ? 1 : -1));
+        return pager;
     }
 
     private void showOnLayer(MobileRoot root, TextInputControl control, Bounds line, Bounds around, boolean ios) {
@@ -91,6 +171,7 @@ final class TextMenu {
         this.ios = ios;
         tapping = false;
         var layer = root.getLayer(MobileRoot.Layer.MENU);
+        fill(layer.getWidth() - 2 * MARGIN);
         bar.applyCss();
         bar.autosize();
         double width = bar.getWidth();
@@ -151,6 +232,7 @@ final class TextMenu {
         if (!popup.isShowing()) {
             popup.show(control, anchor.getCenterX(), anchor.getMinY());
         }
+        fill(scene.getWidth() - 2 * (ios ? MARGIN : ANDROID_SIDE_MARGIN));
         bar.applyCss();
         bar.autosize();
         var window = scene.getWindow();
@@ -250,6 +332,15 @@ final class TextMenu {
     private final FadeTransition fade = new FadeTransition();
     private final EventHandler<MouseEvent> pressedInScene = this::pressedInScene;
     private final EventHandler<MouseEvent> releasedInScene = this::releasedInScene;
+    private final List<Label> items = new ArrayList<>();
+    private final Label next;
+    private final Label previous;
+    // what the menu shows for, again on a turn of the page
+    private TextInputControl control;
+    private Bounds line;
+    private Bounds around;
+    // of UIKit's pages of items, the first at every show
+    private int page;
     // while it shows on a layer
     private MobileRoot root;
     private TextInputControl owner;

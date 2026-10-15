@@ -47,6 +47,16 @@ $title-font-weight: null !default;
 $title-padding-bottom: 0 !default;
 $title-role: section !default;
 $title-color: -color-fg-muted !default;
+// a submenu's row: the glyph at its end from settings/icons, at its own size where that is set
+$submenu-arrow: "chevron-right" !default;
+$submenu-arrow-size: null !default;
+// the row above a submenu's items that leads back: its glyph (Icons.BACK, Icons.ARROW_BACK) from the rows' start,
+// then the space to the title
+$header-height: $row-height !default;
+$header-role: body !default;
+$header-font-family: null !default;
+$header-glyph-color: -color-fg-muted !default;
+$header-glyph-gap: 4px !default;
 $shadow-radius: 32px !default;
 $shadow-offset-y: 8px !default;
 // the closed box of a ComboBox and a ChoiceBox: selected for the selected value's width, widest for the
@@ -147,6 +157,34 @@ $list-max-width: null !default;
     -fx-font-family: $title-font-family;
     -fx-font-weight: $title-font-weight;
     @include type($title-role);
+  }
+
+  .menu > .right-container > .arrow {
+    @include icons.get($submenu-arrow, false);
+    -fx-min-width: $submenu-arrow-size;
+    -fx-min-height: $submenu-arrow-size;
+  }
+
+  // The row that leads back from a submenu's items (MenuRows), with the glyph of the theme's back button
+  .menu-item.submenu-header {
+    -fx-pref-height: $header-height;
+    @include type($header-role);
+
+    > .graphic-container {
+      -fx-padding: 0 $header-glyph-gap 0 0;
+
+      > .icon {
+        -fx-border-color: $header-glyph-color;
+      }
+
+      > .icon-#{if($ios, "arrow_back", "back")} {
+        visibility: hidden;
+      }
+    }
+
+    > .label {
+      -fx-font-family: $header-font-family;
+    }
   }
 
   .separator-menu-item {

@@ -46,6 +46,18 @@ $color-pressed: -color-base-7 !default;
     }
   }
 
+  // UIKit's chevrons to the next page of items and back (TextMenu), the one back turned, which a right-to-left
+  // bar mirrors
+  > .pager {
+    .icon {
+      -fx-border-color: -color-text-menu-fg;
+    }
+
+    &.previous .icon {
+      -fx-rotate: 180;
+    }
+  }
+
   > .hairline {
     -fx-background-color: -color-text-menu-hairline;
     -fx-min-width: $hairline;

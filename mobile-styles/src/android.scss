@@ -154,7 +154,15 @@
   // Compose's DropdownMenuGroupLabel (androidx-main eeb1531, 2026-10-15): Label Large in the group's content
   // colour (onSurface), 32 dp tall, the text centred and at the rows' start
   $title-role: label,
-  $title-color: -color-fg-default
+  $title-color: -color-fg-default,
+  // Views' PopupMenu's submenu (not measured): AppCompat's arrow_drop_right at a row's end, and in place a header
+  // row of 48 dp, arrow_back at the rows' 16 dp and the title in Label Large 12 dp after it
+  $submenu-arrow: "arrow-right",
+  $submenu-arrow-size: 24px,
+  $header-role: label,
+  $header-font-family: "Roboto Medium",
+  $header-glyph-color: -color-fg-default,
+  $header-glyph-gap: 12px
 );
 // android.widget.Magnifier on a Samsung S20 (Android 13): 100 x 48 dp, its lower edge 19 dp above the line's
 // middle. The Android 16 phone (Android 16) has the same box 8.6 dp above the line's top, within 1 dp of that, and

@@ -305,6 +305,7 @@ public final class SceneMenu extends Region implements Overlay {
 
     private void closed() {
         stopMotion();
+        stopResize();
         rows.dispose();
         if (root != null) {
             root.hide(MobileRoot.Layer.MENU, this);
@@ -405,6 +406,54 @@ public final class SceneMenu extends Region implements Overlay {
         }
     }
 
+    // A submenu's rows in place of the last ones: the card from its height to theirs on UIMenu's spring, Compose's
+    // FastSpatial or Views' expansion, with cross-fade at once as the rows fade anyway
+    private void rowsReplaced() {
+        stopResize();
+        resizeFrom = card.getHeight();
+        if (!Motion.isOn(this) || Motion.isCrossFade(this) || resizeFrom <= 0) {
+            return;
+        }
+        if (android) {
+            var size = Motion.Token.FAST_SPATIAL.spring(scheme.get(), this);
+            var curve = size == null ? Motion.ENTER : Motion.curve(size);
+            var duration = size == null ? Motion.MENU_EXPAND : Motion.duration(size);
+            resize = new Transition() {
+                {
+                    setCycleDuration(duration);
+                    setInterpolator(Interpolator.LINEAR);
+                }
+
+                @Override
+                protected void interpolate(double fraction) {
+                    resizing(curve.interpolate(0.0, 1.0, fraction));
+                }
+            };
+        } else {
+            var spring = new SpringTransition(PRECISION, this::resizing);
+            spring.set(0);
+            spring.animateTo(Motion.MENU, 1);
+            resize = spring;
+        }
+        resizing(0);
+        resize.setOnFinished(event -> stopResize());
+        resize.play();
+    }
+
+    private void resizing(double progress) {
+        resizeProgress = progress;
+        requestLayout();
+    }
+
+    private void stopResize() {
+        if (resize != null) {
+            resize.setOnFinished(null);
+            resize.stop();
+            resize = null;
+            requestLayout();
+        }
+    }
+
     private void play(Animation animation, Runnable onFinished) {
         motion = animation;
         // a scaled menu repaints every row each frame (~15 ms for 26 rows on the S20), a cached one scales a texture
@@ -483,6 +532,9 @@ public final class SceneMenu extends Region implements Overlay {
         double above = box.getMinY() - area.getMinY();
         boolean down = over ? box.getCenterY() < area.getMinY() + area.getHeight() / 2
                 : height <= below || height > above && below >= above;
+        if (resize != null) {
+            height = resizeFrom + (height - resizeFrom) * resizeProgress;
+        }
         // rows and a list scroll in their room, a calendar cannot shrink and lies over its field rather than the bars
         height = Math.max(Math.min(height, over ? area.getHeight() : Math.max(0, down ? below : above)), card.minHeight(-1));
         double x = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(box.getMinX(), area.getMaxX() - TextMenu.MARGIN - width));
@@ -528,7 +580,7 @@ public final class SceneMenu extends Region implements Overlay {
         }
     };
     private final Region surface = new Region();
-    private final MenuRows rows = new MenuRows(item -> close());
+    private final MenuRows rows = new MenuRows(item -> close(), this::rowsReplaced);
     private final StackPane card = new StackPane(rows);
     // what the open and close motion moves
     private final Group frame = new Group(surface, card);
@@ -544,6 +596,11 @@ public final class SceneMenu extends Region implements Overlay {
     private boolean over;
     private boolean android;
     private Animation motion;
+    // the card's height after a submenu's rows took the place of the last ones, stepped by the tests
+    Animation resize;
+    // [px] the card's height before, and how far it went toward the rows' own
+    private double resizeFrom;
+    private double resizeProgress;
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
 
     // the style class of a section's caption

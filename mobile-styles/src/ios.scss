@@ -157,7 +157,10 @@
   $shadow-offset-y: 8px,
   $box-width: selected,
   $list-min-width: 250px,
-  $list-max-width: 300px
+  $list-max-width: 300px,
+  // UIMenu's child menu (not measured): a 44 pt row with chevron.left at the marks' place and the title where
+  // the rows' text starts after a mark
+  $header-height: 44px
 );
 // UIKit's loupe of iOS 27: a capsule of 117 x 86 pt, its lower edge 20.8 pt above the top of the line, over a
 // held finger and over a dragged end of a selection alike

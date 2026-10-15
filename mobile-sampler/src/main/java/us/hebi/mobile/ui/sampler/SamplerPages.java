@@ -22,6 +22,7 @@ import javafx.scene.control.DialogPane;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.Menu;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.Pagination;
@@ -446,12 +447,13 @@ public class SamplerPages {
                 section("Carousel, uncontained"), carousel(Carousel.Layout.UNCONTAINED, 120));
     }
 
-    // the three that open a menu, to tap
+    // the three that open a menu, to tap, the button's with a submenu last
     private static Region menus() {
         var disabled = new MenuItem("Disabled");
         disabled.setDisable(true);
+        var sort = new Menu("Sort by", null, new MenuItem("Name"), new MenuItem("Date"), new MenuItem("Size"));
         var menu = new MenuButton("Menu", null, new MenuItem("Copy"), new MenuItem("Duplicate"),
-                new SeparatorMenuItem(), new MenuItem("Rename"), disabled);
+                new SeparatorMenuItem(), new MenuItem("Rename"), disabled, sort);
         var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three", "Four"));
         choice.getSelectionModel().select(1);
         var combo = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry", "Date"));

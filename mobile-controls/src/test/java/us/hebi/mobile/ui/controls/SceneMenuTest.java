@@ -41,6 +41,7 @@ import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.SplitMenuButton;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.image.ImageView;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.control.skin.DatePickerSkin;
 import javafx.scene.input.ContextMenuEvent;
@@ -63,6 +64,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.MobileRoot.Layer;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
 import us.hebi.mobile.ui.controls.motion.SpringTransitions;
 
 import java.time.LocalDate;
@@ -1924,6 +1926,86 @@ public class SceneMenuTest {
             assertEquals(List.of("Inner"), fired);
             assertFalse(button.isShowing(), "closed by the choice");
             assertFalse(more.isShowing());
+        });
+    }
+
+    // the row that leads back is first, a button with the submenu's title after the theme's back glyph, and a Menu
+    // without items is dimmed and opens nothing, as UIMenu's
+    @Test
+    public void submenuUnderAHeaderThatLeadsBack() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            boolean ios = platform == MobileOs.IOS;
+            var more = new Menu("More", null, new MenuItem("Inner"), new MenuItem("Other"));
+            var empty = new Menu("Empty");
+            var button = (MenuButton) control(platform, "MenuButton");
+            FxPlatform.runAndWait(() -> button.getItems().setAll(new MenuItem("One"), more, empty));
+            var page = page(button, 100, 60);
+            FxPlatform.runAndWait(button::show);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var row = rows(page.root).get(2);
+                assertTrue(row.getPseudoClassStates().contains(PseudoClass.getPseudoClass("disabled")), platform + ": dimmed");
+                assertEquals(true, row.queryAccessibleAttribute(AccessibleAttribute.DISABLED), platform.name());
+                fire(row);
+                assertFalse(empty.isShowing(), platform + ": opens nothing");
+                assertEquals(List.of("One", "More", "Empty"), rows(page.root).stream().map(SceneMenuTest::text).toList(), platform.name());
+                fire(rows(page.root).get(1));
+                page.root.applyCss();
+                page.root.layout();
+                var rows = rows(page.root);
+                assertEquals(List.of("More", "Inner", "Other"), rows.stream().map(SceneMenuTest::text).toList(), platform.name());
+                var header = (Region) rows.get(0);
+                assertTrue(header.getStyleClass().contains("submenu-header"), platform.name());
+                assertEquals(AccessibleRole.BUTTON, header.getAccessibleRole(), platform.name());
+                assertEquals("More", header.queryAccessibleAttribute(AccessibleAttribute.TEXT), platform.name());
+                assertNull(header.lookup(".arrow"), platform + ": no arrow of its own");
+                var glyph = header.lookup(ios ? ".icon-back" : ".icon-arrow_back");
+                assertTrue(glyph.isVisible(), platform.name());
+                assertFalse(header.lookup(ios ? ".icon-arrow_back" : ".icon-back").isVisible(), platform + ": the other platform's");
+                var label = header.lookup(".label");
+                assertTrue(bounds(glyph).getMaxX() <= bounds(label).getMinX(), platform + ": the glyph leads");
+                assertEquals(ios ? 44 : 48, header.getHeight(), platform.name());
+                // at once without motion, the card as tall as the submenu's rows
+                var card = menu(page.root).getCard();
+                double rowsHeight = rows.stream().mapToDouble(node -> ((Region) node).getHeight()).sum();
+                assertEquals(card.snappedTopInset() + rowsHeight + card.snappedBottomInset(), card.getHeight(), 0.5, platform.name());
+                assertEquals(card.prefHeight(-1), card.getHeight(), 0.5, platform.name());
+                fire(header);
+                assertEquals(List.of("One", "More", "Empty"), rows(page.root).stream().map(SceneMenuTest::text).toList(), platform + ": back");
+                assertFalse(more.isShowing(), platform.name());
+                button.hide();
+            });
+        }
+    }
+
+    // UIMenu's spring takes the card from its height to the submenu's while the rows cross-fade
+    @Test
+    public void submenuRowsCrossFadeAndTheCardFollows() throws Exception {
+        var more = new Menu("More", null, IntStream.rangeClosed(1, 6).mapToObj(i -> new MenuItem("Inner " + i)).toArray(MenuItem[]::new));
+        var button = (MenuButton) control(MobileOs.IOS, "MenuButton");
+        FxPlatform.runAndWait(() -> {
+            button.getItems().add(more);
+            MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL);
+        });
+        var page = page(button, 100, 60);
+        FxPlatform.runAndWait(button::show);
+        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !menu(page.root).lookup(".menu-surface").getParent().isCache()));
+        FxPlatform.runAndWait(() -> {
+            var menu = menu(page.root);
+            var card = menu.getCard();
+            double before = card.getHeight();
+            fire(rows(page.root).get(4));
+            page.root.applyCss();
+            page.root.layout();
+            assertEquals(before, card.getHeight(), 0.5, "where it was");
+            var rows = (Region) card.lookup(".menu-rows");
+            var last = rows.getChildrenUnmodifiable().stream().filter(node -> node instanceof ImageView).findFirst().orElseThrow();
+            assertEquals(1, last.getOpacity(), 0, "the last rows, still shown");
+            SpringTransitions.interpolate((SpringTransition) menu.resize, 1);
+            page.root.layout();
+            assertEquals(card.prefHeight(-1), card.getHeight(), 0.5, "as tall as the submenu's rows");
+            assertTrue(card.getHeight() > before, "taller");
+            button.hide();
         });
     }
 
