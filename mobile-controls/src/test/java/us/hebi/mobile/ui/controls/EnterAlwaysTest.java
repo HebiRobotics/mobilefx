@@ -1,0 +1,469 @@
+package us.hebi.mobile.ui.controls;
+
+import com.sun.javafx.scene.SceneHelper;
+import javafx.animation.Animation;
+import javafx.css.PseudoClass;
+import javafx.event.Event;
+import javafx.event.EventHandler;
+import javafx.event.EventType;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Material 3's enterAlways top app bar: the bar's row hides 1:1 with the page's scroll down and shows again 1:1 on
+ * any scroll up, also far from the top, up to the safe area's padding, which stays. The content's top follows the
+ * row, a pull past the top leaves it, and the pinned default and iOS stay as they were.
+ *
+ * @author Florian Enner
+ * @since 15 Oct 2026
+ */
+public class EnterAlwaysTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @Test
+    public void followsTheScrollOnAndroid() {
+        FxPlatform.runAndWait(() -> {
+            var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
+            var shell = phone(MobileOs.ANDROID, page);
+            var bar = page.getTopAppBar();
+            var title = bar.lookup(".title");
+            assertEquals(STATUS_BAR + 64, bar.getHeight(), "the row under the status bar");
+            double titleTop = inScene(title).getMinY();
+            double viewportTop = inScene(page.scroll.lookup(".viewport")).getMinY();
+            assertEquals(STATUS_BAR + 64, viewportTop);
+
+            // [px] scrolled to, the bar's offset after it: down hides, up shows at once, wherever the page is
+            double[][] steps = {{30, -30}, {64, -64}, {400, -64}, {380, -44}, {370, -34}, {500, -64}, {450, -14},
+                    {420, 0}, {300, 0}, {340, -40}, {10, 0}, {0, 0}};
+            for (double[] step : steps) {
+                scrollTo(shell, page.scroll, step[0]);
+                double offset = step[1];
+                String at = "at " + step[0];
+                assertEquals(offset, bar.getHeightOffset(), 0.5, at);
+                assertEquals(titleTop + offset, inScene(title).getMinY(), 0.5, "the title goes with the row " + at);
+                assertEquals(STATUS_BAR + 64 + offset, bar.localToScene(bar.getClip() == null
+                        ? bar.getLayoutBounds() : bar.getClip().getLayoutBounds()).getMaxY(), 0.5, "the bar's end " + at);
+                var viewport = page.scroll.lookup(".viewport");
+                assertEquals(viewportTop + offset, viewport.localToScene(viewport.getClip().getLayoutBounds()).getMinY(), 0.5,
+                        "the content shows from the bar's end " + at);
+                // the rows stay where the scroll puts them, the bar slides over them
+                assertEquals(viewportTop - step[0], inScene(page.rows).getMinY(), 0.5, "the rows " + at);
+                if (offset < 0) {
+                    assertTrue(isIn(pressed(shell, 200, viewportTop + offset + 2), page.rows), "a touch in the room the row left " + at);
+                    var clip = title.getClip();
+                    assertNotNull(clip, at);
+                    assertEquals(STATUS_BAR, title.localToScene(clip.getLayoutBounds()).getMinY(), 0.5, "the title under the status bar " + at);
+                } else {
+                    assertNull(bar.getClip(), at);
+                    assertNull(title.getClip(), at);
+                }
+            }
+        });
+    }
+
+    @Test
+    public void followsTheFingerOneToOne() {
+        FxPlatform.runAndWait(() -> {
+            var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
+            var shell = phone(MobileOs.ANDROID, page);
+            var bar = page.getTopAppBar();
+            var row = page.rows.getChildren().get(5);
+            double y = inScene(row).getMinY() + 10;
+            fire(row, MouseEvent.MOUSE_PRESSED, y);
+            // past the slop first, the steps after it each scroll the page as far as the finger moves
+            fire(row, MouseEvent.MOUSE_DRAGGED, y - 20);
+            double start = Scrolling.getOffset(page.scroll);
+            double rowTop = inScene(row).getMinY();
+            for (int i = 1; i <= 5; i++) {
+                fire(row, MouseEvent.MOUSE_DRAGGED, y - 20 - 10 * i);
+                layOut(shell);
+                assertEquals(rowTop - 10 * i, inScene(row).getMinY(), 0.5, "the row under the finger at step " + i);
+                assertEquals(Math.max(-64, -(start + 10 * i)), bar.getHeightOffset(), 0.5, "the bar at step " + i);
+            }
+            // back down, the bar comes back with the finger at once
+            for (int i = 4; i >= 2; i--) {
+                fire(row, MouseEvent.MOUSE_DRAGGED, y - 20 - 10 * i);
+                layOut(shell);
+                assertEquals(rowTop - 10 * i, inScene(row).getMinY(), 0.5, "the row back at step " + i);
+            }
+            assertEquals(-(start + 20), bar.getHeightOffset(), 0.5, "the bar back with it");
+        });
+    }
+
+    @Test
+    public void pullPastTheTopLeavesTheBar() {
+        FxPlatform.runAndWait(() -> {
+            var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
+            var shell = phone(MobileOs.ANDROID, page);
+            var row = page.rows.getChildren().get(3);
+            double y = inScene(row).getMinY() + 10;
+            fire(row, MouseEvent.MOUSE_PRESSED, y);
+            for (int i = 1; i <= 10; i++) {
+                fire(row, MouseEvent.MOUSE_DRAGGED, y + 15 * i);
+                layOut(shell);
+                assertEquals(0, page.getTopAppBar().getHeightOffset(), "pulled at step " + i);
+            }
+            fire(row, MouseEvent.MOUSE_RELEASED, y + 150);
+            shell.finishTransitions();
+            assertEquals(0, page.getTopAppBar().getHeightOffset());
+        });
+    }
+
+    @Test
+    public void pinnedAndIosStay() {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
+                for (var behavior : TopAppBar.ScrollBehavior.values()) {
+                    if (platform == MobileOs.ANDROID && behavior == TopAppBar.ScrollBehavior.ENTER_ALWAYS) {
+                        continue;
+                    }
+                    var page = new ScrollPage(behavior);
+                    var shell = phone(platform, page);
+                    var bar = page.getTopAppBar();
+                    double barEnd = inScene(bar).getMaxY();
+                    double titleTop = inScene(bar.lookup(".title")).getMinY();
+                    for (double pixels : new double[]{30, 400, 380}) {
+                        scrollTo(shell, page.scroll, pixels);
+                        String at = platform + " " + behavior + " at " + pixels;
+                        assertEquals(0, bar.getHeightOffset(), at);
+                        assertNull(bar.getClip(), at);
+                        assertEquals(barEnd, inScene(bar).getMaxY(), at);
+                        assertEquals(titleTop, inScene(bar.lookup(".title")).getMinY(), at);
+                        var viewport = page.scroll.lookup(".viewport");
+                        assertEquals(inScene(viewport).getMinY(), viewport.localToScene(viewport.getClip().getLayoutBounds()).getMinY(), 0.5, at);
+                    }
+                }
+            }
+        });
+    }
+
+    // a bar that hid goes back in place when the page turns pinned, and follows again from there
+    @Test
+    public void behaviorChangesInPlace() {
+        FxPlatform.runAndWait(() -> {
+            var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
+            var shell = phone(MobileOs.ANDROID, page);
+            var bar = page.getTopAppBar();
+            scrollTo(shell, page.scroll, 400);
+            assertEquals(-64, bar.getHeightOffset());
+            bar.setScrollBehavior(TopAppBar.ScrollBehavior.PINNED);
+            assertEquals(0, bar.getHeightOffset());
+            assertNull(bar.getClip());
+            var viewport = page.scroll.lookup(".viewport");
+            assertEquals(inScene(viewport).getMinY(), viewport.localToScene(viewport.getClip().getLayoutBounds()).getMinY(), 0.5);
+            bar.setScrollBehavior(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
+            scrollTo(shell, page.scroll, 420);
+            assertEquals(-20, bar.getHeightOffset(), 0.5);
+        });
+    }
+
+    // a release with the bar part way springs the page, and the bar with it 1:1, to the bar's nearer end, from rest on
+    // the scheme's effects spring, with the easing scheme on Compose 1.3's, and jumps there without motion
+    @Test
+    public void snapsToTheNearerEndAtRest() {
+        FxPlatform.runAndWait(() -> {
+            for (var scheme : new String[]{"standard", "easing", "off"}) {
+                // [px] the bar's offset at the release, where it rests
+                for (double[] snap : new double[][]{{-20, 0}, {-40, -64}}) {
+                    var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
+                    page.scroll.setStyle("-mobile-motion-scheme: " + (scheme.equals("easing") ? "easing" : "standard") + ";");
+                    var shell = phone(MobileOs.ANDROID, page);
+                    shell.getScene().getPreferences().setReducedMotion(scheme.equals("off"));
+                    var bar = page.getTopAppBar();
+                    var scrolling = releaseAt(shell, page, snap[0]);
+                    String at = scheme + " at " + snap[0];
+                    double to = Scrolling.getOffset(page.scroll) + snap[0] - snap[1];
+                    if (scheme.equals("off")) {
+                        assertNotEquals(Animation.Status.RUNNING, scrolling.settle.getStatus(), at);
+                        to = Scrolling.getOffset(page.scroll);
+                    } else {
+                        assertEquals(Animation.Status.RUNNING, scrolling.settle.getStatus(), at);
+                        double from = Scrolling.getOffset(page.scroll);
+                        var spring = scheme.equals("easing") ? Motion.TOP_APP_BAR_SNAP
+                                : Motion.Token.DEFAULT_EFFECTS.spring(MobileTheme.AndroidMotion.STANDARD, false);
+                        scrolling.settle.jumpTo(Duration.seconds(0.05));
+                        layOut(shell);
+                        double moved = Scrolling.getOffset(page.scroll) - from;
+                        assertEquals(to - from + spring.displacement(from - to, 0, 0.05), moved, 0.5, at + " on its spring");
+                        assertEquals(snap[0] - moved, bar.getHeightOffset(), 0.5, at + " the bar with the page");
+                    }
+                    shell.finishTransitions();
+                    layOut(shell);
+                    assertEquals(to, Scrolling.getOffset(page.scroll), 0.5, at + " the page");
+                    assertEquals(snap[1], bar.getHeightOffset(), 0.5, at + " the bar");
+                }
+            }
+        });
+    }
+
+    // a bar at an end, pinned and iOS's stay where the release left them, with full motion
+    @Test
+    public void restsAtAnEnd() {
+        FxPlatform.runAndWait(() -> {
+            for (double heightOffset : new double[]{0, -64}) {
+                var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
+                var shell = phone(MobileOs.ANDROID, page);
+                shell.getScene().getPreferences().setReducedMotion(false);
+                var scrolling = releaseAt(shell, page, heightOffset);
+                assertNotEquals(Animation.Status.RUNNING, scrolling.settle.getStatus(), "at " + heightOffset);
+                double offset = Scrolling.getOffset(page.scroll);
+                shell.finishTransitions();
+                layOut(shell);
+                assertEquals(heightOffset, page.getTopAppBar().getHeightOffset(), 0.5);
+                assertEquals(offset, Scrolling.getOffset(page.scroll), 0.5);
+            }
+            for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
+                var behavior = platform == MobileOs.ANDROID ? TopAppBar.ScrollBehavior.PINNED : TopAppBar.ScrollBehavior.ENTER_ALWAYS;
+                var page = new ScrollPage(behavior);
+                var shell = phone(platform, page);
+                shell.getScene().getPreferences().setReducedMotion(false);
+                var scrolling = releaseAt(shell, page, 0);
+                assertNotEquals(Animation.Status.RUNNING, scrolling.settle.getStatus(), platform + " " + behavior);
+                double offset = Scrolling.getOffset(page.scroll);
+                shell.finishTransitions();
+                layOut(shell);
+                assertEquals(0, page.getTopAppBar().getHeightOffset());
+                assertEquals(offset, Scrolling.getOffset(page.scroll), 0.5);
+            }
+        });
+    }
+
+    // From 400 px down, a finger drags the page back up until the bar is at the offset (0 where it does not follow),
+    // holds still and lifts, with the scroller on a test clock
+    private static Scrolling releaseAt(Shell shell, ScrollPage page, double heightOffset) {
+        var scrolling = (Scrolling) page.scroll.getProperties().get(Scrolling.class);
+        long[] nanos = {0};
+        scrolling.nanoTime = () -> nanos[0];
+        scrollTo(shell, page.scroll, 400);
+        var bar = page.getTopAppBar();
+        var row = page.rows.getChildren().get(8);
+        double y = inScene(row).getMinY() + 10;
+        fire(row, MouseEvent.MOUSE_PRESSED, y);
+        // past the slop first
+        fire(row, MouseEvent.MOUSE_DRAGGED, y + 20);
+        layOut(shell);
+        double start = Scrolling.getOffset(page.scroll);
+        double down = heightOffset - bar.getHeightOffset();
+        for (int i = 1; i <= 4; i++) {
+            nanos[0] += 16_000_000;
+            fire(row, MouseEvent.MOUSE_DRAGGED, y + 20 + down * i / 4);
+            layOut(shell);
+        }
+        assertEquals(start - down, Scrolling.getOffset(page.scroll), 0.5, "under the finger");
+        assertEquals(heightOffset, bar.getHeightOffset(), 0.5, "the bar at the release");
+        // held still, so it does not fling
+        nanos[0] += 1_000_000_000;
+        fire(row, MouseEvent.MOUSE_RELEASED, y + 20 + down);
+        return scrolling;
+    }
+
+    // :scrolled for Material's container colour once the content is under the bar, pinned or not, also with the bar
+    // scrolled away
+    @Test
+    public void tellsScrolledUnder() {
+        FxPlatform.runAndWait(() -> {
+            var scrolled = PseudoClass.getPseudoClass("scrolled");
+            for (var behavior : TopAppBar.ScrollBehavior.values()) {
+                var page = new ScrollPage(behavior);
+                var shell = phone(MobileOs.ANDROID, page);
+                var bar = page.getTopAppBar();
+                assertFalse(bar.getPseudoClassStates().contains(scrolled), behavior + " at the top");
+                // [px] scrolled to, whether the bar tells it
+                double[][] steps = {{0.5, 0}, {10, 1}, {400, 1}, {0.5, 0}, {0, 0}};
+                for (double[] step : steps) {
+                    scrollTo(shell, page.scroll, step[0]);
+                    assertEquals(step[1] == 1, bar.getPseudoClassStates().contains(scrolled), behavior + " at " + step[0]);
+                }
+            }
+        });
+    }
+
+    // a fling that the page's end stops with the bar part way, here after the window grew taller, hands the speed it
+    // had left to the bar, which goes on alone over the content and stops hidden
+    @Test
+    public void takesOnAFlingThatTheEndStopped() {
+        FxPlatform.runAndWait(() -> {
+            var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
+            var shell = phone(MobileOs.ANDROID, page);
+            shell.getScene().getPreferences().setReducedMotion(false);
+            var bar = page.getTopAppBar();
+            scrollTo(shell, page.scroll, range(page.scroll));
+            scrollTo(shell, page.scroll, range(page.scroll) - 40);
+            assertEquals(-24, bar.getHeightOffset(), 0.5);
+            MobileRoot.of(shell).resize(WIDTH, HEIGHT + 200);
+            layOut(shell);
+            double left = range(page.scroll) - Scrolling.getOffset(page.scroll);
+            assertTrue(left > 0 && 24 + left < 64, "the bar can not hide on the way to the end, " + left + " px left");
+            var scrolling = (Scrolling) page.scroll.getProperties().get(Scrolling.class);
+            scrolling.fling.start(3000);
+            for (int i = 1; i <= 100 && scrolling.fling.getStatus() == Animation.Status.RUNNING; i++) {
+                scrolling.fling.interpolate(i / 100.0);
+            }
+            layOut(shell);
+            double end = Scrolling.getOffset(page.scroll);
+            assertEquals(range(page.scroll), end, 0.5, "the content at its end");
+            assertEquals(-24 - left, bar.getHeightOffset(), 0.5, "the bar with the content up to there");
+            assertEquals(Animation.Status.RUNNING, bar.barFling.getStatus(), "the bar goes on");
+            bar.barFling.jumpTo(bar.barFling.getTotalDuration());
+            layOut(shell);
+            assertEquals(-64, bar.getHeightOffset(), 0.5);
+            assertEquals(end, Scrolling.getOffset(page.scroll), 0.5, "the content stays");
+            assertNotEquals(Animation.Status.RUNNING, bar.barSnap.getStatus());
+        });
+    }
+
+    // the bar alone: as far as the spline takes the speed, then to the nearer end from rest, or at once without motion,
+    // and a scroll of the content takes it over again
+    @Test
+    public void settlesTheBarAlone() {
+        FxPlatform.runAndWait(() -> {
+            for (double velocity : new double[]{0.5, 300, -300, 3000}) {
+                for (boolean motion : new boolean[]{true, false}) {
+                    var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
+                    var shell = phone(MobileOs.ANDROID, page);
+                    shell.getScene().getPreferences().setReducedMotion(!motion);
+                    var bar = page.getTopAppBar();
+                    scrollTo(shell, page.scroll, 400);
+                    scrollTo(shell, page.scroll, 370);
+                    String at = velocity + " px/s with motion " + motion;
+                    bar.settle(velocity);
+                    double flung = Math.abs(velocity) <= 1 ? -34
+                            : Math.max(-64, Math.min(0, -34 - Motion.SCROLL_SPLINE.distance(velocity)));
+                    if (motion && Math.abs(velocity) > 1) {
+                        assertEquals(Animation.Status.RUNNING, bar.barFling.getStatus(), at);
+                        bar.barFling.jumpTo(bar.barFling.getTotalDuration());
+                        assertEquals(flung, bar.getHeightOffset(), 0.5, at + " after the fling");
+                    }
+                    double to = flung == 0 || flung == -64 ? flung : flung > -32 ? 0 : -64;
+                    if (motion && flung != to) {
+                        assertEquals(Animation.Status.RUNNING, bar.barSnap.getStatus(), at);
+                        bar.barSnap.jumpTo(bar.barSnap.getTotalDuration());
+                    }
+                    assertEquals(to, bar.getHeightOffset(), 0.5, at);
+                    assertEquals(370, Scrolling.getOffset(page.scroll), 0.5, at + " the content stays");
+                }
+            }
+            var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
+            var shell = phone(MobileOs.ANDROID, page);
+            shell.getScene().getPreferences().setReducedMotion(false);
+            var bar = page.getTopAppBar();
+            scrollTo(shell, page.scroll, 400);
+            scrollTo(shell, page.scroll, 370);
+            bar.settle(0.5);
+            assertEquals(Animation.Status.RUNNING, bar.barSnap.getStatus());
+            scrollTo(shell, page.scroll, 375);
+            assertNotEquals(Animation.Status.RUNNING, bar.barSnap.getStatus(), "the scroll takes the bar over");
+            assertEquals(-39, bar.getHeightOffset(), 0.5);
+        });
+    }
+
+    // a tab with the page on a phone's screen below its status bar, under reduced motion
+    private static Shell phone(MobileOs platform, Page page) {
+        var shell = new Shell();
+        shell.addTab("One", Icons.CHECK, page);
+        var scene = new Scene(new MobileRoot(shell), WIDTH, HEIGHT);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        shell.safeAreaProperty().set(new Insets(STATUS_BAR, 0, 24, 0));
+        for (int i = 0; i < 2; i++) {
+            MobileRoot.of(shell).applyCss();
+            MobileRoot.of(shell).resize(WIDTH, HEIGHT);
+            MobileRoot.of(shell).layout();
+        }
+        return shell;
+    }
+
+    private static void layOut(Shell shell) {
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).layout();
+    }
+
+    private static void scrollTo(Shell shell, ScrollPane scroll, double pixels) {
+        double range = scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
+        scroll.setVvalue(pixels / range);
+        layOut(shell);
+    }
+
+    private static double range(ScrollPane scroll) {
+        return scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
+    }
+
+    private static Bounds inScene(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
+    private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {
+        Event.fireEvent(target, new MouseEvent(type, 150, sceneY, 150, sceneY, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    // the node that a tap at the scene's point goes to, picked by the scene as from a touch
+    private static Node pressed(Shell shell, double x, double y) {
+        var scene = shell.getScene();
+        var targets = new ArrayList<Node>();
+        EventHandler<MouseEvent> onPressed = event -> targets.add((Node) event.getTarget());
+        scene.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+            SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1,
+                    false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
+        }
+        scene.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+        return targets.get(0);
+    }
+
+    private static boolean isIn(Node node, Node parent) {
+        for (Node at = node; at != null; at = at.getParent()) {
+            if (at == parent) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static class ScrollPage extends Page {
+
+        ScrollPage(TopAppBar.ScrollBehavior behavior) {
+            super("Modules");
+            getTopAppBar().setScrollBehavior(behavior);
+            for (int i = 0; i < 30; i++) {
+                var row = new Region();
+                row.setPrefHeight(60);
+                rows.getChildren().add(row);
+            }
+            scroll.setFitToWidth(true);
+        }
+
+        @Override
+        public Node getContent() {
+            return scroll;
+        }
+
+        final VBox rows = new VBox();
+        final ScrollPane scroll = new ScrollPane(rows);
+
+    }
+
+    private static final double WIDTH = 393;
+    private static final double HEIGHT = 700;
+    private static final double STATUS_BAR = 26;
+
+}

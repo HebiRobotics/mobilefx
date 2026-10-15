@@ -366,6 +366,10 @@ public class Motion {
         private final Spring expressiveReduced;
     }
 
+    // the enter always top app bar to its nearer end at rest with the easing scheme: Compose 1.3's snap before the
+    // motion schemes, spring(Spring.StiffnessMediumLow), from memory
+    static final Spring TOP_APP_BAR_SNAP = new Spring(2 * Math.PI / Math.sqrt(400), 1);
+
     /**
      * How long a spring takes from rest to its target, for the key frames and transitions that play it with
      * {@link #curve}

@@ -1760,50 +1760,56 @@ public class TextTouchTest {
 
     // An EditText's and a selectable TextView's selection in a ScrollView on the S20 (Android 13, scratch/parity/android/
     // f34-native): a drag from a label beside them scrolls the page and keeps the selection, the focus and the keyboard.
-    // A tap there still takes the focus.
+    // UIKit's and SwiftUI's on the iPhone the same (scratch/parity/ios/f3-native). A tap there still takes the focus.
     @Test
-    public void androidDragFromALabelKeepsTheSelection() throws Exception {
-        for (boolean editable : new boolean[]{true, false}) {
-            String name = editable ? "a field" : "a read-only text";
-            TextInputControl text = FxPlatform.runAndWait(() -> {
-                var created = editable ? new TextField("Ada Lovelace") : new TextArea("Ada Lovelace");
-                created.setEditable(editable);
-                return created;
-            });
-            var label = FxPlatform.runAndWait(() -> new Label("Label"));
-            var scroll = FxPlatform.runAndWait(() -> {
-                var box = new VBox(40, text, label);
-                box.setPadding(new Insets(100, 20, 20, 20));
-                box.setMinHeight(1200);
-                var pane = new ScrollPane(box);
-                pane.setFitToWidth(true);
-                return pane;
-            });
-            var scene = showInRoot(MobileOs.ANDROID, scroll);
-            select(text, 4, 12);
-            FxPlatform.runAndWait(() -> {
-                Point2D from = center(label);
-                touch(scene, MouseEvent.MOUSE_PRESSED, from);
-                for (int dy = 10; dy <= 100; dy += 10) {
-                    touch(scene, MouseEvent.MOUSE_DRAGGED, from.add(0, -dy));
-                }
-                touch(scene, MouseEvent.MOUSE_RELEASED, from.add(0, -100));
-            });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
-                assertTrue(Scrolling.getOffset(scroll) > 50, name + " the page scrolled to " + Scrolling.getOffset(scroll));
-                assertSame(text, scene.getFocusOwner(), name + " keeps the focus");
-                assertEquals(new IndexRange(4, 12), text.getSelection(), name + " keeps the selection");
-                // a press on the fling only stops it, which may have taken the label out of view
-                ((Scrolling) scroll.getProperties().get(Scrolling.class)).stop();
-                scroll.setVvalue(0);
-                scroll.layout();
-                Point2D at = center(label);
-                touch(scene, MouseEvent.MOUSE_PRESSED, at);
-                touch(scene, MouseEvent.MOUSE_RELEASED, at);
-                assertSame(scroll, scene.getFocusOwner(), name + " a tap takes it");
-            });
-            hidePopups();
+    public void dragFromALabelKeepsTheSelection() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (boolean editable : new boolean[]{true, false}) {
+                String name = platform + (editable ? " a field" : " a read-only text");
+                TextInputControl text = FxPlatform.runAndWait(() -> {
+                    var created = editable ? new TextField("Ada Lovelace") : new TextArea("Ada Lovelace");
+                    created.setEditable(editable);
+                    // iOS's rows would put the label below the 400 px scene
+                    if (created instanceof TextArea area) {
+                        area.setPrefRowCount(2);
+                    }
+                    return created;
+                });
+                var label = FxPlatform.runAndWait(() -> new Label("Label"));
+                var scroll = FxPlatform.runAndWait(() -> {
+                    var box = new VBox(40, text, label);
+                    box.setPadding(new Insets(100, 20, 20, 20));
+                    box.setMinHeight(1200);
+                    var pane = new ScrollPane(box);
+                    pane.setFitToWidth(true);
+                    return pane;
+                });
+                var scene = showInRoot(platform, scroll);
+                select(text, 4, 12);
+                FxPlatform.runAndWait(() -> {
+                    Point2D from = center(label);
+                    touch(scene, MouseEvent.MOUSE_PRESSED, from);
+                    for (int dy = 10; dy <= 100; dy += 10) {
+                        touch(scene, MouseEvent.MOUSE_DRAGGED, from.add(0, -dy));
+                    }
+                    touch(scene, MouseEvent.MOUSE_RELEASED, from.add(0, -100));
+                });
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    assertTrue(Scrolling.getOffset(scroll) > 50, name + " the page scrolled to " + Scrolling.getOffset(scroll));
+                    assertSame(text, scene.getFocusOwner(), name + " keeps the focus");
+                    assertEquals(new IndexRange(4, 12), text.getSelection(), name + " keeps the selection");
+                    // a press on the fling only stops it, which may have taken the label out of view
+                    ((Scrolling) scroll.getProperties().get(Scrolling.class)).stop();
+                    scroll.setVvalue(0);
+                    scroll.layout();
+                    Point2D at = center(label);
+                    touch(scene, MouseEvent.MOUSE_PRESSED, at);
+                    touch(scene, MouseEvent.MOUSE_RELEASED, at);
+                    assertSame(scroll, scene.getFocusOwner(), name + " a tap takes it");
+                });
+                hidePopups();
+            }
         }
     }
 

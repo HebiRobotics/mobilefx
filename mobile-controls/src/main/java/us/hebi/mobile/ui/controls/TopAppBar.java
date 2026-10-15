@@ -1,5 +1,8 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.animation.Animation;
+import javafx.animation.Interpolator;
+import javafx.animation.Transition;
 import javafx.beans.DefaultProperty;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ObjectProperty;
@@ -18,6 +21,9 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -40,12 +46,30 @@ public class TopAppBar extends HBox {
     @Reachable(condition = MobileFXML.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum TitleSize {SMALL, MEDIUM, LARGE}
 
+    /**
+     * Material 3's scroll behaviours of the top app bar: PINNED stays, ENTER_ALWAYS hides with the finger as the
+     * page scrolls down and shows again with it on any scroll up, and at rest shows or hides whole, whichever is
+     * nearer, as Compose's enterAlwaysScrollBehavior, after going on with a fling that the page's end stopped. iOS
+     * keeps the bar pinned.
+     */
+    @Reachable(condition = MobileFXML.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    public enum ScrollBehavior {PINNED, ENTER_ALWAYS}
+
     public TopAppBar() {
         getStyleClass().add("top-app-bar");
         this.title.getStyleClass().addAll("title", TextRole.TITLE.styleClass());
         largeTitleText.textProperty().bind(this.title.textProperty());
         column.getStyleClass().add("large-title-content");
-        titleSize.addListener(obs -> applyTitleSize());
+        titleSize.addListener(obs -> {
+            applyTitleSize();
+            if (enterScroll != null) {
+                showScrolled();
+            }
+        });
+        scrollBehavior.addListener(obs -> {
+            setHeightOffset(heightOffset);
+            restWith();
+        });
         applyTitleSize();
         navigationButton.addListener((obs, old, button) -> {
             if (button == null) {
@@ -140,6 +164,170 @@ public class TopAppBar extends HBox {
         titleSize.set(size);
     }
 
+    /**
+     * Only for a page whose content is a ScrollPane with the theme's skin
+     */
+    public final ObjectProperty<ScrollBehavior> scrollBehaviorProperty() {
+        return scrollBehavior;
+    }
+
+    public final ScrollBehavior getScrollBehavior() {
+        return scrollBehavior.get();
+    }
+
+    public final void setScrollBehavior(ScrollBehavior behavior) {
+        scrollBehavior.set(behavior);
+    }
+
+    // The page's ScrollPane that ENTER_ALWAYS follows and :scrolled tells, once, from the shell
+    void enterWith(ScrollPane scroll) {
+        if (enterScroll != null) {
+            return;
+        }
+        enterScroll = scroll;
+        scrollOffset = Scrolling.getOffset(scroll);
+        scroll.vvalueProperty().addListener(obs -> {
+            // the content takes the bar along again
+            barFling.stop();
+            barSnap.stop();
+            double down = Scrolling.getOffset(scroll) - scrollOffset;
+            scrollOffset += down;
+            setHeightOffset(heightOffset - down);
+            showScrolled();
+        });
+        // a new range moves the pixels without a scroll
+        scroll.viewportBoundsProperty().addListener(obs -> {
+            scrollOffset = Scrolling.getOffset(scroll);
+            setHeightOffset(heightOffset);
+            showScrolled();
+        });
+        restWith();
+        showScrolled();
+    }
+
+    // Material's scrolled container colour, as Compose's once the content is under the bar by more than 1 % of the row.
+    // TODO: the medium and large bars blend it with the title's collapse in Compose
+    private void showScrolled() {
+        double row = Math.max(0, getHeight() - snappedTopInset());
+        pseudoClassStateChanged(SCROLLED, getTitleSize() == TitleSize.SMALL
+                && Scrolling.getOffset(enterScroll) > SCROLLED_FRACTION * row);
+    }
+
+    // only with a bar that settles, a page's pane that may scroll sideways keeps its own otherwise (Scrolling.along)
+    private void restWith() {
+        if (enterScroll != null && getScrollBehavior() == ScrollBehavior.ENTER_ALWAYS) {
+            Scrolling.install(enterScroll).onRest(this::rest).onEdgeFling(this::settle);
+        }
+    }
+
+    // Compose's settleAppBar after a fling that the page's end stopped: the bar alone goes on with the speed that
+    // was left on Android's fling spline, and snaps from where that ends
+    void settle(double velocity) {
+        if (!isPartWay()) {
+            return;
+        }
+        double way = -Motion.SCROLL_SPLINE.distance(velocity);
+        if (Math.abs(velocity) <= 1 || way == 0) {
+            snapBar();
+        } else if (!Motion.isOn(this)) {
+            setHeightOffset(heightOffset + way);
+            snapBar();
+        } else {
+            barFling.start(way);
+            play(barFling);
+        }
+    }
+
+    // the bar alone to its nearer end from rest, as rest() does with the content
+    private void snapBar() {
+        if (!isPartWay()) {
+            return;
+        }
+        double row = Math.max(0, getHeight() - snappedTopInset());
+        double to = -heightOffset / row < ENTER_SNAP_FRACTION ? 0 : -row;
+        if (!Motion.isOn(this)) {
+            setHeightOffset(to);
+            return;
+        }
+        var scheme = enterScroll.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getScheme() : MobileTheme.AndroidMotion.STANDARD;
+        var spring = Motion.Token.DEFAULT_EFFECTS.spring(scheme, this);
+        barSnap.set(heightOffset);
+        barSnap.animateTo(spring != null ? spring : Motion.TOP_APP_BAR_SNAP, to, 0);
+        play(barSnap);
+    }
+
+    // so that the shell's finishTransitions ends it
+    private void play(Animation animation) {
+        var shell = Shell.of(this);
+        if (shell != null && animation.getStatus() == Animation.Status.RUNNING) {
+            shell.play(animation);
+        }
+    }
+
+    // Material's ENTER_ALWAYS bar between more than 1 % and all of its row hidden, which Compose's settleAppBar settles
+    private boolean isPartWay() {
+        double row = Math.max(0, getHeight() - snappedTopInset());
+        return material && getScrollBehavior() == ScrollBehavior.ENTER_ALWAYS
+                && -heightOffset >= SETTLE_FRACTION * row && heightOffset > -row;
+    }
+
+    // whether the theme is Material's, from the shell
+    void setMaterial(boolean material) {
+        this.material = material;
+        setHeightOffset(heightOffset);
+    }
+
+    // [px] between minus the row's height, the bar hidden up to the safe area's padding, and 0, as Compose's
+    // TopAppBarState.heightOffset. Never more than the page is scrolled, so the content's top shows under the bar.
+    private void setHeightOffset(double offset) {
+        boolean follows = material && getScrollBehavior() == ScrollBehavior.ENTER_ALWAYS && enterScroll != null
+                && enterScroll.getSkin() instanceof ScrollingScrollPaneSkin;
+        double row = Math.max(0, getHeight() - snappedTopInset());
+        double clamped = follows ? Math.min(0, Math.max(offset, -Math.min(row, scrollOffset))) : 0;
+        if (clamped != heightOffset) {
+            heightOffset = clamped;
+            applyHeightOffset();
+        }
+    }
+
+    // The row goes up under the safe area's padding, which keeps the bar's colour, and the content shows on in the
+    // room the row left
+    private void applyHeightOffset() {
+        double top = snappedTopInset();
+        for (Node child : getChildren()) {
+            child.setTranslateY(heightOffset);
+            if (heightOffset == 0 || top <= 0) {
+                child.setClip(null);
+            } else {
+                clipAbove(child, top - child.getLayoutY() - heightOffset);
+            }
+        }
+        if (heightOffset == 0) {
+            setClip(null);
+        } else {
+            barClip.setWidth(getWidth());
+            barClip.setHeight(getHeight() + heightOffset);
+            setClip(barClip);
+        }
+        if (enterScroll != null && enterScroll.getSkin() instanceof ScrollingScrollPaneSkin skin) {
+            skin.setAbove(-heightOffset);
+        }
+    }
+
+    private static void clipAbove(Node child, double y) {
+        var clip = child.getClip() instanceof Rectangle rectangle ? rectangle : new Rectangle();
+        child.setClip(clip);
+        var bounds = child.getLayoutBounds();
+        clip.setX(bounds.getMinX());
+        clip.setWidth(bounds.getWidth());
+        clip.setY(y);
+        clip.setHeight(Math.max(0, bounds.getMaxY() - y));
+    }
+
+    double getHeightOffset() {
+        return heightOffset;
+    }
+
     private void applyTitleSize() {
         largeTitle.getStyleClass().setAll("large-title", getTitleSize().name().toLowerCase());
         largeTitle.setManaged(getTitleSize() != TitleSize.SMALL);
@@ -157,10 +345,18 @@ public class TopAppBar extends HBox {
         Scrolling.install(scroll).onRest(this::rest);
     }
 
-    // UINavigationBar's large title shows whole or not at all once the page rests
+    // UINavigationBar's large title shows whole or not at all once the page rests, and Material's ENTER_ALWAYS bar,
+    // as Compose's settleAppBar, by scrolling the content as far as the bar has to go
     private double rest(double offset) {
+        if (material) {
+            if (!isPartWay()) {
+                return offset;
+            }
+            double row = Math.max(0, getHeight() - snappedTopInset());
+            return offset + heightOffset + (-heightOffset / row < ENTER_SNAP_FRACTION ? 0 : row);
+        }
         double height = largeTitle.getHeight();
-        if (scroll.getContent() != column || offset <= 0 || offset >= height) {
+        if (scroll == null || scroll.getContent() != column || offset <= 0 || offset >= height) {
             return offset;
         }
         return offset < height * SNAP_FRACTION ? 0 : height;
@@ -230,6 +426,11 @@ public class TopAppBar extends HBox {
     @Override
     protected void layoutChildren() {
         super.layoutChildren();
+        // within the row's new height, and the clips at the new places
+        setHeightOffset(heightOffset);
+        if (heightOffset != 0) {
+            applyHeightOffset();
+        }
         if (title.getAlignment().getHpos() != HPos.CENTER || getChildren().size() != 3) {
             title.setTranslateX(0);
             return;
@@ -249,6 +450,43 @@ public class TopAppBar extends HBox {
         pseudoClassStateChanged(CONTEXTUAL, value);
     }
 
+    // The bar alone along a way on Android's fling spline, until the way is over or the bar stops at an end, then it
+    // snaps
+    final class BarFling extends Transition {
+
+        BarFling() {
+            setInterpolator(Interpolator.LINEAR);
+        }
+
+        /**
+         * @param way [px] for the bar's offset, negative hides
+         */
+        void start(double way) {
+            this.way = way;
+            done = 0;
+            setCycleDuration(Duration.seconds(Motion.SCROLL_SPLINE.seconds(way)));
+            playFromStart();
+        }
+
+        @Override
+        protected void interpolate(double fraction) {
+            double at = Motion.SCROLL_SPLINE.position(way, fraction * getCycleDuration().toSeconds());
+            double before = heightOffset;
+            setHeightOffset(heightOffset + at - done);
+            // as Compose's, which cancels once the bar takes half a pixel less than the step
+            boolean stopped = Math.abs(at - done - (heightOffset - before)) > 0.5;
+            done = at;
+            if (stopped || fraction >= 1) {
+                stop();
+                snapBar();
+            }
+        }
+
+        private double way;
+        private double done;
+
+    }
+
     private final StackPane navigation = new StackPane();
     private final Label title = new Label();
     private final HBox actions = new HBox();
@@ -260,12 +498,31 @@ public class TopAppBar extends HBox {
     private final VBox column = new VBox();
     private final ObjectProperty<TitleSize> titleSize = new SimpleObjectProperty<>(this, "titleSize", TitleSize.SMALL);
     private ScrollPane scroll;
+    private final ObjectProperty<ScrollBehavior> scrollBehavior = new SimpleObjectProperty<>(this, "scrollBehavior", ScrollBehavior.PINNED);
+    private ScrollPane enterScroll;
+    // [px] of enterScroll, as of the last change
+    private double scrollOffset;
+    private double heightOffset;
+    private boolean material;
+    private final Rectangle barClip = new Rectangle();
+    // package-private for the tests, see settle
+    final BarFling barFling = new BarFling();
+    final SpringTransition barSnap = new SpringTransition(SNAP_PRECISION, this::setHeightOffset);
 
     private static final PseudoClass CONTEXTUAL = PseudoClass.getPseudoClass("contextual");
+    private static final PseudoClass SCROLLED = PseudoClass.getPseudoClass("scrolled");
     // of the large title's height under the bar before the bar's title starts to show
     private static final double FADE_START = 0.5;
     // of the large title's height under the bar from which it collapses at rest, not measured: UIKit's goes back
     // after a held drag of 30 pt, which scrolls 20 of its 52 pt
     private static final double SNAP_FRACTION = 0.5;
+    // of the row hidden from which the ENTER_ALWAYS bar hides at rest, Compose's collapsedFraction
+    private static final double ENTER_SNAP_FRACTION = 0.5;
+    // of the row hidden below which the ENTER_ALWAYS bar counts as shown, Compose's collapsedFraction
+    private static final double SETTLE_FRACTION = 0.01;
+    // [px]
+    private static final double SNAP_PRECISION = 0.5;
+    // of the row, Compose's overlappedFraction for the scrolled container colour
+    private static final double SCROLLED_FRACTION = 0.01;
 
 }

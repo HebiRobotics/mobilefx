@@ -849,7 +849,8 @@ public class SamplerPages {
 
     // The bars of a shell, a tab each over its tab bar: UINavigationBar's large title on iOS and Material 3's large
     // top app bar on Android, then the bottom app bar on a pushed page, a toolbar on iOS with the FAB's action as its
-    // last button; on the tab the FAB alone, over Android's tab bar and in iOS's top bar
+    // last button; on the tab the FAB alone, over Android's tab bar and in iOS's top bar. The last tab's bar scrolls
+    // away on Android (enterAlways).
     private static Region bars() {
         var toolbar = new SamplePage("Bottom app bar");
         toolbar.setBottomBar(new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
@@ -867,6 +868,9 @@ public class SamplerPages {
         recordings.content.getChildren().add(push);
         shell.addTab("Large title", Icons.CHECK, new ScrollPage("Modules", TopAppBar.TitleSize.LARGE));
         shell.addTab("Bottom app bar", Icons.REFRESH, recordings);
+        var entering = new ScrollPage("Modules", TopAppBar.TitleSize.SMALL);
+        entering.getTopAppBar().setScrollBehavior(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
+        shell.addTab("Enter always", Icons.SEARCH, entering);
         shell.setPrefSize(PHONE_WIDTH, 560);
         shell.setMaxSize(PHONE_WIDTH, 560);
         return new MobileRoot(shell);

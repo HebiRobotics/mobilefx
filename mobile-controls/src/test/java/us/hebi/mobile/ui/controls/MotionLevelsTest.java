@@ -95,6 +95,25 @@ public class MotionLevelsTest {
         }
     }
 
+    // UITabBarController swaps the content in one frame at every level
+    @Test
+    public void tabSwitchesAtOnce() throws Exception {
+        for (Animations level : LEVELS) {
+            var shell = showShell(level);
+            FxPlatform.runAndWait(() -> {
+                var second = page("Second");
+                shell.addTab("Second", Icons.REFRESH, second);
+                var first = view(shell.getCurrentPage());
+                shell.select("Second");
+                var view = view(second);
+                assertEquals(1, view.getOpacity(), level.name());
+                assertEquals(1, view.getScaleX(), level.name());
+                assertNull(first.getParent(), level + " at once");
+                assertEquals(List.of(view), view.getParent().getChildrenUnmodifiable(), level.name());
+            });
+        }
+    }
+
     @Test
     public void sheetSlidesFadesOrJumps() throws Exception {
         for (Animations level : LEVELS) {

@@ -31,6 +31,7 @@ import us.hebi.mobile.ui.controls.motion.Fling;
 import us.hebi.mobile.ui.controls.motion.Spring;
 import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
+import java.util.function.DoubleConsumer;
 import java.util.function.DoubleUnaryOperator;
 import java.util.function.LongSupplier;
 
@@ -148,13 +149,23 @@ public class Scrolling {
     }
 
     /**
-     * Where the content settles once a finger let go of it without a fling or its fling ran out, with
-     * UIKit's motion only, e.g. a large title that shows whole or not at all
+     * Where the content settles once a finger let go of it without a fling or its fling ran out, e.g. a large title
+     * that shows whole or not at all
      *
      * @param snap from the pixels the content is scrolled to the pixels it settles at
      */
     Scrolling onRest(DoubleUnaryOperator snap) {
         this.snap = snap;
+        return this;
+    }
+
+    /**
+     * Gets the speed a fling still had where it stopped at an edge, e.g. a top app bar that goes on with it
+     *
+     * @param edgeFling [px/s] of the content, positive toward the end
+     */
+    Scrolling onEdgeFling(DoubleConsumer edgeFling) {
+        this.edgeFling = edgeFling;
         return this;
     }
 
@@ -301,15 +312,14 @@ public class Scrolling {
     }
 
     // ScrollPaneBehavior focuses the pane at the press, which took the focus and the keyboard from a text beside a drag.
-    // Android's stay under one that scrolls the page (the S20, scratch/parity/android/f34-native): the press ends below
-    // the pane, as the behaviour would end it, and the pane takes the focus at the lift of a tap, which hides the keyboard.
+    // Android's stay under one that scrolls the page (the S20, scratch/parity/android/f34-native), UIKit's and SwiftUI's
+    // too (the iPhone, scratch/parity/ios/f3-native): the press ends below the pane, as the behaviour would end it, and
+    // the pane takes the focus at the lift of a tap, which hides the keyboard.
     private void keepTextFocus(MouseEvent event) {
         stopKeepingTextFocus();
         focusAtLift = false;
         var scene = scroll.getScene();
-        var motion = target.motion();
-        boolean material = motion != null ? motion == Motion.Style.ANDROID : MobileTheme.getPlatform() == MobileOs.ANDROID;
-        if (!material || !event.isSynthesized() || !(scroll instanceof ScrollPane) || scene == null
+        if (!event.isSynthesized() || !(scroll instanceof ScrollPane) || scene == null
                 || !(scene.getFocusOwner() instanceof TextInputControl text)) {
             return;
         }
@@ -380,8 +390,10 @@ public class Scrolling {
         start = Double.NaN;
         if (!dragging) {
             settleOverscroll(0);
-            // a press that caught it on its way
-            rest(0);
+            // a press that caught it on its way, Compose's top app bar settles only after a drag
+            if (!android) {
+                rest(0);
+            }
             return;
         }
         dragging = false;
@@ -412,7 +424,7 @@ public class Scrolling {
      * @param velocity [px/s] of the content, positive toward the end
      */
     private void rest(double velocity) {
-        if (snap == null || android || overscroll != 0) {
+        if (snap == null || overscroll != 0) {
             return;
         }
         double offset = target.offset();
@@ -425,8 +437,19 @@ public class Scrolling {
             return;
         }
         settle.set(offset);
-        settle.animateTo(Motion.TITLE_SNAP, to, velocity);
+        if (android) {
+            // Compose's snap from rest on the scheme's effects spring
+            var spring = Motion.Token.DEFAULT_EFFECTS.spring(scheme(), scroll);
+            settle.animateTo(spring != null ? spring : Motion.TOP_APP_BAR_SNAP, to, 0);
+        } else {
+            settle.animateTo(Motion.TITLE_SNAP, to, velocity);
+        }
         endWithTransitions(settle);
+    }
+
+    private MobileTheme.AndroidMotion scheme() {
+        return scroll instanceof ScrollPane pane && pane.getSkin() instanceof ScrollingScrollPaneSkin skin
+                ? skin.getScheme() : MobileTheme.AndroidMotion.STANDARD;
     }
 
     // the shell above ends a running spring or fling in its finishTransitions, the root above that of a sheet's or a popover's scroller
@@ -890,6 +913,9 @@ public class Scrolling {
             // a jump to the end, e.g. of finishTransitions, rests at the edge
             if (moved && fraction < 1 && target.atEdge(way) && bouncesAt(way, false)) {
                 stop();
+                if (edgeFling != null) {
+                    edgeFling.accept(velocity);
+                }
                 absorb(velocity);
                 return;
             }
@@ -1182,8 +1208,8 @@ public class Scrolling {
     // package-private for the tests, which play them by hand
     final Coast fling = new Coast();
     final SpringTransition bounce = new SpringTransition(BOUNCE_PRECISION, this::bounced);
-    // to where the content rests, see onRest
-    private final SpringTransition settle;
+    // to where the content rests, see onRest, package-private for the tests
+    final SpringTransition settle;
     private final Translate shift = new Translate();
     private final Scale stretch = new Scale();
     private final FadeTransition barFade = new FadeTransition();
@@ -1196,6 +1222,7 @@ public class Scrolling {
     private Skin<?> barSkin;
     private Pull pull;
     private DoubleUnaryOperator snap;
+    private DoubleConsumer edgeFling;
     private double start = Double.NaN;
     // the press is on a list inside that scrolls the same way
     private boolean nested;

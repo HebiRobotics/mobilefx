@@ -564,11 +564,11 @@ public class Shell extends StackPane {
         var outgoing = shownView;
         shownView = view;
         double width = pages.getWidth();
-        if (move == Move.NONE || !Motion.isOn(this) || outgoing == null || width <= 0) {
+        // UITabBarController swaps a tab's content at once, at every motion level
+        if (move == Move.NONE || move == Move.FADE && !isMaterial() || !Motion.isOn(this) || outgoing == null || width <= 0) {
             pages.getChildren().setAll(view);
-        } else if (Motion.isCrossFade(this) && (move != Move.FADE || isMaterial())) {
-            // UIKit's cross-fade in place of a push or pop, also for Material's moves, the tab switch of iOS is a fade
-            // already
+        } else if (Motion.isCrossFade(this)) {
+            // UIKit's cross-fade in place of a push or pop, also for Material's moves
             outgoing.setMouseTransparent(true);
             pages.getChildren().add(view);
             view.setOpacity(0);
@@ -590,11 +590,6 @@ public class Shell extends StackPane {
                     new KeyFrame(Motion.AXIS_FADE_IN_DELAY.add(Motion.FADE_THROUGH_IN), new KeyValue(view.opacityProperty(), 1, Motion.ENTER)),
                     new KeyFrame(Motion.AXIS, new KeyValue(view.scaleXProperty(), 1, Motion.EMPHASIZED),
                             new KeyValue(view.scaleYProperty(), 1, Motion.EMPHASIZED))));
-        } else if (move == Move.FADE) {
-            // only the new tab moves, so it takes taps right away
-            pages.getChildren().setAll(view);
-            view.setOpacity(0);
-            playPageMotion(view, new Timeline(new KeyFrame(Motion.MEDIUM, new KeyValue(view.opacityProperty(), 1, Motion.ENTER))));
         } else if (isMaterial()) {
             // shared axis X, both pages move a little and the new one fades in over the old one
             double side = move == Move.FORWARD || move == Move.NEXT ? AXIS_SLIDE : -AXIS_SLIDE;
@@ -650,6 +645,7 @@ public class Shell extends StackPane {
         var content = page.getContent();
         if (content instanceof ScrollPane scroll) {
             page.getTopAppBar().collapseWith(scroll);
+            page.getTopAppBar().enterWith(scroll);
         }
         var fab = page.getFab();
         if (fab != null && page.getBottomBar() != null) {

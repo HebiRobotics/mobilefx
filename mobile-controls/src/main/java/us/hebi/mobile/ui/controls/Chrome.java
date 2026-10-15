@@ -97,6 +97,7 @@ class Chrome {
         setBarVisible(bottom, bottomVisible);
         setBarVisible(rail, visible && showRail && !page.isFullScreen());
         setBarVisible(page.getTopAppBar(), visible);
+        page.getTopAppBar().setMaterial(material);
         // the FAB on top of the rail, as a twin without the label
         boolean fabInRail = showRail && page.getFab() != null && bottomBar == null;
         if (page.getFab() != null) {

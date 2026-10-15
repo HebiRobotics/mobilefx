@@ -6123,6 +6123,9 @@ Text {
   -fx-font-size: 22px;
 }
 
+.top-app-bar:scrolled {
+  -fx-background-color: -color-bg-overlay;
+}
 .top-app-bar:contextual {
   -fx-background-color: -color-accent-emphasis;
 }

@@ -1274,6 +1274,13 @@ $ios-safe-area-bottom: 34px !default;
     @include type(title);
   }
 
+  @if not $ios {
+    // Material's container colour while the page is scrolled under the bar, surfaceContainer
+    &:scrolled {
+      -fx-background-color: -color-bg-overlay;
+    }
+  }
+
   &:contextual {
     -fx-background-color: -color-accent-emphasis;
 

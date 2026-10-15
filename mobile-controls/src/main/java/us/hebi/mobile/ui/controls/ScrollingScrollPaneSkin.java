@@ -25,7 +25,8 @@ import java.util.List;
  * content overflows only sideways. A pane that scrolls
  * already keeps its own, e.g. a sheet's, and a text area's scrolls by the finger only with -mobile-motion ios.
  * Either goes past an edge by the skin's -mobile-motion. As a {@link Page}'s content it shows on under a bar
- * that floats over its end and scrolls the end clear of the bar.
+ * that floats over its end and scrolls the end clear of the bar, and on above its top where Material's top app
+ * bar scrolled away.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -75,6 +76,11 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         return motion.get();
     }
 
+    // -mobile-motion-scheme, from the theme, for android's snap at rest
+    MobileTheme.AndroidMotion getScheme() {
+        return scheme.get();
+    }
+
     // UIScrollView's adjustedContentInset: the viewport ends above the page's floating bar, and with it the way
     // the content scrolls and the bar's indicator, and the clip lets the content show on under the bar
     @Override
@@ -90,9 +96,29 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
             showVerticalBar(w, h - inset);
             showHorizontalBar(w, h - inset);
         }
-        if (inset <= 0) {
+        if (inset <= 0 && above <= 0 && viewportClip == null) {
             return;
         }
+        // which the layout above set to the viewport
+        var clip = viewportClip();
+        clip.setY(-above);
+        clip.setHeight(clip.getHeight() + inset + above);
+    }
+
+    /**
+     * @param pixels above the viewport where the content shows on, under a top app bar that scrolled away
+     */
+    void setAbove(double pixels) {
+        if (pixels == above) {
+            return;
+        }
+        var clip = viewportClip();
+        clip.setY(-pixels);
+        clip.setHeight(clip.getHeight() + pixels - above);
+        above = pixels;
+    }
+
+    private Rectangle viewportClip() {
         if (viewportClip == null) {
             for (var child : getChildren()) {
                 if (child.getStyleClass().contains("viewport") && child.getClip() instanceof Rectangle clip) {
@@ -100,8 +126,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
                 }
             }
         }
-        // which the layout above set to the viewport
-        viewportClip.setHeight(viewportClip.getHeight() + inset);
+        return viewportClip;
     }
 
     // With INPUT_TOUCH the stock skin shows and places its bar only for 1 s after a press on the viewport
@@ -155,18 +180,24 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
 
     private Scrolling scrolling;
     private Rectangle viewportClip;
+    // [px] see setAbove
+    private double above;
     // the phones, where the stock skin hides its bars
     private final boolean touch = Platform.isSupported(ConditionalFeature.INPUT_TOUCH);
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     private final InvalidationListener textScrolling = obs -> followMotion();
 
     private static final CssMetaData<ScrollPane, Motion.Style> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.motion : null);
+    private static final CssMetaData<ScrollPane, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
+            control -> control.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.scheme : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(ScrollPaneSkin.getClassCssMetaData());
         list.add(MOTION);
+        list.add(SCHEME);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 
