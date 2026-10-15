@@ -69,7 +69,7 @@ $slider-thumb-height: 44px !default;
 $slider-thumb-width-pressed: 2px !default;
 $slider-thumb-radius: 2px !default;
 $slider-stop-size: 4px !default;
-// the value indicator of Views' discrete Slider, which only the easing scheme shows
+// the value indicator of Views' discrete Slider, which only the Views scheme shows
 $value-indicator-width: 48px !default;
 $value-indicator-height: 44px !default;
 $value-indicator-padding-x: 16px !default;
@@ -227,9 +227,9 @@ $badge-offset-y: 9px !default;
   -mobile-motion: $platform;
 }
 
-// Android's motion scheme for the skins, from MobileTheme's :motion-standard, :motion-expressive or :motion-easing
+// Android's motion scheme for the skins, from MobileTheme's :motion-standard, :motion-expressive or :motion-views
 // on the root, also on every node. Without one the skins take standard.
-@each $scheme in standard, expressive, easing {
+@each $scheme in standard, expressive, views {
   .root:motion-#{$scheme}, .root:motion-#{$scheme} * {
     -mobile-motion-scheme: $scheme;
   }
@@ -2165,13 +2165,13 @@ $ios-safe-area-bottom: 34px !default;
     transition: -fx-background-color $outlined-field-fade linear, -fx-background-insets $outlined-field-fade linear;
   }
 
-  // the navigation bar's indicator whole at once with easing, also where Compose's growth was still on its way, which a
+  // the navigation bar's indicator whole at once with the Views scheme, also where Compose's growth was still on its way, which a
   // rule without the property's transition would leave running (seen with JavaFX 27)
   .tab-bar .tab .pill {
     transition: -fx-background-color $motion-medium ease-out, -fx-background-insets 0ms;
   }
 
-  // The same on Compose's springs, the rules above stay for :motion-easing. The order of the rules counts, they are
+  // The same on Compose's springs, the rules above stay for :motion-views. The order of the rules counts, they are
   // as specific as each other.
   @each $scheme, $spatial-fast in (standard: $spatial-fast-standard, expressive: $spatial-fast-expressive) {
     .root:motion-#{$scheme} {

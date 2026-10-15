@@ -83,7 +83,7 @@ public class ScrollingSkinsTest {
 
     // with the theme's -mobile-motion and -mobile-motion-scheme, also when the sampler switches them
     @Test
-    public void textAreaScrollsOnIosAndComposeSchemes() throws Exception {
+    public void textAreaScrollsOnEveryMotion() throws Exception {
         FxPlatform.runAndWait(() -> {
             var area = new TextArea("text");
             var root = layOut(MobileOs.ANDROID, area);
@@ -91,16 +91,16 @@ public class ScrollingSkinsTest {
             root.applyCss();
             var inArea = (ScrollPane) area.lookup(".scroll-pane");
             assertInstanceOf(Scrolling.class, inArea.getProperties().get(Scrolling.class), "a Compose text field's text scrolls");
-            FxPlatform.setAndroidMotion(root.getScene(), MobileTheme.AndroidMotion.EASING);
+            FxPlatform.setAndroidMotion(root.getScene(), MobileTheme.AndroidMotion.VIEWS);
             root.applyCss();
-            assertNull(inArea.getProperties().get(Scrolling.class), "an EditText's drags are the page's");
+            assertInstanceOf(Scrolling.class, inArea.getProperties().get(Scrolling.class), "Android's Views scheme");
             root.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             root.applyCss();
             assertSame(inArea, area.lookup(".scroll-pane"), "the same skin");
             assertInstanceOf(Scrolling.class, inArea.getProperties().get(Scrolling.class), "iOS");
             root.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             root.applyCss();
-            assertNull(inArea.getProperties().get(Scrolling.class), "Android's easing again");
+            assertInstanceOf(Scrolling.class, inArea.getProperties().get(Scrolling.class), "Android's Views scheme again");
             FxPlatform.setAndroidMotion(root.getScene(), MobileTheme.AndroidMotion.EXPRESSIVE);
             root.applyCss();
             assertInstanceOf(Scrolling.class, inArea.getProperties().get(Scrolling.class), "Compose's expressive");
@@ -180,18 +180,19 @@ public class ScrollingSkinsTest {
 
     // as UIKit's and Android's nested scrolling are known to do it, and with both at their ends as measured on an iPhone
     // and the S20: the iPhone's page goes past its end, the S20's list. Compose's keeps the drag it got and hands what it
-    // leaves to the page, also on the way back to its end, and goes past it only for what the page cannot take.
+    // leaves to the page, also on the way back to its end, and goes past it only for what the page cannot take, which
+    // Android's Views scheme follows as well.
     @Test
     public void nestedScrollerAtItsEndLeavesTheDragToThePage() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var schemes = platform == MobileOs.ANDROID
-                        ? List.of(MobileTheme.AndroidMotion.EASING, MobileTheme.AndroidMotion.STANDARD)
+                        ? List.of(MobileTheme.AndroidMotion.VIEWS, MobileTheme.AndroidMotion.STANDARD)
                         : List.of(MobileTheme.AndroidMotion.STANDARD);
                 for (var scheme : schemes) {
                     for (boolean asList : new boolean[]{false, true}) {
                         var what = platform + " " + scheme + (asList ? " list" : " pane");
-                        boolean compose = platform == MobileOs.ANDROID && scheme != MobileTheme.AndroidMotion.EASING;
+                        boolean compose = platform == MobileOs.ANDROID;
 
                         var nested = new Nested(platform, scheme, asList, false);
                         nested.press();

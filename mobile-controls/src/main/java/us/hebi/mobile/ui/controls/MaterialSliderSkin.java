@@ -23,7 +23,7 @@ import java.util.List;
  * the slider as Material's, and its thumb is the handle, so pressing, dragging and keys work as
  * before. Like Material's the value jumps to a tap on the track, where SliderSkin would slide the
  * thumb there in 200 ms. A slider that snaps to its ticks has the value it will snap to in a bubble
- * ("value-indicator", :showing while pressed) over the handle, which the theme shows with the easing scheme as
+ * ("value-indicator", :showing while pressed) over the handle, which the theme shows with the Views scheme as
  * Views' Slider and hides with the standard and expressive ones, as Compose's Slider has none by default.
  *
  * @author Florian Enner

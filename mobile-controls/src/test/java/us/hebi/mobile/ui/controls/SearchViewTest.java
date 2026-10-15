@@ -386,7 +386,7 @@ public class SearchViewTest {
         }
     }
 
-    // Compose's SlowSpatial in and DefaultSpatial out of the scheme, Views' 300 and 250 ms with the easing scheme,
+    // Compose's SlowSpatial in and DefaultSpatial out of the scheme, Views' 300 and 250 ms with the Views scheme,
     // UISearchController's spring on iOS
     @Test
     public void motionPerScheme() throws Exception {
@@ -399,12 +399,12 @@ public class SearchViewTest {
                 scene.getRoot().applyCss();
                 bar.setExpanded(true);
                 var view = (SearchView) view(scene);
-                var in = scheme == MobileTheme.AndroidMotion.EASING ? Motion.SEARCH_VIEW_SHOW
+                var in = scheme == MobileTheme.AndroidMotion.VIEWS ? Motion.SEARCH_VIEW_SHOW
                         : Motion.duration(Motion.Token.SLOW_SPATIAL.spring(scheme, false));
                 assertEquals(in, view.motion.getTotalDuration(), scheme + " in");
                 view.finishMotion();
                 bar.setExpanded(false);
-                var out = scheme == MobileTheme.AndroidMotion.EASING ? Motion.SEARCH_VIEW_HIDE
+                var out = scheme == MobileTheme.AndroidMotion.VIEWS ? Motion.SEARCH_VIEW_HIDE
                         : Motion.duration(Motion.Token.DEFAULT_SPATIAL.spring(scheme, false));
                 assertEquals(out, view.motion.getTotalDuration(), scheme + " out");
                 view.finishMotion();

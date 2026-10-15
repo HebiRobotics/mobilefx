@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Android's sliders get Material 3's tracks with a gap around the handle and the stop dot, over the
- * handle a bubble with the value while a snapping one is pressed with the easing scheme as Views' Slider, none with
+ * handle a bubble with the value while a snapping one is pressed with the Views scheme as Views' Slider, none with
  * Compose's schemes, and keep a scrolling page still under a drag
  *
  * @author Florian Enner
@@ -127,7 +127,7 @@ public class MaterialSliderSkinTest {
             slider.setMinorTickCount(0);
             slider.setSnapToTicks(true);
             layOut(slider, MobileOs.ANDROID);
-            FxPlatform.setAndroidMotion(slider.getScene(), MobileTheme.AndroidMotion.EASING);
+            FxPlatform.setAndroidMotion(slider.getScene(), MobileTheme.AndroidMotion.VIEWS);
             slider.getScene().getRoot().applyCss();
             var bubble = part(slider, "value-indicator");
             assertFalse(bubble.isVisible());

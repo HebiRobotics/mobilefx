@@ -106,9 +106,9 @@ public final class MobileTheme {
          */
         EXPRESSIVE,
         /**
-         * The durations and curves of Material Components (Views), as before the springs
+         * Material Components (Views) easing, the durations and curves from before the springs
          */
-        EASING
+        VIEWS
     }
 
     /**
@@ -281,7 +281,7 @@ public final class MobileTheme {
     }
 
     /**
-     * STANDARD by default. Sets :motion-standard, :motion-expressive or :motion-easing on the root of each scene for
+     * STANDARD by default. Sets :motion-standard, :motion-expressive or :motion-views on the root of each scene for
      * the stylesheets' transitions, and through them -mobile-motion-scheme on every node for the skins, which an
      * app's stylesheet may set on a part of the scene.
      */
@@ -509,7 +509,7 @@ public final class MobileTheme {
             root.pseudoClassStateChanged(MOTION_OFF, level == Animations.OFF);
             root.pseudoClassStateChanged(MOTION_STANDARD, androidMotion.get() == AndroidMotion.STANDARD);
             root.pseudoClassStateChanged(MOTION_EXPRESSIVE, androidMotion.get() == AndroidMotion.EXPRESSIVE);
-            root.pseudoClassStateChanged(MOTION_EASING, androidMotion.get() == AndroidMotion.EASING);
+            root.pseudoClassStateChanged(MOTION_VIEWS, androidMotion.get() == AndroidMotion.VIEWS);
         }
     }
 
@@ -630,6 +630,6 @@ public final class MobileTheme {
     static final PseudoClass MOTION_OFF = PseudoClass.getPseudoClass("motion-off");
     static final PseudoClass MOTION_STANDARD = PseudoClass.getPseudoClass("motion-standard");
     static final PseudoClass MOTION_EXPRESSIVE = PseudoClass.getPseudoClass("motion-expressive");
-    static final PseudoClass MOTION_EASING = PseudoClass.getPseudoClass("motion-easing");
+    static final PseudoClass MOTION_VIEWS = PseudoClass.getPseudoClass("motion-views");
 
 }

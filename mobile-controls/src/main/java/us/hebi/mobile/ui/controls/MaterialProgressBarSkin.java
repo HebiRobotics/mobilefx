@@ -20,7 +20,7 @@ import java.util.List;
  * ProgressBar as Material 3's linear progress indicator: the bar (style class "bar") up to the
  * progress, a gap, the track ("track") with a stop dot ("stop") at its end. Indeterminate, two bars
  * run across with the timing of Compose's LinearProgressIndicator with the standard and expressive schemes,
- * of Views' LinearProgressIndicator (Material Components 1.13) with easing.
+ * of Views' LinearProgressIndicator (Material Components 1.13) with the Views scheme.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -149,7 +149,7 @@ public class MaterialProgressBarSkin extends SkinBase<ProgressBar> {
     }
 
     boolean isCompose() {
-        return scheme.get() != MobileTheme.AndroidMotion.EASING;
+        return scheme.get() != MobileTheme.AndroidMotion.VIEWS;
     }
 
     Duration cycle() {
@@ -174,7 +174,7 @@ public class MaterialProgressBarSkin extends SkinBase<ProgressBar> {
     private static final double PREF_WIDTH = 100;
     // 4 dp between a bar and the track, Compose's LinearProgressIndicatorTokens.TrackActiveSpace
     private static final double GAP = 4;
-    // Views' LinearIndeterminateDisjointAnimatorDelegate with easing, the tail and the head of the bar that comes
+    // Views' LinearIndeterminateDisjointAnimatorDelegate with the Views scheme, the tail and the head of the bar that comes
     // second, then of the first. Its path interpolators are approximated by FastOutSlowIn.
     private static final double[] DELAYS_MILLIS = {1267, 1000, 333, 0};
     private static final double[] DURATIONS_MILLIS = {533, 567, 850, 750};

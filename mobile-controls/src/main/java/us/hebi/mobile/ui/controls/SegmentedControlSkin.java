@@ -27,7 +27,7 @@ import java.util.Map;
  * iOS, UISegmentedControl's softer spring after a tap, or fades in there with reduced motion, and jumps
  * on Android, where Compose's SegmentedButton changes its container colour at once and, with the standard and
  * expressive schemes, grows a check ("check") in before the selected label and moves the label aside for it, which
- * Views' MaterialButtonToggleGroup of the easing scheme does not. On iOS a finger that drags sideways selects
+ * Views' MaterialButtonToggleGroup of the Views scheme does not. On iOS a finger that drags sideways selects
  * where it lifts, on whichever segment it went down,
  * as UISegmentedControl: from the selected segment it takes the indicator along, from another one the segment
  * under it is :armed and the indicator moves at the lift. The indicator and the end segments
@@ -223,10 +223,10 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     }
 
     // the check and its gap before the label with Compose's schemes, which every segment leaves room for, none with
-    // easing as Views' MaterialButtonToggleGroup
+    // the Views scheme as Views' MaterialButtonToggleGroup
     private double checkRoom() {
         var segments = getSkinnable().getSegments();
-        if (getMotion() != Motion.Style.ANDROID || getMotionScheme() == MobileTheme.AndroidMotion.EASING || segments.isEmpty()) {
+        if (getMotion() != Motion.Style.ANDROID || getMotionScheme() == MobileTheme.AndroidMotion.VIEWS || segments.isEmpty()) {
             return 0;
         }
         return snapSizeX(check.prefWidth(-1)) + segments.get(0).getGraphicTextGap();

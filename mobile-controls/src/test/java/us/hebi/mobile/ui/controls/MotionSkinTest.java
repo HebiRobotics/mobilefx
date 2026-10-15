@@ -180,7 +180,7 @@ public class MotionSkinTest {
     }
 
     // Material's springs by -mobile-motion-scheme: a spatial value overshoots with the expressive scheme only, and not
-    // under reduced motion, an effects value never, and easing keeps the value's own curve, here none
+    // under reduced motion, an effects value never, and the Views scheme keeps the value's own curve, here none
     @Test
     public void androidSchemesPickTheSprings() throws Exception {
         FxPlatform.startOrAttach();
@@ -201,8 +201,8 @@ public class MotionSkinTest {
                     assertEquals(scheme, created.getMotionScheme(), what + " inherited from the root");
                     created.spatial.animateTo(20);
                     created.effects.animateTo(20);
-                    assertEquals(scheme != MobileTheme.AndroidMotion.EASING, created.spatial.isRunning(), what);
-                    assertEquals(scheme != MobileTheme.AndroidMotion.EASING, created.effects.isRunning(), what);
+                    assertEquals(scheme != MobileTheme.AndroidMotion.VIEWS, created.spatial.isRunning(), what);
+                    assertEquals(scheme != MobileTheme.AndroidMotion.VIEWS, created.effects.isRunning(), what);
                     return created;
                 });
                 FxPlatform.waitFor(3, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !skin.spatial.isRunning() && !skin.effects.isRunning()));

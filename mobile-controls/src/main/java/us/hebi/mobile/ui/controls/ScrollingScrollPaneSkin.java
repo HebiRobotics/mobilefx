@@ -2,7 +2,6 @@ package us.hebi.mobile.ui.controls;
 
 import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
-import javafx.beans.InvalidationListener;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
@@ -24,8 +23,7 @@ import java.util.List;
  * ScrollPane's own skin that a finger scrolls like a Shell page ({@link Scrolling}), sideways when
  * only the horizontal bar may show by the policies the skin is created with, or when both may and the
  * content overflows only sideways. A pane that scrolls
- * already keeps its own, e.g. a sheet's, and a text area's scrolls by the finger except with -mobile-motion android
- * on the easing scheme.
+ * already keeps its own, e.g. a sheet's, and a text area's scrolls by the finger.
  * Either goes past an edge by the skin's -mobile-motion. As a {@link Page}'s content it shows on under a bar
  * that floats over its end and scrolls the end clear of the bar, and on above its top where Material's top app
  * bar scrolled away. A list header with the style class sticky pins at its top, as in a plain UITableView.
@@ -39,9 +37,10 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     public ScrollingScrollPaneSkin(ScrollPane control) {
         super(control);
         if (control.getParent() instanceof TextArea) {
-            motion.addListener(textScrolling);
-            scheme.addListener(textScrolling);
-            followMotion();
+            // A text area's finger scrolls its text first and the page at its ends, as a UITextView's in a UIScrollView
+            // (measured) and a Compose text field's in a verticalScroll do, also on the Views scheme, where an
+            // EditText in a ScrollView never scrolls by the finger (measured)
+            scrolling = install(control).asTextField();
         } else if (!(control.getProperties().get(Scrolling.class) instanceof Scrolling)) {
             scrolling = install(control);
         }
@@ -54,19 +53,6 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         return control.getVbarPolicy() == ScrollBarPolicy.NEVER && control.getHbarPolicy() != ScrollBarPolicy.NEVER
                 ? Scrolling.installHorizontal(control)
                 : Scrolling.install(control);
-    }
-
-    // A text area's finger scrolls its text first and the page at its ends, as a UITextView's in a UIScrollView
-    // (measured) and a Compose text field's in a verticalScroll do, and only the page on Views' easing scheme,
-    // where an EditText in a ScrollView never scrolls by the finger (measured)
-    private void followMotion() {
-        boolean scrolls = getMotion() != Motion.Style.ANDROID || getScheme() != MobileTheme.AndroidMotion.EASING;
-        if (scrolls && scrolling == null) {
-            scrolling = install(getSkinnable()).asTextField();
-        } else if (!scrolls && scrolling != null) {
-            scrolling.uninstall();
-            scrolling = null;
-        }
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -195,8 +181,6 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
 
     @Override
     public void dispose() {
-        motion.removeListener(textScrolling);
-        scheme.removeListener(textScrolling);
         if (scrolling != null) {
             scrolling.uninstall();
         }
@@ -212,7 +196,6 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     private final boolean touch = Platform.isSupported(ConditionalFeature.INPUT_TOUCH);
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
-    private final InvalidationListener textScrolling = obs -> followMotion();
 
     private static final CssMetaData<ScrollPane, Motion.Style> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.motion : null);

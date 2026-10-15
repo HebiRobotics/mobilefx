@@ -203,7 +203,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     }
 
     // The selected tab to the middle as far as the row goes, as Compose's ScrollableTabRow, on its DefaultSpatial or
-    // with easing as the indicator
+    // with the Views scheme as the indicator
     private void scrollToSelected(int index, boolean animate) {
         var tabs = headers.getChildrenUnmodifiable();
         if (rowWidth <= 0 || index < 0 || index >= tabs.size()) {
@@ -305,7 +305,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     private void slideTo(int index) {
         easing.stop();
         boolean android = motion.get() == Motion.Style.ANDROID;
-        // Material's spring, null with easing
+        // Material's spring, null with the Views scheme
         Spring material = android ? Motion.Token.DEFAULT_SPATIAL.spring(scheme.get(), getSkinnable()) : null;
         if (!Motion.isOn(getSkinnable())) {
             spring.set(index);

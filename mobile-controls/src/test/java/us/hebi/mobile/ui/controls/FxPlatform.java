@@ -170,12 +170,12 @@ public class FxPlatform {
 
     /**
      * The scene as MobileTheme leaves it for Android's motion scheme: :motion-standard, :motion-expressive or
-     * :motion-easing on its root, and through them -mobile-motion-scheme. On the FX thread.
+     * :motion-views on its root, and through them -mobile-motion-scheme. On the FX thread.
      */
     public static void setAndroidMotion(Scene scene, MobileTheme.AndroidMotion scheme) {
         scene.getRoot().pseudoClassStateChanged(MobileTheme.MOTION_STANDARD, scheme == MobileTheme.AndroidMotion.STANDARD);
         scene.getRoot().pseudoClassStateChanged(MobileTheme.MOTION_EXPRESSIVE, scheme == MobileTheme.AndroidMotion.EXPRESSIVE);
-        scene.getRoot().pseudoClassStateChanged(MobileTheme.MOTION_EASING, scheme == MobileTheme.AndroidMotion.EASING);
+        scene.getRoot().pseudoClassStateChanged(MobileTheme.MOTION_VIEWS, scheme == MobileTheme.AndroidMotion.VIEWS);
     }
 
     /**

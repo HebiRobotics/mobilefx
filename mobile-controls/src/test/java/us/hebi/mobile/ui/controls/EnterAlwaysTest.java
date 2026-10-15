@@ -177,15 +177,15 @@ public class EnterAlwaysTest {
     }
 
     // a release with the bar part way springs the page, and the bar with it 1:1, to the bar's nearer end, from rest on
-    // the scheme's effects spring, with the easing scheme as Views' AppBarLayout, and jumps there without motion
+    // the scheme's effects spring, with the Views scheme as Views' AppBarLayout, and jumps there without motion
     @Test
     public void snapsToTheNearerEndAtRest() {
         FxPlatform.runAndWait(() -> {
-            for (var scheme : new String[]{"standard", "easing", "off"}) {
+            for (var scheme : new String[]{"standard", "views", "off"}) {
                 // [px] the bar's offset at the release, where it rests, [ms] Views' (distance / 90 px + 1) * 150
                 for (double[] snap : new double[][]{{-20, 0, 183}, {-40, -64, 190}}) {
                     var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
-                    page.scroll.setStyle("-mobile-motion-scheme: " + (scheme.equals("easing") ? "easing" : "standard") + ";");
+                    page.scroll.setStyle("-mobile-motion-scheme: " + (scheme.equals("views") ? "views" : "standard") + ";");
                     var shell = phone(MobileOs.ANDROID, page);
                     shell.getScene().getPreferences().setReducedMotion(scheme.equals("off"));
                     var bar = page.getTopAppBar();
@@ -199,7 +199,7 @@ public class EnterAlwaysTest {
                         assertEquals(Animation.Status.RUNNING, scrolling.settle.getStatus(), at);
                         double from = Scrolling.getOffset(page.scroll);
                         double expected;
-                        if (scheme.equals("easing")) {
+                        if (scheme.equals("views")) {
                             assertEquals(snap[2], scrolling.settle.getCycleDuration().toMillis(), at + " Views' time");
                             // DecelerateInterpolator
                             double t = 50 / snap[2];
@@ -386,7 +386,7 @@ public class EnterAlwaysTest {
 
     // Views' AppBarLayout snaps in (distance / height + 1) * 150 ms, at most 600, the bar alone too
     @Test
-    public void snapsInViewsTimeWithTheEasingScheme() {
+    public void snapsInViewsTimeWithTheViewsScheme() {
         FxPlatform.runAndWait(() -> {
             assertEquals(150, Motion.topAppBarSnap(0, 90).toMillis());
             assertEquals(300, Motion.topAppBarSnap(90, 90).toMillis());
@@ -394,7 +394,7 @@ public class EnterAlwaysTest {
             assertEquals(600, Motion.topAppBarSnap(400, 90).toMillis(), "the cap");
 
             var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
-            page.scroll.setStyle("-mobile-motion-scheme: easing;");
+            page.scroll.setStyle("-mobile-motion-scheme: views;");
             var shell = phone(MobileOs.ANDROID, page);
             shell.getScene().getPreferences().setReducedMotion(false);
             var bar = page.getTopAppBar();

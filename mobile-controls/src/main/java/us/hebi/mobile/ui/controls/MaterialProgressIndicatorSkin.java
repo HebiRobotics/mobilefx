@@ -20,7 +20,7 @@ import java.util.List;
  * (style class "indicator") clockwise from the top, the rest of the circle as the track ("track").
  * Indeterminate, the arc turns while it grows and shrinks, as Compose's CircularProgressIndicator with the
  * standard and expressive schemes, or while its head runs ahead and its tail catches up, as Views'
- * CircularProgressIndicator (Material Components 1.13) with easing.
+ * CircularProgressIndicator (Material Components 1.13) with the Views scheme.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -134,7 +134,7 @@ public class MaterialProgressIndicatorSkin extends SkinBase<ProgressIndicator> {
         }
     }
 
-    // Views' CircularIndeterminateAnimatorDelegate with easing: a constant turn, the head grows the arc and the tail shrinks it
+    // Views' CircularIndeterminateAnimatorDelegate with the Views scheme: a constant turn, the head grows the arc and the tail shrinks it
     private void placeIndeterminate(double millis) {
         double turn = ROTATION_DEGREES * millis / Motion.CIRCULAR_INDETERMINATE.toMillis();
         double head = turn;
@@ -162,7 +162,7 @@ public class MaterialProgressIndicatorSkin extends SkinBase<ProgressIndicator> {
     }
 
     private boolean isCompose() {
-        return scheme.get() != MobileTheme.AndroidMotion.EASING;
+        return scheme.get() != MobileTheme.AndroidMotion.VIEWS;
     }
 
     Duration cycle() {

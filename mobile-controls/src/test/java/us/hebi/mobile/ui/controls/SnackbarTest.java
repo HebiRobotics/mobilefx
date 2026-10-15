@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * At the bottom on Android and the top on iOS, clear of a shell's safe area and tab bar, one per
- * host with the others waiting their turn (the newest alone sending the one showing away with the easing
+ * host with the others waiting their turn (the newest alone sending the one showing away with the Views
  * scheme), gone after its duration unless a finger holds it
  *
  * @author Florian Enner
@@ -92,7 +92,7 @@ public class SnackbarTest {
         }
     }
 
-    // Views' SnackbarManager with the easing scheme
+    // Views' SnackbarManager with the Views scheme
     @Test
     public void newestWaitsUntilTheOneShowingHasGone() throws Exception {
         var host = FxPlatform.runAndWait(() -> new MobileRoot());
@@ -101,7 +101,7 @@ public class SnackbarTest {
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return created;
         }, 393, 600);
-        FxPlatform.runAndWait(() -> FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.EASING));
+        FxPlatform.runAndWait(() -> FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS));
         var first = FxPlatform.runAndWait(() -> snackbar("First", Duration.minutes(1)));
         var second = FxPlatform.runAndWait(() -> snackbar("Second", Duration.minutes(1)));
         var third = FxPlatform.runAndWait(() -> snackbar("Third", Duration.minutes(1)));
@@ -203,7 +203,7 @@ public class SnackbarTest {
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return created;
         }, 393, 600);
-        FxPlatform.runAndWait(() -> FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.EASING));
+        FxPlatform.runAndWait(() -> FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS));
         var snackbar = FxPlatform.runAndWait(() -> snackbar("Saved", Duration.minutes(1)));
         // opacity and scale of the bar on each pulse
         var frames = new ArrayList<double[]>();

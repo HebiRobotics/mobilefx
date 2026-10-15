@@ -163,14 +163,14 @@ public class SheetDetentsTest {
             assertEquals(0, ModalSheet.settles(scheme, rests, 700, 240, -100), scheme + ": past it");
             assertEquals(300, ModalSheet.settles(scheme, rests, 700, 200, 0), scheme + ": at rest to the nearest");
         }
-        var easing = MobileTheme.AndroidMotion.EASING;
-        assertEquals(0, ModalSheet.settles(easing, rests, 700, 290, -10), "up expands");
-        assertEquals(300, ModalSheet.settles(easing, rests, 700, 100, 50), "down collapses");
-        assertEquals(300, ModalSheet.settles(easing, rests, 700, 200, 0), "at rest to the nearer");
-        assertEquals(300, ModalSheet.settles(easing, rests, 700, 400, 0), "short of half the peek height below it");
-        assertEquals(700, ModalSheet.settles(easing, rests, 700, 550, 0), "past it and low");
-        assertEquals(300, ModalSheet.settles(easing, rests, 700, 320, 1000), "a fling short of it 0.1 s ahead");
-        assertEquals(700, ModalSheet.settles(easing, rests, 700, 320, 2500), "past it");
+        var views = MobileTheme.AndroidMotion.VIEWS;
+        assertEquals(0, ModalSheet.settles(views, rests, 700, 290, -10), "up expands");
+        assertEquals(300, ModalSheet.settles(views, rests, 700, 100, 50), "down collapses");
+        assertEquals(300, ModalSheet.settles(views, rests, 700, 200, 0), "at rest to the nearer");
+        assertEquals(300, ModalSheet.settles(views, rests, 700, 400, 0), "short of half the peek height below it");
+        assertEquals(700, ModalSheet.settles(views, rests, 700, 550, 0), "past it and low");
+        assertEquals(300, ModalSheet.settles(views, rests, 700, 320, 1000), "a fling short of it 0.1 s ahead");
+        assertEquals(700, ModalSheet.settles(views, rests, 700, 320, 2500), "past it");
         assertEquals(300, ModalSheet.settles(null, rests, 700, 100, 1500), "iOS: a fast finger to the next one down");
         assertEquals(700, ModalSheet.settles(null, rests, 700, 310, 1500), "iOS: away below the smallest");
         assertEquals(0, ModalSheet.settles(null, rests, 700, 100, -1500), "iOS: up");
@@ -325,7 +325,7 @@ public class SheetDetentsTest {
                 double medium = switch (kind) {
                     case IOS -> 300;
                     case COMPOSE -> 600 * 0.92 / 2;
-                    case EASING -> 600 - WIDTH * 9 / 16;
+                    case VIEWS -> 600 - WIDTH * 9 / 16;
                 };
                 assertEquals(medium, 600 - bounds(scroll(sheet)).getMinY(), 0.5, kind.name());
             });
@@ -364,7 +364,7 @@ public class SheetDetentsTest {
         // half the sheet, at most half the screen
         COMPOSE(MobileOs.ANDROID, MobileTheme.AndroidMotion.STANDARD, 368),
         // BottomSheetBehavior's peek height, 800 - 400 * 9 / 16
-        EASING(MobileOs.ANDROID, MobileTheme.AndroidMotion.EASING, 575);
+        VIEWS(MobileOs.ANDROID, MobileTheme.AndroidMotion.VIEWS, 575);
 
         Kind(MobileOs platform, MobileTheme.AndroidMotion scheme, double medium) {
             this.platform = platform;

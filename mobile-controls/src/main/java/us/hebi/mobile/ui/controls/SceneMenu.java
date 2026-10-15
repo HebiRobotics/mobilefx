@@ -478,10 +478,10 @@ public final class SceneMenu extends Region implements Overlay {
      * @param opacity of the menu
      */
     private void apply(double size, double opacity) {
-        boolean easing = android && scheme.get() == MobileTheme.AndroidMotion.EASING;
-        double from = easing ? MATERIAL_FROM : android ? COMPOSE_FROM : IOS_FROM;
+        boolean views = android && scheme.get() == MobileTheme.AndroidMotion.VIEWS;
+        double from = views ? MATERIAL_FROM : android ? COMPOSE_FROM : IOS_FROM;
         double factor = from + (1 - from) * size;
-        scale.setX(easing ? 1 : factor);
+        scale.setX(views ? 1 : factor);
         scale.setY(factor);
         frame.setOpacity(Math.min(1, Math.max(0, opacity)));
     }

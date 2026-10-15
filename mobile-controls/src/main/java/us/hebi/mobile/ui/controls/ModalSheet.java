@@ -157,7 +157,7 @@ class ModalSheet extends StackPane implements Overlay {
                 origin = Double.NaN;
                 var chosen = pending;
                 pending = null;
-                if (material && scheme.get() != MobileTheme.AndroidMotion.EASING) {
+                if (material && scheme.get() != MobileTheme.AndroidMotion.VIEWS) {
                     pixelsPerSecond = dampened(pixelsPerSecond, scroll.getHeight() - down);
                 }
                 double to = settles(material ? scheme.get() : null, rests(), material ? scroll.getHeight() : travel(), down, pixelsPerSecond);
@@ -221,7 +221,7 @@ class ModalSheet extends StackPane implements Overlay {
      */
     void back() {
         var rests = rests();
-        if (showing && material && scheme.get() != MobileTheme.AndroidMotion.EASING && rests.length > 1 && rest() == rests[0]) {
+        if (showing && material && scheme.get() != MobileTheme.AndroidMotion.VIEWS && rests.length > 1 && rest() == rests[0]) {
             bottomSheet.setSelectedDetent(detentAt(rests[1]));
         } else {
             close();
@@ -328,12 +328,12 @@ class ModalSheet extends StackPane implements Overlay {
             progress.set(1);
             scroll.setOpacity(0);
             fade(1, this::placeShown);
-        } else if (material && !Motion.isCrossFade(this) && scheme.get() != MobileTheme.AndroidMotion.EASING) {
+        } else if (material && !Motion.isCrossFade(this) && scheme.get() != MobileTheme.AndroidMotion.VIEWS) {
             // Compose's ModalBottomSheet from below the screen on its showMotionSpec, DefaultSpatial
             scrim.setOpacity(0);
             slide(sheetHeight(), rest(), 0, Motion.Token.DEFAULT_SPATIAL.spring(scheme.get(), this), 1, this::placeShown);
         } else if (material) {
-            // the dialog's window of the easing scheme comes up a little and fades in over its dim, only fades with
+            // the dialog's window of the Views scheme comes up a little and fades in over its dim, only fades with
             // cross-fade
             scrim.setOpacity(0);
             scroll.setOpacity(0);
@@ -365,7 +365,7 @@ class ModalSheet extends StackPane implements Overlay {
         }
         boolean dragged = !Double.isNaN(fingerPixelsPerSecond);
         boolean fades = Motion.isCrossFade(this) && !dragged;
-        // Compose's with its spring schemes, none for the easing scheme's window and cross-fade's fade
+        // Compose's with its spring schemes, none for the Views scheme's window and cross-fade's fade
         Spring spring = !material || fades ? null
                 : (dragged ? Motion.Token.DEFAULT_SPATIAL : Motion.Token.FAST_EFFECTS).spring(scheme.get(), this);
         if (alert) {
@@ -538,7 +538,7 @@ class ModalSheet extends StackPane implements Overlay {
 
     /**
      * From where it is to its detent: on iOS on its sheet spring, on Android on the spring of Compose's AnchoredDraggable
-     * that the motion scheme has and with the easing scheme as BottomSheetBehavior settles, also the fade of a sheet that
+     * that the motion scheme has and with the Views scheme as BottomSheetBehavior settles, also the fade of a sheet that
      * was caught while it came up
      *
      * @param down            [px] the sheet's translateY
@@ -701,7 +701,7 @@ class ModalSheet extends StackPane implements Overlay {
         if (!material) {
             // UIKit's medium() "approximately half the height of the screen", not measured
             medium = screen / 2;
-        } else if (scheme.get() == MobileTheme.AndroidMotion.EASING) {
+        } else if (scheme.get() == MobileTheme.AndroidMotion.VIEWS) {
             // BottomSheetBehavior's calculatePeekHeight with its default auto peek height
             medium = Math.max(PEEK_HEIGHT_MIN, screen - host.getWidth() * 9 / 16);
         } else {
@@ -715,7 +715,7 @@ class ModalSheet extends StackPane implements Overlay {
      * Where the sheet goes from where a drag let go of it, to one of its detents or away. With Compose's motion schemes
      * as its ModalBottomSheet: a fling goes on to the next one in its direction, a slower finger as well once it is past
      * the positional threshold from the one behind it, one at rest to the nearest (AnchoredDraggable's computeTarget).
-     * With the easing scheme as BottomSheetBehavior with fitToContents (onViewReleased, shouldHide), whose collapsed
+     * With the Views scheme as BottomSheetBehavior with fitToContents (onViewReleased, shouldHide), whose collapsed
      * state is the smallest detent. On iOS, not measured: a fast finger goes on to the next one in its direction, a
      * slower one takes it away a quarter of the smallest detent's height below it, else to the nearest.
      *
@@ -736,7 +736,7 @@ class ModalSheet extends StackPane implements Overlay {
             }
             return down - lowest > (hidden - lowest) * DISMISS_FRACTION ? hidden : nearest(rests, down);
         }
-        if (scheme == MobileTheme.AndroidMotion.EASING) {
+        if (scheme == MobileTheme.AndroidMotion.VIEWS) {
             if (pixelsPerSecond < 0) {
                 return expanded;
             }
@@ -839,7 +839,7 @@ class ModalSheet extends StackPane implements Overlay {
     private static final double SLIDE_PRECISION = 0.1;
     // the card's scale as it comes in, measured on UIAlertController's action sheet without a source
     private static final double ALERT_FROM = 1.2;
-    // BottomSheetDialog's window of the easing scheme comes 15 % of the screen up and leaves 12 % down
+    // BottomSheetDialog's window of the Views scheme comes 15 % of the screen up and leaves 12 % down
     private static final double OPEN_SLIDE = 0.15;
     private static final double CLOSE_SLIDE = 0.12;
     // a drag that dismisses the sheet on iOS, of the smallest detent's height, and a fling [px/s] that goes on to the next

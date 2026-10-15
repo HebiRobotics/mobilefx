@@ -299,7 +299,7 @@ public class TextSkinsTest {
         });
     }
 
-    // Compose's TextField floats the label on FastSpatial, there 0.2 s in, the easing scheme on Views' 400 ms
+    // Compose's TextField floats the label on FastSpatial, there 0.2 s in, the Views scheme on Views' 400 ms
     // emphasized curve, still moving then
     @Test
     public void labelFloatsOnTheSchemesMotion() throws Exception {
@@ -315,14 +315,14 @@ public class TextSkinsTest {
                 var move = ((MaterialTextFieldSkin) field.getSkin()).move;
                 field.setText("Ada");
                 assertEquals(1, label.getScaleX(), scheme.name() + " starts in the field");
-                if (scheme == MobileTheme.AndroidMotion.EASING) {
+                if (scheme == MobileTheme.AndroidMotion.VIEWS) {
                     assertEquals(400, move.getCycleDuration().toMillis(), scheme.name());
                 } else {
                     assertTrue(move.getCycleDuration().toMillis() < 450, scheme.name());
                 }
                 SpringTransitions.interpolate(move, 0.2 / move.getCycleDuration().toSeconds());
                 double way = (1 - label.getScaleX()) / 0.25;
-                if (scheme == MobileTheme.AndroidMotion.EASING) {
+                if (scheme == MobileTheme.AndroidMotion.VIEWS) {
                     assertTrue(way < 0.96, scheme + " " + way);
                 } else {
                     assertEquals(1, way, 0.04, scheme.name());
@@ -333,7 +333,7 @@ public class TextSkinsTest {
     }
 
     // Compose's OutlinedTextField fades the label's colour and the outline's on FastEffects and widens the outline on
-    // FastSpatial, the easing scheme fades both in 150 ms. A JavaFX transition runs on a showing node only.
+    // FastSpatial, the Views scheme fades both in 150 ms. A JavaFX transition runs on a showing node only.
     @Test
     public void labelAndOutlineFadeOnFocus() throws Exception {
         for (var scheme : MobileTheme.AndroidMotion.values()) {

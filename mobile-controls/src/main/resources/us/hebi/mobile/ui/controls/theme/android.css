@@ -5584,8 +5584,8 @@ Text {
   -mobile-motion-scheme: expressive;
 }
 
-.root:motion-easing, .root:motion-easing * {
-  -mobile-motion-scheme: easing;
+.root:motion-views, .root:motion-views * {
+  -mobile-motion-scheme: views;
 }
 
 /* Stock controls */

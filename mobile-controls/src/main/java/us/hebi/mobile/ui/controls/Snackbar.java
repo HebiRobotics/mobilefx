@@ -37,7 +37,7 @@ import java.util.List;
  * itself. Material's snackbar at the bottom on Android, fading in while it grows from 80 %; on iOS a
  * banner that slides down from the top, as iOS has no snackbar. A swipe dismisses it, a finger on it holds
  * it until it lifts. A new one on the same root waits until the one showing has gone, after any that wait
- * before it, as Compose's SnackbarHostState queues them, also for the banner. With the easing scheme it sends
+ * before it, as Compose's SnackbarHostState queues them, also for the banner. With the Views scheme it sends
  * the one showing away and follows once it is gone, as Views' SnackbarManager, which keeps only the newest one
  * waiting. The node fills the root's snackbar layer and its padding keeps the bar ("bar") off the edges, so only
  * the bar takes taps. A screen reader announces the message as it appears.
@@ -249,10 +249,10 @@ public class Snackbar extends StackPane {
         }
     }
 
-    // As Views' SnackbarManager with the easing scheme, which sends the one showing away for a new one. Compose's
+    // As Views' SnackbarManager with the Views scheme, which sends the one showing away for a new one. Compose's
     // SnackbarHostState and the banner on iOS keep it until its time is up.
     private boolean sendsAway() {
-        return motion.get() == Motion.Style.ANDROID && scheme.get() == MobileTheme.AndroidMotion.EASING;
+        return motion.get() == Motion.Style.ANDROID && scheme.get() == MobileTheme.AndroidMotion.VIEWS;
     }
 
     // the ones to show on the host's layer after the one there, in their order

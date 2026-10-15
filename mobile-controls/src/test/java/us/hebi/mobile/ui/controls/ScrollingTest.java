@@ -921,9 +921,9 @@ public class ScrollingTest {
     }
 
     // UIScrollView in a scrolling one, measured on an iPhone 14 Pro (iOS 27): a drag on the inner one that goes past its
-    // end rubber-bands it by its own viewport and springs it back after the lift, the page stays. Android's easing scheme
-    // stretches it. Compose's list hands what it leaves to the page (ScrollingLogic.performScroll, the page's onPostScroll
-    // without overscroll) and stretches only for what the page cannot take.
+    // end rubber-bands it by its own viewport and springs it back after the lift, the page stays. Compose's list hands what
+    // it leaves to the page (ScrollingLogic.performScroll, the page's onPostScroll without overscroll) and stretches only
+    // for what the page cannot take, on every scheme.
     @Test
     public void nestedPaneGoesPastItsEnd() throws Exception {
         FxPlatform.startOrAttach();
@@ -931,7 +931,7 @@ public class ScrollingTest {
             for (MobileOs platform : PLATFORMS) {
                 for (var scheme : schemes(platform)) {
                     var what = platform + " " + scheme;
-                    boolean compose = isCompose(platform, scheme);
+                    boolean compose = isCompose(platform);
                     var inner = lines();
                     var page = withScheme(page(platform, inner), scheme);
                     long[] nanos = clock(inner);
@@ -1002,7 +1002,7 @@ public class ScrollingTest {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 for (var scheme : schemes(platform)) {
-                    boolean compose = isCompose(platform, scheme);
+                    boolean compose = isCompose(platform);
                     for (double speed : new double[]{1200, -1200}) {
                         var what = platform + " " + scheme + (speed > 0 ? " at its end" : " at its top");
                         var inner = lines();
@@ -1079,7 +1079,7 @@ public class ScrollingTest {
                     for (double dy = 170; dy >= 130; dy -= 10) {
                         fire(line, MouseEvent.MOUSE_DRAGGED, FINGER - dy);
                     }
-                    if (isCompose(platform, scheme)) {
+                    if (isCompose(platform)) {
                         assertEquals(170, Scrolling.getOffset(page), 1E-6, what + " the page stays");
                         assertEquals(range - 50, Scrolling.getOffset(inner), 1E-6, what + " the turn moves the list");
                     } else {
@@ -1099,7 +1099,7 @@ public class ScrollingTest {
     // SwipeRefreshLayout in a ScrollView on the S20. With the page at its top it pulls on the S20, and the iPhone's
     // page goes past its top. Compose's PullToRefreshBox around the list is the nearest connection and takes what the
     // list leaves going down before the page does (NestedScrollNode.onPostScroll asks its own connection first): it pulls
-    // wherever the page is.
+    // wherever the page is, on every scheme.
     @Test
     public void nestedPullLeavesItsTopToThePage() throws Exception {
         FxPlatform.startOrAttach();
@@ -1120,7 +1120,7 @@ public class ScrollingTest {
                     var indicator = pull.getArea().lookup(".pull-indicator");
                     scrollTo(page, 150);
                     dragOnce(page, inner, 100);
-                    if (isCompose(platform, scheme)) {
+                    if (isCompose(platform)) {
                         assertEquals(150, Scrolling.getOffset(page), 1E-6, what + " the page stays");
                         assertTrue(indicator.getTranslateY() > -40, what + " pulled");
                         pull.motion.jumpTo(pull.motion.getCycleDuration());
@@ -1161,7 +1161,7 @@ public class ScrollingTest {
     // page, as Android's nested scrolling hands what the list leaves to the parent (scratch/parity/android/657492a, native
     // e344c4c), and the list stretches only without the pull. The iPhone's page goes past its top and pulls either way.
     // Compose's PullToRefreshBox takes it the same way (onPostScroll), and a turn of the finger takes the pull back first
-    // (onPreScroll) and then scrolls the list, where the S20's Views scroll the page.
+    // (onPreScroll) and then scrolls the list, where the S20's Views scroll the page, on every scheme.
     @Test
     public void listAtItsTopLeavesADragDownToThePagesPull() throws Exception {
         FxPlatform.startOrAttach();
@@ -1196,13 +1196,8 @@ public class ScrollingTest {
                             nanos[0] += TOUCH_NANOS;
                             fire(line, MouseEvent.MOUSE_DRAGGED, FINGER + dy);
                         }
-                        if (isCompose(platform, scheme)) {
-                            assertEquals(70, Scrolling.getOffset(turned), 1E-6, what + " the turn scrolls the list");
-                            assertEquals(0, Scrolling.getOffset(turnedPage), 0, what + " the page stays at its top");
-                        } else {
-                            assertEquals(70, Scrolling.getOffset(turnedPage), 1E-6, what + " the turn scrolls the page");
-                            assertEquals(0, Scrolling.getOffset(turned), 0, what + " the list stays at its top");
-                        }
+                        assertEquals(70, Scrolling.getOffset(turned), 1E-6, what + " the turn scrolls the list");
+                        assertEquals(0, Scrolling.getOffset(turnedPage), 0, what + " the page stays at its top");
                         nanos[0] += 1_000_000_000L;
                         fire(line, MouseEvent.MOUSE_RELEASED, FINGER - 60);
                         var turnedPull = (PullToRefresh) turnedPage.getProperties().get(PullToRefresh.class);
@@ -1244,15 +1239,16 @@ public class ScrollingTest {
         return page;
     }
 
-    // the motions of nested scrolling: UIKit's, and on Android the Views' of the easing scheme and Compose's of the others
+    // Android's schemes, whose curves and timings leave who takes a drag to Compose's nested scrolling on each
     private static List<MobileTheme.AndroidMotion> schemes(MobileOs platform) {
         return platform == MobileOs.ANDROID
-                ? List.of(MobileTheme.AndroidMotion.EASING, MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE)
+                ? List.of(MobileTheme.AndroidMotion.VIEWS, MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE)
                 : List.of(MobileTheme.AndroidMotion.STANDARD);
     }
 
-    private static boolean isCompose(MobileOs platform, MobileTheme.AndroidMotion scheme) {
-        return platform == MobileOs.ANDROID && scheme != MobileTheme.AndroidMotion.EASING;
+    // Compose's nested scrolling, UIKit's on iOS
+    private static boolean isCompose(MobileOs platform) {
+        return platform == MobileOs.ANDROID;
     }
 
     // the page's scene in Android's motion scheme, which only android's motion reads
@@ -1266,14 +1262,14 @@ public class ScrollingTest {
     // A UITextView in a UIScrollView on the iPhone and a Compose text field in a verticalScroll: a drag that starts with
     // the text able to go that way scrolls the text, one at the end the drag pushes toward moves the page, past the page's
     // edge when it is at that edge too. Past the text's end the iPhone's goes on, Compose's field hands the rest to the
-    // page (TextFieldScroll.kt, nested scrolling). An EditText in a ScrollView on the S20, Android's easing scheme, never
-    // scrolls by the finger, the page takes every drag.
+    // page (TextFieldScroll.kt, nested scrolling), also on Android's Views scheme, where an EditText in a ScrollView on
+    // the S20 never scrolls by the finger and the page takes every drag.
     @Test
     public void textAreaScrollsItsText() throws Exception {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
-                for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EASING}) {
+                for (var scheme : schemes(platform)) {
                     var what = platform + " " + scheme;
                     var area = new TextArea(String.join("\n", IntStream.rangeClosed(1, 40).mapToObj(i -> "Line " + i).toList()));
                     area.setMinHeight(112);
@@ -1289,12 +1285,6 @@ public class ScrollingTest {
                     scrollTo(page, 50);
                     dragArea(page, area, -60);
                     dragArea(page, area, 30);
-                    if (platform == MobileOs.ANDROID && scheme == MobileTheme.AndroidMotion.EASING) {
-                        assertNull(inner.getProperties().get(Scrolling.class), "an EditText's drags are the page's");
-                        assertEquals(50 + 50 - 20, Scrolling.getOffset(page), 1E-6, what + " the page follows the finger");
-                        assertEquals(200, Scrolling.getOffset(inner), 1E-6, what + " the text stays");
-                        continue;
-                    }
                     assertEquals(200 + 50 - 20, Scrolling.getOffset(inner), 1E-6, what + " the text follows the finger");
                     assertEquals(50, Scrolling.getOffset(page), 1E-6, what + " the page stays");
 
@@ -1356,18 +1346,15 @@ public class ScrollingTest {
     // Compose's nested scrolling of a text field in a verticalScroll (TextFieldScroll.kt, ScrollableNode): what the text
     // leaves at its end moves the page, what the page cannot take goes nowhere (the field has no overscroll, the page's
     // onPostScroll none), a turn of the same finger moves the text first, and a fling that reaches the text's end goes on
-    // as the page's, which ends at the page's end without a stretch. The iPhone's UITextView rubber-bands and bounces by
-    // itself, the page stays.
+    // as the page's, which ends at the page's end without a stretch, on each of Android's schemes. The iPhone's UITextView
+    // rubber-bands and bounces by itself, the page stays.
     @Test
-    public void textAreaHandsItsEdgesToThePageOnCompose() throws Exception {
+    public void textAreaHandsItsEdgesToThePageOnAndroid() throws Exception {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
-                boolean compose = platform == MobileOs.ANDROID;
-                // the scheme is Android's alone
-                var schemes = compose ? List.of(MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE)
-                        : List.of(MobileTheme.AndroidMotion.STANDARD);
-                for (var scheme : schemes) {
+                boolean compose = isCompose(platform);
+                for (var scheme : schemes(platform)) {
                     var what = platform + " " + scheme;
                     var area = new TextArea(String.join("\n", IntStream.rangeClosed(1, 40).mapToObj(i -> "Line " + i).toList()));
                     area.setMinHeight(112);
@@ -1466,6 +1453,65 @@ public class ScrollingTest {
                 }
             }
         });
+    }
+
+    // A text area that the caret scrolled, e.g. after a tap into its text, follows every drag inside its edges, as a
+    // UITextView and a Compose text field do, also once it got shorter, as under a keyboard. Its skin rounds the
+    // position through the area's scroll top, which left a drag a hair past an edge in the middle of the text, and with
+    // UIKit's motion a rubber band there that took the following drags (Android 16, Edit menu page).
+    @Test
+    public void textAreaScrolledByTheCaretFollowsTheFinger() throws Exception {
+        FxPlatform.startOrAttach();
+        for (MobileOs platform : PLATFORMS) {
+            for (var scheme : schemes(platform)) {
+                var what = platform + " " + scheme;
+                var area = FxPlatform.runAndWait(() -> new TextArea(String.join("\n", IntStream.rangeClosed(1, 60).mapToObj(i -> "Line " + i).toList())));
+                var page = FxPlatform.runAndWait(() -> {
+                    area.setMinHeight(112);
+                    area.setMaxHeight(112);
+                    var created = page(platform, area);
+                    FxPlatform.setAndroidMotion(created.getScene(), scheme);
+                    created.applyCss();
+                    return created;
+                });
+                FxPlatform.showScene(page::getScene, 300, 400);
+                FxPlatform.runAndWait(() -> {
+                    area.requestFocus();
+                    area.positionCaret(area.getText().indexOf("Line 50"));
+                });
+                // the skin scrolls the caret into view after the event
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var inner = (ScrollPane) area.lookup(".scroll-pane");
+                    assertTrue(area.isFocused(), what + " focused");
+                    assertTrue(Scrolling.getOffset(inner) > 800, what + " the caret scrolled the text to " + Scrolling.getOffset(inner));
+                    assertFollowsTheFinger(what, page, area);
+
+                    area.setMinHeight(90);
+                    area.setMaxHeight(90);
+                    page.layout();
+                    assertFollowsTheFinger(what + " shorter", page, area);
+                });
+            }
+        }
+    }
+
+    // down by 60 and up by 40 from one place after the other, 50 and 30 past the slop
+    private static void assertFollowsTheFinger(String what, ScrollPane page, TextArea area) {
+        var inner = (ScrollPane) area.lookup(".scroll-pane");
+        var bounce = ((Scrolling) inner.getProperties().get(Scrolling.class)).bounce;
+        double pageAt = Scrolling.getOffset(page);
+        for (int i = 0; i < 20; i++) {
+            for (double pixels : new double[]{60, -40}) {
+                double before = Scrolling.getOffset(inner);
+                dragArea(page, area, pixels);
+                var step = what + " " + i + " by " + pixels + " from " + before;
+                assertEquals(before - pixels + Math.signum(pixels) * 10, Scrolling.getOffset(inner), 1E-6, step + " the text follows the finger");
+                assertEquals(0, pastTheEdge(inner.getContent()), 0, step + " inside its edges");
+                assertEquals(Animation.Status.STOPPED, bounce.getStatus(), step + " nothing to spring back");
+                assertEquals(pageAt, Scrolling.getOffset(page), 0, step + " the page stays");
+            }
+        }
     }
 
     // plays a fling frame by frame until it stops, at an edge or at its end

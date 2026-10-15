@@ -821,7 +821,7 @@ public class Shell extends StackPane {
     private void drawerEdgePressed(MouseEvent event) {
         drawerStart = null;
         var node = event.getPickResult().getIntersectedNode();
-        drawerAnywhere = isMaterial() && scheme.get() != MobileTheme.AndroidMotion.EASING;
+        drawerAnywhere = isMaterial() && scheme.get() != MobileTheme.AndroidMotion.VIEWS;
         if (drawer == null || event.getButton() != MouseButton.PRIMARY || current != null && current.stack.size() > 1 || isSheetShowing()
                 || !drawerAnywhere && pages.sceneToLocal(event.getSceneX(), event.getSceneY()).getX() > EDGE_WIDTH
                 || Drag.isWithin(node) || drawerAnywhere && (Scrolling.isClaimed(node, pages, true) || isInTextInput(node))) {
@@ -1218,7 +1218,7 @@ public class Shell extends StackPane {
     private static final double PARALLAX = 0.30;
     private static final double PAGE_PRECISION = 0.001;
     // UIKit's edge swipe starts within about 20 pt of the edge and goes back when the page would coast past half,
-    // DrawerLayout's drag of the easing scheme starts within 20 dp
+    // DrawerLayout's drag of the Views scheme starts within 20 dp
     private static final double EDGE_WIDTH = 20;
     private static final double EDGE_PROJECTION_SECONDS = 0.15;
     // [px/s] a faster flick would only shorten the spring to nothing

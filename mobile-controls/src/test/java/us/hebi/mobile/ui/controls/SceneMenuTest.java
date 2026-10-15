@@ -1873,13 +1873,13 @@ public class SceneMenuTest {
                     assertFalse(menu.isMouseTransparent(), what);
                     hide(control);
                     if (!ios) {
-                        // Views' popup unfolds from half its height with the easing scheme
-                        FxPlatform.setAndroidMotion(page.scene, MobileTheme.AndroidMotion.EASING);
+                        // Views' popup unfolds from half its height with the Views scheme
+                        FxPlatform.setAndroidMotion(page.scene, MobileTheme.AndroidMotion.VIEWS);
                         page.root.applyCss();
                         show(control);
                         var frame = menu.lookup(".menu-surface").getParent();
-                        assertEquals(1, scale(frame).getX(), 1E-9, what + ": easing");
-                        assertEquals(0.5, scale(frame).getY(), 1E-9, what + ": easing");
+                        assertEquals(1, scale(frame).getX(), 1E-9, what + ": views");
+                        assertEquals(0.5, scale(frame).getY(), 1E-9, what + ": views");
                         hide(control);
                     }
                     MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);

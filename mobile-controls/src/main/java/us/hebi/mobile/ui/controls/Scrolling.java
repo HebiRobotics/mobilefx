@@ -45,9 +45,9 @@ import java.util.function.LongSupplier;
  * count as a tap, a pressed row or button lets go once the drag scrolls ({@link Gestures#CANCELED}).
  * With -mobile-motion ios a control that the finger rested on keeps the touch, as in a UIScrollView.
  * A list of the same direction inside scrolls by itself when it overflows, e.g. the one in a sheet, a
- * shorter one leaves the drag to the outer one, and so does one at its end for a drag that starts there. On Android's
- * Compose schemes the one inside keeps the drag also at its end and hands what it leaves to the nearest one around it
- * of the same direction, which goes no further than its own edges, as Compose's nested scrolling.
+ * shorter one leaves the drag to the outer one, and so does one at its end for a drag that starts there. On Android the
+ * one inside keeps the drag also at its end and hands what it leaves to the nearest one around it of the same
+ * direction, which goes no further than its own edges, as Compose's nested scrolling, with every motion scheme.
  * <p>
  * Past an edge the content goes on like the theme's platform: UIScrollView's rubber band and bounce
  * for -mobile-motion ios, also for a list shorter than the screen, and the stretch of Android 12's
@@ -145,7 +145,7 @@ public class Scrolling {
     }
 
     /**
-     * Without an overscroll of its own on Android's Compose schemes, what a drag or a fling leaves at an edge that the
+     * Without an overscroll of its own on Android, what a drag or a fling leaves at an edge that the
      * scroller around it cannot take goes nowhere, as a Compose text field's (TextFieldScroll.android.kt)
      */
     Scrolling asTextField() {
@@ -177,7 +177,7 @@ public class Scrolling {
      * that shows whole or not at all
      *
      * @param snap   from the pixels the content is scrolled to the pixels it settles at
-     * @param height [px] of the top app bar that settles with it, for the time of the easing scheme's snap
+     * @param height [px] of the top app bar that settles with it, for the time of the Views scheme's snap
      */
     Scrolling onRest(DoubleUnaryOperator snap, DoubleSupplier height) {
         this.snap = snap;
@@ -376,14 +376,13 @@ public class Scrolling {
                 return;
             }
             // A list inside keeps the drag, unless it starts at the list's end that way: then the content here goes on,
-            // with UIKit's motion also past its own edge, as on an iPhone, and with Android's only short of it or into its
-            // own pull at the top, as on the S20 (both measured, nested scrolling hands the rest to the parent). Compose's
-            // list keeps it also there, the child that gets the touch owns the gesture and hands the rest on (outer). A
-            // control that took the finger since the press keeps it too, e.g. a range slider's thumb once it is dragged.
+            // with UIKit's motion also past its own edge, as on an iPhone (measured). Android's list keeps it also there,
+            // as Compose's, where the child that gets the touch owns the gesture and hands the rest on (outer), and not
+            // as the S20's Views, whose parent takes it. A control that took the finger since the press keeps it too,
+            // e.g. a range slider's thumb once it is dragged.
             double toward = start - y;
             if (isClaimed(event.getTarget() instanceof Node node ? node : null, scroll, horizontal, toward)
-                    || nested && (!target.overflows() || compose()
-                    || android && target.atEdge(toward) && !(toward < 0 && pull != null))) {
+                    || nested && (!target.overflows() || android)) {
                 start = Double.NaN;
                 return;
             }
@@ -463,22 +462,18 @@ public class Scrolling {
         return true;
     }
 
-    // the nearest scroller around this one that scrolls the same way and takes what it leaves at an edge on Compose,
-    // null where each goes past its own edges, on iOS and Views' easing scheme
+    // the nearest scroller around this one that scrolls the same way and takes what it leaves at an edge on Android,
+    // null where each goes past its own edges, on iOS
     private Scrolling outer() {
-        if (!compose()) {
+        if (!android) {
             return null;
         }
         for (var node = scroll.getParent(); node != null; node = node.getParent()) {
             if (node.getProperties().get(Scrolling.class) instanceof Scrolling outer && outer.horizontal == horizontal) {
-                return outer.scheme() != MobileTheme.AndroidMotion.EASING ? outer : null;
+                return outer;
             }
         }
         return null;
-    }
-
-    private boolean compose() {
-        return android && scheme() != MobileTheme.AndroidMotion.EASING;
     }
 
     // Compose's onPreScroll, a pull around this one goes back or a sheet below its largest detent goes up first
@@ -531,7 +526,7 @@ public class Scrolling {
         }
         settle.set(offset);
         if (android) {
-            // Compose's snap from rest on the scheme's effects spring, Views' with the easing scheme
+            // Compose's snap from rest on the scheme's effects spring, Views' with the Views scheme
             var spring = Motion.Token.DEFAULT_EFFECTS.spring(scheme(), scroll);
             if (spring != null) {
                 settle.animateTo(spring, to, 0);
@@ -1127,8 +1122,10 @@ public class Scrolling {
             double min = horizontal ? scroll.getHmin() : scroll.getVmin();
             double max = horizontal ? scroll.getHmax() : scroll.getVmax();
             double target = position.get() + pixels / range * (max - min);
-            position.set(Math.max(min, Math.min(max, target)));
-            return (target - position.get()) / (max - min) * range;
+            double clamped = Math.max(min, Math.min(max, target));
+            position.set(clamped);
+            // what the clamp cut off, as a text area's skin reads the position back rounded through its scroll top
+            return (target - clamped) / (max - min) * range;
         }
 
         @Override

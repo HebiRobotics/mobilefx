@@ -161,7 +161,7 @@ public class ShellNavigationTest {
     }
 
     // Compose's NavigationBar: the indicator 56 x 32 dp, grown from its middle on FastSpatial for the selected item with
-    // the standard and expressive schemes, the easing scheme only fades it
+    // the standard and expressive schemes, the Views scheme only fades it
     @Test
     public void androidIndicatorGrowsFromTheMiddle() throws Exception {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
@@ -184,7 +184,7 @@ public class ShellNavigationTest {
             var events = new ArrayList<TransitionEvent>();
             var two = FxPlatform.runAndWait(() -> (Region) shell.lookup("#tab-two .pill"));
             // the scheme's own change of the insets
-            double collapsed = scheme == MobileTheme.AndroidMotion.EASING ? 0 : 28;
+            double collapsed = scheme == MobileTheme.AndroidMotion.VIEWS ? 0 : 28;
             FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(
                     () -> Math.abs(two.getBackground().getFills().getLast().getInsets().getLeft() - collapsed) < 0.01));
             FxPlatform.runAndWait(() -> {
@@ -197,7 +197,7 @@ public class ShellNavigationTest {
                 two.addEventHandler(TransitionEvent.END, events::add);
                 shell.select("Two");
             });
-            if (scheme != MobileTheme.AndroidMotion.EASING) {
+            if (scheme != MobileTheme.AndroidMotion.VIEWS) {
                 FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> events.stream()
                         .anyMatch(event -> event.getPropertyName().equals("-fx-background-insets"))));
                 FxPlatform.runAndWait(() -> {
@@ -206,9 +206,9 @@ public class ShellNavigationTest {
                     assertEquals(Duration.millis(scheme == MobileTheme.AndroidMotion.STANDARD ? 165 : 350), grown.getElapsedTime(),
                             scheme.name());
                     assertEquals(0, two.getBackground().getFills().getLast().getInsets().getLeft(), scheme.name() + " grown");
-                    FxPlatform.setAndroidMotion(shell.getScene(), MobileTheme.AndroidMotion.EASING);
+                    FxPlatform.setAndroidMotion(shell.getScene(), MobileTheme.AndroidMotion.VIEWS);
                 });
-                // whole again with easing, also the one that was still shrinking
+                // whole again with the Views scheme, also the one that was still shrinking
                 var one = FxPlatform.runAndWait(() -> (Region) shell.lookup("#tab-one .pill"));
                 FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(
                         () -> one.getBackground().getFills().getLast().getInsets().getLeft() < 0.01));
@@ -454,7 +454,7 @@ public class ShellNavigationTest {
 
     // Compose's ModalNavigationDrawer opens by a drag from anywhere on the page, unless a control under the finger takes
     // it, e.g. a sideways scroller or a swipe row, and never from a text, whose drag selects; Views' DrawerLayout of the
-    // easing scheme and iOS from the edge only
+    // Views scheme and iOS from the edge only
     @Test
     public void drawerFromAnywhereWithComposesSchemes() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -465,7 +465,7 @@ public class ShellNavigationTest {
                     FxPlatform.setAndroidMotion(shell.getScene(), scheme);
                     layOut(shell, 393);
                     String what = platform + " " + scheme;
-                    boolean anywhere = platform == MobileOs.ANDROID && scheme != MobileTheme.AndroidMotion.EASING;
+                    boolean anywhere = platform == MobileOs.ANDROID && scheme != MobileTheme.AndroidMotion.VIEWS;
                     var content = (StackPane) shell.getCurrentPage().getContent();
                     assertEquals(anywhere, swipes(drawer, content, 150, null), what + " from the middle");
                     drawer.close();
@@ -668,7 +668,7 @@ public class ShellNavigationTest {
     public void androidDrawerClosesAsMeasured() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, false);
-            FxPlatform.setAndroidMotion(shell.getScene(), MobileTheme.AndroidMotion.EASING);
+            FxPlatform.setAndroidMotion(shell.getScene(), MobileTheme.AndroidMotion.VIEWS);
             var drawer = drawer(shell);
             shell.openDrawer();
             assertEquals(Motion.SIDE_SHEET_OPEN, drawer.current.getCycleDuration(), "SideSheetDialog's enter");

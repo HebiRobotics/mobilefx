@@ -45,7 +45,7 @@ public class BottomSheet extends VBox {
     public enum Detent {
         /**
          * Part of the sheet: about half the screen on iOS (UIKit's medium()), with Compose's motion schemes half the
-         * sheet and at most half the screen (PartiallyExpanded), with the easing scheme BottomSheetBehavior's peek
+         * sheet and at most half the screen (PartiallyExpanded), with the Views scheme BottomSheetBehavior's peek
          * height. None where that shows the whole sheet.
          */
         MEDIUM,

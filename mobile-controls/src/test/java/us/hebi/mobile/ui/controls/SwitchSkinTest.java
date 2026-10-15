@@ -285,7 +285,7 @@ public class SwitchSkinTest {
         });
     }
 
-    // MaterialSwitch as measured on the S20, Android's easing scheme: the handle changes its size in about 70 ms where it
+    // MaterialSwitch as measured on the S20, Android's Views scheme: the handle changes its size in about 70 ms where it
     // is and its colour with the track on the thumb's 250 ms across
     @Test
     public void androidHandleChangesOnItsWay() throws Exception {
@@ -299,7 +299,7 @@ public class SwitchSkinTest {
             // once shown, where a MobileTheme that another test installed gives the scene its own
             FxPlatform.runAndWait(() -> {
                 FxPlatform.setAnimations(scene, reducedMotion ? Animations.OFF : Animations.FULL);
-                FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.EASING);
+                FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS);
             });
             FxPlatform.waitForEvents();
             for (boolean on : new boolean[]{true, false}) {

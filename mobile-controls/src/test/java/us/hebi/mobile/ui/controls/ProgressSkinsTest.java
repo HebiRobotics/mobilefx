@@ -112,7 +112,7 @@ public class ProgressSkinsTest {
     }
 
     // Compose's LinearProgressIndicator and CircularProgressIndicator with the standard and expressive schemes, Views'
-    // cycles of Material Components 1.13 with easing
+    // cycles of Material Components 1.13 with the Views scheme
     @Test
     public void indeterminateCyclesByScheme() throws Exception {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
@@ -124,7 +124,7 @@ public class ProgressSkinsTest {
                 bar.getScene().getRoot().applyCss();
                 var barSkin = (MaterialProgressBarSkin) bar.getSkin();
                 var arcSkin = (MaterialProgressIndicatorSkin) indicator.getSkin();
-                boolean compose = scheme != MobileTheme.AndroidMotion.EASING;
+                boolean compose = scheme != MobileTheme.AndroidMotion.VIEWS;
                 assertEquals(compose ? 1750 : 1800, barSkin.cycle().toMillis(), scheme.name());
                 assertEquals(compose ? 6000 : 5400, arcSkin.cycle().toMillis(), scheme.name());
                 if (!compose) {

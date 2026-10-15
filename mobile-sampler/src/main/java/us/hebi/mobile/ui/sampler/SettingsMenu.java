@@ -59,7 +59,7 @@ final class SettingsMenu {
                 SceneMenu.title("Android motion"),
                 choice(button, "Standard", androidMotion, MobileTheme.androidMotionProperty(), AndroidMotion.STANDARD, MobileTheme.androidMotionProperty()::set),
                 choice(button, "Expressive", androidMotion, MobileTheme.androidMotionProperty(), AndroidMotion.EXPRESSIVE, MobileTheme.androidMotionProperty()::set),
-                choice(button, "Easing", androidMotion, MobileTheme.androidMotionProperty(), AndroidMotion.EASING, MobileTheme.androidMotionProperty()::set));
+                choice(button, "Views", androidMotion, MobileTheme.androidMotionProperty(), AndroidMotion.VIEWS, MobileTheme.androidMotionProperty()::set));
         return button;
     }
 

@@ -214,11 +214,11 @@ public class MobileThemeTest {
         var outer = new Switch();
         var inner = new Switch();
         var part = new StackPane(new VBox(inner));
-        part.getStyleClass().add("easing-part");
+        part.getStyleClass().add("views-part");
         var scene = FxPlatform.showScene(() -> {
             var content = new Scene(new VBox(new StackPane(outer), part), 300, 200);
             content.getStylesheets().add("data:text/css;base64," + Base64.getEncoder().encodeToString(
-                    ".easing-part, .easing-part * { -mobile-motion-scheme: easing; }".getBytes(StandardCharsets.UTF_8)));
+                    ".views-part, .views-part * { -mobile-motion-scheme: views; }".getBytes(StandardCharsets.UTF_8)));
             return content;
         }, 300, 200);
         try {
@@ -228,7 +228,7 @@ public class MobileThemeTest {
             });
             assertEquals(MobileTheme.AndroidMotion.STANDARD, MobileTheme.androidMotionProperty().get(), "the default");
             for (var scheme : List.of(MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE,
-                    MobileTheme.AndroidMotion.EASING, MobileTheme.AndroidMotion.STANDARD)) {
+                    MobileTheme.AndroidMotion.VIEWS, MobileTheme.AndroidMotion.STANDARD)) {
                 FxPlatform.runAndWait(() -> MobileTheme.androidMotionProperty().set(scheme));
                 FxPlatform.waitForEvents();
                 FxPlatform.runAndWait(() -> {
@@ -239,7 +239,7 @@ public class MobileThemeTest {
                     }
                     assertFalse(root.contains(PseudoClass.getPseudoClass("motion-reduced")), scheme + " full motion");
                     assertEquals(scheme, ((SwitchSkin) outer.getSkin()).getMotionScheme(), scheme + " on a node in the scene");
-                    assertEquals(MobileTheme.AndroidMotion.EASING, ((SwitchSkin) inner.getSkin()).getMotionScheme(), scheme + " the app's part");
+                    assertEquals(MobileTheme.AndroidMotion.VIEWS, ((SwitchSkin) inner.getSkin()).getMotionScheme(), scheme + " the app's part");
                 });
             }
             FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));

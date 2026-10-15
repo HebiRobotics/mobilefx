@@ -24,7 +24,7 @@ import java.util.List;
  * Material 3's outlined text field: the prompt text is the label (style class "floating-label"),
  * inside the field while it is empty and unfocused, otherwise shrunk to 12 of 16 dp on the outline,
  * whose line its background covers. It moves on FastSpatial as Compose's TextField with the standard and
- * expressive schemes, with easing on the emphasized curve in about 400 ms as Views' on the phones. The
+ * expressive schemes, with the Views scheme on the emphasized curve in about 400 ms as Views' on the phones. The
  * caret is in the tint. A field with a label has the pseudo-class "labelled" and keeps the label's upper half
  * inside its bounds, -mobile-label-overhang above the outline, as Compose's topPaddingForLabelCutout.
  * -mobile-label-float-x is where the floated label's text starts in the field's parent, for a field whose outline

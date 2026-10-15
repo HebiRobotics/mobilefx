@@ -221,7 +221,7 @@ public class SegmentedControlTest {
         }
     }
 
-    // grows and fades in on the scheme's springs while the label moves aside and the other one's back; easing has none
+    // grows and fades in on the scheme's springs while the label moves aside and the other one's back; the Views scheme has none
     // as Views' MaterialButtonToggleGroup
     @Test
     public void androidCheckGrowsIn() throws Exception {
@@ -237,7 +237,7 @@ public class SegmentedControlTest {
                 var check = (Region) control.lookup(".check");
                 var segments = control.getSegments();
                 var scale = (Scale) check.getTransforms().get(0);
-                if (scheme == MobileTheme.AndroidMotion.EASING) {
+                if (scheme == MobileTheme.AndroidMotion.VIEWS) {
                     assertFalse(check.isVisible(), scheme.name());
                     for (var segment : segments) {
                         assertEquals(0, label(segment).getTranslateX(), scheme + " " + segment.getText());

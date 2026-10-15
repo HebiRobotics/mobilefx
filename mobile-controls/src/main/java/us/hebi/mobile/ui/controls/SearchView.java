@@ -228,7 +228,7 @@ final class SearchView extends Region implements Overlay {
     }
 
     // Android's view on Compose's MotionScheme springs, SlowSpatial in and DefaultSpatial out
-    // (rememberSearchBarState), with the easing scheme as Views' SearchView; iOS on UISearchController's spring, which
+    // (rememberSearchBarState), with the Views scheme as Views' SearchView; iOS on UISearchController's spring, which
     // fades the view in place with Prefer Cross-Fade Transitions
     private void animate(double target, Runnable end) {
         if (motion != null) {
@@ -414,7 +414,7 @@ final class SearchView extends Region implements Overlay {
     private boolean material;
     // 0 the bar where it is, 1 the view expanded
     private final DoubleProperty progress = new SimpleDoubleProperty();
-    // the divider's and the results' alpha with Views' timings under the easing scheme
+    // the divider's and the results' alpha with Views' timings under the Views scheme
     private final DoubleProperty content = new SimpleDoubleProperty();
     private boolean eased;
     private boolean fades;

@@ -565,7 +565,7 @@ public class RootOverlaysTest {
     }
 
     // Android's sheet of 400 px dragged down: Compose's ModalBottomSheet with the spring schemes, BottomSheetBehavior
-    // with the easing scheme
+    // with the Views scheme
     @Test
     public void androidSheetLetsGoAsTheScheme() {
         for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
@@ -578,16 +578,16 @@ public class RootOverlaysTest {
             assertTrue(dismisses(scheme, 201, 0, 400), scheme + ": at rest, the nearer end");
             assertFalse(dismisses(scheme, 199, 0, 400), scheme.name());
         }
-        var easing = MobileTheme.AndroidMotion.EASING;
-        assertTrue(dismisses(easing, 201, 0, 400), "half of it");
-        assertFalse(dismisses(easing, 199, 400, 400), "short of half, too slow");
-        assertTrue(dismisses(easing, 101, 1000, 400), "a fast finger half of it 0.1 s ahead");
-        assertFalse(dismisses(easing, 99, 1000, 400), "short of it");
-        assertFalse(dismisses(easing, 300, -50, 400), "on its way up");
+        var views = MobileTheme.AndroidMotion.VIEWS;
+        assertTrue(dismisses(views, 201, 0, 400), "half of it");
+        assertFalse(dismisses(views, 199, 400, 400), "short of half, too slow");
+        assertTrue(dismisses(views, 101, 1000, 400), "a fast finger half of it 0.1 s ahead");
+        assertFalse(dismisses(views, 99, 1000, 400), "short of it");
+        assertFalse(dismisses(views, 300, -50, 400), "on its way up");
     }
 
     // Compose's ModalBottomSheet with the spring schemes: from the bottom edge on DefaultSpatial without a fade, away on
-    // FastEffects or a released drag on DefaultSpatial; the easing scheme keeps BottomSheetDialog's window
+    // FastEffects or a released drag on DefaultSpatial; the Views scheme keeps BottomSheetDialog's window
     @Test
     public void androidSheetSlidesAsTheScheme() {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
@@ -598,9 +598,9 @@ public class RootOverlaysTest {
                 root.getScene().getPreferences().setReducedMotion(false);
                 var sheet = ModalSheet.show(content, new BottomSheet("Sheet").message("Message"), null);
                 var scroll = sheet.lookup(".sheet-scroll");
-                boolean compose = scheme != MobileTheme.AndroidMotion.EASING;
+                boolean compose = scheme != MobileTheme.AndroidMotion.VIEWS;
                 assertEquals(compose, sheet.motion instanceof SpringTransition, scheme + " in on a spring");
-                assertEquals(compose ? 1 : 0, scroll.getOpacity(), scheme + " fades in only with the easing scheme");
+                assertEquals(compose ? 1 : 0, scroll.getOpacity(), scheme + " fades in only with the Views scheme");
                 assertEquals(0, sheet.lookup(".scrim").getOpacity(), scheme.name());
                 if (compose) {
                     assertTrue(scroll.getTranslateY() >= scroll.prefHeight(-1) - 1, scheme + " from below the screen: " + scroll.getTranslateY());

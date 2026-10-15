@@ -162,7 +162,7 @@ public class PressStatesTest {
         });
     }
 
-    // Material's CheckBox as measured on the S20, Android's easing scheme: the fill fades in about 50 ms, the mark
+    // Material's CheckBox as measured on the S20, Android's Views scheme: the fill fades in about 50 ms, the mark
     // comes in about 65 ms and goes with the fill, a press shows at once
     @Test
     public void androidCheckBoxFades() throws Exception {
@@ -171,7 +171,7 @@ public class PressStatesTest {
         for (boolean reducedMotion : new boolean[]{false, true}) {
             FxPlatform.runAndWait(() -> {
                 FxPlatform.setAnimations(scene, reducedMotion ? Animations.OFF : Animations.FULL);
-                FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.EASING);
+                FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS);
             });
             FxPlatform.waitForEvents();
             for (boolean on : new boolean[]{true, false}) {
@@ -247,7 +247,7 @@ public class PressStatesTest {
         }
     }
 
-    // Material's RadioButton as measured on the S20, Android's easing scheme: the ring thickens until it is solid in about 110 ms, here by
+    // Material's RadioButton as measured on the S20, Android's Views scheme: the ring thickens until it is solid in about 110 ms, here by
     // a fade of its inside, holds, and the gap between ring and dot opens in about 125 ms, about 330 ms in all.
     // The one that loses the selection changes at once.
     @Test
@@ -258,7 +258,7 @@ public class PressStatesTest {
         var scene = showAndroid(first, second);
         FxPlatform.runAndWait(() -> {
             scene.getPreferences().setReducedMotion(false);
-            FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.EASING);
+            FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS);
         });
         FxPlatform.waitForEvents();
         var events = new ArrayList<TransitionEvent>();

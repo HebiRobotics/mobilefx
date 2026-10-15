@@ -258,7 +258,7 @@ public class Motion {
     // fade through between tabs, the new one also grows a little
     static final Duration FADE_THROUGH_OUT = Duration.millis(70);
     static final Duration FADE_THROUGH_IN = Duration.millis(365);
-    // BottomSheetDialog's window animations and its linear dim, the easing scheme's sheet
+    // BottomSheetDialog's window animations and its linear dim, the Views scheme's sheet
     static final Duration SHEET_OPEN = Duration.millis(270);
     static final Duration SHEET_CLOSE = Duration.millis(200);
     static final Duration SCRIM_IN = Duration.millis(400);
@@ -304,7 +304,7 @@ public class Motion {
     // curve under Theme.Material3 (BaseTransientBottomBar), measured on the S20 as 504 and about 250 ms
     static final Duration SNACKBAR_IN = Duration.millis(500);
     static final Duration SNACKBAR_OUT = Duration.millis(250);
-    // Views' SearchView of material-components-android for the easing scheme (SearchViewAnimationHelper): the view in
+    // Views' SearchView of material-components-android for the Views scheme (SearchViewAnimationHelper): the view in
     // and out on FAST_OUT_SLOW_IN, the out as the in played backwards, and its content's linear fade. Its content's
     // scale from 0.95 is left out.
     static final Duration SEARCH_VIEW_SHOW = Duration.millis(300);
@@ -367,13 +367,13 @@ public class Motion {
         }
 
         /**
-         * @return null for {@link MobileTheme.AndroidMotion#EASING}, whose durations and curves stay
+         * @return null for {@link MobileTheme.AndroidMotion#VIEWS}, whose durations and curves stay
          */
         Spring spring(MobileTheme.AndroidMotion scheme, boolean reduced) {
             return switch (scheme) {
                 case STANDARD -> reduced ? standardReduced : standard;
                 case EXPRESSIVE -> reduced ? expressiveReduced : expressive;
-                case EASING -> null;
+                case VIEWS -> null;
             };
         }
 
@@ -391,7 +391,7 @@ public class Motion {
     }
 
     /**
-     * The enter always top app bar to its nearer end at rest with the easing scheme, as Views' AppBarLayout snaps:
+     * The enter always top app bar to its nearer end at rest with the Views scheme, as Views' AppBarLayout snaps:
      * (distance / height + 1) * 150 ms, at most its MAX_OFFSET_ANIMATION_DURATION of 600 ms, with {@link #DECELERATE}
      * (material-components-android, AppBarLayout.BaseBehavior.animateOffsetTo without a velocity)
      *
@@ -426,14 +426,14 @@ public class Motion {
     }
 
     /**
-     * @param spring null for the duration of the easing scheme
+     * @param spring null for the duration of the Views scheme
      */
     static Duration duration(Spring spring, Duration eased) {
         return spring != null ? duration(spring) : eased;
     }
 
     /**
-     * @param spring null for the curve of the easing scheme
+     * @param spring null for the curve of the Views scheme
      */
     static Interpolator curve(Spring spring, Interpolator eased) {
         return spring != null ? curve(spring) : eased;

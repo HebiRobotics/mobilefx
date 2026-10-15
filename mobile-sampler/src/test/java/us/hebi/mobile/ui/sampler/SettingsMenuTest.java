@@ -84,7 +84,7 @@ public class SettingsMenuTest {
                 assertEquals(List.of("Platform", "Appearance", "Animations", "Android motion"), texts(root, ".menu-item:disabled"), start + " sections");
                 assertEquals(3, root.lookupAll(".scene-menu .separator").size(), start + " lines between them");
                 assertEquals(List.of("iOS", "Android", "System", "Light", "Dark", "System", "Full", "Reduced", "Cross-fade", "Off",
-                        "Standard", "Expressive", "Easing"), texts(root, ".radio-menu-item"), start.name());
+                        "Standard", "Expressive", "Views"), texts(root, ".radio-menu-item"), start.name());
                 assertEquals(List.of(start == MobileOs.IOS ? "iOS" : "Android", "System", "System", "Standard"), texts(root, ".radio-menu-item:checked"), start.name());
                 var card = root.lookup(".scene-menu .context-menu");
                 var bounds = root.sceneToLocal(card.localToScene(card.getLayoutBounds()));
