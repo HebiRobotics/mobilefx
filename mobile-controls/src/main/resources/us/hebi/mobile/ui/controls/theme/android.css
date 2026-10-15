@@ -5739,6 +5739,7 @@ Text {
   -fx-background-radius: 2px;
 }
 .slider > .value-indicator {
+  visibility: hidden;
   -fx-min-width: 48px;
   -fx-min-height: 44px;
   -fx-padding: 0 16px;
@@ -5750,6 +5751,10 @@ Text {
 }
 .slider > .value-indicator > .label, .type-label {
   -fx-font-size: 14px;
+}
+
+.slider > .value-indicator:showing {
+  visibility: visible;
 }
 
 .slider:horizontal > .track {
@@ -6025,10 +6030,10 @@ Text {
   -fx-padding: 6px 0 2px 0;
 }
 .tab-bar .tab .pill, .rail .tab .pill {
-  -fx-padding: 4px 18px;
+  -fx-padding: 4px 16px;
   -fx-background-color: transparent;
   -fx-background-radius: 999px;
-  -fx-max-width: 64px;
+  -fx-max-width: 56px;
 }
 .tab-bar .tab .label, .rail .tab .label {
   -fx-font-family: "Roboto Medium";
@@ -6544,8 +6549,19 @@ Text {
   transition: -fx-opacity 110ms linear, -fx-scale-x 125ms linear 205ms, -fx-scale-y 125ms linear 205ms;
 }
 
-.root:motion-standard .tab-bar .tab .pill, .root:motion-standard .rail .tab .pill, .root:motion-standard .top-app-bar {
+.tab-bar .tab .pill {
+  transition: -fx-background-color 200ms ease-out, -fx-background-insets 0ms;
+}
+
+.root:motion-standard .rail .tab .pill, .root:motion-standard .top-app-bar {
   transition: -fx-background-color 200ms cubic-bezier(0.3, 0.45, 0.12, 1);
+}
+.root:motion-standard .tab-bar .tab .pill {
+  -fx-background-insets: 0 28px;
+  transition: -fx-background-color 200ms cubic-bezier(0.3, 0.45, 0.12, 1), -fx-background-insets 165ms cubic-bezier(0.3, 0.3, 0.19, 1);
+}
+.root:motion-standard .tab-bar .tab:selected .pill, .root:motion-standard .tab-bar .tab:active .pill {
+  -fx-background-insets: 0;
 }
 .root:motion-standard .tab-bar .tab:active .pill, .root:motion-standard .rail .tab:active .pill {
   transition: all 0ms;
@@ -6572,9 +6588,19 @@ Text {
 .root:motion-standard .radio-button:selected > .radio > .dot {
   transition: -fx-opacity 200ms cubic-bezier(0.3, 0.45, 0.12, 1), -fx-scale-x 165ms cubic-bezier(0.3, 0.3, 0.19, 1) 205ms, -fx-scale-y 165ms cubic-bezier(0.3, 0.3, 0.19, 1) 205ms;
 }
+.root:motion-standard .slider > .value-indicator:showing, .root:motion-standard .range-slider > .value-indicator:showing {
+  visibility: hidden;
+}
 
-.root:motion-expressive .tab-bar .tab .pill, .root:motion-expressive .rail .tab .pill, .root:motion-expressive .top-app-bar {
+.root:motion-expressive .rail .tab .pill, .root:motion-expressive .top-app-bar {
   transition: -fx-background-color 200ms cubic-bezier(0.3, 0.45, 0.12, 1);
+}
+.root:motion-expressive .tab-bar .tab .pill {
+  -fx-background-insets: 0 28px;
+  transition: -fx-background-color 200ms cubic-bezier(0.3, 0.45, 0.12, 1), -fx-background-insets 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96);
+}
+.root:motion-expressive .tab-bar .tab:selected .pill, .root:motion-expressive .tab-bar .tab:active .pill {
+  -fx-background-insets: 0;
 }
 .root:motion-expressive .tab-bar .tab:active .pill, .root:motion-expressive .rail .tab:active .pill {
   transition: all 0ms;
@@ -6600,6 +6626,9 @@ Text {
 }
 .root:motion-expressive .radio-button:selected > .radio > .dot {
   transition: -fx-opacity 200ms cubic-bezier(0.3, 0.45, 0.12, 1), -fx-scale-x 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96) 205ms, -fx-scale-y 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96) 205ms;
+}
+.root:motion-expressive .slider > .value-indicator:showing, .root:motion-expressive .range-slider > .value-indicator:showing {
+  visibility: hidden;
 }
 
 .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .bottom-sheet .action:active {
@@ -7018,6 +7047,18 @@ Text {
 .segmented-control > .indicator:last, .segmented-control > .segment:armed:last, .segmented-control > .segment:selected:armed:last {
   -fx-background-radius: 0 999px 999px 0;
 }
+.segmented-control > .segment {
+  -fx-graphic-text-gap: 8px;
+}
+.segmented-control > .check {
+  -fx-min-width: 18px;
+  -fx-min-height: 18px;
+  -fx-pref-width: 18px;
+  -fx-pref-height: 18px;
+  -fx-max-width: 18px;
+  -fx-max-height: 18px;
+  -fx-border-color: -color-segment-fg-selected;
+}
 
 /* generated from mobile-styles/src/android.scss by the build, do not edit */
 .tab-pane {
@@ -7054,6 +7095,23 @@ Text {
 }
 .tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label, .type-label {
   -fx-font-size: 14px;
+}
+
+.tab-pane:scrollable > .tab-header-area {
+  -fx-padding: 0 52px;
+}
+.tab-pane:scrollable > .tab-header-area > .headers-region > .tab {
+  -fx-min-width: 90px;
+}
+
+.tab-pane.secondary {
+  -mobile-tab-indicator: underline;
+  -color-tab-fg-selected: -color-fg-default;
+}
+.tab-pane.secondary > .tab-header-area > .indicator {
+  -fx-pref-height: 3px;
+  -fx-background-insets: 0;
+  -fx-background-radius: 0;
 }
 
 .tab-pane > .tab-header-area > .ripple {

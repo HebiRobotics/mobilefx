@@ -67,7 +67,7 @@ $slider-thumb-height: 44px !default;
 $slider-thumb-width-pressed: 2px !default;
 $slider-thumb-radius: 2px !default;
 $slider-stop-size: 4px !default;
-// the value indicator of Material's discrete slider
+// the value indicator of Views' discrete Slider, which only the easing scheme shows
 $value-indicator-width: 48px !default;
 $value-indicator-height: 44px !default;
 $value-indicator-padding-x: 16px !default;
@@ -680,6 +680,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 
     // the value indicator of a discrete slider, 48 x 44 dp in inverse colours
     > .value-indicator {
+      visibility: hidden;
       -fx-min-width: $value-indicator-width;
       -fx-min-height: $value-indicator-height;
       -fx-padding: 0 $value-indicator-padding-x;
@@ -690,6 +691,10 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
         -fx-text-fill: -color-bg-default;
         @include type(label);
       }
+    }
+
+    > .value-indicator:showing {
+      visibility: visible;
     }
   }
 
@@ -1869,13 +1874,30 @@ $ios-safe-area-bottom: 34px !default;
         -fx-scale-y $radio-gap linear $radio-gap-delay;
   }
 
+  // the navigation bar's indicator whole at once with easing, also where Compose's growth was still on its way, which a
+  // rule without the property's transition would leave running (seen with JavaFX 27)
+  .tab-bar .tab .pill {
+    transition: -fx-background-color $motion-medium ease-out, -fx-background-insets 0ms;
+  }
+
   // The same on Compose's springs, the rules above stay for :motion-easing. The order of the rules counts, they are
   // as specific as each other.
   @each $scheme, $spatial-fast in (standard: $spatial-fast-standard, expressive: $spatial-fast-expressive) {
     .root:motion-#{$scheme} {
       // NavigationBar's indicator and TopAppBar's container colour
-      .tab-bar .tab .pill, .rail .tab .pill, .top-app-bar {
+      .rail .tab .pill, .top-app-bar {
         transition: -fx-background-color $effects-default;
+      }
+
+      // Compose's NavigationBar grows the selected item's indicator from its middle on FastSpatial while it fades in,
+      // and shrinks it back. A press shows the whole indicator at once.
+      .tab-bar .tab .pill {
+        -fx-background-insets: 0 $tab-pill-width * 0.5;
+        transition: -fx-background-color $effects-default, -fx-background-insets $spatial-fast;
+      }
+
+      .tab-bar .tab:selected .pill, .tab-bar .tab:active .pill {
+        -fx-background-insets: 0;
       }
 
       .tab-bar .tab:active .pill, .rail .tab:active .pill {
@@ -1914,6 +1936,11 @@ $ios-safe-area-bottom: 34px !default;
       .radio-button:selected > .radio > .dot {
         transition: -fx-opacity $effects-default, -fx-scale-x $spatial-fast $radio-gap-delay,
             -fx-scale-y $spatial-fast $radio-gap-delay;
+      }
+
+      // Compose's Slider and RangeSlider show no value over the handle by default
+      .slider > .value-indicator:showing, .range-slider > .value-indicator:showing {
+        visibility: hidden;
       }
     }
   }

@@ -30,7 +30,7 @@ final class ProgressLoop {
     ProgressLoop(ProgressIndicator control, Duration cycle, Runnable onFrame) {
         this.control = control;
         this.onFrame = onFrame;
-        transition = new Transition() {
+        transition = new Cycle() {
             {
                 setCycleDuration(cycle);
                 setCycleCount(Animation.INDEFINITE);
@@ -64,6 +64,17 @@ final class ProgressLoop {
 
     boolean isRunning() {
         return transition.getStatus() == Animation.Status.RUNNING;
+    }
+
+    /**
+     * Another cycle from its start, e.g. for another motion scheme
+     */
+    void setCycle(Duration cycle) {
+        if (!cycle.equals(transition.getCycleDuration())) {
+            transition.stop();
+            transition.setCycle(cycle);
+            update();
+        }
     }
 
     void dispose() {
@@ -141,7 +152,7 @@ final class ProgressLoop {
 
     private final ProgressIndicator control;
     private final Runnable onFrame;
-    private final Transition transition;
+    private final Cycle transition;
     // a change listener, the fluent binding would not report a second invalidation without a read
     private final ObservableValue<Boolean> showing;
     private final ObservableValue<Boolean> treeVisible;
@@ -149,6 +160,14 @@ final class ProgressLoop {
     private double fraction;
     private final double[] sight = new double[4];
     private final double[] clip = new double[4];
+
+    private abstract static class Cycle extends Transition {
+
+        void setCycle(Duration cycle) {
+            setCycleDuration(cycle);
+        }
+
+    }
 
     private static final ObservableValue<Boolean> HIDDEN = new ReadOnlyBooleanWrapper(false).getReadOnlyProperty();
 

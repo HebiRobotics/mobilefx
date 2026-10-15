@@ -181,6 +181,47 @@ public class SceneDialogTest {
         }
     }
 
+    // Compose's AlertDialog puts its buttons in a FlowRow: what does not fit side by side goes below, the confirming
+    // button on top, each row at the trailing edge, the rows' 48 dp targets without a gap
+    @Test
+    public void androidButtonsStackWhenTheyDoNotFit() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var keep = new ButtonType("Keep editing the arm's settings", ButtonBar.ButtonData.CANCEL_CLOSE);
+            var discard = new ButtonType("Discard all of the changes", ButtonBar.ButtonData.OK_DONE);
+            var dialog = SceneDialog.message("Discard?", "The arm", discard, keep);
+            var host = new MobileRoot();
+            var scene = new Scene(host, 393, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(true);
+            dialog.show(host, result -> {
+            });
+            for (int i = 0; i < 3; i++) {
+                host.applyCss();
+                host.layout();
+            }
+            var pane = dialog.getDialogPane();
+            var bar = (ButtonBar) pane.lookup(".button-bar");
+            var confirm = (Button) pane.lookupButton(discard);
+            var dismiss = (Button) pane.lookupButton(keep);
+            assertTrue(confirm.prefWidth(-1) + dismiss.prefWidth(-1) + MaterialButtonBarSkin.BUTTON_SPACING > bar.getWidth(),
+                    "too wide for one row: " + confirm.prefWidth(-1) + " " + dismiss.prefWidth(-1) + " " + bar.getWidth());
+            assertEquals(confirm.prefWidth(-1), confirm.getWidth(), 1, "its whole label");
+            double end = confirm.localToScene(confirm.getLayoutBounds()).getMaxX();
+            assertEquals(end, dismiss.localToScene(dismiss.getLayoutBounds()).getMaxX(), 0.5, "both at the trailing edge");
+            assertTrue(sceneY(confirm) < sceneY(dismiss), "the confirming one on top");
+            assertEquals(48, dismiss.getHeight(), "its whole target");
+            // Compose's 8 dp between the buttons' shapes, the rest of the 48 dp target their own
+            var top = confirm.getBackground().getFills().getLast().getInsets();
+            var bottom = dismiss.getBackground().getFills().getLast().getInsets();
+            assertEquals(8, sceneY(dismiss) + bottom.getTop() - (sceneY(confirm) + confirm.getHeight() - top.getBottom()), 0.5,
+                    "between the shapes");
+            var barBounds = bar.localToScene(bar.getLayoutBounds());
+            assertTrue(barBounds.getMaxY() >= dismiss.localToScene(dismiss.getLayoutBounds()).getMaxY() - 0.5,
+                    "the bar grew for both");
+            assertTrue(pane.localToScene(pane.getLayoutBounds()).getMaxY() >= barBounds.getMaxY() - 0.5, "inside the card");
+        });
+    }
+
     // UIAlertController of iOS 27 (gallery-Present-03.txt and -04.txt): 320 pt with a radius of 34, the title 22 pt
     // below the top and 30 pt from the sides, the actions as capsules of 48 pt 16 pt from the sides and the bottom
     @Test

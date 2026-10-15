@@ -1,17 +1,26 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.animation.Interpolator;
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.SkinBase;
 import javafx.scene.layout.Region;
+import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * ProgressBar as Material 3's linear progress indicator: the bar (style class "bar") up to the
  * progress, a gap, the track ("track") with a stop dot ("stop") at its end. Indeterminate, two bars
- * run across with the timing of Material Components 1.13.
+ * run across with the timing of Compose's LinearProgressIndicator with the standard and expressive schemes,
+ * of Views' LinearProgressIndicator (Material Components 1.13) with easing.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -30,6 +39,16 @@ public class MaterialProgressBarSkin extends SkinBase<ProgressBar> {
         stop = part("stop");
         registerChangeListener(control.progressProperty(), obs -> place());
         loop = new ProgressLoop(control, Motion.LINEAR_INDETERMINATE, this::place);
+        registerChangeListener(scheme, obs -> loop.setCycle(cycle()));
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
     }
 
     @Override
@@ -77,10 +96,7 @@ public class MaterialProgressBarSkin extends SkinBase<ProgressBar> {
         Arrays.fill(ends, 0);
         boolean indeterminate = control.isIndeterminate();
         if (indeterminate && loop.isRunning()) {
-            double millis = loop.fraction() * Motion.LINEAR_INDETERMINATE.toMillis();
-            for (int i = 0; i < ends.length; i++) {
-                ends[i] = width * ease(millis, DELAYS_MILLIS[i], DURATIONS_MILLIS[i]);
-            }
+            runningAt(loop.fraction() * cycle().toMillis(), width);
         } else if (indeterminate) {
             ends[0] = width / 3;
             ends[1] = 2 * width / 3;
@@ -122,9 +138,27 @@ public class MaterialProgressBarSkin extends SkinBase<ProgressBar> {
         return part;
     }
 
-    private static double ease(double millis, double delay, double duration) {
+    // the bars' ends this far into the cycle
+    void runningAt(double millis, double width) {
+        boolean compose = isCompose();
+        for (int i = 0; i < ends.length; i++) {
+            ends[i] = width * (compose
+                    ? ease(millis, COMPOSE_DELAYS_MILLIS[i], COMPOSE_DURATIONS_MILLIS[i], Motion.EXIT)
+                    : ease(millis, DELAYS_MILLIS[i], DURATIONS_MILLIS[i], Motion.FAST_OUT_SLOW_IN));
+        }
+    }
+
+    boolean isCompose() {
+        return scheme.get() != MobileTheme.AndroidMotion.EASING;
+    }
+
+    Duration cycle() {
+        return isCompose() ? COMPOSE_CYCLE : Motion.LINEAR_INDETERMINATE;
+    }
+
+    private static double ease(double millis, double delay, double duration, Interpolator curve) {
         double fraction = Math.clamp((millis - delay) / duration, 0, 1);
-        return Motion.FAST_OUT_SLOW_IN.interpolate(0.0, 1.0, fraction);
+        return curve.interpolate(0.0, 1.0, fraction);
     }
 
     // the track between, before and after two bars
@@ -132,16 +166,31 @@ public class MaterialProgressBarSkin extends SkinBase<ProgressBar> {
     private final Region[] bars = new Region[2];
     private final Region stop;
     // from and to of each bar along the track, from its left end
-    private final double[] ends = new double[4];
+    final double[] ends = new double[4];
     private final ProgressLoop loop;
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
 
     // ProgressBarSkin's, the bar usually fills its row
     private static final double PREF_WIDTH = 100;
-    // Material 3's 4 dp between a bar and the track
+    // 4 dp between a bar and the track, Compose's LinearProgressIndicatorTokens.TrackActiveSpace
     private static final double GAP = 4;
-    // LinearIndeterminateDisjointAnimatorDelegate, the tail and the head of the bar that comes second, then of
-    // the first. Its path interpolators are approximated by FastOutSlowIn.
+    // Views' LinearIndeterminateDisjointAnimatorDelegate with easing, the tail and the head of the bar that comes
+    // second, then of the first. Its path interpolators are approximated by FastOutSlowIn.
     private static final double[] DELAYS_MILLIS = {1267, 1000, 333, 0};
     private static final double[] DURATIONS_MILLIS = {533, 567, 850, 750};
+    // Compose's LinearAnimationDuration and its lines' heads and tails in the same order: the second line's tail and
+    // head, then the first's, each on EasingEmphasizedAccelerate
+    private static final Duration COMPOSE_CYCLE = Duration.millis(1750);
+    private static final double[] COMPOSE_DELAYS_MILLIS = {900, 650, 250, 0};
+    private static final double[] COMPOSE_DURATIONS_MILLIS = {850, 850, 1000, 1000};
+    private static final CssMetaData<ProgressBar, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
+            control -> control.getSkin() instanceof MaterialProgressBarSkin skin ? skin.scheme : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(SkinBase.getClassCssMetaData());
+        list.add(SCHEME);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
 
 }

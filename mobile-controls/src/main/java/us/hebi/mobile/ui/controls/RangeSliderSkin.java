@@ -33,9 +33,10 @@ import java.util.List;
 /**
  * Two thumbs ("thumb" with "low" or "high") with the active track ("active-track") between them and an
  * inactive track ("inactive-track") with a stop dot ("stop") outside each, and a bubble ("value-indicator")
- * over a pressed thumb. A press takes the nearer thumb, which jumps there with -mobile-tap-to-value
- * (Material's) and otherwise follows the finger from where it was grabbed (UISlider's). A value set by
- * code or keys springs the thumb there on iOS.
+ * over a pressed thumb (:showing), which the Android theme shows with the easing scheme as Views' RangeSlider
+ * and hides with the standard and expressive ones, as Compose's RangeSlider has none by default. A press
+ * takes the nearer thumb, which jumps there with -mobile-tap-to-value (Material's) and otherwise follows
+ * the finger from where it was grabbed (UISlider's). A value set by code or keys springs the thumb there on iOS.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

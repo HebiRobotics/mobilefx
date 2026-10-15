@@ -97,8 +97,11 @@
   // Material 3 has no stepper: two minimum targets at the end of the outlined field
   $spinner-button-width: 48px,
   $spinner-button-height: 46px,
-  // Material 3's navigation bar has no line over it
-  $tab-bar-hairline: false
+  // Material 3's navigation bar has no line over it, Compose's indicator around the 24 dp icon is 56 x 32 dp
+  // (NavigationBarVerticalItemTokens) on every scheme, where Views' NavigationBarView (MDC 1.13) had 64 dp
+  $tab-bar-hairline: false,
+  $tab-pill-padding: 4px 16px,
+  $tab-pill-width: 56px
 );
 // Material 3's one-, two- and three-line list items, the headline in the regular weight, and the
 // list subheader of 48 dp in Title Small at the rows' 16 dp
@@ -192,6 +195,11 @@
   $indicator-label-inset: 2px,
   $divider: 1px,
   $mode: fixed,
+  // Compose's TabRowDefaults.ScrollableTabRowEdgeStartPadding and ScrollableTabRowMinTabWidth, the secondary
+  // indicator's PrimaryNavigationTabTokens.ActiveIndicatorHeight
+  $scrollable-edge-padding: 52px,
+  $scrollable-min-width: 90px,
+  $secondary-indicator-height: 3px,
   $color-track: transparent,
   $color-indicator: -color-accent
 );

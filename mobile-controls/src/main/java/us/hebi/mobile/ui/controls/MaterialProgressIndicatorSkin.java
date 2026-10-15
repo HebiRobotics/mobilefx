@@ -1,17 +1,26 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.SkinBase;
 import javafx.scene.shape.Arc;
 import javafx.scene.shape.ArcType;
+import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * ProgressIndicator as Material 3's circular progress indicator: a known progress as an arc
  * (style class "indicator") clockwise from the top, the rest of the circle as the track ("track").
- * Indeterminate, the arc turns while its head runs ahead and its tail catches up, with the timing
- * of Material Components 1.13.
+ * Indeterminate, the arc turns while it grows and shrinks, as Compose's CircularProgressIndicator with the
+ * standard and expressive schemes, or while its head runs ahead and its tail catches up, as Views'
+ * CircularProgressIndicator (Material Components 1.13) with easing.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -30,6 +39,16 @@ public class MaterialProgressIndicatorSkin extends SkinBase<ProgressIndicator> {
         getChildren().addAll(track, indicator);
         registerChangeListener(control.progressProperty(), obs -> place());
         loop = new ProgressLoop(control, Motion.CIRCULAR_INDETERMINATE, this::place);
+        registerChangeListener(scheme, obs -> loop.setCycle(cycle()));
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
     }
 
     @Override
@@ -95,7 +114,9 @@ public class MaterialProgressIndicatorSkin extends SkinBase<ProgressIndicator> {
         }
         if (control.isIndeterminate()) {
             track.setVisible(false);
-            if (loop.isRunning()) {
+            if (loop.isRunning() && isCompose()) {
+                placeCompose(loop.fraction() * COMPOSE_CYCLE.toMillis());
+            } else if (loop.isRunning()) {
                 placeIndeterminate(loop.fraction() * Motion.CIRCULAR_INDETERMINATE.toMillis());
             } else {
                 setArc(indicator, STILL_TAIL, STILL_HEAD);
@@ -113,7 +134,7 @@ public class MaterialProgressIndicatorSkin extends SkinBase<ProgressIndicator> {
         }
     }
 
-    // CircularIndeterminateAnimatorDelegate: a constant turn, the head grows the arc and the tail shrinks it
+    // Views' CircularIndeterminateAnimatorDelegate with easing: a constant turn, the head grows the arc and the tail shrinks it
     private void placeIndeterminate(double millis) {
         double turn = ROTATION_DEGREES * millis / Motion.CIRCULAR_INDETERMINATE.toMillis();
         double head = turn;
@@ -123,6 +144,29 @@ public class MaterialProgressIndicatorSkin extends SkinBase<ProgressIndicator> {
             tail += EXTRA_DEGREES * ease(millis, COLLAPSE_DELAYS_MILLIS[i]);
         }
         setArc(indicator, tail, head);
+    }
+
+    // Compose's keyframes: a turn of 1080 degrees in the cycle, a further quarter turn in 300 ms every 1500 ms, the arc
+    // from 0.1 of the circle to 0.87 and back in two halves. Each keyframe's easing is for the part after it, so the
+    // quarter turns and the growth are linear, the shrinking is on EasingStandard.
+    void placeCompose(double millis) {
+        double turn = COMPOSE_TURN_DEGREES * millis / COMPOSE_CYCLE.toMillis();
+        for (int i = 0; i < 4; i++) {
+            turn += 90 * Math.clamp((millis - i * COMPOSE_QUARTER_EVERY_MILLIS) / COMPOSE_QUARTER_MILLIS, 0, 1);
+        }
+        double half = COMPOSE_CYCLE.toMillis() / 2;
+        double sweep = millis < half
+                ? COMPOSE_MIN_SWEEP + (COMPOSE_MAX_SWEEP - COMPOSE_MIN_SWEEP) * millis / half
+                : Motion.STANDARD.interpolate(COMPOSE_MAX_SWEEP, COMPOSE_MIN_SWEEP, (millis - half) / half);
+        setArc(indicator, turn, turn + sweep * 360);
+    }
+
+    private boolean isCompose() {
+        return scheme.get() != MobileTheme.AndroidMotion.EASING;
+    }
+
+    Duration cycle() {
+        return isCompose() ? COMPOSE_CYCLE : Motion.CIRCULAR_INDETERMINATE;
     }
 
     private static double ease(double millis, double delay) {
@@ -140,8 +184,9 @@ public class MaterialProgressIndicatorSkin extends SkinBase<ProgressIndicator> {
     private final Arc track = new Arc();
     private final Arc indicator = new Arc();
     private final ProgressLoop loop;
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
 
-    // Material 3's 4 dp between the indicator and the track
+    // 4 dp between the indicator and the track, Compose's CircularProgressIndicatorTokens.TrackActiveSpace
     private static final double GAP = 4;
     private static final double ROTATION_DEGREES = 1520;
     private static final double EXTRA_DEGREES = 250;
@@ -149,8 +194,25 @@ public class MaterialProgressIndicatorSkin extends SkinBase<ProgressIndicator> {
     private static final double EXTEND_MILLIS = 667;
     private static final double[] EXPAND_DELAYS_MILLIS = {0, 1350, 2700, 4050};
     private static final double[] COLLAPSE_DELAYS_MILLIS = {667, 2017, 3367, 4717};
+    // Compose's CircularAnimationProgressDuration, CircularGlobalRotationDegreesTarget,
+    // CircularAnimationAdditionalRotationDelay and Duration, CircularIndeterminateMinProgress and MaxProgress
+    private static final Duration COMPOSE_CYCLE = Duration.millis(6000);
+    private static final double COMPOSE_TURN_DEGREES = 1080;
+    private static final double COMPOSE_QUARTER_EVERY_MILLIS = 1500;
+    private static final double COMPOSE_QUARTER_MILLIS = 300;
+    private static final double COMPOSE_MIN_SWEEP = 0.1;
+    private static final double COMPOSE_MAX_SWEEP = 0.87;
     // three quarters open at the bottom, not starting at the top like a progress
     private static final double STILL_TAIL = 225;
     private static final double STILL_HEAD = 495;
+    private static final CssMetaData<ProgressIndicator, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
+            control -> control.getSkin() instanceof MaterialProgressIndicatorSkin skin ? skin.scheme : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(SkinBase.getClassCssMetaData());
+        list.add(SCHEME);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
 
 }

@@ -14,9 +14,10 @@ import java.util.List;
 
 /**
  * ButtonBar's own skin for the buttons of a Material 3 dialog: the dismissing actions before the
- * confirming ones, all at the trailing edge, each as wide as its label. ButtonBar picks its order and
- * the least width by the desktop OS and makes the buttons equally wide, which this replaces, an order
- * that the app set stays.
+ * confirming ones, all at the trailing edge, each as wide as its label. Buttons that do not fit side
+ * by side go onto rows below, the confirming one on top, as the FlowRow of Compose's AlertDialog.
+ * ButtonBar picks its order and the least width by the desktop OS and makes the buttons equally wide,
+ * which this replaces, an order that the app set stays.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -36,9 +37,98 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         control.getButtons().addListener(buttonsChanged);
         hugLabels();
         // ButtonBarSkin's row, whose 10 px between the buttons are set in Java, out of a user-agent stylesheet's reach
-        if (getChildren().get(0) instanceof HBox row) {
+        row = getChildren().get(0) instanceof HBox box ? box : null;
+        if (row != null) {
             row.setSpacing(BUTTON_SPACING);
         }
+    }
+
+    @Override
+    protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
+        double rowWidth = (width >= 0 ? width : getSkinnable().getWidth()) - leftInset - rightInset;
+        var rows = rows(rowWidth);
+        if (rows.size() < 2) {
+            return super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
+        }
+        double height = (rows.size() - 1) * ROW_SPACING;
+        for (List<Node> buttons : rows) {
+            height += rowHeight(buttons);
+        }
+        return topInset + height + bottomInset;
+    }
+
+    @Override
+    protected void layoutChildren(double x, double y, double width, double height) {
+        super.layoutChildren(x, y, width, height);
+        var rows = rows(width);
+        if (rows.size() > 1 != stacked) {
+            // a dialog that asked before it had a width
+            stacked = rows.size() > 1;
+            getSkinnable().requestLayout();
+        }
+        // out of the row's own layout while they are on rows, which would squeeze them side by side
+        for (List<Node> buttons : rows) {
+            buttons.forEach(button -> button.setManaged(!stacked));
+        }
+        if (!stacked) {
+            return;
+        }
+        double top = 0;
+        for (List<Node> buttons : rows) {
+            double right = row.getWidth();
+            double rowHeight = rowHeight(buttons);
+            for (Node button : buttons) {
+                double buttonWidth = width(button);
+                right -= buttonWidth;
+                button.resizeRelocate(snapPositionX(right), snapPositionY(top), buttonWidth, height(button));
+                right -= BUTTON_SPACING;
+            }
+            top += rowHeight + ROW_SPACING;
+        }
+    }
+
+    // The shown buttons from the confirming one on, each row filled from the trailing edge, one row while they fit
+    private List<List<Node>> rows(double width) {
+        var rows = new ArrayList<List<Node>>();
+        if (row == null || width <= 0) {
+            return rows;
+        }
+        var shown = row.getChildren().stream()
+                .filter(node -> node.isVisible() && getSkinnable().getButtons().contains(node))
+                .toList();
+        List<Node> current = new ArrayList<>();
+        double used = 0;
+        for (Node button : shown.reversed()) {
+            double buttonWidth = width(button);
+            if (!current.isEmpty() && used + BUTTON_SPACING + buttonWidth > width) {
+                rows.add(current);
+                current = new ArrayList<>();
+                used = 0;
+            }
+            used += (current.isEmpty() ? 0 : BUTTON_SPACING) + buttonWidth;
+            current.add(button);
+        }
+        if (!current.isEmpty()) {
+            rows.add(current);
+        }
+        return rows;
+    }
+
+    // as the row would size it, at least its least size, e.g. the 48 dp target around the 40 dp button
+    private double width(Node button) {
+        return snapSizeX(Math.max(button.minWidth(-1), button.prefWidth(-1)));
+    }
+
+    private double height(Node button) {
+        return snapSizeY(Math.max(button.minHeight(-1), button.prefHeight(-1)));
+    }
+
+    private double rowHeight(List<Node> buttons) {
+        double height = 0;
+        for (Node button : buttons) {
+            height = Math.max(height, height(button));
+        }
+        return height;
     }
 
     @Override
@@ -51,6 +141,7 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         }
         getSkinnable().getButtons().removeListener(buttonsChanged);
         hugging.forEach(button -> ButtonBar.setButtonUniformSize(button, true));
+        getSkinnable().getButtons().forEach(button -> button.setManaged(true));
         super.dispose();
     }
 
@@ -71,6 +162,9 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         }
     }
 
+    private final HBox row;
+    // whether the last layout put the buttons onto rows
+    private boolean stacked;
     private final String previousOrder;
     private final double previousMinWidth;
     private final List<Node> hugging = new ArrayList<>();
@@ -83,5 +177,7 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
     static final double BUTTON_MIN_WIDTH = 64;
     // between two of them (m3_btn_dialog_btn_spacing, from memory), about 9 dp in the native dialog's shot
     static final double BUTTON_SPACING = 8;
+    // Compose's ButtonsCrossAxisSpacing of 8 dp less what the 48 dp target adds to the 40 dp button
+    static final double ROW_SPACING = 0;
 
 }

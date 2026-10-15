@@ -3,6 +3,7 @@ package us.hebi.mobile.ui.controls;
 import javafx.animation.Animation;
 import javafx.animation.Transition;
 import javafx.css.CssMetaData;
+import javafx.css.PseudoClass;
 import javafx.css.SimpleStyleableObjectProperty;
 import javafx.css.StyleConverter;
 import javafx.css.Styleable;
@@ -25,8 +26,10 @@ import javafx.scene.control.TabPane;
 import javafx.scene.control.skin.TabPaneSkin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.shape.Rectangle;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.ui.controls.motion.Spring;
@@ -43,11 +46,14 @@ import java.util.function.LongSupplier;
 /**
  * TabPane's own skin with an indicator ("indicator") that slides to the selected tab over a track
  * ("track") behind the tabs: under the label for -mobile-tab-indicator label as Material 3's primary
- * tabs, over the whole tab for tab as UISegmentedControl. A press plays the ripple ("ripple"). On Android
+ * tabs, under the whole tab for underline as its secondary tabs (the style class "secondary"), over the
+ * whole tab for tab as UISegmentedControl. A press plays the ripple ("ripple"). On Android
  * a tab is selected when the finger lifts on it as TabLayout's, and a sideways swipe on the content goes
  * on to the next or previous tab as with ViewPager2, the indicator follows the finger and the content
  * changes once it lifts. iOS has no such swipe between segments. For -mobile-tab-mode fixed the tabs on
- * top share the header's width as Material 3's fixed tabs, for scrollable each is as wide as its label.
+ * top share the header's width as Material 3's fixed tabs, for scrollable each is as wide as its label
+ * (:scrollable), on Android at least the tab's -fx-min-width in a row that scrolls with the header area's
+ * padding at its ends and brings the selected tab to the middle, as Compose's ScrollableTabRow.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -60,7 +66,9 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
      */
     public enum Span {
         LABEL,
-        TAB
+        TAB,
+        // under the whole tab, Material 3's secondary tabs
+        UNDERLINE
     }
 
     /**
@@ -94,6 +102,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         follow(control.getScene());
         registerChangeListener(control.sceneProperty(), obs -> follow(control.getScene()));
         registerChangeListener(mode, obs -> control.requestLayout());
+        headerArea.addEventFilter(ScrollEvent.SCROLL, onScroll);
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -111,6 +120,11 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         follow(null);
         spring.stop();
         easing.stop();
+        scroll.stop();
+        rowWidth = 0;
+        scrollRowTo(0);
+        getSkinnable().pseudoClassStateChanged(SCROLLABLE, false);
+        headerArea.removeEventFilter(ScrollEvent.SCROLL, onScroll);
         headers.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         headers.removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
         getSkinnable().removeEventFilter(MouseEvent.ANY, onSwipe);
@@ -123,9 +137,14 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     protected void layoutChildren(double x, double y, double w, double h) {
         int count = headers.getChildrenUnmodifiable().size();
         // on top only: the header of another side is turned, where the room below would lie at the pane's start
-        boolean fixed = mode.get() == Mode.FIXED && getSkinnable().getSide() == Side.TOP && count > 0;
+        boolean top = getSkinnable().getSide() == Side.TOP && count > 0;
+        boolean fixed = mode.get() == Mode.FIXED && top;
+        // Compose's scrollable tabs scroll as one row with the padding at both ends
+        boolean rowScrolls = mode.get() == Mode.SCROLLABLE && top && motion.get() == Motion.Style.ANDROID;
         if (fixed) {
             shareWidth((w - headerArea.snappedLeftInset() - headerArea.snappedRightInset()) / count);
+        } else if (rowScrolls) {
+            widenTo(((Region) headers.getChildrenUnmodifiable().getFirst()).getMinWidth());
         } else {
             restoreWidths();
         }
@@ -136,9 +155,70 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
             // edge, where its clip ends.
             headerArea.resize(w + HEADER_SPACER + 1 + tabsMenu.prefWidth(-1), headerArea.getHeight());
         }
+        rowWidth = rowScrolls ? snapSizeX(headerArea.snappedLeftInset() + headers.prefWidth(-1) + headerArea.snappedRightInset()) : 0;
+        if (rowScrolls) {
+            // all of the row, which never leaves TabPaneSkin's header too little room, moved under its clip
+            headerArea.resize(Math.max(w, rowWidth) + HEADER_SPACER + 1 + tabsMenu.prefWidth(-1), headerArea.getHeight());
+        }
+        scrollRowTo(rowScrolls ? rowScroll : 0);
     }
 
-    // Material's fixed tabs: tabMinWidth and tabMaxWidth are a tab's without its padding
+    // Compose's minimum width of a scrollable tab, the header's -fx-min-width with its padding
+    private void widenTo(double tabMinWidth) {
+        TabPane pane = getSkinnable();
+        if (!shared) {
+            shared = true;
+            paneMinWidth = pane.getTabMinWidth();
+            paneMaxWidth = pane.getTabMaxWidth();
+        }
+        var tab = (Region) headers.getChildrenUnmodifiable().getFirst();
+        pane.setTabMinWidth(Math.max(paneMinWidth, snapSizeX(tabMinWidth - tab.snappedLeftInset() - tab.snappedRightInset())));
+        pane.setTabMaxWidth(paneMaxWidth);
+    }
+
+    // [px] of the header area left of the pane, which stays under the pane's clip
+    private void scrollRowTo(double offset) {
+        double width = getSkinnable().getWidth();
+        rowScroll = Math.max(0, Math.min(rowWidth - width, offset));
+        headerArea.setTranslateX(-rowScroll);
+        if (headerArea.getClip() instanceof Rectangle clip) {
+            clip.setX(rowScroll);
+        }
+    }
+
+    // The selected tab to the middle as far as the row goes, as Compose's ScrollableTabRow, on its DefaultSpatial or
+    // with easing as the indicator
+    private void scrollToSelected(int index, boolean animate) {
+        var tabs = headers.getChildrenUnmodifiable();
+        if (rowWidth <= 0 || index < 0 || index >= tabs.size()) {
+            return;
+        }
+        Bounds tab = headers.localToParent(tabs.get(index).getBoundsInParent());
+        double target = Math.max(0, Math.min(rowWidth - getSkinnable().getWidth(), tab.getCenterX() - getSkinnable().getWidth() / 2));
+        Spring material = Motion.Token.DEFAULT_SPATIAL.spring(scheme.get(), getSkinnable());
+        if (!animate || !Motion.isOn(getSkinnable())) {
+            scroll.set(target);
+        } else if (material == null) {
+            scroll.set(rowScroll);
+            scroll.animateTo(target, Motion.TAB_INDICATOR, Motion.EMPHASIZED);
+        } else {
+            if (scroll.getStatus() != Animation.Status.RUNNING) {
+                scroll.set(rowScroll);
+            }
+            scroll.animateTo(material, target);
+        }
+    }
+
+    // a finger on the row scrolls it sideways, without Compose's fling, a page's scroll stays with Scrolling
+    private void scrolled(ScrollEvent event) {
+        if (rowWidth > 0 && event.getDeltaX() != 0) {
+            scroll.stop();
+            scrollRowTo(rowScroll - event.getDeltaX());
+            event.consume();
+        }
+    }
+
+    // Material 3's fixed tabs, Compose's PrimaryTabRow: tabMinWidth and tabMaxWidth are a tab's without its padding
     private void shareWidth(double tabWidth) {
         TabPane pane = getSkinnable();
         if (!shared) {
@@ -173,12 +253,28 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     }
 
     private void laidOut() {
+        // after the pass that set the mode, a pseudo class set while the control's CSS is applied would stay unseen, and
+        // again before this pulse shows the tabs
+        boolean scrollable = mode.get() == Mode.SCROLLABLE;
+        if (scrollable != getSkinnable().getPseudoClassStates().contains(SCROLLABLE)) {
+            getSkinnable().pseudoClassStateChanged(SCROLLABLE, scrollable);
+            getSkinnable().applyCss();
+            getSkinnable().requestLayout();
+            getSkinnable().layout();
+        }
         int selected = selectedIndex();
         if (selected != target) {
             target = selected;
             if (selected >= 0) {
                 slideTo(selected);
             }
+        }
+        if (rowWidth <= 0) {
+            rowTarget = -1;
+        } else if (selected != rowTarget) {
+            // at once where the row shows first
+            scrollToSelected(selected, rowTarget >= 0);
+            rowTarget = selected;
         }
         var tabs = headers.getChildrenUnmodifiable();
         Bounds row = headers.getBoundsInParent();
@@ -241,6 +337,8 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
             double center = (minX + maxX) / 2;
             minX = center - width / 2;
             maxX = center + width / 2;
+            minY = maxY - indicator.prefHeight(-1);
+        } else if (span.get() == Span.UNDERLINE) {
             minY = maxY - indicator.prefHeight(-1);
         }
         double left = snapPositionX(minX);
@@ -481,6 +579,8 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     private final EventHandler<MouseEvent> onSwipe = this::swipe;
     private final EventHandler<Event> onCanceled = event -> swipeCanceled();
     private final SpringTransition spring = new SpringTransition(PRECISION, this::moveTo);
+    final SpringTransition scroll = new SpringTransition(SCROLL_PRECISION, this::scrollRowTo);
+    private final EventHandler<ScrollEvent> onScroll = this::scrolled;
 
     private final Transition easing = new Transition() {
         {
@@ -502,6 +602,11 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     private boolean shared;
     private double paneMinWidth;
     private double paneMaxWidth;
+    // [px] the scrolling row with the padding at its ends and how far it is scrolled, 0 for TabPaneSkin's own header
+    private double rowWidth;
+    private double rowScroll;
+    // the tab that the row was scrolled to, -1 before it showed
+    private int rowTarget = -1;
     private Scene scene;
     // what the parts were placed for after the last layout
     private Bounds placedRow;
@@ -524,6 +629,9 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
 
     // of the index, about 0.1 px of a 100 px tab
     private static final double PRECISION = 0.001;
+    // [px] of the row's scroll
+    private static final double SCROLL_PRECISION = 0.1;
+    private static final PseudoClass SCROLLABLE = PseudoClass.getPseudoClass("scrollable");
     // [px/s] RecyclerView's minimum fling velocity, 50 dp/s
     private static final double MIN_FLING = 50;
     private static final Span DEFAULT_SPAN = Motion.ANDROID ? Span.LABEL : Span.TAB;

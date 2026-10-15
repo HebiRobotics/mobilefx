@@ -1,5 +1,6 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.css.PseudoClass;
 import javafx.event.EventType;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
@@ -19,7 +20,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Android's sliders get Material 3's tracks with a gap around the handle and the stop dot, over the
- * handle a bubble with the value while a snapping one is pressed, and keep a scrolling page still under a drag
+ * handle a bubble with the value while a snapping one is pressed with the easing scheme as Views' Slider, none with
+ * Compose's schemes, and keep a scrolling page still under a drag
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -125,9 +127,12 @@ public class MaterialSliderSkinTest {
             slider.setMinorTickCount(0);
             slider.setSnapToTicks(true);
             layOut(slider, MobileOs.ANDROID);
+            FxPlatform.setAndroidMotion(slider.getScene(), MobileTheme.AndroidMotion.EASING);
+            slider.getScene().getRoot().applyCss();
             var bubble = part(slider, "value-indicator");
             assertFalse(bubble.isVisible());
             slider.press(true);
+            slider.applyCss();
             assertTrue(bubble.isVisible());
             assertEquals("50", ((Label) bubble.getChildrenUnmodifiable().getFirst()).getText(), "where the release will snap to");
             slider.layout();
@@ -141,12 +146,43 @@ public class MaterialSliderSkinTest {
             assertEquals("100", ((Label) bubble.getChildrenUnmodifiable().getFirst()).getText());
             assertEquals(thumb.getLayoutX() + thumb.getWidth() / 2, bubble.getLayoutX() + bubble.getWidth() / 2, 1, "follows the handle");
             slider.press(false);
+            slider.applyCss();
             assertFalse(bubble.isVisible());
             // continuous sliders show none
             slider.setSnapToTicks(false);
             slider.press(true);
+            slider.applyCss();
             assertFalse(bubble.isVisible());
         });
+    }
+
+    // Compose's Slider and RangeSlider: SliderDefaults.Thumb without a label
+    @Test
+    public void noBubbleWithComposesSchemes() throws Exception {
+        for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
+            FxPlatform.runAndWait(() -> {
+                var slider = new PressableSlider(0, 100, 40);
+                slider.setMajorTickUnit(25);
+                slider.setMinorTickCount(0);
+                slider.setSnapToTicks(true);
+                var range = new RangeSlider(0, 100, 20, 60);
+                range.setMajorTickUnit(25);
+                range.setSnapToTicks(true);
+                layOut(slider, MobileOs.ANDROID);
+                ((StackPane) slider.getParent()).getChildren().add(range);
+                FxPlatform.setAndroidMotion(slider.getScene(), scheme);
+                slider.getScene().getRoot().applyCss();
+                slider.press(true);
+                slider.applyCss();
+                assertFalse(part(slider, "value-indicator").isVisible(), scheme.name());
+                // as RangeSliderSkin marks a grabbed thumb's
+                for (var bubble : range.lookupAll(".value-indicator")) {
+                    bubble.pseudoClassStateChanged(PseudoClass.getPseudoClass("showing"), true);
+                    range.applyCss();
+                    assertFalse(bubble.isVisible(), scheme + " range");
+                }
+            });
+        }
     }
 
     @Test

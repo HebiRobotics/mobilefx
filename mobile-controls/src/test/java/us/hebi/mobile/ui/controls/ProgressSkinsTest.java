@@ -111,6 +111,50 @@ public class ProgressSkinsTest {
         });
     }
 
+    // Compose's LinearProgressIndicator and CircularProgressIndicator with the standard and expressive schemes, Views'
+    // cycles of Material Components 1.13 with easing
+    @Test
+    public void indeterminateCyclesByScheme() throws Exception {
+        for (var scheme : MobileTheme.AndroidMotion.values()) {
+            FxPlatform.runAndWait(() -> {
+                var bar = new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS);
+                var indicator = new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS);
+                layOut(MobileOs.ANDROID, bar, indicator);
+                FxPlatform.setAndroidMotion(bar.getScene(), scheme);
+                bar.getScene().getRoot().applyCss();
+                var barSkin = (MaterialProgressBarSkin) bar.getSkin();
+                var arcSkin = (MaterialProgressIndicatorSkin) indicator.getSkin();
+                boolean compose = scheme != MobileTheme.AndroidMotion.EASING;
+                assertEquals(compose ? 1750 : 1800, barSkin.cycle().toMillis(), scheme.name());
+                assertEquals(compose ? 6000 : 5400, arcSkin.cycle().toMillis(), scheme.name());
+                if (!compose) {
+                    return;
+                }
+                // the first line's head from 0 over 1000 ms and its tail from 250, the second line from 650 and 900
+                barSkin.runningAt(500, 100);
+                double[] ends = barSkin.ends;
+                assertEquals(0, ends[0], scheme.name());
+                assertEquals(0, ends[1], scheme.name());
+                assertEquals(100 * Motion.EXIT.interpolate(0.0, 1.0, 0.25), ends[2], 1e-9, scheme.name());
+                assertEquals(100 * Motion.EXIT.interpolate(0.0, 1.0, 0.5), ends[3], 1e-9, scheme.name());
+                barSkin.runningAt(1075, 100);
+                assertEquals(100 * Motion.EXIT.interpolate(0.0, 1.0, 0.5), ends[1], 1e-9, scheme.name() + " second head");
+
+                // 0.1 of the circle at the start, 0.87 after a half cycle with 1080 / 2 + two quarter turns
+                var arc = arc(indicator, ".indicator");
+                arcSkin.placeCompose(0);
+                assertEquals(90, arc.getStartAngle(), 1e-9);
+                assertEquals(-36, arc.getLength(), 1e-9);
+                arcSkin.placeCompose(3000);
+                assertEquals(90 - 720, arc.getStartAngle(), 1e-9);
+                assertEquals(-0.87 * 360, arc.getLength(), 1e-9);
+                // half way through the second quarter turn
+                arcSkin.placeCompose(1650);
+                assertEquals(90 - (1080 * 1650 / 6000.0 + 90 + 45), arc.getStartAngle(), 1e-9);
+            });
+        }
+    }
+
     @Test
     public void indeterminateRunsOnlyWhileShown() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

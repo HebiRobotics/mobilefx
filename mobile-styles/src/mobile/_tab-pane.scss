@@ -1,6 +1,7 @@
 // TabPane through IndicatorTabPaneSkin, whose indicator slides to the selected tab. Material 3's primary
 // tabs on Android: 48 dp tall with the label centred, a 3 dp indicator in the accent under the selected
-// label, rounded on top and at least 24 dp wide, a divider under the row and a ripple on press. iOS has no
+// label, rounded on top and at least 24 dp wide, a divider under the row and a ripple on press, the secondary
+// tabs with the style class secondary, a scrollable row with Compose's padding at its ends. iOS has no
 // tab strip inside a page, the tabs look like its segmented control (the -color-segment-* values and the
 // sizes of _segmented-control.scss): a gray track with a raised indicator over the whole tab, a pressed
 // tab dims. The track and the indicator are -color-tab-track and -color-tab-indicator.
@@ -26,6 +27,11 @@ $divider: 1px !default;
 $header-padding: 0 !default;
 // fixed for tabs that share the header's width, scrollable for each as wide as its label
 $mode: scrollable !default;
+// Android's scrollable row: the padding at both of its ends and a tab's minimum width with its padding
+$scrollable-edge-padding: 0 !default;
+$scrollable-min-width: 0 !default;
+// Android's secondary tabs (the style class "secondary"): the indicator under the whole tab
+$secondary-indicator-height: 3px !default;
 // iOS, as the segmented control's
 $indicator-shadow-radius: 8 !default;
 $indicator-shadow-offset-y: 3 !default;
@@ -105,6 +111,26 @@ $color-indicator: segment.$color-bg-selected !default;
     }
   }
 } @else {
+  .tab-pane:scrollable > .tab-header-area {
+    -fx-padding: 0 $scrollable-edge-padding;
+
+    > .headers-region > .tab {
+      -fx-min-width: $scrollable-min-width;
+    }
+  }
+
+  // the selected label in the text's colour, the indicator square under the whole tab
+  .tab-pane.secondary {
+    -mobile-tab-indicator: underline;
+    -color-tab-fg-selected: -color-fg-default;
+
+    > .tab-header-area > .indicator {
+      -fx-pref-height: $secondary-indicator-height;
+      -fx-background-insets: 0;
+      -fx-background-radius: 0;
+    }
+  }
+
   // Material 3's pressed state layer of 10 % in the label's colour
   .tab-pane > .tab-header-area > .ripple {
     -fx-opacity: 0;

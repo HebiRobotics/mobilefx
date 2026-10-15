@@ -16,11 +16,13 @@ import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.ui.controls.motion.SpringTransitions;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -152,10 +154,101 @@ public class IndicatorTabPaneSkinTest {
         show(MobileOs.IOS, true, segments);
         FxPlatform.runAndWait(() -> assertHugs(segments, "iOS"));
 
+        // Compose's ScrollableTabRow: 52 dp before the first tab, each at least 90 dp wide with its padding
         var tabs = tabPane();
         FxPlatform.runAndWait(() -> tabs.setStyle("-mobile-tab-mode: scrollable;"));
         show(MobileOs.ANDROID, true, tabs);
-        FxPlatform.runAndWait(() -> assertHugs(tabs, "inline"));
+        FxPlatform.runAndWait(() -> {
+            assertEquals(Double.MAX_VALUE, tabs.getTabMaxWidth());
+            double left = 52;
+            for (int i = 0; i < tabs.getTabs().size(); i++) {
+                var tab = header(tabs, i);
+                double hug = labelText(tabs, i).getWidth() + tab.snappedLeftInset() + tab.snappedRightInset();
+                assertEquals(Math.max(90, hug), tab.getWidth(), 1, "tab " + i);
+                assertEquals(left, tab.localToScene(0, 0).getX(), 1, "tab " + i);
+                left += tab.getWidth();
+            }
+        });
+    }
+
+    // Compose's ScrollableTabRow scrolls the selected tab to the middle as far as the row goes, on DefaultSpatial
+    @Test
+    public void androidScrollableRowCentresTheSelection() throws Exception {
+        var tabs = manyTabs();
+        show(MobileOs.ANDROID, true, tabs);
+        FxPlatform.runAndWait(() -> {
+            assertEquals(52, header(tabs, 0).localToScene(0, 0).getX(), 1, "at the start");
+            tabs.getSelectionModel().select(4);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var tab = header(tabs, 4);
+            assertEquals(393 / 2.0, tab.localToScene(tab.getWidth() / 2, 0).getX(), 1, "in the middle");
+            var indicator = indicator(tabs);
+            assertEquals(labelText(tabs, 4).getCenterX(), inHeaderArea(tabs, indicator).getCenterX(), 1, "the indicator with it");
+            tabs.getSelectionModel().select(7);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var last = header(tabs, 7);
+            assertEquals(393 - 52, last.localToScene(last.getWidth(), 0).getX(), 1, "the row's end");
+            // a finger scrolls the row
+            var area = tabs.lookup(".tab-header-area");
+            double before = last.localToScene(0, 0).getX();
+            Event.fireEvent(area, new ScrollEvent(ScrollEvent.SCROLL, 100, 20, 100, 20, false, false, false, false, true, false,
+                    40, 0, 40, 0, ScrollEvent.HorizontalTextScrollUnits.NONE, 0, ScrollEvent.VerticalTextScrollUnits.NONE, 0, 1,
+                    null));
+            assertEquals(before + 40, last.localToScene(0, 0).getX(), 1, "dragged");
+            tabs.getSelectionModel().select(0);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> assertEquals(52, header(tabs, 0).localToScene(0, 0).getX(), 1, "back at the start"));
+
+        var moving = manyTabs();
+        show(MobileOs.ANDROID, false, moving);
+        FxPlatform.runAndWait(() -> moving.getSelectionModel().select(4));
+        // the pulse after the selection starts the spring
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var scroll = ((IndicatorTabPaneSkin) moving.getSkin()).scroll;
+            scroll.stop();
+            var tab = header(moving, 4);
+            SpringTransitions.interpolate(scroll, 0.05);
+            assertTrue(tab.localToScene(tab.getWidth() / 2, 0).getX() > 393 / 2.0 + 10, "on its way");
+            SpringTransitions.interpolate(scroll, 1);
+            assertEquals(393 / 2.0, tab.localToScene(tab.getWidth() / 2, 0).getX(), 1, "there");
+        });
+    }
+
+    // Compose's SecondaryTabRow: the indicator 3 dp tall under the whole tab
+    @Test
+    public void androidSecondaryIndicatorUnderTheTab() throws Exception {
+        var tabs = tabPane();
+        FxPlatform.runAndWait(() -> tabs.getStyleClass().add("secondary"));
+        show(MobileOs.ANDROID, true, tabs);
+        FxPlatform.runAndWait(() -> tabs.getSelectionModel().select(1));
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            Bounds tab = inHeaderArea(tabs, header(tabs, 1));
+            Bounds bounds = inHeaderArea(tabs, indicator(tabs));
+            assertEquals(tab.getMinX(), bounds.getMinX(), 1);
+            assertEquals(tab.getWidth(), bounds.getWidth(), 1);
+            assertEquals(tab.getMaxY(), bounds.getMaxY(), 1);
+            assertEquals(3, bounds.getHeight(), 1);
+            assertEquals(Insets.EMPTY, indicator(tabs).getBackground().getFills().getFirst().getInsets());
+        });
+    }
+
+    private static TabPane manyTabs() {
+        return FxPlatform.runAndWait(() -> {
+            var tabs = new TabPane();
+            for (String name : new String[]{"Today", "Tomorrow", "Weekend", "Next week", "Later", "Someday", "Archive", "Trash"}) {
+                tabs.getTabs().add(new Tab(name, new Label(name)));
+            }
+            tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+            tabs.setStyle("-mobile-tab-mode: scrollable;");
+            return tabs;
+        });
     }
 
     @Test
@@ -173,7 +266,8 @@ public class IndicatorTabPaneSkinTest {
         });
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
-            assertEquals(20, tabs.getTabMinWidth(), "scrollable");
+            // Compose's 90 dp without the 16 dp padding each side
+            assertEquals(58, tabs.getTabMinWidth(), "scrollable");
             assertEquals(200, tabs.getTabMaxWidth(), "scrollable");
             assertTrue(header(tabs, 0).getWidth() < 120, "as wide as its label");
             tabs.setStyle(null);

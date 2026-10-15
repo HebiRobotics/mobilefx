@@ -1,6 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.beans.InvalidationListener;
+import javafx.css.PseudoClass;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
 import javafx.scene.control.Label;
@@ -21,8 +22,9 @@ import java.util.List;
  * ("stop") at its end. Slider's track stays as the invisible touch area, together with the rest of
  * the slider as Material's, and its thumb is the handle, so pressing, dragging and keys work as
  * before. Like Material's the value jumps to a tap on the track, where SliderSkin would slide the
- * thumb there in 200 ms. A slider that snaps to its ticks shows the value it will snap to in a bubble
- * ("value-indicator") over the handle while pressed.
+ * thumb there in 200 ms. A slider that snaps to its ticks has the value it will snap to in a bubble
+ * ("value-indicator", :showing while pressed) over the handle, which the theme shows with the easing scheme as
+ * Views' Slider and hides with the standard and expressive ones, as Compose's Slider has none by default.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -114,8 +116,9 @@ public class MaterialSliderSkin extends SliderSkin {
 
     private void updateBubble() {
         var slider = getSkinnable();
-        bubble.setVisible(slider.isSnapToTicks() && slider.isPressed());
-        if (bubble.isVisible()) {
+        boolean showing = slider.isSnapToTicks() && slider.isPressed();
+        bubble.pseudoClassStateChanged(SHOWING, showing);
+        if (showing) {
             double value = snappedValue(slider);
             var formatter = slider.getLabelFormatter();
             bubbleLabel.setText(formatter != null ? formatter.toString(value) : NumberFormat.getNumberInstance().format(value));
@@ -200,9 +203,10 @@ public class MaterialSliderSkin extends SliderSkin {
     private final InvalidationListener onThumbMoved = obs -> placeParts();
     private double pressAlong;
 
-    // Material 3's 6 dp between the handle and either track
+    // 6 dp between the handle and either track, Compose's ThumbTrackGapSize (SliderTokens.ActiveHandleLeadingSpace)
     private static final double GAP = 6;
     // between the bubble and the handle, not measured
     private static final double BUBBLE_GAP = 4;
+    private static final PseudoClass SHOWING = PseudoClass.getPseudoClass("showing");
 
 }

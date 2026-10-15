@@ -4,6 +4,7 @@ import javafx.animation.Animation;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.SetChangeListener;
 import javafx.css.PseudoClass;
+import javafx.css.TransitionEvent;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.BoundingBox;
@@ -156,6 +157,62 @@ public class ShellNavigationTest {
             assertEquals(one.getLayoutBounds(), one.getBoundsInLocal(), "no capsule into the next item");
             assertEquals(64, ((Region) one.lookup(".pill")).getWidth(), "the pill behind the icon");
         });
+    }
+
+    // Compose's NavigationBar: the indicator 56 x 32 dp, grown from its middle on FastSpatial for the selected item with
+    // the standard and expressive schemes, the easing scheme only fades it
+    @Test
+    public void androidIndicatorGrowsFromTheMiddle() throws Exception {
+        for (var scheme : MobileTheme.AndroidMotion.values()) {
+            var shell = FxPlatform.runAndWait(() -> {
+                var created = new Shell();
+                created.addTab("One", Icons.CHECK, page("One"));
+                created.addTab("Two", Icons.REFRESH, page("Two"));
+                return created;
+            });
+            FxPlatform.showScene(() -> {
+                var scene = new Scene(new MobileRoot(shell), 393, 700);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+                return scene;
+            }, 393, 700);
+            FxPlatform.runAndWait(() -> {
+                FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
+                FxPlatform.setAndroidMotion(shell.getScene(), scheme);
+            });
+            FxPlatform.waitForEvents();
+            var events = new ArrayList<TransitionEvent>();
+            var two = FxPlatform.runAndWait(() -> (Region) shell.lookup("#tab-two .pill"));
+            // the scheme's own change of the insets
+            double collapsed = scheme == MobileTheme.AndroidMotion.EASING ? 0 : 28;
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(
+                    () -> Math.abs(two.getBackground().getFills().getLast().getInsets().getLeft() - collapsed) < 0.01));
+            FxPlatform.runAndWait(() -> {
+                var one = (Region) shell.lookup("#tab-one .pill");
+                assertEquals(56, one.getWidth(), scheme.name());
+                assertEquals(32, one.getHeight(), scheme.name());
+                assertEquals(0, one.getBackground().getFills().getLast().getInsets().getLeft(), scheme.name() + " selected");
+                assertEquals(collapsed, two.getBackground().getFills().getLast().getInsets().getLeft(),
+                        scheme.name() + " not selected");
+                two.addEventHandler(TransitionEvent.END, events::add);
+                shell.select("Two");
+            });
+            if (scheme != MobileTheme.AndroidMotion.EASING) {
+                FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> events.stream()
+                        .anyMatch(event -> event.getPropertyName().equals("-fx-background-insets"))));
+                FxPlatform.runAndWait(() -> {
+                    var grown = events.stream().filter(event -> event.getPropertyName().equals("-fx-background-insets"))
+                            .findFirst().orElseThrow();
+                    assertEquals(Duration.millis(scheme == MobileTheme.AndroidMotion.STANDARD ? 165 : 350), grown.getElapsedTime(),
+                            scheme.name());
+                    assertEquals(0, two.getBackground().getFills().getLast().getInsets().getLeft(), scheme.name() + " grown");
+                    FxPlatform.setAndroidMotion(shell.getScene(), MobileTheme.AndroidMotion.EASING);
+                });
+                // whole again with easing, also the one that was still shrinking
+                var one = FxPlatform.runAndWait(() -> (Region) shell.lookup("#tab-one .pill"));
+                FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(
+                        () -> one.getBackground().getFills().getLast().getInsets().getLeft() < 0.01));
+            }
+        }
     }
 
     // A shell has no height before its first layout, which is no phone in landscape: the theme would fade
