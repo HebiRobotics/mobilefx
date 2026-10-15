@@ -7052,57 +7052,121 @@ Text {
 }
 
 /* generated from mobile-styles/src/ios.scss by the build, do not edit */
-.search-bar {
+.search-bar, .search-view {
   -color-search-bar-bg: -color-bg-inset;
+  -color-search-view-bg: -color-bg-default;
 }
-.search-bar > .field {
-  -fx-pref-height: 36px;
+
+.search-row > .field {
+  -fx-pref-height: 44px;
   -fx-padding: 0 8px;
-  -fx-spacing: 6px;
+  -fx-spacing: 8px;
   -fx-alignment: center-left;
   -fx-background-color: -color-search-bar-bg;
-  -fx-background-radius: 10px;
+  -fx-background-radius: 999px;
 }
-.search-bar > .field > .search-icon, .search-bar > .field > .clear .icon {
+.search-row > .field > .leading {
+  -fx-min-width: 24px;
+  -fx-pref-width: 24px;
+  -fx-max-width: 24px;
+  -fx-min-height: 24px;
+  -fx-pref-height: 24px;
+  -fx-max-height: 24px;
+}
+.search-row > .field > .leading > .back {
+  visibility: hidden;
+}
+.search-row > .field > .leading > .search-icon, .search-row > .field > .clear .icon {
   -fx-border-color: -color-fg-muted;
 }
-.search-bar > .field > .text-field {
+.search-row > .field > .text-field {
   -fx-skin: "us.hebi.mobile.ui.controls.CaretTextFieldSkin";
   -fx-min-height: 0;
   -fx-padding: 0;
+  -fx-font-weight: bold;
 }
-.search-bar > .field > .text-field, .type-body {
+.search-row > .field > .text-field, .type-body {
   -fx-font-size: 17px;
 }
 
-.search-bar > .field > .text-field, .search-bar > .field > .text-field:focused {
+.search-row > .field > .text-field, .search-row > .field > .text-field:focused {
   -fx-background-color: transparent;
   -fx-border-color: transparent;
   -fx-prompt-text-fill: -color-fg-muted;
 }
-.search-bar > .field > .clear {
+.search-row > .field > .clear {
   -fx-min-width: 28px;
   -fx-min-height: 28px;
   -fx-max-width: 28px;
   -fx-max-height: 28px;
 }
-.search-bar > .field > .clear > .icon {
+.search-row > .field > .clear > .icon {
   -fx-scale-x: 0.75;
   -fx-scale-y: 0.75;
 }
-.search-bar > .cancel {
+.search-row > .field > .trailing {
+  -fx-alignment: center;
+  -fx-spacing: 8px;
+}
+.search-row > .cancel {
+  -fx-min-height: 44px;
+  -fx-pref-height: 44px;
+  -fx-max-height: 44px;
+  -fx-pref-width: 55px;
   -fx-max-width: 0;
   -fx-opacity: 0;
-  -fx-padding: 0 0 0 12px;
+  -fx-padding: 0 0 0 11px;
+  -fx-background-color: -color-search-bar-bg;
+  -fx-background-insets: 0 0 0 11px;
 }
 
-.search-bar:focus-within > .cancel {
-  -fx-max-width: 100px;
+.top-app-bar > .search-bar {
+  -fx-padding: 0 0;
+}
+
+.search-slot {
+  -fx-padding: 10px 16px 10px 16px;
+}
+
+.search-view {
+  -fx-padding: 0 0 10px 0;
+}
+.search-view > .container {
+  -fx-fill: -color-search-view-bg;
+}
+.search-view > .divider {
+  -fx-pref-height: 1px;
+  -fx-background-color: -color-border-default;
+}
+.search-view > .scopes {
+  -fx-padding: 0;
+}
+.search-view > HBox.scopes {
+  -fx-spacing: 8px;
+}
+.search-view > .results {
+  -fx-alignment: top-left;
+  -fx-background-color: -color-bg-default;
+}
+
+.search-row > .field > .clear {
+  -fx-background-color: -color-fg-default;
+  -fx-background-radius: 999px;
+  -fx-background-insets: 5.5px;
+}
+.search-row > .field > .clear > .icon {
+  -fx-border-color: -color-search-bar-bg;
+  -fx-scale-x: 0.67;
+  -fx-scale-y: 0.67;
+}
+
+.search-row:expanded > .cancel {
+  -fx-max-width: 55px;
   -fx-opacity: 1;
 }
 
-.search-bar > .cancel {
-  transition: -fx-max-width 250ms ease-out, -fx-opacity 250ms ease-out;
+.search-row > .cancel {
+  transition: -fx-max-width 200ms ease-out, -fx-opacity 130ms ease-out;
 }
 
 /* generated from mobile-styles/src/ios.scss by the build, do not edit */

@@ -196,14 +196,26 @@
   $indicator-shadow-radius: 8,
   $indicator-shadow-offset-y: 3
 );
+// UISearchBar of iOS 27: a 44 pt capsule, the text 40 pt from its start, and while the search is active UISearchController's
+// round 44 pt close button 11 pt beside it, the field at the top of the 54 pt bar below the status bar (measured on the
+// iPhone 14 Pro, iOS 27)
 @use "mobile/search-bar" with (
   $platform: ios,
-  $height: 36px,
-  $radius: shape.$radius-medium,
+  $height: 44px,
+  $radius: shape.$radius-full,
   $padding-x: 8px,
-  $spacing: 6px,
+  $spacing: 8px,
   $clear-size: 28px,
-  $cancel-gap: 12px
+  $cancel-gap: 11px,
+  $cancel-size: 44px,
+  // UISearchBarTextField's .SFUI-Medium 17, measured on the iPhone 14 Pro, iOS 27
+  $text-medium: true,
+  // the field at the top of the 54 pt bar, the bar's colour over the status bar
+  $view-padding: 0 0 10px 0,
+  $view-bg: -color-bg-default,
+  $results-bg: -color-bg-default,
+  // UINavigationItem's stacked search bar, the field 10 pt below the 52 pt large title and 10 pt above the page
+  $slot-padding: 10px 16px 10px 16px
 );
 // UIAlertController's action sheet of iOS 27 is the alert's card: 320 pt wide with a radius of 34, the title
 // 22 pt below the top and 30 pt from the sides, the message 7.67 pt below it, the actions as capsules of

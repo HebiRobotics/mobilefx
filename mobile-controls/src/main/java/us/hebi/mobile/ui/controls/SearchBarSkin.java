@@ -1,19 +1,27 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.beans.InvalidationListener;
+import javafx.beans.binding.Bindings;
+import javafx.beans.value.ChangeListener;
+import javafx.event.EventHandler;
 import javafx.scene.Node;
-import javafx.scene.control.Button;
 import javafx.scene.control.SkinBase;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * The field ("field") holds the magnifying-glass icon ("search-icon"), the editor and the clear button
- * ("clear"), which shows while there is text. Beside the field sits a Cancel button ("cancel") that
- * clears the text and gives up the focus. It is as wide as its max width allows, which the themes open under
- * :focus-within on iOS and keep at zero on Android.
+ * The row ("search-row") holds the field ("field") and beside it UISearchBar's cancel button of iOS 27
+ * ("cancel"), a round close button labelled Close that clears the text and ends the search. The field holds
+ * the leading icon ("leading": the magnifying glass "search-icon", on Android while expanded Compose's back
+ * arrow "back"), the editor, the clear button ("clear"), which shows while there is text, and the app's
+ * trailing nodes ("trailing"). The cancel button is as wide as its max width allows, which the themes open
+ * under the row's :expanded on iOS and keep at zero on Android. While the search is active the row moves into
+ * the {@link SearchView} and the bar keeps its place.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -26,53 +34,141 @@ public class SearchBarSkin extends SkinBase<SearchBar> {
         var editor = control.getEditor();
         var icon = Icons.SEARCH.create();
         icon.getStyleClass().add("search-icon");
+        back.getStyleClass().add("back");
+        var leading = new StackPane(icon, back);
+        leading.getStyleClass().add("leading");
         clear.getStyleClass().add("clear");
         clear.setAccessibleText("Clear text");
         clear.visibleProperty().bind(editor.textProperty().isNotEmpty());
         clear.managedProperty().bind(clear.visibleProperty());
+        trailing.getStyleClass().add("trailing");
+        Bindings.bindContent(trailing.getChildren(), control.getTrailing());
         HBox.setHgrow(editor, Priority.ALWAYS);
         field.getStyleClass().add("field");
-        field.getChildren().addAll(icon, editor, clear);
-        cancel.getStyleClass().addAll("cancel", "flat");
-        cancel.setFocusTraversable(false);
+        field.getChildren().addAll(leading, editor, clear, trailing);
+        cancel.setIcon(Icons.CLOSE);
+        cancel.getStyleClass().add("cancel");
+        cancel.setAccessibleText("Close");
         cancel.setOnAction(event -> {
             editor.clear();
-            // to the nearest ancestor that takes it, a node may forward or ignore a focus request
-            var scene = control.getScene();
-            for (Node node = control.getParent(); scene != null && node != null && scene.getFocusOwner() == editor;
-                 node = node.getParent()) {
-                node.requestFocus();
-            }
+            // also without a view, where the search only shows as the open cancel button
+            dropFocus();
+            control.setExpanded(false);
         });
-        getChildren().addAll(field, cancel);
+        getChildren().add(row);
+        control.expandedProperty().addListener(expanded);
+        control.sceneProperty().addListener(attached);
+        field.addEventFilter(MouseEvent.MOUSE_CLICKED, tapped);
+        editor.textProperty().addListener(typed);
+        apply();
     }
 
     @Override
     public void dispose() {
+        var control = getSkinnable();
+        control.expandedProperty().removeListener(expanded);
+        control.sceneProperty().removeListener(attached);
+        field.removeEventFilter(MouseEvent.MOUSE_CLICKED, tapped);
+        control.getEditor().textProperty().removeListener(typed);
+        if (view != null) {
+            view.dismiss();
+            view = null;
+        }
+        Bindings.unbindContent(trailing.getChildren(), control.getTrailing());
         clear.managedProperty().unbind();
         clear.visibleProperty().unbind();
         super.dispose();
     }
 
+    // The row in the search view while the search is active and the bar has a root to show it on
+    private void apply() {
+        var control = getSkinnable();
+        row.pseudoClassStateChanged(SearchBar.EXPANDED, control.isExpanded());
+        boolean shows = control.isExpanded() && control.getScene() != null && MobileRoot.of(control) != null;
+        if (shows && view == null) {
+            view = SearchView.show(this);
+        } else if (!shows && view != null) {
+            var leaving = view;
+            view = null;
+            leaving.dismiss();
+        }
+    }
+
+    private void onExpanded() {
+        if (!getSkinnable().isExpanded()) {
+            dropFocus();
+        }
+        apply();
+    }
+
+    // Compose's InputField expands on a click on the field and on typing into it while it has the focus, UIKit's
+    // search bar with the focus that a tap gives it. Not on the focus alone, which JavaFX gives the scene's first
+    // control when its window shows.
+    private void onTapped(MouseEvent event) {
+        var target = event.getTarget();
+        if (event.isStillSincePress() && !within(back, target) && !within(clear, target) && !within(trailing, target)) {
+            getSkinnable().setExpanded(true);
+        }
+    }
+
+    // the click that follows a tap on a button in the field, which does its own: the back arrow's ended the search
+    private static boolean within(Node part, Object target) {
+        for (Node node = target instanceof Node hit ? hit : null; node != null; node = node.getParent()) {
+            if (node == part) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // only when the text grew, as Compose's InputField, not on the app's own reset of the query
+    private void onTyped(String old, String now) {
+        if (getSkinnable().getEditor().isFocused() && now.length() > (old == null ? 0 : old.length())) {
+            getSkinnable().setExpanded(true);
+        }
+    }
+
+    // to the nearest ancestor of the bar that takes it, a node may forward or ignore a focus request
+    private void dropFocus() {
+        var control = getSkinnable();
+        var editor = control.getEditor();
+        var scene = control.getScene();
+        for (Node node = control.getParent(); scene != null && node != null && scene.getFocusOwner() == editor;
+             node = node.getParent()) {
+            node.requestFocus();
+        }
+    }
+
+    Region getRow() {
+        return row;
+    }
+
+    // the row back from the search view
+    void takeBack() {
+        if (row.getParent() != getSkinnable()) {
+            getChildren().add(row);
+        }
+    }
+
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return leftInset + field.minWidth(-1) + cancelWidth() + rightInset;
+        return leftInset + row.minWidth(-1) + rightInset;
     }
 
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return leftInset + field.prefWidth(-1) + cancelWidth() + rightInset;
+        return leftInset + row.prefWidth(-1) + rightInset;
     }
 
-    // without the 44 pt min height of the closed Cancel button
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
     }
 
+    // also while the row is in the search view, so nothing below the bar moves
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return topInset + Math.max(field.prefHeight(-1), cancelWidth() > 0 ? cancel.prefHeight(-1) : 0) + bottomInset;
+        return topInset + row.prefHeight(-1) + bottomInset;
     }
 
     @Override
@@ -82,24 +178,84 @@ public class SearchBarSkin extends SkinBase<SearchBar> {
 
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
-        double cancelWidth = snapSizeX(cancelWidth());
-        double fieldWidth = Math.max(0, width - cancelWidth);
-        double fieldHeight = snapSizeY(Math.min(height, field.prefHeight(fieldWidth)));
-        field.resizeRelocate(x, snapPositionY(y + (height - fieldHeight) / 2), fieldWidth, fieldHeight);
-        double cancelHeight = snapSizeY(Math.min(height, cancel.prefHeight(-1)));
-        cancel.resizeRelocate(x + fieldWidth, snapPositionY(y + (height - cancelHeight) / 2), cancelWidth, cancelHeight);
+        if (row.getParent() == getSkinnable()) {
+            row.resizeRelocate(x, y, width, height);
+        }
     }
 
-    // its pref width up to the max width that the theme sets and moves
-    private double cancelWidth() {
-        return Math.max(0, Math.min(cancel.prefWidth(-1), cancel.maxWidth(-1)));
+    // The field and the cancel button beside it, which is as wide as the theme lets it
+    static final class Row extends Region {
+
+        Row(Region field, Region cancel) {
+            this.field = field;
+            this.cancel = cancel;
+            getStyleClass().add("search-row");
+            getChildren().addAll(field, cancel);
+        }
+
+        @Override
+        protected double computeMinWidth(double height) {
+            return snappedLeftInset() + field.minWidth(-1) + cancelWidth() + snappedRightInset();
+        }
+
+        @Override
+        protected double computePrefWidth(double height) {
+            return snappedLeftInset() + field.prefWidth(-1) + cancelWidth() + snappedRightInset();
+        }
+
+        // without the 44 pt min height of the closed cancel button
+        @Override
+        protected double computeMinHeight(double width) {
+            return computePrefHeight(width);
+        }
+
+        @Override
+        protected double computePrefHeight(double width) {
+            return snappedTopInset() + Math.max(field.prefHeight(-1), cancelWidth() > 0 ? cancel.prefHeight(-1) : 0) + snappedBottomInset();
+        }
+
+        @Override
+        protected double computeMaxHeight(double width) {
+            return computePrefHeight(width);
+        }
+
+        @Override
+        protected void layoutChildren() {
+            double x = snappedLeftInset();
+            double y = snappedTopInset();
+            double width = getWidth() - x - snappedRightInset();
+            double height = getHeight() - y - snappedBottomInset();
+            double cancelWidth = snapSizeX(cancelWidth());
+            double fieldWidth = Math.max(0, width - cancelWidth);
+            double fieldHeight = snapSizeY(Math.min(height, field.prefHeight(fieldWidth)));
+            field.resizeRelocate(x, snapPositionY(y + (height - fieldHeight) / 2), fieldWidth, fieldHeight);
+            double cancelHeight = snapSizeY(Math.min(height, cancel.prefHeight(-1)));
+            cancel.resizeRelocate(x + fieldWidth, snapPositionY(y + (height - cancelHeight) / 2), cancelWidth, cancelHeight);
+        }
+
+        // its pref width up to the max width that the theme sets and moves
+        private double cancelWidth() {
+            return Math.max(0, Math.min(cancel.prefWidth(-1), cancel.maxWidth(-1)));
+        }
+
+        private final Region field;
+        private final Region cancel;
+
     }
 
     private final HBox field = new HBox();
+    private final IconButton back = new IconButton(Icons.ARROW_BACK, () -> getSkinnable().setExpanded(false));
     private final IconButton clear = new IconButton(Icons.CLOSE, () -> {
         getSkinnable().getEditor().clear();
         getSkinnable().getEditor().requestFocus();
     });
-    private final Button cancel = new Button("Cancel");
+    private final HBox trailing = new HBox();
+    private final IconButton cancel = new IconButton();
+    private final Row row = new Row(field, cancel);
+    private final InvalidationListener expanded = obs -> onExpanded();
+    private final InvalidationListener attached = obs -> apply();
+    private final EventHandler<MouseEvent> tapped = this::onTapped;
+    private final ChangeListener<String> typed = (obs, old, now) -> onTyped(old, now);
+    private SearchView view;
 
 }

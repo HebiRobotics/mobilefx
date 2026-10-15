@@ -1,5 +1,8 @@
-// SearchBar: UISearchBar's rounded field with Cancel beside it while searching on iOS, Material 3's
-// capsule search bar on Android. -color-search-bar-bg is the field's fill.
+// SearchBar and its search view: on iOS UISearchBar's capsule of iOS 27 with its round cancel button beside it
+// while the search is active and UISearchController's header over the status bar, on Android Compose Material 3's
+// SearchBar input field and its ExpandedFullScreenSearchBar with the HorizontalDivider under the field. The bar's
+// row moves into the view while the search is active, so its rules hold in both. -color-search-bar-bg is the
+// field's fill, -color-search-view-bg the view's container.
 @use "type" as *;
 @use "shape";
 
@@ -10,13 +13,37 @@ $height: 36px !default;
 $radius: shape.$radius-medium !default;
 $padding-x: 8px !default;
 $spacing: 6px !default;
+$icon-size: 24px !default;
 $clear-size: 28px !default;
-// between the field and Cancel
+// UISearchTextField's filled circle in the clear button
+$clear-circle: 17px !default;
+// the field's text and placeholder in the medium weight (_type's medium)
+$text-medium: false !default;
+// between the field and the cancel button
 $cancel-gap: 12px !default;
+$cancel-size: 44px !default;
+// above and below the field in the expanded view, below the status bar
+$view-padding: 8px 0 8px 0 !default;
+$view-bg: -color-bg-inset !default;
+// UIKit's results controller covers the page, Compose's content lies on the container
+$results-bg: transparent !default;
+$divider-width: 1px !default;
+// around the bar in the top app bar's row (Android), beside a navigation icon or actions, and below the large
+// title (iOS)
+$bar-padding-y: 0 !default;
+$bar-padding-x: 0 !default;
+$bar-gap: 0 !default;
+$slot-padding: 0 !default;
+// the scopes, UISearchBar's scope bar on iOS and filter chips on Android, neither measured
+$scopes-padding: 0 !default;
+$scopes-spacing: 8px !default;
 
-.search-bar {
+.search-bar, .search-view {
   -color-search-bar-bg: -color-bg-inset;
+  -color-search-view-bg: $view-bg;
+}
 
+.search-row {
   > .field {
     -fx-pref-height: $height;
     -fx-padding: 0 $padding-x;
@@ -25,7 +52,21 @@ $cancel-gap: 12px !default;
     -fx-background-color: -color-search-bar-bg;
     -fx-background-radius: $radius;
 
-    > .search-icon, > .clear .icon {
+    // the back button's target reaches past the icon's size
+    > .leading {
+      -fx-min-width: $icon-size;
+      -fx-pref-width: $icon-size;
+      -fx-max-width: $icon-size;
+      -fx-min-height: $icon-size;
+      -fx-pref-height: $icon-size;
+      -fx-max-height: $icon-size;
+
+      > .back {
+        visibility: hidden;
+      }
+    }
+
+    > .leading > .search-icon, > .clear .icon {
       -fx-border-color: -color-fg-muted;
     }
 
@@ -34,6 +75,9 @@ $cancel-gap: 12px !default;
       -fx-min-height: 0;
       -fx-padding: 0;
       @include type(body);
+      @if $text-medium {
+        @include medium;
+      }
 
       &, &:focused {
         -fx-background-color: transparent;
@@ -53,23 +97,109 @@ $cancel-gap: 12px !default;
         -fx-scale-y: 0.75;
       }
     }
+
+    > .trailing {
+      -fx-alignment: center;
+      -fx-spacing: $spacing;
+    }
   }
 
-  // closed until the field has the focus, on Android always
+  // closed until the search is active, on Android always
   > .cancel {
+    -fx-min-height: $cancel-size;
+    -fx-pref-height: $cancel-size;
+    -fx-max-height: $cancel-size;
+    -fx-pref-width: $cancel-gap + $cancel-size;
     -fx-max-width: 0;
     -fx-opacity: 0;
     -fx-padding: 0 0 0 $cancel-gap;
+    -fx-background-color: -color-search-bar-bg;
+    -fx-background-insets: 0 0 0 $cancel-gap;
+  }
+}
+
+.top-app-bar > .search-bar {
+  -fx-padding: $bar-padding-y $bar-padding-x;
+
+  @if $bar-gap != 0 {
+    &:after-navigation {
+      -fx-padding: $bar-padding-y $bar-padding-x $bar-padding-y $bar-gap;
+    }
+
+    &:before-actions {
+      -fx-padding: $bar-padding-y $bar-gap $bar-padding-y $bar-padding-x;
+    }
+
+    &:after-navigation:before-actions {
+      -fx-padding: $bar-padding-y $bar-gap;
+    }
+  }
+}
+
+.search-slot {
+  -fx-padding: $slot-padding;
+}
+
+.search-view {
+  -fx-padding: $view-padding;
+
+  > .container {
+    -fx-fill: -color-search-view-bg;
+  }
+
+  > .divider {
+    -fx-pref-height: $divider-width;
+    -fx-background-color: -color-border-default;
+  }
+
+  > .scopes {
+    -fx-padding: $scopes-padding;
+  }
+
+  > HBox.scopes {
+    -fx-spacing: $scopes-spacing;
+  }
+
+  > .results {
+    -fx-alignment: top-left;
+    -fx-background-color: $results-bg;
   }
 }
 
 @if $ios {
-  .search-bar:focus-within > .cancel {
-    -fx-max-width: 100px;
+  // UISearchTextField's clear button: an x cut out of a filled 17 pt circle in its 20 pt button, measured on the
+  // iPhone 14 Pro, iOS 27
+  .search-row > .field > .clear {
+    -fx-background-color: -color-fg-default;
+    -fx-background-radius: shape.$radius-full;
+    -fx-background-insets: ($clear-size - $clear-circle) * 0.5;
+
+    > .icon {
+      -fx-border-color: -color-search-bar-bg;
+      -fx-scale-x: 0.67;
+      -fx-scale-y: 0.67;
+    }
+  }
+
+  .search-row:expanded > .cancel {
+    -fx-max-width: $cancel-gap + $cancel-size;
     -fx-opacity: 1;
   }
 
-  .search-bar > .cancel {
-    transition: -fx-max-width 250ms ease-out, -fx-opacity 250ms ease-out;
+  // the field narrows with the move, about 200 ms, and the button fades in within about 130 ms, measured on the
+  // iPhone 14 Pro, iOS 27
+  .search-row > .cancel {
+    transition: -fx-max-width 200ms ease-out, -fx-opacity 130ms ease-out;
+  }
+} @else {
+  // Compose's back arrow in place of the magnifying glass while expanded
+  .search-row:expanded > .field > .leading {
+    > .back {
+      visibility: visible;
+    }
+
+    > .search-icon {
+      visibility: hidden;
+    }
   }
 }

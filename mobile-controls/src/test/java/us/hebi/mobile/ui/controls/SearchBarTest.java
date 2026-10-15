@@ -1,11 +1,12 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The field at the theme's height with the editor in the caret skin, the clear button only with
- * text, and Cancel closed without the focus
+ * text, and the cancel button closed until a tap starts the search
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -34,12 +35,22 @@ public class SearchBarTest {
                 var control = new SearchBar();
                 layOut(platform, control);
                 assertInstanceOf(SearchBarSkin.class, control.getSkin(), platform.name());
-                assertEquals(platform == MobileOs.IOS ? 36 : 56, field(control).getHeight(), platform.name());
+                assertEquals(platform == MobileOs.IOS ? 44 : 56, field(control).getHeight(), platform.name());
                 assertEquals(CaretTextFieldSkin.class, control.getEditor().getSkin().getClass(), platform.name());
                 assertNotNull(control.lookup(".search-icon"), platform.name());
-                assertEquals(0, cancel(control).getWidth(), platform.name() + " without the focus");
+                assertEquals(0, cancel(control).getWidth(), platform.name() + " before a tap");
                 assertEquals(control.getWidth(), field(control).getWidth(), platform.name());
                 assertEquals(field(control).getHeight(), control.getHeight(), platform.name());
+                // UISearchBarTextField's medium weight, the bold of JavaFX's System (_type's medium)
+                assertEquals(platform == MobileOs.IOS, control.getEditor().getFont().getStyle().toLowerCase().contains("bold"), platform.name());
+                // UISearchTextField's clear button is an x in a filled 17 pt circle, Compose's an icon
+                var clear = (Region) control.lookup(".clear");
+                boolean filled = clear.getBackground() != null && clear.getBackground().getFills().stream()
+                        .anyMatch(fill -> fill.getFill() instanceof Color color && color.getOpacity() > 0);
+                assertEquals(platform == MobileOs.IOS, filled, platform.name());
+                if (filled) {
+                    assertEquals(28 - 2 * 5.5, 28 - 2 * clear.getBackground().getFills().getFirst().getInsets().getTop(), 0.01);
+                }
             });
         }
     }
@@ -53,14 +64,14 @@ public class SearchBarTest {
             assertFalse(clear.isVisible());
             control.setText("arm");
             assertTrue(clear.isVisible());
-            cancel(control).fire();
+            fire(cancel(control));
             assertEquals("", control.getText());
             assertFalse(clear.isVisible());
         });
     }
 
     @Test
-    public void cancelOpensWithTheFocusOnIos() throws Exception {
+    public void cancelOpensWithATapOnIos() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var control = FxPlatform.runAndWait(SearchBar::new);
             FxPlatform.showScene(() -> {
@@ -68,11 +79,16 @@ public class SearchBarTest {
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return scene;
             }, 393, 200);
-            FxPlatform.runAndWait(() -> control.getEditor().requestFocus());
+            FxPlatform.runAndWait(() -> SearchViewTest.tap(control.getEditor()));
             if (platform == MobileOs.IOS) {
                 // open and laid out with the field beside it
-                FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> cancel(control).getWidth() > 40
+                FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> cancel(control).getWidth() >= 11 + 44 - 0.5
                         && Math.abs(control.getWidth() - cancel(control).getWidth() - field(control).getWidth()) <= 1));
+                // the 44 pt round button 11 pt beside the field, measured on the iPhone 14 Pro, iOS 27
+                FxPlatform.runAndWait(() -> {
+                    assertEquals(11 + 44, cancel(control).getWidth(), 0.5);
+                    assertEquals(44, cancel(control).getHeight());
+                });
             } else {
                 FxPlatform.waitForEvents();
                 assertEquals(0, FxPlatform.runAndWait(() -> cancel(control).getWidth()));
@@ -94,9 +110,9 @@ public class SearchBarTest {
             result.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             return result;
         }, 393, 200);
-        FxPlatform.runAndWait(() -> control.getEditor().requestFocus());
+        FxPlatform.runAndWait(() -> SearchViewTest.tap(control.getEditor()));
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> cancel(control).getWidth() > 40));
-        FxPlatform.runAndWait(() -> cancel(control).fire());
+        FxPlatform.runAndWait(() -> fire(cancel(control)));
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> cancel(control).getWidth() == 0));
         FxPlatform.runAndWait(() -> {
             assertNotSame(control.getEditor(), scene.getFocusOwner());
@@ -118,8 +134,12 @@ public class SearchBarTest {
         return (Region) control.lookup(".field");
     }
 
-    private static Button cancel(SearchBar control) {
-        return (Button) control.lookup(".cancel");
+    private static IconButton cancel(SearchBar control) {
+        return (IconButton) control.lookup(".cancel");
+    }
+
+    private static void fire(Node node) {
+        node.executeAccessibleAction(AccessibleAction.FIRE);
     }
 
 }

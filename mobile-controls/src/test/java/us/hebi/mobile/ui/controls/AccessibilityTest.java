@@ -232,8 +232,8 @@ public class AccessibilityTest {
 
             search.setText("arm");
             var cancel = search.lookup(".cancel");
-            assertInstanceOf(Button.class, cancel);
-            assertButton(cancel, "Cancel");
+            assertInstanceOf(IconButton.class, cancel);
+            assertButton(cancel, "Close");
             fire(cancel);
             assertEquals("", search.getText());
         });

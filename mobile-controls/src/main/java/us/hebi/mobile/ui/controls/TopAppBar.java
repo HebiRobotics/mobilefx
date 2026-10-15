@@ -27,10 +27,13 @@ import us.hebi.mobile.ui.controls.motion.SpringTransition;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
+import java.util.List;
+
 /**
  * App bar of a page: optional navigation button, title and action buttons. The contextual state
  * turns it into the selection bar ("3 selected") in the accent color. A medium or large title
- * sits on top of the page's scrolling content and collapses into the bar's own title as it scrolls.
+ * sits on top of the page's scrolling content and collapses into the bar's own title as it scrolls. A
+ * {@link SearchBar} takes the title's place on Android and sits below the large title on iOS.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -80,8 +83,11 @@ public class TopAppBar extends HBox {
             } else {
                 navigation.getChildren().setAll(button);
             }
+            markSearchNeighbours();
         });
         actionButtons.addListener((ListChangeListener<Node>) change -> layoutActions());
+        searchSlot.getStyleClass().add("search-slot");
+        search.addListener(obs -> placeSearch());
         largeTitle.localToSceneTransformProperty().addListener(obs -> collapse());
         largeTitle.heightProperty().addListener(obs -> collapse());
         this.title.setMaxWidth(Double.MAX_VALUE);
@@ -141,6 +147,7 @@ public class TopAppBar extends HBox {
         if (fabAction != null) {
             actions.getChildren().add(fabAction);
         }
+        markSearchNeighbours();
     }
 
     public final StringProperty titleProperty() {
@@ -169,6 +176,81 @@ public class TopAppBar extends HBox {
 
     public final void setTitleSize(TitleSize size) {
         titleSize.set(size);
+    }
+
+    /**
+     * A search bar in the app bar, null for none. On Android Compose's AppBarWithSearch: in place of the title
+     * between the navigation and the action buttons, also for a medium or large title, which it replaces. On iOS
+     * UINavigationItem's searchController stacked below the medium or large title, which needs a page whose content
+     * is a ScrollPane: it scrolls away with the title as with hidesSearchBarWhenScrolling and both snap at rest.
+     * iOS leaves it out below a small title.
+     */
+    public final ObjectProperty<SearchBar> searchProperty() {
+        return search;
+    }
+
+    public final SearchBar getSearch() {
+        return search.get();
+    }
+
+    public final void setSearch(SearchBar bar) {
+        search.set(bar);
+    }
+
+    // Compose's AppBarWithSearch on Android, under the large title in the page's column on iOS
+    private void placeSearch() {
+        var bar = getSearch();
+        if (placed != null && placed != bar) {
+            int at = getChildren().indexOf(placed);
+            if (at >= 0) {
+                getChildren().set(at, title);
+            }
+            searchSlot.getChildren().clear();
+            placed.pseudoClassStateChanged(AFTER_NAVIGATION, false);
+            placed.pseudoClassStateChanged(BEFORE_ACTIONS, false);
+        }
+        placed = bar;
+        markSearchNeighbours();
+        if (bar != null) {
+            HBox.setHgrow(bar, Priority.ALWAYS);
+            int at = getChildren().indexOf(isSearchInBar() ? title : bar);
+            if (at >= 0) {
+                getChildren().set(at, isSearchInBar() ? bar : title);
+            }
+            if (isSearchInBar()) {
+                searchSlot.getChildren().clear();
+            } else {
+                searchSlot.getChildren().setAll(bar);
+            }
+        }
+        largeTitle.setManaged(getTitleSize() != TitleSize.SMALL && !isSearchInBar());
+        collapse();
+        // also from the shell's every chrome pass, which must not lay the page out anew
+        if (scroll != null && scroll.getContent() == column) {
+            var stacked = stacked(column.getChildren().getLast());
+            if (!column.getChildren().equals(stacked)) {
+                column.getChildren().setAll(stacked);
+            }
+        }
+    }
+
+    // Compose's AppBarWithSearch pads the search bar by SearchBarAsTopBarPadding beside the navigation icon and the
+    // actions, the bar's own padding at its ends
+    private void markSearchNeighbours() {
+        var bar = getSearch();
+        if (bar != null) {
+            bar.pseudoClassStateChanged(AFTER_NAVIGATION, isSearchInBar() && getNavigation() != null);
+            bar.pseudoClassStateChanged(BEFORE_ACTIONS, isSearchInBar() && !actions.getChildren().isEmpty());
+        }
+    }
+
+    private boolean isSearchInBar() {
+        return material && getSearch() != null;
+    }
+
+    // the large title, iOS's search bar and the page's content
+    private List<Node> stacked(Node content) {
+        return searchSlot.getChildren().isEmpty() ? List.of(largeTitle, content) : List.of(largeTitle, searchSlot, content);
     }
 
     /**
@@ -286,7 +368,7 @@ public class TopAppBar extends HBox {
     void setMaterial(boolean material) {
         this.material = material;
         setHeightOffset(heightOffset);
-        collapse();
+        placeSearch();
     }
 
     // [px] between minus the row's height, the bar hidden up to the safe area's padding, and 0, as Compose's
@@ -345,7 +427,7 @@ public class TopAppBar extends HBox {
 
     private void applyTitleSize() {
         largeTitle.getStyleClass().setAll("large-title", getTitleSize().name().toLowerCase());
-        largeTitle.setManaged(getTitleSize() != TitleSize.SMALL);
+        largeTitle.setManaged(getTitleSize() != TitleSize.SMALL && !isSearchInBar());
         collapse();
     }
 
@@ -361,8 +443,8 @@ public class TopAppBar extends HBox {
     }
 
     // UINavigationBar's large title shows whole or not at all once the page rests, and Material's ENTER_ALWAYS bar,
-    // as Compose's settleAppBar, by scrolling the content as far as the bar has to go
-    private double rest(double offset) {
+    // as Compose's settleAppBar, by scrolling the content as far as the bar has to go. Package-private for the tests.
+    double rest(double offset) {
         if (material) {
             if (!isPartWay()) {
                 return offset;
@@ -370,7 +452,8 @@ public class TopAppBar extends HBox {
             double row = Math.max(0, getHeight() - snappedTopInset());
             return offset + heightOffset + (-heightOffset / row < ENTER_SNAP_FRACTION ? 0 : row);
         }
-        double height = largeTitle.getHeight();
+        // with iOS's search bar below it, which scrolls away along, hidesSearchBarWhenScrolling
+        double height = largeTitle.getHeight() + (searchSlot.getParent() == column ? searchSlot.getHeight() : 0);
         if (scroll == null || scroll.getContent() != column || offset <= 0 || offset >= height) {
             return offset;
         }
@@ -384,7 +467,7 @@ public class TopAppBar extends HBox {
             return;
         }
         VBox.setVgrow(content, Priority.ALWAYS);
-        column.getChildren().setAll(largeTitle, content);
+        column.getChildren().setAll(stacked(content));
         scroll.setContent(column);
         collapse();
     }
@@ -393,7 +476,7 @@ public class TopAppBar extends HBox {
     // the second half of its way under the bar. Each shows to a screen reader only while it shows.
     private void collapse() {
         double height = largeTitle.getHeight();
-        if (scroll == null || getTitleSize() == TitleSize.SMALL || scroll.getContent() != column) {
+        if (scroll == null || getTitleSize() == TitleSize.SMALL || scroll.getContent() != column || isSearchInBar()) {
             largeTitle.setVisible(false);
             showTitle(1);
             blend(0);
@@ -431,7 +514,7 @@ public class TopAppBar extends HBox {
         if (detail == null) {
             title.setPrefWidth(Region.USE_COMPUTED_SIZE);
             HBox.setHgrow(title, Priority.ALWAYS);
-            getChildren().setAll(scrolledContainer, navigation, title, actions);
+            getChildren().setAll(scrolledContainer, navigation, isSearchInBar() ? getSearch() : title, actions);
             return;
         }
         title.prefWidthProperty().bind(Bindings.createDoubleBinding(
@@ -439,7 +522,7 @@ public class TopAppBar extends HBox {
                 insetsProperty(), navigation.widthProperty(), actions.widthProperty()));
         HBox.setHgrow(title, Priority.NEVER);
         HBox.setHgrow(detail, Priority.ALWAYS);
-        getChildren().setAll(scrolledContainer, navigation, title, actions, detail);
+        getChildren().setAll(scrolledContainer, navigation, isSearchInBar() ? getSearch() : title, actions, detail);
     }
 
     /**
@@ -455,7 +538,7 @@ public class TopAppBar extends HBox {
         if (heightOffset != 0) {
             applyHeightOffset();
         }
-        if (title.getAlignment().getHpos() != HPos.CENTER || getChildren().size() != 4) {
+        if (title.getAlignment().getHpos() != HPos.CENTER || getChildren().size() != 4 || title.getParent() != this) {
             title.setTranslateX(0);
             return;
         }
@@ -522,6 +605,11 @@ public class TopAppBar extends HBox {
     private final Label largeTitleText = new Label();
     private final StackPane largeTitle = new StackPane(largeTitleText);
     private final VBox column = new VBox();
+    private final ObjectProperty<SearchBar> search = new SimpleObjectProperty<>(this, "search");
+    // the bar's place below the large title on iOS
+    private final StackPane searchSlot = new StackPane();
+    // where placeSearch put it
+    private SearchBar placed;
     private final ObjectProperty<TitleSize> titleSize = new SimpleObjectProperty<>(this, "titleSize", TitleSize.SMALL);
     private ScrollPane scroll;
     private final ObjectProperty<ScrollBehavior> scrollBehavior = new SimpleObjectProperty<>(this, "scrollBehavior", ScrollBehavior.PINNED);
@@ -537,6 +625,8 @@ public class TopAppBar extends HBox {
 
     private static final PseudoClass CONTEXTUAL = PseudoClass.getPseudoClass("contextual");
     private static final PseudoClass SCROLLED = PseudoClass.getPseudoClass("scrolled");
+    private static final PseudoClass AFTER_NAVIGATION = PseudoClass.getPseudoClass("after-navigation");
+    private static final PseudoClass BEFORE_ACTIONS = PseudoClass.getPseudoClass("before-actions");
     // of the large title's height under the bar before the bar's title starts to show
     private static final double FADE_START = 0.5;
     // of the large title's height under the bar from which it collapses at rest, not measured: UIKit's goes back

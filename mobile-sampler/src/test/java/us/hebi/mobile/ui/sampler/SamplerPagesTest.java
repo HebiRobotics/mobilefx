@@ -239,6 +239,8 @@ public class SamplerPagesTest {
             {"Popover compact", "Popover compact", null},
             {"Wide shell", "Wide shell", null},
             {"Edit menu", "Edit menu", null},
+            {"Search", "Search", null},
+            {"Open search view", "Open search view", null},
             {"FXML", "FXML", null}};
 
 }

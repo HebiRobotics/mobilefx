@@ -197,6 +197,12 @@ public class Motion {
     static final double SCROLL_DECAY_MIN = 300;
     // a banner in and out from the top edge, not measured
     static final Spring BANNER = new Spring(0.40, 0.85);
+    // UISearchController's presentation and dismissal: the field, the page under it, the large title and the bar
+    // buttons on one spring, measured on the iPhone 14 Pro, iOS 27 at 30 fps as about 200 ms to the target with a
+    // 1.5 % overshoot and settled after about 480 ms, here a response and damping from that, not a fit
+    static final Spring SEARCH = new Spring(0.30, 0.80);
+    // under Reduce Motion without the overshoot, as the other overlays drop it, not measured
+    static final Spring SEARCH_REDUCED = new Spring(0.30, 1.0);
     // UIAlertController's present and dismiss: the dim and the alpha, on the way in also the scale from 1.2, which
     // Reduce Motion leaves out, measured on iOS 27 with the same 0.404 s alpha spring
     static final Spring ALERT = new Spring(0.275, 1.0);
@@ -298,6 +304,14 @@ public class Motion {
     // curve under Theme.Material3 (BaseTransientBottomBar), measured on the S20 as 504 and about 250 ms
     static final Duration SNACKBAR_IN = Duration.millis(500);
     static final Duration SNACKBAR_OUT = Duration.millis(250);
+    // Views' SearchView of material-components-android for the easing scheme (SearchViewAnimationHelper): the view in
+    // and out on FAST_OUT_SLOW_IN, the out as the in played backwards, and its content's linear fade. Its content's
+    // scale from 0.95 is left out.
+    static final Duration SEARCH_VIEW_SHOW = Duration.millis(300);
+    static final Duration SEARCH_VIEW_HIDE = Duration.millis(250);
+    static final Duration SEARCH_VIEW_CONTENT_DELAY = Duration.millis(75);
+    static final Duration SEARCH_VIEW_CONTENT_IN = Duration.millis(150);
+    static final Duration SEARCH_VIEW_CONTENT_OUT = Duration.millis(83);
     // MaterialAlertDialog's window animation as measured on the S20: the card grows from 0.86 with ENTER, within 1 %
     // of its size after 166 ms (here 173), and fades in sooner, the dim is linear, card and dim fade out together
     static final Duration DIALOG_IN = Duration.millis(400);

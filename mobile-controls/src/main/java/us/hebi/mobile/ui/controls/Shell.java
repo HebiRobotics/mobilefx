@@ -979,7 +979,7 @@ public class Shell extends StackPane {
     }
 
     // the page's view around the node, null outside the pages
-    private Node pageOf(Node node) {
+    Node pageOf(Node node) {
         for (Node parent = node; parent != null; parent = parent.getParent()) {
             if (parent.getParent() == pages) {
                 return parent;

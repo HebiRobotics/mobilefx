@@ -92,6 +92,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
@@ -174,6 +175,7 @@ public class SamplerPages {
                 new SamplerPage(NAVIGATION, "Navigation drawer", SamplerPages::navigationDrawer),
                 new SamplerPage(NAVIGATION, "Wide shell", SamplerPages::wideShell, TABLET_WIDTH),
                 new SamplerPage(NAVIGATION, "Navigation", SamplerPages::navigation),
+                new SamplerPage(NAVIGATION, "Search", SamplerPages::search),
                 new SamplerPage(OVERLAYS, "Overlays", SamplerPages::overlays),
                 new SamplerPage(OVERLAYS, "Sheets", SamplerPages::sheets),
                 new SamplerPage(OVERLAYS, "Side sheet", SamplerPages::sideSheet),
@@ -190,7 +192,8 @@ public class SamplerPages {
                 new SamplerPage(CHECKS, "Tab bar list", SamplerPages::tabBarList),
                 new SamplerPage(CHECKS, "Text", SamplerPages::text),
                 new SamplerPage(CHECKS, "Edit menu", SamplerPages::editMenu),
-                new SamplerPage(CHECKS, "Screen reader", SamplerPages::screenReader)));
+                new SamplerPage(CHECKS, "Screen reader", SamplerPages::screenReader),
+                new SamplerPage(CHECKS, "Open search view", SamplerPages::openSearchView)));
         if (FxmlPage.ON) {
             pages.add(new SamplerPage(CHECKS, "FXML", FxmlPage::create));
         }
@@ -1056,6 +1059,21 @@ public class SamplerPages {
         return root;
     }
 
+    // A page of modules with a search bar in its app bar, whose results are the modules that match: Compose's
+    // AppBarWithSearch and full screen search view on Android, UISearchController stacked below the large title and
+    // over the lifted page once there is text on iOS
+    private static Region search() {
+        return new MobileRoot(titleShell(new SearchPage()));
+    }
+
+    // the search active with a query, which the snapshots show
+    private static Region openSearchView() {
+        var page = new SearchPage();
+        page.search.setText("Module 1");
+        page.search.setExpanded(true);
+        return new MobileRoot(titleShell(page));
+    }
+
     private static class ScrollPage extends Page {
 
         ScrollPage(String title, TopAppBar.TitleSize size) {
@@ -1084,6 +1102,50 @@ public class SamplerPages {
         }
 
         final ScrollPane scroll;
+
+    }
+
+    private static class SearchPage extends Page {
+
+        SearchPage() {
+            super("Modules");
+            var rows = new VBox();
+            for (int i = 1; i <= 20; i++) {
+                rows.getChildren().add(listItem("Module " + i, "A row of the page", ListItem.Accessory.NONE));
+            }
+            var matches = new VBox();
+            var results = new ScrollPane(matches);
+            results.setFitToWidth(true);
+            results.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            search.setPromptText("Search modules");
+            search.getScopes().setAll("All", "Connected", "Offline");
+            search.setResults(results);
+            search.textProperty().addListener(obs -> match(matches));
+            match(matches);
+            getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
+            getTopAppBar().setSearch(search);
+            scroll = new ScrollPane(rows);
+            scroll.setFitToWidth(true);
+            scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        }
+
+        private void match(VBox matches) {
+            String query = search.getText().strip().toLowerCase(Locale.ROOT);
+            matches.getChildren().clear();
+            for (int i = 1; i <= 20; i++) {
+                if (("module " + i).contains(query)) {
+                    matches.getChildren().add(listItem("Module " + i, "Connected", ListItem.Accessory.DISCLOSURE));
+                }
+            }
+        }
+
+        @Override
+        public Node getContent() {
+            return scroll;
+        }
+
+        final SearchBar search = new SearchBar();
+        private final ScrollPane scroll;
 
     }
 

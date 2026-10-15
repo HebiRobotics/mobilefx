@@ -142,8 +142,8 @@ public class MobileRoot extends Region {
     }
 
     /**
-     * Closes the tooltip, menu, popover or sheet that was shown last, or cancels the dialog when that was the
-     * last, which may keep it. A snackbar stays. On Android a selection in the focused text ends before that.
+     * Closes the tooltip, menu, popover, sheet or search view that was shown last, or cancels the dialog when that
+     * was the last, which may keep it. A snackbar stays. On Android a selection in the focused text ends before that.
      *
      * @return false when none showed
      */
@@ -316,6 +316,8 @@ public class MobileRoot extends Region {
                 side.finishMotion();
             } else if (overlay instanceof Popover popover) {
                 popover.finishMotion();
+            } else if (overlay instanceof SearchView search) {
+                search.finishMotion();
             }
         }
         for (Animation animation : List.copyOf(animations)) {
@@ -456,7 +458,8 @@ public class MobileRoot extends Region {
 
     private static boolean isModal(Node overlay) {
         return overlay instanceof SceneDialog || (overlay instanceof ModalSheet || overlay instanceof SideSheet
-                || overlay instanceof Popover || overlay instanceof SceneMenu) && ((Overlay) overlay).isShowing();
+                || overlay instanceof Popover || overlay instanceof SceneMenu) && ((Overlay) overlay).isShowing()
+                || overlay instanceof SearchView search && search.isModal();
     }
 
     @Override

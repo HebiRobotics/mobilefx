@@ -1,0 +1,186 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * A search bar in the top app bar: in the title's place of a 64 dp row on Android, as Compose's AppBarWithSearch,
+ * and on iOS below the large title as UINavigationItem's stacked search bar, 10 pt below the title and 10 pt above
+ * the page (iPhone 14 Pro, iOS 27), scrolling away with the title and snapping with it at rest.
+ *
+ * @author Florian Enner
+ * @since 15 Oct 2026
+ */
+public class TopAppBarSearchTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @Test
+    public void inPlaceOfTheTitleOnAndroid() {
+        FxPlatform.runAndWait(() -> {
+            for (var size : TopAppBar.TitleSize.values()) {
+                var page = new ScrollPage(size);
+                shell(MobileOs.ANDROID, page);
+                var bar = page.getTopAppBar();
+                String of = size.name();
+                assertSame(bar, page.search.getParent(), of);
+                assertNull(bar.lookup(".title"), of + " no title in the row");
+                assertEquals(64, bar.getHeight(), of);
+                assertEquals(56, page.search.getHeight() - page.search.snappedTopInset() - page.search.snappedBottomInset(), of);
+                // 4 dp above the field, 8 dp from the edge
+                assertEquals(4, page.search.localToScene(0, page.search.snappedTopInset()).getY() - bar.localToScene(0, 0).getY(), 0.5, of);
+                assertEquals(8, page.search.localToScene(page.search.snappedLeftInset(), 0).getX(), 0.5, of);
+                assertFalse(bar.getLargeTitle().isVisible(), of + " no large title either");
+            }
+        });
+    }
+
+    // SearchBarAsTopBarPadding: 8 dp beside the navigation icon and the actions
+    @Test
+    public void besideTheNavigationAndTheActionsOnAndroid() {
+        FxPlatform.runAndWait(() -> {
+            var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
+            var bar = page.getTopAppBar();
+            var back = new IconButton(Icons.ARROW_BACK, () -> {
+            });
+            var more = new IconButton(Icons.MORE, () -> {
+            });
+            bar.setNavigation(back);
+            bar.setActions(more);
+            var shell = shell(MobileOs.ANDROID, page);
+            shell.layout();
+            double fieldStart = page.search.localToScene(page.search.snappedLeftInset(), 0).getX();
+            double fieldEnd = page.search.localToScene(page.search.getWidth() - page.search.snappedRightInset(), 0).getX();
+            assertEquals(8, fieldStart - back.localToScene(back.getWidth(), 0).getX(), 0.5);
+            assertEquals(8, more.localToScene(0, 0).getX() - fieldEnd, 0.5);
+            bar.setActions();
+            shell.applyCss();
+            shell.layout();
+            assertEquals(393 - 8, page.search.localToScene(page.search.getWidth() - page.search.snappedRightInset(), 0).getX(), 0.5);
+        });
+    }
+
+    @Test
+    public void stackedBelowTheLargeTitleOnIos() {
+        FxPlatform.runAndWait(() -> {
+            var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
+            shell(MobileOs.IOS, page);
+            var bar = page.getTopAppBar();
+            var large = bar.getLargeTitle();
+            var column = (VBox) large.getParent();
+            var slot = (Region) page.search.getParent();
+            assertSame(column, slot.getParent());
+            assertEquals(List.of(large, slot, page.rows), column.getChildren());
+            assertNotNull(bar.lookup(".title"), "the bar keeps its title");
+            double titleBottom = large.localToScene(0, large.getHeight()).getY();
+            double field = page.search.localToScene(0, 0).getY();
+            assertEquals(10, field - titleBottom, 0.5);
+            assertEquals(44, page.search.getHeight());
+            assertEquals(10, page.rows.localToScene(0, 0).getY() - field - 44, 0.5);
+        });
+    }
+
+    // hidesSearchBarWhenScrolling: title and search bar show whole or not at all at rest
+    @Test
+    public void snapsWithTheTitleOnIos() {
+        FxPlatform.runAndWait(() -> {
+            var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
+            shell(MobileOs.IOS, page);
+            var bar = page.getTopAppBar();
+            // 52 pt title and the 64 pt search bar
+            assertEquals(0, bar.rest(40));
+            assertEquals(116, bar.rest(70));
+            assertEquals(200, bar.rest(200));
+        });
+    }
+
+    @Test
+    public void leftOutBelowASmallTitleOnIos() {
+        FxPlatform.runAndWait(() -> {
+            var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
+            shell(MobileOs.IOS, page);
+            assertNull(page.search.getScene());
+            assertSame(page.rows, page.scroll.getContent());
+        });
+    }
+
+    @Test
+    public void scrollsAwayWithTheEnterAlwaysBarOnAndroid() {
+        FxPlatform.runAndWait(() -> {
+            var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
+            page.getTopAppBar().setScrollBehavior(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
+            var shell = shell(MobileOs.ANDROID, page);
+            double range = page.rows.getHeight() - page.scroll.getViewportBounds().getHeight();
+            page.scroll.setVvalue(30 / range);
+            shell.layout();
+            assertEquals(-30, page.getTopAppBar().getHeightOffset(), 0.5);
+            assertEquals(-30, page.search.getTranslateY(), 0.5);
+        });
+    }
+
+    @Test
+    public void removedGivesTheTitleBack() {
+        FxPlatform.runAndWait(() -> {
+            var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
+            shell(MobileOs.ANDROID, page);
+            var bar = page.getTopAppBar();
+            bar.setSearch(null);
+            assertNull(page.search.getParent());
+            assertNotNull(bar.lookup(".title"));
+            assertTrue(bar.getLargeTitle().isManaged());
+        });
+    }
+
+    private static Shell shell(MobileOs platform, Page page) {
+        var shell = new Shell();
+        shell.addTab("First", Icons.CHECK, page);
+        var root = new MobileRoot(shell);
+        var scene = new Scene(root, 393, 700);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        root.applyCss();
+        root.layout();
+        // the shell's paddings and Material's bar once it has the scene, see Shell.applyChrome
+        root.applyCss();
+        root.layout();
+        return shell;
+    }
+
+    private static class ScrollPage extends Page {
+
+        ScrollPage(TopAppBar.TitleSize size) {
+            super("Modules");
+            getTopAppBar().setTitleSize(size);
+            getTopAppBar().setSearch(search);
+            for (int i = 0; i < 30; i++) {
+                var row = new Region();
+                row.setPrefHeight(60);
+                rows.getChildren().add(row);
+            }
+            scroll.setFitToWidth(true);
+        }
+
+        @Override
+        public Node getContent() {
+            return scroll;
+        }
+
+        final SearchBar search = new SearchBar();
+        final VBox rows = new VBox();
+        final ScrollPane scroll = new ScrollPane(rows);
+
+    }
+
+}

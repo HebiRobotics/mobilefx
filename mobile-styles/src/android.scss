@@ -214,7 +214,19 @@
   $padding-x: 16px,
   $spacing: 16px,
   $clear-size: 28px,
-  $cancel-gap: 12px
+  $cancel-gap: 12px,
+  // Compose's SearchBarVerticalPadding around the field of the full screen search bar, its container
+  // SearchViewTokens.ContainerColor (surfaceContainerHigh)
+  $view-padding: 8px 0 8px 0,
+  $view-bg: -color-bg-inset,
+  // AppBarWithSearch's 4 dp above and below the field in the 64 dp row (AppBarWithSearchVerticalPadding), 8 dp from
+  // the edge with the bar's 4 dp, and SearchBarAsTopBarPadding's 8 dp beside the navigation icon and the actions
+  $bar-padding-y: 4px,
+  $bar-padding-x: 4px,
+  $bar-gap: 8px,
+  // a row of filter chips above the results in place of UIKit's scope bar, Material 3's 8 dp between chips (from
+  // memory)
+  $scopes-padding: 8px 16px 8px 16px
 );
 @use "mobile/action-sheet" with (
   $platform: android,

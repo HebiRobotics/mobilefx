@@ -7141,10 +7141,12 @@ Text {
 }
 
 /* generated from mobile-styles/src/android.scss by the build, do not edit */
-.search-bar {
+.search-bar, .search-view {
   -color-search-bar-bg: -color-bg-inset;
+  -color-search-view-bg: -color-bg-inset;
 }
-.search-bar > .field {
+
+.search-row > .field {
   -fx-pref-height: 56px;
   -fx-padding: 0 16px;
   -fx-spacing: 16px;
@@ -7152,37 +7154,103 @@ Text {
   -fx-background-color: -color-search-bar-bg;
   -fx-background-radius: 999px;
 }
-.search-bar > .field > .search-icon, .search-bar > .field > .clear .icon {
+.search-row > .field > .leading {
+  -fx-min-width: 24px;
+  -fx-pref-width: 24px;
+  -fx-max-width: 24px;
+  -fx-min-height: 24px;
+  -fx-pref-height: 24px;
+  -fx-max-height: 24px;
+}
+.search-row > .field > .leading > .back {
+  visibility: hidden;
+}
+.search-row > .field > .leading > .search-icon, .search-row > .field > .clear .icon {
   -fx-border-color: -color-fg-muted;
 }
-.search-bar > .field > .text-field {
+.search-row > .field > .text-field {
   -fx-skin: "us.hebi.mobile.ui.controls.CaretTextFieldSkin";
   -fx-min-height: 0;
   -fx-padding: 0;
 }
-.search-bar > .field > .text-field, .type-body {
+.search-row > .field > .text-field, .type-body {
   -fx-font-size: 16px;
 }
 
-.search-bar > .field > .text-field, .search-bar > .field > .text-field:focused {
+.search-row > .field > .text-field, .search-row > .field > .text-field:focused {
   -fx-background-color: transparent;
   -fx-border-color: transparent;
   -fx-prompt-text-fill: -color-fg-muted;
 }
-.search-bar > .field > .clear {
+.search-row > .field > .clear {
   -fx-min-width: 28px;
   -fx-min-height: 28px;
   -fx-max-width: 28px;
   -fx-max-height: 28px;
 }
-.search-bar > .field > .clear > .icon {
+.search-row > .field > .clear > .icon {
   -fx-scale-x: 0.75;
   -fx-scale-y: 0.75;
 }
-.search-bar > .cancel {
+.search-row > .field > .trailing {
+  -fx-alignment: center;
+  -fx-spacing: 16px;
+}
+.search-row > .cancel {
+  -fx-min-height: 44px;
+  -fx-pref-height: 44px;
+  -fx-max-height: 44px;
+  -fx-pref-width: 56px;
   -fx-max-width: 0;
   -fx-opacity: 0;
   -fx-padding: 0 0 0 12px;
+  -fx-background-color: -color-search-bar-bg;
+  -fx-background-insets: 0 0 0 12px;
+}
+
+.top-app-bar > .search-bar {
+  -fx-padding: 4px 4px;
+}
+.top-app-bar > .search-bar:after-navigation {
+  -fx-padding: 4px 4px 4px 8px;
+}
+.top-app-bar > .search-bar:before-actions {
+  -fx-padding: 4px 8px 4px 4px;
+}
+.top-app-bar > .search-bar:after-navigation:before-actions {
+  -fx-padding: 4px 8px;
+}
+
+.search-slot {
+  -fx-padding: 0;
+}
+
+.search-view {
+  -fx-padding: 8px 0 8px 0;
+}
+.search-view > .container {
+  -fx-fill: -color-search-view-bg;
+}
+.search-view > .divider {
+  -fx-pref-height: 1px;
+  -fx-background-color: -color-border-default;
+}
+.search-view > .scopes {
+  -fx-padding: 8px 16px 8px 16px;
+}
+.search-view > HBox.scopes {
+  -fx-spacing: 8px;
+}
+.search-view > .results {
+  -fx-alignment: top-left;
+  -fx-background-color: transparent;
+}
+
+.search-row:expanded > .field > .leading > .back {
+  visibility: visible;
+}
+.search-row:expanded > .field > .leading > .search-icon {
+  visibility: hidden;
 }
 
 /* generated from mobile-styles/src/android.scss by the build, do not edit */
