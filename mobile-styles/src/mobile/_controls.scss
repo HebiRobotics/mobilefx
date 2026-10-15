@@ -1534,7 +1534,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-// behind a row that a finger drags to the left, e.g. Share and Delete
+// behind a row that a finger drags aside, e.g. Share and Delete at the trailing edge
 .swipe-actions {
   -fx-background-color: -color-bg-inset;
 }

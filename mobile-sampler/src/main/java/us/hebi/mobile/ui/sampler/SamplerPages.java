@@ -515,6 +515,12 @@ public class SamplerPages {
         list.getSelectionModel().select(1);
         var lines = new VBox();
         for (int i = 1; i <= 20; i++) {
+            if (i % 10 == 1) {
+                // pinned at the top while its lines scroll under it
+                var header = rowSection("Lines " + i + " to " + (i + 9));
+                header.getStyleClass().add("sticky");
+                lines.getChildren().add(header);
+            }
             lines.getChildren().add(new Label("Line " + i));
         }
         var scroll = new ScrollPane(lines);
@@ -732,7 +738,7 @@ public class SamplerPages {
         setting.getTrailing().getChildren().add(on);
         var swipeContent = new ListItem();
         swipeContent.setTitle("SwipeRow");
-        swipeContent.setSubtitle("Drag it to the left");
+        swipeContent.setSubtitle("Drag it either way");
         // a stock button that a swipe from it must not fire
         var open = new Button("Open");
         open.getStyleClass().add("flat");
@@ -742,6 +748,8 @@ public class SamplerPages {
                 .action(Icons.CHECK, "Delete", "delete", () -> {
                 })
                 .action(Icons.REFRESH, "Again", "again", () -> {
+                })
+                .leadingAction(Icons.CHECK, "Done", "done", () -> {
                 });
         var content = new VBox(bar, contextual, row, selected, setting, swipe);
         content.getStyleClass().add("page");

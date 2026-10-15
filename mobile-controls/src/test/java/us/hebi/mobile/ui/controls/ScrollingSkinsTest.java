@@ -9,6 +9,7 @@ import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollBar;
@@ -508,6 +509,78 @@ public class ScrollingSkinsTest {
             fire(slider, MouseEvent.MOUSE_RELEASED, center, 3);
             assertEquals(1, drags[0], "within the slop");
         });
+    }
+
+    // A plain UITableView's section header and Compose's stickyHeader stay at the top while their rows scroll under
+    // them, until the next header pushes them up. Only a header with the style class sticky does.
+    @Test
+    public void stickyHeaderPinsAtTheTop() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                for (boolean sticky : new boolean[]{true, false}) {
+                    String where = platform + (sticky ? " sticky" : " not sticky");
+                    var first = header("First", sticky);
+                    var second = header("Second", sticky);
+                    var content = rows(20);
+                    content.getChildren().add(0, first);
+                    content.getChildren().add(11, second);
+                    var scroll = new ScrollPane(content);
+                    scroll.setPrefSize(300, 400);
+                    layOut(platform, scroll);
+                    var viewport = (Region) scroll.lookup(".viewport");
+                    assertNull(pinned(scroll), where + " at rest");
+
+                    // the first header above the top
+                    scrollTo(scroll, 100);
+                    if (!sticky) {
+                        assertNull(pinned(scroll), where);
+                        continue;
+                    }
+                    var copy = pinned(scroll);
+                    assertNotNull(copy, where);
+                    assertEquals("First", copy.getText(), where);
+                    assertEquals(viewport.getLayoutY(), copy.getLayoutY(), 0.5, where + " at the top");
+                    assertEquals(viewport.getWidth(), copy.getWidth(), 0.5, where);
+                    assertTrue(copy.isMouseTransparent(), where);
+
+                    // the second 10 px below the top pushes it up
+                    double height = first.getHeight();
+                    assertTrue(height > 20, where + " header " + height + " px");
+                    scrollTo(scroll, second.getBoundsInParent().getMinY() - 10);
+                    assertEquals("First", copy.getText(), where);
+                    assertEquals(viewport.getLayoutY() - (height - 10), copy.getLayoutY(), 0.5, where + " pushed up");
+
+                    // and takes its place above the top
+                    scrollTo(scroll, second.getBoundsInParent().getMinY() + 10);
+                    assertEquals("Second", copy.getText(), where);
+                    assertEquals(viewport.getLayoutY(), copy.getLayoutY(), 0.5, where);
+
+                    scrollTo(scroll, 0);
+                    assertNull(pinned(scroll), where + " back at rest");
+                }
+            }
+        });
+    }
+
+    private static Label header(String text, boolean sticky) {
+        var header = new Label(text);
+        header.getStyleClass().add("list-header");
+        if (sticky) {
+            header.getStyleClass().add("sticky");
+        }
+        return header;
+    }
+
+    // [px] of the content above the viewport
+    private static void scrollTo(ScrollPane scroll, double offset) {
+        double range = scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
+        scroll.setVvalue(offset / range);
+        scroll.layout();
+    }
+
+    // the showing copy of a sticky header
+    private static Label pinned(ScrollPane scroll) {
+        return scroll.lookup(".list-header.pinned") instanceof Label copy && copy.isVisible() ? copy : null;
     }
 
     // of the overscroll along the scroll axis, 1 at rest

@@ -3,6 +3,9 @@ package us.hebi.mobile.ui.controls;
 import javafx.animation.AnimationTimer;
 import javafx.event.Event;
 import javafx.event.EventType;
+import javafx.geometry.NodeOrientation;
+import javafx.scene.Node;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -211,6 +214,95 @@ public class SwipeRowTest {
         }
     }
 
+    // The leading actions come out from the start edge by a drag toward the trailing one, which is to the left under
+    // RIGHT_TO_LEFT, and a full swipe there runs the first of them on iOS. One side is open at a time.
+    @Test
+    public void leadingActionsFromTheStartEdge() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            for (NodeOrientation orientation : new NodeOrientation[]{NodeOrientation.LEFT_TO_RIGHT, NodeOrientation.RIGHT_TO_LEFT}) {
+                boolean ios = platform == MobileOs.IOS;
+                String where = platform + " " + orientation;
+                // the scene px of a drag toward the trailing edge
+                double dir = orientation == NodeOrientation.RIGHT_TO_LEFT ? -1 : 1;
+                var dones = new AtomicInteger();
+                var pins = new AtomicInteger();
+                var deletes = new AtomicInteger();
+                var only = FxPlatform.runAndWait(() -> new ListItem());
+                var both = FxPlatform.runAndWait(() -> new ListItem());
+                var leading = FxPlatform.runAndWait(() -> new SwipeRow(only)
+                        .leadingAction(Icons.CHECK, "Done", "done", dones::incrementAndGet)
+                        .leadingAction(Icons.ADD, "Pin", "pin", pins::incrementAndGet));
+                var sides = FxPlatform.runAndWait(() -> new SwipeRow(both)
+                        .leadingAction(Icons.CHECK, "Done", "done", () -> {
+                        })
+                        .action(Icons.CLOSE, "Delete", "delete", deletes::incrementAndGet));
+                var shown = FxPlatform.showScene(() -> {
+                    var scene = new Scene(new VBox(leading, sides), 393, 600);
+                    scene.getRoot().setNodeOrientation(orientation);
+                    scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                    return scene;
+                }, 393, 600);
+                // after the show, where an installed MobileTheme sets the scene's preferences
+                FxPlatform.runAndWait(() -> shown.getPreferences().setReducedMotion(true));
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var actions = (Region) leading.lookup(".swipe-actions.leading");
+                    var done = (Region) leading.lookup(".swipe-action.done");
+                    var pin = (Region) leading.lookup(".swipe-action.pin");
+                    double width = actions.prefWidth(-1);
+                    double start = 200;
+
+                    // toward the leading edge there is nothing
+                    swipe(only, start, start - dir * 100, true);
+                    assertEquals(0, only.getTranslateX(), where);
+                    fire(only, MouseEvent.MOUSE_RELEASED, start - dir * 100);
+                    assertEquals(0, only.getTranslateX(), where);
+                    assertFalse(leading.isOpen(), where);
+
+                    // past half of the actions it opens, the row moved toward the trailing edge in the scene
+                    swipe(only, start, start + dir * (width / 2 + 20), true);
+                    assertEquals(dir * (width / 2 + 20), sceneMinX(only) - sceneMinX(leading), 0.5, where + " with the finger");
+                    fire(only, MouseEvent.MOUSE_RELEASED, start + dir * (width / 2 + 20));
+                    assertTrue(leading.isOpen(), where + " open");
+                    leading.layout();
+                    assertEquals(dir * width, sceneMinX(only) - sceneMinX(leading), 0.5, where + " moved aside");
+                    assertTrue(actions.isVisible(), where);
+                    double edge = orientation == NodeOrientation.RIGHT_TO_LEFT
+                            ? sceneMaxX(leading) - sceneMaxX(done) : sceneMinX(done) - sceneMinX(leading);
+                    assertEquals(0, edge, 0.5, where + " the first action at the leading edge");
+                    leading.close();
+                    assertEquals(0, only.getTranslateX(), where);
+
+                    // a full swipe, 0.53 x 393 = 208 px
+                    swipe(only, start - dir * 60, start + dir * 180, true);
+                    leading.layout();
+                    assertEquals(!ios, pin.isVisible(), where + " the edge action alone");
+                    fire(only, MouseEvent.MOUSE_RELEASED, start + dir * 180);
+                    assertEquals(ios ? 1 : 0, dones.get(), where + " runs the first action");
+                    assertEquals(0, pins.get(), where);
+                    assertEquals(!ios, leading.isOpen(), where);
+                    assertTrue(pin.isVisible() && pin.isManaged(), where);
+                    leading.close();
+
+                    // a finger that turns back across the start opens the other side alone
+                    var trailing = (Region) sides.lookupAll(".swipe-actions").stream()
+                            .filter(node -> !node.getStyleClass().contains("leading")).findFirst().orElseThrow();
+                    var leadingOfBoth = (Region) sides.lookup(".swipe-actions.leading");
+                    swipe(both, start, start + dir * 60, true);
+                    assertTrue(both.getTranslateX() > 0, where);
+                    assertTrue(leadingOfBoth.isVisible() && !trailing.isVisible(), where);
+                    swipe(both, start + dir * 60, start - dir * 80, false);
+                    fire(both, MouseEvent.MOUSE_RELEASED, start - dir * 80);
+                    assertTrue(sides.isOpen(), where);
+                    assertTrue(both.getTranslateX() < 0, where + " trailing");
+                    assertTrue(trailing.isVisible() && !leadingOfBoth.isVisible(), where);
+                    sides.close();
+                    assertEquals(0, deletes.get(), where);
+                });
+            }
+        }
+    }
+
     // let go short of half of the actions, a flick of more than 600 px/s opens the row and a slower finger leaves it shut
     @Test
     public void flickDecidesByTheSpeedOfTheRelease() throws Exception {
@@ -348,6 +440,26 @@ public class SwipeRowTest {
         for (double x = fromX - 20; x >= toX; x -= 20) {
             fire(row, MouseEvent.MOUSE_DRAGGED, x);
         }
+    }
+
+    // a finger from one scene x to the other in steps of 20 px either way, still down
+    private static void swipe(Region row, double fromX, double toX, boolean press) {
+        if (press) {
+            fire(row, MouseEvent.MOUSE_PRESSED, fromX);
+        }
+        double step = Math.copySign(20, toX - fromX);
+        for (double x = fromX + step; (toX - x) * step > 0; x += step) {
+            fire(row, MouseEvent.MOUSE_DRAGGED, x);
+        }
+        fire(row, MouseEvent.MOUSE_DRAGGED, toX);
+    }
+
+    private static double sceneMinX(Node node) {
+        return node.localToScene(node.getBoundsInLocal()).getMinX();
+    }
+
+    private static double sceneMaxX(Node node) {
+        return node.localToScene(node.getBoundsInLocal()).getMaxX();
     }
 
     // a flick to the left, which opens the row

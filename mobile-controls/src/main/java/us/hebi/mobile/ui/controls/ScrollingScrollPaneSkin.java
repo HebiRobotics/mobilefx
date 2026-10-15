@@ -11,6 +11,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ScrollPane.ScrollBarPolicy;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.skin.ScrollPaneSkin;
+import javafx.scene.layout.Region;
 import javafx.scene.shape.Rectangle;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -27,7 +28,7 @@ import java.util.List;
  * on the easing scheme.
  * Either goes past an edge by the skin's -mobile-motion. As a {@link Page}'s content it shows on under a bar
  * that floats over its end and scrolls the end clear of the bar, and on above its top where Material's top app
- * bar scrolled away.
+ * bar scrolled away. A list header with the style class sticky pins at its top, as in a plain UITableView.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -44,6 +45,9 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         } else if (!(control.getProperties().get(Scrolling.class) instanceof Scrolling)) {
             scrolling = install(control);
         }
+        // over the viewport, under the bars
+        getChildren().add(getChildren().indexOf(viewport()) + 1, sticky.getNode());
+        registerChangeListener(control.vvalueProperty(), obs -> updateSticky());
     }
 
     private static Scrolling install(ScrollPane control) {
@@ -90,6 +94,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     protected void layoutChildren(double x, double y, double w, double h) {
         double inset = Math.min(h, Page.contentInset(getSkinnable()));
         super.layoutChildren(x, y, w, h - inset);
+        updateSticky();
         var control = getSkinnable();
         // with both bars allowed the finger goes the way the content overflows
         if (scrolling != null && control.getVbarPolicy() != ScrollBarPolicy.NEVER && control.getHbarPolicy() != ScrollBarPolicy.NEVER) {
@@ -119,6 +124,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         clip.setY(-pixels);
         clip.setHeight(clip.getHeight() + pixels - above);
         above = pixels;
+        updateSticky();
     }
 
     private Rectangle viewportClip() {
@@ -130,6 +136,21 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
             }
         }
         return viewportClip;
+    }
+
+    // the stock skin's viewRect
+    private Region viewport() {
+        for (var child : getChildren()) {
+            if (child.getStyleClass().contains("viewport") && child instanceof Region region) {
+                return region;
+            }
+        }
+        throw new IllegalStateException("no viewport in " + getChildren());
+    }
+
+    // from the top of what shows of the content
+    private void updateSticky() {
+        sticky.update(getSkinnable().getContent(), viewport(), -above);
     }
 
     // With INPUT_TOUCH the stock skin shows and places its bar only for 1 s after a press on the viewport
@@ -184,6 +205,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
 
     private Scrolling scrolling;
     private Rectangle viewportClip;
+    private final StickyHeader sticky = new StickyHeader();
     // [px] see setAbove
     private double above;
     // the phones, where the stock skin hides its bars
