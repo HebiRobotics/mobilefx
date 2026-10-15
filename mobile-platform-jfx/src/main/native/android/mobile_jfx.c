@@ -22,8 +22,8 @@ void androidJfx_requestGlassToRedraw(void);
 int to_jfx_touch_action(int state);
 extern JNIEnv *javaEnv; // the image's env of the thread that delivers the events
 
-// Entry points of MobileFxLauncher.java, MobileFxPlatform.java, TextInput.java and AndroidVsync.java, whose header does
-// not exist yet when this compiles
+// Entry points of MobileFxLauncher.java, MobileFxPlatform.java, TextInput.java, AndroidVsync.java and ScreenReader.java,
+// whose header does not exist yet when this compiles
 void mobile_jfx_launch(void *thread, char *applicationClass);
 void mobile_jfx_safe_area(void *thread, double top, double right, double bottom, double left);
 void mobile_jfx_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
@@ -33,6 +33,8 @@ void mobile_jfx_vsync(void *thread);
 void mobile_jfx_touch(void *thread, int phase, long long nanos, double x, double y);
 void mobile_jfx_text_edited(void *thread, int basedOn, const jchar *chars, int length,
                             int selectionStart, int selectionEnd, int composingStart, int composingEnd);
+void mobile_jfx_reader(void *thread, int on);
+void mobile_jfx_reader_action(void *thread, int id, int action);
 
 static jclass activityClass; // FxActivity
 
@@ -110,6 +112,34 @@ void mobile_jfx_frames(int on) {
 
 void mobile_jfx_move_to_back(void) {
     callActivity("moveToBack", "()V", JNI_FALSE);
+}
+
+// ScreenReader in the image calls these directly, on the FX thread
+void mobile_jfx_reader_observe(void) {
+    callActivity("readerObserve", "()V", 0);
+}
+
+void mobile_jfx_reader_tree(const jchar *chars, int length) {
+    int attached;
+    JNIEnv *env = mobile_platform_attach_dalvik(&attached);
+    if (env == NULL) {
+        return;
+    }
+    jmethodID id = activityMethod(env, "readerTree", "(Ljava/lang/String;)V");
+    jstring tree = id == NULL ? NULL : (*env)->NewString(env, chars, length);
+    if (tree != NULL) {
+        (*env)->CallStaticVoidMethod(env, activityClass, id, tree);
+        (*env)->DeleteLocalRef(env, tree);
+    }
+    mobile_platform_detach_dalvik(env, attached);
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeReader(JNIEnv *env, jclass type, jboolean on) {
+    mobile_jfx_reader(mobile_platform_thread(), on);
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeReaderAction(JNIEnv *env, jclass type, jint id, jint action) {
+    mobile_jfx_reader_action(mobile_platform_thread(), id, action);
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeBack(JNIEnv *env, jclass type) {

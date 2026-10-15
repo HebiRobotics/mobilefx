@@ -1,6 +1,6 @@
 // iOS window side of mobile-platform-jfx, linked into the image: reports the safe area, the keyboard
-// and the touches of the window glass created, locks it to landscape, keeps the screen on and is the editor
-// that the keyboard works on. Everything runs on the main thread, which is the FX thread.
+// and the touches of the window glass created, locks it to landscape, keeps the screen on, is the editor
+// that the keyboard works on and gives VoiceOver the elements of the scene. Everything runs on the main thread, which is the FX thread.
 
 #import <UIKit/UIKit.h>
 #import <UIKit/UIGestureRecognizerSubclass.h>
@@ -824,4 +824,160 @@ void mobile_jfx_text_show(void) {
     if (textInput != nil && textInput.kind != TEXT_NONE && !textInput.isFirstResponder) {
         [textInput becomeFirstResponder];
     }
+}
+
+/* Screen reader */
+
+// Entry points of ScreenReader.java
+void mobile_jfx_reader(void *thread, int on);
+void mobile_jfx_reader_action(void *thread, int id, int action);
+
+// AccessibleTree.java, Kind by its order and the flags
+enum { KIND_BUTTON, KIND_SWITCH, KIND_TOGGLE_BUTTON, KIND_CHECK_BOX, KIND_RADIO_BUTTON, KIND_TEXT_FIELD, KIND_TEXT,
+       KIND_LIST_ITEM, KIND_LINK, KIND_SLIDER, KIND_TAB, KIND_POPUP_BUTTON, KIND_SPINNER,
+       KIND_PROGRESS };
+#define FLAG_DISABLED 1
+#define FLAG_SELECTED 2
+#define FLAG_FOCUSED 4
+#define FLAG_INDETERMINATE 8
+#define ACTION_ACTIVATE 0
+#define ACTION_INCREMENT 1
+#define ACTION_DECREMENT 2
+
+// UIKit's own traits that are not public: UISwitch's, which VoiceOver speaks as a switch with the value 1 or 0
+// as on or off, and UITextField's text entry and editing
+static const UIAccessibilityTraits switchTrait = (UIAccessibilityTraits) 1 << 53;
+static const UIAccessibilityTraits textEntryTrait = (UIAccessibilityTraits) 1 << 18;
+static const UIAccessibilityTraits editingTrait = (UIAccessibilityTraits) 1 << 21;
+
+// A node of the JavaFX scene that the image sent, which runs what VoiceOver asks of it in the image
+@interface MobileFxReaderElement : UIAccessibilityElement
+@property (nonatomic) int ident;
+@end
+
+@implementation MobileFxReaderElement
+
+- (BOOL)accessibilityActivate {
+    mobile_jfx_reader_action(mobile_platform_thread(), self.ident, ACTION_ACTIVATE);
+    return YES;
+}
+
+- (void)accessibilityIncrement {
+    mobile_jfx_reader_action(mobile_platform_thread(), self.ident, ACTION_INCREMENT);
+}
+
+- (void)accessibilityDecrement {
+    mobile_jfx_reader_action(mobile_platform_thread(), self.ident, ACTION_DECREMENT);
+}
+
+@end
+
+static NSMutableDictionary<NSNumber *, MobileFxReaderElement *> *readerElements;
+
+static void sendReader(void) {
+    mobile_jfx_reader(mobile_platform_thread(), UIAccessibilityIsVoiceOverRunning() ? 1 : 0);
+}
+
+// ScreenReader in the image calls this directly, on the FX thread
+void mobile_jfx_reader_observe(void) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [NSNotificationCenter.defaultCenter addObserverForName:UIAccessibilityVoiceOverStatusDidChangeNotification object:nil
+                                                         queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
+            sendReader();
+        }];
+        sendReader();
+    });
+}
+
+// ScreenReader in the image calls this directly, on the FX thread. Glass's window is the container of the
+// elements, whose frames are in its points, which are the screen px of JavaFX. An element keeps its object while
+// its node lives, so VoiceOver's focus stays on it across updates
+void mobile_jfx_reader_tree(const unichar *chars, int length) {
+    UIWindow *window = glassWindow();
+    if (window == nil) {
+        return;
+    }
+    NSString *encoded = [NSString stringWithCharacters:chars length:length];
+    NSMutableArray<MobileFxReaderElement *> *elements = [NSMutableArray array];
+    NSMutableDictionary<NSNumber *, MobileFxReaderElement *> *kept = [NSMutableDictionary dictionary];
+    NSUInteger reused = 0;
+    for (NSString *line in [encoded componentsSeparatedByString:@"\n"]) {
+        NSArray<NSString *> *fields = [line componentsSeparatedByString:@"\t"];
+        if (fields.count < 9) {
+            continue;
+        }
+        NSNumber *ident = @(fields[0].intValue);
+        int kind = fields[1].intValue;
+        int flags = fields[2].intValue;
+        CGRect frame = CGRectMake(fields[3].doubleValue, fields[4].doubleValue, fields[5].doubleValue, fields[6].doubleValue);
+        NSString *label = fields[7];
+        NSString *value = fields[8];
+
+        MobileFxReaderElement *element = readerElements[ident];
+        if (element == nil) {
+            element = [[MobileFxReaderElement alloc] initWithAccessibilityContainer:window];
+            element.ident = ident.intValue;
+        } else {
+            reused++;
+        }
+        BOOL selected = (flags & FLAG_SELECTED) != 0;
+        UIAccessibilityTraits traits = UIAccessibilityTraitNone;
+        switch (kind) {
+            case KIND_BUTTON:
+            case KIND_POPUP_BUTTON:
+            case KIND_RADIO_BUTTON:
+            case KIND_TAB:
+                traits = UIAccessibilityTraitButton;
+                break;
+            case KIND_SWITCH:
+                traits = UIAccessibilityTraitButton | switchTrait;
+                value = selected ? @"1" : @"0";
+                break;
+            case KIND_TOGGLE_BUTTON:
+            case KIND_CHECK_BOX:
+                if (@available(iOS 17.0, *)) {
+                    traits = UIAccessibilityTraitToggleButton;
+                } else {
+                    traits = UIAccessibilityTraitButton;
+                }
+                value = (flags & FLAG_INDETERMINATE) != 0 ? @"mixed" : selected ? @"1" : @"0";
+                break;
+            case KIND_TEXT_FIELD:
+                traits = textEntryTrait | ((flags & FLAG_FOCUSED) != 0 ? editingTrait : 0);
+                break;
+            case KIND_TEXT:
+                traits = UIAccessibilityTraitStaticText;
+                break;
+            case KIND_LINK:
+                traits = UIAccessibilityTraitLink;
+                break;
+            case KIND_SLIDER:
+            case KIND_SPINNER:
+                traits = UIAccessibilityTraitAdjustable;
+                break;
+            case KIND_PROGRESS:
+                traits = UIAccessibilityTraitUpdatesFrequently;
+                break;
+            default:
+                break;
+        }
+        if (selected && kind != KIND_SWITCH && kind != KIND_TOGGLE_BUTTON && kind != KIND_CHECK_BOX) {
+            traits |= UIAccessibilityTraitSelected;
+        }
+        if ((flags & FLAG_DISABLED) != 0) {
+            traits |= UIAccessibilityTraitNotEnabled;
+        }
+        element.accessibilityTraits = traits;
+        element.accessibilityLabel = label;
+        element.accessibilityValue = value.length > 0 ? value : nil;
+        element.accessibilityFrameInContainerSpace = frame;
+        [elements addObject:element];
+        kept[ident] = element;
+    }
+    NSUInteger before = readerElements.count;
+    readerElements = kept;
+    window.accessibilityElements = elements;
+    // most of what was there is gone: another page
+    BOOL newScreen = before > 0 && reused * 2 < before;
+    UIAccessibilityPostNotification(newScreen ? UIAccessibilityScreenChangedNotification : UIAccessibilityLayoutChangedNotification, nil);
 }

@@ -25,9 +25,11 @@ public final class MobileFxLauncher {
             AndroidLaunchScreen.watch();
             AndroidStageBounds.watch();
             TextInput.watch();
+            ScreenReader.watch();
         } else if (Platform.includedIn(Platform.IOS.class)) {
             setIosProperties();
             TextInput.watch();
+            ScreenReader.watch();
         }
         Application.launch(applicationClass);
     }

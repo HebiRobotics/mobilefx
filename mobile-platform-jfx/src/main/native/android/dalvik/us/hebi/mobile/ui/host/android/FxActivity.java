@@ -9,6 +9,7 @@ import android.content.res.Configuration;
 import android.content.res.TypedArray;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
@@ -31,6 +32,10 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsAnimation;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeProvider;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.CompletionInfo;
 import android.view.inputmethod.CorrectionInfo;
@@ -43,6 +48,7 @@ import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import us.hebi.mobile.platform.android.MobileHost;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -59,6 +65,7 @@ import java.util.List;
  * SurfaceView shows black until then. Files of the VIEW and SEND intent filters that the app gives
  * it go to the open listeners of MobilePlatform, for which it needs the launchMode singleTask: a
  * running app then takes them in onNewIntent, in the place of a second activity in the other app's task.
+ * While TalkBack runs, the nodes of the scene that ScreenReader in the image sends are virtual views of the surface.
  *
  * @author Florian Enner
  * @since 10 Oct 2026
@@ -637,6 +644,30 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             return true;
         }
 
+        @Override
+        public AccessibilityNodeProvider getAccessibilityNodeProvider() {
+            return readerOn || reader.hasElements() ? reader : super.getAccessibilityNodeProvider();
+        }
+
+        // TalkBack's exploring finger, which does not reach JavaFX while it runs
+        @Override
+        public boolean dispatchHoverEvent(MotionEvent event) {
+            if (!readerOn) {
+                return super.dispatchHoverEvent(event);
+            }
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_HOVER_ENTER:
+                case MotionEvent.ACTION_HOVER_MOVE:
+                    reader.hover(reader.at(event.getX(), event.getY()));
+                    return true;
+                case MotionEvent.ACTION_HOVER_EXIT:
+                    reader.hover(AccessibilityNodeProvider.HOST_VIEW_ID);
+                    return true;
+                default:
+                    return super.dispatchHoverEvent(event);
+            }
+        }
+
         // TextView's own: back ends a selection before the keyboard sees it, which stays up
         @Override
         public boolean onKeyPreIme(int keyCode, KeyEvent event) {
@@ -922,6 +953,306 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         nativeTouch(count, actions, ids, xs, ys);
     }
 
+    // ScreenReader in the image, from its FX thread: reports whether TalkBack explores by touch now and each change
+    static void readerObserve() {
+        final FxActivity activity = instance;
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                final AccessibilityManager manager = (AccessibilityManager) activity.getSystemService(Context.ACCESSIBILITY_SERVICE);
+                manager.addTouchExplorationStateChangeListener(new AccessibilityManager.TouchExplorationStateChangeListener() {
+                    @Override
+                    public void onTouchExplorationStateChanged(boolean enabled) {
+                        readerOn = enabled;
+                        nativeReader(enabled);
+                    }
+                });
+                readerOn = manager.isTouchExplorationEnabled();
+                nativeReader(readerOn);
+            }
+        });
+    }
+
+    // ScreenReader in the image, from its FX thread: the elements of the scene, one per line
+    static void readerTree(final String encoded) {
+        final FxActivity activity = instance;
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                activity.reader.take(encoded);
+            }
+        });
+    }
+
+    /**
+     * The nodes of the JavaFX scene that the image sent, as virtual views of the surface: TalkBack reads them,
+     * moves its focus over them by swipes and touch, and its double tap runs the node's action in the image.
+     * Spike of the screen reader bridge.
+     */
+    private final class Reader extends AccessibilityNodeProvider {
+
+        void take(String encoded) {
+            List<ReaderElement> taken = new ArrayList<ReaderElement>();
+            for (String line : encoded.split("\n")) {
+                String[] fields = line.split("\t", -1);
+                if (fields.length >= 9) {
+                    taken.add(new ReaderElement(fields));
+                }
+            }
+            ReaderElement before = find(focused);
+            elements = taken;
+            ReaderElement after = find(focused);
+            if (after == null) {
+                focused = HOST_VIEW_ID;
+            }
+            send(HOST_VIEW_ID, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE);
+            // TalkBack says the new state of the node it is on, as for a native switch
+            if (before != null && after != null && (before.flags != after.flags || !before.value.equals(after.value))) {
+                send(focused, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, AccessibilityEvent.CONTENT_CHANGE_TYPE_STATE_DESCRIPTION);
+            }
+        }
+
+        // also without TalkBack, while the image keeps its tree going for a check
+        boolean hasElements() {
+            return !elements.isEmpty();
+        }
+
+        private ReaderElement find(int id) {
+            for (ReaderElement element : elements) {
+                if (element.id == id) {
+                    return element;
+                }
+            }
+            return null;
+        }
+
+        // The last one that holds the place lies on top
+        int at(float x, float y) {
+            for (int i = elements.size() - 1; i >= 0; i--) {
+                ReaderElement element = elements.get(i);
+                if (x >= element.x * density && x < (element.x + element.width) * density
+                        && y >= element.y * density && y < (element.y + element.height) * density) {
+                    return element.id;
+                }
+            }
+            return HOST_VIEW_ID;
+        }
+
+        void hover(int id) {
+            if (id == hovered) {
+                return;
+            }
+            int left = hovered;
+            hovered = id;
+            if (id != HOST_VIEW_ID) {
+                send(id, AccessibilityEvent.TYPE_VIEW_HOVER_ENTER, 0);
+            }
+            if (left != HOST_VIEW_ID) {
+                send(left, AccessibilityEvent.TYPE_VIEW_HOVER_EXIT, 0);
+            }
+        }
+
+        @Override
+        public AccessibilityNodeInfo createAccessibilityNodeInfo(int id) {
+            if (id == HOST_VIEW_ID) {
+                AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain(view);
+                view.onInitializeAccessibilityNodeInfo(info);
+                for (ReaderElement element : elements) {
+                    info.addChild(view, element.id);
+                }
+                return info;
+            }
+            ReaderElement element = find(id);
+            if (element == null) {
+                return null;
+            }
+            AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain(view, id);
+            info.setPackageName(getPackageName());
+            info.setParent(view);
+            info.setClassName(element.className());
+            boolean selected = (element.flags & READER_SELECTED) != 0;
+            if (element.kind == KIND_TEXT_FIELD) {
+                info.setText(element.value);
+                info.setHintText(element.label);
+                info.setEditable(true);
+                info.setFocusable(true);
+                info.setFocused((element.flags & READER_FOCUSED) != 0);
+            } else {
+                info.setText(element.label);
+            }
+            if (element.kind == KIND_SWITCH || element.kind == KIND_TOGGLE_BUTTON || element.kind == KIND_CHECK_BOX) {
+                info.setCheckable(true);
+                info.setChecked(selected);
+                if (Build.VERSION.SDK_INT >= 30) {
+                    info.setStateDescription(element.kind == KIND_SWITCH || element.kind == KIND_TOGGLE_BUTTON
+                            ? (selected ? "On" : "Off") : (selected ? "Checked" : "Not checked"));
+                }
+            } else if (element.kind == KIND_RADIO_BUTTON) {
+                info.setCheckable(true);
+                info.setChecked(selected);
+            } else {
+                info.setSelected(selected);
+            }
+            if (element.kind == KIND_SLIDER || element.kind == KIND_SPINNER) {
+                info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
+                info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
+            }
+            if (element.kind == KIND_SLIDER || element.kind == KIND_SPINNER || element.kind == KIND_PROGRESS) {
+                // the value as the state description, as Compose's Slider and ProgressIndicator, and TalkBack says
+                // "Volume, 40%, seek control"
+                if (Build.VERSION.SDK_INT >= 30) {
+                    info.setStateDescription(element.value.isEmpty() ? null : element.value);
+                } else {
+                    info.setText(element.labelAndValue());
+                }
+            }
+            if (element.kind != KIND_TEXT && element.kind != KIND_PROGRESS) {
+                info.setClickable(true);
+                info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
+            }
+            info.setEnabled((element.flags & READER_DISABLED) == 0);
+            info.setVisibleToUser(true);
+            info.setImportantForAccessibility(true);
+            info.setScreenReaderFocusable(true);
+            info.setAccessibilityFocused(id == focused);
+            info.addAction(id == focused ? AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_ACCESSIBILITY_FOCUS
+                    : AccessibilityNodeInfo.AccessibilityAction.ACTION_ACCESSIBILITY_FOCUS);
+            Rect bounds = new Rect(Math.round(element.x * density), Math.round(element.y * density),
+                    Math.round((element.x + element.width) * density), Math.round((element.y + element.height) * density));
+            info.setBoundsInParent(bounds);
+            int[] origin = new int[2];
+            view.getLocationOnScreen(origin);
+            bounds.offset(origin[0], origin[1]);
+            info.setBoundsInScreen(bounds);
+            return info;
+        }
+
+        @Override
+        public boolean performAction(int id, int action, Bundle arguments) {
+            if (id == HOST_VIEW_ID) {
+                return view.performAccessibilityAction(action, arguments);
+            }
+            if (find(id) == null) {
+                return false;
+            }
+            switch (action) {
+                case AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS:
+                    if (focused == id) {
+                        return false;
+                    }
+                    if (focused != HOST_VIEW_ID) {
+                        send(focused, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED, 0);
+                    }
+                    focused = id;
+                    view.invalidate();
+                    send(id, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED, 0);
+                    return true;
+                case AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS:
+                    if (focused != id) {
+                        return false;
+                    }
+                    focused = HOST_VIEW_ID;
+                    view.invalidate();
+                    send(id, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED, 0);
+                    return true;
+                case AccessibilityNodeInfo.ACTION_CLICK:
+                    nativeReaderAction(id, READER_ACTIVATE);
+                    send(id, AccessibilityEvent.TYPE_VIEW_CLICKED, 0);
+                    return true;
+                case AccessibilityNodeInfo.ACTION_SCROLL_FORWARD:
+                    nativeReaderAction(id, READER_INCREMENT);
+                    return true;
+                case AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD:
+                    nativeReaderAction(id, READER_DECREMENT);
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private void send(int id, int type, int changes) {
+            if (!readerOn || view.getParent() == null) {
+                return;
+            }
+            AccessibilityEvent event = AccessibilityEvent.obtain(type);
+            event.setPackageName(getPackageName());
+            if (id == HOST_VIEW_ID) {
+                event.setSource(view);
+                event.setClassName(view.getClass().getName());
+            } else {
+                ReaderElement element = find(id);
+                event.setSource(view, id);
+                if (element != null) {
+                    event.setClassName(element.className());
+                    event.getText().add(element.kind == KIND_TEXT_FIELD ? element.value : element.label);
+                    event.setChecked((element.flags & READER_SELECTED) != 0);
+                    event.setEnabled((element.flags & READER_DISABLED) == 0);
+                }
+            }
+            if (changes != 0) {
+                event.setContentChangeTypes(changes);
+            }
+            view.getParent().requestSendAccessibilityEvent(view, event);
+        }
+
+        // UI thread only
+        private List<ReaderElement> elements = new ArrayList<ReaderElement>();
+        private int focused = HOST_VIEW_ID; // the element with TalkBack's focus
+        private int hovered = HOST_VIEW_ID; // under the exploring finger
+
+    }
+
+    // A line of ScreenReader's tree in the image: id, kind, flags, x, y, width, height in dp, label and value
+    private static final class ReaderElement {
+
+        ReaderElement(String[] fields) {
+            id = Integer.parseInt(fields[0]);
+            kind = Integer.parseInt(fields[1]);
+            flags = Integer.parseInt(fields[2]);
+            x = Float.parseFloat(fields[3]);
+            y = Float.parseFloat(fields[4]);
+            width = Float.parseFloat(fields[5]);
+            height = Float.parseFloat(fields[6]);
+            label = fields[7];
+            value = fields[8];
+        }
+
+        // "Volume, 40%" below API 30, which has no state description, without the comma of a part that is empty,
+        // e.g. an unnamed slider's
+        String labelAndValue() {
+            return label.isEmpty() ? value : value.isEmpty() ? label : label + ", " + value;
+        }
+
+        // What TalkBack names the role by
+        String className() {
+            switch (kind) {
+                case KIND_SWITCH: return "android.widget.Switch";
+                case KIND_TOGGLE_BUTTON: return "android.widget.ToggleButton";
+                case KIND_CHECK_BOX: return "android.widget.CheckBox";
+                case KIND_RADIO_BUTTON: return "android.widget.RadioButton";
+                case KIND_TEXT_FIELD: return "android.widget.EditText";
+                case KIND_TEXT: return "android.widget.TextView";
+                case KIND_SLIDER: return "android.widget.SeekBar";
+                case KIND_POPUP_BUTTON: return "android.widget.Spinner";
+                case KIND_LIST_ITEM: return "android.view.View";
+                case KIND_SPINNER: return "android.widget.NumberPicker";
+                case KIND_PROGRESS: return "android.widget.ProgressBar";
+                default: return "android.widget.Button";
+            }
+        }
+
+        final int id;
+        final int kind;
+        final int flags;
+        final float x;
+        final float y;
+        final float width;
+        final float height;
+        final String label;
+        final String value;
+
+    }
+
     // Blocks for the lifetime of the application
     private static native void nativeLaunch(String applicationClass);
 
@@ -951,6 +1282,11 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     private static native void nativeVsync();
 
+    private static native void nativeReader(boolean on);
+
+    // The action as in ScreenReader of the image
+    private static native void nativeReaderAction(int id, int action);
+
     private static boolean launched;
     private static volatile FxActivity instance;
     private static int appDark = -1; // 1 dark, 0 light, -1 as the system. Main thread, kept when the activity starts again
@@ -971,6 +1307,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private static int extractedToken;
     private float density;
     private FxView view;
+    private final Reader reader = new Reader();
+    private static boolean readerOn; // UI thread only, TalkBack explores by touch
 
     // UI thread only
     private boolean observing;
@@ -1021,5 +1359,24 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private static final int MODIFIER_WINDOWS = 1 << 4;
     private static final int VK_BACKSPACE = 0x08;
     private static final char[] NO_CHARS = {};
+
+    // AccessibleTree in the image: Kind by its order, the flags and ScreenReader's actions
+    private static final int KIND_SWITCH = 1;
+    private static final int KIND_TOGGLE_BUTTON = 2;
+    private static final int KIND_CHECK_BOX = 3;
+    private static final int KIND_RADIO_BUTTON = 4;
+    private static final int KIND_TEXT_FIELD = 5;
+    private static final int KIND_TEXT = 6;
+    private static final int KIND_LIST_ITEM = 7;
+    private static final int KIND_SLIDER = 9;
+    private static final int KIND_POPUP_BUTTON = 11;
+    private static final int KIND_SPINNER = 12;
+    private static final int KIND_PROGRESS = 13;
+    private static final int READER_DISABLED = 1;
+    private static final int READER_SELECTED = 1 << 1;
+    private static final int READER_FOCUSED = 1 << 2;
+    private static final int READER_ACTIVATE = 0;
+    private static final int READER_INCREMENT = 1;
+    private static final int READER_DECREMENT = 2;
 
 }

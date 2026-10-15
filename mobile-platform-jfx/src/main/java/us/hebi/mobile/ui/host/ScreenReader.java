@@ -1,0 +1,206 @@
+package us.hebi.mobile.ui.host;
+
+import javafx.application.Platform;
+import javafx.collections.ListChangeListener;
+import javafx.geometry.Bounds;
+import javafx.scene.Scene;
+import javafx.stage.Window;
+import org.graalvm.nativeimage.IsolateThread;
+import org.graalvm.nativeimage.PinnedObject;
+import org.graalvm.nativeimage.c.function.CEntryPoint;
+import org.graalvm.nativeimage.c.function.CFunction;
+import org.graalvm.word.PointerBase;
+import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.ui.host.AccessibleTree.Element;
+
+import java.nio.file.Files;
+import java.util.List;
+import java.util.Locale;
+import java.util.Timer;
+import java.util.TimerTask;
+
+/**
+ * Hands VoiceOver and TalkBack the {@link AccessibleTree} of the showing windows while the system's screen reader
+ * runs, and runs what the reader asks of an element. The host reports when the reader starts and stops, and only
+ * then are the scenes watched: after a pulse that laid them out the tree is built again a moment later, and sent
+ * when it changed. Spike of the screen reader bridge, one call in MobileFxLauncher.
+ *
+ * @author Florian Enner
+ * @since 15 Oct 2026
+ */
+final class ScreenReader {
+
+    // The host's reports come once the toolkit runs, after the first window
+    static void watch() {
+        Window.getWindows().addListener(new ListChangeListener<>() {
+            @Override
+            public void onChanged(Change<? extends Window> change) {
+                Window.getWindows().removeListener(this);
+                observe();
+            }
+        });
+    }
+
+    private static void start() {
+        if (timer != null) {
+            return;
+        }
+        timer = new Timer("screen-reader", true);
+        Window.getWindows().addListener(windowsChanged);
+        Window.getWindows().forEach(ScreenReader::watch);
+        changed();
+    }
+
+    private static void stop() {
+        if (timer == null) {
+            return;
+        }
+        send("");
+        timer.cancel();
+        timer = null;
+        Window.getWindows().removeListener(windowsChanged);
+        for (Window window : Window.getWindows()) {
+            if (window.getScene() != null && window.getScene().getProperties().remove(ScreenReader.class) != null) {
+                window.getScene().removePostLayoutPulseListener(PULSE);
+            }
+        }
+        scheduled = false;
+        last = "";
+    }
+
+    // A window is added again whenever it shows, a new scene of a window is taken at the next change of the windows
+    private static void watch(Window window) {
+        Scene scene = window.getScene();
+        if (scene != null && scene.getProperties().putIfAbsent(ScreenReader.class, PULSE) == null) {
+            scene.addPostLayoutPulseListener(PULSE);
+        }
+    }
+
+    // Not on the pulse itself, so an animation builds a tree a few times a second, not in every frame
+    private static void changed() {
+        if (scheduled || timer == null) {
+            return;
+        }
+        scheduled = true;
+        timer.schedule(new TimerTask() {
+            @Override
+            public void run() {
+                Platform.runLater(ScreenReader::update);
+            }
+        }, DELAY_MILLIS);
+    }
+
+    private static void update() {
+        scheduled = false;
+        if (timer == null) {
+            return;
+        }
+        long start = System.nanoTime();
+        List<Element> elements = tree.build();
+        String encoded = encode(elements);
+        long micros = (System.nanoTime() - start) / 1000;
+        builds++;
+        if (!encoded.equals(last)) {
+            last = encoded;
+            send(encoded);
+            System.out.println("screen reader: " + elements.size() + " elements in " + micros + " us, sent (build " + builds + ")");
+        } else if (builds % 20 == 0) {
+            System.out.println("screen reader: " + elements.size() + " elements in " + micros + " us, unchanged (build " + builds + ")");
+        }
+    }
+
+    // One element per line: id, kind, flags, x, y, width, height [screen px], label, value. Tabs and line breaks of
+    // the texts become spaces
+    static String encode(List<Element> elements) {
+        StringBuilder out = new StringBuilder();
+        for (Element element : elements) {
+            Bounds bounds = element.bounds();
+            out.append(element.id()).append('\t').append(element.kind().ordinal()).append('\t').append(element.flags())
+                    .append('\t').append(String.format(Locale.ROOT, "%.1f\t%.1f\t%.1f\t%.1f",
+                            bounds.getMinX(), bounds.getMinY(), bounds.getWidth(), bounds.getHeight()))
+                    .append('\t').append(clean(element.label())).append('\t').append(clean(element.value())).append('\n');
+        }
+        return out.toString();
+    }
+
+    private static String clean(String text) {
+        return text.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ');
+    }
+
+    private static void send(String encoded) {
+        // the empty tree too, which a pinned array of no elements has no address for
+        char[] chars = encoded.isEmpty() ? new char[1] : encoded.toCharArray();
+        try (PinnedObject pinned = PinnedObject.create(chars)) {
+            tree(pinned.addressOfArrayElement(0), encoded.length());
+        }
+    }
+
+    private static void act(int id, int action) {
+        Element element = tree.elementOf(id);
+        if (element == null || element.node().getScene() == null) {
+            return;
+        }
+        switch (action) {
+            case INCREMENT -> AccessibleTree.adjust(element.node(), true);
+            case DECREMENT -> AccessibleTree.adjust(element.node(), false);
+            default -> AccessibleTree.activate(element.node(), element.kind());
+        }
+        System.out.println("screen reader: action " + action + " on " + element.kind() + " '" + element.label() + "'");
+    }
+
+    // A file "reader" in the app's files keeps the tree going without a reader, for an element check with
+    // XCUITest, Accessibility Inspector or uiautomator
+    @CEntryPoint(name = "mobile_jfx_reader")
+    static void reader(IsolateThread thread, int on) {
+        boolean forced = Files.exists(MobilePlatform.getFilesDirectory().resolve("reader"));
+        Platform.runLater(() -> {
+            System.out.println("screen reader: " + (on != 0 ? "on" : "off") + (forced ? ", forced on by the file reader" : ""));
+            if (on != 0 || forced) {
+                start();
+            } else {
+                stop();
+            }
+        });
+    }
+
+    // iOS asks on the FX thread, which is its main thread, and reads the element again as the call returns, so the
+    // tree goes out at once
+    @CEntryPoint(name = "mobile_jfx_reader_action")
+    static void action(IsolateThread thread, int id, int action) {
+        if (Platform.isFxApplicationThread()) {
+            act(id, action);
+            update();
+        } else {
+            Platform.runLater(() -> act(id, action));
+        }
+    }
+
+    // mobile_jfx.c and mobile_jfx.m: the host reports whether the reader runs now and from then on each change
+    @CFunction("mobile_jfx_reader_observe")
+    private static native void observe();
+
+    // mobile_jfx.c and mobile_jfx.m: UTF-16, the encoded elements
+    @CFunction("mobile_jfx_reader_tree")
+    private static native void tree(PointerBase chars, int length);
+
+    private ScreenReader() {
+    }
+
+    private static final int INCREMENT = 1; // mobile_jfx.m and FxActivity, 0 activates
+    private static final int DECREMENT = 2;
+    private static final long DELAY_MILLIS = 100;
+    private static final Runnable PULSE = ScreenReader::changed;
+    private static final ListChangeListener<Window> windowsChanged = change -> {
+        while (change.next()) {
+            change.getAddedSubList().forEach(ScreenReader::watch);
+        }
+    };
+
+    // FX thread only
+    private static final AccessibleTree tree = new AccessibleTree();
+    private static Timer timer; // while the reader runs
+    private static boolean scheduled;
+    private static String last = "";
+    private static int builds;
+
+}

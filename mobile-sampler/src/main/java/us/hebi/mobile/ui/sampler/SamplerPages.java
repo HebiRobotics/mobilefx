@@ -189,7 +189,8 @@ public class SamplerPages {
                 new SamplerPage(CHECKS, "Medium title scrolled", SamplerPages::mediumTitleScrolled),
                 new SamplerPage(CHECKS, "Tab bar list", SamplerPages::tabBarList),
                 new SamplerPage(CHECKS, "Text", SamplerPages::text),
-                new SamplerPage(CHECKS, "Edit menu", SamplerPages::editMenu)));
+                new SamplerPage(CHECKS, "Edit menu", SamplerPages::editMenu),
+                new SamplerPage(CHECKS, "Screen reader", SamplerPages::screenReader)));
         if (FxmlPage.ON) {
             pages.add(new SamplerPage(CHECKS, "FXML", FxmlPage::create));
         }
@@ -901,6 +902,33 @@ public class SamplerPages {
                 return list;
             }
         }));
+    }
+
+    // A screen reader's walk over buttons, a switch in a row, a text field and a list, each tap and change in the log
+    private static Region screenReader() {
+        var count = new Label("Tapped 0 times");
+        var taps = new int[1];
+        var tap = new Button("Tap");
+        tap.setOnAction(event -> {
+            taps[0]++;
+            count.setText("Tapped " + taps[0] + (taps[0] == 1 ? " time" : " times"));
+            System.out.println("sampler: reader tap " + taps[0]);
+        });
+        var refresh = new IconButton(Icons.REFRESH, () -> System.out.println("sampler: reader refresh"));
+        var wifi = new ListItem(false);
+        wifi.setTitle("Wi-Fi");
+        var on = new Switch();
+        on.setSelected(true);
+        on.selectedProperty().addListener((obs, old, selected) -> System.out.println("sampler: reader switch " + selected));
+        wifi.getTrailing().getChildren().add(on);
+        var name = new TextField();
+        name.setPromptText("Name");
+        name.textProperty().addListener((obs, old, text) -> System.out.println("sampler: reader name " + text));
+        var list = new ListView<>(FXCollections.observableArrayList("Arm", "Gripper", "Module", "Base"));
+        list.setPrefHeight(176);
+        list.getSelectionModel().selectedItemProperty().addListener((obs, old, item) -> System.out.println("sampler: reader row " + item));
+        return column(section("Buttons"), flow(tap, refresh), count, section("Switch"), wifi,
+                section("TextField"), name, section("ListView"), list);
     }
 
     // MotionRef's Text page: "Hamburgefonstiv 0123" at 13, 17 and 34 and the l's at 34, each in regular, the theme's
