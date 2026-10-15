@@ -1,5 +1,6 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.beans.binding.Bindings;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
@@ -18,7 +19,8 @@ import java.util.Objects;
 /**
  * TextField's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret}), the
  * phones' handles at the ends of a selection ({@link SelectionHandles}) and their touch editing with the
- * edit menu ({@link TextTouch}). PasswordField uses it too, with the phones' dot.
+ * edit menu ({@link TextTouch}), and iOS's inline prediction like the placeholder ({@link PredictionPaint}).
+ * PasswordField uses it too, with the phones' dot.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -31,6 +33,10 @@ public class CaretTextFieldSkin extends TextFieldSkin {
         caret = Objects.requireNonNull(Caret.find(control, getChildren(), motion), "TextFieldSkin has no caret path");
         handles = Objects.requireNonNull(SelectionHandles.find(control, getChildren(), motion), "TextFieldSkin has no text");
         touch = new TextTouch(control, handles, this::getIndex, motion, handlesCross);
+        // TextFieldSkin's own selection fill
+        prediction = new PredictionPaint(control, handles.text(), Bindings.createObjectBinding(
+                () -> control.isFocused() ? highlightTextFillProperty().get() : textFillProperty().get(),
+                highlightTextFillProperty(), textFillProperty(), control.focusedProperty()), promptTextFillProperty());
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -61,6 +67,7 @@ public class CaretTextFieldSkin extends TextFieldSkin {
 
     @Override
     public void dispose() {
+        prediction.dispose();
         touch.dispose();
         handles.dispose();
         caret.dispose();
@@ -70,6 +77,7 @@ public class CaretTextFieldSkin extends TextFieldSkin {
     private final Caret caret;
     private final SelectionHandles handles;
     private final TextTouch touch;
+    private final PredictionPaint prediction;
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private final StyleableBooleanProperty handlesCross = TextTouch.crossProperty(this, HANDLES_CROSS);
 

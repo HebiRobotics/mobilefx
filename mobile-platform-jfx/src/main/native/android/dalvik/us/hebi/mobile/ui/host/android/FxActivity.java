@@ -691,6 +691,12 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             attributes.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN;
             attributes.initialSelStart = Selection.getSelectionStart(text);
             attributes.initialSelEnd = Selection.getSelectionEnd(text);
+            // the keyboard suggests from the words around the caret before it asks for them, a long text only near the caret
+            if (Build.VERSION.SDK_INT >= 30) {
+                int from = Math.max(0, Math.min(attributes.initialSelStart, attributes.initialSelEnd) - SURROUNDING_CHARS);
+                int to = Math.min(text.length(), Math.max(attributes.initialSelStart, attributes.initialSelEnd) + SURROUNDING_CHARS);
+                attributes.setInitialSurroundingSubText(text.subSequence(from, to), from);
+            }
             TextConnection connection = new TextConnection(this);
             attributes.initialCapsMode = connection.getCursorCapsMode(attributes.inputType);
             return connection;
@@ -1379,6 +1385,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     };
     private static final long REDRAW_AGAIN_MILLIS = 100;
     private static final long NANOS_PER_MILLI = 1000000;
+    private static final int SURROUNDING_CHARS = 1024; // each side of the selection, EditorInfo keeps no more for a long text
 
     // MobileFxPlatform in the image
     private static final int TOUCH_PRESS = 0;

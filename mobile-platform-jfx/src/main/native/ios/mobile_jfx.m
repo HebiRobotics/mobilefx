@@ -638,6 +638,11 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
     [self send];
 }
 
+// Inline predictions come as marked text with the predicted rest after the selection
+- (void)setAttributedMarkedText:(NSAttributedString *)markedText selectedRange:(NSRange)selectedRange {
+    [self setMarkedText:markedText.string selectedRange:selectedRange];
+}
+
 - (void)unmarkText {
     if (marked.location != NSNotFound) {
         marked = NSMakeRange(NSNotFound, 0);
@@ -765,6 +770,30 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
 
 - (UITextAutocapitalizationType)autocapitalizationType {
     return self.kind == TEXT_TEXT ? UITextAutocapitalizationTypeSentences : UITextAutocapitalizationTypeNone;
+}
+
+// What the system fills in from the user's passwords and contact card
+- (UITextContentType)textContentType {
+    switch (self.kind) {
+        case TEXT_PASSWORD: return UITextContentTypePassword;
+        case TEXT_PHONE: return UITextContentTypeTelephoneNumber;
+        case TEXT_EMAIL: return UITextContentTypeEmailAddress;
+        case TEXT_URL: return UITextContentTypeURL;
+        default: return nil;
+    }
+}
+
+- (UITextInlinePredictionType)inlinePredictionType API_AVAILABLE(ios(17.0)) {
+    return self.kind == TEXT_TEXT ? UITextInlinePredictionTypeYes : UITextInlinePredictionTypeNo;
+}
+
+// The Writing Tools panel only, its result replaces the selection as plain text
+- (UIWritingToolsBehavior)writingToolsBehavior API_AVAILABLE(ios(18.0)) {
+    return self.kind == TEXT_TEXT ? UIWritingToolsBehaviorLimited : UIWritingToolsBehaviorNone;
+}
+
+- (UIWritingToolsResultOptions)allowedWritingToolsResultOptions API_AVAILABLE(ios(18.0)) {
+    return UIWritingToolsResultPlainText;
 }
 
 @end
@@ -1010,5 +1039,23 @@ void mobile_jfx_reader_tree(const unichar *chars, int length) {
     }
     if (announcement != nil) {
         UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, announcement);
+    }
+}
+
+// Apple Intelligence's Writing Tools, iOS 18.2 and later
+int mobile_jfx_writing_tools_available(void) {
+    if (@available(iOS 18.2, *)) {
+        return UIWritingToolsCoordinator.isWritingToolsAvailable;
+    }
+    return 0;
+}
+
+// The panel for the selection, whose result replaces it as plain text (writingToolsBehavior)
+void mobile_jfx_writing_tools_show(void) {
+    if (@available(iOS 18.2, *)) {
+        if (textInput != nil && textInput.kind == TEXT_TEXT && textInput.isFirstResponder
+                && [textInput canPerformAction:@selector(showWritingTools:) withSender:nil]) {
+            [textInput showWritingTools:nil];
+        }
     }
 }

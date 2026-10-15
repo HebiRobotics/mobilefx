@@ -3,13 +3,18 @@ package us.hebi.mobile.ui.host;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.Group;
+import javafx.scene.input.InputMethodHighlight;
+import javafx.scene.input.InputMethodTextRun;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Which clicks bring back the keyboard of the focused node: a still tap on it or inside it, not the end of
- * a scroll over it or a tap beside it. Android's back ahead of the keyboard ends a selection.
+ * a scroll over it or a tap beside it. Android's back ahead of the keyboard ends a selection. iOS's inline
+ * prediction is the composed text after the caret, without an underline.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -60,6 +65,37 @@ public class TextInputTest {
         assertCaret(30, TextInput.caret(text, "Ada\nLovelace", 3), "at the end of a line");
         assertNull(TextInput.caret(text, "Ada\n\nLovelace", 4), "an empty line");
         assertNull(TextInput.caret(text, "", 0), "no text");
+    }
+
+    // "hel|p": the keyboard composes "help" with the caret after "hel"
+    @Test
+    public void predictionIsTheComposedRestAfterTheCaret() {
+        assertEquals(14, TextInput.predictedEnd(KeyboardType.TEXT, 13, 13, 10, 14), "hel|p");
+        assertEquals(10, TextInput.predictedEnd(KeyboardType.TEXT, 10, 10, 10, 14), "a caret at the start of the word");
+        assertEquals(14, TextInput.predictedEnd(KeyboardType.TEXT, 14, 14, 10, 14), "a caret at the end of the word");
+        assertEquals(13, TextInput.predictedEnd(KeyboardType.TEXT, 11, 13, 10, 14), "a selection");
+        assertEquals(13, TextInput.predictedEnd(KeyboardType.TEXT, 13, 13, -1, -1), "nothing composed");
+        for (KeyboardType type : KeyboardType.values()) {
+            if (type != KeyboardType.TEXT) {
+                assertEquals(13, TextInput.predictedEnd(type, 13, 13, 10, 14), type.name());
+            }
+        }
+    }
+
+    @Test
+    public void predictionWithoutAnUnderline() {
+        assertEquals(List.of(), ControlText.runs("", 0));
+        assertRuns(List.of(new InputMethodTextRun("help", InputMethodHighlight.UNSELECTED_RAW)), ControlText.runs("help", 4));
+        assertRuns(List.of(new InputMethodTextRun("hel", InputMethodHighlight.UNSELECTED_RAW), new InputMethodTextRun("p", null)),
+                ControlText.runs("help", 3));
+    }
+
+    private static void assertRuns(List<InputMethodTextRun> expected, List<InputMethodTextRun> actual) {
+        assertEquals(expected.size(), actual.size());
+        for (int i = 0; i < expected.size(); i++) {
+            assertEquals(expected.get(i).getText(), actual.get(i).getText(), "run " + i);
+            assertEquals(expected.get(i).getHighlight(), actual.get(i).getHighlight(), "run " + i);
+        }
     }
 
     private static void assertCaret(double x, Bounds caret, String where) {

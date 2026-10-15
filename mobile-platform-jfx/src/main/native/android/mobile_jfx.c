@@ -90,6 +90,14 @@ void mobile_jfx_text_show(void) {
     callActivity("textShow", "()V", 0);
 }
 
+// iOS's Writing Tools, which Android has no counterpart of
+int mobile_jfx_writing_tools_available(void) {
+    return 0;
+}
+
+void mobile_jfx_writing_tools_show(void) {
+}
+
 void mobile_jfx_text_state(int version, const jchar *chars, int length, int selectionStart, int selectionEnd) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);

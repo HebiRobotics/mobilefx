@@ -599,6 +599,10 @@ final class TextTouch {
             if (paste) {
                 items.put("Paste", control::paste);
             }
+            // the host's, where the system has them. UIKit has it after Look Up and Translate, which ours lacks
+            if (!material && editable && !secret && control.getProperties().get(WRITING_TOOLS_PROPERTY) instanceof Runnable writingTools) {
+                items.put("Writing Tools", writingTools);
+            }
             if (material && control.getSelection().getLength() < control.getLength()) {
                 items.put("Select all", this::selectAll);
             }
@@ -924,5 +928,8 @@ final class TextTouch {
     // [px] the first part of a word, where a tap puts the caret on its start: the result flips 12 to 16 pt into three
     // words of a UITextField and 10 to 13 pt into one of a UITextView on iOS 27
     private static final double IOS_WORD_START = 14;
+
+    // us.hebi.mobile.ui.host.ControlText.WRITING_TOOLS_PROPERTY, the same
+    static final String WRITING_TOOLS_PROPERTY = "mobile.controls.writingTools";
 
 }

@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * TextArea's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret}), the
  * phones' handles at the ends of a selection ({@link SelectionHandles}) and their touch editing with the
- * edit menu ({@link TextTouch})
+ * edit menu ({@link TextTouch}), and iOS's inline prediction like the placeholder ({@link PredictionPaint})
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -51,6 +51,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
             handles = SelectionHandles.find(getSkinnable(), getChildren(), motion);
             if (handles != null) {
                 touch = new TextTouch(getSkinnable(), handles, this::hit, motion, handlesCross);
+                prediction = new PredictionPaint(getSkinnable(), handles.text(), highlightTextFillProperty(), promptTextFillProperty());
             }
         } else {
             handles.layout();
@@ -71,6 +72,9 @@ public class CaretTextAreaSkin extends TextAreaSkin {
 
     @Override
     public void dispose() {
+        if (prediction != null) {
+            prediction.dispose();
+        }
         if (touch != null) {
             touch.dispose();
         }
@@ -86,6 +90,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
     private Caret caret;
     private SelectionHandles handles;
     private TextTouch touch;
+    private PredictionPaint prediction;
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private final StyleableBooleanProperty handlesCross = TextTouch.crossProperty(this, HANDLES_CROSS);
 

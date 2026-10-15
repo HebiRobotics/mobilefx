@@ -426,6 +426,57 @@ public class TextTouchTest {
         }
     }
 
+    // The host's Writing Tools after Paste for a range of an editable text on iOS, only where the host offers them
+    @Test
+    public void iosWritingToolsOfTheHost() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var password = FxPlatform.runAndWait(() -> new PasswordField());
+            var fixed = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var offered = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            int[] shown = {0};
+            FxPlatform.runAndWait(() -> {
+                password.setText("secret");
+                fixed.setEditable(false);
+                for (TextField control : new TextField[]{field, password, fixed}) {
+                    control.getProperties().put(TextTouch.WRITING_TOOLS_PROPERTY, (Runnable) () -> shown[0]++);
+                }
+            });
+            // 375 pt, the narrowest iPhone
+            var scene = showInRoot(platform, FxPlatform.runAndWait(() -> new VBox(16, field, password, fixed, offered)), 375);
+            clock(field);
+            focus(field, 0);
+            tap(field, at(field, 9));
+            tap(field, at(field, 9));
+            assertEquals(new IndexRange(4, 12), FxPlatform.runAndWait(field::getSelection), platform.name());
+            if (platform == MobileOs.IOS) {
+                assertEquals(List.of("Cut", "Copy", "Paste", "Writing Tools"), menuItems());
+                FxPlatform.runAndWait(() -> {
+                    var bar = textMenu();
+                    var bounds = bar.localToScene(bar.getLayoutBounds());
+                    assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= scene.getWidth(), "inside the scene: " + bounds);
+                });
+                tapItem("Writing Tools");
+                assertEquals(1, shown[0], "once");
+                assertTrue(menuItems().isEmpty(), "the menu goes");
+            } else {
+                assertEquals(List.of("Cut", "Copy", "Paste", "Select all"), menuItems(), "Android has none");
+            }
+            hidePopups();
+
+            for (TextField control : new TextField[]{password, fixed, offered}) {
+                select(control, 0, 3);
+                FxPlatform.runAndWait(() -> Event.fireEvent(control, new ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED,
+                        0, 0, 0, 0, true, null)));
+                var items = menuItems();
+                assertFalse(items.isEmpty(), platform + " " + control.getText() + " a menu");
+                assertFalse(items.contains("Writing Tools"), platform + " " + control.getText() + " " + items);
+                hidePopups();
+            }
+            assertEquals(platform == MobileOs.IOS ? 1 : 0, shown[0], platform.name());
+        }
+    }
+
     // Not measured, as the platforms are known: the second tap that stays down and moves takes whole words into the
     // selection, the tapped one always, by the rule of Android's hold-drag. Handles and menu come at the lift.
     @Test

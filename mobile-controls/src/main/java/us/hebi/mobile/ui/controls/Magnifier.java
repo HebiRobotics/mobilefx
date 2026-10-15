@@ -125,8 +125,10 @@ final class Magnifier {
         copy.setWrappingWidth(text.getWrappingWidth());
         copy.setTextAlignment(text.getTextAlignment());
         copy.setLineSpacing(text.getLineSpacing());
-        copy.setSelectionStart(text.getSelectionStart());
-        copy.setSelectionEnd(text.getSelectionEnd());
+        // a collapsed selection's range in the text is an inline prediction (PredictionPaint), which the lens leaves out
+        boolean selected = control.getSelection().getLength() > 0;
+        copy.setSelectionStart(selected ? text.getSelectionStart() : -1);
+        copy.setSelectionEnd(selected ? text.getSelectionEnd() : -1);
         copy.setSelectionFill(text.getSelectionFill());
         copy.setCaretPosition(text.getCaretPosition());
         copy.setCaretBias(text.isCaretBias());

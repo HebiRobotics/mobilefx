@@ -101,7 +101,7 @@ public class SamplerPageSwitchTest {
             var buttons = frame.getContent();
 
             search.setText(" SHEET");
-            assertEquals(List.of("Overlays", "Sheets", "Side sheet"), names(pages), "the group's name over its pages");
+            assertEquals(List.of("Overlays", "Sheets", "Sheet detents", "Side sheet"), names(pages), "the group's name over its pages");
             assertSame(buttons, frame.getContent(), "the page that shows stays");
             pages.getSelectionModel().select(page(pages, "Side sheet"));
             assertNotSame(buttons, frame.getContent());

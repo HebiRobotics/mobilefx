@@ -141,6 +141,10 @@ final class TextInput {
         node = owner;
         editable = text;
         editable.setOnChanged(TextInput::changed);
+        if (editable instanceof ControlText control) {
+            boolean ios = org.graalvm.nativeimage.Platform.includedIn(org.graalvm.nativeimage.Platform.IOS.class);
+            control.setWritingTools(ios && typeOf(node) == KeyboardType.TEXT && writingToolsAvailable() != 0 ? TextInput::writingToolsShow : null);
+        }
         read();
         send();
         asked = ask;
@@ -158,6 +162,9 @@ final class TextInput {
         if (node != null) {
             endComposition();
             editable.setOnChanged(null);
+            if (editable instanceof ControlText control) {
+                control.setWritingTools(null);
+            }
             node = null;
             editable = null;
         }
@@ -211,7 +218,11 @@ final class TextInput {
 
     // Composed text becomes text as it is, which puts the caret behind it
     private static void endComposition() {
-        if (node == null || composed.isEmpty()) {
+        if (node == null) {
+            return;
+        }
+        editable.predicted(0, 0);
+        if (composed.isEmpty()) {
             return;
         }
         String now = editable.getText();
@@ -258,6 +269,8 @@ final class TextInput {
             return;
         }
         read();
+        boolean ios = org.graalvm.nativeimage.Platform.includedIn(org.graalvm.nativeimage.Platform.IOS.class);
+        editable.predicted(selectionEnd, ios ? predictedEnd(typeOf(node), selectionStart, selectionEnd, composingStart, composingEnd) : selectionEnd);
         apply(target, composingStart, composingEnd);
         if (selectionStart != editable.getSelectionStart() || selectionEnd != editable.getSelectionEnd()) {
             select(selectionStart, selectionEnd);
@@ -297,6 +310,12 @@ final class TextInput {
         if (composes && composed.isEmpty()) {
             replace(composingStart, composingEnd, "", target.substring(composingStart, composingEnd));
         }
+    }
+
+    // iOS's inline prediction: the rest of the word that the keyboard composes after the caret, which a space accepts
+    static int predictedEnd(KeyboardType type, int selectionStart, int selectionEnd, int composingStart, int composingEnd) {
+        return type == KeyboardType.TEXT && selectionStart == selectionEnd
+                && selectionEnd > composingStart && selectionEnd < composingEnd ? composingEnd : selectionEnd;
     }
 
     // Not into the middle of a surrogate pair
@@ -411,6 +430,14 @@ final class TextInput {
     // keyboard's edits arrive on
     @CFunction("mobile_jfx_text_state")
     private static native void textState(int version, PointerBase chars, int length, int selectionStart, int selectionEnd);
+
+    // mobile_jfx.c and mobile_jfx.m: 1 where the system has Writing Tools
+    @CFunction("mobile_jfx_writing_tools_available")
+    private static native int writingToolsAvailable();
+
+    // mobile_jfx.c and mobile_jfx.m: Writing Tools for the selection of the text keyboard's node
+    @CFunction("mobile_jfx_writing_tools_show")
+    private static native void writingToolsShow();
 
     private TextInput() {
     }

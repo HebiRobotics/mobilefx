@@ -33,6 +33,13 @@ public interface EditableText {
     void replace(int start, int end, String committed, String composed);
 
     /**
+     * iOS's inline prediction, the part of the composed text of the next replace that the keyboard offers
+     * to complete the word with, usually shown like a placeholder. An empty range for none
+     */
+    default void predicted(int start, int end) {
+    }
+
+    /**
      * [screen px] where that range is drawn, null if unknown
      */
     default Bounds getBounds(int start, int end) {
