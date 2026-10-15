@@ -10,11 +10,12 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.ArrayList;
 
 /**
- * A choice among a few actions that follow from what the user just did, shown as a sheet by {@link #show}.
- * On iOS UIAlertController's action sheet of iOS 27: the alert's card in the middle with the title, the
- * message and the actions as stacked capsules, Cancel the last. On Android Material's modal bottom sheet
- * with the actions as rows and no Cancel: a tap on the scrim, a drag or back dismisses it. A tapped action
- * closes the sheet, then runs.
+ * A choice among a few actions that follow from what the user just did. On iOS UIAlertController's action
+ * sheet of iOS 27: from a source ({@link #show}) a popover pointing at it without Cancel, which grows out of it
+ * and shrinks back, without one ({@link #showCentered}) the alert's card in the middle with the title, the
+ * message and the actions as stacked capsules, Cancel the last, which moves as the alert. On Android
+ * Material's modal bottom sheet with the actions as rows and no Cancel either way: a tap on the scrim, a drag
+ * or back dismisses it. A tapped action closes it, then runs.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -127,18 +128,32 @@ public class ActionSheet extends VBox {
     }
 
     /**
-     * Shows it as a sheet on the {@link MobileRoot} above the node, as {@link Shell#showSheet} does
-     *
-     * @param from a node below the root, e.g. the shell
+     * Shows it from the node that it is about, e.g. the button that opened it, in a popover pointing at it on iOS
      */
     public void show(Node from) {
-        Shell.showSheet(from, this, null);
+        var root = MobileRoot.of(from);
+        if (root == null || root.getMotion() == Motion.Style.ANDROID) {
+            Shell.showSheet(from, this, null);
+            return;
+        }
+        var popover = new Popover(this);
+        popover.grows = true;
+        popover.show(from);
+    }
+
+    /**
+     * Shows it without a source on the {@link MobileRoot} above the node, on iOS as the alert's card in the middle
+     */
+    public void showCentered(Node on) {
+        Shell.showSheet(on, this, null);
     }
 
     private void close() {
-        var sheet = ModalSheet.of(this);
-        if (sheet != null) {
-            sheet.close();
+        for (Node parent = getParent(); parent != null; parent = parent.getParent()) {
+            if (parent instanceof Overlay overlay) {
+                overlay.close();
+                return;
+            }
         }
     }
 

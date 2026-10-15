@@ -52,7 +52,10 @@ public class MotionTest {
         assertEquals(110, Motion.RADIO_FILL.toMillis());
         assertEquals(125, Motion.RADIO_GAP.toMillis());
         assertEquals(330, Motion.RADIO_GAP_DELAY.add(Motion.RADIO_GAP).toMillis());
-        assertEquals(200, Motion.SIDE_SHEET_CLOSE.toMillis());
+        assertEquals(275, Motion.SIDE_SHEET_CLOSE.toMillis());
+        assertEquals(500, Motion.TAB_INDICATOR.toMillis());
+        assertEquals(500, Motion.SNACKBAR_IN.toMillis());
+        assertEquals(250, Motion.SNACKBAR_OUT.toMillis());
         assertEquals(450, Gestures.LONG_PRESS.toMillis());
     }
 

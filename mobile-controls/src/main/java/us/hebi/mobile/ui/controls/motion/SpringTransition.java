@@ -36,6 +36,7 @@ public class SpringTransition extends Transition {
     public void animateTo(Spring spring, double target, double velocity) {
         stop();
         this.spring = spring;
+        curve = null;
         this.target = target;
         startDisplacement = value - target;
         startVelocity = velocity;
@@ -46,6 +47,22 @@ public class SpringTransition extends Transition {
             return;
         }
         setCycleDuration(Duration.seconds(settle));
+        playFromStart();
+    }
+
+    /**
+     * Moves from here to the target along a curve in a fixed time instead, e.g. as a Views animator does
+     */
+    public void animateTo(double target, Duration duration, Interpolator curve) {
+        stop();
+        this.curve = curve;
+        this.target = target;
+        from = value;
+        if (from == target || duration.lessThanOrEqualTo(Duration.ZERO)) {
+            set(target);
+            return;
+        }
+        setCycleDuration(duration);
         playFromStart();
     }
 
@@ -89,6 +106,11 @@ public class SpringTransition extends Transition {
         if (fraction >= 1) {
             value = target;
             velocity = 0;
+        } else if (curve != null) {
+            double next = Math.min(1, fraction + CURVE_STEP);
+            value = from + (target - from) * curve.interpolate(0.0, 1.0, fraction);
+            velocity = (target - from) * (curve.interpolate(0.0, 1.0, next) - curve.interpolate(0.0, 1.0, fraction))
+                    / ((next - fraction) * getCycleDuration().toSeconds());
         } else {
             seconds = fraction * getCycleDuration().toSeconds();
             value = target + spring.displacement(startDisplacement, startVelocity, seconds - startSeconds);
@@ -108,5 +130,11 @@ public class SpringTransition extends Transition {
     // into the cycle, and where the current motion started in it
     private double seconds;
     private double startSeconds;
+    // along instead of the spring, from where it started
+    private Interpolator curve;
+    private double from;
+
+    // of the cycle, for the velocity along a curve
+    private static final double CURVE_STEP = 1e-3;
 
 }

@@ -7169,6 +7169,18 @@ Text {
   -fx-text-fill: -color-danger-fg;
 }
 
+.scene-popover .action-sheet {
+  -fx-padding: 0;
+}
+.scene-popover .action-sheet > .body {
+  -fx-pref-width: 240px;
+  -fx-background-color: transparent;
+}
+.scene-popover .action-sheet .cancel {
+  visibility: hidden;
+  -fx-managed: false;
+}
+
 /* generated from mobile-styles/src/ios.scss by the build, do not edit */
 .snackbar {
   -color-snackbar-bg: -color-bg-overlay;

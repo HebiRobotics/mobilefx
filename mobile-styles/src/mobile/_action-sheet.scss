@@ -1,6 +1,7 @@
 // ActionSheet: UIAlertController's action sheet of iOS 27 on iOS, the alert's card with the actions as
-// stacked capsules and Cancel as the last one; Material's modal bottom sheet of rows on Android, without
-// Cancel. -color-action-sheet-bg is the card's fill on iOS and the sheet's on Android.
+// stacked capsules and Cancel as the last one, from a source the same card in a popover without Cancel;
+// Material's modal bottom sheet of rows on Android, without Cancel. -color-action-sheet-bg is the card's
+// fill on iOS and the sheet's on Android.
 @use "type" as *;
 @use "shape";
 
@@ -21,6 +22,8 @@ $card-width: 320px !default;
 $card-padding: 22px 16px 16px 16px !default;
 $action-spacing: 8px !default;
 $action-radius: shape.$radius-full !default;
+// the card's width in a popover on iOS
+$popover-width: 240px !default;
 // of the rows on Android
 $action-padding-x: 24px !default;
 
@@ -87,6 +90,21 @@ $action-padding-x: 24px !default;
 
     .destructive {
       -fx-text-fill: -color-danger-fg;
+    }
+  }
+
+  // the popover's bubble is the card, a tap outside dismisses it
+  .scene-popover .action-sheet {
+    -fx-padding: 0;
+
+    > .body {
+      -fx-pref-width: $popover-width;
+      -fx-background-color: transparent;
+    }
+
+    .cancel {
+      visibility: hidden;
+      -fx-managed: false;
     }
   }
 } @else {

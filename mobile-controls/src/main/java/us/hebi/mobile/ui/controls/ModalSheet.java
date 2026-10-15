@@ -26,7 +26,8 @@ import java.util.List;
  * A sheet over a scrim on the root's sheet layer ("overlay"), as {@link Shell#showSheet} shows it: the
  * content in a ScrollPane ("sheet-scroll") at the bottom, or in the middle for UIAlertController's action
  * sheet. It slides up over the fading scrim and can be dragged down, as the platform moves its own (see
- * {@link Motion}), takes the focus while it shows and stays a gap above the keyboard.
+ * {@link Motion}), the action sheet's card moves as the alert instead. It takes the focus while it shows and
+ * stays a gap above the keyboard.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -108,7 +109,7 @@ class ModalSheet extends StackPane implements Overlay {
 
             @Override
             public void pulled(double pixels) {
-                if (!showing) {
+                if (!showing || alert) {
                     return;
                 }
                 if (motion != null) {
@@ -139,7 +140,7 @@ class ModalSheet extends StackPane implements Overlay {
 
             @Override
             public void released(double pixels, double pixelsPerSecond) {
-                if (!showing) {
+                if (!showing || alert) {
                     return;
                 }
                 double down = pixels + caught;
@@ -153,7 +154,7 @@ class ModalSheet extends StackPane implements Overlay {
 
             @Override
             public void canceled(double pixels) {
-                if (!showing) {
+                if (!showing || alert) {
                     return;
                 }
                 // back up however far it was down, a dismiss needs the finger to let go
@@ -254,14 +255,18 @@ class ModalSheet extends StackPane implements Overlay {
     private void appear() {
         // for the sheet's whole life, so its drag and close match how it came up
         material = style.get() == Motion.Style.ANDROID;
-        // UIAlertController's action sheet of iOS 27 is a card in the middle
-        StackPane.setAlignment(scroll, content instanceof ActionSheet && !material ? Pos.CENTER : Pos.BOTTOM_CENTER);
+        // UIAlertController's action sheet of iOS 27 without a source is a card in the middle
+        alert = content instanceof ActionSheet && !material;
+        StackPane.setAlignment(scroll, alert ? Pos.CENTER : Pos.BOTTOM_CENTER);
         var root = MobileRoot.of(host);
         keyboard = root == null ? 0 : root.getKeyboard();
         pad();
         // a text field under the scrim would keep its keyboard up
         requestFocus();
-        if (Motion.isCrossFade(this) && !material) {
+        if (alert) {
+            scroll.setOpacity(0);
+            alert(1, Motion.isReduced(this) ? 1 : ALERT_FROM, this::placeShown);
+        } else if (Motion.isCrossFade(this) && !material) {
             // UIKit's sheet fades in where it shows, together with its dim
             progress = new SpringTransition(PRECISION, this::place);
             progress.set(1);
@@ -299,7 +304,9 @@ class ModalSheet extends StackPane implements Overlay {
         }
         boolean dragged = !Double.isNaN(fingerPixelsPerSecond);
         boolean fades = Motion.isCrossFade(this) && !dragged;
-        if (fades && !material) {
+        if (alert) {
+            alert(0, 1, this::remove);
+        } else if (fades && !material) {
             // from where it is, e.g. while still fading in. A dragged one leaves with the finger as without cross-fade.
             // TODO: compare a drag to dismiss under Prefer Cross-Fade Transitions on iOS 27
             fade(0, this::remove);
@@ -379,6 +386,30 @@ class ModalSheet extends StackPane implements Overlay {
         }
     }
 
+    // UIAlertController's one spring for the dim and the alpha from where they are, on the way in also the scale
+    private void alert(double opacity, double scaleFrom, Runnable end) {
+        if (!Motion.isOn(this)) {
+            end.run();
+            return;
+        }
+        var alert = new SpringTransition(PRECISION, shown -> {
+            double clamped = Math.max(0, Math.min(1, shown));
+            double scale = scaleFrom + (1 - scaleFrom) * shown;
+            scroll.setOpacity(clamped);
+            scrim.setOpacity(clamped);
+            scroll.setScaleX(scale);
+            scroll.setScaleY(scale);
+        });
+        alert.set(scroll.getOpacity());
+        motionEnd = end;
+        motion = alert;
+        alert.setOnFinished(e -> finishMotion());
+        alert.animateTo(Motion.ALERT, opacity);
+        if (alert.getStatus() == Animation.Status.STOPPED) {
+            finishMotion();
+        }
+    }
+
     /**
      * @param velocity [progress/s]
      */
@@ -406,6 +437,8 @@ class ModalSheet extends StackPane implements Overlay {
         scrim.setOpacity(1);
         scroll.setOpacity(1);
         scroll.setTranslateY(0);
+        scroll.setScaleX(1);
+        scroll.setScaleY(1);
     }
 
     // the screen's height until the first layout
@@ -425,11 +458,14 @@ class ModalSheet extends StackPane implements Overlay {
     private Runnable onClose;
     private boolean showing = true;
     private boolean material;
+    // the action sheet's card in the middle on iOS, which moves as UIAlertController's alert and is not dragged
+    private boolean alert;
     // [px] the keyboard's overlap of the root
     private double keyboard;
     // the scene's focus owner when it was shown, until it has gone
     private Node focusBefore;
-    private Animation motion;
+    // on the way in or out, also for the tests
+    Animation motion;
     private SpringTransition progress;
     private Runnable motionEnd;
     // of a BottomSheet's own list, which the pull drags down too
@@ -438,6 +474,8 @@ class ModalSheet extends StackPane implements Overlay {
     private static final double MAX_SHEET_HEIGHT = 0.92;
     private static final double MAX_SHEET_WIDTH = 600;
     private static final double PRECISION = 0.001;
+    // the card's scale as it comes in, measured on UIAlertController's action sheet without a source
+    private static final double ALERT_FROM = 1.2;
     // Android's dialog window comes 15 % of the screen up and leaves 12 % down
     private static final double OPEN_SLIDE = 0.15;
     private static final double CLOSE_SLIDE = 0.12;

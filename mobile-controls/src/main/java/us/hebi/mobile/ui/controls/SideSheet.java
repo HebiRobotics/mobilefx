@@ -293,11 +293,11 @@ public class SideSheet extends StackPane implements Overlay {
             Interpolator curve;
             if (Double.isNaN(pixelsPerSecond) && (target == 1 || !start)) {
                 duration = target == 1 ? Motion.SIDE_SHEET_OPEN : Motion.SIDE_SHEET_CLOSE;
-                curve = target == 1 ? Motion.ENTER : Motion.EXIT;
+                curve = Motion.EMPHASIZED;
             } else {
-                // DrawerLayout lets its ViewDragHelper settle the released drawer and, without a speed, the one it
-                // closes: 512 ms for the whole way, measured on the S20 at 91 % after 200 ms
-                double speed = Double.isNaN(pixelsPerSecond) ? 0 : pixelsPerSecond;
+                // DrawerLayout lets its ViewDragHelper settle the released drawer and, without a speed or below its
+                // minimum fling, the one it closes: 512 ms for the whole way, measured on the S20 at 91 % after 200 ms
+                double speed = Double.isNaN(pixelsPerSecond) || Math.abs(pixelsPerSecond) < MIN_FLING_VELOCITY ? 0 : pixelsPerSecond;
                 duration = Motion.settleDuration(way, speed, getWidth(), panel.getWidth());
                 curve = Motion.QUINTIC_OUT;
             }

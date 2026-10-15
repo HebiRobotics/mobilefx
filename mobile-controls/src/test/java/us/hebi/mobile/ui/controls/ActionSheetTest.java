@@ -1,8 +1,10 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.event.EventType;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -12,6 +14,9 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.ui.controls.motion.Spring;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
+import us.hebi.mobile.ui.controls.motion.SpringTransitions;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +26,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Cancel the last capsule of the alert's card on iOS and gone on Android, the actions at the theme's height,
- * and a tapped action that closes the sheet and runs, above the shell's safe area and on iOS in its middle
+ * and a tapped action that closes the sheet and runs, above the shell's safe area and on iOS in its middle.
+ * On iOS from a source a popover that grows out of its arrow, without one the alert's zoom, under Reduce Motion
+ * fades only; Android's bottom sheet either way.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -125,7 +132,7 @@ public class ActionSheetTest {
                     shell.safeAreaProperty().set(safeArea);
                     var sheet = new ActionSheet("ActionSheet", "Arm, 3 modules").action("Share", () -> {
                     });
-                    sheet.show(shell);
+                    sheet.showCentered(shell);
                     shell.finishTransitions();
                     MobileRoot.of(shell).applyCss();
                     MobileRoot.of(shell).layout();
@@ -163,7 +170,7 @@ public class ActionSheetTest {
             return scene;
         }, 393, 700);
         var sheet = FxPlatform.runAndWait(() -> new ActionSheet(null, null).action("Share", runs::incrementAndGet));
-        FxPlatform.runAndWait(() -> sheet.show(shell));
+        FxPlatform.runAndWait(() -> sheet.showCentered(shell));
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
             assertTrue(shell.isSheetShowing());
@@ -192,7 +199,7 @@ public class ActionSheetTest {
                 MobileRoot.of(shell).layout();
                 var sheet = new ActionSheet(null, null).action("Share", () -> {
                 });
-                sheet.show(shell);
+                sheet.showCentered(shell);
                 MobileRoot.of(shell).applyCss();
                 assertEquals(16, sheet.snappedBottomInset(), platform.name());
                 shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));
@@ -200,6 +207,222 @@ public class ActionSheetTest {
                 assertEquals(34, sheet.snappedBottomInset(), platform.name());
             });
         }
+    }
+
+    // UIAlertController's action sheet with a sourceView on iOS 27 (round-280624c item 12): a popover 240 pt wide
+    // pointing at the source, without Cancel and without a dim
+    @Test
+    public void iosFromASourceIsAPopoverAtIt() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, MobileTheme.Animations.OFF);
+            var source = source(shell, 300, 120);
+            var runs = new AtomicInteger();
+            var sheet = new ActionSheet("Title", "Message").action("Share", runs::incrementAndGet);
+            sheet.show(source);
+            layOut(shell);
+            assertFalse(shell.isSheetShowing(), "no sheet");
+            var popover = popover(shell);
+            assertSame(sheet, popover.getContent());
+            assertEquals(Side.TOP, popover.getArrowSide());
+            assertEquals(240, popover.getBubble().getWidth());
+            assertEquals(bounds(source).getMaxY() + 13, bounds(popover.getBubble()).getMinY(), 0.5, "below the source");
+            var cancel = sheet.lookup(".cancel");
+            assertFalse(cancel.isVisible(), "no Cancel");
+            assertFalse(cancel.isManaged(), "no Cancel");
+
+            var action = sheet.lookup(".action");
+            action.fireEvent(mouse(action, MouseEvent.MOUSE_PRESSED));
+            action.fireEvent(mouse(action, MouseEvent.MOUSE_RELEASED));
+            assertEquals(1, runs.get());
+            assertNull(popover.getParent(), "closed");
+
+            sheet.show(source);
+            layOut(shell);
+            assertTrue(MobileRoot.of(shell).back());
+            assertNull(popover(shell), "back closes it");
+            assertEquals(1, runs.get());
+        });
+    }
+
+    // the popover as measured on iOS 27: alpha and scale on spring(0.345, 0.80) out of the arrow's tip at the source,
+    // back into it on spring(0.373, 0.85)
+    @Test
+    public void iosFromASourceGrowsOutOfItsArrow() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, MobileTheme.Animations.FULL);
+            var source = source(shell, 300, 120);
+            new ActionSheet("Title", "Message").action("Share", () -> {
+            }).show(source);
+            var popover = popover(shell);
+            var bubble = popover.getBubble();
+            double tipX = bounds(source).getCenterX();
+            double tipY = bounds(source).getMaxY();
+            var in = (SpringTransition) popover.current;
+            assertEquals(0, popover.getOpacity());
+            SpringTransitions.interpolate(in, 1);
+            var shownAt = bounds(bubble);
+            assertEquals(240, shownAt.getWidth());
+
+            double shown = 1 + new Spring(0.345, 0.80).displacement(-1, 0, 0.1);
+            SpringTransitions.interpolate(in, 0.1 / in.getCycleDuration().toSeconds());
+            assertEquals(shown, popover.getOpacity(), 1E-9, "the alpha");
+            assertGrown(shownAt, tipX, tipY, shown, bounds(bubble));
+            SpringTransitions.interpolate(in, 1);
+
+            popover.close();
+            var out = (SpringTransition) popover.current;
+            double left = new Spring(0.373, 0.85).displacement(1, 0, 0.1);
+            SpringTransitions.interpolate(out, 0.1 / out.getCycleDuration().toSeconds());
+            assertEquals(left, popover.getOpacity(), 1E-9, "the alpha leaves");
+            assertGrown(shownAt, tipX, tipY, left, bounds(bubble));
+            assertNotNull(popover.getParent(), "until it has shrunk");
+        });
+    }
+
+    // UIAlertController's action sheet without a source on iOS 27: the alert's spring(0.275, 1.0) for the dim, the
+    // alpha and the zoom from 1.2, no slide, and the dim and the alpha on the way out
+    @Test
+    public void iosWithoutASourceZoomsAsTheAlert() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, MobileTheme.Animations.FULL);
+            var sheet = new ActionSheet("Title", "Message").action("Share", () -> {
+            });
+            sheet.showCentered(shell);
+            var modal = ModalSheet.of(sheet);
+            var card = modal.lookup(".sheet-scroll");
+            var scrim = modal.lookup(".scrim");
+            double shown = 1 + new Spring(0.275, 1.0).displacement(-1, 0, 0.1);
+
+            var in = (SpringTransition) modal.motion;
+            assertEquals(1.2, card.getScaleX());
+            assertEquals(0, card.getOpacity());
+            assertEquals(0, scrim.getOpacity());
+            SpringTransitions.interpolate(in, 0.1 / in.getCycleDuration().toSeconds());
+            assertEquals(shown, card.getOpacity(), 1E-9, "the alpha");
+            assertEquals(shown, scrim.getOpacity(), 1E-9, "the dim");
+            assertEquals(1.2 - 0.2 * shown, card.getScaleX(), 1E-9, "the zoom");
+            assertEquals(card.getScaleX(), card.getScaleY());
+            assertEquals(0, card.getTranslateY(), "no slide");
+            SpringTransitions.interpolate(in, 1);
+            assertEquals(1, card.getScaleX());
+
+            shell.closeSheet();
+            var out = (SpringTransition) modal.motion;
+            SpringTransitions.interpolate(out, 0.1 / out.getCycleDuration().toSeconds());
+            assertEquals(1 - shown, card.getOpacity(), 1E-9, "the alpha leaves");
+            assertEquals(1 - shown, scrim.getOpacity(), 1E-9, "the dim leaves");
+            assertEquals(1, card.getScaleX(), "no zoom on the way out");
+            assertEquals(0, card.getTranslateY(), "no slide on the way out");
+        });
+    }
+
+    // Reduce Motion on iOS 27 left the alpha alone on the same springs, also with Prefer Cross-Fade Transitions
+    @Test
+    public void iosReducedOnlyFades() {
+        for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.REDUCED, MobileTheme.Animations.CROSS_FADE}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = shell(MobileOs.IOS, level);
+                var source = source(shell, 300, 120);
+                new ActionSheet("Title", null).action("Share", () -> {
+                }).show(source);
+                var popover = popover(shell);
+                var in = (SpringTransition) popover.current;
+                SpringTransitions.interpolate(in, 0.1 / in.getCycleDuration().toSeconds());
+                assertEquals(1 + new Spring(0.345, 0.80).displacement(-1, 0, 0.1), popover.getOpacity(), 1E-9, level + " the alpha");
+                assertEquals(240, bounds(popover.getBubble()).getWidth(), level + " at its size");
+                popover.close();
+                var out = (SpringTransition) popover.current;
+                SpringTransitions.interpolate(out, 0.1 / out.getCycleDuration().toSeconds());
+                assertEquals(240, bounds(popover.getBubble()).getWidth(), level + " at its size on the way out");
+
+                var sheet = new ActionSheet("Title", null).action("Share", () -> {
+                });
+                sheet.showCentered(shell);
+                var modal = ModalSheet.of(sheet);
+                var card = modal.lookup(".sheet-scroll");
+                var fade = (SpringTransition) modal.motion;
+                SpringTransitions.interpolate(fade, 0.1 / fade.getCycleDuration().toSeconds());
+                assertEquals(1 + new Spring(0.275, 1.0).displacement(-1, 0, 0.1), card.getOpacity(), 1E-9, level + " the alpha");
+                assertEquals(1, card.getScaleX(), level + " no zoom");
+                assertEquals(0, card.getTranslateY(), level + " no slide");
+            });
+        }
+    }
+
+    // Material's modal bottom sheet from a source and without one alike, coming up from the bottom
+    @Test
+    public void androidBottomSheetEitherWay() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, MobileTheme.Animations.FULL);
+            var source = source(shell, 300, 120);
+            for (boolean fromSource : new boolean[]{true, false}) {
+                var sheet = new ActionSheet("Title", null).action("Share", () -> {
+                });
+                if (fromSource) {
+                    sheet.show(source);
+                } else {
+                    sheet.showCentered(shell);
+                }
+                String how = fromSource ? "from a source" : "without one";
+                assertTrue(shell.isSheetShowing(), how);
+                assertNull(popover(shell), how);
+                var modal = ModalSheet.of(sheet);
+                assertFalse(modal.motion instanceof SpringTransition, how + " Material's curves");
+                assertTrue(modal.lookup(".sheet-scroll").getTranslateY() > 0, how + " comes up");
+                shell.finishTransitions();
+                layOut(shell);
+                assertEquals(852, sceneY(sheet) + sheet.getHeight(), how + " at the bottom");
+                assertEquals(393, sheet.lookup(".body").getLayoutBounds().getWidth(), how);
+                shell.closeSheet();
+                shell.finishTransitions();
+            }
+        });
+    }
+
+    // out of the tip: each edge of the shown bubble moved toward the tip by the scale
+    private static void assertGrown(Bounds shownAt, double tipX, double tipY, double scale, Bounds at) {
+        assertEquals(240 * scale, at.getWidth(), 1E-4, "the scale");
+        assertEquals(shownAt.getHeight() * scale, at.getHeight(), 1E-4, "the scale");
+        assertEquals(tipX + (shownAt.getMinX() - tipX) * scale, at.getMinX(), 1.5, "out of the arrow's tip");
+        assertEquals(tipY + (shownAt.getMinY() - tipY) * scale, at.getMinY(), 1.5, "out of the arrow's tip");
+    }
+
+    private static Shell shell(MobileOs platform, MobileTheme.Animations animations) {
+        var shell = new Shell();
+        shell.addTab("Page", Icons.CHECK, new Page("Page") {
+            @Override
+            public Node getContent() {
+                return new StackPane();
+            }
+        });
+        var scene = new Scene(new MobileRoot(shell), 393, 852);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        FxPlatform.setAnimations(scene, animations);
+        layOut(shell);
+        return shell;
+    }
+
+    private static void layOut(Shell shell) {
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).layout();
+    }
+
+    // a 40 x 40 button centred at x, y
+    private static Region source(Shell shell, double x, double y) {
+        var source = new Region();
+        source.setManaged(false);
+        source.resizeRelocate(x - 20, y - 20, 40, 40);
+        shell.getChildren().add(source);
+        layOut(shell);
+        return source;
+    }
+
+    private static Popover popover(Shell shell) {
+        return (Popover) MobileRoot.of(shell).lookup(".scene-popover");
+    }
+
+    private static Bounds bounds(Node node) {
+        return node.localToScene(node.getLayoutBounds());
     }
 
     private static double sceneX(Node node) {

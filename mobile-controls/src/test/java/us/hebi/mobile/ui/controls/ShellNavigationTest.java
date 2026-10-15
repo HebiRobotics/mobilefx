@@ -536,7 +536,7 @@ public class ShellNavigationTest {
     }
 
     // DrawerLayout as measured on the S20 (findings of the Android survey, part 3): closing decelerates like a
-    // released drawer, the last pixel after about 400 ms, where the side sheet keeps Material's accelerating exit
+    // released drawer, the last pixel after about 400 ms, where the side sheet keeps SideSheetDialog's exit
     @Test
     public void androidDrawerClosesAsMeasured() {
         FxPlatform.runAndWait(() -> {

@@ -21,9 +21,12 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.transform.Scale;
 import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.ui.controls.motion.Spring;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 import java.util.List;
 
@@ -60,6 +63,7 @@ public class Popover extends StackPane implements Overlay {
         // in the layer's coordinates, sized by layoutChildren
         frame.setAutoSizeChildren(false);
         frame.setManaged(false);
+        frame.getTransforms().add(grown);
         getChildren().addAll(scrim, frame);
     }
 
@@ -84,8 +88,8 @@ public class Popover extends StackPane implements Overlay {
             }
         }
         remove();
-        boolean compact = shell != null ? shell.widthClassProperty().get() == Shell.WidthClass.COMPACT
-                : host.getWidth() < Shell.MEDIUM_WIDTH;
+        boolean compact = !grows && (shell != null ? shell.widthClassProperty().get() == Shell.WidthClass.COMPACT
+                : host.getWidth() < Shell.MEDIUM_WIDTH);
         if (inSheet && !compact) {
             // the leaving sheet keeps its height on the way out while the bubble takes the content
             var sheet = (Region) getContent().getParent();
@@ -123,7 +127,9 @@ public class Popover extends StackPane implements Overlay {
         requestLayout();
         host.layout();
         stopMotion();
-        if (Motion.isOn(this)) {
+        if (grows && Motion.isOn(this)) {
+            current = grow(0, 1, Motion.POPOVER_GROW, null);
+        } else if (Motion.isOn(this)) {
             playMotion(fade(0, 1, Motion.MEDIUM));
         }
     }
@@ -141,9 +147,15 @@ public class Popover extends StackPane implements Overlay {
         closing = true;
         // the page underneath takes taps while it fades
         setMouseTransparent(true);
+        // from where it is, e.g. still on its way in
+        double shown = current instanceof SpringTransition growing ? growing.getValue() : 1;
         stopMotion();
         if (!Motion.isOn(this)) {
             remove();
+            return;
+        }
+        if (grows) {
+            current = grow(shown, 0, Motion.POPOVER_SHRINK, this::remove);
             return;
         }
         var exit = fade(1, 0, Motion.SHORT);
@@ -259,6 +271,16 @@ public class Popover extends StackPane implements Overlay {
             }
         }
         arrow.relocate(snapPositionX(centerX - arrowWidth / 2), snapPositionY(centerY - arrowHeight / 2));
+        grown.setPivotX(switch (arrowSide) {
+            case LEFT -> centerX - arrowHeight / 2;
+            case RIGHT -> centerX + arrowHeight / 2;
+            default -> centerX;
+        });
+        grown.setPivotY(switch (arrowSide) {
+            case TOP -> centerY - arrowHeight / 2;
+            case BOTTOM -> centerY + arrowHeight / 2;
+            default -> centerY;
+        });
         arrow.setRotate(switch (arrowSide) {
             case TOP -> 0;
             case BOTTOM -> 180;
@@ -322,6 +344,28 @@ public class Popover extends StackPane implements Overlay {
         }
     }
 
+    // UIAlertController's action sheet from a source: the alpha on the spring, and the scale out of the arrow's tip
+    // unless reduced
+    private SpringTransition grow(double from, double to, Spring spring, Runnable end) {
+        boolean scales = !Motion.isReduced(this);
+        var grow = new SpringTransition(PRECISION, shown -> {
+            setOpacity(Math.max(0, Math.min(1, shown)));
+            if (scales) {
+                grown.setX(Math.max(0, shown));
+                grown.setY(Math.max(0, shown));
+            }
+        });
+        grow.set(from);
+        if (end != null) {
+            grow.setOnFinished(event -> end.run());
+        }
+        grow.animateTo(spring, to);
+        if (end != null && grow.getStatus() == Animation.Status.STOPPED) {
+            end.run();
+        }
+        return grow;
+    }
+
     private FadeTransition fade(double from, double to, Duration duration) {
         var fade = new FadeTransition(duration, this);
         fade.setFromValue(from);
@@ -351,6 +395,8 @@ public class Popover extends StackPane implements Overlay {
             current = null;
         }
         setOpacity(1);
+        grown.setX(1);
+        grown.setY(1);
     }
 
     private final ObjectProperty<Region> content = new SimpleObjectProperty<>(this, "content");
@@ -379,10 +425,12 @@ public class Popover extends StackPane implements Overlay {
         }
     };
     private final Group frame = new Group(arrow, bubble);
+    // the bubble's scale about the arrow's tip while it grows
+    private final Scale grown = new Scale();
     private final InvalidationListener anchorMoved = obs -> anchorMoved();
     // the bubble in place of the sheet and back, a move between medium and expanded keeps the bubble
     private final ChangeListener<Shell.WidthClass> widthChanged = (obs, old, value) -> {
-        if ((old == Shell.WidthClass.COMPACT) != (value == Shell.WidthClass.COMPACT) && isShowing()) {
+        if ((old == Shell.WidthClass.COMPACT) != (value == Shell.WidthClass.COMPACT) && isShowing() && !this.grows) {
             show(this.anchor);
         }
     };
@@ -394,6 +442,11 @@ public class Popover extends StackPane implements Overlay {
     private Side arrowSide;
     private boolean inSheet;
     private boolean closing;
-    private Animation current;
+    // on the way in or out, also for the tests
+    Animation current;
+    // an action sheet's from a source on iOS (ActionSheet): a bubble also at the compact width, growing out of its arrow
+    boolean grows;
+
+    private static final double PRECISION = 0.002;
 
 }

@@ -207,7 +207,8 @@
 );
 // UIAlertController's action sheet of iOS 27 is the alert's card: 320 pt wide with a radius of 34, the title
 // 22 pt below the top and 30 pt from the sides, the message 7.67 pt below it, the actions as capsules of
-// 288 x 48 pt 8 pt apart, the first 20.33 pt below the message, the last 16 pt above the bottom
+// 288 x 48 pt 8 pt apart, the first 20.33 pt below the message, the last 16 pt above the bottom. From a source
+// a popover 240 pt wide
 @use "mobile/action-sheet" with (
   $platform: ios,
   $action-height: 48px,
@@ -221,7 +222,8 @@
   $card-width: 320px,
   $card-padding: 22px 16px 16px 16px,
   $action-spacing: 8px,
-  $action-radius: shape.$radius-full
+  $action-radius: shape.$radius-full,
+  $popover-width: 240px
 );
 @use "mobile/snackbar" with (
   $platform: ios,

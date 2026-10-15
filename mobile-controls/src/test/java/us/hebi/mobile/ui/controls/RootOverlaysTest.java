@@ -186,7 +186,7 @@ public class RootOverlaysTest {
             var passed = new ArrayList<KeyEvent>();
             root.getScene().addEventHandler(KeyEvent.KEY_RELEASED, passed::add);
             new ActionSheet("Arm", null).action("Share", () -> {
-            }).show(content);
+            }).showCentered(content);
             SceneDialog.message("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(content, result -> {
             });
             assertEquals(1, overlays(root, Layer.SHEET).size());
@@ -543,7 +543,7 @@ public class RootOverlaysTest {
             var shows = new LinkedHashMap<String, Executable>();
             shows.put("sheet", () -> ModalSheet.show(host, new BottomSheet("Sheet"), null));
             shows.put("the shell's sheet", () -> shell.showSheet(new BottomSheet("Sheet")));
-            shows.put("action sheet", () -> new ActionSheet("Arm", null).show(shell));
+            shows.put("action sheet", () -> new ActionSheet("Arm", null).showCentered(shell));
             shows.put("side sheet", () -> new SideSheet("Filters", new Label("Content")).show(host));
             shows.put("the shell's drawer", shell::openDrawer);
             shows.put("dialog", () -> SceneDialog.message("Delete?", null, ButtonType.OK).show(host, result -> {

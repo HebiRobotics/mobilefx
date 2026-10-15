@@ -1841,8 +1841,8 @@ public class SceneMenuTest {
                     show(control);
                     var shown = menu(page.root);
                     var frame = shown.lookup(".menu-surface").getParent();
-                    assertEquals(ios ? 0.6 : 1, scale(frame).getX(), 1E-9, what + ": grows from its control");
-                    assertEquals(ios ? 0.6 : 0.5, scale(frame).getY(), 1E-9, what);
+                    assertEquals(ios ? 0.6 : 0.8, scale(frame).getX(), 1E-9, what + ": grows from its control");
+                    assertEquals(ios ? 0.6 : 0.8, scale(frame).getY(), 1E-9, what);
                     assertEquals(0, scale(frame).getPivotY(), 0, what + ": from its edge at the control");
                     assertEquals(0, frame.getOpacity(), 0, what + ": fades in");
                     assertTrue(frame.isCache(), what + ": a texture while it moves");
@@ -1870,6 +1870,16 @@ public class SceneMenuTest {
                     assertTrue(menu.isShowing(), what);
                     assertFalse(menu.isMouseTransparent(), what);
                     hide(control);
+                    if (!ios) {
+                        // Views' popup unfolds from half its height with the easing scheme
+                        FxPlatform.setAndroidMotion(page.scene, MobileTheme.AndroidMotion.EASING);
+                        page.root.applyCss();
+                        show(control);
+                        var frame = menu.lookup(".menu-surface").getParent();
+                        assertEquals(1, scale(frame).getX(), 1E-9, what + ": easing");
+                        assertEquals(0.5, scale(frame).getY(), 1E-9, what + ": easing");
+                        hide(control);
+                    }
                     MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
                 });
                 FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> menu.getParent() == null));

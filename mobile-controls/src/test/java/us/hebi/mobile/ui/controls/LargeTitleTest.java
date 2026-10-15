@@ -1,5 +1,6 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.scene.Node;
@@ -143,6 +144,46 @@ public class LargeTitleTest {
                 scrollTo(shell, page.scroll, large.getHeight() + 1);
                 assertEquals(1, bar.lookup(".title").getOpacity(), 0.02, size + " collapsed");
                 assertFalse(large.isVisible());
+            }
+        });
+    }
+
+    // Compose's medium and large bars take the scrolled container colour 1:1 with their title's collapse, on
+    // FastOutLinearInEasing, here as the layer over the whole bar. The small bar keeps :scrolled, iOS neither.
+    @Test
+    public void blendsTheScrolledColourWithTheCollapse() {
+        FxPlatform.runAndWait(() -> {
+            var scrolled = PseudoClass.getPseudoClass("scrolled");
+            for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
+                for (var size : TopAppBar.TitleSize.values()) {
+                    var page = new ScrollPage(size);
+                    var shell = shell(platform, page, true);
+                    var bar = page.getTopAppBar();
+                    var layer = (Region) bar.lookup(".scrolled-container");
+                    boolean blends = platform == MobileOs.ANDROID && size != TopAppBar.TitleSize.SMALL;
+                    String of = platform + " " + size;
+                    assertEquals(platform == MobileOs.ANDROID, layer.getBackground() != null, of + " coloured by the stylesheet");
+                    assertEquals(bar.getLayoutBounds(), layer.getBoundsInParent(), of + " over the whole bar");
+                    // the collapsed fraction, for the small bar 0, 30 and 200 px
+                    for (double fraction : new double[]{0, 0.5, 1}) {
+                        double height = bar.getLargeTitle().getHeight();
+                        double pixels = size == TopAppBar.TitleSize.SMALL ? (fraction == 0 ? 0 : fraction == 0.5 ? 30 : 200) : fraction * height;
+                        scrollTo(shell, page.scroll, pixels);
+                        String at = of + " at " + fraction;
+                        double opacity = blends ? Motion.FAST_OUT_LINEAR_IN.interpolate(0.0, 1.0, fraction) : 0;
+                        assertEquals(opacity, layer.getOpacity(), 0.01, at);
+                        // which only Android's stylesheet colours
+                        assertEquals(size == TopAppBar.TitleSize.SMALL && pixels > 0, bar.getPseudoClassStates().contains(scrolled), at + " :scrolled");
+                    }
+                    if (blends) {
+                        // half way, eased: slow at first
+                        scrollTo(shell, page.scroll, bar.getLargeTitle().getHeight() / 2);
+                        assertTrue(layer.getOpacity() > 0.2 && layer.getOpacity() < 0.4, of + " half way at " + layer.getOpacity());
+                        bar.setContextual(true);
+                        shell.applyCss();
+                        assertFalse(layer.isVisible(), of + " contextual keeps the accent");
+                    }
+                }
             }
         });
     }

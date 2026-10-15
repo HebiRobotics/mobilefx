@@ -1,6 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.animation.Animation;
+import javafx.animation.AnimationTimer;
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.ParallelTransition;
@@ -154,7 +155,7 @@ public class Snackbar extends StackPane {
             fade.setFromValue(0);
             fade.setToValue(1);
             fade.setInterpolator(Interpolator.LINEAR);
-            playMotion(fade);
+            playEnter(fade);
         } else if (Motion.isOn(this)) {
             if (material) {
                 // Compose's SnackbarHost: FastEffects and FastSpatial
@@ -163,19 +164,19 @@ public class Snackbar extends StackPane {
                 var fade = new FadeTransition(Motion.duration(effects, Motion.SNACKBAR_IN), bar);
                 fade.setFromValue(0);
                 fade.setToValue(1);
-                fade.setInterpolator(Motion.curve(effects, Interpolator.LINEAR));
+                fade.setInterpolator(Motion.curve(effects, Motion.EMPHASIZED));
                 var scale = new ScaleTransition(Motion.duration(spatial, Motion.SNACKBAR_IN), bar);
                 scale.setFromX(0.8);
                 scale.setFromY(0.8);
                 scale.setToX(1);
                 scale.setToY(1);
-                scale.setInterpolator(Motion.curve(spatial, Motion.ENTER));
-                playMotion(new ParallelTransition(fade, scale));
+                scale.setInterpolator(Motion.curve(spatial, Motion.EMPHASIZED));
+                playEnter(new ParallelTransition(fade, scale));
             } else {
                 var slide = new SpringTransition(PRECISION, bar::setTranslateY);
                 slide.set(-prefHeight(host.getWidth()));
                 slide.animateTo(Motion.BANNER, 0);
-                playMotion(slide);
+                playEnter(slide);
             }
         }
         timeout.playFromStart();
@@ -203,10 +204,11 @@ public class Snackbar extends StackPane {
         Animation exit;
         boolean material = motion.get() == Motion.Style.ANDROID;
         if (material || Motion.isCrossFade(this)) {
-            Spring effects = material && !Motion.isCrossFade(this) ? Motion.Token.FAST_EFFECTS.spring(scheme.get(), this) : null;
+            boolean emphasized = material && !Motion.isCrossFade(this);
+            Spring effects = emphasized ? Motion.Token.FAST_EFFECTS.spring(scheme.get(), this) : null;
             var fade = new FadeTransition(Motion.duration(effects, material ? Motion.SNACKBAR_OUT : Motion.CROSS_FADE), bar);
             fade.setToValue(0);
-            fade.setInterpolator(Motion.curve(effects, Interpolator.LINEAR));
+            fade.setInterpolator(Motion.curve(effects, emphasized ? Motion.EMPHASIZED : Interpolator.LINEAR));
             exit = fade;
         } else {
             var slide = new SpringTransition(PRECISION, bar::setTranslateY);
@@ -245,6 +247,28 @@ public class Snackbar extends StackPane {
     private void playMotion(Animation animation) {
         current = animation;
         animation.play();
+    }
+
+    // From the frame after the bar's first, which held it where it starts: ValueAnimator also starts its time
+    // only once its first frame is drawn, and the S20 took longer for this one than the enter lasts
+    private void playEnter(Animation enter) {
+        current = enter;
+        enter.play();
+        enter.pause();
+        enter.jumpTo(Duration.ZERO);
+        new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                if (current != enter) {
+                    stop();
+                } else if (++pulses == 2) {
+                    stop();
+                    enter.play();
+                }
+            }
+
+            private int pulses;
+        }.start();
     }
 
     private void stopMotion() {

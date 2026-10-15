@@ -780,24 +780,30 @@ public class SamplerPages {
     }
 
     // The first page's FAB is the last action of the top bar on iOS, the menu button opens the drawer. Its last
-    // row pushes a page, which iOS's swipe from the left edge leaves, and the button in its bar opens an action
-    // sheet over the page. As an app's, the shell is the content of a root, on which its overlays show.
+    // row pushes a page, which iOS's swipe from the left edge leaves, the row before it opens an action sheet
+    // without a source and the button in its bar one from the button. As an app's, the shell is the content of a
+    // root, on which its overlays show.
     private static Region shell() {
         var shell = sampleShell(PHONE_WIDTH);
         var first = (SamplePage) shell.getCurrentPage();
+        var centered = listItem("Action sheet without a source", null, ListItem.Accessory.NONE);
+        centered.gestures().onTap(() -> actionSheet().showCentered(shell));
         var push = listItem("Push a page", null, ListItem.Accessory.DISCLOSURE);
         push.gestures().onTap(() -> shell.push(new SamplePage("Pushed")));
-        first.content.getChildren().add(push);
+        first.content.getChildren().addAll(centered, push);
         var actions = new Button("Actions");
         actions.getStyleClass().add("flat");
-        actions.setOnAction(event -> new ActionSheet("ActionSheet", "Arm, 3 modules")
+        actions.setOnAction(event -> actionSheet().show(actions));
+        first.getTopAppBar().setActions(actions);
+        return new MobileRoot(shell);
+    }
+
+    private static ActionSheet actionSheet() {
+        return new ActionSheet("ActionSheet", "Arm, 3 modules")
                 .action("Share", () -> {
                 })
                 .action("Delete", () -> {
-                }).destructive()
-                .show(shell));
-        first.getTopAppBar().setActions(actions);
-        return new MobileRoot(shell);
+                }).destructive();
     }
 
     private static Region navigationDrawer() {

@@ -167,7 +167,7 @@ public class ShellBackTest {
             var snackbar = new Snackbar("Saved");
             snackbar.show(shell);
             new ActionSheet(null, null).action("Share", () -> {
-            }).show(shell);
+            }).showCentered(shell);
             assertTrue(shell.isSheetShowing());
 
             assertTrue(shell.back());

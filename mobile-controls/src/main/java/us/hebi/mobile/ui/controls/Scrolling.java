@@ -32,6 +32,7 @@ import us.hebi.mobile.ui.controls.motion.Spring;
 import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 import java.util.function.DoubleConsumer;
+import java.util.function.DoubleSupplier;
 import java.util.function.DoubleUnaryOperator;
 import java.util.function.LongSupplier;
 
@@ -152,10 +153,12 @@ public class Scrolling {
      * Where the content settles once a finger let go of it without a fling or its fling ran out, e.g. a large title
      * that shows whole or not at all
      *
-     * @param snap from the pixels the content is scrolled to the pixels it settles at
+     * @param snap   from the pixels the content is scrolled to the pixels it settles at
+     * @param height [px] of the top app bar that settles with it, for the time of the easing scheme's snap
      */
-    Scrolling onRest(DoubleUnaryOperator snap) {
+    Scrolling onRest(DoubleUnaryOperator snap, DoubleSupplier height) {
         this.snap = snap;
+        snapHeight = height;
         return this;
     }
 
@@ -438,9 +441,13 @@ public class Scrolling {
         }
         settle.set(offset);
         if (android) {
-            // Compose's snap from rest on the scheme's effects spring
+            // Compose's snap from rest on the scheme's effects spring, Views' with the easing scheme
             var spring = Motion.Token.DEFAULT_EFFECTS.spring(scheme(), scroll);
-            settle.animateTo(spring != null ? spring : Motion.TOP_APP_BAR_SNAP, to, 0);
+            if (spring != null) {
+                settle.animateTo(spring, to, 0);
+            } else {
+                settle.animateTo(to, Motion.topAppBarSnap(Math.abs(to - offset), snapHeight.getAsDouble()), Motion.DECELERATE);
+            }
         } else {
             settle.animateTo(Motion.TITLE_SNAP, to, velocity);
         }
@@ -1222,6 +1229,7 @@ public class Scrolling {
     private Skin<?> barSkin;
     private Pull pull;
     private DoubleUnaryOperator snap;
+    private DoubleSupplier snapHeight;
     private DoubleConsumer edgeFling;
     private double start = Double.NaN;
     // the press is on a list inside that scrolls the same way

@@ -200,6 +200,11 @@ public class Motion {
     // UIAlertController's present and dismiss: the dim and the alpha, on the way in also the scale from 1.2, which
     // Reduce Motion leaves out, measured on iOS 27 with the same 0.404 s alpha spring
     static final Spring ALERT = new Spring(0.275, 1.0);
+    // UIAlertController's action sheet from a source, a popover: its alpha and its scale out of the arrow's tip and
+    // back, Reduce Motion only the alpha, measured on iOS 27 as stiffness 331.9 and damping 29.15 (0.494 s) in,
+    // 284.0 and 28.65 (0.516 s) out
+    static final Spring POPOVER_GROW = new Spring(0.345, 0.80);
+    static final Spring POPOVER_SHRINK = new Spring(0.373, 0.85);
     // the keyboard both ways, read on iOS 27 from the Core Animation objects UIKit created, while its notification
     // says 0.383 s on curve 7
     static final Spring KEYBOARD = new Spring(0.267, 1.0);
@@ -253,10 +258,11 @@ public class Motion {
     static final Duration SCRIM_IN = Duration.millis(400);
     static final Duration SCRIM_OUT = Duration.millis(350);
     static final Interpolator SHEET_CLOSING = Interpolator.SPLINE(0.34, 0.10, 0.49, 0.34);
-    // a modal drawer or side sheet in with emphasized decelerate and the side sheet out with emphasized accelerate,
-    // not measured. The drawer goes out like a released one, see settleDuration
-    static final Duration SIDE_SHEET_OPEN = Duration.millis(400);
-    static final Duration SIDE_SHEET_CLOSE = Duration.millis(200);
+    // a modal drawer or side sheet in and the side sheet out, SideSheetDialog's window animations with the emphasized
+    // curve (m3_side_sheet_enter_from_right, exit_to_right), not measured. The drawer goes out like a released one,
+    // see settleDuration
+    static final Duration SIDE_SHEET_OPEN = Duration.millis(275);
+    static final Duration SIDE_SHEET_CLOSE = Duration.millis(275);
     // a menu expands from its edge at the control while it fades in, not measured
     static final Duration MENU_EXPAND = Duration.millis(250);
     // a menu fades out without a scale, a box's list of values faster, measured on the S20
@@ -285,11 +291,13 @@ public class Motion {
     static final Duration RADIO_FILL = Duration.millis(110);
     static final Duration RADIO_GAP_DELAY = Duration.millis(205);
     static final Duration RADIO_GAP = Duration.millis(125);
-    // TabLayout's indicator to the selected tab, with the emphasized curve, not measured
-    static final Duration TAB_INDICATOR = Duration.millis(250);
-    // Snackbar's fade in with a scale from 0.8, and its fade out
-    static final Duration SNACKBAR_IN = Duration.millis(150);
-    static final Duration SNACKBAR_OUT = Duration.millis(75);
+    // TabLayout's indicator to the selected tab, motionDurationLong2 with the emphasized curve
+    // (Base.Widget.Material3.TabLayout), not measured
+    static final Duration TAB_INDICATOR = Duration.millis(500);
+    // Snackbar's fade in with a scale from 0.8 and its fade out, motionDurationLong2 and Medium1 with the emphasized
+    // curve under Theme.Material3 (BaseTransientBottomBar), measured on the S20 as 504 and about 250 ms
+    static final Duration SNACKBAR_IN = Duration.millis(500);
+    static final Duration SNACKBAR_OUT = Duration.millis(250);
     // MaterialAlertDialog's window animation as measured on the S20: the card grows from 0.86 with ENTER, within 1 %
     // of its size after 166 ms (here 173), and fades in sooner, the dim is linear, card and dim fade out together
     static final Duration DIALOG_IN = Duration.millis(400);
@@ -301,6 +309,8 @@ public class Motion {
     static final Duration LINEAR_INDETERMINATE = Duration.millis(1800);
     // the ends of the arc and of the segments, Android's FastOutSlowInInterpolator
     static final Interpolator FAST_OUT_SLOW_IN = Interpolator.SPLINE(0.4, 0, 0.2, 1);
+    // Compose's FastOutLinearInEasing, with which the medium and large top app bars take their scrolled colour
+    static final Interpolator FAST_OUT_LINEAR_IN = Interpolator.SPLINE(0.4, 0, 1, 1);
     // EdgeEffect's stretch recedes with NATURAL_FREQUENCY 24.657 rad/s and DAMPING_RATIO 0.98 (AOSP, Android 12)
     static final Spring STRETCH = new Spring(2 * Math.PI / 24.657, 0.98);
     // a flung page: OverScroller's fling with ViewConfiguration's scroll friction and maximum fling velocity [dp/s],
@@ -366,9 +376,32 @@ public class Motion {
         private final Spring expressiveReduced;
     }
 
-    // the enter always top app bar to its nearer end at rest with the easing scheme: Compose 1.3's snap before the
-    // motion schemes, spring(Spring.StiffnessMediumLow), from memory
-    static final Spring TOP_APP_BAR_SNAP = new Spring(2 * Math.PI / Math.sqrt(400), 1);
+    /**
+     * The enter always top app bar to its nearer end at rest with the easing scheme, as Views' AppBarLayout snaps:
+     * (distance / height + 1) * 150 ms, at most its MAX_OFFSET_ANIMATION_DURATION of 600 ms, with {@link #DECELERATE}
+     * (material-components-android, AppBarLayout.BaseBehavior.animateOffsetTo without a velocity)
+     *
+     * @param distance [px] the bar moves
+     * @param height   [px] of the whole bar
+     */
+    static Duration topAppBarSnap(double distance, double height) {
+        return Duration.millis(Math.min(600, (int) ((distance / height + 1) * 150)));
+    }
+
+    /**
+     * Android's DecelerateInterpolator with its default factor of 1
+     */
+    static final Interpolator DECELERATE = new Interpolator() {
+        @Override
+        protected double curve(double t) {
+            return 1 - (1 - t) * (1 - t);
+        }
+
+        @Override
+        public String toString() {
+            return "Motion.DECELERATE";
+        }
+    };
 
     /**
      * How long a spring takes from rest to its target, for the key frames and transitions that play it with

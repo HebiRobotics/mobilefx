@@ -1279,6 +1279,15 @@ $ios-safe-area-bottom: 34px !default;
     &:scrolled {
       -fx-background-color: -color-bg-overlay;
     }
+
+    // the same over the medium and large bars, which TopAppBar fades in as their title collapses
+    > .scrolled-container {
+      -fx-background-color: -color-bg-overlay;
+    }
+
+    &:contextual > .scrolled-container {
+      visibility: hidden;
+    }
   }
 
   &:contextual {

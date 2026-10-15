@@ -6126,6 +6126,12 @@ Text {
 .top-app-bar:scrolled {
   -fx-background-color: -color-bg-overlay;
 }
+.top-app-bar > .scrolled-container {
+  -fx-background-color: -color-bg-overlay;
+}
+.top-app-bar:contextual > .scrolled-container {
+  visibility: hidden;
+}
 .top-app-bar:contextual {
   -fx-background-color: -color-accent-emphasis;
 }

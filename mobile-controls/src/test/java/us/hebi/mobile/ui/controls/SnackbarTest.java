@@ -1,5 +1,6 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.animation.AnimationTimer;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Insets;
@@ -14,6 +15,7 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -151,6 +153,58 @@ public class SnackbarTest {
         FxPlatform.runAndWait(() -> snackbar.show(host));
         assertTrue(FxPlatform.runAndWait(() -> shown(host).contains(snackbar)));
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !shown(host).contains(snackbar)));
+    }
+
+    // the S20 took longer for the snackbar's first frame than its enter lasts (round 280624c), so the bar was there at once:
+    // it starts on the frame after, as ValueAnimator starts its time once its first frame is drawn
+    @Test
+    public void entersAfterASlowFirstFrame() throws Exception {
+        var host = FxPlatform.runAndWait(() -> new MobileRoot());
+        var scene = FxPlatform.showScene(() -> {
+            var created = new Scene(host);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            return created;
+        }, 393, 600);
+        FxPlatform.runAndWait(() -> FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.EASING));
+        var snackbar = FxPlatform.runAndWait(() -> snackbar("Saved", Duration.minutes(1)));
+        // opacity and scale of the bar on each pulse
+        var frames = new ArrayList<double[]>();
+        var pulses = FxPlatform.runAndWait(() -> {
+            // the bar's first frame takes longer than its enter, as on the S20
+            scene.addPostLayoutPulseListener(new Runnable() {
+                @Override
+                public void run() {
+                    if (snackbar.getScene() != null) {
+                        scene.removePostLayoutPulseListener(this);
+                        try {
+                            Thread.sleep(300);
+                        } catch (InterruptedException e) {
+                            throw new RuntimeException(e);
+                        }
+                    }
+                }
+            });
+            snackbar.show(host);
+            var bar = snackbar.getBar();
+            var timer = new AnimationTimer() {
+                @Override
+                public void handle(long now) {
+                    frames.add(new double[]{bar.getOpacity(), bar.getScaleX()});
+                }
+            };
+            timer.start();
+            return timer;
+        });
+        FxPlatform.waitOut(Duration.millis(900));
+        FxPlatform.runAndWait(() -> {
+            pulses.stop();
+            var text = frames.stream().map(frame -> frame[0] + "/" + frame[1]).toList().toString();
+            assertTrue(frames.stream().anyMatch(frame -> frame[0] > 0.1 && frame[0] < 0.9 && frame[1] > 0.8 && frame[1] < 1),
+                    "fading and growing on a frame after the first: " + text);
+            var last = frames.get(frames.size() - 1);
+            assertEquals(1, last[0], "opacity at the end: " + text);
+            assertEquals(1, last[1], "scale at the end: " + text);
+        });
     }
 
     // on the root's snackbar layer

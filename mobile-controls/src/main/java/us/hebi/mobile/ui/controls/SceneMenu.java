@@ -415,9 +415,10 @@ public final class SceneMenu extends Region implements Overlay {
      * @param opacity of the menu
      */
     private void apply(double size, double opacity) {
-        double from = android ? MATERIAL_FROM : IOS_FROM;
+        boolean easing = android && scheme.get() == MobileTheme.AndroidMotion.EASING;
+        double from = easing ? MATERIAL_FROM : android ? COMPOSE_FROM : IOS_FROM;
         double factor = from + (1 - from) * size;
-        scale.setX(android ? 1 : factor);
+        scale.setX(easing ? 1 : factor);
         scale.setY(factor);
         frame.setOpacity(Math.min(1, Math.max(0, opacity)));
     }
@@ -525,6 +526,8 @@ public final class SceneMenu extends Region implements Overlay {
     // the style class of a section's caption
     static final String TITLE = "title";
     private static final double IOS_FROM = 0.6;
+    // Compose's DropdownMenu (ClosedScaleTarget) on both axes, Views' popup unfolds from half its height
+    private static final double COMPOSE_FROM = 0.8;
     private static final double MATERIAL_FROM = 0.5;
     private static final double PRECISION = 0.002;
     private static final CssMetaData<SceneMenu, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(menu -> menu.scheme);

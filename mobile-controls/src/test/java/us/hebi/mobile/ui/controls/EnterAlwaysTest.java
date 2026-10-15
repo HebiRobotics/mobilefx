@@ -177,13 +177,13 @@ public class EnterAlwaysTest {
     }
 
     // a release with the bar part way springs the page, and the bar with it 1:1, to the bar's nearer end, from rest on
-    // the scheme's effects spring, with the easing scheme on Compose 1.3's, and jumps there without motion
+    // the scheme's effects spring, with the easing scheme as Views' AppBarLayout, and jumps there without motion
     @Test
     public void snapsToTheNearerEndAtRest() {
         FxPlatform.runAndWait(() -> {
             for (var scheme : new String[]{"standard", "easing", "off"}) {
-                // [px] the bar's offset at the release, where it rests
-                for (double[] snap : new double[][]{{-20, 0}, {-40, -64}}) {
+                // [px] the bar's offset at the release, where it rests, [ms] Views' (distance / 90 px + 1) * 150
+                for (double[] snap : new double[][]{{-20, 0, 183}, {-40, -64, 190}}) {
                     var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
                     page.scroll.setStyle("-mobile-motion-scheme: " + (scheme.equals("easing") ? "easing" : "standard") + ";");
                     var shell = phone(MobileOs.ANDROID, page);
@@ -198,12 +198,20 @@ public class EnterAlwaysTest {
                     } else {
                         assertEquals(Animation.Status.RUNNING, scrolling.settle.getStatus(), at);
                         double from = Scrolling.getOffset(page.scroll);
-                        var spring = scheme.equals("easing") ? Motion.TOP_APP_BAR_SNAP
-                                : Motion.Token.DEFAULT_EFFECTS.spring(MobileTheme.AndroidMotion.STANDARD, false);
+                        double expected;
+                        if (scheme.equals("easing")) {
+                            assertEquals(snap[2], scrolling.settle.getCycleDuration().toMillis(), at + " Views' time");
+                            // DecelerateInterpolator
+                            double t = 50 / snap[2];
+                            expected = (to - from) * (1 - (1 - t) * (1 - t));
+                        } else {
+                            var spring = Motion.Token.DEFAULT_EFFECTS.spring(MobileTheme.AndroidMotion.STANDARD, false);
+                            expected = to - from + spring.displacement(from - to, 0, 0.05);
+                        }
                         scrolling.settle.jumpTo(Duration.seconds(0.05));
                         layOut(shell);
                         double moved = Scrolling.getOffset(page.scroll) - from;
-                        assertEquals(to - from + spring.displacement(from - to, 0, 0.05), moved, 0.5, at + " on its spring");
+                        assertEquals(expected, moved, 0.5, at + " on its way");
                         assertEquals(snap[0] - moved, bar.getHeightOffset(), 0.5, at + " the bar with the page");
                     }
                     shell.finishTransitions();
@@ -373,6 +381,34 @@ public class EnterAlwaysTest {
             scrollTo(shell, page.scroll, 375);
             assertNotEquals(Animation.Status.RUNNING, bar.barSnap.getStatus(), "the scroll takes the bar over");
             assertEquals(-39, bar.getHeightOffset(), 0.5);
+        });
+    }
+
+    // Views' AppBarLayout snaps in (distance / height + 1) * 150 ms, at most 600, the bar alone too
+    @Test
+    public void snapsInViewsTimeWithTheEasingScheme() {
+        FxPlatform.runAndWait(() -> {
+            assertEquals(150, Motion.topAppBarSnap(0, 90).toMillis());
+            assertEquals(300, Motion.topAppBarSnap(90, 90).toMillis());
+            assertEquals(600, Motion.topAppBarSnap(270, 90).toMillis(), "the cap");
+            assertEquals(600, Motion.topAppBarSnap(400, 90).toMillis(), "the cap");
+
+            var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
+            page.scroll.setStyle("-mobile-motion-scheme: easing;");
+            var shell = phone(MobileOs.ANDROID, page);
+            shell.getScene().getPreferences().setReducedMotion(false);
+            var bar = page.getTopAppBar();
+            scrollTo(shell, page.scroll, 400);
+            scrollTo(shell, page.scroll, 370);
+            bar.settle(0.5);
+            assertEquals(Animation.Status.RUNNING, bar.barSnap.getStatus());
+            // 30 px of the 90 px bar
+            assertEquals(200, bar.barSnap.getCycleDuration().toMillis());
+            bar.barSnap.jumpTo(Duration.millis(50));
+            assertEquals(-34 - 30 * (1 - 0.75 * 0.75), bar.getHeightOffset(), 0.5, "DecelerateInterpolator");
+            bar.barSnap.jumpTo(bar.barSnap.getTotalDuration());
+            assertEquals(-64, bar.getHeightOffset(), 0.5);
+            assertEquals(370, Scrolling.getOffset(page.scroll), 0.5, "the content stays");
         });
     }
 

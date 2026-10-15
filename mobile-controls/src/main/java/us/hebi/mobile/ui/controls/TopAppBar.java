@@ -89,7 +89,11 @@ public class TopAppBar extends HBox {
         // the title truncates, the buttons keep their size
         navigation.setMinWidth(Region.USE_PREF_SIZE);
         actions.setMinWidth(Region.USE_PREF_SIZE);
-        getChildren().addAll(navigation, this.title, actions);
+        scrolledContainer.getStyleClass().add("scrolled-container");
+        scrolledContainer.setManaged(false);
+        scrolledContainer.setMouseTransparent(true);
+        scrolledContainer.setOpacity(0);
+        getChildren().addAll(scrolledContainer, navigation, this.title, actions);
     }
 
     public TopAppBar(String title) {
@@ -205,8 +209,8 @@ public class TopAppBar extends HBox {
         showScrolled();
     }
 
-    // Material's scrolled container colour, as Compose's once the content is under the bar by more than 1 % of the row.
-    // TODO: the medium and large bars blend it with the title's collapse in Compose
+    // Material's scrolled container colour, as Compose's small bar once the content is under it by more than 1 % of the
+    // row. The medium and large bars blend it with the title's collapse, see blend.
     private void showScrolled() {
         double row = Math.max(0, getHeight() - snappedTopInset());
         pseudoClassStateChanged(SCROLLED, getTitleSize() == TitleSize.SMALL
@@ -216,7 +220,7 @@ public class TopAppBar extends HBox {
     // only with a bar that settles, a page's pane that may scroll sideways keeps its own otherwise (Scrolling.along)
     private void restWith() {
         if (enterScroll != null && getScrollBehavior() == ScrollBehavior.ENTER_ALWAYS) {
-            Scrolling.install(enterScroll).onRest(this::rest).onEdgeFling(this::settle);
+            Scrolling.install(enterScroll).onRest(this::rest, this::getHeight).onEdgeFling(this::settle);
         }
     }
 
@@ -252,7 +256,11 @@ public class TopAppBar extends HBox {
         var scheme = enterScroll.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getScheme() : MobileTheme.AndroidMotion.STANDARD;
         var spring = Motion.Token.DEFAULT_EFFECTS.spring(scheme, this);
         barSnap.set(heightOffset);
-        barSnap.animateTo(spring != null ? spring : Motion.TOP_APP_BAR_SNAP, to, 0);
+        if (spring != null) {
+            barSnap.animateTo(spring, to, 0);
+        } else {
+            barSnap.animateTo(to, Motion.topAppBarSnap(Math.abs(to - heightOffset), getHeight()), Motion.DECELERATE);
+        }
         play(barSnap);
     }
 
@@ -275,6 +283,7 @@ public class TopAppBar extends HBox {
     void setMaterial(boolean material) {
         this.material = material;
         setHeightOffset(heightOffset);
+        collapse();
     }
 
     // [px] between minus the row's height, the bar hidden up to the safe area's padding, and 0, as Compose's
@@ -295,6 +304,9 @@ public class TopAppBar extends HBox {
     private void applyHeightOffset() {
         double top = snappedTopInset();
         for (Node child : getChildren()) {
+            if (child == scrolledContainer) {
+                continue;
+            }
             child.setTranslateY(heightOffset);
             if (heightOffset == 0 || top <= 0) {
                 child.setClip(null);
@@ -342,7 +354,7 @@ public class TopAppBar extends HBox {
         this.scroll = scroll;
         scroll.contentProperty().addListener(obs -> wrap());
         wrap();
-        Scrolling.install(scroll).onRest(this::rest);
+        Scrolling.install(scroll).onRest(this::rest, this::getHeight);
     }
 
     // UINavigationBar's large title shows whole or not at all once the page rests, and Material's ENTER_ALWAYS bar,
@@ -381,6 +393,7 @@ public class TopAppBar extends HBox {
         if (scroll == null || getTitleSize() == TitleSize.SMALL || scroll.getContent() != column) {
             largeTitle.setVisible(false);
             showTitle(1);
+            blend(0);
             return;
         }
         // through the property, which listens again only once it was read
@@ -388,6 +401,13 @@ public class TopAppBar extends HBox {
         double offset = scroll.snappedTopInset() - scroll.sceneToLocal(top).getY();
         largeTitle.setVisible(height <= 0 || offset < height);
         showTitle(height <= 0 ? 0 : Math.max(0, Math.min(1, (offset / height - FADE_START) / (1 - FADE_START))));
+        blend(height <= 0 ? 0 : Math.max(0, Math.min(1, offset / height)));
+    }
+
+    // Compose's TwoRowsTopAppBar: lerp(containerColor, scrolledContainerColor, FastOutLinearInEasing(collapsedFraction)),
+    // here the scrolled colour's layer over the bar's own, which the stylesheet colours on Android
+    private void blend(double collapsedFraction) {
+        scrolledContainer.setOpacity(material ? Motion.FAST_OUT_LINEAR_IN.interpolate(0.0, 1.0, collapsedFraction) : 0);
     }
 
     private void showTitle(double opacity) {
@@ -408,7 +428,7 @@ public class TopAppBar extends HBox {
         if (detail == null) {
             title.setPrefWidth(Region.USE_COMPUTED_SIZE);
             HBox.setHgrow(title, Priority.ALWAYS);
-            getChildren().setAll(navigation, title, actions);
+            getChildren().setAll(scrolledContainer, navigation, title, actions);
             return;
         }
         title.prefWidthProperty().bind(Bindings.createDoubleBinding(
@@ -416,7 +436,7 @@ public class TopAppBar extends HBox {
                 insetsProperty(), navigation.widthProperty(), actions.widthProperty()));
         HBox.setHgrow(title, Priority.NEVER);
         HBox.setHgrow(detail, Priority.ALWAYS);
-        getChildren().setAll(navigation, title, actions, detail);
+        getChildren().setAll(scrolledContainer, navigation, title, actions, detail);
     }
 
     /**
@@ -426,12 +446,13 @@ public class TopAppBar extends HBox {
     @Override
     protected void layoutChildren() {
         super.layoutChildren();
+        scrolledContainer.resizeRelocate(0, 0, getWidth(), getHeight());
         // within the row's new height, and the clips at the new places
         setHeightOffset(heightOffset);
         if (heightOffset != 0) {
             applyHeightOffset();
         }
-        if (title.getAlignment().getHpos() != HPos.CENTER || getChildren().size() != 3) {
+        if (title.getAlignment().getHpos() != HPos.CENTER || getChildren().size() != 4) {
             title.setTranslateX(0);
             return;
         }
@@ -487,6 +508,8 @@ public class TopAppBar extends HBox {
 
     }
 
+    // under the bar's children, see blend
+    private final Region scrolledContainer = new Region();
     private final StackPane navigation = new StackPane();
     private final Label title = new Label();
     private final HBox actions = new HBox();

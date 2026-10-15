@@ -192,13 +192,13 @@ shell.showSheet(new BottomSheet("Arm")
 
 ### ActionSheet
 
-A choice among a few actions for what the user just did. On iOS it is UIAlertController's action sheet of iOS 27, the alert's card in the middle of the screen with the title, the message and the actions as stacked capsules, Cancel the last of them. On Android it is Material's modal bottom sheet with the actions as rows and no Cancel, the scrim, a drag or back dismiss it instead. A tapped action closes the sheet, then runs.
+A choice among a few actions for what the user just did. On iOS it is UIAlertController's action sheet of iOS 27. `show(button)` presents it from a source as a popover pointing at the button, 240 pt wide and without Cancel, which grows out of the arrow and shrinks back into it while it fades, a tap outside or back dismiss it. `showCentered(shell)` presents it without a source as the alert's card in the middle of the screen with the title, the message and the actions as stacked capsules, Cancel the last of them, and it zooms in from 120 % and fades as the alert does. Under Reduce Motion both only fade. On Android both are Material's modal bottom sheet with the actions as rows and no Cancel, the scrim, a drag or back dismiss it instead. A tapped action closes it, then runs.
 
 ```java
 new ActionSheet("Arm", "3 modules")
         .action("Share", this::share)
         .action("Delete", this::delete).destructive()
-        .show(shell);
+        .show(button);
 ```
 
 ### SceneDialog

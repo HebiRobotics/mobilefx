@@ -123,28 +123,53 @@ public class PhoneCheckPagesTest {
         }
     }
 
+    // from the bar's button a popover below it on iOS, Android's bottom sheet; without a source the sheet over the page
     @Test
     public void shellOpensAnActionSheetOverThePage() throws Exception {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Shell");
             FxPlatform.runAndWait(() -> actions(content).fire());
             FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
-                var shell = (Shell) content.lookup(".shell");
-                shell.finishTransitions();
-                assertTrue(shell.isSheetShowing(), phone.name());
-                var sheet = (Region) MobileRoot.of(shell).lookup(".overlay .action-sheet");
-                assertNotNull(sheet, phone + " over the page");
-                assertEquals(2, sheet.lookupAll(".action").size(), phone.name());
-                var body = sheet.lookup(".body");
-                var shown = body.localToScene(body.getLayoutBounds());
-                assertTrue(shown.getMinY() >= phone.pageTop && shown.getMaxY() <= phone.height - phone.safeArea.getBottom(),
-                        phone + " whole below the sampler's bar " + shown);
-                assertNotNull(row(content, "Push a page").getScene(), phone + " the page stays under it");
-                assertTrue(shell.back(), phone.name());
-                assertFalse(shell.isSheetShowing(), phone.name());
-            });
+            if (phone.platform == MobileOs.IOS) {
+                FxPlatform.runAndWait(() -> {
+                    var shell = (Shell) content.lookup(".shell");
+                    shell.finishTransitions();
+                    assertFalse(shell.isSheetShowing(), phone.name());
+                    var root = MobileRoot.of(shell);
+                    var sheet = (Region) root.lookup(".scene-popover .action-sheet");
+                    assertNotNull(sheet, phone + " in a popover");
+                    assertEquals(2, sheet.lookupAll(".action").size(), phone.name());
+                    var button = actions(content);
+                    var shown = sheet.localToScene(sheet.getLayoutBounds());
+                    assertTrue(shown.getMinY() > button.localToScene(button.getLayoutBounds()).getMaxY(), phone + " below the button " + shown);
+                    assertTrue(root.back(), phone.name());
+                    assertNull(root.lookup(".scene-popover .action-sheet"), phone.name());
+                });
+            } else {
+                assertSheetOverThePage(phone, content);
+            }
+            FxPlatform.runAndWait(() -> tap(row(content, "Action sheet without a source")));
+            FxPlatform.waitForEvents();
+            assertSheetOverThePage(phone, content);
         }
+    }
+
+    private static void assertSheetOverThePage(Phone phone, Node content) {
+        FxPlatform.runAndWait(() -> {
+            var shell = (Shell) content.lookup(".shell");
+            shell.finishTransitions();
+            assertTrue(shell.isSheetShowing(), phone.name());
+            var sheet = (Region) MobileRoot.of(shell).lookup(".overlay .action-sheet");
+            assertNotNull(sheet, phone + " over the page");
+            assertEquals(2, sheet.lookupAll(".action").size(), phone.name());
+            var body = sheet.lookup(".body");
+            var shown = body.localToScene(body.getLayoutBounds());
+            assertTrue(shown.getMinY() >= phone.pageTop && shown.getMaxY() <= phone.height - phone.safeArea.getBottom(),
+                    phone + " whole below the sampler's bar " + shown);
+            assertNotNull(row(content, "Push a page").getScene(), phone + " the page stays under it");
+            assertTrue(shell.back(), phone.name());
+            assertFalse(shell.isSheetShowing(), phone.name());
+        });
     }
 
     @Test

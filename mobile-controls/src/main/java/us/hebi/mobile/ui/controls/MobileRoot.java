@@ -16,6 +16,7 @@ import javafx.css.SimpleStyleableBooleanProperty;
 import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
+import javafx.css.StyleableObjectProperty;
 import javafx.css.StyleableProperty;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
@@ -209,6 +210,11 @@ public class MobileRoot extends Region {
     // -mobile-tooltips, by default true: a long press shows the tooltip of a node below this root (TooltipPress)
     boolean showsTooltips() {
         return tooltips.get();
+    }
+
+    // -mobile-motion, for an overlay that is a different control on each platform (ActionSheet)
+    Motion.Style getMotion() {
+        return motion.get();
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -510,6 +516,7 @@ public class MobileRoot extends Region {
     private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
     private Animation keyboardMotion;
     private final StyleableBooleanProperty tooltips = new SimpleStyleableBooleanProperty(TOOLTIPS, this, "tooltips", true);
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
 
     private static final CssMetaData<MobileRoot, Boolean> TOOLTIPS = new CssMetaData<>("-mobile-tooltips",
             StyleConverter.getBooleanConverter(), true) {
@@ -523,11 +530,13 @@ public class MobileRoot extends Region {
             return root.tooltips;
         }
     };
+    private static final CssMetaData<MobileRoot, Motion.Style> MOTION = Motion.styleMetaData(root -> root.motion);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(Region.getClassCssMetaData());
         list.add(TOOLTIPS);
+        list.add(MOTION);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 

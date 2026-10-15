@@ -82,7 +82,7 @@ public class AccessibilityTest {
             var shell = shell();
             layOut(shell);
             var sheet = new ActionSheet("Title", null).action("Share", runs::incrementAndGet);
-            sheet.show(shell);
+            sheet.showCentered(shell);
             layOut(shell);
             var action = sheet.lookup(".action");
             assertButton(action, "Share");
@@ -90,7 +90,7 @@ public class AccessibilityTest {
             assertEquals(1, runs.get());
             assertFalse(shell.isSheetShowing());
 
-            sheet.show(shell);
+            sheet.showCentered(shell);
             layOut(shell);
             var cancel = sheet.lookup(".cancel");
             assertButton(cancel, "Cancel");
