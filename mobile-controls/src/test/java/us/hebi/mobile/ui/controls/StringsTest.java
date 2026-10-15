@@ -41,6 +41,7 @@ public class StringsTest {
             // a pattern that takes the same arguments
             assertTrue(String.format(words.getProperty("chip.remove"), "Arm").contains("Arm"), language.getKey());
             assertTrue(String.format(words.getProperty("color.swatch"), "red", 30).contains("30"), language.getKey());
+            assertTrue(String.format(words.getProperty("field.counter"), 3, 20).contains("20"), language.getKey());
         }
     }
 

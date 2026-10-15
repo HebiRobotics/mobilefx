@@ -110,7 +110,15 @@
   $badge-dot-offset-x: -6px,
   $badge-dot-offset-y: 6px,
   $badge-offset-x: -12px,
-  $badge-offset-y: 14px
+  $badge-offset-y: 14px,
+  // Compose's tween(AnimationDuration = 150) for the outlined field's colours before its motion schemes
+  $outlined-field-fade: 150ms,
+  // Compose's TextField: the text 16 dp minus the 12 dp around a 24 dp icon in its 48 dp target
+  // (textFieldHorizontalIconPadding), and PrefixSuffixTextPadding
+  $slot-icon-gap: 4px,
+  $slot-affix-gap: 2px,
+  // Compose's supportingTextPadding
+  $footer-padding-x: 16px
 );
 // Material 3's one-, two- and three-line list items, the headline in the regular weight, and the
 // list subheader of 48 dp in Title Small at the rows' 16 dp

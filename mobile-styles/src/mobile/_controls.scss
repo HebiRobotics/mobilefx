@@ -103,6 +103,13 @@ $field-box-invalid-border-width: 0.5px !default;
 $field-box-inset: math.div($min-target - $field-box-height, 2);
 // TextFieldSkin keeps half its caret's width, 1 px, between the padding and the text
 $field-box-text-padding: $field-box-padding-x - 1px;
+// a FormField's slots inside the outline: the text's distance from an icon's minimum target and from a prefix or
+// suffix, and from the outline as without slots. UITextField's leftView and rightView not measured.
+$slot-icon-gap: 0 !default;
+$slot-affix-gap: 0 !default;
+$slot-outline-gap: if($ios, $field-box-text-padding, cfg.$padding-x);
+// the line under a FormField with its problem or supporting text and its counter, from both ends of the field
+$footer-padding-x: 0 !default;
 // UITextView's rounded rect
 $text-area-radius: 6px !default;
 // UIDatePicker's compact date inside the minimum target: its height, corner radius and the space beside its text
@@ -111,6 +118,8 @@ $date-picker-radius: shape.$radius-medium !default;
 $date-picker-padding-x: 11px !default;
 // Material's outlined text field
 $outlined-field-height: 56px !default;
+// its label's and outline's colour and the outline's width as the focus comes or goes, where no motion scheme sets them
+$outlined-field-fade: 150ms !default;
 // an arrow button of a spinner, which a finger takes by the minimum target's height around it
 $spinner-button-width: 47px !default;
 $spinner-button-height: 32px !default;
@@ -1711,6 +1720,93 @@ $ios-safe-area-bottom: 34px !default;
     -fx-text-fill: -color-danger-fg;
     @include type(small);
   }
+
+  > .footer {
+    -fx-padding: 0 $footer-padding-x;
+    -fx-spacing: 16px;
+  }
+
+  .supporting, .counter {
+    -fx-text-fill: -color-fg-muted;
+    @include type(small);
+  }
+
+  // With a slot the box draws the field's outline around the slots and the text, UITextField's leftView and rightView
+  // inside its border too. The paddings are physical, so start and end are the left and the right.
+  > .box {
+    > .leading {
+      -fx-min-width: $min-target;
+      -fx-pref-width: $min-target;
+    }
+
+    > .prefix, > .suffix {
+      -fx-text-fill: -color-fg-muted;
+    }
+
+    > .prefix {
+      -fx-padding: 0 0 0 $slot-outline-gap;
+    }
+
+    &:leading > .prefix {
+      -fx-padding: 0 0 0 $slot-icon-gap;
+    }
+
+    > .suffix {
+      -fx-padding: 0 $slot-outline-gap 0 0;
+    }
+
+    &:trailing > .suffix {
+      -fx-padding: 0 $slot-icon-gap 0 0;
+    }
+
+    &:slots {
+      -fx-background-color: -color-border-default, -color-bg-default;
+      @if $ios {
+        @include field-box();
+      } @else {
+        -fx-background-insets: 0, cfg.$border-width;
+        -fx-background-radius: cfg.$border-radius, cfg.$inner-border-radius;
+      }
+
+      > .text-field {
+        &, &:focused, &:invalid {
+          -fx-background-color: transparent;
+        }
+      }
+    }
+
+    @if not $ios {
+      &:slots:focus-within {
+        -fx-background-color: -color-accent-emphasis, -color-bg-default;
+        -fx-background-insets: 0, 2px;
+      }
+    }
+
+    &:slots:invalid {
+      -fx-background-color: -color-danger-fg, -color-bg-default;
+
+      @if $ios {
+        @include field-box($border-width: $field-box-invalid-border-width);
+      }
+    }
+
+    // the text's distance from what is before and after it, the most specific rule is the one of all its slots
+    @each $leading in (false, true) {
+      @each $prefix in (false, true) {
+        @each $suffix in (false, true) {
+          @each $trailing in (false, true) {
+            @if $leading or $prefix or $suffix or $trailing {
+              $start: if($prefix, $slot-affix-gap, if($leading, $slot-icon-gap, $slot-outline-gap));
+              $end: if($suffix, $slot-affix-gap, if($trailing, $slot-icon-gap, $slot-outline-gap));
+              &#{if($leading, ':leading', '')}#{if($prefix, ':prefix', '')}#{if($suffix, ':suffix', '')}#{if($trailing, ':trailing', '')} > .text-field {
+                -fx-padding: cfg.$padding-y $end cfg.$padding-y $start;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
 }
 
 // A ToggleButton with the class switch, SwitchSkin draws the track in the middle of the touch target and
@@ -2019,6 +2115,15 @@ $ios-safe-area-bottom: 34px !default;
         -fx-scale-y $radio-gap linear $radio-gap-delay;
   }
 
+  // the outlined text field's label and outline turn to the primary as the focus comes, the outline widening with them
+  .text-field > .floating-label, .password-field > .floating-label {
+    transition: -fx-text-fill $outlined-field-fade linear;
+  }
+
+  .text-field, .password-field, .form-field > .box {
+    transition: -fx-background-color $outlined-field-fade linear, -fx-background-insets $outlined-field-fade linear;
+  }
+
   // the navigation bar's indicator whole at once with easing, also where Compose's growth was still on its way, which a
   // rule without the property's transition would leave running (seen with JavaFX 27)
   .tab-bar .tab .pill {
@@ -2081,6 +2186,15 @@ $ios-safe-area-bottom: 34px !default;
       .radio-button:selected > .radio > .dot {
         transition: -fx-opacity $effects-default, -fx-scale-x $spatial-fast $radio-gap-delay,
             -fx-scale-y $spatial-fast $radio-gap-delay;
+      }
+
+      // OutlinedTextField's colours on FastEffects and its outline's width on FastSpatial
+      .text-field > .floating-label, .password-field > .floating-label {
+        transition: -fx-text-fill $effects-fast;
+      }
+
+      .text-field, .password-field, .form-field > .box {
+        transition: -fx-background-color $effects-fast, -fx-background-insets $spatial-fast;
       }
 
       // Compose's Slider and RangeSlider show no value over the handle by default

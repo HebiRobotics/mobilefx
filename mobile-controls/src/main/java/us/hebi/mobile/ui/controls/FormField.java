@@ -2,14 +2,24 @@ package us.hebi.mobile.ui.controls;
 
 import javafx.beans.property.StringProperty;
 import javafx.css.PseudoClass;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * Labeled text field with its problem underneath, e.g. a malformed address
+ * Labeled text field with its problem underneath, e.g. a malformed address. Compose's TextField slots sit inside
+ * its outline: an icon before the text, a node such as an IconButton after it, and a prefix and suffix. Under it a
+ * supporting text, which the problem replaces while there is one, and a counter of its characters.
+ * {@link #secure()} makes one for a password with Compose's eye button that shows it.
  *
  * @author Florian Enner
  * @since 08 Oct 2026
@@ -18,6 +28,11 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 public class FormField extends VBox {
 
     public FormField() {
+        this(new TextField());
+    }
+
+    private FormField(TextField field) {
+        this.field = field;
         getStyleClass().add("form-field");
         name.getStyleClass().addAll("name", TextRole.SMALL.styleClass());
         name.textProperty().addListener((obs, old, text) -> field.setPromptText(text));
@@ -30,13 +45,55 @@ public class FormField extends VBox {
         problem.setWrapText(true);
         problem.visibleProperty().bind(problem.textProperty().isNotEmpty());
         problem.managedProperty().bind(problem.visibleProperty());
-        getChildren().addAll(name, field, problem);
+        problem.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(problem, Priority.ALWAYS);
+        supporting.getStyleClass().addAll("supporting", TextRole.SMALL.styleClass());
+        supporting.setWrapText(true);
+        supporting.visibleProperty().bind(supporting.textProperty().isNotEmpty().and(problem.visibleProperty().not()));
+        supporting.managedProperty().bind(supporting.visibleProperty());
+        supporting.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(supporting, Priority.ALWAYS);
+        counter.getStyleClass().addAll("counter", TextRole.SMALL.styleClass());
+        counter.visibleProperty().bind(counter.textProperty().isNotEmpty());
+        counter.managedProperty().bind(counter.visibleProperty());
+        field.textProperty().addListener(obs -> updateCounter());
+        footer.getStyleClass().add("footer");
+        footer.getChildren().addAll(problem, supporting, counter);
+        footer.visibleProperty().bind(problem.visibleProperty().or(supporting.visibleProperty()).or(counter.visibleProperty()));
+        footer.managedProperty().bind(footer.visibleProperty());
+        box.getStyleClass().add("box");
+        // Pos is logical, the slots mirror under RTL
+        box.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(field, Priority.ALWAYS);
+        leading.getStyleClass().add("leading");
+        trailing.getStyleClass().add("trailing");
+        prefix.getStyleClass().addAll("prefix", TextRole.BODY.styleClass());
+        suffix.getStyleClass().addAll("suffix", TextRole.BODY.styleClass());
+        box.getChildren().addAll(leading, prefix, field, suffix, trailing);
+        updateSlots();
+        getChildren().addAll(name, box, footer);
     }
 
     public FormField(String name, String value) {
         this();
         setText(value);
         setName(name);
+    }
+
+    /**
+     * A field for a password, masked until the eye button after it shows the text
+     */
+    public static FormField secure() {
+        var form = new FormField(new PasswordField());
+        var reveal = new IconButton();
+        reveal.setIcon(Icons.VISIBILITY);
+        reveal.setOnAction(event -> {
+            boolean revealed = !form.field.getPseudoClassStates().contains(CaretTextFieldSkin.REVEALED);
+            form.field.pseudoClassStateChanged(CaretTextFieldSkin.REVEALED, revealed);
+            reveal.setIcon(revealed ? Icons.VISIBILITY_OFF : Icons.VISIBILITY);
+        });
+        form.setTrailing(reveal);
+        return form;
     }
 
     public TextField getField() {
@@ -77,17 +134,111 @@ public class FormField extends VBox {
     }
 
     /**
+     * @param icon shown before the text, null for none
+     */
+    public void setLeading(Icon icon) {
+        if (icon == null) {
+            leading.getChildren().clear();
+        } else {
+            leading.getChildren().setAll(icon.create());
+        }
+        updateSlots();
+    }
+
+    /**
+     * @param node shown after the text, e.g. an IconButton that clears it, null for none
+     */
+    public void setTrailing(Node node) {
+        if (node == null) {
+            trailing.getChildren().clear();
+        } else {
+            trailing.getChildren().setAll(node);
+        }
+        updateSlots();
+    }
+
+    /**
+     * @param text shown right before the input, e.g. a currency, null for none
+     */
+    public void setPrefix(String text) {
+        prefix.setText(text);
+        updateSlots();
+    }
+
+    /**
+     * @param text shown right after the input, e.g. a unit, null for none
+     */
+    public void setSuffix(String text) {
+        suffix.setText(text);
+        updateSlots();
+    }
+
+    /**
+     * @param text a hint under the field, e.g. what the input is for, null for none
+     */
+    public void setSupporting(String text) {
+        supporting.setText(text);
+    }
+
+    /**
+     * Caps the input at that many characters, which a counter under the field shows, e.g. "3/10"
+     *
+     * @param max the most characters, 0 for no cap and no counter
+     */
+    public void setMaxLength(int max) {
+        maxLength = max;
+        field.setTextFormatter(max <= 0 ? null : new TextFormatter<String>(
+                change -> change.getControlNewText().length() <= max ? change : null));
+        updateCounter();
+    }
+
+    /**
      * @param message what is wrong with the input, null if nothing
      */
     public void setProblem(String message) {
         problem.setText(message == null ? "" : message);
         field.pseudoClassStateChanged(INVALID, message != null);
+        box.pseudoClassStateChanged(INVALID, message != null);
+    }
+
+    private void updateCounter() {
+        int length = field.getText() == null ? 0 : field.getText().length();
+        counter.setText(maxLength <= 0 ? "" : Strings.format("field.counter", length, maxLength));
+    }
+
+    // the box draws the outline while a slot shows, its pseudo-classes say which
+    private void updateSlots() {
+        show(leading, LEADING, !leading.getChildren().isEmpty());
+        show(prefix, PREFIX, prefix.getText() != null && !prefix.getText().isEmpty());
+        show(suffix, SUFFIX, suffix.getText() != null && !suffix.getText().isEmpty());
+        show(trailing, TRAILING, !trailing.getChildren().isEmpty());
+        box.pseudoClassStateChanged(SLOTS, leading.isVisible() || prefix.isVisible() || suffix.isVisible() || trailing.isVisible());
+    }
+
+    private void show(Node slot, PseudoClass state, boolean shown) {
+        slot.setVisible(shown);
+        slot.setManaged(shown);
+        box.pseudoClassStateChanged(state, shown);
     }
 
     private final Label name = new Label();
-    private final TextField field = new TextField();
+    private final TextField field;
     private final Label problem = new Label();
+    private final HBox box = new HBox();
+    private final StackPane leading = new StackPane();
+    private final Label prefix = new Label();
+    private final Label suffix = new Label();
+    private final StackPane trailing = new StackPane();
+    private final Label supporting = new Label();
+    private final Label counter = new Label();
+    private final HBox footer = new HBox();
+    private int maxLength;
 
     private static final PseudoClass INVALID = PseudoClass.getPseudoClass("invalid");
+    private static final PseudoClass SLOTS = PseudoClass.getPseudoClass("slots");
+    private static final PseudoClass LEADING = PseudoClass.getPseudoClass("leading");
+    private static final PseudoClass PREFIX = PseudoClass.getPseudoClass("prefix");
+    private static final PseudoClass SUFFIX = PseudoClass.getPseudoClass("suffix");
+    private static final PseudoClass TRAILING = PseudoClass.getPseudoClass("trailing");
 
 }

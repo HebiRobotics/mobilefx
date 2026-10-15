@@ -83,10 +83,11 @@ public class IconButtonTest {
                 assertEquals(size, dot.getHeight());
                 assertEquals(icon.getMaxX() - (ios ? 5 : 6), dot.getMinX(), 0.01, platform.toString());
                 assertEquals(icon.getMinY() + (ios ? 5 : 6), dot.getMaxY(), 0.01, platform.toString());
-                assertEquals(Icons.SEARCH.getText() + ", new items", button.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+                String dotWords = MobileTheme.getPlatform() == MobileOs.IOS ? "new items" : "New notification";
+                assertEquals(Icons.SEARCH.getText() + ", " + dotWords, button.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 
                 button.setAccessibleText("Updates");
-                assertEquals("Updates, new items", button.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+                assertEquals("Updates, " + dotWords, button.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 
                 button.setBadge(null);
                 layOut(root);

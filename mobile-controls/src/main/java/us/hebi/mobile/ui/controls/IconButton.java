@@ -171,7 +171,7 @@ public class IconButton extends StackPane {
         if (badge == null) {
             return text;
         }
-        return text + ", " + (badge.isEmpty() ? "new items" : badge);
+        return text + ", " + (badge.isEmpty() ? Strings.get("badge.dot", MobileTheme.getPlatform() == MobileOs.IOS) : badge);
     }
 
     @Override

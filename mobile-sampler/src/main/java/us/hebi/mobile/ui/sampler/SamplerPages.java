@@ -308,12 +308,28 @@ public class SamplerPages {
         var readOnlyArea = new TextArea("A read-only text of several lines\nthat can be selected and copied\nbut not typed into");
         readOnlyArea.setEditable(false);
         readOnlyArea.setPrefRowCount(3);
+        // Compose's slots inside the outline, after the rows above too
+        var search = new FormField("Search", "");
+        search.setLeading(Icons.SEARCH);
+        var clearable = new FormField("Name", "Ada Lovelace");
+        clearable.setTrailing(new IconButton(Icons.CLOSE, () -> clearable.setText("")));
+        var price = new FormField("Price", "12.50");
+        price.setPrefix("$");
+        var weight = new FormField("Weight", "3.5");
+        weight.setSuffix("kg");
+        var description = new FormField("Description", "Arm");
+        description.setSupporting("Shown in the robot list");
+        description.setMaxLength(20);
+        var secret = FormField.secure();
+        secret.setName("Password");
+        secret.setText("secret");
         return column(
                 section("TextField"), new TextField("Text"), prompt, labelled, disabled,
                 section("PasswordField"), password,
                 section("TextArea"), area,
                 section("SearchBar"), new SearchBar(), query,
-                section("Read only"), readOnly, readOnlyArea);
+                section("Read only"), readOnly, readOnlyArea,
+                section("FormField slots"), search, clearable, price, weight, description, secret);
     }
 
     private static Region selection() {

@@ -1,6 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.application.ColorScheme;
+import javafx.css.TransitionEvent;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -18,6 +19,7 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.Paint;
 import javafx.scene.shape.Path;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
@@ -25,6 +27,9 @@ import us.hebi.mobile.ui.controls.motion.SpringTransitions;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -327,6 +332,45 @@ public class TextSkinsTest {
         }
     }
 
+    // Compose's OutlinedTextField fades the label's colour and the outline's on FastEffects and widens the outline on
+    // FastSpatial, the easing scheme fades both in 150 ms. A JavaFX transition runs on a showing node only.
+    @Test
+    public void labelAndOutlineFadeOnFocus() throws Exception {
+        for (var scheme : MobileTheme.AndroidMotion.values()) {
+            var field = showFloating(scheme, MobileTheme.Animations.FULL);
+            var events = new ArrayList<TransitionEvent>();
+            var fills = new ArrayList<Paint>();
+            Paint unfocused = FxPlatform.runAndWait(() -> {
+                var label = (Label) field.lookup(".floating-label");
+                field.getScene().getRoot().addEventHandler(TransitionEvent.ANY, events::add);
+                label.textFillProperty().addListener((obs, old, fill) -> fills.add(fill));
+                field.requestFocus();
+                return label.getTextFill();
+            });
+            FxPlatform.waitFor(3, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> ends(events, "-fx-text-fill")
+                    && ends(events, "-fx-background-color") && ends(events, "-fx-background-insets")));
+            FxPlatform.runAndWait(() -> {
+                var label = (Label) field.lookup(".floating-label");
+                assertEquals(accentFg(field), label.getTextFill(), scheme + " in the primary");
+                assertTrue(fills.stream().anyMatch(fill -> !fill.equals(unfocused) && !fill.equals(label.getTextFill())),
+                        scheme + " through a colour between " + fills);
+                assertEquals(2, field.getBackground().getFills().get(1).getInsets().getTop(), scheme + " the 2 dp outline");
+            });
+        }
+    }
+
+    @Test
+    public void labelAndOutlineAtOnceWithoutAnimations() throws Exception {
+        var field = showFloating(MobileTheme.AndroidMotion.STANDARD, MobileTheme.Animations.OFF);
+        FxPlatform.runAndWait(() -> {
+            field.requestFocus();
+            field.applyCss();
+            var label = (Label) field.lookup(".floating-label");
+            assertEquals(accentFg(field), label.getTextFill());
+            assertEquals(2, field.getBackground().getFills().get(1).getInsets().getTop());
+        });
+    }
+
     // Material's outlined field, which the pickers have around their text and buttons
     @Test
     public void androidFieldsAreAsTallAsTheTextField() throws Exception {
@@ -509,6 +553,36 @@ public class TextSkinsTest {
         root.layout();
         root.applyCss();
         root.layout();
+    }
+
+    private static TextField showFloating(MobileTheme.AndroidMotion scheme, MobileTheme.Animations level) throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField());
+        FxPlatform.showScene(() -> {
+            field.setPromptText("Name");
+            var scene = new Scene(new VBox(field), 300, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setColorScheme(ColorScheme.LIGHT);
+            FxPlatform.setAnimations(scene, level);
+            FxPlatform.setAndroidMotion(scene, scheme);
+            return scene;
+        }, 300, 400);
+        FxPlatform.waitForEvents();
+        return field;
+    }
+
+    private static boolean ends(List<TransitionEvent> events, String property) {
+        return events.stream().anyMatch(event -> event.getEventType() == TransitionEvent.END && event.getPropertyName().equals(property));
+    }
+
+    // the theme's primary as text, the focused label's
+    private static Color accentFg(Control control) {
+        var probe = new Region();
+        probe.setStyle("-fx-background-color: -color-accent-fg;");
+        var parent = (VBox) control.getParent();
+        parent.getChildren().add(probe);
+        probe.applyCss();
+        parent.getChildren().remove(probe);
+        return (Color) probe.getBackground().getFills().get(0).getFill();
     }
 
     // the theme's -color-accent where the control is

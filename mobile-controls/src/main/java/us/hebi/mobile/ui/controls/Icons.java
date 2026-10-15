@@ -37,7 +37,13 @@ public enum Icons implements Icon {
             + " 8.6 17.9 6.6 19.2 4.8 17.4 6.1 15.4 5.4 13.8 3.1 13.3 3.1 10.7 5.4 10.2 6.1 8.6 4.8 6.6 6.6 4.8 8.6 6.1z"
             + "M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"),
     // Material's more_vert, three dots one above the other
-    MORE("more", "M12 4a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM12 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM12 18a1 1 0 1 1 0 2 1 1 0 0 1 0-2z");
+    MORE("more", "M12 4a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM12 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM12 18a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"),
+    // Material's visibility and visibility_off, SF Symbols' eye and eye.slash: the eye that shows a password and the
+    // one struck through that hides it again
+    VISIBILITY("show-password", "M2.5 12C4.5 8 8 5.5 12 5.5S19.5 8 21.5 12C19.5 16 16 18.5 12 18.5S4.5 16 2.5 12z"
+            + "M12 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"),
+    VISIBILITY_OFF("hide-password", "M2.5 12C4.5 8 8 5.5 12 5.5S19.5 8 21.5 12C19.5 16 16 18.5 12 18.5S4.5 16 2.5 12z"
+            + "M12 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM4 4l16 16");
 
     Icons(String textKey, String path) {
         this.textKey = textKey;

@@ -148,7 +148,7 @@ final class TextMenu {
         pager.getStyleClass().addAll("item", "pager", forward ? "next" : "previous");
         pager.setGraphic(Icons.CHEVRON.create());
         pager.setMinWidth(Region.USE_PREF_SIZE);
-        pager.setAccessibleText(forward ? "More" : "Previous");
+        pager.setAccessibleText(Strings.get(forward ? "edit.more.ios" : "edit.previous.ios"));
         Gestures.install(pager).onTap(() -> turn(forward ? 1 : -1));
         return pager;
     }

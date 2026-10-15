@@ -1,7 +1,11 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.collections.SetChangeListener;
 import javafx.css.CssMetaData;
+import javafx.css.PseudoClass;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
 import javafx.css.StyleableObjectProperty;
@@ -20,7 +24,7 @@ import java.util.Objects;
  * TextField's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret}), the
  * phones' handles at the ends of a selection ({@link SelectionHandles}) and their touch editing with the
  * edit menu ({@link TextTouch}), and iOS's inline prediction like the placeholder ({@link PredictionPaint}).
- * PasswordField uses it too, with the phones' dot.
+ * PasswordField uses it too, with the phones' dot, and shows its text while it has the pseudo-class "revealed".
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -37,6 +41,15 @@ public class CaretTextFieldSkin extends TextFieldSkin {
         prediction = new PredictionPaint(control, handles.text(), Bindings.createObjectBinding(
                 () -> control.isFocused() ? highlightTextFillProperty().get() : textFillProperty().get(),
                 highlightTextFillProperty(), textFillProperty(), control.focusedProperty()), promptTextFillProperty());
+        if (control instanceof PasswordField) {
+            // TextFieldSkin masks the text only when it changes
+            control.getPseudoClassStates().addListener(revealListener);
+            revealed.set(control.getPseudoClassStates().contains(REVEALED));
+            handles.text().textProperty().bind(Bindings.createStringBinding(
+                    () -> maskText(control.textProperty().getValueSafe()), control.textProperty(), revealed));
+            // whose layout places the text anew, a change listener keeps the flag firing
+            registerChangeListener(revealed, obs -> control.requestLayout());
+        }
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -52,7 +65,8 @@ public class CaretTextFieldSkin extends TextFieldSkin {
     // stock U+25CF is tofu in Android's fonts
     @Override
     protected String maskText(String text) {
-        return getSkinnable() instanceof PasswordField ? DOT.repeat(text.length()) : text;
+        boolean masked = getSkinnable() instanceof PasswordField && !getSkinnable().getPseudoClassStates().contains(REVEALED);
+        return masked ? DOT.repeat(text.length()) : text;
     }
 
     @Override
@@ -67,6 +81,7 @@ public class CaretTextFieldSkin extends TextFieldSkin {
 
     @Override
     public void dispose() {
+        getSkinnable().getPseudoClassStates().removeListener(revealListener);
         prediction.dispose();
         touch.dispose();
         handles.dispose();
@@ -80,8 +95,11 @@ public class CaretTextFieldSkin extends TextFieldSkin {
     private final PredictionPaint prediction;
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private final StyleableBooleanProperty handlesCross = TextTouch.crossProperty(this, HANDLES_CROSS);
+    private final BooleanProperty revealed = new SimpleBooleanProperty();
+    private final SetChangeListener<PseudoClass> revealListener = change -> revealed.set(change.getSet().contains(REVEALED));
 
     private static final String DOT = "\u2022";
+    static final PseudoClass REVEALED = PseudoClass.getPseudoClass("revealed");
     private static final CssMetaData<TextField, Motion.Style> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof CaretTextFieldSkin skin ? skin.motion : null);
     private static final CssMetaData<TextField, Boolean> HANDLES_CROSS = TextTouch.crossMetaData(
