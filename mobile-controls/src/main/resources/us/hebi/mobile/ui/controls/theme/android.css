@@ -43,6 +43,10 @@
   -fx-font-size: 11px;
 }
 
+.type-count {
+  -fx-font-size: 11px;
+}
+
 .type-tab {
   -fx-font-size: 12px;
 }
@@ -6162,9 +6166,87 @@ Text {
 }
 .icon-button:active {
   -fx-background-color: -color-bg-pressed;
+  -color-icon-button-pressed: -color-bg-pressed;
 }
 .icon-button:disabled {
   -fx-opacity: 0.4;
+}
+
+.icon-button {
+  -color-icon-button-bg: transparent;
+  -color-icon-button-fg: -color-fg-muted;
+  -color-icon-button-pressed: transparent;
+}
+.icon-button:selected, .icon-button.filled, .icon-button.tonal, .icon-button.outlined {
+  -fx-background-color: -color-icon-button-bg, -color-icon-button-pressed;
+  -fx-background-insets: 4px;
+}
+.icon-button:selected {
+  -color-icon-button-bg: transparent;
+}
+.icon-button:selected .icon {
+  -fx-border-color: -color-accent-fg;
+}
+.icon-button.filled .icon, .icon-button.tonal .icon, .icon-button.outlined .icon {
+  -fx-border-color: -color-icon-button-fg;
+}
+.icon-button.filled, .icon-button.filled:toggle:selected {
+  -color-icon-button-bg: -color-accent-emphasis;
+  -color-icon-button-fg: -color-fg-emphasis;
+}
+.icon-button.filled:toggle {
+  -color-icon-button-bg: -color-bg-overlay;
+  -color-icon-button-fg: -color-fg-muted;
+}
+.icon-button.tonal {
+  -color-icon-button-bg: -color-neutral-muted;
+  -color-icon-button-fg: -color-fg-default;
+}
+.icon-button.tonal:selected {
+  -color-icon-button-bg: -color-neutral-emphasis;
+  -color-icon-button-fg: -color-fg-emphasis;
+}
+.icon-button.outlined {
+  -fx-border-color: -color-border-muted;
+  -fx-border-width: 1px;
+  -fx-border-insets: 4px;
+  -fx-border-radius: 999px;
+}
+.icon-button.outlined:selected {
+  -fx-border-color: transparent;
+  -color-icon-button-bg: -color-neutral-emphasis-plus;
+  -color-icon-button-fg: -color-bg-default;
+}
+
+.badge-dot, .badge-count {
+  -fx-background-color: -color-danger-fg;
+  -fx-background-radius: 999px;
+}
+
+.badge-dot {
+  -fx-min-width: 6px;
+  -fx-min-height: 6px;
+  -fx-pref-width: 6px;
+  -fx-pref-height: 6px;
+  -fx-max-width: 6px;
+  -fx-max-height: 6px;
+  -fx-translate-x: -6px;
+  -fx-translate-y: 6px;
+}
+
+.badge-count {
+  -fx-min-width: 16px;
+  -fx-min-height: 16px;
+  -fx-padding: 0 4px;
+  -fx-alignment: center;
+  -fx-text-fill: -color-fg-emphasis;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
+  -fx-translate-x: -12px;
+  -fx-translate-y: 14px;
+}
+.badge-count, .type-count {
+  -fx-font-size: 11px;
 }
 
 /* Lists */
@@ -6332,6 +6414,97 @@ Text {
 }
 .form-field .problem, .type-small {
   -fx-font-size: 12px;
+}
+
+.form-field > .footer {
+  -fx-padding: 0 16px;
+  -fx-spacing: 16px;
+}
+.form-field .supporting, .form-field .counter {
+  -fx-text-fill: -color-fg-muted;
+}
+.form-field .supporting, .form-field .counter, .type-small {
+  -fx-font-size: 12px;
+}
+
+.form-field > .box > .leading {
+  -fx-min-width: 48px;
+  -fx-pref-width: 48px;
+}
+.form-field > .box > .prefix, .form-field > .box > .suffix {
+  -fx-text-fill: -color-fg-muted;
+}
+.form-field > .box > .prefix {
+  -fx-padding: 0 0 0 16px;
+}
+.form-field > .box:leading > .prefix {
+  -fx-padding: 0 0 0 4px;
+}
+.form-field > .box > .suffix {
+  -fx-padding: 0 16px 0 0;
+}
+.form-field > .box:trailing > .suffix {
+  -fx-padding: 0 4px 0 0;
+}
+.form-field > .box:slots {
+  -fx-background-color: -color-border-default, -color-bg-default;
+  -fx-background-insets: 0, 1px;
+  -fx-background-radius: 4px, 3px;
+}
+.form-field > .box:slots > .text-field, .form-field > .box:slots > .text-field:focused, .form-field > .box:slots > .text-field:invalid {
+  -fx-background-color: transparent;
+}
+.form-field > .box:slots:focus-within {
+  -fx-background-color: -color-accent-emphasis, -color-bg-default;
+  -fx-background-insets: 0, 2px;
+}
+.form-field > .box:slots:invalid {
+  -fx-background-color: -color-danger-fg, -color-bg-default;
+}
+.form-field > .box:trailing > .text-field {
+  -fx-padding: 10px 4px 10px 16px;
+}
+.form-field > .box:suffix > .text-field {
+  -fx-padding: 10px 2px 10px 16px;
+}
+.form-field > .box:suffix:trailing > .text-field {
+  -fx-padding: 10px 2px 10px 16px;
+}
+.form-field > .box:prefix > .text-field {
+  -fx-padding: 10px 16px 10px 2px;
+}
+.form-field > .box:prefix:trailing > .text-field {
+  -fx-padding: 10px 4px 10px 2px;
+}
+.form-field > .box:prefix:suffix > .text-field {
+  -fx-padding: 10px 2px 10px 2px;
+}
+.form-field > .box:prefix:suffix:trailing > .text-field {
+  -fx-padding: 10px 2px 10px 2px;
+}
+.form-field > .box:leading > .text-field {
+  -fx-padding: 10px 16px 10px 4px;
+}
+.form-field > .box:leading:trailing > .text-field {
+  -fx-padding: 10px 4px 10px 4px;
+}
+.form-field > .box:leading:suffix > .text-field {
+  -fx-padding: 10px 2px 10px 4px;
+}
+.form-field > .box:leading:suffix:trailing > .text-field {
+  -fx-padding: 10px 2px 10px 4px;
+}
+.form-field > .box:leading:prefix > .text-field {
+  -fx-padding: 10px 16px 10px 2px;
+}
+.form-field > .box:leading:prefix:trailing > .text-field {
+  -fx-padding: 10px 4px 10px 2px;
+}
+.form-field > .box:leading:prefix:suffix > .text-field {
+  -fx-padding: 10px 2px 10px 2px;
+}
+.form-field > .box:leading:prefix:suffix:trailing > .text-field {
+  -fx-padding: 10px 2px 10px 2px;
 }
 
 .toggle-button.switch {
@@ -6549,6 +6722,14 @@ Text {
   transition: -fx-opacity 110ms linear, -fx-scale-x 125ms linear 205ms, -fx-scale-y 125ms linear 205ms;
 }
 
+.text-field > .floating-label, .password-field > .floating-label {
+  transition: -fx-text-fill 150ms linear;
+}
+
+.text-field, .password-field, .form-field > .box {
+  transition: -fx-background-color 150ms linear, -fx-background-insets 150ms linear;
+}
+
 .tab-bar .tab .pill {
   transition: -fx-background-color 200ms ease-out, -fx-background-insets 0ms;
 }
@@ -6588,6 +6769,12 @@ Text {
 .root:motion-standard .radio-button:selected > .radio > .dot {
   transition: -fx-opacity 200ms cubic-bezier(0.3, 0.45, 0.12, 1), -fx-scale-x 165ms cubic-bezier(0.3, 0.3, 0.19, 1) 205ms, -fx-scale-y 165ms cubic-bezier(0.3, 0.3, 0.19, 1) 205ms;
 }
+.root:motion-standard .text-field > .floating-label, .root:motion-standard .password-field > .floating-label {
+  transition: -fx-text-fill 130ms cubic-bezier(0.3, 0.45, 0.12, 1);
+}
+.root:motion-standard .text-field, .root:motion-standard .password-field, .root:motion-standard .form-field > .box {
+  transition: -fx-background-color 130ms cubic-bezier(0.3, 0.45, 0.12, 1), -fx-background-insets 165ms cubic-bezier(0.3, 0.3, 0.19, 1);
+}
 .root:motion-standard .slider > .value-indicator:showing, .root:motion-standard .range-slider > .value-indicator:showing {
   visibility: hidden;
 }
@@ -6626,6 +6813,12 @@ Text {
 }
 .root:motion-expressive .radio-button:selected > .radio > .dot {
   transition: -fx-opacity 200ms cubic-bezier(0.3, 0.45, 0.12, 1), -fx-scale-x 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96) 205ms, -fx-scale-y 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96) 205ms;
+}
+.root:motion-expressive .text-field > .floating-label, .root:motion-expressive .password-field > .floating-label {
+  transition: -fx-text-fill 130ms cubic-bezier(0.3, 0.45, 0.12, 1);
+}
+.root:motion-expressive .text-field, .root:motion-expressive .password-field, .root:motion-expressive .form-field > .box {
+  transition: -fx-background-color 130ms cubic-bezier(0.3, 0.45, 0.12, 1), -fx-background-insets 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96);
 }
 .root:motion-expressive .slider > .value-indicator:showing, .root:motion-expressive .range-slider > .value-indicator:showing {
   visibility: hidden;
@@ -6728,6 +6921,10 @@ Text {
   -fx-font-size: 14px;
 }
 
+.list-header.pinned {
+  -fx-background-color: -color-bg-default;
+}
+
 .list-item {
   transition: -fx-background-color 200ms ease-out;
 }
@@ -6777,7 +6974,7 @@ Text {
   -fx-pref-height: 32px;
   -fx-opacity: 1;
 }
-.context-menu .menu-item.title, .type-section {
+.context-menu .menu-item.title, .type-label {
   -fx-font-size: 14px;
 }
 
@@ -6786,19 +6983,44 @@ Text {
 }
 .context-menu .menu-item.title > .label {
   -fx-padding: 0 0 0 0;
-  -fx-text-fill: -color-fg-muted;
+  -fx-text-fill: -color-fg-default;
   -fx-font-family: "Roboto Medium";
 }
 .context-menu .label.title {
   -fx-pref-height: 32px;
   -fx-padding: 0 16px 0 16px;
-  -fx-text-fill: -color-fg-muted;
+  -fx-text-fill: -color-fg-default;
   -fx-font-family: "Roboto Medium";
 }
-.context-menu .label.title, .type-section {
+.context-menu .label.title, .type-label {
   -fx-font-size: 14px;
 }
 
+.context-menu .menu > .right-container > .arrow {
+  -fx-shape: "M10 17l5-5-5-5v10z";
+  -fx-scale-shape: false;
+  -fx-min-width: 24px;
+  -fx-min-height: 24px;
+}
+.context-menu .menu-item.submenu-header {
+  -fx-pref-height: 48px;
+}
+.context-menu .menu-item.submenu-header, .type-label {
+  -fx-font-size: 14px;
+}
+
+.context-menu .menu-item.submenu-header > .graphic-container {
+  -fx-padding: 0 12px 0 0;
+}
+.context-menu .menu-item.submenu-header > .graphic-container > .icon {
+  -fx-border-color: -color-fg-default;
+}
+.context-menu .menu-item.submenu-header > .graphic-container > .icon-back {
+  visibility: hidden;
+}
+.context-menu .menu-item.submenu-header > .label {
+  -fx-font-family: "Roboto Medium";
+}
 .context-menu .separator-menu-item {
   -fx-pref-height: -1;
   -fx-padding: 0;
@@ -6986,6 +7208,12 @@ Text {
 .text-menu > .item:active {
   -fx-background-color: -color-text-menu-pressed;
   -fx-background-radius: 8px;
+}
+.text-menu > .pager .icon {
+  -fx-border-color: -color-text-menu-fg;
+}
+.text-menu > .pager.previous .icon {
+  -fx-rotate: 180;
 }
 .text-menu > .hairline {
   -fx-background-color: -color-text-menu-hairline;
@@ -7517,7 +7745,7 @@ Text {
   -fx-padding: 8px 0;
 }
 .scene-dialog > .dialog-pane > .header-panel {
-  -fx-padding: 0 8px;
+  -fx-padding: 16px 24px 0 24px;
 }
 .scene-dialog > .dialog-pane > * > .graphic-container {
   -fx-padding: 0 0 0 8px;
@@ -7526,7 +7754,7 @@ Text {
   -fx-padding: 1em 0 0 24px;
 }
 .scene-dialog > .dialog-pane > .content {
-  -fx-padding: 1em 24px 0 24px;
+  -fx-padding: 16px 24px 0 24px;
 }
 .scene-dialog > .dialog-pane > .expandable-content {
   -fx-padding: 1em 24px;
@@ -7704,6 +7932,7 @@ Text {
 
 .date-picker {
   -fx-skin: "us.hebi.mobile.ui.controls.CalendarDatePickerSkin";
+  -mobile-width: widest;
 }
 
 .button.fab {

@@ -14,11 +14,15 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.text.Text;
 import javafx.stage.PopupWindow;
+import javafx.util.StringConverter;
+import javafx.util.converter.LocalDateStringConverter;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.chrono.IsoChronology;
+import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -34,7 +38,8 @@ import java.util.List;
  * down ({@link MobileTheme#setSystemFocusWithoutKeyboard}). In the iOS theme the skin makes the DatePicker not
  * editable, as UIDatePicker's compact style takes no text, and editable again when it goes; one that the app made
  * not editable stays so. A tap on its text opens the calendar there. One that is not editable is as wide as
- * -mobile-width says ({@link BoxWidth}), SELECTED its text.
+ * -mobile-width says ({@link BoxWidth}), SELECTED its text. Its text is the locale's medium date, as UIKit's, unless
+ * the app set a converter.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -53,6 +58,12 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         // the text that takes no typing takes no touch either, a tap on it opens the calendar as one on the arrow does
         if (compact) {
             control.getEditor().mouseTransparentProperty().bind(control.editableProperty().not());
+        }
+        if (compact && isStock(control)) {
+            replaced = control.getConverter();
+            mediumConverter = new LocalDateStringConverter(FormatStyle.MEDIUM, null, control.getChronology());
+            control.setConverter(mediumConverter);
+            control.getEditor().setText(mediumConverter.toString(control.getValue()));
         }
         registerChangeListener(control.getEditor().textProperty(), obs -> control.requestLayout());
     }
@@ -97,7 +108,20 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         if (madeReadOnly && !getSkinnable().isEditable()) {
             getSkinnable().setEditable(true);
         }
+        var control = (DatePicker) getSkinnable();
+        if (mediumConverter != null && control.getConverter() == mediumConverter) {
+            control.setConverter(replaced);
+            control.getEditor().setText(replaced.toString(control.getValue()));
+        }
         super.dispose();
+    }
+
+    // the stock converter of a DatePicker formats the short date
+    private static boolean isStock(DatePicker control) {
+        var converter = control.getConverter();
+        var stock = new LocalDateStringConverter(FormatStyle.SHORT, null, control.getChronology());
+        var date = LocalDate.of(2000, 1, 2);
+        return converter instanceof LocalDateStringConverter && converter.toString(date).equals(stock.toString(date));
     }
 
     @Override
@@ -182,6 +206,9 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
     private final boolean compact;
     // made not editable by this skin
     private final boolean madeReadOnly;
+    // the converter that the skin replaced with the medium date, and the one it set
+    private StringConverter<LocalDate> replaced;
+    private StringConverter<LocalDate> mediumConverter;
     private CalendarView calendar;
     // the menu in the scene, once the calendar showed there
     private SceneMenu sceneMenu;

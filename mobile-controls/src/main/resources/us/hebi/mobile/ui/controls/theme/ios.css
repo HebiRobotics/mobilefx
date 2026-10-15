@@ -43,6 +43,10 @@
   -fx-font-size: 12px;
 }
 
+.type-count {
+  -fx-font-size: 13px;
+}
+
 .type-tab {
   -fx-font-size: 10px;
 }
@@ -5703,6 +5707,9 @@ Text {
   -fx-min-height: 48px;
   -fx-background-insets: 0;
 }
+.dialog-pane > .button-bar > .container > .button:default {
+  -fx-font-weight: bold;
+}
 
 .menu-button > .arrow-button {
   visibility: hidden;
@@ -5774,10 +5781,34 @@ Text {
   -fx-text-fill: -color-accent-fg;
 }
 
-.combo-box:editable, .combo-box:editable:focused, .combo-box:editable:hover, .combo-box:editable:showing, .date-picker, .date-picker:focused, .date-picker:hover, .date-picker:showing {
+.combo-box:editable, .combo-box:editable:focused, .combo-box:editable:hover, .combo-box:editable:showing {
   -fx-background-color: -color-border-default, -color-bg-default;
   -fx-background-insets: 5px 0, 5.3333333333px 0.3333333333px;
   -fx-background-radius: 5px, 4.6666666667px;
+}
+
+.combo-box-base.date-picker {
+  -mobile-width: selected;
+}
+.combo-box-base.date-picker, .combo-box-base.date-picker:focused, .combo-box-base.date-picker:hover, .combo-box-base.date-picker:showing {
+  -fx-background-color: -color-neutral-muted;
+  -fx-background-insets: 4px 0;
+  -fx-background-radius: 10px;
+}
+.combo-box-base.date-picker > .text-field {
+  -fx-padding: 0 10px;
+  -fx-text-fill: -color-fg-default;
+}
+.combo-box-base.date-picker:showing > .text-field {
+  -fx-text-fill: -color-accent-fg;
+}
+.combo-box-base.date-picker > .arrow-button {
+  visibility: hidden;
+  -fx-padding: 0;
+}
+.combo-box-base.date-picker > .arrow-button > .arrow {
+  -fx-pref-width: 0;
+  -fx-padding: 0;
 }
 
 .combo-box-base.date-picker > .text-field:readonly, .combo-box-base.date-picker > .text-field:readonly:focused {
@@ -6186,9 +6217,86 @@ Text {
 }
 .icon-button:active {
   -fx-background-color: -color-bg-pressed;
+  -color-icon-button-pressed: -color-bg-pressed;
 }
 .icon-button:disabled {
   -fx-opacity: 0.4;
+}
+
+.icon-button {
+  -color-icon-button-bg: transparent;
+  -color-icon-button-fg: -color-fg-muted;
+  -color-icon-button-pressed: transparent;
+}
+.icon-button:selected, .icon-button.filled, .icon-button.tonal, .icon-button.outlined {
+  -fx-background-color: -color-icon-button-bg, -color-icon-button-pressed;
+  -fx-background-insets: 5px;
+}
+.icon-button:selected {
+  -color-icon-button-bg: -color-accent-subtle;
+}
+.icon-button:selected .icon {
+  -fx-border-color: -color-accent-fg;
+}
+.icon-button.filled .icon, .icon-button.tonal .icon, .icon-button.outlined .icon {
+  -fx-border-color: -color-icon-button-fg;
+}
+.icon-button.filled, .icon-button.filled:toggle:selected {
+  -color-icon-button-bg: -color-accent-emphasis;
+  -color-icon-button-fg: -color-fg-emphasis;
+}
+.icon-button.filled:toggle {
+  -color-icon-button-bg: -color-bg-overlay;
+  -color-icon-button-fg: -color-fg-muted;
+}
+.icon-button.tonal {
+  -color-icon-button-bg: -color-neutral-muted;
+  -color-icon-button-fg: -color-fg-default;
+}
+.icon-button.tonal:selected {
+  -color-icon-button-bg: -color-neutral-emphasis;
+  -color-icon-button-fg: -color-fg-emphasis;
+}
+.icon-button.outlined {
+  -fx-border-color: -color-border-muted;
+  -fx-border-width: 1px;
+  -fx-border-insets: 5px;
+  -fx-border-radius: 999px;
+}
+.icon-button.outlined:selected {
+  -fx-border-color: transparent;
+  -color-icon-button-bg: -color-neutral-emphasis-plus;
+  -color-icon-button-fg: -color-bg-default;
+}
+
+.badge-dot, .badge-count {
+  -fx-background-color: -color-danger-fg;
+  -fx-background-radius: 999px;
+}
+
+.badge-dot {
+  -fx-min-width: 10px;
+  -fx-min-height: 10px;
+  -fx-pref-width: 10px;
+  -fx-pref-height: 10px;
+  -fx-max-width: 10px;
+  -fx-max-height: 10px;
+  -fx-translate-x: -5px;
+  -fx-translate-y: 5px;
+}
+
+.badge-count {
+  -fx-min-width: 18px;
+  -fx-min-height: 18px;
+  -fx-padding: 0 5px;
+  -fx-alignment: center;
+  -fx-text-fill: -color-fg-emphasis;
+  -fx-font-weight: normal;
+  -fx-translate-x: -9px;
+  -fx-translate-y: 9px;
+}
+.badge-count, .type-count {
+  -fx-font-size: 13px;
 }
 
 /* Lists */
@@ -6364,6 +6472,95 @@ Text {
 }
 .form-field .problem, .type-small {
   -fx-font-size: 13px;
+}
+
+.form-field > .footer {
+  -fx-padding: 0 0;
+  -fx-spacing: 16px;
+}
+.form-field .supporting, .form-field .counter {
+  -fx-text-fill: -color-fg-muted;
+}
+.form-field .supporting, .form-field .counter, .type-small {
+  -fx-font-size: 13px;
+}
+
+.form-field > .box > .leading {
+  -fx-min-width: 44px;
+  -fx-pref-width: 44px;
+}
+.form-field > .box > .prefix, .form-field > .box > .suffix {
+  -fx-text-fill: -color-fg-muted;
+}
+.form-field > .box > .prefix {
+  -fx-padding: 0 0 0 6px;
+}
+.form-field > .box:leading > .prefix {
+  -fx-padding: 0 0 0 0;
+}
+.form-field > .box > .suffix {
+  -fx-padding: 0 6px 0 0;
+}
+.form-field > .box:trailing > .suffix {
+  -fx-padding: 0 0 0 0;
+}
+.form-field > .box:slots {
+  -fx-background-color: -color-border-default, -color-bg-default;
+  -fx-background-insets: 5px 0, 5.3333333333px 0.3333333333px;
+  -fx-background-radius: 5px, 4.6666666667px;
+}
+.form-field > .box:slots > .text-field, .form-field > .box:slots > .text-field:focused, .form-field > .box:slots > .text-field:invalid {
+  -fx-background-color: transparent;
+}
+.form-field > .box:slots:invalid {
+  -fx-background-color: -color-danger-fg, -color-bg-default;
+  -fx-background-insets: 5px 0, 5.5px 0.5px;
+  -fx-background-radius: 5px, 4.5px;
+}
+.form-field > .box:trailing > .text-field {
+  -fx-padding: 10px 0 10px 6px;
+}
+.form-field > .box:suffix > .text-field {
+  -fx-padding: 10px 0 10px 6px;
+}
+.form-field > .box:suffix:trailing > .text-field {
+  -fx-padding: 10px 0 10px 6px;
+}
+.form-field > .box:prefix > .text-field {
+  -fx-padding: 10px 6px 10px 0;
+}
+.form-field > .box:prefix:trailing > .text-field {
+  -fx-padding: 10px 0 10px 0;
+}
+.form-field > .box:prefix:suffix > .text-field {
+  -fx-padding: 10px 0 10px 0;
+}
+.form-field > .box:prefix:suffix:trailing > .text-field {
+  -fx-padding: 10px 0 10px 0;
+}
+.form-field > .box:leading > .text-field {
+  -fx-padding: 10px 6px 10px 0;
+}
+.form-field > .box:leading:trailing > .text-field {
+  -fx-padding: 10px 0 10px 0;
+}
+.form-field > .box:leading:suffix > .text-field {
+  -fx-padding: 10px 0 10px 0;
+}
+.form-field > .box:leading:suffix:trailing > .text-field {
+  -fx-padding: 10px 0 10px 0;
+}
+.form-field > .box:leading:prefix > .text-field {
+  -fx-padding: 10px 6px 10px 0;
+}
+.form-field > .box:leading:prefix:trailing > .text-field {
+  -fx-padding: 10px 0 10px 0;
+}
+.form-field > .box:leading:prefix:suffix > .text-field {
+  -fx-padding: 10px 0 10px 0;
+}
+.form-field > .box:leading:prefix:suffix:trailing > .text-field {
+  -fx-padding: 10px 0 10px 0;
 }
 
 .toggle-button.switch {
@@ -6663,6 +6860,10 @@ Text {
   -fx-font-size: 17px;
 }
 
+.list-header.pinned {
+  -fx-background-color: -color-bg-subtle;
+}
+
 .list-item {
   transition: -fx-background-color 480ms cubic-bezier(0.42, 0.02, 0.58, 0.99);
 }
@@ -6737,6 +6938,26 @@ Text {
   -fx-font-size: 13px;
 }
 
+.context-menu .menu > .right-container > .arrow {
+  -fx-shape: "M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z";
+  -fx-scale-shape: false;
+}
+.context-menu .menu-item.submenu-header {
+  -fx-pref-height: 44px;
+}
+.context-menu .menu-item.submenu-header, .type-body {
+  -fx-font-size: 17px;
+}
+
+.context-menu .menu-item.submenu-header > .graphic-container {
+  -fx-padding: 0 4px 0 0;
+}
+.context-menu .menu-item.submenu-header > .graphic-container > .icon {
+  -fx-border-color: -color-fg-muted;
+}
+.context-menu .menu-item.submenu-header > .graphic-container > .icon-arrow_back {
+  visibility: hidden;
+}
 .context-menu .separator-menu-item {
   -fx-pref-height: -1;
   -fx-padding: 0;
@@ -6904,6 +7125,12 @@ Text {
 .text-menu > .item:active {
   -fx-background-color: -color-text-menu-pressed;
   -fx-background-radius: 10px;
+}
+.text-menu > .pager .icon {
+  -fx-border-color: -color-text-menu-fg;
+}
+.text-menu > .pager.previous .icon {
+  -fx-rotate: 180;
 }
 .text-menu > .hairline {
   -fx-background-color: -color-text-menu-hairline;
@@ -7453,6 +7680,27 @@ Text {
 .scene-dialog > .dialog-pane > .content {
   -fx-padding: 7.67px 30px 0 30px;
 }
+.scene-dialog > .dialog-pane > .content {
+  -fx-padding: 7.67px 16px 0 16px;
+}
+.scene-dialog > .dialog-pane > .content.label {
+  -fx-padding: 7.67px 30px 0 30px;
+}
+.scene-dialog > .dialog-pane > .content.alert-fields, .scene-dialog > .dialog-pane > .content .alert-fields {
+  -fx-spacing: -0.3333333333px;
+}
+.scene-dialog > .dialog-pane > .content .text-field {
+  -fx-min-height: 30px;
+  -fx-pref-height: 30px;
+  -fx-max-height: 30px;
+  -fx-background-insets: 0, 0.3333333333px;
+  -fx-background-radius: 6px, 5.6666666667px;
+  -fx-padding: 0 6px;
+}
+.scene-dialog > .dialog-pane > .content .text-field, .type-small {
+  -fx-font-size: 13px;
+}
+
 .scene-dialog > .dialog-pane > .expandable-content {
   -fx-padding: 1em 30px;
 }
@@ -7632,6 +7880,7 @@ Text {
 
 .date-picker {
   -fx-skin: "us.hebi.mobile.ui.controls.CalendarDatePickerSkin";
+  -mobile-width: widest;
 }
 
 .button.fab {

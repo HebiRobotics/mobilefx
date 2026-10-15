@@ -1791,8 +1791,9 @@ public class TextTouchTest {
                 });
                 tap(editor, point);
                 assertSame(owner, FxPlatform.runAndWait(scene::getFocusOwner), name + " a tap focuses");
-                // on the space before a word, where UIKit's goes to that word's start, a date has none
-                int caret = platform == MobileOs.IOS && !kind.equals("DatePicker") ? 4 : 3;
+                // on the space before a word, where UIKit's goes to that word's start, also in iOS's medium date
+                // "Oct 12, 2026", Android's short date has none
+                int caret = platform == MobileOs.IOS ? 4 : 3;
                 assertEquals(new IndexRange(caret, caret), FxPlatform.runAndWait(editor::getSelection), name + " and puts the caret");
                 // a long press on the field without the focus
                 FxPlatform.runAndWait(other::requestFocus);

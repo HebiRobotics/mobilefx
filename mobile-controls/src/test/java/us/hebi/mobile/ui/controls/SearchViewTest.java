@@ -1,5 +1,6 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.animation.Animation;
 import javafx.event.Event;
 import javafx.geometry.Bounds;
 import javafx.scene.AccessibleAction;
@@ -16,6 +17,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -416,6 +418,58 @@ public class SearchViewTest {
             iosScene.getRoot().applyCss();
             iosBar.setExpanded(true);
             assertEquals(Motion.duration(Motion.SEARCH), ((SearchView) view(iosScene)).motion.getTotalDuration());
+        });
+    }
+
+    // UIKit's spring passes the field's place by about 1.5 % of the travel and settles onto it, Compose's container must not
+    @Test
+    public void iosPageSpringsPastItsPlace() throws Exception {
+        var bar = FxPlatform.runAndWait(SearchBar::new);
+        var shell = showInShell(MobileOs.IOS, FxPlatform.runAndWait(() -> searchPage(bar, new Label("Below"))));
+        FxPlatform.runAndWait(() -> {
+            var scene = shell.getScene();
+            FxPlatform.setAnimations(scene, MobileTheme.Animations.FULL);
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+            double before = inScene(bar).getMinY();
+            var top = Shell.safeArea(bar) == null ? 0 : Shell.safeArea(bar).getTop();
+            double travel = top - before;
+            bar.setExpanded(true);
+            var view = (SearchView) view(scene);
+            var pageView = shell.pageOf(bar);
+            view.motion.jumpTo(Duration.seconds(0.25));
+            scene.getRoot().layout();
+            double expected = travel * (1 - Motion.SEARCH.displacement(1, 0, 0.25));
+            assertEquals(expected, pageView.getTranslateY(), 0.01);
+            double overshoot = (pageView.getTranslateY() - travel) / travel;
+            assertTrue(overshoot > 0.01 && overshoot < 0.02, "past its place by " + overshoot + " of the travel");
+            view.motion.jumpTo(view.motion.getTotalDuration());
+            scene.getRoot().layout();
+            assertEquals(travel, pageView.getTranslateY(), 1E-6);
+        });
+    }
+
+    // the row's style and layout cost is before the motion's clock starts, so the first pulse does not skip ahead
+    @Test
+    public void iosStylesAndLaysOutBeforeTheClockStarts() throws Exception {
+        var bar = FxPlatform.runAndWait(SearchBar::new);
+        var shell = showInShell(MobileOs.IOS, FxPlatform.runAndWait(() -> searchPage(bar, new Label("Below"))));
+        FxPlatform.runAndWait(() -> {
+            var scene = shell.getScene();
+            FxPlatform.setAnimations(scene, MobileTheme.Animations.FULL);
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+            double before = inScene(bar).getMinY();
+            var top = Shell.safeArea(bar) == null ? 0 : Shell.safeArea(bar).getTop();
+            double travel = top - before;
+            bar.setExpanded(true);
+            var view = (SearchView) view(scene);
+            assertEquals(Animation.Status.RUNNING, view.motion.getStatus());
+            assertFalse(view.isNeedsLayout());
+            // the page is where the spring has it after the first frame
+            view.motion.jumpTo(Duration.millis(33));
+            scene.getRoot().layout();
+            assertEquals(travel * (1 - Motion.SEARCH.displacement(1, 0, 0.033)), shell.pageOf(bar).getTranslateY(), 0.01);
         });
     }
 

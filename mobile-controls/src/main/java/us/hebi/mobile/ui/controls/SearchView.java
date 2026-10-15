@@ -111,6 +111,11 @@ final class SearchView extends Region implements Overlay {
         }
         showResults();
         showScopes();
+        // the style and layout of the moved row and the new parts are before the clock starts, not in its first pulse
+        applyCss();
+        // the second pass lays out the row that the first one resized
+        layout();
+        layout();
         animate(1, null);
     }
 
@@ -292,7 +297,8 @@ final class SearchView extends Region implements Overlay {
         double width = getWidth();
         double height = getHeight();
         // where the view is on its way, or with cross-fade at once where it goes
-        double shown = fades ? (showing ? 1 : 0) : Math.max(0, Math.min(1, progress.get()));
+        // UIKit's spring overshoots, Compose's container must not
+        double shown = fades ? (showing ? 1 : 0) : material ? Math.max(0, Math.min(1, progress.get())) : progress.get();
         double alpha = eased ? content.get() : Math.max(0, Math.min(1, progress.get()));
         var safe = Shell.safeArea(control);
         double top = safe == null ? 0 : safe.getTop();

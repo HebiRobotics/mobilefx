@@ -521,6 +521,10 @@ public class SceneDialogTest {
                     var title = pane.lookup(".header-panel > .label");
                     assertEquals(platform == MobileOs.IOS ? 30 : 24, sceneX(title) - sceneX(pane), 0, at + " title");
                     assertEquals(platform == MobileOs.IOS ? 22 : 24, sceneY(title) - sceneY(pane), 0, at + " title from the top");
+                    if (platform == MobileOs.ANDROID) {
+                        var shown = pane.lookup(".content").lookup(".text");
+                        assertEquals(sceneX(shown), sceneX(title), 0.5, at + " title over the content's text");
+                    }
                     var bar = pane.lookup(".button-bar > .container");
                     double barInset = platform == MobileOs.IOS ? 0 : 8;
                     assertEquals(barInset, sceneX(bar) - sceneX(pane), 0, at + " buttons");

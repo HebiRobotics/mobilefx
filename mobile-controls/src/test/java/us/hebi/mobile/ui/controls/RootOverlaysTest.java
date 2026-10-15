@@ -360,16 +360,17 @@ public class RootOverlaysTest {
                         assertEquals(List.of(), owners, "focus owners");
                     }
 
-                    // a dialog with a field takes the focus as before
+                    // a dialog with a field takes the focus as before, on iOS with the field as UIAlertController's
                     owners.clear();
                     var pane = new DialogPane();
-                    pane.setContent(new TextField());
+                    var dialogField = new TextField();
+                    pane.setContent(dialogField);
                     pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
                     var dialog = new SceneDialog(pane);
                     dialog.show(content, results::add);
                     layOut(root);
                     var dialogOk = pane.lookupButton(ButtonType.OK);
-                    assertSame(dialogOk, scene.getFocusOwner(), platform + " while the dialog with a field shows");
+                    assertSame(android ? dialogOk : dialogField, scene.getFocusOwner(), platform + " while the dialog with a field shows");
                     assertSame(field, dialog.focusBefore, platform.name());
                     press(scene, dialogOk);
                     assertSame(field, scene.getFocusOwner(), platform + " back after the dialog with a field");

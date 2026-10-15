@@ -50,6 +50,22 @@ public class SpringTest {
     }
 
     @Test
+    public void searchPeaksAtAQuarterSecond() {
+        // 1.5 % past the target, measured on iOS 27 as 1.5 to 3.9 pt of 106
+        double peakTime = 0;
+        double peak = 0;
+        for (double t = 0; t < 1; t += 0.001) {
+            double over = -Motion.SEARCH.displacement(1, 0, t);
+            if (over > peak) {
+                peak = over;
+                peakTime = t;
+            }
+        }
+        assertEquals(0.015, peak, 0.001);
+        assertEquals(0.25, peakTime, 0.002);
+    }
+
+    @Test
     public void velocityIsTheDerivative() {
         for (Spring spring : new Spring[]{Motion.PAGE, Motion.SHEET, Motion.EDGE_SWIPE}) {
             for (double t : new double[]{0, 0.01, 0.05, 0.1, 0.2, 0.4}) {

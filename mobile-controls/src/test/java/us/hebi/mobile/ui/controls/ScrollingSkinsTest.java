@@ -543,6 +543,7 @@ public class ScrollingSkinsTest {
                     layOut(platform, scroll);
                     var viewport = (Region) scroll.lookup(".viewport");
                     assertNull(pinned(scroll), where + " at rest");
+                    double textX = sceneX(first.lookup(".text"));
 
                     // the first header above the top
                     scrollTo(scroll, 100);
@@ -556,6 +557,13 @@ public class ScrollingSkinsTest {
                     assertEquals(viewport.getLayoutY(), copy.getLayoutY(), 0.5, where + " at the top");
                     assertEquals(viewport.getWidth(), copy.getWidth(), 0.5, where);
                     assertTrue(copy.isMouseTransparent(), where);
+
+                    // opaque over the rows, its text where the header's was at rest
+                    scroll.applyCss();
+                    scroll.layout();
+                    assertTrue(copy.getBackground() != null && copy.getBackground().getFills().stream()
+                            .anyMatch(fill -> fill.getFill() instanceof Color color && color.getOpacity() == 1), where + " background");
+                    assertEquals(textX, sceneX(copy.lookup(".text")), 0.5, where + " text");
 
                     // the second 10 px below the top pushes it up
                     double height = first.getHeight();
@@ -590,6 +598,10 @@ public class ScrollingSkinsTest {
         double range = scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
         scroll.setVvalue(offset / range);
         scroll.layout();
+    }
+
+    private static double sceneX(Node node) {
+        return node.localToScene(0, 0).getX();
     }
 
     // the showing copy of a sticky header

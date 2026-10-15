@@ -557,15 +557,20 @@ public class TextSkinsTest {
 
     private static TextField showFloating(MobileTheme.AndroidMotion scheme, MobileTheme.Animations level) throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField());
-        FxPlatform.showScene(() -> {
+        var scene = FxPlatform.showScene(() -> {
             field.setPromptText("Name");
-            var scene = new Scene(new VBox(field), 300, 400);
-            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
-            scene.getPreferences().setColorScheme(ColorScheme.LIGHT);
+            var created = new Scene(new VBox(field), 300, 400);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            created.getPreferences().setColorScheme(ColorScheme.LIGHT);
+            // the field without the focus until the test gives it, a scene would give it to its first field as it shows
+            created.getRoot().requestFocus();
+            return created;
+        }, 300, 400);
+        // once shown, where a MobileTheme that another test installed gives the scene its own
+        FxPlatform.runAndWait(() -> {
             FxPlatform.setAnimations(scene, level);
             FxPlatform.setAndroidMotion(scene, scheme);
-            return scene;
-        }, 300, 400);
+        });
         FxPlatform.waitForEvents();
         return field;
     }

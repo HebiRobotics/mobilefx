@@ -38,6 +38,7 @@ import javafx.scene.robot.Robot;
 import javafx.stage.PopupWindow;
 import javafx.stage.Screen;
 import javafx.stage.Window;
+import javafx.util.StringConverter;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -48,6 +49,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
@@ -305,6 +307,49 @@ public class PopupsTest {
             assertFalse(pickers.get(0).isEditable(), "the app's");
             assertTrue(pickers.get(1).isEditable(), "the skin's");
         });
+    }
+
+    // UIDatePicker's compact style shows the medium date, Android's field the short one
+    @Test
+    public void datePickerTextFollowsThePlatform() throws Exception {
+        var locale = Locale.getDefault(Locale.Category.FORMAT);
+        Locale.setDefault(Locale.Category.FORMAT, Locale.US);
+        try {
+            var date = LocalDate.of(2026, 10, 11);
+            var pickers = FxPlatform.runAndWait(() -> {
+                MobileTheme.setPlatform(MobileOs.IOS);
+                var ios = new DatePicker(date);
+                var own = new DatePicker(date);
+                own.setConverter(new StringConverter<>() {
+                    @Override
+                    public String toString(LocalDate value) {
+                        return "own " + value;
+                    }
+
+                    @Override
+                    public LocalDate fromString(String text) {
+                        return null;
+                    }
+                });
+                MobileTheme.setPlatform(MobileOs.ANDROID);
+                return List.of(ios, own, new DatePicker(date));
+            });
+            FxPlatform.showScene(() -> new Scene(new VBox(pickers.get(0), pickers.get(1), pickers.get(2))), 393, 600);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                // the platform of the theme when the skin is made
+                MobileTheme.setPlatform(MobileOs.IOS);
+                pickers.get(0).setSkin(new CalendarDatePickerSkin(pickers.get(0)));
+                pickers.get(1).setSkin(new CalendarDatePickerSkin(pickers.get(1)));
+                assertEquals("Oct 11, 2026", pickers.get(0).getEditor().getText());
+                assertEquals("own 2026-10-11", pickers.get(1).getEditor().getText(), "the app's converter");
+                assertEquals("10/11/2026", pickers.get(2).getEditor().getText(), "Android");
+                pickers.get(0).setSkin(new DatePickerSkin(pickers.get(0)));
+                assertEquals("10/11/2026", pickers.get(0).getEditor().getText(), "the stock skin's");
+            });
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, locale);
+        }
     }
 
     @Test

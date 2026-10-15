@@ -58,8 +58,8 @@ public class OverlaysPageTest {
             var host = FxPlatform.runAndWait(() -> (Region) content.lookup(".scene-dialog").getParent());
             double hostY = FxPlatform.runAndWait(() -> sceneY(host));
 
-            // the sample's own button, then the page's two, which show over the page and not in the sample's host
-            FxPlatform.runAndWait(() -> dismissing(content).fire());
+            // the samples' own dialogs, then the page's two buttons, which show over the page and not in a sample's host
+            FxPlatform.runAndWait(() -> content.lookupAll(".scene-dialog").forEach(dialog -> dismissing(dialog).fire()));
             for (String button : new String[]{"Open an alert", "Open a dialog", "Open an alert"}) {
                 String at = platform + " " + button;
                 FxPlatform.waitForEvents();
