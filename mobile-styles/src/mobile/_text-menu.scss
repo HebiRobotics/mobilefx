@@ -15,11 +15,15 @@ $hairline: 0.5px !default;
 $role: secondary !default;
 $shadow-radius: 16px !default;
 $shadow-offset-y: 4px !default;
+// UIKit's dark bar by default
+$color-bg: -color-base-8 !default;
+$color-fg: -color-light !default;
+$color-pressed: -color-base-7 !default;
 
 .text-menu {
-  -color-text-menu-bg: if($ios, -color-base-8, -color-bg-overlay);
-  -color-text-menu-fg: if($ios, -color-light, -color-fg-default);
-  -color-text-menu-pressed: if($ios, -color-base-7, -color-bg-pressed);
+  -color-text-menu-bg: $color-bg;
+  -color-text-menu-fg: $color-fg;
+  -color-text-menu-pressed: $color-pressed;
   -color-text-menu-hairline: -color-base-6;
   -fx-background-color: -color-text-menu-bg;
   -fx-background-radius: $radius;

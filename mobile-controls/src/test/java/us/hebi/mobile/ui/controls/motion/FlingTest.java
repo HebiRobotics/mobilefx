@@ -1,4 +1,4 @@
-package us.hebi.mobile.ui.controls;
+package us.hebi.mobile.ui.controls.motion;
 
 import org.junit.jupiter.api.Test;
 

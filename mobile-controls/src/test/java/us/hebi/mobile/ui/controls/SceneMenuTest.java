@@ -62,6 +62,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.MobileRoot.Layer;
+import us.hebi.mobile.ui.controls.motion.SpringTransitions;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -388,11 +389,11 @@ public class SceneMenuTest {
                 // to its turn, where the cells stand still past the end
                 double cycle = bounce.getCycleDuration().toSeconds();
                 double s = 0.001;
-                bounce.interpolate(s / cycle);
+                SpringTransitions.interpolate(bounce, s / cycle);
                 while (Math.abs(bounce.getVelocity()) > 50) {
                     s += 0.001;
                     assertTrue(s < cycle, what + ": turns");
-                    bounce.interpolate(s / cycle);
+                    SpringTransitions.interpolate(bounce, s / cycle);
                 }
                 assertTrue(pastTheEdge(list.lookup(".sheet")) > 0, what + ": past the end at its turn");
                 list.layout();
@@ -404,7 +405,7 @@ public class SceneMenuTest {
                 assertEquals(List.of(), fired, what + ": the catch picks nothing");
 
                 // back at the end
-                bounce.interpolate(1);
+                SpringTransitions.interpolate(bounce, 1);
                 bounce.stop();
                 assertEquals(0, pastTheEdge(list.lookup(".sheet")), 0, what + ": back at the end");
                 glass(page.scene, MouseEvent.MOUSE_PRESSED, onCell);
@@ -1286,11 +1287,11 @@ public class SceneMenuTest {
                     double cycle = bounce.getCycleDuration().toSeconds();
                     double peak = 0;
                     for (double s = 0; s < cycle; s += 0.001) {
-                        bounce.interpolate(s / cycle);
+                        SpringTransitions.interpolate(bounce, s / cycle);
                         peak = Math.max(peak, pastTheEdge(rows.getContent()));
                     }
                     assertTrue(peak > (ios ? 10 : 0.005), what + ": " + (ios ? "the rows' way past the start " : "the stretch ") + peak);
-                    bounce.interpolate(1);
+                    SpringTransitions.interpolate(bounce, 1);
                     assertEquals(0, pastTheEdge(rows.getContent()), 0, what + ": back at the start");
                     assertEquals(0, rows.getScroll(), 0, what);
                     bounce.stop();

@@ -3,13 +3,26 @@
 $platform: ios !default;
 
 $ios: $platform == ios;
+// the colours and sizes that differ by platform, iOS's by default
+$button-fg: -color-accent-fg !default;
+$combo-box-arrow-fg: -color-accent !default;
+$segment-bg: -color-neutral-muted !default;
+$segment-border: transparent !default;
+$segment-bg-selected: -color-bg-overlay !default;
+$slider-thumb: -color-light !default;
+$slider-thumb-outline: -color-border-muted !default;
+$slider-thumb-sizes: ("small-h": 9px, "small-w": 9px, "medium-h": 13px, "medium-w": 13px, "large-h": 13px, "large-w": 13px) !default;
+$slider-thumb-outline-width: 0.5px !default;
+$slider-thumb-shadow: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6px, 0, 0, 2) !default;
+$tab-fg: -color-fg-default !default;
+$tab-fg-selected: -color-fg-default !default;
 
 // UIButton's gray style with the tint as text on iOS, Material's filled tonal button on Android, filled
 // for default, success and danger, text only for flat. No border, focus ring or hover, a touch leaves
 // :hover on the last tapped button.
 @forward "components/button" as button-* with (
   $color-bg: -color-neutral-muted,
-  $color-fg: if($ios, -color-accent-fg, -color-fg-default),
+  $color-fg: $button-fg,
   $color-border: transparent,
   $color-bg-hover: -color-button-bg,
   $color-border-focused: -color-button-border,
@@ -31,7 +44,7 @@ $ios: $platform == ios;
 
 // UIKit's pull-down buttons mark the menu with chevron.up.chevron.down in the tint
 @forward "components/combo-box" as combo-box-* with (
-  $color-arrow-button-fg: if($ios, -color-accent, -color-fg-muted),
+  $color-arrow-button-fg: $combo-box-arrow-fg,
   $color-list-bg-hover: -color-bg-hover-raised,
   $color-list-bg-selected: -color-bg-selected,
   $use-alt-icon: $ios
@@ -70,11 +83,11 @@ $ios: $platform == ios;
 
 // UISegmentedControl's gray track and white indicator, Material's outline and tonal indicator
 @forward "components/segmented-control" as segmented-control-* with (
-  $color-bg: if($ios, -color-neutral-muted, transparent),
+  $color-bg: $segment-bg,
   $color-fg: -color-fg-default,
-  $color-border: if($ios, transparent, -color-border-default),
+  $color-border: $segment-border,
   $color-fg-hover: -color-fg-default,
-  $color-bg-selected: if($ios, -color-bg-overlay, -color-neutral-muted),
+  $color-bg-selected: $segment-bg-selected,
   $color-fg-selected: -color-fg-default,
   $color-border-selected: transparent
 );
@@ -89,15 +102,13 @@ $ios: $platform == ios;
 
 // UISlider's white knob with a shadow over a thin track, Material's knob in the primary colour
 @forward "components/slider" as slider-* with (
-  $color-thumb: if($platform == ios, #ffffff, -color-accent-emphasis),
-  $color-thumb-border: if($platform == ios, -color-border-muted, -color-accent-emphasis),
-  $color-thumb-large: if($platform == ios, #ffffff, -color-accent-emphasis),
-  $color-thumb-large-border: if($platform == ios, -color-border-muted, -color-accent-emphasis),
-  $thumb-size: if($platform == ios,
-    ("small-h": 9px, "small-w": 9px, "medium-h": 13px, "medium-w": 13px, "large-h": 13px, "large-w": 13px),
-    ("small-h": 7px, "small-w": 7px, "medium-h": 9px, "medium-w": 9px, "large-h": 11px, "large-w": 11px)),
-  $thumb-border-width: if($platform == ios, 0.5px, 0),
-  $thumb-effect: if($platform == ios, dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6px, 0, 0, 2), none)
+  $color-thumb: $slider-thumb,
+  $color-thumb-border: $slider-thumb-outline,
+  $color-thumb-large: $slider-thumb,
+  $color-thumb-large-border: $slider-thumb-outline,
+  $thumb-size: $slider-thumb-sizes,
+  $thumb-border-width: $slider-thumb-outline-width,
+  $thumb-effect: $slider-thumb-shadow
 );
 
 @forward "components/spinner" as spinner-* with (
@@ -111,12 +122,12 @@ $ios: $platform == ios;
 // Material 3's primary tabs with the selected label in the accent on Android, a segmented control on
 // iOS (_tab-pane.scss). No hover, the indicator of IndicatorTabPaneSkin marks the selected tab.
 @forward "components/tab-pane" as tab-pane-* with (
-  $color-fg: if($ios, -color-fg-default, -color-fg-muted),
+  $color-fg: $tab-fg,
   $color-tb-bg-hover: transparent,
   $color-tb-border-hover: transparent,
   $color-tb-bg-selected: transparent,
   $color-tb-border-selected: transparent,
-  $color-tb-fg-selected: if($ios, -color-fg-default, -color-accent),
+  $color-tb-fg-selected: $tab-fg-selected,
   $color-lr-bg-selected: -color-bg-hover-raised
 );
 

@@ -29,6 +29,17 @@
 @use "mobile/type" with ($platform: ios);
 @use "mobile/controls" with (
   $platform: ios,
+  $min-target: 44px,
+  $bar-height: 44px,
+  $bar-title-padding: 0 8px,
+  // UIButton's capsule
+  $button-height: 34px,
+  $button-radius: shape.$radius-full,
+  $button-padding-x: 14px,
+  // UISwitch's classic 51 x 31 pt with a 27 pt knob
+  $switch-track-width: 51px,
+  $switch-track-height: 31px,
+  $switch-thumb-size: 27px,
   $switch-thumb-held-width: 34px,
   $slider-track-size: 8px,
   // UITextView's selection, not measured
@@ -240,7 +251,7 @@
   $thumb-width: 26px,
   $thumb-height: 26px,
   $thumb-border-width: 0.5px,
-  $thumb-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6px, 0, 0, 2),
+  $thumb-effect: atlantafx.$slider-thumb-shadow,
   $track-gap: -13px,
   $stop-size: 0
 );

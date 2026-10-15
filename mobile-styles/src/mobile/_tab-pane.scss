@@ -30,13 +30,16 @@ $mode: scrollable !default;
 $indicator-shadow-radius: 8 !default;
 $indicator-shadow-offset-y: 3 !default;
 $selected-font-weight: bold !default;
+// the segmented control's track and indicator by default
+$color-track: segment.$color-bg !default;
+$color-indicator: segment.$color-bg-selected !default;
 
 .tab-pane {
   -fx-skin: "us.hebi.mobile.ui.controls.IndicatorTabPaneSkin";
   -mobile-tab-indicator: $indicator;
   -mobile-tab-mode: $mode;
-  -color-tab-track: if($ios, segment.$color-bg, transparent);
-  -color-tab-indicator: if($ios, segment.$color-bg-selected, -color-accent);
+  -color-tab-track: $color-track;
+  -color-tab-indicator: $color-indicator;
 
   > .tab-header-area {
     -fx-padding: $header-padding;

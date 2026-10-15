@@ -9,6 +9,8 @@ import javafx.css.StyleableObjectProperty;
 import javafx.scene.control.Control;
 import javafx.scene.control.SkinBase;
 import javafx.util.Duration;
+import us.hebi.mobile.ui.controls.motion.Spring;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 import java.util.ArrayList;
 import java.util.Collections;

@@ -1,4 +1,4 @@
-package us.hebi.mobile.ui.controls;
+package us.hebi.mobile.ui.controls.motion;
 
 /**
  * Damped spring with unit mass, set up like SwiftUI's spring(response:dampingFraction:): the

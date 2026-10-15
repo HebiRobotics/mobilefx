@@ -16,9 +16,10 @@ $separator-height: 16px !default;
 $separator-width: 1px !default;
 $padding-x: 12px !default;
 $selected-font-weight: bold !default;
+$color-separator: -color-border-muted !default;
 
 .segmented-control {
-  -color-segment-separator: if($ios, -color-border-muted, -color-segment-border);
+  -color-segment-separator: $color-separator;
   -fx-background-color: -color-segment-bg;
   -fx-background-radius: $radius;
   -fx-border-color: -color-segment-border;

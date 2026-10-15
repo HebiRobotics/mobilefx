@@ -11,6 +11,7 @@ import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Text;
 import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 /**
  * The lens over the text under a finger, on the magnifier layer of the control's {@link MobileRoot} while

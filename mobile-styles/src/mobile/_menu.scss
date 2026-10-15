@@ -3,7 +3,7 @@
 // 24.5 pt between groups with 10 pt of air each side and a checkmark on the left of the selected item; Material
 // 3's menu on Android, 48 dp rows, a divider between groups and a radio button or check box at the end of a
 // checkable item, the selected item of a ChoiceBox's or ComboBox's in a container colour. -color-menu-bg is the
-// container, -color-menu-separator the lines, -color-menu-selected that fill on Android. A ChoiceBox drops its menu below the box,
+// container, -color-menu-separator the lines, -color-menu-selected that fill, none on iOS. A ChoiceBox drops its menu below the box,
 // a ComboBox's list scrolls without closing and is a UIMenu on iOS too, where both lie over the box. The closed
 // box of both is as wide as -mobile-width says.
 @use "sass:math";
@@ -30,6 +30,8 @@ $group-separator: 8px !default;
 $group-inset: 0 !default;
 // the lines' colour, false for the palette's own -color-menu-separator
 $separator: -color-border-muted !default;
+// the selected item's fill, none for UIMenu's checkmark
+$color-selected: transparent !default;
 // the column of the check and radio marks, in front of the rows' text on iOS and at the rows' end on Android: the
 // iOS mark's size and the space before and after the mark
 $check-size: cfg.$checkbox-mark-size !default;
@@ -62,7 +64,7 @@ $list-max-width: null !default;
   @if $separator {
     -color-menu-separator: $separator;
   }
-  -color-menu-selected: -color-neutral-muted;
+  -color-menu-selected: $color-selected;
 }
 
 @mixin container() {
@@ -322,7 +324,7 @@ $list-max-width: null !default;
     }
 
     &:filled:selected, &:filled:selected:hover, &:filled:selected:active {
-      -fx-background-color: if($ios, transparent, -color-menu-selected);
+      -fx-background-color: -color-menu-selected;
       -fx-text-fill: -color-fg-default;
     }
 

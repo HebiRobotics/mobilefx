@@ -2103,14 +2103,14 @@ Text {
 /*! @module:sidebar:end */
 /*! @module:slider:start */
 .slider {
-  -color-slider-thumb: #ffffff;
+  -color-slider-thumb: -color-light;
   -color-slider-thumb-border: -color-border-muted;
   -color-slider-track: -color-border-muted;
   -color-slider-track-progress: -color-accent-emphasis;
   -color-slider-tick: -color-fg-muted;
 }
 .slider.large {
-  -color-slider-thumb: #ffffff;
+  -color-slider-thumb: -color-light;
   -color-slider-thumb-border: -color-border-muted;
 }
 .slider > .thumb {
@@ -5686,7 +5686,7 @@ Text {
   -fx-background-radius: 999px;
 }
 .combo-box > .list-cell, .combo-box > .label, .choice-box > .list-cell, .choice-box > .label {
-  -fx-text-fill: -color-accent;
+  -fx-text-fill: -color-accent-fg;
 }
 
 .combo-box:editable, .combo-box:editable:focused, .combo-box:editable:hover, .combo-box:editable:showing, .date-picker, .date-picker:focused, .date-picker:hover, .date-picker:showing {
@@ -5860,10 +5860,6 @@ Text {
 }
 .text-handle.end > .target {
   -fx-translate-y: -12.5px;
-}
-
-.label {
-  -fx-text-fill: -color-fg-default;
 }
 
 /* Icons */
@@ -6285,7 +6281,7 @@ Text {
   -fx-min-height: 31px;
   -fx-max-height: 31px;
   -fx-padding: 2px;
-  -fx-background-color: -color-border-default;
+  -fx-background-color: -color-switch-track;
   -fx-background-radius: 999px;
 }
 .toggle-button.switch > .track > .thumb {
@@ -6293,18 +6289,10 @@ Text {
   -fx-max-width: 27px;
   -fx-min-height: 27px;
   -fx-max-height: 27px;
-  -fx-background-color: #ffffff;
+  -fx-background-color: -color-light;
   -fx-background-radius: 999px;
   -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 3, 0, 0, 1);
 }
-.toggle-button.switch:selected > .track {
-  -fx-background-color: -color-accent;
-}
-
-.toggle-button.switch > .track {
-  -fx-background-color: -color-switch-track;
-}
-
 .toggle-button.switch:selected > .track {
   -fx-background-color: -color-accent;
 }
@@ -6369,7 +6357,7 @@ Text {
 }
 .bottom-sheet .action.choice:selected .icon {
   visibility: visible;
-  -fx-border-color: -color-accent;
+  -fx-border-color: -color-accent-fg;
 }
 .bottom-sheet .action.danger .label, .bottom-sheet .action.danger .hint {
   -fx-text-fill: -color-danger-fg;
@@ -6487,7 +6475,7 @@ Text {
   -fx-alignment: center;
 }
 .list-row > .accessory.checkmark .icon, .list-row > .accessory.detail .icon {
-  -fx-border-color: -color-accent;
+  -fx-border-color: -color-accent-fg;
   -fx-border-width: 2.2;
 }
 .list-row > .accessory > .icon-button {
@@ -6548,7 +6536,7 @@ Text {
 /*! @module:button:start */
 .context-menu, .combo-box-popup, .menu-surface {
   -color-menu-bg: -color-bg-overlay;
-  -color-menu-selected: -color-neutral-muted;
+  -color-menu-selected: transparent;
 }
 
 .context-menu {
@@ -6678,7 +6666,7 @@ Text {
   -fx-text-fill: -color-fg-default;
 }
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected:hover, .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:selected:active {
-  -fx-background-color: transparent;
+  -fx-background-color: -color-menu-selected;
   -fx-text-fill: -color-fg-default;
 }
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell > .left-container {
@@ -6994,7 +6982,7 @@ Text {
 .action-sheet .action, .action-sheet .cancel {
   -fx-alignment: center;
   -fx-text-alignment: center;
-  -fx-text-fill: -color-accent;
+  -fx-text-fill: -color-accent-fg;
   -fx-background-color: -color-neutral-muted;
   -fx-background-radius: 999px;
 }

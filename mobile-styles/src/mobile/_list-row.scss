@@ -27,10 +27,11 @@ $disclosure-shift: 3px !default;
 $release: 480ms cubic-bezier(0.42, 0.02, 0.58, 0.99) !default;
 // the band of a section's header, the style class list-header on a label, which a theme without it leaves alone
 $header-height: null !default;
+// UITableViewCell's systemGray4 highlight by default, also for the press
+$color-bg-selected: -color-base-2 !default;
 
 .list-row {
-  // an idiom: UITableViewCell's systemGray4 highlight, also for the press, against Material's container colour
-  -color-list-row-bg-selected: if($ios, -color-base-2, -color-accent-subtle);
+  -color-list-row-bg-selected: $color-bg-selected;
   -fx-min-height: $height-one;
   -fx-alignment: center-left;
   -fx-spacing: $spacing;
@@ -69,7 +70,7 @@ $header-height: null !default;
     -fx-alignment: center;
 
     &.checkmark .icon, &.detail .icon {
-      -fx-border-color: -color-accent;
+      -fx-border-color: -color-accent-fg;
       -fx-border-width: $accessory-stroke-width;
     }
 

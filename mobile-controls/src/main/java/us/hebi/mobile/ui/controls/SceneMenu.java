@@ -22,6 +22,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.transform.Scale;
 import javafx.stage.WindowEvent;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 import java.util.List;
 

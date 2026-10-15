@@ -9,6 +9,8 @@ import javafx.css.StyleableObjectProperty;
 import javafx.css.StyleableProperty;
 import javafx.scene.Node;
 import javafx.util.Duration;
+import us.hebi.mobile.ui.controls.motion.Fling;
+import us.hebi.mobile.ui.controls.motion.Spring;
 
 import java.util.function.Function;
 

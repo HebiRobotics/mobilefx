@@ -4,20 +4,32 @@
 @use "settings/config" as cfg;
 @use "settings/icons";
 @use "type" as *;
+@use "shape";
 @use "components/button";
 
 $platform: ios !default;
 
 $ios: $platform == ios;
 // the minimum touch target, 44 pt on iOS and 48 dp on Android
-$min-target: if($ios, 44px, 48px);
-$bar-height: if($ios, 44px, 64px);
-$radius: if($ios, 10px, 20px);
+$min-target: 44px !default;
+// the top app bar's row and the space around its title
+$bar-height: 44px !default;
+$bar-title-padding: 0 8px !default;
+// a stock button's capsule inside the minimum target, its corners and the space beside its text
+$button-height: 34px !default;
+$button-radius: shape.$radius-full !default;
+$button-padding-x: 14px !default;
+$button-inset: math.div($min-target - $button-height, 2);
 // the durations of Motion.java
 $motion-short: 100ms;
 $motion-medium: 200ms;
 // UIButton's highlight back after the release, Motion.BUTTON_RELEASE
 $button-release: 240ms cubic-bezier(0.41, 0.1, 0.58, 1.04) !default;
+// the switch's track and its round thumb
+$switch-track-width: 51px !default;
+$switch-track-height: 31px !default;
+$switch-thumb-size: 27px !default;
+$switch-thumb-shadow: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 3, 0, 0, 1) !default;
 // UISwitch's knob while held
 $switch-thumb-held-width: 34px !default;
 // MaterialSwitch's thumb across the track and its handle to the pressed size, Motion.SWITCH_SLIDE and
@@ -36,8 +48,17 @@ $radio-dot-grown: math.div(18, 11.6) !default;
 // Material's state layer around a pressed check box, radio button or switch handle, which are 20, 22 and 28 px,
 // and around the glyph of a spinner's button
 $state-layer-size: 40px !default;
-// UISlider's track, as thick as AtlantaFX draws the stock slider's
+// the slider's track, UISlider's as thick as AtlantaFX draws the stock slider's
 $slider-track-size: 8px !default;
+// Material's slider: the tracks' outer ends and their ends at the handle, the handle across the track and along
+// it, narrower while pressed, and the stop dot
+$slider-track-radius: 8px !default;
+$slider-track-radius-inner: 2px !default;
+$slider-thumb-width: 4px !default;
+$slider-thumb-height: 44px !default;
+$slider-thumb-width-pressed: 2px !default;
+$slider-thumb-radius: 2px !default;
+$slider-stop-size: 4px !default;
 // the value indicator of Material's discrete slider
 $value-indicator-width: 48px !default;
 $value-indicator-height: 44px !default;
@@ -72,10 +93,17 @@ $field-box-invalid-border-width: 0.5px !default;
 $field-box-inset: math.div($min-target - $field-box-height, 2);
 // TextFieldSkin keeps half its caret's width, 1 px, between the padding and the text
 $field-box-text-padding: $field-box-padding-x - 1px;
+// UITextView's rounded rect
+$text-area-radius: 6px !default;
+// Material's outlined text field
+$outlined-field-height: 56px !default;
 // an arrow button of a spinner, which a finger takes by the minimum target's height around it
 $spinner-button-width: 47px !default;
 $spinner-button-height: 32px !default;
 $spinner-target-padding: math.div($min-target - $spinner-button-height, 2);
+// UIStepper's outer corners and how far its separator stays from the top and the bottom
+$spinner-radius: 8px !default;
+$spinner-separator-inset: 8px !default;
 // an action of UIAlertController and the gap to the next one, beside or below it
 $alert-button-height: 48px !default;
 $alert-button-spacing: 8px !default;
@@ -83,6 +111,8 @@ $alert-button-spacing: 8px !default;
 $refresh-size: 30px !default;
 $refresh-spoke-width: 3.67px !default;
 $refresh-spoke-length: 10px !default;
+// Material's disc under the pull, which has the arrow
+$refresh-shadow: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6, 0, 0, 1) !default;
 // ListView: its frame where AtlantaFX's does not fit, the height of a row, and a line under each filled row
 // that ends this far from both edges, 0 for none
 $list-border-width: null !default;
@@ -97,6 +127,17 @@ $scroll-bar-end-margin: 0 !default;
 $scroll-bar-track: cfg.$scrollbar-color-track !default;
 // a hairline over the edge-to-edge tab bar
 $tab-bar-hairline: true !default;
+// the edge-to-edge tab bar: its padding, an item's least size, padding and gap between icon and label, and the
+// pill around the icon
+$tab-bar-padding: 4px 0 8px 0 !default;
+$tab-item-min-width: 64px !default;
+$tab-item-height: 60px !default;
+$tab-item-padding: 6px 0 2px 0 !default;
+$tab-item-spacing: 2px !default;
+$tab-pill-padding: 4px 18px !default;
+$tab-pill-width: 64px !default;
+// over the page underneath an iOS slide
+$page-dim: rgba(0, 0, 0, 0.1) !default;
 // a tab's label and the selected tab's, the rail's too
 $tab-label-font-weight: bold !default;
 $tab-selected-label-font-weight: bold !default;
@@ -190,11 +231,11 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   -fx-max-height: $min-target;
   -fx-alignment: center;
   @if $ios {
-    -fx-background-insets: 5px;
+    -fx-background-insets: $button-inset;
   } @else {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
-    -fx-background-radius: 999px;
+    -fx-background-radius: shape.$radius-full;
 
     &:armed, &:showing {
       -fx-background-color: -color-bg-pressed;
@@ -259,23 +300,27 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   }
 }
 
-@if $ios {
-  // UIButton's capsule, 34 pt tall inside the 44 pt target, dimmed while pressed
-  .button, .toggle-button, .toggle-button:selected, .toggle-button:selected:focused, .menu-button,
-  .split-menu-button {
-    -fx-background-insets: 5px 0;
-    -fx-background-radius: 999px;
-    -fx-padding: 0 14px;
+// UIButton's capsule 34 pt tall inside the 44 pt target, dimmed while pressed, Material's pill 40 dp tall
+// inside the 48 dp target
+.button, .toggle-button, .toggle-button:selected, .toggle-button:selected:focused, .menu-button,
+.split-menu-button {
+  -fx-background-insets: $button-inset 0;
+  -fx-background-radius: $button-radius;
+  -fx-padding: 0 $button-padding-x;
 
+  @if $ios {
     &:armed, &:showing {
       -fx-opacity: 0.6;
     }
   }
+}
 
-  .button.flat:hover {
-    -fx-underline: false;
-  }
+// AtlantaFX underlines a flat button under the pointer, a touch leaves :hover on it
+.button.flat:hover {
+  -fx-underline: false;
+}
 
+@if $ios {
   // UIAlertController of iOS 27: the title in Headline over the message in Subheadline, the actions as capsules
   // over their whole height, two side by side with Cancel first or more stacked (CupertinoButtonBarSkin)
   .dialog-pane {
@@ -338,7 +383,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 
   .check-box > .box, .check-box > .box:hover {
     -fx-background-color: -color-base-3, -color-bg-default;
-    -fx-background-radius: 999px;
+    -fx-background-radius: shape.$radius-full;
     -fx-padding: 4px;
   }
 
@@ -378,12 +423,12 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   .combo-box, .choice-box {
     &, &:focused, &:hover, &:showing {
       -fx-background-color: -color-neutral-muted;
-      -fx-background-insets: 5px 0;
-      -fx-background-radius: 999px;
+      -fx-background-insets: $button-inset 0;
+      -fx-background-radius: $button-radius;
     }
 
     > .list-cell, > .label {
-      -fx-text-fill: -color-accent;
+      -fx-text-fill: -color-accent-fg;
     }
   }
 
@@ -460,7 +505,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     }
 
     > .decrement-arrow-button {
-      -fx-background-radius: 8px 0 0 8px;
+      -fx-background-radius: $spinner-radius 0 0 $spinner-radius;
 
       > .decrement-arrow {
         -fx-background-color: -color-fg-default;
@@ -469,10 +514,10 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 
     // the separator after the target's border
     > .increment-arrow-button {
-      -fx-background-radius: 0 8px 8px 0;
+      -fx-background-radius: 0 $spinner-radius $spinner-radius 0;
       -fx-border-color: transparent, -color-border-default;
       -fx-border-width: $spinner-target-padding 0, 0 0 0 1px;
-      -fx-border-insets: -$spinner-target-padding 0, 8px 0;
+      -fx-border-insets: -$spinner-target-padding 0, $spinner-separator-inset 0;
 
       > .increment-arrow {
         -fx-background-color: -color-fg-default;
@@ -514,7 +559,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
           -fx-padding: 0;
           -fx-background-color: -color-fg-default;
           -fx-background-insets: 0;
-          -fx-background-radius: 999px;
+          -fx-background-radius: shape.$radius-full;
           -fx-opacity: 0.3;
         }
 
@@ -528,7 +573,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   // UITextField's rounded rect without a focus ring, the placeholder stays until the first character
   .text-input {
     -color-input-border-focused: -color-border-default;
-    -fx-background-radius: 6px, 5px;
+    -fx-background-radius: $text-area-radius, $text-area-radius - cfg.$border-width;
   }
 
   // a field's rect inside its target, a TextArea is its own box
@@ -537,14 +582,6 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     -fx-padding: cfg.$padding-y $field-box-text-padding;
   }
 } @else {
-  // Material's buttons are pills 40 dp tall inside the 48 dp target
-  .button, .toggle-button, .toggle-button:selected, .toggle-button:selected:focused, .menu-button,
-  .split-menu-button {
-    -fx-background-insets: 4px 0;
-    -fx-background-radius: $radius;
-    -fx-padding: 0 24px;
-  }
-
   // the touch ripple of RippleButtonSkin and RippleToggleButtonSkin, Material 3's pressed state layer of
   // 10 % in the label's colour
   .button {
@@ -593,10 +630,10 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     }
 
     > .active-track, > .inactive-track {
-      -fx-min-width: 16px;
-      -fx-max-width: 16px;
-      -fx-min-height: 16px;
-      -fx-max-height: 16px;
+      -fx-min-width: $slider-track-size;
+      -fx-max-width: $slider-track-size;
+      -fx-min-height: $slider-track-size;
+      -fx-max-height: $slider-track-size;
     }
 
     > .active-track {
@@ -608,18 +645,18 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     }
 
     > .stop {
-      -fx-min-width: 4px;
-      -fx-max-width: 4px;
-      -fx-min-height: 4px;
-      -fx-max-height: 4px;
+      -fx-min-width: $slider-stop-size;
+      -fx-max-width: $slider-stop-size;
+      -fx-min-height: $slider-stop-size;
+      -fx-max-height: $slider-stop-size;
       -fx-background-color: -color-accent;
-      -fx-background-radius: 2px;
+      -fx-background-radius: $slider-stop-size * 0.5;
     }
 
     > .thumb {
       -fx-background-color: -color-accent;
       -fx-background-insets: 0;
-      -fx-background-radius: 2px;
+      -fx-background-radius: $slider-thumb-radius;
       -fx-effect: null;
     }
 
@@ -629,7 +666,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
       -fx-min-height: $value-indicator-height;
       -fx-padding: 0 $value-indicator-padding-x;
       -fx-background-color: -color-neutral-emphasis-plus;
-      -fx-background-radius: 999px;
+      -fx-background-radius: shape.$radius-full;
 
       > .label {
         @include type(label);
@@ -640,45 +677,45 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 
   .slider:horizontal {
     > .track {
-      -fx-padding: 8px 0;
+      -fx-padding: $slider-track-size * 0.5 0;
     }
 
     > .thumb {
-      -fx-padding: 22px 2px;
+      -fx-padding: $slider-thumb-height * 0.5 $slider-thumb-width * 0.5;
     }
 
     &:pressed > .thumb {
-      -fx-padding: 22px 1px;
+      -fx-padding: $slider-thumb-height * 0.5 $slider-thumb-width-pressed * 0.5;
     }
 
     > .active-track {
-      -fx-background-radius: 8px 2px 2px 8px;
+      -fx-background-radius: $slider-track-radius $slider-track-radius-inner $slider-track-radius-inner $slider-track-radius;
     }
 
     > .inactive-track {
-      -fx-background-radius: 2px 8px 8px 2px;
+      -fx-background-radius: $slider-track-radius-inner $slider-track-radius $slider-track-radius $slider-track-radius-inner;
     }
   }
 
   .slider:vertical {
     > .track {
-      -fx-padding: 0 8px;
+      -fx-padding: 0 $slider-track-size * 0.5;
     }
 
     > .thumb {
-      -fx-padding: 2px 22px;
+      -fx-padding: $slider-thumb-width * 0.5 $slider-thumb-height * 0.5;
     }
 
     &:pressed > .thumb {
-      -fx-padding: 1px 22px;
+      -fx-padding: $slider-thumb-width-pressed * 0.5 $slider-thumb-height * 0.5;
     }
 
     > .active-track {
-      -fx-background-radius: 2px 2px 8px 8px;
+      -fx-background-radius: $slider-track-radius-inner $slider-track-radius-inner $slider-track-radius $slider-track-radius;
     }
 
     > .inactive-track {
-      -fx-background-radius: 8px 8px 2px 2px;
+      -fx-background-radius: $slider-track-radius $slider-track-radius $slider-track-radius-inner $slider-track-radius-inner;
     }
   }
 
@@ -690,10 +727,6 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 
   .button.flat {
     -fx-padding: 0 12px;
-  }
-
-  .button.flat:hover {
-    -fx-underline: false;
   }
 
   // Material 3's dialogs end in text buttons, the confirming one last (MaterialButtonBarSkin)
@@ -714,7 +747,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   // the outlined text field, 56 dp tall with a 2 dp primary outline while focused, which a ComboBox, DatePicker
   // or Spinner has around its editor and buttons. The exposed dropdown is the same field, its height not measured.
   .text-field, .password-field, .combo-box-base, .choice-box, .spinner {
-    -fx-min-height: 56px;
+    -fx-min-height: $outlined-field-height;
   }
 
   .text-input:focused, .combo-box:editable:focused, .date-picker:focused {
@@ -745,7 +778,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
       &:pressed {
         -fx-background-color: -color-bg-pressed;
         -fx-background-insets: math.div($spinner-button-height - $state-layer-size, 2) math.div($spinner-button-width - $state-layer-size, 2);
-        -fx-background-radius: 999px;
+        -fx-background-radius: shape.$radius-full;
       }
     }
 
@@ -772,7 +805,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   .check-box:armed > .box, .check-box:armed > .box:hover {
     -fx-background-color: -color-bg-pressed, -color-fg-muted, -color-bg-default;
     -fx-background-insets: math.div(20px - $state-layer-size, 2), 0, 2px;
-    -fx-background-radius: 999px, 2px, 0;
+    -fx-background-radius: shape.$radius-full, 2px, 0;
   }
 
   .check-box:indeterminate:armed > .box, .check-box:selected:armed > .box {
@@ -810,7 +843,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   .radio-button:armed > .radio, .radio-button:armed > .radio:hover {
     -fx-background-color: -color-bg-pressed, -color-fg-muted, -color-bg-default;
     -fx-background-insets: math.div(22px - $state-layer-size, 2), 0, 2px;
-    -fx-background-radius: 999px;
+    -fx-background-radius: shape.$radius-full;
   }
 
   .radio-button:selected:armed > .radio {
@@ -946,7 +979,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     }
 
     &:focused > .floating-label {
-      -fx-text-fill: -color-accent;
+      -fx-text-fill: -color-accent-fg;
     }
   }
 
@@ -955,10 +988,6 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
       -fx-prompt-text-fill: -color-fg-subtle;
     }
   }
-}
-
-.label {
-  -fx-text-fill: -color-fg-default;
 }
 
 /* Icons */
@@ -982,14 +1011,18 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   -fx-background-color: -color-bg-default;
 }
 
-$top-app-bar-padding: 0 4px;
-$bottom-sheet-padding: 8px 0 16px 0;
+$top-app-bar-padding: 0 4px !default;
+$bottom-sheet-padding: 8px 0 16px 0 !default;
+$bottom-sheet-radius: 18px !default;
+// safeAreaInsets.top and .bottom of the iPhone 14 Pro
+$ios-safe-area-top: 59px !default;
+$ios-safe-area-bottom: 34px !default;
 
 @if $ios {
   // The :ios rules hold the iPhone 14 Pro's safe area. In the platform's (:safe-area) the bar and the sheet
   // take their own padding, which Java adds the platform's insets to.
   .mobile-root:ios .shell .top-app-bar, .shell:ios .top-app-bar {
-    -fx-padding: 59px 4px 0 4px; // safeAreaInsets.top of the iPhone 14 Pro
+    -fx-padding: $ios-safe-area-top 4px 0 4px;
   }
 
   .mobile-root:ios .shell .top-app-bar:safe-area, .shell:ios .top-app-bar:safe-area {
@@ -998,7 +1031,7 @@ $bottom-sheet-padding: 8px 0 16px 0;
 
   // the sheet shows on the root's layer, and in a shell without a root
   .mobile-root:ios .bottom-sheet, .shell:ios .bottom-sheet {
-    -fx-padding: 8px 0 34px 0;
+    -fx-padding: 8px 0 $ios-safe-area-bottom 0;
   }
 
   .mobile-root:ios .bottom-sheet:safe-area, .shell:ios .bottom-sheet:safe-area {
@@ -1011,22 +1044,22 @@ $bottom-sheet-padding: 8px 0 16px 0;
   @if $tab-bar-hairline {
     -fx-border-color: -color-border-default transparent transparent transparent;
   }
-  -fx-padding: 4px 0 8px 0;
+  -fx-padding: $tab-bar-padding;
 }
 
 .tab-bar .tab, .rail .tab {
   -fx-alignment: center;
-  -fx-spacing: 2px;
-  -fx-min-height: 60px;
-  -fx-min-width: 64px;
+  -fx-spacing: $tab-item-spacing;
+  -fx-min-height: $tab-item-height;
+  -fx-min-width: $tab-item-min-width;
   -fx-max-width: infinity;
-  -fx-padding: 6px 0 2px 0;
+  -fx-padding: $tab-item-padding;
 
   .pill {
-    -fx-padding: 4px 18px;
+    -fx-padding: $tab-pill-padding;
     -fx-background-color: transparent;
-    -fx-background-radius: 999px;
-    -fx-max-width: 64px;
+    -fx-background-radius: shape.$radius-full;
+    -fx-max-width: $tab-pill-width;
   }
 
   .label {
@@ -1067,7 +1100,7 @@ $bottom-sheet-padding: 8px 0 16px 0;
     -fx-background-color: -color-border-default, -color-bg-overlay;
     -fx-background-insets: (-$tab-capsule-outline-width) $tab-capsule-outline-margin $tab-capsule-outline-margin $tab-capsule-outline-margin,
         0 $tab-capsule-margin $tab-capsule-margin $tab-capsule-margin;
-    -fx-background-radius: 999px;
+    -fx-background-radius: shape.$radius-full;
     -fx-border-width: 0;
     -fx-padding: $tab-capsule-inset $tab-capsule-padding-x ($tab-capsule-margin + $tab-capsule-inset) $tab-capsule-padding-x;
   }
@@ -1078,7 +1111,7 @@ $bottom-sheet-padding: 8px 0 16px 0;
     -fx-min-height: $tab-capsule-item-height;
     -fx-padding: $tab-capsule-icon-top 0 0 0;
     -fx-background-insets: 0 (-$tab-capsule-item-overlap);
-    -fx-background-radius: 999px;
+    -fx-background-radius: shape.$radius-full;
 
     .pill {
       -fx-padding: 0;
@@ -1194,7 +1227,7 @@ $bottom-sheet-padding: 8px 0 16px 0;
 
 // over the page underneath an iOS slide, Shell fades it with the slide
 .pages .page-dim {
-  -fx-background-color: rgba(0, 0, 0, 0.1);
+  -fx-background-color: $page-dim;
 }
 
 /* App bar */
@@ -1208,7 +1241,7 @@ $bottom-sheet-padding: 8px 0 16px 0;
   .title {
     -fx-min-height: $bar-height;
     @include type(title);
-    -fx-padding: 0 8px;
+    -fx-padding: $bar-title-padding;
     @if $ios {
       // UINavigationBar's title is semibold, JavaFX knows only regular and bold (PrismFontLoader), and its
       // bold System font is the emphasized one, SF Semibold on an iPhone.
@@ -1219,7 +1252,6 @@ $bottom-sheet-padding: 8px 0 16px 0;
       // Material's top app bar, the title at the start
       -fx-font-weight: normal;
       -fx-alignment: center-left;
-      -fx-padding: 0 0 0 12px;
     }
   }
 
@@ -1251,7 +1283,7 @@ $bottom-sheet-padding: 8px 0 16px 0;
   -fx-max-width: $min-target;
   -fx-max-height: $min-target;
   -fx-background-color: transparent;
-  -fx-background-radius: 999px;
+  -fx-background-radius: shape.$radius-full;
 
   &:active {
     -fx-background-color: -color-bg-pressed;
@@ -1361,14 +1393,14 @@ $bottom-sheet-padding: 8px 0 16px 0;
   } @else {
     -fx-background-color: -color-bg-default;
     -fx-background-radius: 20px;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6, 0, 0, 1);
+    -fx-effect: $refresh-shadow;
 
     .icon {
       -fx-border-color: -color-fg-muted;
     }
 
     &:armed .icon {
-      -fx-border-color: -color-accent;
+      -fx-border-color: -color-accent-fg;
     }
   }
 }
@@ -1514,22 +1546,22 @@ $bottom-sheet-padding: 8px 0 16px 0;
   }
 
   > .track {
-    -fx-min-width: if($ios, 51px, 52px);
-    -fx-max-width: if($ios, 51px, 52px);
-    -fx-min-height: if($ios, 31px, 32px);
-    -fx-max-height: if($ios, 31px, 32px);
-    -fx-padding: 2px;
-    -fx-background-color: -color-border-default;
-    -fx-background-radius: 999px;
+    -fx-min-width: $switch-track-width;
+    -fx-max-width: $switch-track-width;
+    -fx-min-height: $switch-track-height;
+    -fx-max-height: $switch-track-height;
+    -fx-padding: math.div($switch-track-height - $switch-thumb-size, 2);
+    -fx-background-color: -color-switch-track;
+    -fx-background-radius: shape.$radius-full;
 
     > .thumb {
-      -fx-min-width: if($ios, 27px, 28px);
-      -fx-max-width: if($ios, 27px, 28px);
-      -fx-min-height: if($ios, 27px, 28px);
-      -fx-max-height: if($ios, 27px, 28px);
-      -fx-background-color: #ffffff;
-      -fx-background-radius: 999px;
-      -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 3, 0, 0, 1);
+      -fx-min-width: $switch-thumb-size;
+      -fx-max-width: $switch-thumb-size;
+      -fx-min-height: $switch-thumb-size;
+      -fx-max-height: $switch-thumb-size;
+      -fx-background-color: -color-light;
+      -fx-background-radius: shape.$radius-full;
+      -fx-effect: $switch-thumb-shadow;
     }
   }
 
@@ -1539,14 +1571,6 @@ $bottom-sheet-padding: 8px 0 16px 0;
 }
 
 @if $ios {
-  .toggle-button.switch > .track {
-    -fx-background-color: -color-switch-track;
-  }
-
-  .toggle-button.switch:selected > .track {
-    -fx-background-color: -color-accent;
-  }
-
   // UISwitch's knob stretches while held, SwitchSkin keeps it at its end of the track so it grows
   // towards the other one
   .toggle-button.switch:armed > .track > .thumb {
@@ -1584,7 +1608,7 @@ $bottom-sheet-padding: 8px 0 16px 0;
     // a pressed thumb grows to its 28 dp inside the state layer
     &:armed > .track > .thumb, &:selected:armed > .track > .thumb {
       -fx-background-color: -color-bg-pressed, -color-border-default;
-      -fx-background-insets: math.div(28px - $state-layer-size, 2), 0;
+      -fx-background-insets: math.div($switch-thumb-size - $state-layer-size, 2), 0;
       -fx-scale-x: 1;
       -fx-scale-y: 1;
     }
@@ -1599,7 +1623,7 @@ $bottom-sheet-padding: 8px 0 16px 0;
 
 .bottom-sheet {
   -fx-background-color: -color-bg-default;
-  -fx-background-radius: 18px 18px 0 0;
+  -fx-background-radius: $bottom-sheet-radius $bottom-sheet-radius 0 0;
   -fx-padding: $bottom-sheet-padding;
 
   .grab {
@@ -1662,7 +1686,7 @@ $bottom-sheet-padding: 8px 0 16px 0;
 
     &.choice:selected .icon {
       visibility: visible;
-      -fx-border-color: -color-accent;
+      -fx-border-color: -color-accent-fg;
     }
 
     &.danger {

@@ -80,7 +80,7 @@ $action-padding-x: 24px !default;
     .action, .cancel {
       -fx-alignment: center;
       -fx-text-alignment: center;
-      -fx-text-fill: -color-accent;
+      -fx-text-fill: -color-accent-fg;
       -fx-background-color: -color-neutral-muted;
       -fx-background-radius: $action-radius;
     }

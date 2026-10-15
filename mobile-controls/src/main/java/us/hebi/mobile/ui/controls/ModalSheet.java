@@ -13,6 +13,7 @@ import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 import java.util.ArrayList;
 import java.util.Collections;

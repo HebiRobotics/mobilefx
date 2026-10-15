@@ -17,6 +17,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextInputControl;
 import javafx.util.Duration;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 /**
  * The keyboard of a page that is not in a {@link Shell}, e.g. a form in the app's own ScrollPane: pads the

@@ -30,6 +30,8 @@ import javafx.scene.layout.VBox;
 import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
+import us.hebi.mobile.ui.controls.motion.SpringTransitions;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -657,7 +659,7 @@ public class ScrollingTest {
                 double cycle = bounce.getCycleDuration().toSeconds();
                 double peak = 0, expected = 0;
                 for (double s = 0; s < cycle; s += 0.001) {
-                    bounce.interpolate(s / cycle);
+                    SpringTransitions.interpolate(bounce, s / cycle);
                     peak = Math.max(peak, pastTheEdge(content));
                     expected = Math.max(expected, spring.displacement(0, handed, s));
                 }
@@ -667,7 +669,7 @@ public class ScrollingTest {
                     assertEquals(Scrolling.stretch(Math.min(expected, viewport), viewport), peak, 1E-6, "the stretch");
                 }
                 assertTrue(peak > 0, platform.name());
-                bounce.interpolate(1);
+                SpringTransitions.interpolate(bounce, 1);
                 assertEquals(0, pastTheEdge(content), 0, platform + " back at the end");
                 assertEquals(range, Scrolling.getOffset(scroll), 0, platform.name());
                 bounce.stop();
@@ -709,12 +711,12 @@ public class ScrollingTest {
                 assertEquals(Animation.Status.RUNNING, bounce.getStatus(), platform + " goes on past the top");
                 double cycle = bounce.getCycleDuration().toSeconds(), peak = 0;
                 for (double s = 0; s < cycle; s += 0.001) {
-                    bounce.interpolate(s / cycle);
+                    SpringTransitions.interpolate(bounce, s / cycle);
                     peak = Math.max(peak, pastTheEdge(content));
                 }
                 // px of the rubber band, the stretch's scale less 1
                 assertTrue(peak > (platform == MobileOs.IOS ? 10 : 0.01), platform + " past the top: " + peak);
-                bounce.interpolate(1);
+                SpringTransitions.interpolate(bounce, 1);
                 bounce.stop();
                 assertEquals(0, pastTheEdge(content), 0, platform + " back at the top");
                 assertEquals(List.of(), pulls, platform + " without the pull");
@@ -746,7 +748,7 @@ public class ScrollingTest {
                 var bounce = scrolling.bounce;
                 double cycle = bounce.getCycleDuration().toSeconds(), peak = 0, peakSeconds = 0;
                 for (double t = 0; t < cycle; t += 0.001) {
-                    bounce.interpolate(t / cycle);
+                    SpringTransitions.interpolate(bounce, t / cycle);
                     if (pastTheEdge(content) > peak) {
                         peak = pastTheEdge(content);
                         peakSeconds = t;
@@ -754,7 +756,7 @@ public class ScrollingTest {
                 }
                 assertEquals(0.033 * edge, peak, 0.03 * 0.033 * edge, edge + " px/s past the end");
                 assertEquals(0.09, peakSeconds, 0.005, edge + " px/s at its peak");
-                bounce.interpolate(1);
+                SpringTransitions.interpolate(bounce, 1);
                 bounce.stop();
             }
 
@@ -776,10 +778,10 @@ public class ScrollingTest {
             double cycle = bounce.getCycleDuration().toSeconds();
             assertEquals(Motion.BOUNCE.settleTime(from, 0, 0.5), cycle, 1E-9, "the release's bounce");
             for (double t = 0; t < cycle; t += 0.01) {
-                bounce.interpolate(t / cycle);
+                SpringTransitions.interpolate(bounce, t / cycle);
                 assertEquals(Motion.BOUNCE.displacement(from, 0, t), pastTheEdge(content), 1E-6, "the release's bounce at " + t + " s");
             }
-            bounce.interpolate(1);
+            SpringTransitions.interpolate(bounce, 1);
             bounce.stop();
         });
     }
@@ -802,7 +804,7 @@ public class ScrollingTest {
                 nanos[0] += 1_000_000_000L;
                 fire(content, MouseEvent.MOUSE_RELEASED, FINGER + 100);
                 var bounce = Scrolling.install(scroll).bounce;
-                bounce.interpolate(1);
+                SpringTransitions.interpolate(bounce, 1);
                 bounce.stop();
                 assertEquals(List.of(), content.getTransforms(), platform + " back at the top");
             }
@@ -829,11 +831,11 @@ public class ScrollingTest {
                 assertEquals(Animation.Status.RUNNING, bounce.getStatus(), platform + " goes on past the end");
                 double cycle = bounce.getCycleDuration().toSeconds();
                 double s = 0.001;
-                bounce.interpolate(s / cycle);
+                SpringTransitions.interpolate(bounce, s / cycle);
                 while (Math.abs(bounce.getVelocity()) > 50) {
                     s += 0.001;
                     assertTrue(s < cycle, platform + " turns");
-                    bounce.interpolate(s / cycle);
+                    SpringTransitions.interpolate(bounce, s / cycle);
                 }
                 assertTrue(pastTheEdge(content) > 0, platform + " past the end at its turn");
                 fire(content, MouseEvent.MOUSE_PRESSED, 200);
@@ -954,7 +956,7 @@ public class ScrollingTest {
                 fire(line, MouseEvent.MOUSE_RELEASED, FINGER - 180);
                 var bounce = ((Scrolling) inner.getProperties().get(Scrolling.class)).bounce;
                 assertEquals(Animation.Status.RUNNING, bounce.getStatus(), platform + " springs back");
-                bounce.interpolate(1);
+                SpringTransitions.interpolate(bounce, 1);
                 assertEquals(0, pastTheEdge(lines), 0, platform + " back at its end");
                 assertEquals(range, Scrolling.getOffset(inner), 1E-6, platform.name());
                 assertEquals(0, Scrolling.getOffset(page), 0, platform + " the page stays");
@@ -991,14 +993,14 @@ public class ScrollingTest {
                     assertEquals(Animation.Status.RUNNING, bounce.getStatus(), what + " goes on past it");
                     double cycle = bounce.getCycleDuration().toSeconds(), peak = 0;
                     for (double s = 0; s < cycle; s += 0.001) {
-                        bounce.interpolate(s / cycle);
+                        SpringTransitions.interpolate(bounce, s / cycle);
                         peak = Math.max(peak, pastTheEdge(lines));
                         assertEquals(0, Scrolling.getOffset(page), 0, what + " the page stays");
                         assertEquals(0, pastTheEdge(page.getContent()), 0, what + " the page stays inside its edges");
                     }
                     // pixels on iOS, a part of the length on Android
                     assertTrue(peak > (platform == MobileOs.IOS ? 10 : 0), what + " bounced " + peak + " past it");
-                    bounce.interpolate(1);
+                    SpringTransitions.interpolate(bounce, 1);
                     assertEquals(0, pastTheEdge(lines), 0, what + " back");
                     bounce.stop();
                 }
@@ -1065,7 +1067,7 @@ public class ScrollingTest {
                     assertEquals(-40, indicator.getTranslateY(), 0, platform + " not pulled with the page at its top");
                     assertTrue(pastTheEdge(page.getContent()) > 0, platform + " the page goes past its top");
                     var bounce = ((Scrolling) page.getProperties().get(Scrolling.class)).bounce;
-                    bounce.interpolate(1);
+                    SpringTransitions.interpolate(bounce, 1);
                     bounce.stop();
                 } else {
                     assertTrue(indicator.getTranslateY() > -40, platform + " pulled with the page at its top");
@@ -1125,7 +1127,7 @@ public class ScrollingTest {
                 assertEquals(0, Scrolling.getOffset(inner), 0, platform + " the text stays at its top");
                 assertEquals(0, pastTheEdge(text), 0, platform + " inside its edges");
                 var pageBounce = ((Scrolling) page.getProperties().get(Scrolling.class)).bounce;
-                pageBounce.interpolate(1);
+                SpringTransitions.interpolate(pageBounce, 1);
                 pageBounce.stop();
 
                 scrollTo(page, 50);
@@ -1145,7 +1147,7 @@ public class ScrollingTest {
                 nanos[0] += 1_000_000_000L;
                 fire(on, MouseEvent.MOUSE_RELEASED, y - 100);
                 var bounce = ((Scrolling) inner.getProperties().get(Scrolling.class)).bounce;
-                bounce.interpolate(1);
+                SpringTransitions.interpolate(bounce, 1);
                 bounce.stop();
                 assertEquals(0, pastTheEdge(text), 0, platform + " back at its end");
                 assertEquals(50, Scrolling.getOffset(page), 1E-6, platform + " the page stays");
@@ -1409,7 +1411,7 @@ public class ScrollingTest {
             double cycle = bounce[0].getCycleDuration().toSeconds();
             double peak = 0, previous = Double.MAX_VALUE, at = 0;
             for (double s = 0; s < cycle; s += 0.001) {
-                bounce[0].interpolate(s / cycle);
+                SpringTransitions.interpolate(bounce[0], s / cycle);
                 peak = Math.max(peak, shown[0]);
                 if (shown[0] == height) {
                     at = s;
@@ -1420,9 +1422,9 @@ public class ScrollingTest {
 
             // and recedes from rest from there, as a fresh spring from the viewport would
             double later = at + 0.05;
-            bounce[0].interpolate(later / cycle);
+            SpringTransitions.interpolate(bounce[0], later / cycle);
             assertEquals(Motion.STRETCH.displacement(height, 0, later - at), bounce[0].getValue(), 1);
-            bounce[0].interpolate((cycle - 0.001) / cycle);
+            SpringTransitions.interpolate(bounce[0], (cycle - 0.001) / cycle);
             assertTrue(Math.abs(bounce[0].getValue()) < 0.5, "settled before the cycle ends: " + bounce[0].getValue());
             assertEquals(Animation.Status.RUNNING, bounce[0].getStatus(), "never restarted");
             bounce[0].stop();

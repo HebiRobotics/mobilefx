@@ -15,11 +15,16 @@ $spacing: 8px !default;
 $radius: shape.$radius-large !default;
 $action-padding: 10px 8px !default;
 $action-radius: 8px !default;
+// the banner's light card with its shadow by default
+$color-bg: -color-bg-overlay !default;
+$color-fg: -color-fg-default !default;
+$color-action: -color-accent !default;
+$elevation: dropshadow(gaussian, -color-shadow-default, 16, 0, 0, 4) !default;
 
 .snackbar {
-  -color-snackbar-bg: if($ios, -color-bg-overlay, -color-neutral-emphasis-plus);
-  -color-snackbar-fg: if($ios, -color-fg-default, -color-bg-default);
-  -color-snackbar-action: if($ios, -color-accent, -color-accent-muted);
+  -color-snackbar-bg: $color-bg;
+  -color-snackbar-fg: $color-fg;
+  -color-snackbar-action: $color-action;
   -fx-padding: $padding;
 
   > .bar {
@@ -29,7 +34,7 @@ $action-radius: 8px !default;
     -fx-padding: $bar-padding;
     -fx-background-color: -color-snackbar-bg;
     -fx-background-radius: $radius;
-    -fx-effect: if($ios, dropshadow(gaussian, -color-shadow-default, 16, 0, 0, 4), none);
+    -fx-effect: $elevation;
 
     > .message {
       @include type(secondary);

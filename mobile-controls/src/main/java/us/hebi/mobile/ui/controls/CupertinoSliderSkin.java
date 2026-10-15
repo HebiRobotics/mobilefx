@@ -9,6 +9,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 /**
  * Slider's own skin as a UISlider: only the thumb moves the value, a tap on the track does nothing. A

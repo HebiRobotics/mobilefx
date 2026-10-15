@@ -25,10 +25,46 @@
 );
 @use "general/text";
 @use "general/extras";
-@use "mobile/atlantafx" with ($platform: android);
+// Material's tonal button, outlined segmented buttons with a tonal indicator, the slider's knob and the tabs'
+// selected label in the primary
+@use "mobile/atlantafx" with (
+  $platform: android,
+  $button-fg: -color-fg-default,
+  $combo-box-arrow-fg: -color-fg-muted,
+  $segment-bg: transparent,
+  $segment-border: -color-border-default,
+  $segment-bg-selected: -color-neutral-muted,
+  $slider-thumb: -color-accent-emphasis,
+  $slider-thumb-outline: -color-accent-emphasis,
+  $slider-thumb-sizes: ("small-h": 7px, "small-w": 7px, "medium-h": 9px, "medium-w": 9px, "large-h": 11px, "large-w": 11px),
+  $slider-thumb-outline-width: 0,
+  $slider-thumb-shadow: none,
+  $tab-fg: -color-fg-muted,
+  $tab-fg-selected: -color-accent-fg
+);
 @use "mobile/type" with ($platform: android);
 @use "mobile/controls" with (
   $platform: android,
+  $min-target: 48px,
+  $bar-height: 64px,
+  $bar-title-padding: 0 0 0 12px,
+  // Material's common buttons, pills of 40 dp
+  $button-height: 40px,
+  $button-radius: 20px,
+  $button-padding-x: 24px,
+  // MaterialSwitch's 52 x 32 dp track, the 28 dp thumb is the pressed handle's size
+  $switch-track-width: 52px,
+  $switch-track-height: 32px,
+  $switch-thumb-size: 28px,
+  // Material 3's slider, as the range slider's below
+  $slider-track-size: 16px,
+  $slider-track-radius: 8px,
+  $slider-track-radius-inner: 2px,
+  $slider-thumb-width: 4px,
+  $slider-thumb-height: 44px,
+  $slider-thumb-width-pressed: 2px,
+  $slider-thumb-radius: 2px,
+  $slider-stop-size: 4px,
   $value-indicator-width: 48px,
   $value-indicator-height: 44px,
   $value-indicator-padding-x: 16px,
@@ -49,6 +85,7 @@
   $handle-insertion-target-width: 30px,
   $handle-insertion-target-height: 33px,
   $handle-insertion-target-offset-y: 4.5px,
+  $outlined-field-height: 56px,
   // Material 3 has no stepper: two minimum targets at the end of the outlined field
   $spinner-button-width: 48px,
   $spinner-button-height: 46px,
@@ -65,7 +102,8 @@
   $padding-y: 8px,
   $spacing: 16px,
   $title-font-weight: normal,
-  $divider-width: 1px
+  $divider-width: 1px,
+  $color-bg-selected: -color-accent-subtle
 );
 // PopupMenu of Material Components 1.13 (S20 Android 13, the Android 16 phone): 8 dp above the first row and below the
 // last, labels 17.5 dp from the card's side, between groups a 1 dp divider edge to edge with 4 dp each side. A
@@ -87,7 +125,9 @@
   $title-font-family: "Roboto Medium",
   $shadow-radius: 8px,
   $shadow-offset-y: 2px,
-  $box-width: widest
+  $box-width: widest,
+  // the selected item of a ChoiceBox's or ComboBox's menu in a container colour
+  $color-selected: -color-neutral-muted
 );
 // android.widget.Magnifier on a Samsung S20 (Android 13): 100 x 48 dp, its lower edge 19 dp above the line's
 // middle. The Android 16 phone (Android 16) has the same box 8.6 dp above the line's top, within 1 dp of that, and
@@ -110,7 +150,10 @@
   $hairline: 0,
   $role: button,
   $shadow-radius: 8px,
-  $shadow-offset-y: 2px
+  $shadow-offset-y: 2px,
+  $color-bg: -color-bg-overlay,
+  $color-fg: -color-fg-default,
+  $color-pressed: -color-bg-pressed
 );
 @use "mobile/segmented-control" with (
   $platform: android,
@@ -120,7 +163,8 @@
   $radius: shape.$radius-full,
   $separator-height: 40px,
   $separator-width: 1px,
-  $padding-x: 12px
+  $padding-x: 12px,
+  $color-separator: -color-segment-border
 );
 @use "mobile/tab-pane" with (
   $platform: android,
@@ -133,7 +177,9 @@
   // TabLayout's indicator drawable of Material 1.13, 74 px under a label of 85 px at 3 px per dp
   $indicator-label-inset: 2px,
   $divider: 1px,
-  $mode: fixed
+  $mode: fixed,
+  $color-track: transparent,
+  $color-indicator: -color-accent
 );
 @use "mobile/tooltip" with (
   $radius: 4px,
@@ -165,7 +211,12 @@
   $spacing: 8px,
   $radius: 4px,
   $action-padding: 10px 8px,
-  $action-radius: shape.$radius-full
+  $action-radius: shape.$radius-full,
+  // a dark bar of inverse colours, flat
+  $color-bg: -color-neutral-emphasis-plus,
+  $color-fg: -color-bg-default,
+  $color-action: -color-accent-muted,
+  $elevation: none
 );
 @use "mobile/chip" with (
   $platform: android,
@@ -176,7 +227,12 @@
   $graphic-gap: 8px,
   $icon-padding: 8px,
   $close-width: 34px,
-  $check-padding: 8px
+  $check-padding: 8px,
+  // outlined, tonal while selected
+  $color-bg: transparent,
+  $color-border: -color-border-muted,
+  $color-bg-selected: -color-neutral-muted,
+  $color-fg-selected: -color-fg-default
 );
 @use "mobile/range-slider" with (
   $platform: android,
@@ -192,7 +248,10 @@
   $stop-size: 4px,
   $value-indicator-width: 48px,
   $value-indicator-height: 44px,
-  $value-indicator-padding-x: 16px
+  $value-indicator-padding-x: 16px,
+  $color-track: -color-neutral-muted,
+  $color-thumb: -color-accent,
+  $color-thumb-border: -color-accent
 );
 @use "mobile/scene-dialog" with (
   $radius: shape.$radius-large,

@@ -51,6 +51,8 @@ import javafx.stage.Window;
 import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.ui.controls.motion.Spring;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;

@@ -26,6 +26,9 @@ import javafx.scene.layout.Region;
 import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
 import javafx.util.Duration;
+import us.hebi.mobile.ui.controls.motion.Fling;
+import us.hebi.mobile.ui.controls.motion.Spring;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 import java.util.function.DoubleUnaryOperator;
 import java.util.function.LongSupplier;

@@ -112,12 +112,14 @@ $safe-area: 0 !default;
   }
 }
 
-.mobile-root:ios .side-sheet > .panel, .shell:ios .side-sheet > .panel {
-  -fx-padding: $safe-area;
-}
+@if $safe-area != 0 {
+  .mobile-root:ios .side-sheet > .panel, .shell:ios .side-sheet > .panel {
+    -fx-padding: $safe-area;
+  }
 
-.mobile-root:ios .side-sheet > .panel:safe-area, .shell:ios .side-sheet > .panel:safe-area {
-  -fx-padding: 0;
+  .mobile-root:ios .side-sheet > .panel:safe-area, .shell:ios .side-sheet > .panel:safe-area {
+    -fx-padding: 0;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

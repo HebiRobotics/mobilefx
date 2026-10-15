@@ -18,6 +18,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.ui.controls.motion.SpringTransitions;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -340,7 +341,7 @@ public class WheelPickerTest {
                     assertEquals(platform == MobileOs.IOS, restedSkin.offset.getStatus() == Animation.Status.RUNNING, platform + " snaps");
                     assertEquals(platform == MobileOs.ANDROID, restedSkin.glide.getStatus() == Animation.Status.RUNNING, platform + " adjusts");
                     if (platform == MobileOs.IOS) {
-                        restedSkin.offset.interpolate(1);
+                        SpringTransitions.interpolate(restedSkin.offset, 1);
                     } else {
                         restedSkin.glide.interpolate(1);
                     }
@@ -445,9 +446,9 @@ public class WheelPickerTest {
                 assertEquals(Animation.Status.RUNNING, skin.offset.getStatus(), "snaps from " + lifted);
                 double seconds = skin.offset.getCycleDuration().toSeconds();
                 assertTrue(seconds < 0.45, "faster than the spring of a tap from " + lifted + ": " + seconds + " s");
-                skin.offset.interpolate(0.32 / seconds);
+                SpringTransitions.interpolate(skin.offset, 0.32 / seconds);
                 assertEquals(Math.round(lifted), skin.offset.getValue(), 0.5 / 32, "within half a pixel after 0.32 s from " + lifted);
-                skin.offset.interpolate(1);
+                SpringTransitions.interpolate(skin.offset, 1);
                 assertEquals(Math.round(lifted), skin.offset.getValue(), 0, "the nearest row from " + lifted);
                 skin.offset.stop();
             }
@@ -672,7 +673,7 @@ public class WheelPickerTest {
                 assertEquals(Animation.Status.STOPPED, spinningSkin.spin.getStatus(), platform.name());
                 assertEquals(caught, spinningSkin.offset.getValue(), 0, platform.name());
                 spinning.fireEvent(mouse(spinning, MouseEvent.MOUSE_RELEASED, middle + 64));
-                spinningSkin.offset.interpolate(1);
+                SpringTransitions.interpolate(spinningSkin.offset, 1);
                 assertEquals(Math.round(caught), spinningSkin.offset.getValue(), 0, platform.name());
                 assertEquals(0, spinning.getSelectedIndex(), platform + " until the spring is there");
                 spinningSkin.offset.stop();
@@ -701,7 +702,7 @@ public class WheelPickerTest {
                 // as after a lift at rest
                 if (platform == MobileOs.IOS) {
                     assertEquals(Animation.Status.RUNNING, skin.offset.getStatus(), platform + " snaps");
-                    skin.offset.interpolate(1);
+                    SpringTransitions.interpolate(skin.offset, 1);
                     assertEquals(21, skin.offset.getValue(), 0, platform + " on the nearest row");
                     skin.offset.stop();
                 } else {
@@ -746,13 +747,13 @@ public class WheelPickerTest {
             double seconds = skin.offset.getCycleDuration().toSeconds();
             double[] measured = {19, 8, 3};
             for (int i = 0; i < measured.length; i++) {
-                skin.offset.interpolate(0.1 * (i + 1) / seconds);
+                SpringTransitions.interpolate(skin.offset, 0.1 * (i + 1) / seconds);
                 assertEquals(measured[i], -skin.offset.getValue() * 32, 1.5, "after " + (i + 1) + "00 ms");
             }
             assertEquals(0, picker.getSelectedIndex());
 
             // a press on the way back catches it where it is, and it follows the finger from there
-            skin.offset.interpolate(0.1 / seconds);
+            SpringTransitions.interpolate(skin.offset, 0.1 / seconds);
             double caught = skin.offset.getValue();
             picker.fireEvent(mouse(picker, MouseEvent.MOUSE_PRESSED, middle));
             assertEquals(Animation.Status.STOPPED, skin.offset.getStatus());
@@ -761,7 +762,7 @@ public class WheelPickerTest {
             assertEquals(caught, skin.offset.getValue(), 1E-9, "no jump under the finger");
             picker.fireEvent(mouse(picker, MouseEvent.MOUSE_RELEASED, middle));
             assertEquals(Animation.Status.RUNNING, skin.offset.getStatus(), "back to the end, not to the row under the finger");
-            skin.offset.interpolate(1);
+            SpringTransitions.interpolate(skin.offset, 1);
             assertEquals(0, skin.offset.getValue(), 0);
             skin.offset.stop();
 
@@ -797,17 +798,17 @@ public class WheelPickerTest {
             double bounce = skin.offset.getCycleDuration().toSeconds();
             double peak = 0;
             for (int millis = 1; millis < 1000 * bounce; millis++) {
-                skin.offset.interpolate(millis / 1000.0 / bounce);
+                SpringTransitions.interpolate(skin.offset, millis / 1000.0 / bounce);
                 double past = (skin.offset.getValue() - 59) * 32;
                 assertTrue(past > 0, "does not swing back through the end: " + past);
                 peak = Math.max(peak, past);
             }
             assertTrue(peak >= 35 && peak <= 49, "past the end: " + peak);
-            skin.offset.interpolate((1.0 - hitMillis / 1000.0) / bounce);
+            SpringTransitions.interpolate(skin.offset, (1.0 - hitMillis / 1000.0) / bounce);
             assertTrue((skin.offset.getValue() - 59) * 32 < 3, "1.0 s after the release");
-            skin.offset.interpolate((1.2 - hitMillis / 1000.0) / bounce);
+            SpringTransitions.interpolate(skin.offset, (1.2 - hitMillis / 1000.0) / bounce);
             assertTrue((skin.offset.getValue() - 59) * 32 < 0.5, "1.2 s after the release");
-            skin.offset.interpolate(1);
+            SpringTransitions.interpolate(skin.offset, 1);
             assertEquals(59, skin.offset.getValue(), 0);
             skin.offset.stop();
         });
@@ -893,7 +894,7 @@ public class WheelPickerTest {
             android.fireEvent(mouse(android, MouseEvent.MOUSE_RELEASED, middle + 64));
             assertEquals(Animation.Status.STOPPED, androidSkin.glide.getStatus(), "Android");
             assertEquals(Animation.Status.RUNNING, androidSkin.offset.getStatus(), "Android");
-            androidSkin.offset.interpolate(1);
+            SpringTransitions.interpolate(androidSkin.offset, 1);
             assertEquals(12, androidSkin.offset.getValue(), 0, "Android");
             androidSkin.offset.stop();
         });
@@ -978,7 +979,7 @@ public class WheelPickerTest {
                 // a row picked by the app is the nearest one that shows it, which is not the one of the first turn
                 picker.setSelectedIndex(1);
                 assertEquals(Animation.Status.RUNNING, skin.offset.getStatus(), platform.name());
-                skin.offset.interpolate(1);
+                SpringTransitions.interpolate(skin.offset, 1);
                 assertEquals(61, skin.offset.getValue(), 0, platform + " select");
                 skin.offset.stop();
 
@@ -1009,7 +1010,7 @@ public class WheelPickerTest {
             assertEquals(expectedRow(MobileOs.IOS, 10, 1000, 30), land(picker));
             int row = picker.getSelectedIndex();
             picker.fireEvent(scroll(picker, -40, false));
-            skin.offset.interpolate(1);
+            SpringTransitions.interpolate(skin.offset, 1);
             assertEquals(row + 1, skin.offset.getValue(), 0, "a row for a notch of the mouse wheel");
             skin.offset.stop();
         });
@@ -1091,10 +1092,10 @@ public class WheelPickerTest {
 
                 // a time set by the app turns the hour wheel past 12 without it
                 time.setValue(LocalTime.of(11, 30));
-                skin.offset.interpolate(1);
+                SpringTransitions.interpolate(skin.offset, 1);
                 time.setValue(LocalTime.of(12, 30));
                 assertEquals(Animation.Status.RUNNING, skin.offset.getStatus(), platform.name());
-                skin.offset.interpolate(1);
+                SpringTransitions.interpolate(skin.offset, 1);
                 skin.offset.stop();
                 assertEquals(0, hours.getSelectedIndex(), platform.name());
                 assertEquals(LocalTime.of(12, 30), time.getValue(), platform + " set by the app");

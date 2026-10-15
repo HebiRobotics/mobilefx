@@ -27,6 +27,9 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.ui.controls.motion.Spring;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
+import us.hebi.mobile.ui.controls.motion.SpringTransitions;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -585,18 +588,18 @@ public class SceneDialogTest {
             assertEquals(0, scrim.getOpacity());
             assertEquals(0, pane.getOpacity());
             assertEquals(1.2, pane.getScaleX());
-            in.interpolate(0.1 / in.getCycleDuration().toSeconds());
+            SpringTransitions.interpolate(in, 0.1 / in.getCycleDuration().toSeconds());
             assertEquals(shown, scrim.getOpacity(), 1E-9, "the dim");
             assertEquals(shown, pane.getOpacity(), 1E-9, "the alpha");
             assertEquals(1.2 - 0.2 * shown, pane.getScaleX(), 1E-9, "the scale");
             assertEquals(pane.getScaleX(), pane.getScaleY());
-            in.interpolate(1);
+            SpringTransitions.interpolate(in, 1);
             assertEquals(1, pane.getOpacity());
             assertEquals(1, pane.getScaleX());
 
             dialog.close(ButtonType.OK);
             var out = (SpringTransition) dialog.current;
-            out.interpolate(0.1 / out.getCycleDuration().toSeconds());
+            SpringTransitions.interpolate(out, 0.1 / out.getCycleDuration().toSeconds());
             assertEquals(1 - shown, scrim.getOpacity(), 1E-9, "the dim leaves");
             assertEquals(1 - shown, pane.getOpacity(), 1E-9, "the alpha leaves");
             assertEquals(1, pane.getScaleX(), "no scale on the way out");

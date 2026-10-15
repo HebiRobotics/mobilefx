@@ -1,6 +1,9 @@
 package us.hebi.mobile.ui.controls;
 
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.ui.controls.motion.Spring;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
+import us.hebi.mobile.ui.controls.motion.SpringTransitions;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -68,26 +71,26 @@ public class SpringTest {
             spring.set(0);
             spring.animateTo(Motion.SHEET, 100);
             double cycle = spring.getCycleDuration().toSeconds();
-            spring.interpolate(0.08 / cycle);
+            SpringTransitions.interpolate(spring, 0.08 / cycle);
             double x = spring.getValue(), v = spring.getVelocity();
             assertEquals(x, shown[0]);
             assertTrue(x > 10 && x < 90 && v > 100, "mid-flight: " + x + " at " + v + " px/s");
 
             // back to the start, e.g. a dismiss while presenting
             spring.animateTo(Motion.SHEET, 0);
-            spring.interpolate(0);
+            SpringTransitions.interpolate(spring, 0);
             assertEquals(x, spring.getValue(), 1E-9);
             assertEquals(v, spring.getVelocity(), 1E-9);
             double dt = 0.001;
-            spring.interpolate(dt / spring.getCycleDuration().toSeconds());
+            SpringTransitions.interpolate(spring, dt / spring.getCycleDuration().toSeconds());
             assertEquals(x + v * dt, spring.getValue(), 0.05, "keeps moving on at first");
 
             // a finger's velocity replaces it
             spring.animateTo(Motion.SHEET, 0, -500);
-            spring.interpolate(0);
+            SpringTransitions.interpolate(spring, 0);
             assertEquals(-500, spring.getVelocity(), 1E-9);
 
-            spring.interpolate(1);
+            SpringTransitions.interpolate(spring, 1);
             assertEquals(0, shown[0]);
             assertEquals(0, spring.getVelocity());
             spring.stop();

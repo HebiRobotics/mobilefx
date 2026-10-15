@@ -25,13 +25,16 @@ $stop-size: 0 !default;
 $value-indicator-width: 48px !default;
 $value-indicator-height: 44px !default;
 $value-indicator-padding-x: 16px !default;
+// UISlider's white thumb with a border by default, Material's handle is in the primary colour
+$color-track: -color-border-muted !default;
+$color-thumb: -color-light !default;
+$color-thumb-border: -color-border-muted !default;
 
 .range-slider {
-  // idioms: UISlider's white thumb with a border, against Material's handle in the primary colour
-  -color-range-slider-track: if($ios, -color-border-muted, -color-neutral-muted);
+  -color-range-slider-track: $color-track;
   -color-range-slider-active: -color-accent;
-  -color-range-slider-thumb: if($ios, -color-light, -color-accent);
-  -color-range-slider-thumb-border: if($ios, -color-border-muted, -color-accent);
+  -color-range-slider-thumb: $color-thumb;
+  -color-range-slider-thumb-border: $color-thumb-border;
   -color-range-slider-stop: -color-accent;
   -mobile-track-gap: $track-gap;
   -fx-min-height: $target;

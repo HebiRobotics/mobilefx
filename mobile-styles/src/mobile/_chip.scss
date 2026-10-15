@@ -23,14 +23,19 @@ $close-width: 34px !default;
 // the icons of assist and input chips, and the close's pressed circle around its icon
 $icon-scale: 0.75 !default;
 $close-icon-size: 24px !default;
+// the gray capsule, in the tint while selected, by default
+$color-bg: -color-neutral-muted !default;
+$color-border: transparent !default;
+$color-bg-selected: -color-accent !default;
+$color-fg-selected: -color-fg-emphasis !default;
 $inset: ($target - $height) * 0.5;
 
 .toggle-button.chip, .button.chip {
-  -color-chip-bg: if($ios, -color-neutral-muted, transparent);
+  -color-chip-bg: $color-bg;
   -color-chip-fg: -color-fg-default;
-  -color-chip-border: if($ios, transparent, -color-border-muted);
-  -color-chip-bg-selected: if($ios, -color-accent, -color-neutral-muted);
-  -color-chip-fg-selected: if($ios, -color-fg-emphasis, -color-fg-default);
+  -color-chip-border: $color-border;
+  -color-chip-bg-selected: $color-bg-selected;
+  -color-chip-fg-selected: $color-fg-selected;
   -color-chip-border-selected: transparent;
   -fx-min-height: $target;
   -fx-pref-height: $target;
