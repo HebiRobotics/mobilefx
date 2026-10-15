@@ -3,6 +3,7 @@ package us.hebi.mobile.ui.controls;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ScrollPane;
@@ -216,14 +217,24 @@ public class SheetDetentsTest {
                 bottomSheet.setSelectedDetent(Detent.MEDIUM);
                 assertEquals(kind.rest(), scroll.getTranslateY(), 0.5, kind.name());
 
-                var grab = bottomSheet.lookup(".grab");
-                assertEquals("Expand sheet", grab.getAccessibleText(), kind.name());
-                grab.executeAccessibleAction(AccessibleAction.FIRE);
-                assertEquals(Detent.LARGE, bottomSheet.getSelectedDetent(), kind.name());
-                assertEquals(0, scroll.getTranslateY(), kind.name());
-                assertEquals("Close sheet", grab.getAccessibleText(), kind.name());
-                grab.executeAccessibleAction(AccessibleAction.FIRE);
-                assertFalse(sheet.isShowing(), kind.name());
+                // UIKit's grabber says the detent, Compose's handle what a double tap does
+                var platform = MobileTheme.getPlatform();
+                MobileTheme.setPlatform(kind.platform);
+                try {
+                    boolean ios = kind.platform == MobileOs.IOS;
+                    var grab = bottomSheet.lookup(".grab");
+                    assertEquals(ios ? "Sheet grabber" : "Expand sheet", grab.getAccessibleText(), kind.name());
+                    assertEquals(ios ? "Half screen" : null, grab.queryAccessibleAttribute(AccessibleAttribute.VALUE_STRING), kind.name());
+                    grab.executeAccessibleAction(AccessibleAction.FIRE);
+                    assertEquals(Detent.LARGE, bottomSheet.getSelectedDetent(), kind.name());
+                    assertEquals(0, scroll.getTranslateY(), kind.name());
+                    assertEquals(ios ? "Sheet grabber" : "Close sheet", grab.getAccessibleText(), kind.name());
+                    assertEquals(ios ? "Full screen" : null, grab.queryAccessibleAttribute(AccessibleAttribute.VALUE_STRING), kind.name());
+                    grab.executeAccessibleAction(AccessibleAction.FIRE);
+                    assertFalse(sheet.isShowing(), kind.name());
+                } finally {
+                    MobileTheme.setPlatform(platform);
+                }
             });
         }
     }

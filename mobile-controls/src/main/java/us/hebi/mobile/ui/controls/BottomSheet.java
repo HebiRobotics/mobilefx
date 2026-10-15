@@ -59,6 +59,14 @@ public class BottomSheet extends VBox {
         getStyleClass().add("bottom-sheet");
         var grab = new Region() {
             @Override
+            public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+                if (attribute == AccessibleAttribute.VALUE_STRING && MobileTheme.getPlatform() == MobileOs.IOS) {
+                    return getSelectedDetent() == Detent.MEDIUM ? "Half screen" : "Full screen";
+                }
+                return super.queryAccessibleAttribute(attribute, parameters);
+            }
+
+            @Override
             public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
                 var sheet = action == AccessibleAction.FIRE ? ModalSheet.of(this) : null;
                 if (sheet != null) {
@@ -70,11 +78,13 @@ public class BottomSheet extends VBox {
         };
         grab.getStyleClass().add("grab");
         // a screen reader cannot drag the sheet, so the handle expands it below its largest detent and closes it there,
-        // as the drag handle of Compose's ModalBottomSheet
+        // as the drag handle of Compose's ModalBottomSheet. On iOS it reads as UIKit's grabber with its detent.
         grab.setAccessibleRole(AccessibleRole.BUTTON);
         grab.accessibleTextProperty().bind(Bindings.createStringBinding(
-                () -> getSelectedDetent() != null && getSelectedDetent() != largestDetent() ? "Expand sheet" : "Close sheet",
-                selectedDetent, detents));
+                () -> MobileTheme.getPlatform() == MobileOs.IOS ? "Sheet grabber"
+                        : getSelectedDetent() != null && getSelectedDetent() != largestDetent() ? "Expand sheet" : "Close sheet",
+                selectedDetent, detents, MobileTheme.platformProperty()));
+        selectedDetent.addListener(obs -> grab.notifyAccessibleAttributeChanged(AccessibleAttribute.VALUE_STRING));
         titleLabel.getStyleClass().addAll("title", TextRole.TITLE.styleClass());
         titleLabel.setWrapText(true);
         getChildren().addAll(new StackPane(grab), titleLabel);

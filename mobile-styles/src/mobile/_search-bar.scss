@@ -15,6 +15,8 @@ $padding-x: 8px !default;
 $spacing: 6px !default;
 $icon-size: 24px !default;
 $clear-size: 28px !default;
+// the clear button's target reaches this far into the field's end padding
+$clear-overlap: 0 !default;
 // UISearchTextField's filled circle in the clear button
 $clear-circle: 17px !default;
 // the field's text and placeholder in the medium weight (_type's medium)
@@ -91,10 +93,8 @@ $scopes-spacing: 8px !default;
       -fx-min-height: $clear-size;
       -fx-max-width: $clear-size;
       -fx-max-height: $clear-size;
-
-      > .icon {
-        -fx-scale-x: 0.75;
-        -fx-scale-y: 0.75;
+      @if $clear-overlap != 0 {
+        -fx-translate-x: $clear-overlap;
       }
     }
 

@@ -475,6 +475,25 @@ public class AccessibleTreeTest {
     }
 
     @Test
+    public void aButtonSaysItsState() {
+        List<Element> elements = onFx(() -> {
+            var grabber = new Region() {
+                @Override
+                public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+                    return attribute == AccessibleAttribute.VALUE_STRING ? "Half screen" : super.queryAccessibleAttribute(attribute, parameters);
+                }
+            };
+            grabber.setAccessibleRole(AccessibleRole.BUTTON);
+            grabber.setAccessibleText("Sheet grabber");
+            grabber.setPrefSize(36, 20);
+            show(new VBox(grabber, new Button("Done")));
+            return new AccessibleTree().build();
+        });
+        assertEquals(List.of("Sheet grabber", "Done"), elements.stream().map(Element::label).toList());
+        assertEquals(List.of("Half screen", ""), elements.stream().map(Element::value).toList(), "the grabber's detent, none for a plain button");
+    }
+
+    @Test
     public void spinnerAndWheelAdjustAsOne() {
         var results = onFx(() -> {
             var count = new Spinner<Integer>(1, 10, 3);

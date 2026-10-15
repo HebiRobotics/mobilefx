@@ -87,6 +87,7 @@ public class MobileSampler extends Application {
             // not a group's title, which the keys can reach
             if (selected instanceof SamplerPages.SamplerPage sample) {
                 show(sample.create(), page, scroll, frame);
+                area.setContent(SamplerPages.screen(frame, sample));
             }
         });
         var spacer = new Region();

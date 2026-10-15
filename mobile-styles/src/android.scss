@@ -213,7 +213,10 @@
   $radius: shape.$radius-full,
   $padding-x: 16px,
   $spacing: 16px,
-  $clear-size: 28px,
+  // an IconButton: the 48 dp minimum target around its 24 dp icon, which lies 16 dp from the field's end as the
+  // leading icon from its start (the text field's 12 dp and SearchBarIconOffsetX's 4)
+  $clear-size: 48px,
+  $clear-overlap: 12px,
   $cancel-gap: 12px,
   // Compose's SearchBarVerticalPadding around the field of the full screen search bar, its container
   // SearchViewTokens.ContainerColor (surfaceContainerHigh)

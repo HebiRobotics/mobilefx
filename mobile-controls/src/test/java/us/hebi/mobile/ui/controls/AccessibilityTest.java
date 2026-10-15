@@ -283,7 +283,8 @@ public class AccessibilityTest {
             assertEquals(2, runs.get());
 
             var grab = sheet.lookup(".grab");
-            assertButton(grab, "Close sheet");
+            assertButton(grab, "Sheet grabber");
+            assertEquals("Full screen", grab.queryAccessibleAttribute(AccessibleAttribute.VALUE_STRING));
             assertTrue(shell.isSheetShowing());
             fire(grab);
             assertFalse(shell.isSheetShowing());

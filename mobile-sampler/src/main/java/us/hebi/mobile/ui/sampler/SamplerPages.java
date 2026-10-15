@@ -169,7 +169,7 @@ public class SamplerPages {
                 new SamplerPage(LISTS, "Lists", () -> refreshing(merged(lists(), part("List items", listItems()), part("Library rows", libraryRows())))),
                 new SamplerPage(LISTS, "Long list", SamplerPages::longList),
                 new SamplerPage(LISTS, "Cards", () -> merged(cards(), part("Carousel", carousels()))),
-                new SamplerPage(LISTS, "Forms", SamplerPages::forms),
+                new SamplerPage(LISTS, "Forms", () -> refreshing(forms())),
                 new SamplerPage(NAVIGATION, "Shell", SamplerPages::shell),
                 new SamplerPage(NAVIGATION, "Bars", SamplerPages::bars),
                 new SamplerPage(NAVIGATION, "Navigation drawer", SamplerPages::navigationDrawer),
@@ -220,6 +220,17 @@ public class SamplerPages {
      */
     static boolean refreshes(Region page) {
         return page.getProperties().containsKey(PullToRefresh.class);
+    }
+
+    /**
+     * The phone sampler's bar and page as a new screen to a screen reader, a pane named by the page as a shell's page
+     * is. The bar's picker is the first element, so the pane holds the bar too
+     */
+    static Region screen(Region frame, SamplerPage page) {
+        var screen = new StackPane(frame);
+        screen.setAccessibleRoleDescription("pane");
+        screen.setAccessibleText(page.getName());
+        return screen;
     }
 
     private static Region part(String name, Region content) {
@@ -673,8 +684,7 @@ public class SamplerPages {
 
     private static Region libraryRows() {
         var bar = new TopAppBar("TopAppBar");
-        bar.setNavigation(new IconButton(Icons.BACK, () -> {
-        }));
+        bar.setNavigation(new Shell().backButton());
         bar.setActions(new IconButton(Icons.CHECK, () -> {
         }));
         var contextual = new TopAppBar("2 selected");

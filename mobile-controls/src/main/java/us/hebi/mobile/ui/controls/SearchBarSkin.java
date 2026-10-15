@@ -3,8 +3,12 @@ package us.hebi.mobile.ui.controls;
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.value.ChangeListener;
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
 import javafx.event.EventHandler;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.SkinBase;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -14,6 +18,10 @@ import javafx.scene.layout.StackPane;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 /**
  * The row ("search-row") holds the field ("field") and beside it UISearchBar's cancel button of iOS 27
  * ("cancel"), a round close button labelled Close that clears the text and ends the search. The field holds
@@ -21,7 +29,9 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * arrow "back"), the editor, the clear button ("clear"), which shows while there is text, and the app's
  * trailing nodes ("trailing"). The cancel button is as wide as its max width allows, which the themes open
  * under the row's :expanded on iOS and keep at zero on Android. While the search is active the row moves into
- * the {@link SearchView} and the bar keeps its place.
+ * the {@link SearchView} and the bar keeps its place, on iOS only for a {@link TopAppBar}'s search, as with
+ * UISearchController: a bar in a page's content is UIKit's inline UISearchBar, whose cancel button opens and
+ * nothing moves.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -43,6 +53,9 @@ public class SearchBarSkin extends SkinBase<SearchBar> {
         clear.managedProperty().bind(clear.visibleProperty());
         trailing.getStyleClass().add("trailing");
         Bindings.bindContent(trailing.getChildren(), control.getTrailing());
+        // no spacing after the clear button without the app's nodes
+        trailing.visibleProperty().bind(Bindings.isNotEmpty(trailing.getChildren()));
+        trailing.managedProperty().bind(trailing.visibleProperty());
         HBox.setHgrow(editor, Priority.ALWAYS);
         field.getStyleClass().add("field");
         field.getChildren().addAll(leading, editor, clear, trailing);
@@ -58,9 +71,19 @@ public class SearchBarSkin extends SkinBase<SearchBar> {
         getChildren().add(row);
         control.expandedProperty().addListener(expanded);
         control.sceneProperty().addListener(attached);
+        motion.addListener(attached);
         field.addEventFilter(MouseEvent.MOUSE_CLICKED, tapped);
         editor.textProperty().addListener(typed);
         apply();
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
     }
 
     @Override
@@ -68,6 +91,7 @@ public class SearchBarSkin extends SkinBase<SearchBar> {
         var control = getSkinnable();
         control.expandedProperty().removeListener(expanded);
         control.sceneProperty().removeListener(attached);
+        motion.removeListener(attached);
         field.removeEventFilter(MouseEvent.MOUSE_CLICKED, tapped);
         control.getEditor().textProperty().removeListener(typed);
         if (view != null) {
@@ -75,16 +99,20 @@ public class SearchBarSkin extends SkinBase<SearchBar> {
             view = null;
         }
         Bindings.unbindContent(trailing.getChildren(), control.getTrailing());
+        trailing.managedProperty().unbind();
+        trailing.visibleProperty().unbind();
         clear.managedProperty().unbind();
         clear.visibleProperty().unbind();
         super.dispose();
     }
 
-    // The row in the search view while the search is active and the bar has a root to show it on
+    // The row in the search view while the search is active and the bar has a root to show it on, on iOS only
+    // for an app bar's search
     private void apply() {
         var control = getSkinnable();
         row.pseudoClassStateChanged(SearchBar.EXPANDED, control.isExpanded());
-        boolean shows = control.isExpanded() && control.getScene() != null && MobileRoot.of(control) != null;
+        boolean shows = control.isExpanded() && control.getScene() != null && MobileRoot.of(control) != null
+                && (motion.get() != Motion.Style.IOS || isAppBarSearch(control));
         if (shows && view == null) {
             view = SearchView.show(this);
         } else if (!shows && view != null) {
@@ -92,6 +120,21 @@ public class SearchBarSkin extends SkinBase<SearchBar> {
             view = null;
             leaving.dismiss();
         }
+    }
+
+    // in the app bar on Android, on iOS in its page's column beside it under the large title
+    private static boolean isAppBarSearch(SearchBar control) {
+        for (Parent parent = control.getParent(); parent != null; parent = parent.getParent()) {
+            if (parent instanceof TopAppBar bar && bar.getSearch() == control) {
+                return true;
+            }
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                if (child instanceof TopAppBar bar && bar.getSearch() == control) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void onExpanded() {
@@ -257,5 +300,16 @@ public class SearchBarSkin extends SkinBase<SearchBar> {
     private final EventHandler<MouseEvent> tapped = this::onTapped;
     private final ChangeListener<String> typed = (obs, old, now) -> onTyped(old, now);
     private SearchView view;
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+
+    private static final CssMetaData<SearchBar, Motion.Style> MOTION = Motion.styleMetaData(
+            control -> control.getSkin() instanceof SearchBarSkin skin ? skin.motion : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(SkinBase.getClassCssMetaData());
+        list.add(MOTION);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
 
 }

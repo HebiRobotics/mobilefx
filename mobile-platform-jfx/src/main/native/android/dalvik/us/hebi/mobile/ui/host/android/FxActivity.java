@@ -8,6 +8,7 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.TypedArray;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.os.Build;
@@ -171,7 +172,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     }
 
     // What Android 15 does by itself for an app that targets it. The navigation bar keeps the scrim the
-    // system gives its three buttons
+    // system gives its three buttons. From Android 11 the content lifts itself above the keyboard, so the
+    // window must not pan as well, which with the decor not fitting adjustResize does without resizing
     private void drawEdgeToEdge() {
         Window window = getWindow();
         window.setStatusBarColor(Color.TRANSPARENT);
@@ -185,6 +187,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
         if (Build.VERSION.SDK_INT >= 30) {
             window.setDecorFitsSystemWindows(false);
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
     }
 
@@ -540,10 +543,22 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         if (insets == null) {
             return;
         }
-        int top = insets.getSystemWindowInsetTop();
-        int right = insets.getSystemWindowInsetRight();
-        int bottom = insets.getSystemWindowInsetBottom();
-        int left = insets.getSystemWindowInsetLeft();
+        int top;
+        int right;
+        int bottom;
+        int left;
+        if (Build.VERSION.SDK_INT >= 30) {
+            Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            top = bars.top;
+            right = bars.right;
+            bottom = bars.bottom;
+            left = bars.left;
+        } else {
+            top = insets.getSystemWindowInsetTop();
+            right = insets.getSystemWindowInsetRight();
+            bottom = insets.getSystemWindowInsetBottom();
+            left = insets.getSystemWindowInsetLeft();
+        }
         if (Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
             DisplayCutout cutout = insets.getDisplayCutout();
             top = Math.max(top, cutout.getSafeInsetTop());

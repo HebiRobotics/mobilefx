@@ -257,6 +257,9 @@ final class AccessibleTree {
             // a picker says its choice, after its name when it has one, a menu button just its text
             label = node.getAccessibleText() != null ? node.getAccessibleText() : choice;
             value = node.getAccessibleText() != null ? choice : "";
+        } else if (kind == Kind.BUTTON && node.queryAccessibleAttribute(AccessibleAttribute.VALUE_STRING) instanceof String words) {
+            // a button's state, as the detent of iOS's sheet grabber
+            value = words;
         }
         label = string(label);
         if (label.isBlank() && labeledBy(node) instanceof String by) {

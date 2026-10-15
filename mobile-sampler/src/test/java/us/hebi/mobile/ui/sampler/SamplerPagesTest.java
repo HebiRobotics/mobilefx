@@ -2,6 +2,7 @@ package us.hebi.mobile.ui.sampler;
 
 import javafx.application.Application;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -11,6 +12,7 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.ui.controls.EmptyState;
 import us.hebi.mobile.ui.controls.FxPlatform;
 import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
@@ -26,7 +28,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The sampler's pages in their groups: every page of the flat list before them is still a page or shows under
- * its name on the page that took it in, and the phone sampler's picker has the groups' names over their pages
+ * its name on the page that took it in, the phone sampler's picker has the groups' names over their pages, and
+ * a new page is a new screen to a screen reader
  *
  * @author Florian Enner
  * @since 14 Oct 2026
@@ -84,6 +87,42 @@ public class SamplerPagesTest {
             }
             assertEquals(SamplerPages.all().stream().map(SamplerPage::getName).toList(), SamplerPages.all().stream()
                     .map(SamplerPage::getName).filter(known::contains).toList(), "a page that the table does not have");
+        });
+    }
+
+    // Lists' own top bar showed the iOS chevron on Android
+    @Test
+    public void libraryRowsBackIsThePlatforms() {
+        FxPlatform.runAndWait(() -> {
+            var lists = SamplerPages.all().stream().filter(page -> page.getName().equals("Lists")).findFirst().orElseThrow();
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var content = lists.create();
+                new Scene(new StackPane(content)).setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                content.applyCss();
+                var shown = content.lookupAll(".top-app-bar .icon").stream()
+                        .filter(icon -> icon.isVisible() && icon.getStyleClass().contains(platform == MobileOs.IOS ? "icon-back" : "icon-arrow_back"))
+                        .count();
+                var other = content.lookupAll(".top-app-bar .icon").stream()
+                        .filter(icon -> icon.isVisible() && icon.getStyleClass().contains(platform == MobileOs.IOS ? "icon-arrow_back" : "icon-back"))
+                        .count();
+                assertEquals(1, shown, platform + " its back glyph");
+                assertEquals(0, other, platform + " the other one");
+            }
+        });
+    }
+
+    // Forms' empty state said "pull to refresh" on a page that the phone sampler gave no pull
+    @Test
+    public void aPageThatSaysPullToRefreshRefreshes() {
+        FxPlatform.runAndWait(() -> {
+            for (SamplerPage page : SamplerPages.all()) {
+                var content = page.create();
+                if (content.lookupAll(".empty-state").stream().anyMatch(empty -> ((EmptyState) empty).getText().contains("pull to refresh"))) {
+                    assertTrue(SamplerPages.refreshes(content), page.getName());
+                }
+            }
+            var forms = SamplerPages.all().stream().filter(page -> page.getName().equals("Forms")).findFirst().orElseThrow();
+            assertTrue(SamplerPages.refreshes(forms.create()), "Forms");
         });
     }
 
@@ -183,6 +222,57 @@ public class SamplerPagesTest {
             }
         }
         assertEquals(List.of(), hidden, "pages outside the menu");
+    }
+
+    // The pages swapped under the phone sampler's one root without a pane, so a screen reader sent no new screen and
+    // stayed where the finger was. A shell's page in a page is a pane of its own, below the picker's
+    @Test
+    public void aNewPageIsANewScreen() throws Exception {
+        var picker = FxPlatform.runAndWait(PagePicker::create);
+        var frame = FxPlatform.runAndWait(() -> new BorderPane());
+        var scene = FxPlatform.showScene(() -> {
+            frame.setTop(new HBox(8, picker));
+            return new Scene(new MobileRoot(frame));
+        }, 393, 852);
+        var lines = FxPlatform.runAndWait(() -> {
+            var root = (MobileRoot) scene.getRoot();
+            var sent = new ArrayList<String>();
+            Node last = null;
+            for (String name : List.of("Buttons", "Forms", "Forms", "Shell", "Buttons")) {
+                var page = SamplerPages.all().stream().filter(sample -> sample.getName().equals(name)).findFirst().orElseThrow();
+                if (!name.equals(String.valueOf(picker.getValue()))) {
+                    picker.setValue(page);
+                    frame.setCenter(page.create());
+                    root.setContent(SamplerPages.screen(frame, page));
+                    root.applyCss();
+                    root.layout();
+                }
+                if (name.equals("Shell")) {
+                    assertTrue(frame.getCenter().lookupAll(".page").stream().anyMatch(SamplerPagesTest::isPane), "the shell's page");
+                }
+                // the bar's picker is the tree's first element
+                var pane = paneOf(picker);
+                sent.add(pane == null || pane == last ? "" : "pane\t" + pane.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+                last = pane;
+            }
+            return sent;
+        });
+        assertEquals(List.of("pane\tButtons", "pane\tForms", "", "pane\tShell", "pane\tButtons"), lines, "a line per new page");
+    }
+
+    // ScreenReader.paneLine's pane in mobile-platform-jfx, which is not on the desktop's path: the nearest node above
+    // with the role description "pane"
+    private static Node paneOf(Node node) {
+        for (Node parent = node; parent != null; parent = parent.getParent()) {
+            if (isPane(parent)) {
+                return parent;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isPane(Node node) {
+        return "pane".equals(node.queryAccessibleAttribute(AccessibleAttribute.ROLE_DESCRIPTION));
     }
 
     private static List<String> texts(Node content) {

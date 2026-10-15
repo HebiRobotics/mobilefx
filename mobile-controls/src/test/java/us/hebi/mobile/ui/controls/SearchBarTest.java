@@ -56,6 +56,30 @@ public class SearchBarTest {
     }
 
     @Test
+    public void clearTargetFromTheThemes() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var control = new SearchBar();
+                control.setText("arm");
+                layOut(platform, control);
+                // Compose's IconButton is a 48 dp target around a 24 dp icon, UIKit's x sits in the 17 pt circle
+                var clear = (Region) control.lookup(".clear");
+                var icon = (Region) clear.lookup(".icon");
+                double target = platform == MobileOs.IOS ? 28 : 48;
+                double glyph = platform == MobileOs.IOS ? 24 * 0.67 : 24;
+                assertEquals(target, clear.getWidth(), platform.name());
+                assertEquals(target, clear.getHeight(), platform.name());
+                assertEquals(glyph, icon.getWidth() * icon.getScaleX(), 0.01, platform.name());
+                assertTrue(clear.getBoundsInParent().getMaxX() <= field(control).getWidth(), platform.name());
+                assertEquals(platform == MobileOs.IOS ? 44 : 56, field(control).getHeight(), platform.name());
+                // without the app's trailing nodes only the field's end padding follows, Compose's glyph 16 from the end
+                double fromEnd = field(control).getWidth() - clear.getBoundsInParent().getMaxX();
+                assertEquals(platform == MobileOs.IOS ? 8 : 4, fromEnd, 0.5, platform.name());
+            });
+        }
+    }
+
+    @Test
     public void clearOnlyWithText() throws Exception {
         FxPlatform.runAndWait(() -> {
             var control = new SearchBar();
