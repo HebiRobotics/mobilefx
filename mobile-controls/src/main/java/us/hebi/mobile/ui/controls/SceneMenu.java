@@ -119,7 +119,7 @@ public final class SceneMenu extends Region implements Overlay {
         scrim.getStyleClass().add("scrim");
         // UIKit's "Dismiss popup" over the dimming view, a screen reader cannot tap outside
         scrim.setAccessibleRole(AccessibleRole.BUTTON);
-        scrim.setAccessibleText("Dismiss popup");
+        scrim.setAccessibleText(Strings.get("popup.dismiss"));
         scrim.addEventHandler(MouseEvent.MOUSE_PRESSED, event -> {
             event.consume();
             close();
@@ -214,7 +214,7 @@ public final class SceneMenu extends Region implements Overlay {
             return FXCollections.observableArrayList(frame, scrim);
         }
         // the title of Compose's popup window, which a DropdownMenu is
-        Object pane = MobileRoot.pane(attribute, "Pop-Up Window");
+        Object pane = MobileRoot.pane(attribute, Strings.get("pane.popup"));
         return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
     }
 

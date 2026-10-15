@@ -250,7 +250,7 @@ class ModalSheet extends StackPane implements Overlay {
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         String title = content instanceof BottomSheet sheet ? sheet.getTitle() : content instanceof ActionSheet sheet ? sheet.getTitle() : null;
-        Object pane = MobileRoot.pane(attribute, title == null || title.isBlank() ? "Bottom Sheet" : title);
+        Object pane = MobileRoot.pane(attribute, title == null || title.isBlank() ? Strings.get("pane.sheet") : title);
         return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
     }
 

@@ -33,15 +33,22 @@ import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.host.AccessibleTree.Element;
 import us.hebi.mobile.ui.host.AccessibleTree.Kind;
 
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -57,6 +64,8 @@ public class AccessibleTreeTest {
     @BeforeAll
     public static void startFx() throws Exception {
         System.setProperty("glass.platform", "Headless");
+        // the words a reader gets are the English ones
+        Locale.setDefault(Locale.ENGLISH);
         var started = new CountDownLatch(1);
         try {
             Platform.startup(started::countDown);
@@ -340,6 +349,22 @@ public class AccessibleTreeTest {
     }
 
     @Test
+    public void everyLanguageHasEveryWord() throws Exception {
+        Path dir = Path.of(AccessibleTree.class.getResource("Strings.properties").toURI()).getParent();
+        var english = words(dir.resolve("Strings.properties"));
+        List<Path> languages;
+        try (Stream<Path> files = Files.list(dir)) {
+            languages = files.filter(file -> file.getFileName().toString().matches("Strings_\\w+\\.properties")).toList();
+        }
+        assertTrue(languages.size() >= 31, languages.toString());
+        for (Path language : languages) {
+            var words = words(language);
+            assertEquals(english.stringPropertyNames(), words.stringPropertyNames(), language.toString());
+            assertTrue(String.format(words.getProperty("page.position"), 2, 3).contains("3"), language.toString());
+        }
+    }
+
+    @Test
     public void idsStayWithTheirNodes() {
         var tree = new AccessibleTree();
         List<List<Integer>> builds = onFx(() -> {
@@ -604,6 +629,14 @@ public class AccessibleTreeTest {
         });
         assertEquals(List.of("pane\tRobots\n", "", "pane\tBottom Sheet\n", "", "pane\tRobots\n"), lines,
                 "a new pane once, not a value that changed, nothing outside a pane");
+    }
+
+    private static Properties words(Path file) throws IOException {
+        var words = new Properties();
+        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            words.load(reader);
+        }
+        return words;
     }
 
     private static void show(Region root) {

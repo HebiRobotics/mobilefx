@@ -292,7 +292,7 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
                 part.setMouseTransparent(true);
             }
             setAccessibleRole(AccessibleRole.SLIDER);
-            setAccessibleText(high ? "Range end" : "Range start");
+            setAccessibleText(Strings.get(high ? "slider.end" : "slider.start"));
         }
 
         double getValue() {

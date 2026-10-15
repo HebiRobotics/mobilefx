@@ -120,7 +120,7 @@ public class ActionSheet extends VBox {
     }
 
     /**
-     * The text of the cancel button on iOS, "Cancel" by default
+     * The text of the cancel button on iOS, UIKit's "Cancel" in the default locale's language by default
      */
     public ActionSheet cancelText(String text) {
         cancel.setText(text);
@@ -168,7 +168,7 @@ public class ActionSheet extends VBox {
     private final VBox header = new VBox();
     private final Label titleLabel = label("title");
     private final Label messageLabel = label("message");
-    private final Label cancel = Gestures.buttonLabel("Cancel");
+    private final Label cancel = Gestures.buttonLabel(Strings.get("action.cancel"));
     private Label lastAction;
 
 }

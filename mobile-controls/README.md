@@ -469,6 +469,10 @@ A `MenuButton` and a `SplitMenuButton` get `TouchMenuButtonSkin`, which has the 
 
 An app without a shell closes what shows on the root on back with the root's `back()`, and a popup window or the window of a stock `Dialog` with `MobileTheme.hidePopup(window)`.
 
+## Languages
+
+The words the controls bring along, such as the cancel button of an action sheet, the edit menu of a text field and what a screen reader says for an icon button or a sheet's grabber, come from the resource bundle `us/hebi/mobile/ui/controls/Strings.properties` in the language of the default locale, which the host sets from the phone's language. The library has English and 31 more languages, worded as UIKit and Compose Material 3 word them on each platform, and falls back to English for any other. Right-to-left languages are not among them yet. An app changes a single word where the control takes one, as `ActionSheet.cancelText`, `SearchBar.setPromptText` or `setAccessibleText`. It adds a language with its own `Strings_<language>.properties` in the package `us/hebi/mobile/ui/controls` on the class path, with every key of the English file. A native image has the languages the app lists in `-H:IncludeLocales`, so an app lists the ones it supports and gets English for the others, words and formats alike. Dates, times and numbers follow the format locale instead.
+
 ## FXML
 
 Every control has a no-argument constructor and plain bean properties, so FXML and SceneBuilder build them like the stock controls. The child elements of a container go to its natural list or slot: the actions of a `TopAppBar` or a `BottomAppBar`, the items of a `Carousel` or a `WheelPicker`, the segments of a `SegmentedControl`, the content of a `MobileRoot`, a `SideSheet` or a `Popover`, the row of a `SwipeRow` and the pane of a `SceneDialog`. A button's action is `onAction` on the controller, an input chip's close `onClose`, and an icon is an `fx:constant` of `Icons` or of an app's own icon enum, `<icon><Icons fx:constant="REFRESH"/></icon>`.

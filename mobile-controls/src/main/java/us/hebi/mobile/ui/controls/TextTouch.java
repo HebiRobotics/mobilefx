@@ -591,39 +591,39 @@ final class TextTouch {
         var items = new LinkedHashMap<String, Runnable>();
         if (range) {
             if (editable && !secret) {
-                items.put("Cut", control::cut);
+                items.put(Strings.get("edit.cut", !material), control::cut);
             }
             if (!secret) {
-                items.put("Copy", this::copy);
+                items.put(Strings.get("edit.copy", !material), this::copy);
             }
             if (paste) {
-                items.put("Paste", control::paste);
+                items.put(Strings.get("edit.paste", !material), control::paste);
             }
             // the host's, where the system has them. UIKit has it after Look Up and Translate, which ours lacks
             if (!material && editable && !secret && control.getProperties().get(WRITING_TOOLS_PROPERTY) instanceof Runnable writingTools) {
-                items.put("Writing Tools", writingTools);
+                items.put(Strings.get("edit.writing-tools.ios"), writingTools);
             }
             if (material && control.getSelection().getLength() < control.getLength()) {
-                items.put("Select all", this::selectAll);
+                items.put(Strings.get("edit.select-all.android"), this::selectAll);
             }
         } else if (material) {
             if (paste) {
-                items.put("Paste", control::paste);
+                items.put(Strings.get("edit.paste.android"), control::paste);
             }
             if (control.getLength() > 0) {
-                items.put("Select all", this::selectAll);
+                items.put(Strings.get("edit.select-all.android"), this::selectAll);
             }
         } else {
             // UIKit's order at a caret
             if (paste) {
-                items.put("Paste", control::paste);
+                items.put(Strings.get("edit.paste.ios"), control::paste);
             }
             if (control.getLength() > 0) {
-                items.put("Select", () -> {
+                items.put(Strings.get("edit.select.ios"), () -> {
                     selectWord(control.getCaretPosition());
                     showMenu();
                 });
-                items.put("Select All", this::selectAll);
+                items.put(Strings.get("edit.select-all.ios"), this::selectAll);
             }
         }
         var around = handles.anchor();

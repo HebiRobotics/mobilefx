@@ -85,9 +85,9 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
         title.setContentDisplay(ContentDisplay.RIGHT);
         Gestures.install(title).onTap(() -> showYears(!yearsShowing));
         previous.getStyleClass().add("previous");
-        previous.setAccessibleText("Previous month");
+        previous.setAccessibleText(Strings.get("calendar.previous"));
         next.getStyleClass().add("next");
-        next.setAccessibleText("Next month");
+        next.setAccessibleText(Strings.get("calendar.next"));
         // the calendar's action is a picked day, not a month change
         previous.addEventHandler(ActionEvent.ACTION, ActionEvent::consume);
         next.addEventHandler(ActionEvent.ACTION, ActionEvent::consume);
@@ -112,8 +112,8 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
 
         band.getStyleClass().add("selection");
         band.setMouseTransparent(true);
-        months.setAccessibleText("Month");
-        years.setAccessibleText("Year");
+        months.setAccessibleText(Strings.get("picker.month"));
+        years.setAccessibleText(Strings.get("picker.year"));
         months.setConverter(new StringConverter<>() {
             @Override
             public String toString(Month month) {

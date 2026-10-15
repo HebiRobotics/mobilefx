@@ -156,7 +156,7 @@ public class SideSheet extends StackPane implements Overlay {
     // the title, else Compose's pane title of a navigation drawer, which is the only side sheet Compose has
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
-        Object pane = MobileRoot.pane(attribute, getTitle() == null || getTitle().isBlank() ? "Navigation menu" : getTitle());
+        Object pane = MobileRoot.pane(attribute, getTitle() == null || getTitle().isBlank() ? Strings.get("pane.drawer") : getTitle());
         return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
     }
 

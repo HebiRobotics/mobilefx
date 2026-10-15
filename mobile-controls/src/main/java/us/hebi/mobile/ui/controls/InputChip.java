@@ -26,7 +26,7 @@ public class InputChip extends Button {
         getStyleClass().addAll("chip", "input", TextRole.CHIP.styleClass());
         close.setIcon(Icons.CLOSE);
         close.getStyleClass().add("close");
-        close.accessibleTextProperty().bind(Bindings.concat("Remove ", textProperty()));
+        close.accessibleTextProperty().bind(Bindings.createStringBinding(() -> Strings.format("chip.remove", getText()), textProperty()));
         // the chip would arm under the close or get its action and fire its own action as well
         close.addEventHandler(MouseEvent.ANY, MouseEvent::consume);
         close.addEventHandler(ActionEvent.ACTION, ActionEvent::consume);

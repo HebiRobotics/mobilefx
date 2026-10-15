@@ -34,7 +34,7 @@ public class SearchBar extends Control {
         getStyleClass().add("search-bar");
         setFocusTraversable(false);
         editor.getStyleClass().add(TextRole.BODY.styleClass());
-        editor.setPromptText("Search");
+        editor.setPromptText(Strings.get("search.prompt"));
     }
 
     public final TextField getEditor() {

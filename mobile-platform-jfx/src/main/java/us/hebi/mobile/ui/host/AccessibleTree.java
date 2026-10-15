@@ -29,6 +29,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.ResourceBundle;
 
 /**
  * What a screen reader gets of the showing windows: the nodes that JavaFX's own accessibility gives a role
@@ -245,9 +246,9 @@ final class AccessibleTree {
         } else if (kind == Kind.SLIDER || kind == Kind.PROGRESS) {
             value = percent(node);
         } else if (kind == Kind.SPINNER && node instanceof Pagination pagination) {
-            label = node.getAccessibleText() != null ? node.getAccessibleText() : "Page";
-            value = pagination.getCurrentPageIndex() + 1 + (pagination.getPageCount() == Pagination.INDETERMINATE ? ""
-                    : " of " + pagination.getPageCount());
+            label = node.getAccessibleText() != null ? node.getAccessibleText() : word("page");
+            value = pagination.getPageCount() == Pagination.INDETERMINATE ? String.valueOf(pagination.getCurrentPageIndex() + 1)
+                    : String.format(word("page.position"), pagination.getCurrentPageIndex() + 1, pagination.getPageCount());
         } else if (kind == Kind.SPINNER) {
             // a Spinner's text is its value, a wheel's its accessible text
             label = node.getAccessibleText();
@@ -376,6 +377,11 @@ final class AccessibleTree {
         double max = node.queryAccessibleAttribute(AccessibleAttribute.MAX_VALUE) instanceof Number high ? high.doubleValue() : 1;
         double fraction = max > min ? (number.doubleValue() - min) / (max - min) : 0;
         return NumberFormat.getPercentInstance(Locale.getDefault(Locale.Category.FORMAT)).format(fraction);
+    }
+
+    // A word of the host in the default locale's language, see Strings.properties
+    private static String word(String key) {
+        return ResourceBundle.getBundle("us.hebi.mobile.ui.host.Strings").getString(key);
     }
 
     // Stays with the node, also when it leaves the scene and comes back

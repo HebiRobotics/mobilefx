@@ -52,7 +52,7 @@ public class Popover extends StackPane implements Overlay {
         scrim.getStyleClass().add("scrim");
         // UIKit's "Dismiss popup" over the dimming view, a screen reader cannot tap outside
         scrim.setAccessibleRole(AccessibleRole.BUTTON);
-        scrim.setAccessibleText("Dismiss popup");
+        scrim.setAccessibleText(Strings.get("popup.dismiss"));
         Gestures.area(scrim).onTap(this::close);
         arrow.getStyleClass().add("arrow");
         arrow.setMouseTransparent(true);
@@ -202,7 +202,7 @@ public class Popover extends StackPane implements Overlay {
             return FXCollections.observableArrayList(frame, scrim);
         }
         // the title of Compose's popup window
-        Object pane = MobileRoot.pane(attribute, "Pop-Up Window");
+        Object pane = MobileRoot.pane(attribute, Strings.get("pane.popup"));
         return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
     }
 

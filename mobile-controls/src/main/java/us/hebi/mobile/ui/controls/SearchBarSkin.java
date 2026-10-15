@@ -48,7 +48,7 @@ public class SearchBarSkin extends SkinBase<SearchBar> {
         var leading = new StackPane(icon, back);
         leading.getStyleClass().add("leading");
         clear.getStyleClass().add("clear");
-        clear.setAccessibleText("Clear text");
+        clear.setAccessibleText(Strings.get("search.clear"));
         clear.visibleProperty().bind(editor.textProperty().isNotEmpty());
         clear.managedProperty().bind(clear.visibleProperty());
         trailing.getStyleClass().add("trailing");
@@ -61,7 +61,7 @@ public class SearchBarSkin extends SkinBase<SearchBar> {
         field.getChildren().addAll(leading, editor, clear, trailing);
         cancel.setIcon(Icons.CLOSE);
         cancel.getStyleClass().add("cancel");
-        cancel.setAccessibleText("Close");
+        cancel.setAccessibleText(Strings.get("icon.close"));
         cancel.setOnAction(event -> {
             editor.clear();
             // also without a view, where the search only shows as the open cancel button

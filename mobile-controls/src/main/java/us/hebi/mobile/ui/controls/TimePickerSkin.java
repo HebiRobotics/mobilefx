@@ -29,9 +29,9 @@ public class TimePickerSkin extends WheelsSkin<TimePicker> {
 
     public TimePickerSkin(TimePicker control) {
         super(control);
-        hours.setAccessibleText("Hour");
-        minutes.setAccessibleText("Minute");
-        period.setAccessibleText("AM/PM");
+        hours.setAccessibleText(Strings.get("picker.hour"));
+        minutes.setAccessibleText(Strings.get("picker.minute"));
+        period.setAccessibleText(Strings.get("picker.period"));
         // endless like UIDatePicker's and NumberPicker's, the minutes by themselves
         hours.setWrapAround(true);
         minutes.setWrapAround(true);

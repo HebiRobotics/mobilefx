@@ -61,7 +61,7 @@ public class BottomSheet extends VBox {
             @Override
             public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
                 if (attribute == AccessibleAttribute.VALUE_STRING && MobileTheme.getPlatform() == MobileOs.IOS) {
-                    return getSelectedDetent() == Detent.MEDIUM ? "Half screen" : "Full screen";
+                    return Strings.get(getSelectedDetent() == Detent.MEDIUM ? "sheet.half.ios" : "sheet.full.ios");
                 }
                 return super.queryAccessibleAttribute(attribute, parameters);
             }
@@ -81,8 +81,8 @@ public class BottomSheet extends VBox {
         // as the drag handle of Compose's ModalBottomSheet. On iOS it reads as UIKit's grabber with its detent.
         grab.setAccessibleRole(AccessibleRole.BUTTON);
         grab.accessibleTextProperty().bind(Bindings.createStringBinding(
-                () -> MobileTheme.getPlatform() == MobileOs.IOS ? "Sheet grabber"
-                        : getSelectedDetent() != null && getSelectedDetent() != largestDetent() ? "Expand sheet" : "Close sheet",
+                () -> Strings.get(MobileTheme.getPlatform() == MobileOs.IOS ? "sheet.grabber.ios"
+                        : getSelectedDetent() != null && getSelectedDetent() != largestDetent() ? "sheet.expand.android" : "sheet.close.android"),
                 selectedDetent, detents, MobileTheme.platformProperty()));
         selectedDetent.addListener(obs -> grab.notifyAccessibleAttributeChanged(AccessibleAttribute.VALUE_STRING));
         titleLabel.getStyleClass().addAll("title", TextRole.TITLE.styleClass());

@@ -31,9 +31,9 @@ public class WheelDatePickerSkin extends WheelsSkin<WheelDatePicker> {
 
     public WheelDatePickerSkin(WheelDatePicker control) {
         super(control);
-        months.setAccessibleText("Month");
-        days.setAccessibleText("Day");
-        years.setAccessibleText("Year");
+        months.setAccessibleText(Strings.get("picker.month"));
+        days.setAccessibleText(Strings.get("picker.day"));
+        years.setAccessibleText(Strings.get("picker.year"));
         var locale = Locale.getDefault(Locale.Category.FORMAT);
         months.setConverter(new StringConverter<>() {
             @Override
