@@ -39,7 +39,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
 
 /* Called from Dalvik */
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_stub_hostlib_android_DalvikHostLibStub_nativeStart(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_example_natives_hostlib_android_DalvikHostLibStub_nativeStart(
         JNIEnv *dalvikEnv, jclass type, jobject context) {
     dalvikStubClass = (*dalvikEnv)->NewGlobalRef(dalvikEnv, type);
     dalvikContext = (*dalvikEnv)->NewGlobalRef(dalvikEnv, context);
@@ -47,7 +47,7 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_stub_hostlib_android_DalvikHo
 
 /* Called from the image */
 
-JNIEXPORT jdouble JNICALL Java_us_hebi_graalvm_mobile_stub_hostlib_HostLibStub_batteryLevelNative(JNIEnv *imageEnv, jclass type) {
+JNIEXPORT jdouble JNICALL Java_us_hebi_mobile_example_natives_hostlib_HostLibStub_batteryLevelNative(JNIEnv *imageEnv, jclass type) {
     if (dalvikVM == NULL || dalvikContext == NULL) {
         LOG("no battery before DalvikHostLibStub.start");
         return -1;
@@ -104,7 +104,7 @@ static void *runTicks(void *arg) {
     return NULL;
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_stub_hostlib_HostLibStub_startTicksNative(JNIEnv *imageEnv, jclass type, jint count, jint periodMs) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_example_natives_hostlib_HostLibStub_startTicksNative(JNIEnv *imageEnv, jclass type, jint count, jint periodMs) {
     if (imageStubClass == NULL) {
         // Not from JNI_OnLoad, which the image is not bound to call for a library it did not link
         (*imageEnv)->GetJavaVM(imageEnv, &imageVM);

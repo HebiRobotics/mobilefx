@@ -59,14 +59,14 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     return JNI_VERSION_1_6;
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeAddStartParam(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeAddStartParam(
         JNIEnv *env, jclass type, jstring param) {
     const char *paramChars = (*env)->GetStringUTFChars(env, param, NULL);
     mobile_platform_add_start_param(paramChars);
     (*env)->ReleaseStringUTFChars(env, param, paramChars);
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeStart(
+JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeStart(
         JNIEnv *env, jclass type, jobject appContext, jstring tmp, jstring files, jstring cache, jstring documents, jstring nativeLibDir,
         jboolean logOutput) {
     context = (*env)->NewGlobalRef(env, appContext);
@@ -88,12 +88,12 @@ JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHo
     return thread != NULL;
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeAppState(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeAppState(
         JNIEnv *env, jclass type, jint state) {
     mobile_platform_app_state(mobile_platform_thread(), state);
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeActivity(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeActivity(
         JNIEnv *env, jclass type, jobject current) {
     jobject previous = activity;
     jclass previousClass = activityClass;
@@ -105,26 +105,26 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_n
     }
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativePermissionResult(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativePermissionResult(
         JNIEnv *env, jclass type, jlong request, jboolean granted) {
     mobile_platform_permission_result(mobile_platform_thread(), request, granted);
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeOpened(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeOpened(
         JNIEnv *env, jclass type, jstring path) {
     const char *pathChars = (*env)->GetStringUTFChars(env, path, NULL);
     mobile_platform_opened(mobile_platform_thread(), (char *) pathChars);
     (*env)->ReleaseStringUTFChars(env, path, pathChars);
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeOpenedUrl(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeOpenedUrl(
         JNIEnv *env, jclass type, jstring url) {
     const char *urlChars = (*env)->GetStringUTFChars(env, url, NULL);
     mobile_platform_opened_url(mobile_platform_thread(), (char *) urlChars);
     (*env)->ReleaseStringUTFChars(env, url, urlChars);
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeDevice(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeDevice(
         JNIEnv *env, jclass type, jstring kind, jstring model, jstring os, jstring version) {
     const char *kindChars = (*env)->GetStringUTFChars(env, kind, NULL);
     const char *modelChars = (*env)->GetStringUTFChars(env, model, NULL);
@@ -137,13 +137,13 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_n
     (*env)->ReleaseStringUTFChars(env, version, versionChars);
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeDisplay(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeDisplay(
         JNIEnv *env, jclass type, jint widthPixels, jint heightPixels, jdouble density, jboolean landscape, jboolean dark,
         jboolean reducedMotion) {
     mobile_platform_display(mobile_platform_thread(), widthPixels, heightPixels, density, landscape, dark, reducedMotion);
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativePower(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativePower(
         JNIEnv *env, jclass type, jdouble batteryPercent, jdouble batteryCelsius, jint thermalState) {
     mobile_platform_power(mobile_platform_thread(), batteryPercent, batteryCelsius, thermalState);
 }

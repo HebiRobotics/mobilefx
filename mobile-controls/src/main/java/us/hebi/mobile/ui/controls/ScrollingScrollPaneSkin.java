@@ -1,0 +1,173 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.application.ConditionalFeature;
+import javafx.application.Platform;
+import javafx.beans.InvalidationListener;
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
+import javafx.scene.control.ScrollBar;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.ScrollPane.ScrollBarPolicy;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.skin.ScrollPaneSkin;
+import javafx.scene.shape.Rectangle;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * ScrollPane's own skin that a finger scrolls like a Shell page ({@link Scrolling}), sideways when
+ * only the horizontal bar may show by the policies the skin is created with, or when both may and the
+ * content overflows only sideways. A pane that scrolls
+ * already keeps its own, e.g. a sheet's, and a text area's scrolls by the finger only with -mobile-motion ios.
+ * Either goes past an edge by the skin's -mobile-motion. As a {@link Page}'s content it shows on under a bar
+ * that floats over its end and scrolls the end clear of the bar.
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+@Reachable(condition = ScrollPane.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
+public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
+
+    public ScrollingScrollPaneSkin(ScrollPane control) {
+        super(control);
+        if (control.getParent() instanceof TextArea) {
+            motion.addListener(textScrolling);
+            followMotion();
+        } else if (!(control.getProperties().get(Scrolling.class) instanceof Scrolling)) {
+            scrolling = install(control);
+        }
+    }
+
+    private static Scrolling install(ScrollPane control) {
+        return control.getVbarPolicy() == ScrollBarPolicy.NEVER && control.getHbarPolicy() != ScrollBarPolicy.NEVER
+                ? Scrolling.installHorizontal(control)
+                : Scrolling.install(control);
+    }
+
+    // A text area's finger scrolls its text with UIKit's motion, as a UITextView's in a UIScrollView does, and the page
+    // with Android's, where an EditText in a ScrollView never scrolls by the finger (both measured)
+    private void followMotion() {
+        boolean ios = getMotion() == Motion.Style.IOS;
+        if (ios && scrolling == null) {
+            scrolling = install(getSkinnable());
+        } else if (!ios && scrolling != null) {
+            scrolling.uninstall();
+            scrolling = null;
+        }
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    // -mobile-motion, from the theme
+    Motion.Style getMotion() {
+        return motion.get();
+    }
+
+    // UIScrollView's adjustedContentInset: the viewport ends above the page's floating bar, and with it the way
+    // the content scrolls and the bar's indicator, and the clip lets the content show on under the bar
+    @Override
+    protected void layoutChildren(double x, double y, double w, double h) {
+        double inset = Math.min(h, Page.contentInset(getSkinnable()));
+        super.layoutChildren(x, y, w, h - inset);
+        var control = getSkinnable();
+        // with both bars allowed the finger goes the way the content overflows
+        if (scrolling != null && control.getVbarPolicy() != ScrollBarPolicy.NEVER && control.getHbarPolicy() != ScrollBarPolicy.NEVER) {
+            scrolling = scrolling.along(control, overflows(getHorizontalScrollBar()) && !overflows(getVerticalScrollBar()));
+        }
+        if (touch) {
+            showVerticalBar(w, h - inset);
+            showHorizontalBar(w, h - inset);
+        }
+        if (inset <= 0) {
+            return;
+        }
+        if (viewportClip == null) {
+            for (var child : getChildren()) {
+                if (child.getStyleClass().contains("viewport") && child.getClip() instanceof Rectangle clip) {
+                    viewportClip = clip;
+                }
+            }
+        }
+        // which the layout above set to the viewport
+        viewportClip.setHeight(viewportClip.getHeight() + inset);
+    }
+
+    // With INPUT_TOUCH the stock skin shows and places its bar only for 1 s after a press on the viewport
+    // (determineVerticalSBVisible). It gets the stock box here and takes no touch, a tap on its track would page.
+    private void showVerticalBar(double w, double h) {
+        var control = getSkinnable();
+        var bar = getVerticalScrollBar();
+        if (bar.isVisible() || !overflows(bar) || control.getVbarPolicy() == ScrollBarPolicy.NEVER) {
+            return;
+        }
+        var padding = control.getPadding();
+        double right = snapSizeX(padding.getRight());
+        double top = snapSizeY(padding.getTop());
+        double width = snapSizeX(bar.prefWidth(-1));
+        bar.setMouseTransparent(true);
+        bar.setVisible(true);
+        bar.resizeRelocate(snappedLeftInset() + w - width + (right < 1 ? 0 : right - 1), snappedTopInset() - top,
+                width, h + top + snapSizeY(padding.getBottom()));
+    }
+
+    // the same for the bar of a pane that scrolls sideways (determineHorizontalSBVisible)
+    private void showHorizontalBar(double w, double h) {
+        var control = getSkinnable();
+        var bar = getHorizontalScrollBar();
+        if (bar.isVisible() || !overflows(bar) || control.getHbarPolicy() == ScrollBarPolicy.NEVER) {
+            return;
+        }
+        var padding = control.getPadding();
+        double bottom = snapSizeY(padding.getBottom());
+        double left = snapSizeX(padding.getLeft());
+        double height = snapSizeY(bar.prefHeight(-1));
+        bar.setMouseTransparent(true);
+        bar.setVisible(true);
+        bar.resizeRelocate(snappedLeftInset() - left, snappedTopInset() + h - height + (bottom < 1 ? 0 : bottom - 1),
+                w + left + snapSizeX(padding.getRight()), height);
+    }
+
+    // the skin's own measure of the viewport against the content, from the layout above
+    private static boolean overflows(ScrollBar bar) {
+        return bar.getVisibleAmount() > 0 && bar.getVisibleAmount() * (bar.getMax() - bar.getMin()) < 1;
+    }
+
+    @Override
+    public void dispose() {
+        motion.removeListener(textScrolling);
+        if (scrolling != null) {
+            scrolling.uninstall();
+        }
+        super.dispose();
+    }
+
+    private Scrolling scrolling;
+    private Rectangle viewportClip;
+    // the phones, where the stock skin hides its bars
+    private final boolean touch = Platform.isSupported(ConditionalFeature.INPUT_TOUCH);
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final InvalidationListener textScrolling = obs -> followMotion();
+
+    private static final CssMetaData<ScrollPane, Motion.Style> MOTION = Motion.styleMetaData(
+            control -> control.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.motion : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(ScrollPaneSkin.getClassCssMetaData());
+        list.add(MOTION);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
+
+}

@@ -8,11 +8,11 @@
         android:label="Platform Tryout FX"
         android:enableOnBackInvokedCallback="true">
         <activity
-            android:name="us.hebi.graalvm.mobile.platform.jfx.android.FxActivity"
+            android:name="us.hebi.mobile.ui.host.android.FxActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
             android:launchMode="singleTask"
             android:exported="true">
-            <meta-data android:name="us.hebi.graalvm.mobile.jfx.application" android:value="us.hebi.graalvm.mobile.example.jfx.HelloFx" />
+            <meta-data android:name="us.hebi.mobile.ui.application" android:value="us.hebi.mobile.ui.example.hello.HelloFx" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

@@ -78,12 +78,12 @@ static const ASensor *sensorOf(int kind) {
     return manager == NULL ? NULL : ASensorManager_getDefaultSensor(manager, SENSOR_TYPES[kind]);
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_sensors_MobileSensors_isAvailableNative(JNIEnv *env, jclass type, jint kind) {
+JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_sensors_MobileSensors_isAvailableNative(JNIEnv *env, jclass type, jint kind) {
     return sensorOf(kind) != NULL;
 }
 
 // Any thread. The pulling thread registers or disables the sensor when it wakes
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_sensors_MobileSensors_setPeriodNative(JNIEnv *env, jclass type, jint kind, jint periodMicros) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_sensors_MobileSensors_setPeriodNative(JNIEnv *env, jclass type, jint kind, jint periodMicros) {
     pthread_mutex_lock(&lock);
     wantedMicros[kind] = periodMicros;
     if (looper != NULL) {
@@ -134,7 +134,7 @@ static void applyPeriods(void) {
 }
 
 // Pulling thread: blocks until samples wait, a sensor was started or stopped, or the timeout passed
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_sensors_MobileSensors_awaitNative(JNIEnv *env, jclass type, jint timeoutMillis) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_sensors_MobileSensors_awaitNative(JNIEnv *env, jclass type, jint timeoutMillis) {
     if (queue == NULL && !openQueue()) {
         usleep(timeoutMillis * 1000);
         return;
@@ -185,7 +185,7 @@ static bool toRecord(const ASensorEvent *event, mobile_sensors_record *record) {
 }
 
 // Pulling thread: fills the direct buffer with records, fewer than fit once the queue is empty
-JNIEXPORT jint JNICALL Java_us_hebi_graalvm_mobile_sensors_MobileSensors_readNative(JNIEnv *env, jclass type, jobject buffer) {
+JNIEXPORT jint JNICALL Java_us_hebi_mobile_sensors_MobileSensors_readNative(JNIEnv *env, jclass type, jobject buffer) {
     mobile_sensors_record *records = (*env)->GetDirectBufferAddress(env, buffer);
     int capacity = (int) ((*env)->GetDirectBufferCapacity(env, buffer) / sizeof(mobile_sensors_record));
     if (queue == NULL || records == NULL) {
@@ -209,7 +209,7 @@ JNIEXPORT jint JNICALL Java_us_hebi_graalvm_mobile_sensors_MobileSensors_readNat
 }
 
 // Pulling thread, before it ends: the next one makes its own queue on its own looper
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_sensors_MobileSensors_closeNative(JNIEnv *env, jclass type) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_sensors_MobileSensors_closeNative(JNIEnv *env, jclass type) {
     if (queue == NULL) {
         return;
     }

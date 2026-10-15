@@ -1,0 +1,174 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.application.ColorScheme;
+import javafx.css.CssParser;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.Labeled;
+import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Slider;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.layout.Background;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The compiled themes as JavaFX reads them: no parse errors, the dark tokens under a top level
+ * prefers-color-scheme that a live change of the scene's colour scheme applies from the
+ * user-agent stylesheet, and every looked-up colour resolves
+ *
+ * @author Florian Enner
+ * @since 11 Oct 2026
+ */
+public class ThemesTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @Test
+    public void parsesWithoutErrors() throws Exception {
+        for (String name : THEMES) {
+            var errors = FxPlatform.runAndWait(() -> {
+                CssParser.errorsProperty().clear();
+                var url = Objects.requireNonNull(ThemesTest.class.getResource(PATH + name), name);
+                var stylesheet = new CssParser().parse(url);
+                assertFalse(stylesheet.getRules().isEmpty(), name);
+                var messages = CssParser.errorsProperty().stream().map(CssParser.ParseError::toString).toList();
+                CssParser.errorsProperty().clear();
+                return messages;
+            });
+            assertEquals(List.of(), errors, name);
+            try (var in = ThemesTest.class.getResourceAsStream(PATH + name)) {
+                var css = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                assertTrue(css.lines().anyMatch(line -> line.equals("@media (prefers-color-scheme: dark) {")),
+                        name + " has the dark tokens at the top level");
+            }
+        }
+    }
+
+    @Test
+    public void colorSchemeRestylesLive() throws Exception {
+        for (String name : THEMES) {
+            var url = ThemesTest.class.getResource(PATH + name).toExternalForm();
+            var label = new Label("plain");
+            var scene = FxPlatform.showScene(() -> {
+                var root = new VBox(label);
+                var created = new Scene(root);
+                created.setUserAgentStylesheet(url);
+                created.getPreferences().setColorScheme(ColorScheme.LIGHT);
+                return created;
+            }, 300, 200);
+            FxPlatform.waitForEvents();
+            var light = FxPlatform.runAndWait(() -> textFill(label));
+            var lightRoot = FxPlatform.runAndWait(() -> rootFill(scene));
+
+            FxPlatform.runAndWait(() -> scene.getPreferences().setColorScheme(ColorScheme.DARK));
+            FxPlatform.waitForEvents();
+            var dark = FxPlatform.runAndWait(() -> textFill(label));
+            var darkRoot = FxPlatform.runAndWait(() -> rootFill(scene));
+
+            assertTrue(brightness(light) < 0.5, name + " light text " + light);
+            assertTrue(brightness(dark) > 0.5, name + " dark text " + dark);
+            assertTrue(brightness(lightRoot) > brightness(darkRoot), name + " background " + lightRoot + " -> " + darkRoot);
+        }
+    }
+
+    @Test
+    public void lookupsResolve() throws Exception {
+        var warnings = new ArrayList<String>();
+        var handler = new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                if (record.getLevel().intValue() >= Level.WARNING.intValue()) {
+                    warnings.add(record.getMessage());
+                }
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        var logger = Logger.getLogger("javafx.css");
+        logger.addHandler(handler);
+        try {
+            for (String name : THEMES) {
+                for (var scheme : ColorScheme.values()) {
+                    var url = ThemesTest.class.getResource(PATH + name).toExternalForm();
+                    FxPlatform.showScene(() -> {
+                        var combo = new ComboBox<String>();
+                        combo.getItems().addAll("a", "b");
+                        var list = new ListView<String>();
+                        list.getItems().addAll("a", "b");
+                        var scene = new Scene(new VBox(new Label("label"), new Button("button"), new CheckBox("check"),
+                                new TextField("text"), new Slider(), combo, list));
+                        scene.setUserAgentStylesheet(url);
+                        scene.getPreferences().setColorScheme(scheme);
+                        return scene;
+                    }, 400, 600);
+                    FxPlatform.waitForEvents();
+                }
+            }
+        } finally {
+            logger.removeHandler(handler);
+        }
+        assertEquals(List.of(), warnings);
+    }
+
+    @Test
+    public void motionReachesSkinsInsideControls() throws Exception {
+        for (String name : THEMES) {
+            var url = ThemesTest.class.getResource(PATH + name).toExternalForm();
+            var toggle = new ToggleButton("switch");
+            toggle.getStyleClass().add("switch");
+            FxPlatform.showScene(() -> {
+                var created = new Scene(new VBox(new ScrollPane(new VBox(toggle))));
+                created.setUserAgentStylesheet(url);
+                return created;
+            }, 300, 200);
+            FxPlatform.waitForEvents();
+            var expected = name.equals("ios.css") ? Motion.Style.IOS : Motion.Style.ANDROID;
+            assertEquals(expected, FxPlatform.runAndWait(() -> ((MotionSkin<?>) toggle.getSkin()).getMotion()), name);
+        }
+    }
+
+    private static Color textFill(Labeled labeled) {
+        return (Color) labeled.getTextFill();
+    }
+
+    private static Color rootFill(Scene scene) {
+        Background background = ((VBox) scene.getRoot()).getBackground();
+        return (Color) background.getFills().get(0).getFill();
+    }
+
+    private static double brightness(Color color) {
+        return color.getBrightness();
+    }
+
+    private static final String PATH = "/us/hebi/mobile/ui/controls/theme/";
+    private static final List<String> THEMES = List.of("ios.css", "android.css");
+
+}

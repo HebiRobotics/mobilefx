@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A camera app writes its picture through DalvikPictures, with a write grant for that one file -->
 <application xmlns:android="http://schemas.android.com/apk/res/android">
-    <provider android:name="us.hebi.graalvm.mobile.pictures.android.DalvikPictures"
+    <provider android:name="us.hebi.mobile.pictures.android.DalvikPictures"
               android:authorities="${applicationId}.mobile.pictures"
               android:exported="false"
               android:grantUriPermissions="true" />

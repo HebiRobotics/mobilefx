@@ -334,7 +334,7 @@ static void updateInterfaceOrientation(void) {
     }
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_isAvailableNative(JNIEnv *env, jclass type) {
+JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_camera_MobileCamera_isAvailableNative(JNIEnv *env, jclass type) {
     @autoreleasepool { // a thread of the image has none
         return [AVCaptureDevice defaultDeviceWithDeviceType:AVCaptureDeviceTypeBuiltInWideAngleCamera
                                                   mediaType:AVMediaTypeVideo position:AVCaptureDevicePositionBack] != nil;
@@ -342,7 +342,7 @@ JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_isAva
 }
 
 // Answers on the calling thread when the user decided before, otherwise on a queue of AVFoundation
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_requestNative(JNIEnv *env, jclass type, jboolean microphone) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_requestNative(JNIEnv *env, jclass type, jboolean microphone) {
     if (!findUpcalls(env, type)) {
         return;
     }
@@ -364,7 +364,7 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_requestNa
     }
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_startNative(JNIEnv *env, jclass type) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_startNative(JNIEnv *env, jclass type) {
     if (!findUpcalls(env, type)) {
         return;
     }
@@ -396,7 +396,7 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_startNati
     });
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_stopNative(JNIEnv *env, jclass type) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_stopNative(JNIEnv *env, jclass type) {
     if (captureQueue == nil) {
         return;
     }
@@ -427,7 +427,7 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_stopNativ
 }
 
 // Points, which are scene px on iOS
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_setPreviewBoundsNative(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_setPreviewBoundsNative(
         JNIEnv *env, jclass type, jdouble x, jdouble y, jdouble width, jdouble height) {
     CGRect frame = CGRectMake(x, y, width, height);
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -489,7 +489,7 @@ static void createWriter(NSURL *url, int fps, int rotation, BOOL audio) {
 }
 
 // Without the microphone permission the video has no audio, onStarted says so
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_startRecordingNative(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_startRecordingNative(
         JNIEnv *env, jclass type, jstring path, jint fps, jboolean audio) {
     if (!findUpcalls(env, type)) {
         return;
@@ -524,7 +524,7 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_startReco
 
 // Blocks the caller until the file is complete. A background task keeps the app alive for it
 // when this runs because the app went to the background.
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_stopRecordingNative(JNIEnv *env, jclass type) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_stopRecordingNative(JNIEnv *env, jclass type) {
     if (captureQueue == nil) {
         return;
     }
@@ -572,6 +572,6 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_stopRecor
 }
 
 // The host time clock that stamps the capture buffers, i.e. mach_absolute_time in ns
-JNIEXPORT jlong JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_getClockNanosNative(JNIEnv *env, jclass type) {
+JNIEXPORT jlong JNICALL Java_us_hebi_mobile_camera_MobileCamera_getClockNanosNative(JNIEnv *env, jclass type) {
     return hostTimeNanos();
 }

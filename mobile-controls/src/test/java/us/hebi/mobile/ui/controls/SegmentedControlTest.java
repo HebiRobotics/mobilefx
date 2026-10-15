@@ -1,0 +1,385 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Equal segments at the theme's height, the indicator under the selection, springing on iOS and
+ * jumping on Android, a pressed segment that dims in its shape, a selection that a tap cannot clear, and
+ * on iOS a drag of the selected segment that takes the indicator along and selects where it lifts, and one
+ * from another segment that leaves the indicator until then
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public class SegmentedControlTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @Test
+    public void partsAndSizesFromTheThemes() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var control = new SegmentedControl("One", "Two", "Three");
+                control.select(0);
+                layOut(platform, true, control);
+                assertInstanceOf(SegmentedControlSkin.class, control.getSkin(), platform.name());
+                assertEquals(platform == MobileOs.IOS ? 32 : 40, control.getHeight(), platform.name());
+                assertEquals(2, control.lookupAll(".separator").size(), platform.name());
+                var segments = control.getSegments();
+                for (var segment : segments) {
+                    assertTrue(segment.getStyleClass().contains("segment"));
+                    assertEquals(segments.get(0).getWidth(), segment.getWidth(), 1, platform.name());
+                }
+                assertEquals(control.snappedTopInset(), segments.get(0).getLayoutY(), platform.name());
+            });
+        }
+    }
+
+    @Test
+    public void indicatorUnderTheSelection() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new SegmentedControl("One", "Two", "Three");
+            control.select(1);
+            layOut(MobileOs.IOS, true, control);
+            var indicator = indicator(control);
+            var selected = control.getSegments().get(1);
+            assertEquals(selected.getLayoutX(), indicator.getLayoutX());
+            assertEquals(selected.getLayoutY(), indicator.getLayoutY());
+            assertEquals(selected.getWidth(), indicator.getWidth());
+            assertEquals(selected.getHeight(), indicator.getHeight());
+            assertFalse(hasState(indicator, "first"));
+            assertFalse(hasState(indicator, "last"));
+            control.select(2);
+            control.layout();
+            assertEquals(control.getSegments().get(2).getLayoutX(), indicator.getLayoutX());
+            assertTrue(hasState(indicator, "last"));
+            var separators = control.lookupAll(".separator").toArray(Node[]::new);
+            assertFalse(hasState(separators[0], "beside-selected"));
+            assertTrue(hasState(separators[1], "beside-selected"));
+            // the indicator follows its segment when one before it goes
+            control.getSegments().remove(0);
+            control.layout();
+            assertEquals(control.getSegments().get(1).getLayoutX(), indicator.getLayoutX());
+        });
+    }
+
+    @Test
+    public void pressedSegmentDims() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var control = new SegmentedControl("One", "Two", "Three");
+                control.select(1);
+                layOut(platform, true, control);
+                boolean ios = platform == MobileOs.IOS;
+                for (int i = 0; i < 3; i++) {
+                    var segment = control.getSegments().get(i);
+                    String name = platform.name() + " " + segment.getText();
+                    assertEquals(i == 0, hasState(segment, "first"), name);
+                    assertEquals(i == 2, hasState(segment, "last"), name);
+                    assertFalse(isFilled(segment), name + " at rest");
+                    segment.arm();
+                    control.applyCss();
+                    if (ios) {
+                        // UIKit dims the label, and only the others'
+                        assertFalse(isFilled(segment), name);
+                        assertEquals(i != 1, segment.getOpacity() < 1, name + " label");
+                    } else {
+                        assertTrue(isFilled(segment), name);
+                        var radii = segment.getBackground().getFills().get(0).getRadii();
+                        assertEquals(i == 0, radii.getTopLeftHorizontalRadius() > 0, name + " rounded at the control's end");
+                        assertEquals(i == 2, radii.getTopRightHorizontalRadius() > 0, name + " rounded at the control's end");
+                    }
+                    segment.disarm();
+                    control.applyCss();
+                    assertFalse(isFilled(segment), name + " released");
+                    assertEquals(1, segment.getOpacity(), name + " released");
+                }
+            });
+        }
+    }
+
+    @Test
+    public void springsOnIosJumpsOnAndroid() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var control = new SegmentedControl("One", "Two", "Three");
+                control.select(0);
+                layOut(platform, false, control);
+                control.select(2);
+                control.layout();
+                double target = control.getSegments().get(2).getLayoutX();
+                if (platform == MobileOs.IOS) {
+                    assertTrue(indicator(control).getLayoutX() < target, "still on its way");
+                } else {
+                    assertEquals(target, indicator(control).getLayoutX());
+                }
+            });
+        }
+    }
+
+    // UISegmentedControl under Reduce Motion as measured on iOS 27: no slide, the indicator fades in at the new
+    // segment in about 0.13 s. Material's jumps with and without it.
+    @Test
+    public void iosIndicatorDissolvesUnderReducedMotion() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var control = FxPlatform.runAndWait(() -> {
+                var created = new SegmentedControl("One", "Two", "Three");
+                created.select(0);
+                layOut(platform, true, created);
+                return created;
+            });
+            FxPlatform.runAndWait(() -> {
+                assertEquals(1, indicator(control).getOpacity(), platform + " as laid out");
+                control.select(2);
+                control.layout();
+                assertEquals(control.getSegments().get(2).getLayoutX(), indicator(control).getLayoutX(), platform + " no slide");
+                assertEquals(platform == MobileOs.IOS ? 0 : 1, indicator(control).getOpacity(), platform + " right after the change");
+            });
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> indicator(control).getOpacity() == 1));
+
+            // an indicator that a finger took there is there already
+            FxPlatform.runAndWait(() -> {
+                var segments = control.getSegments();
+                var last = segments.get(2);
+                double y = middleY(last);
+                fire(last, MouseEvent.MOUSE_PRESSED, middleX(last), y);
+                fire(last, MouseEvent.MOUSE_DRAGGED, middleX(segments.get(0)), y);
+                fire(last, MouseEvent.MOUSE_RELEASED, middleX(segments.get(0)), y);
+                assertEquals(platform == MobileOs.IOS ? 0 : 2, control.getSelectedIndex(), platform.name());
+                assertEquals(1, indicator(control).getOpacity(), platform + " after a drag");
+            });
+        }
+
+        // with motion it slides
+        FxPlatform.runAndWait(() -> {
+            var control = new SegmentedControl("One", "Two", "Three");
+            control.select(0);
+            layOut(MobileOs.IOS, false, control);
+            control.select(2);
+            assertEquals(1, indicator(control).getOpacity(), "no fade on the slide");
+        });
+    }
+
+    @Test
+    public void selectionStays() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new SegmentedControl("One", "Two");
+            assertEquals(-1, control.getSelectedIndex());
+            control.select(0);
+            control.getSegments().get(0).fire();
+            assertEquals(0, control.getSelectedIndex());
+            control.getSegments().get(1).fire();
+            assertEquals(1, control.getSelectedIndex());
+            var removed = control.getSegments().remove(1);
+            assertEquals(-1, control.getSelectedIndex());
+            assertNull(removed.getToggleGroup());
+            assertFalse(removed.getStyleClass().contains("segment"));
+        });
+    }
+
+    @Test
+    public void iosDragTakesTheIndicatorAlong() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new SegmentedControl("One", "Two", "Three");
+            control.select(0);
+            layOut(MobileOs.IOS, true, control);
+            var segments = control.getSegments();
+            var first = segments.get(0);
+            double y = middleY(first);
+            fire(first, MouseEvent.MOUSE_PRESSED, middleX(first), y);
+            fire(first, MouseEvent.MOUSE_DRAGGED, middleX(first) + 20, y + 2);
+            fire(first, MouseEvent.MOUSE_DRAGGED, middleX(segments.get(1)), y);
+            assertEquals(segments.get(1).getLayoutX(), indicator(control).getLayoutX(), "under the finger");
+            assertEquals(0, control.getSelectedIndex(), "until it lifts");
+            fire(first, MouseEvent.MOUSE_DRAGGED, middleX(segments.get(2)) + 400, y + 30);
+            assertEquals(segments.get(2).getLayoutX(), indicator(control).getLayoutX(), "the last one past the end");
+            fire(first, MouseEvent.MOUSE_RELEASED, middleX(segments.get(2)), y);
+            assertEquals(2, control.getSelectedIndex());
+            assertFalse(first.isArmed());
+
+            // back where it started selects nothing new
+            var last = segments.get(2);
+            fire(last, MouseEvent.MOUSE_PRESSED, middleX(last), y);
+            fire(last, MouseEvent.MOUSE_DRAGGED, middleX(segments.get(0)), y);
+            assertEquals(first.getLayoutX(), indicator(control).getLayoutX());
+            fire(last, MouseEvent.MOUSE_DRAGGED, middleX(last), y);
+            fire(last, MouseEvent.MOUSE_RELEASED, middleX(last), y);
+            assertEquals(2, control.getSelectedIndex());
+            assertEquals(last.getLayoutX(), indicator(control).getLayoutX());
+
+            // a vertical drag is the page's
+            fire(last, MouseEvent.MOUSE_PRESSED, middleX(last), y);
+            fire(last, MouseEvent.MOUSE_DRAGGED, middleX(last) - 5, y + 40);
+            fire(last, MouseEvent.MOUSE_DRAGGED, middleX(first), y + 40);
+            assertEquals(last.getLayoutX(), indicator(control).getLayoutX(), "vertical");
+            fire(last, MouseEvent.MOUSE_RELEASED, middleX(first), y + 40);
+            assertEquals(2, control.getSelectedIndex(), "vertical");
+        });
+    }
+
+    // UISegmentedControl selects the segment under the finger at touch up, wherever it went down
+    @Test
+    public void iosLiftOnAnotherSegmentSelectsIt() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new SegmentedControl("One", "Two", "Three");
+            control.select(0);
+            layOut(MobileOs.IOS, true, control);
+            var segments = control.getSegments();
+            var first = segments.get(0);
+            var second = segments.get(1);
+            var last = segments.get(2);
+            double y = middleY(first);
+            fire(second, MouseEvent.MOUSE_PRESSED, middleX(second), y);
+            assertTrue(second.isArmed());
+            fire(second, MouseEvent.MOUSE_DRAGGED, middleX(second) + 20, y + 2);
+            fire(second, MouseEvent.MOUSE_DRAGGED, middleX(last), y);
+            assertFalse(second.isArmed(), "the pressed segment lets go");
+            assertEquals(0, control.getSelectedIndex(), "until it lifts");
+            fire(second, MouseEvent.MOUSE_RELEASED, middleX(last), y);
+            assertEquals(2, control.getSelectedIndex());
+            assertEquals(last.getLayoutX(), indicator(control).getLayoutX());
+            assertFalse(last.isArmed(), "fired by the skin, not the button");
+
+            // lifted on the selected one selects nothing new
+            fire(second, MouseEvent.MOUSE_PRESSED, middleX(second), y);
+            fire(second, MouseEvent.MOUSE_DRAGGED, middleX(last), y);
+            fire(second, MouseEvent.MOUSE_RELEASED, middleX(last), y);
+            assertEquals(2, control.getSelectedIndex());
+
+            // a finger that slipped on the segment it pressed
+            fire(first, MouseEvent.MOUSE_PRESSED, middleX(first), y);
+            fire(first, MouseEvent.MOUSE_DRAGGED, middleX(first) + 20, y);
+            fire(first, MouseEvent.MOUSE_RELEASED, middleX(first) + 20, y);
+            assertEquals(0, control.getSelectedIndex());
+            assertEquals(first.getLayoutX(), indicator(control).getLayoutX());
+        });
+    }
+
+    // UISegmentedControl leaves the indicator where it is until the lift and dims the label under the finger
+    @Test
+    public void iosDragFromAnotherSegmentMovesTheIndicatorAtTheLift() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new SegmentedControl("Day", "Week", "Month");
+            control.select(1);
+            layOut(MobileOs.IOS, true, control);
+            var day = control.getSegments().get(0);
+            var week = control.getSegments().get(1);
+            var month = control.getSegments().get(2);
+            double y = middleY(day);
+            fire(day, MouseEvent.MOUSE_PRESSED, middleX(day), y);
+            assertTrue(hasState(day, "armed"), "pressed");
+            fire(day, MouseEvent.MOUSE_DRAGGED, middleX(day) + 20, y + 2);
+            assertTrue(hasState(day, "armed"), "under the finger as the drag starts");
+            fire(day, MouseEvent.MOUSE_DRAGGED, middleX(week), y);
+            assertTrue(hasState(week, "armed"), "moves with the finger");
+            assertFalse(hasState(day, "armed"));
+            // below the control too
+            fire(day, MouseEvent.MOUSE_DRAGGED, middleX(month), y + 60);
+            assertTrue(hasState(month, "armed"));
+            assertFalse(hasState(week, "armed"));
+            control.applyCss();
+            control.layout();
+            assertTrue(month.getOpacity() < 1, "the label under the finger dims");
+            assertFalse(isFilled(month));
+            assertEquals(week.getLayoutX(), indicator(control).getLayoutX(), "the indicator stays");
+            assertEquals(1, control.getSelectedIndex(), "until it lifts");
+            fire(day, MouseEvent.MOUSE_RELEASED, middleX(month), y + 60);
+            assertEquals(2, control.getSelectedIndex());
+            control.applyCss();
+            control.layout();
+            assertEquals(month.getLayoutX(), indicator(control).getLayoutX());
+            for (var segment : control.getSegments()) {
+                assertFalse(hasState(segment, "armed"), segment.getText() + " after the lift");
+                assertEquals(1, segment.getOpacity(), segment.getText() + " after the lift");
+            }
+
+            // another gesture takes the finger on its way
+            fire(day, MouseEvent.MOUSE_PRESSED, middleX(day), y);
+            fire(day, MouseEvent.MOUSE_DRAGGED, middleX(week), y);
+            assertTrue(hasState(week, "armed"));
+            Event.fireEvent(day, new Event(Gestures.CANCELED));
+            assertFalse(hasState(week, "armed"), "canceled");
+            fire(day, MouseEvent.MOUSE_RELEASED, middleX(week), y);
+            assertEquals(2, control.getSelectedIndex(), "canceled");
+        });
+    }
+
+    @Test
+    public void androidDragLeavesTheIndicator() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new SegmentedControl("One", "Two", "Three");
+            control.select(0);
+            layOut(MobileOs.ANDROID, true, control);
+            var first = control.getSegments().get(0);
+            double y = middleY(first);
+            fire(first, MouseEvent.MOUSE_PRESSED, middleX(first), y);
+            fire(first, MouseEvent.MOUSE_DRAGGED, middleX(control.getSegments().get(2)), y);
+            assertEquals(first.getLayoutX(), indicator(control).getLayoutX());
+            fire(first, MouseEvent.MOUSE_RELEASED, middleX(control.getSegments().get(2)), y);
+            assertNotEquals(2, control.getSelectedIndex());
+            // nor from a segment that is not selected
+            var second = control.getSegments().get(1);
+            fire(second, MouseEvent.MOUSE_PRESSED, middleX(second), y);
+            fire(second, MouseEvent.MOUSE_DRAGGED, middleX(control.getSegments().get(2)), y);
+            assertTrue(second.isArmed(), "the stock button's own press");
+            assertEquals(first.getLayoutX(), indicator(control).getLayoutX());
+            fire(second, MouseEvent.MOUSE_RELEASED, middleX(control.getSegments().get(2)), y);
+            assertNotEquals(2, control.getSelectedIndex());
+        });
+    }
+
+    private static double middleX(ToggleButton segment) {
+        return segment.localToScene(segment.getWidth() / 2, 0).getX();
+    }
+
+    private static double middleY(ToggleButton segment) {
+        return segment.localToScene(0, segment.getHeight() / 2).getY();
+    }
+
+    private static void fire(Node target, EventType<MouseEvent> type, double sceneX, double sceneY) {
+        Event.fireEvent(target, new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    private static void layOut(MobileOs platform, boolean reducedMotion, Node node) {
+        var root = new StackPane(node);
+        var scene = new Scene(root, 393, 200);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(reducedMotion);
+        // the first pass creates the skin
+        root.applyCss();
+        root.applyCss();
+        root.layout();
+    }
+
+    private static Region indicator(SegmentedControl control) {
+        return (Region) control.lookup(".indicator");
+    }
+
+    private static boolean hasState(Node node, String pseudoClass) {
+        return node.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals(pseudoClass));
+    }
+
+    private static boolean isFilled(ToggleButton segment) {
+        return ((Color) segment.getBackground().getFills().get(0).getFill()).getOpacity() > 0;
+    }
+
+}

@@ -40,6 +40,6 @@ android {
 }
 
 dependencies {
-    implementation("us.hebi.graalvm:mobile-example:1.0-SNAPSHOT")
+    implementation("us.hebi.mobile:mobile-example:1.0-SNAPSHOT")
     implementation(project(":mobile-stub-hostlib"))
 }

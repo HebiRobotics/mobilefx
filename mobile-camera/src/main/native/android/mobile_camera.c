@@ -40,7 +40,7 @@ static jboolean findUpcalls(JNIEnv *env, jclass type) {
 // Dalvik's JNIEnv for a call of DalvikCamera.<method>, NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
     if (dalvikCameraClass == NULL) {
-        dalvikCameraClass = mobile_platform_load_dalvik_class("us.hebi.graalvm.mobile.camera.android.DalvikCamera");
+        dalvikCameraClass = mobile_platform_load_dalvik_class("us.hebi.mobile.camera.android.DalvikCamera");
     }
     JNIEnv *dalvikEnv = dalvikCameraClass == NULL ? NULL : mobile_platform_attach_dalvik(attached);
     if (dalvikEnv == NULL) {
@@ -65,7 +65,7 @@ static void callVoid(const char *method) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_isAvailableNative(JNIEnv *env, jclass type) {
+JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_camera_MobileCamera_isAvailableNative(JNIEnv *env, jclass type) {
     int attached;
     jmethodID id;
     JNIEnv *dalvikEnv = findDalvik("isAvailable", "(Landroid/content/Context;)Z", &id, &attached);
@@ -86,7 +86,7 @@ static void failNotRunning(JNIEnv *env) {
 }
 
 // The preview is a view of the activity in front
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_startNative(JNIEnv *env, jclass type) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_startNative(JNIEnv *env, jclass type) {
     if (!findUpcalls(env, type)) {
         return;
     }
@@ -106,11 +106,11 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_startNati
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_stopNative(JNIEnv *env, jclass type) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_stopNative(JNIEnv *env, jclass type) {
     callVoid("stop");
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_setPreviewBoundsNative(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_setPreviewBoundsNative(
         JNIEnv *env, jclass type, jdouble x, jdouble y, jdouble width, jdouble height) {
     int attached;
     jmethodID id;
@@ -122,7 +122,7 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_setPrevie
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_startRecordingNative(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_startRecordingNative(
         JNIEnv *env, jclass type, jstring path, jint fps, jboolean audio) {
     if (!findUpcalls(env, type)) {
         return;
@@ -146,12 +146,12 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_startReco
 }
 
 // Blocks until the file is complete
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_stopRecordingNative(JNIEnv *env, jclass type) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_stopRecordingNative(JNIEnv *env, jclass type) {
     callVoid("stopRecording");
 }
 
 // elapsedRealtimeNanos, the base of SENSOR_TIMESTAMP with a REALTIME source
-JNIEXPORT jlong JNICALL Java_us_hebi_graalvm_mobile_camera_MobileCamera_getClockNanosNative(JNIEnv *env, jclass type) {
+JNIEXPORT jlong JNICALL Java_us_hebi_mobile_camera_MobileCamera_getClockNanosNative(JNIEnv *env, jclass type) {
     struct timespec now;
     clock_gettime(CLOCK_BOOTTIME, &now);
     return (jlong) now.tv_sec * 1000000000LL + now.tv_nsec;
@@ -176,7 +176,7 @@ static void clearException(JNIEnv *env) {
 }
 
 // Called by Dalvik on its camera thread, so env is Dalvik's
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_android_DalvikCamera_nativeStarted(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_android_DalvikCamera_nativeStarted(
         JNIEnv *env, jclass type, jint width, jint height, jint fps, jint rotation, jboolean audio) {
     JNIEnv *image = imageEnv();
     if (image == NULL) {
@@ -187,7 +187,7 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_android_DalvikCamera_n
 }
 
 // One call per frame sent to the recorder
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_android_DalvikCamera_nativeFrame(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_android_DalvikCamera_nativeFrame(
         JNIEnv *env, jclass type, jlong nanos) {
     JNIEnv *image = imageEnv();
     if (image == NULL) {
@@ -198,7 +198,7 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_android_DalvikCamera_n
 }
 
 // On Dalvik's camera thread
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_camera_android_DalvikCamera_nativeFailed(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_android_DalvikCamera_nativeFailed(
         JNIEnv *env, jclass type, jstring reason) {
     JNIEnv *image = imageEnv();
     if (image == NULL) {

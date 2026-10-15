@@ -37,7 +37,7 @@ static void push(int kind, NSTimeInterval timestamp, double a, double b, double 
     sensor_buffer_push(&record);
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_sensors_MobileSensors_isAvailableNative(JNIEnv *env, jclass type, jint kind) {
+JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_sensors_MobileSensors_isAvailableNative(JNIEnv *env, jclass type, jint kind) {
     switch (kind) {
         case MOBILE_SENSORS_MAGNETOMETER:
             return motion.magnetometerAvailable;
@@ -123,7 +123,7 @@ static void applyPressure(int periodMicros) {
 }
 
 // Any thread. Wakes the pulling thread, which ends once the last sensor stopped
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_sensors_MobileSensors_setPeriodNative(JNIEnv *env, jclass type, jint kind, jint periodMicros) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_sensors_MobileSensors_setPeriodNative(JNIEnv *env, jclass type, jint kind, jint periodMicros) {
     @synchronized (lock) {
         wantedMicros[kind] = periodMicros;
         switch (kind) {
@@ -141,11 +141,11 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_sensors_MobileSensors_setPeri
     sensor_buffer_wake();
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_sensors_MobileSensors_awaitNative(JNIEnv *env, jclass type, jint timeoutMillis) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_sensors_MobileSensors_awaitNative(JNIEnv *env, jclass type, jint timeoutMillis) {
     sensor_buffer_wait(timeoutMillis);
 }
 
-JNIEXPORT jint JNICALL Java_us_hebi_graalvm_mobile_sensors_MobileSensors_readNative(JNIEnv *env, jclass type, jobject buffer) {
+JNIEXPORT jint JNICALL Java_us_hebi_mobile_sensors_MobileSensors_readNative(JNIEnv *env, jclass type, jobject buffer) {
     mobile_sensors_record *records = (*env)->GetDirectBufferAddress(env, buffer);
     if (records == NULL) {
         return 0;
@@ -158,7 +158,7 @@ JNIEXPORT jint JNICALL Java_us_hebi_graalvm_mobile_sensors_MobileSensors_readNat
 }
 
 // Pulling thread, before it ends
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_sensors_MobileSensors_closeNative(JNIEnv *env, jclass type) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_sensors_MobileSensors_closeNative(JNIEnv *env, jclass type) {
     sensor_buffer_clear();
 }
 
@@ -167,7 +167,7 @@ static CMAltimeter *pressureRequest;
 
 // The pressure needs Motion & Fitness. 1 allowed, 0 not, -1 while the user has not answered: the
 // system has no call that asks, the first update shows the question
-JNIEXPORT jint JNICALL Java_us_hebi_graalvm_mobile_sensors_MobileSensors_requestPressureNative(JNIEnv *env, jclass type) {
+JNIEXPORT jint JNICALL Java_us_hebi_mobile_sensors_MobileSensors_requestPressureNative(JNIEnv *env, jclass type) {
     if (!CMAltimeter.isRelativeAltitudeAvailable) {
         return 0;
     }

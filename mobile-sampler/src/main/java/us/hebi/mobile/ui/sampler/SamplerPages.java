@@ -1,0 +1,1143 @@
+package us.hebi.mobile.ui.sampler;
+
+import javafx.beans.InvalidationListener;
+import javafx.beans.Observable;
+import javafx.beans.binding.Bindings;
+import javafx.collections.FXCollections;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.geometry.VPos;
+import javafx.scene.Node;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.DialogPane;
+import javafx.scene.control.Hyperlink;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.Pagination;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.Slider;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.SplitMenuButton;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.Background;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
+import us.hebi.mobile.ui.controls.ActionSheet;
+import us.hebi.mobile.ui.controls.AssistChip;
+import us.hebi.mobile.ui.controls.Badge;
+import us.hebi.mobile.ui.controls.BottomAppBar;
+import us.hebi.mobile.ui.controls.BottomSheet;
+import us.hebi.mobile.ui.controls.CalendarView;
+import us.hebi.mobile.ui.controls.Carousel;
+import us.hebi.mobile.ui.controls.ColorGrid;
+import us.hebi.mobile.ui.controls.EmptyState;
+import us.hebi.mobile.ui.controls.FilterChip;
+import us.hebi.mobile.ui.controls.FloatingActionButton;
+import us.hebi.mobile.ui.controls.FormField;
+import us.hebi.mobile.ui.controls.IconButton;
+import us.hebi.mobile.ui.controls.Icons;
+import us.hebi.mobile.ui.controls.InputChip;
+import us.hebi.mobile.ui.controls.ListRow;
+import us.hebi.mobile.ui.controls.MobileRoot;
+import us.hebi.mobile.ui.controls.NavigationDrawer;
+import us.hebi.mobile.ui.controls.Page;
+import us.hebi.mobile.ui.controls.Popover;
+import us.hebi.mobile.ui.controls.PullToRefresh;
+import us.hebi.mobile.ui.controls.RangeSlider;
+import us.hebi.mobile.ui.controls.SceneDialog;
+import us.hebi.mobile.ui.controls.SceneMenu;
+import us.hebi.mobile.ui.controls.SearchBar;
+import us.hebi.mobile.ui.controls.SegmentedControl;
+import us.hebi.mobile.ui.controls.Shell;
+import us.hebi.mobile.ui.controls.SideSheet;
+import us.hebi.mobile.ui.controls.Snackbar;
+import us.hebi.mobile.ui.controls.SwipeRow;
+import us.hebi.mobile.ui.controls.Switch;
+import us.hebi.mobile.ui.controls.TimePicker;
+import us.hebi.mobile.ui.controls.TopAppBar;
+import us.hebi.mobile.ui.controls.WheelDatePicker;
+import us.hebi.mobile.ui.controls.WheelPicker;
+
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.function.Supplier;
+import java.util.stream.IntStream;
+
+/**
+ * The pages of the sampler, each a column of controls at phone width, the wide shell at a tablet's.
+ * The snapshot test renders the same pages.
+ *
+ * @author Florian Enner
+ * @since 11 Oct 2026
+ */
+public class SamplerPages {
+
+    public static final class SamplerPage {
+
+        SamplerPage(String group, String name, Supplier<Region> content) {
+            this(group, name, content, PHONE_WIDTH);
+        }
+
+        SamplerPage(String group, String name, Supplier<Region> content, double width) {
+            this.group = group;
+            this.name = name;
+            this.content = content;
+            this.width = width;
+        }
+
+        /**
+         * The title that the pickers show its pages under
+         */
+        public String getGroup() {
+            return group;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        /**
+         * [px] a phone's, or a tablet's for the wide pages
+         */
+        public double getWidth() {
+            return width;
+        }
+
+        /**
+         * A new node tree every time, so the sampler and the snapshots never share one
+         */
+        public Region create() {
+            return content.get();
+        }
+
+        @Override
+        public String toString() {
+            return name;
+        }
+
+        private final String group;
+        private final String name;
+        private final Supplier<Region> content;
+        private final double width;
+
+    }
+
+    /**
+     * Group by group, the checks last: fixtures for one behaviour each, which the tests and the device scripts open
+     */
+    public static List<SamplerPage> all() {
+        var pages = new ArrayList<>(List.of(
+                new SamplerPage(CONTROLS, "Buttons", SamplerPages::buttons),
+                new SamplerPage(CONTROLS, "Text input", SamplerPages::textInput),
+                new SamplerPage(CONTROLS, "Selection", () -> merged(selection(), part("Values", values()))),
+                new SamplerPage(CONTROLS, "Pickers", () -> merged(pickers(), part("Date and time", dateAndTime()))),
+                new SamplerPage(CONTROLS, "Calendar", SamplerPages::calendar),
+                new SamplerPage(MENUS, "Menus", () -> merged(menus(), part("Context menu", contextMenu()))),
+                new SamplerPage(LISTS, "Lists", () -> refreshing(merged(lists(), part("List rows", listRows()), part("Library rows", libraryRows())))),
+                new SamplerPage(LISTS, "Long list", SamplerPages::longList),
+                new SamplerPage(LISTS, "Cards", () -> merged(cards(), part("Carousel", carousels()))),
+                new SamplerPage(LISTS, "Forms", SamplerPages::forms),
+                new SamplerPage(NAVIGATION, "Shell", SamplerPages::shell),
+                new SamplerPage(NAVIGATION, "Bars", SamplerPages::bars),
+                new SamplerPage(NAVIGATION, "Navigation drawer", SamplerPages::navigationDrawer),
+                new SamplerPage(NAVIGATION, "Wide shell", SamplerPages::wideShell, TABLET_WIDTH),
+                new SamplerPage(NAVIGATION, "Navigation", SamplerPages::navigation),
+                new SamplerPage(OVERLAYS, "Overlays", SamplerPages::overlays),
+                new SamplerPage(OVERLAYS, "Sheets", SamplerPages::sheets),
+                new SamplerPage(OVERLAYS, "Side sheet", SamplerPages::sideSheet),
+                new SamplerPage(OVERLAYS, "Stacked overlays", SamplerPages::stackedOverlays),
+                new SamplerPage(OVERLAYS, "Popover", SamplerPages::popover, TABLET_WIDTH),
+                new SamplerPage(CHECKS, "Open choice box", SamplerPages::openChoiceBox),
+                new SamplerPage(CHECKS, "Open menu button", SamplerPages::openMenuButton),
+                new SamplerPage(CHECKS, "Open combo box", SamplerPages::openComboBox),
+                new SamplerPage(CHECKS, "Menus at the bottom", SamplerPages::menusAtTheBottom),
+                new SamplerPage(CHECKS, "Long menus", SamplerPages::longMenus),
+                new SamplerPage(CHECKS, "Keyboard pan", SamplerPages::keyboardPan),
+                new SamplerPage(CHECKS, "Popover compact", SamplerPages::popoverCompact),
+                new SamplerPage(CHECKS, "Medium title scrolled", SamplerPages::mediumTitleScrolled),
+                new SamplerPage(CHECKS, "Tab bar list", SamplerPages::tabBarList),
+                new SamplerPage(CHECKS, "Text", SamplerPages::text)));
+        if (FxmlPage.ON) {
+            pages.add(new SamplerPage(CHECKS, "FXML", FxmlPage::create));
+        }
+        return List.copyOf(pages);
+    }
+
+    // Former pages as one that scrolls, the first as it was and each other one below its name
+    private static Region merged(Region first, Region... parts) {
+        var page = new VBox(first);
+        page.getChildren().addAll(parts);
+        page.getStyleClass().add("page");
+        return page;
+    }
+
+    // the phone sampler's own scroll refreshes it when pulled at its top, the way an app's list page does on both platforms
+    private static Region refreshing(Region page) {
+        page.getProperties().put(PullToRefresh.class, Boolean.TRUE);
+        return page;
+    }
+
+    /**
+     * Whether the page wants a {@link PullToRefresh} on the scroll that shows it
+     */
+    static boolean refreshes(Region page) {
+        return page.getProperties().containsKey(PullToRefresh.class);
+    }
+
+    private static Region part(String name, Region content) {
+        var heading = new Label(name);
+        heading.getStyleClass().add("title-3");
+        heading.setPadding(new Insets(24, 16, 0, 16));
+        return new VBox(heading, content);
+    }
+
+    private static Region buttons() {
+        var defaultButton = new Button("Default");
+        defaultButton.setDefaultButton(true);
+        var accent = new Button("Accent");
+        accent.getStyleClass().add("accent");
+        var success = new Button("Success");
+        success.getStyleClass().add("success");
+        var danger = new Button("Danger");
+        danger.getStyleClass().add("danger");
+        var flat = new Button("Flat");
+        flat.getStyleClass().add("flat");
+        var disabled = new Button("Disabled");
+        disabled.setDisable(true);
+        var toggle = new ToggleButton("Toggle");
+        toggle.setSelected(true);
+        var menu = new MenuButton("Menu", null, new MenuItem("One"), new MenuItem("Two"));
+        var split = new SplitMenuButton(new MenuItem("One"), new MenuItem("Two"));
+        split.setText("Split");
+        return column(
+                section("Button"), flow(new Button("Button"), defaultButton, accent, success, danger, flat, disabled),
+                section("ToggleButton, MenuButton, SplitMenuButton"), flow(toggle, new ToggleButton("Off"), menu, split),
+                section("Hyperlink"), flow(new Hyperlink("A link"), visited(new Hyperlink("Visited"))),
+                section("FloatingActionButton"),
+                flow(new FloatingActionButton(Icons.ADD, () -> {
+                }).withStyle("small"), new FloatingActionButton(Icons.ADD, () -> {
+                }), new FloatingActionButton(Icons.ADD, () -> {
+                }).withStyle("large"), new FloatingActionButton(Icons.ADD, "Record", () -> {
+                })));
+    }
+
+    private static Region textInput() {
+        var prompt = new TextField();
+        prompt.setPromptText("Prompt text");
+        // with text, so Android's floating label sits on the outline
+        var labelled = new TextField("Ada Lovelace");
+        labelled.setPromptText("Name");
+        var disabled = new TextField("Disabled");
+        disabled.setDisable(true);
+        var password = new PasswordField();
+        password.setText("secret");
+        var area = new TextArea("Several lines\nof text");
+        area.setPrefRowCount(3);
+        var query = new SearchBar();
+        query.setText("Arm");
+        return column(
+                section("TextField"), new TextField("Text"), prompt, labelled, disabled,
+                section("PasswordField"), password,
+                section("TextArea"), area,
+                section("SearchBar"), new SearchBar(), query);
+    }
+
+    private static Region selection() {
+        var checked = new CheckBox("Checked");
+        checked.setSelected(true);
+        var indeterminate = new CheckBox("Indeterminate");
+        indeterminate.setAllowIndeterminate(true);
+        indeterminate.setIndeterminate(true);
+        var radios = new ToggleGroup();
+        var first = new RadioButton("First");
+        first.setToggleGroup(radios);
+        first.setSelected(true);
+        var second = new RadioButton("Second");
+        second.setToggleGroup(radios);
+        var toggles = new ToggleGroup();
+        var left = new ToggleButton("Left");
+        left.setToggleGroup(toggles);
+        left.setSelected(true);
+        var right = new ToggleButton("Right");
+        right.setToggleGroup(toggles);
+        var on = new Switch();
+        on.setSelected(true);
+        var segments = new SegmentedControl("Day", "Week", "Month");
+        segments.select(1);
+        var ends = new SegmentedControl("First", "Last");
+        ends.select(0);
+        var tokens = new FlowPane(8, 8);
+        for (String text : List.of("Arm", "Gripper")) {
+            tokens.getChildren().add(new InputChip(text, () -> tokens.getChildren().removeIf(chip -> chip instanceof InputChip input
+                    && input.getText().equals(text))));
+        }
+        tokens.getChildren().add(new AssistChip(Icons.ADD, "Add module", () -> {}));
+        return column(
+                section("CheckBox"), new CheckBox("Unchecked"), checked, indeterminate,
+                section("RadioButton"), first, second,
+                section("ToggleButton in a group"), flow(left, right),
+                section("Switch"), flow(new Switch(), on),
+                section("SegmentedControl"), segments, ends,
+                section("FilterChip"), flow(chip("Modules", true), chip("Arms", false), chip("Grippers", true)),
+                section("InputChip and AssistChip"), tokens);
+    }
+
+    private static Region values() {
+        var slider = new Slider(0, 100, 40);
+        var ticks = new Slider(0, 100, 70);
+        ticks.setShowTickMarks(true);
+        ticks.setMajorTickUnit(25);
+        ticks.setSnapToTicks(true);
+        var range = new RangeSlider(0, 100, 20, 70);
+        var bar = new ProgressBar(0.4);
+        bar.setMaxWidth(Double.MAX_VALUE);
+        var indeterminateBar = new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS);
+        indeterminateBar.setMaxWidth(Double.MAX_VALUE);
+        return column(
+                section("Slider"), slider, ticks,
+                section("RangeSlider"), range,
+                section("ProgressBar"), bar, indeterminateBar,
+                section("ProgressIndicator"), flow(new ProgressIndicator(0.6), new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS)));
+    }
+
+    private static Region pickers() {
+        var combo = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry"));
+        combo.getSelectionModel().select(0);
+        var editable = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry"));
+        editable.setEditable(true);
+        editable.setPromptText("Editable");
+        // a list longer than its ten visible rows, to drag
+        var tall = new ComboBox<>(FXCollections.observableArrayList(IntStream.rangeClosed(1, 30).mapToObj(i -> "Item " + i).toList()));
+        tall.getSelectionModel().select(14);
+        var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three"));
+        choice.getSelectionModel().select(1);
+        var editableSpinner = new Spinner<Integer>(0, 10, 7);
+        editableSpinner.setEditable(true);
+        var date = new DatePicker(LocalDate.of(2026, 10, 11));
+        return column(
+                section("ComboBox"), combo, editable, tall,
+                section("ChoiceBox"), choice,
+                section("Spinner"), new Spinner<Integer>(0, 10, 3), new Spinner<Integer>(0, 10, 10), editableSpinner,
+                section("DatePicker"), date,
+                section("WheelPicker"), wheels(),
+                section("ColorGrid"), colors());
+    }
+
+    private static Region dateAndTime() {
+        var clock24 = new TimePicker(LocalTime.of(21, 45));
+        clock24.setUse24Hour(true);
+        clock24.setMinuteStep(5);
+        var range = new WheelDatePicker(LocalDate.of(2026, 10, 12));
+        range.setMin(LocalDate.of(2026, 3, 15));
+        range.setMax(LocalDate.of(2027, 2, 10));
+        return column(
+                section("TimePicker, the locale's clock"), new TimePicker(LocalTime.of(9, 41)),
+                section("TimePicker, 24 hours in steps of 5 minutes"), clock24,
+                section("WheelDatePicker"), new WheelDatePicker(LocalDate.of(2026, 10, 12)),
+                section("WheelDatePicker, Mar 15 to Feb 10 next year"), range);
+    }
+
+    // on a page of its own, where the phone checks open the DatePicker's calendar whole on the screen, as the snapshots do
+    private static Region calendar() {
+        var calendar = new CalendarView(LocalDate.of(2026, 10, 14));
+        calendar.setMin(LocalDate.of(2024, 1, 1));
+        calendar.setMax(LocalDate.of(2028, 12, 31));
+        var date = new DatePicker(LocalDate.of(2026, 10, 14));
+        date.setId(OPEN);
+        return column(
+                section("CalendarView, 2024 to 2028"), calendar,
+                section("DatePicker, its calendar"), date);
+    }
+
+    private static Region cards() {
+        return column(
+                section("Card"), card("Filled", "The platform's card surface with the medium radius."),
+                section("Card outlined"), card("Outlined", "On the page colour with a border.", "outlined"),
+                section("Card elevated"), card("Elevated", "Raised from the page by a shadow.", "elevated"));
+    }
+
+    private static Region carousels() {
+        var end = carousel(Carousel.Layout.MULTI_BROWSE, 160);
+        end.setIndex(end.getItems().size() - 1);
+        return column(
+                section("Carousel, multi-browse"), carousel(Carousel.Layout.MULTI_BROWSE, 160),
+                section("Carousel, multi-browse at the end"), end,
+                section("Carousel, hero"), carousel(Carousel.Layout.HERO, 200),
+                section("Carousel, uncontained"), carousel(Carousel.Layout.UNCONTAINED, 120));
+    }
+
+    // the three that open a menu, to tap
+    private static Region menus() {
+        var disabled = new MenuItem("Disabled");
+        disabled.setDisable(true);
+        var menu = new MenuButton("Menu", null, new MenuItem("Copy"), new MenuItem("Duplicate"),
+                new SeparatorMenuItem(), new MenuItem("Rename"), disabled);
+        var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three", "Four"));
+        choice.getSelectionModel().select(1);
+        var combo = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry", "Date"));
+        combo.getSelectionModel().select(2);
+        return column(section("MenuButton"), menu, section("ChoiceBox"), choice, section("ComboBox"), combo);
+    }
+
+    // The snapshots show the popup of the node with the id open, which the sampler leaves to a tap
+    private static Region openChoiceBox() {
+        var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three", "Four"));
+        choice.getSelectionModel().select(1);
+        choice.setId(OPEN);
+        return column(section("ChoiceBox, the second item selected"), choice);
+    }
+
+    private static Region openMenuButton() {
+        var disabled = new MenuItem("Disabled");
+        disabled.setDisable(true);
+        var menu = new MenuButton("Menu", null, new MenuItem("Copy"), new MenuItem("Duplicate"),
+                new SeparatorMenuItem(), new MenuItem("Rename"), disabled);
+        menu.setId(OPEN);
+        return column(section("MenuButton with a separator"), menu);
+    }
+
+    private static Region openComboBox() {
+        var combo = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry", "Date"));
+        combo.getSelectionModel().select(2);
+        combo.setId(OPEN);
+        return column(section("ComboBox, the third item selected"), combo);
+    }
+
+    // The three in the lower half of a phone's screen, where their menus have no room below and open upward.
+    // The phone sampler shows the page from 223 pt below the top of an iPhone 14 Pro, the row's middle at 664 pt,
+    // and from about 258 dp on a Galaxy S20, where the row wraps.
+    private static Region menusAtTheBottom() {
+        var menu = new MenuButton("Menu", null, new MenuItem("Copy"), new MenuItem("Duplicate"),
+                new SeparatorMenuItem(), new MenuItem("Rename"));
+        var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three", "Four"));
+        choice.getSelectionModel().select(1);
+        var combo = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry", "Date"));
+        combo.getSelectionModel().select(2);
+        var space = new Region();
+        VBox.setVgrow(space, Priority.ALWAYS);
+        var column = column(section("Menus that open upward"), space, flow(menu, choice, combo));
+        column.setPrefHeight(LOW_PAGE_HEIGHT);
+        return column;
+    }
+
+    // Menus taller than their room, which scroll
+    private static Region longMenus() {
+        var menu = new MenuButton("Menu");
+        menu.getItems().setAll(IntStream.rangeClosed(1, 40).mapToObj(i -> new MenuItem("Item " + i)).toList());
+        var choice = new ChoiceBox<>(FXCollections.observableArrayList(IntStream.rangeClosed(1, 40).mapToObj(i -> "Item " + i).toList()));
+        choice.getSelectionModel().select(0);
+        return column(section("MenuButton and ChoiceBox with 40 items"), flow(menu, choice));
+    }
+
+    // An app's ContextMenu, which shows in the scene: asked for by a long press or a right click on the first
+    // button, shown by the second one's action at its left bottom corner
+    private static Region contextMenu() {
+        var menu = new ContextMenu(new MenuItem("Copy"), new MenuItem("Share"), new SeparatorMenuItem(), new MenuItem("Delete"));
+        var held = new Button("Press and hold");
+        held.setContextMenu(menu);
+        var shows = new Button("Show the menu");
+        shows.setOnAction(event -> {
+            var corner = shows.localToScene(0, shows.getHeight());
+            SceneMenu.show(menu, shows, corner.getX(), corner.getY());
+        });
+        return column(section("ContextMenu of a control"), held, section("ContextMenu, shown by the app"), shows);
+    }
+
+    private static Region lists() {
+        var list = new ListView<>(FXCollections.observableArrayList("First", "Second", "Third", "Fourth", "Fifth"));
+        // short enough that the page fits a phone below the sampler's bar, a finger on the list or the lines does not scroll the page
+        list.setPrefHeight(152);
+        list.getSelectionModel().select(1);
+        var lines = new VBox();
+        for (int i = 1; i <= 20; i++) {
+            lines.getChildren().add(new Label("Line " + i));
+        }
+        var scroll = new ScrollPane(lines);
+        scroll.setPrefHeight(112);
+        // wider than a phone, for the bar of a sideways scroll
+        var strip = new HBox(8);
+        for (int i = 1; i <= 12; i++) {
+            strip.getChildren().add(new Button("Column " + i));
+        }
+        var sideways = new ScrollPane(strip);
+        // with room for the desktop's bar below the buttons, which would scroll them up and down
+        sideways.setPrefHeight(64);
+        return column(section("ListView"), list, section("ScrollPane"), scroll, section("ScrollPane, sideways"), sideways);
+    }
+
+    // A fling of more than a second on a phone. As tall as the shells' pages, or as the viewport of the sampler's
+    // scroll pane that shows it, which would cut a taller list at the end of a phone's screen.
+    private static Region longList() {
+        var list = new ListView<String>();
+        for (int i = 1; i <= 200; i++) {
+            list.getItems().add("Row " + i);
+        }
+        list.setPrefHeight(560);
+        list.sceneProperty().addListener((obs, old, scene) -> {
+            list.prefHeightProperty().unbind();
+            for (Node above = list.getParent(); above != null; above = above.getParent()) {
+                if (above instanceof ScrollPane scroll) {
+                    list.prefHeightProperty().bind(Bindings.createDoubleBinding(
+                            () -> scroll.getViewportBounds().getHeight(), scroll.viewportBoundsProperty()));
+                    return;
+                }
+            }
+        });
+        return list;
+    }
+
+    private static Region navigation() {
+        var tabs = new TabPane(new Tab("First", new Label("The first tab")), new Tab("Second", new Label("The second tab")),
+                new Tab("Third"));
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        tabs.setPrefHeight(120);
+        var pages = new Pagination(5, 1);
+        pages.setPageFactory(index -> new Label("Page " + (index + 1)));
+        pages.setPrefHeight(120);
+        return column(section("TabPane"), tabs, section("Pagination"), pages);
+    }
+
+    private static Region overlays() {
+        var withTooltip = new Button("Hold for a tooltip");
+        withTooltip.setTooltip(new Tooltip("A tooltip"));
+        // the look of a tooltip and a dialog without their windows, so the snapshots show them
+        var tooltip = new Label("A tooltip");
+        tooltip.getStyleClass().add("tooltip");
+        var pane = new DialogPane();
+        pane.setHeaderText("A dialog");
+        pane.setContentText("Its content, with the buttons below.");
+        pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        var open = new Button("Open a dialog");
+        open.setOnAction(event -> {
+            var dialog = new Dialog<ButtonType>();
+            dialog.setTitle("Dialog");
+            dialog.setHeaderText("A dialog");
+            dialog.setContentText("Its content, with the buttons below.");
+            dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+            // in the scene as on a phone, which has no windows
+            closeWithPage(open, SceneDialog.show(dialog, open, result -> {
+            }));
+        });
+        // a root of its own, so the dialog shows in the place of the sample
+        var host = new MobileRoot();
+        host.setPrefHeight(300);
+        SceneDialog.message("SceneDialog", "In the scene over a scrim, instead of a window.", ButtonType.OK, ButtonType.CANCEL)
+                .show(host, result -> {
+                });
+        // an app's Alert in the scene
+        var alert = new Button("Open an alert");
+        alert.setOnAction(event -> closeWithPage(alert, SceneDialog.show(
+                new Alert(Alert.AlertType.CONFIRMATION, "Its content, with the buttons below."), alert, result -> {
+                })));
+        return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), flow(open, alert), pane,
+                section("SceneDialog"), host);
+    }
+
+    // A dialog of the page's button shows on the sampler's root, where it would stay over the page that comes next.
+    // Until the page or the dialog goes.
+    private static void closeWithPage(Node onPage, SceneDialog dialog) {
+        var watch = new InvalidationListener() {
+            @Override
+            public void invalidated(Observable observable) {
+                boolean pageGone = onPage.getScene() == null;
+                if (pageGone || dialog.getParent() == null) {
+                    onPage.sceneProperty().removeListener(this);
+                    dialog.parentProperty().removeListener(this);
+                }
+                if (pageGone) {
+                    dialog.cancel();
+                }
+            }
+        };
+        onPage.sceneProperty().addListener(watch);
+        dialog.parentProperty().addListener(watch);
+    }
+
+    // Overlays over one another and with a text field for the keyboard, each from a row of a shell's page so that
+    // back and the keyboard go through the root: a snackbar, a sheet that opens a dialog and a snackbar over
+    // itself, a dialog, a popover, which is a sheet on a phone, and a side sheet. The rows fit both phones
+    // below the phone sampler's bar without scrolling.
+    private static Region stackedOverlays() {
+        var shell = pageShell();
+        var snackbar = listRow("Snackbar", null, ListRow.Accessory.NONE);
+        snackbar.gestures().onTap(() -> undoSnackbar("Arm deleted").show(shell));
+        var sheet = listRow("Sheet with field", null, ListRow.Accessory.NONE);
+        sheet.gestures().onTap(() -> {
+            var name = nameField();
+            VBox.setMargin(name, new Insets(0, 20, 12, 20));
+            var over = new Button("Snackbar");
+            over.setOnAction(event -> undoSnackbar("Over the sheet").show(shell));
+            var content = new BottomSheet("Sheet with field").message("The keyboard lifts the sheet.");
+            content.getChildren().add(name);
+            shell.showSheet(content.buttons(alertButton(shell), over));
+        });
+        var dialog = listRow("Dialog with field", null, ListRow.Accessory.NONE);
+        dialog.gestures().onTap(() -> {
+            var pane = new DialogPane();
+            pane.setHeaderText("Dialog with field");
+            // in a pane, which takes the dialog's content padding around the field
+            pane.setContent(new VBox(nameField()));
+            pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+            new SceneDialog(pane).show(shell, result -> {
+            });
+        });
+        var bubble = new VBox(8, new Label("A popover"), alertButton(shell));
+        bubble.setPadding(new Insets(16));
+        var popover = new Popover(bubble);
+        var pointed = listRow("Popover", null, ListRow.Accessory.NONE);
+        pointed.gestures().onTap(() -> popover.show(pointed));
+        var side = listRow("Side sheet", null, ListRow.Accessory.NONE);
+        side.gestures().onTap(() -> new SideSheet("Side sheet", new VBox(nameField())).show(shell));
+        var rows = new VBox(snackbar, sheet, dialog, pointed, side);
+        shell.addTab("First", Icons.CHECK, new Page("Stacked overlays") {
+            @Override
+            public Node getContent() {
+                return rows;
+            }
+        });
+        shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
+        shell.setPrefSize(PHONE_WIDTH, 560);
+        shell.setMaxSize(PHONE_WIDTH, 560);
+        return new MobileRoot(shell);
+    }
+
+    private static Snackbar undoSnackbar(String message) {
+        return new Snackbar(message).action("Undo", () -> {
+        });
+    }
+
+    private static TextField nameField() {
+        var name = new TextField();
+        name.setPromptText("Name");
+        return name;
+    }
+
+    // opens a dialog over what shows the button
+    private static Button alertButton(Shell shell) {
+        var alert = new Button("Alert");
+        alert.setOnAction(event -> SceneDialog.message("Alert", "Over what opened it.", ButtonType.OK, ButtonType.CANCEL)
+                .show(shell, result -> {
+                }));
+        return alert;
+    }
+
+    private static Region libraryRows() {
+        var bar = new TopAppBar("TopAppBar");
+        bar.setNavigation(new IconButton(Icons.BACK, () -> {
+        }));
+        bar.setActions(new IconButton(Icons.CHECK, () -> {
+        }));
+        var contextual = new TopAppBar("2 selected");
+        contextual.setContextual(true);
+        var row = new ListRow();
+        row.setTitle("ListRow");
+        row.setSubtitle("A subtitle under the title");
+        row.getTrailing().getChildren().addAll(new Badge(Badge.Kind.OK, "OK"), new Badge(Badge.Kind.WARNING, "40 C"));
+        var selected = new ListRow();
+        selected.setTitle("Selected");
+        selected.setSubtitle("Error and muted badges");
+        selected.setSelected(true);
+        selected.getTrailing().getChildren().addAll(new Badge(Badge.Kind.ERROR, "ERR"), new Badge(Badge.Kind.MUTED, "OFF"));
+        var setting = new ListRow(false);
+        setting.setTitle("A setting");
+        setting.setSubtitle("With a switch");
+        var on = new Switch();
+        on.setSelected(true);
+        setting.getTrailing().getChildren().add(on);
+        var swipeContent = new ListRow();
+        swipeContent.setTitle("SwipeRow");
+        swipeContent.setSubtitle("Drag it to the left");
+        // a stock button that a swipe from it must not fire
+        var open = new Button("Open");
+        open.getStyleClass().add("flat");
+        open.setOnAction(event -> System.out.println("sampler: swipe row button"));
+        swipeContent.getTrailing().getChildren().add(open);
+        var swipe = new SwipeRow(swipeContent)
+                .action(Icons.CHECK, "Delete", "delete", () -> {
+                })
+                .action(Icons.REFRESH, "Again", "again", () -> {
+                });
+        var content = new VBox(bar, contextual, row, selected, setting, swipe);
+        content.getStyleClass().add("page");
+        return content;
+    }
+
+    private static Region listRows() {
+        var wifi = listRow("Wi-Fi", null, ListRow.Accessory.DISCLOSURE);
+        wifi.setLeading(Icons.SEARCH.create());
+        var bluetooth = listRow("Bluetooth", null, ListRow.Accessory.DISCLOSURE);
+        bluetooth.setLeading(Icons.REFRESH.create());
+        var arm = listRow("Arm", null, ListRow.Accessory.CHECKMARK);
+        var gripper = listRow("Gripper", null, ListRow.Accessory.NONE);
+        var module = listRow("Module", "Two lines with a detail button", ListRow.Accessory.DETAIL);
+        var update = listRow("Update", "Three lines, a progress bar below", ListRow.Accessory.DISCLOSURE);
+        update.addLine(new ProgressBar(0.4));
+        var dividers = new VBox(listRow("First", "With dividers", ListRow.Accessory.NONE),
+                listRow("Second", "The style class dividers", ListRow.Accessory.NONE));
+        dividers.getStyleClass().add("dividers");
+        var content = new VBox(rowSection("DISCLOSURE, the separator under the text"), wifi, bluetooth,
+                rowSection("CHECKMARK and NONE"), arm, gripper,
+                rowSection("DETAIL and three lines"), module, update,
+                rowSection("Dividers on Android"), dividers);
+        content.getStyleClass().add("page");
+        return content;
+    }
+
+    private static ListRow listRow(String title, String subtitle, ListRow.Accessory accessory) {
+        var row = new ListRow();
+        row.setTitle(title);
+        row.setSubtitle(subtitle);
+        row.setAccessory(accessory);
+        return row;
+    }
+
+    // the theme's header of a section on iOS, the caption where a theme has none
+    private static Label rowSection(String text) {
+        var label = new Label(text);
+        label.getStyleClass().addAll("text-caption", "text-muted", "list-header");
+        label.getStylesheets().add(ANDROID_ROW_SECTION);
+        return label;
+    }
+
+    private static Region forms() {
+        var field = new FormField("Address", "10.0.0.");
+        field.setProblem("Not an IP address");
+        var icon = new IconButton(Icons.REFRESH, () -> {
+        });
+        var empty = new EmptyState(Icons.REFRESH, "EmptyState", "Nothing to show yet, pull to refresh.");
+        var content = new VBox(16, column(section("FormField"), new FormField("Name", "Arm"), field,
+                section("IconButton"), icon), empty);
+        content.getStyleClass().add("page");
+        return content;
+    }
+
+    // the look of the sheets and the snackbar without their overlays, so the snapshots show them
+    private static Region sheets() {
+        var sheet = new BottomSheet("BottomSheet")
+                .section("Actions")
+                .action(Icons.REFRESH, "Refresh", "a hint", () -> {
+                })
+                .action(Icons.CHECK, "Remove", null, () -> {
+                }).danger()
+                .choice("Chosen", true, () -> {
+                })
+                .choice("Not chosen", false, () -> {
+                });
+        var actions = new ActionSheet("ActionSheet", "Arm, 3 modules")
+                .action("Share", () -> {
+                })
+                .action("Delete", () -> {
+                }).destructive();
+        var snackbar = new Snackbar("Arm deleted").action("Undo", () -> {
+        });
+        var content = new VBox(16, sheet, actions, snackbar);
+        content.getStyleClass().add("page");
+        return content;
+    }
+
+    // The first page's FAB is the last action of the top bar on iOS, the menu button opens the drawer. Its last
+    // row pushes a page, which iOS's swipe from the left edge leaves, and the button in its bar opens an action
+    // sheet over the page. As an app's, the shell is the content of a root, on which its overlays show.
+    private static Region shell() {
+        var shell = sampleShell(PHONE_WIDTH);
+        var first = (SamplePage) shell.getCurrentPage();
+        var push = listRow("Push a page", null, ListRow.Accessory.DISCLOSURE);
+        push.gestures().onTap(() -> shell.push(new SamplePage("Pushed")));
+        first.content.getChildren().add(push);
+        var actions = new Button("Actions");
+        actions.getStyleClass().add("flat");
+        actions.setOnAction(event -> new ActionSheet("ActionSheet", "Arm, 3 modules")
+                .action("Share", () -> {
+                })
+                .action("Delete", () -> {
+                }).destructive()
+                .show(shell));
+        first.getTopBar().setActions(actions);
+        return new MobileRoot(shell);
+    }
+
+    private static Region navigationDrawer() {
+        var shell = sampleShell(PHONE_WIDTH);
+        // before the drawer, which shows on it
+        var root = new MobileRoot(shell);
+        shell.openDrawer();
+        return root;
+    }
+
+    private static Region sideSheet() {
+        var shell = sampleShell(PHONE_WIDTH);
+        var root = new MobileRoot(shell);
+        var filters = new VBox(8, new CheckBox("Only connected"), new CheckBox("Only with problems"), new Button("Apply"));
+        new SideSheet("Filters", filters).show(shell);
+        return root;
+    }
+
+    // the tabs on Material's navigation rail with the FAB on top, iOS keeps its tab bar
+    private static Region wideShell() {
+        return new MobileRoot(sampleShell(TABLET_WIDTH));
+    }
+
+    private static Shell sampleShell(double width) {
+        var first = new SamplePage("First");
+        first.setFab(new FloatingActionButton(Icons.ADD, () -> {
+        }));
+        var shell = pageShell();
+        shell.addTab("First", Icons.CHECK, first);
+        shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
+        var drawer = new NavigationDrawer("Sampler")
+                .addItem("First", Icons.CHECK, () -> shell.select("First"))
+                .addItem("Second", Icons.REFRESH, () -> shell.select("Second"));
+        drawer.setSelected(shell.getCurrentTab());
+        // also after a tap on a tab
+        shell.currentPageProperty().addListener(obs -> drawer.setSelected(shell.getCurrentTab()));
+        shell.setDrawer(drawer);
+        shell.setPrefSize(width, 560);
+        shell.setMaxSize(width, 560);
+        return shell;
+    }
+
+    // in a page, which the mobile sampler keeps out of the system bars itself
+    private static Shell pageShell() {
+        var shell = new Shell();
+        shell.safeAreaProperty().set(Insets.EMPTY);
+        return shell;
+    }
+
+    // The bars of a shell, a tab each over its tab bar: UINavigationBar's large title on iOS and Material 3's large
+    // top app bar on Android, then the bottom app bar on a pushed page, a toolbar on iOS with the FAB's action as its
+    // last button; on the tab the FAB alone, over Android's tab bar and in iOS's top bar
+    private static Region bars() {
+        var toolbar = new SamplePage("Bottom app bar");
+        toolbar.setBottomBar(new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
+        }), new IconButton(Icons.REFRESH, () -> {
+        }), new IconButton(Icons.CHECK, () -> {
+        })));
+        toolbar.setFab(new FloatingActionButton(Icons.ADD, () -> {
+        }));
+        var shell = pageShell();
+        var recordings = new SamplePage("Recordings");
+        recordings.setFab(new FloatingActionButton(Icons.ADD, () -> {
+        }));
+        var push = listRow("With a bottom app bar", null, ListRow.Accessory.DISCLOSURE);
+        push.gestures().onTap(() -> shell.push(toolbar));
+        recordings.content.getChildren().add(push);
+        shell.addTab("Large title", Icons.CHECK, new ScrollPage("Modules", TopAppBar.TitleSize.LARGE));
+        shell.addTab("Bottom app bar", Icons.REFRESH, recordings);
+        shell.setPrefSize(PHONE_WIDTH, 560);
+        shell.setMaxSize(PHONE_WIDTH, 560);
+        return new MobileRoot(shell);
+    }
+
+    // scrolled past the title, which shows in the bar
+    private static Region mediumTitleScrolled() {
+        var page = new ScrollPage("Modules", TopAppBar.TitleSize.MEDIUM);
+        page.scroll.setVvalue(0.25);
+        return new MobileRoot(titleShell(page));
+    }
+
+    // a ListView as the page, whose rows run on under UITabBar's capsule as the large title's ScrollPane does
+    private static Region tabBarList() {
+        var list = new ListView<String>();
+        for (int i = 1; i <= 100; i++) {
+            list.getItems().add("Row " + i);
+        }
+        return new MobileRoot(titleShell(new Page("Rows") {
+            @Override
+            public Node getContent() {
+                return list;
+            }
+        }));
+    }
+
+    // MotionRef's Text page: "Hamburgefonstiv 0123" at 13, 17 and 34 and the l's at 34, each in regular, the theme's
+    // semibold or medium and bold, black on white in either colour scheme. A 34 row runs past the S20's screen.
+    private static Region text() {
+        var page = new Pane();
+        page.getStyleClass().add("text-page");
+        page.getStylesheets().add(TEXT_WEIGHTS);
+        page.setStyle("-fx-background-color: white;");
+        double y = 16;
+        for (int size : new int[]{13, 17, 34}) {
+            y = textRows(page, "Hamburgefonstiv 0123", size, y);
+        }
+        textRows(page, "llllllllll", 34, y);
+        return page;
+    }
+
+    // the three weights at x = 16 with a pitch of 2 x size + 8, each centered on its row as UILabel and TextView center their line
+    private static double textRows(Pane page, String string, int size, double y) {
+        for (String weight : new String[]{"regular", "medium", "bold"}) {
+            double pitch = 2 * size + 8;
+            var text = new Text(string);
+            text.getStyleClass().add(weight);
+            text.setStyle("-fx-font-size: " + size + "px; -fx-fill: black;");
+            text.setTextOrigin(VPos.CENTER);
+            text.setLayoutX(16);
+            text.setLayoutY(y + pitch / 2);
+            page.getChildren().add(text);
+            y += pitch;
+        }
+        return y;
+    }
+
+    // A page that cannot scroll, which Android moves up bars and all for the field that the keyboard covers and
+    // UIKit leaves in place. The first field stays above the keyboard of both phones below the phone sampler's bar.
+    // The space puts Note under both keyboards and pans Name over the S20's bar, only between 128 and 146 dp.
+    // The rows open a sheet and a dialog over the focused field, which has the focus back when they close, on
+    // Android with the keyboard left down.
+    private static Region keyboardPan() {
+        var name = nameField();
+        VBox.setMargin(name, new Insets(16));
+        var note = new TextField();
+        note.setPromptText("Note");
+        VBox.setMargin(note, new Insets(16));
+        var sheet = listRow("Sheet", "Over the focused field", ListRow.Accessory.NONE);
+        var dialog = listRow("Dialog", "Over the focused field", ListRow.Accessory.NONE);
+        var space = new Region();
+        space.setMinHeight(136);
+        var rows = new VBox(name, sheet, dialog, space, note);
+        var shell = titleShell(new Page("Keyboard pan") {
+            @Override
+            public Node getContent() {
+                return rows;
+            }
+        });
+        sheet.gestures().onTap(() -> shell.showSheet(new BottomSheet("Sheet").message("The field has the focus back when it closes.")));
+        dialog.gestures().onTap(() -> SceneDialog.message("Dialog", "The field has the focus back when it closes.", ButtonType.OK)
+                .show(shell, result -> {
+                }));
+        return new MobileRoot(shell);
+    }
+
+    private static Shell titleShell(Page page) {
+        var shell = pageShell();
+        shell.addTab("First", Icons.CHECK, page);
+        shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
+        shell.setPrefSize(PHONE_WIDTH, 560);
+        shell.setMaxSize(PHONE_WIDTH, 560);
+        return shell;
+    }
+
+    // pointing at the bar's button on a tablet, the arrow only on iOS
+    private static Region popover() {
+        return popoverShell(TABLET_WIDTH);
+    }
+
+    // in a bottom sheet on a phone
+    private static Region popoverCompact() {
+        return popoverShell(PHONE_WIDTH);
+    }
+
+    private static Region popoverShell(double width) {
+        var shell = pageShell();
+        var content = new VBox(8, new CheckBox("Only connected"), new CheckBox("Only with problems"), new Button("Apply"));
+        content.setPadding(new Insets(16));
+        var popover = new Popover(content);
+        var filters = new Button("Filters");
+        filters.getStyleClass().add("flat");
+        filters.setOnAction(event -> popover.show(filters));
+        var page = new SamplePage("Modules");
+        page.getTopBar().setActions(filters);
+        shell.addTab("First", Icons.CHECK, page);
+        shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
+        shell.setPrefSize(width, 560);
+        shell.setMaxSize(width, 560);
+        // the width class decides between the bubble and the sheet
+        shell.resize(width, 560);
+        var root = new MobileRoot(shell);
+        popover.show(filters);
+        return root;
+    }
+
+    private static class ScrollPage extends Page {
+
+        ScrollPage(String title, TopAppBar.TitleSize size) {
+            super(title);
+            getTopBar().setTitleSize(size);
+            var rows = new VBox();
+            for (int i = 1; i <= 20; i++) {
+                var row = new ListRow();
+                row.setTitle("Module " + i);
+                row.setSubtitle("A row that scrolls under the title");
+                rows.getChildren().add(row);
+            }
+            // under the keyboard until the shell lifts the page
+            var note = new TextField();
+            note.setPromptText("Note");
+            VBox.setMargin(note, new Insets(16));
+            rows.getChildren().add(note);
+            scroll = new ScrollPane(rows);
+            scroll.setFitToWidth(true);
+            scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        }
+
+        @Override
+        public Node getContent() {
+            return scroll;
+        }
+
+        final ScrollPane scroll;
+
+    }
+
+    private static class SamplePage extends Page {
+
+        SamplePage(String title) {
+            super(title);
+            var rows = new VBox();
+            for (int i = 1; i <= 4; i++) {
+                var row = new ListRow();
+                row.setTitle(title + " " + i);
+                row.setSubtitle("A row on a page of the shell");
+                rows.getChildren().add(row);
+            }
+            content = rows;
+        }
+
+        @Override
+        public Node getContent() {
+            return content;
+        }
+
+        private final VBox content;
+
+    }
+
+    private static Region column(Node... nodes) {
+        var column = new VBox(8, nodes);
+        column.setPadding(new Insets(16));
+        column.getStyleClass().add("page");
+        return column;
+    }
+
+    private static Node flow(Node... nodes) {
+        return new FlowPane(8, 8, nodes);
+    }
+
+    private static Label section(String text) {
+        var label = new Label(text);
+        label.getStyleClass().addAll("text-caption", "text-muted");
+        label.setPadding(new Insets(8, 0, 0, 0));
+        return label;
+    }
+
+    // hours and minutes side by side, as a time picker would put them
+    private static Node wheels() {
+        var hours = new WheelPicker<>(IntStream.range(0, 24).boxed().toList());
+        hours.setSelectedIndex(9);
+        var minutes = new WheelPicker<>(IntStream.range(0, 60).mapToObj(minute -> String.format("%02d", minute)).toList());
+        minutes.setSelectedIndex(41);
+        var row = new HBox(hours, minutes);
+        row.setAlignment(Pos.CENTER);
+        return row;
+    }
+
+    private static Node colors() {
+        var grid = new ColorGrid();
+        grid.setValue(ColorGrid.SWATCHES.get(4 * ColorGrid.COLUMNS + 2));
+        return grid;
+    }
+
+    private static Region card(String title, String text, String... variants) {
+        var heading = new Label(title);
+        heading.getStyleClass().add("title-4");
+        var body = new Label(text);
+        body.setWrapText(true);
+        var card = new VBox(heading, body, flow(new Button("Action")));
+        card.getStyleClass().add("card");
+        card.getStyleClass().addAll(variants);
+        return card;
+    }
+
+    // coloured cards in place of images
+    private static Carousel carousel(Carousel.Layout layout, double height) {
+        var carousel = new Carousel();
+        carousel.setLayout(layout);
+        for (int i = 0; i < 8; i++) {
+            var number = new Label(String.valueOf(i + 1));
+            number.getStyleClass().add("title-2");
+            number.setTextFill(Color.WHITE);
+            var card = new StackPane(number);
+            card.setPrefHeight(height);
+            card.setBackground(Background.fill(Color.hsb(i * 45, 0.55, 0.8)));
+            card.setAccessibleText("Card " + (i + 1));
+            carousel.getItems().add(card);
+        }
+        return carousel;
+    }
+
+    private static FilterChip chip(String text, boolean selected) {
+        var chip = new FilterChip(text);
+        chip.setSelected(selected);
+        return chip;
+    }
+
+    private static Hyperlink visited(Hyperlink link) {
+        link.setVisited(true);
+        return link;
+    }
+
+    private static final String CONTROLS = "Controls";
+    private static final String MENUS = "Menus";
+    private static final String LISTS = "Lists and content";
+    private static final String NAVIGATION = "Navigation";
+    private static final String OVERLAYS = "Overlays";
+    private static final String CHECKS = "Checks";
+
+    // iPhone 14 Pro in points
+    public static final double PHONE_WIDTH = 393;
+    // where Material's expanded width starts, a tablet in landscape
+    public static final double TABLET_WIDTH = 840;
+    // of a page that ends near the bottom of either phone below the phone sampler's bar, without scrolling
+    private static final double LOW_PAGE_HEIGHT = 640;
+
+    /**
+     * The id of the control whose popup the snapshot test opens
+     */
+    public static final String OPEN = "open";
+
+    // as a stylesheet, a padding set in code would replace the iOS theme's too
+    private static final String ANDROID_ROW_SECTION = "data:text/css;base64," + Base64.getEncoder().encodeToString(
+            ".root:android .list-header { -fx-padding: 12px 16px 4px 16px; }".getBytes(StandardCharsets.UTF_8));
+    // iOS's SF Semibold is 600 (and bold), its SF Bold 800; Android's Medium is a family
+    private static final String TEXT_WEIGHTS = "data:text/css;base64," + Base64.getEncoder().encodeToString((
+            ".root:ios .text-page .medium { -fx-font-weight: 600; } .text-page .bold { -fx-font-weight: bold; }"
+                    + " .root:ios .text-page .bold { -fx-font-weight: 800; }"
+                    + " .root:android .text-page .medium { -fx-font-family: \"Roboto Medium\"; }").getBytes(StandardCharsets.UTF_8));
+
+    private SamplerPages() {
+    }
+
+}

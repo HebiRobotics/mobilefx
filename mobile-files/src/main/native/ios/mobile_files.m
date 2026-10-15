@@ -164,7 +164,7 @@ static UIViewController *frontViewController(void) {
 @end
 
 // A share and a pick need nothing that an app could lack
-JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_isAvailableNative(JNIEnv *env, jclass type) {
+JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_files_MobileFiles_isAvailableNative(JNIEnv *env, jclass type) {
     return JNI_TRUE;
 }
 
@@ -189,7 +189,7 @@ static void showShareSheet(NSArray *items) {
     });
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_shareNative(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_files_MobileFiles_shareNative(
         JNIEnv *env, jclass type, jobjectArray paths, jstring subject) {
     @autoreleasepool { // a thread of the image has none
         NSString *subjectString = toNSString(env, subject);
@@ -204,7 +204,7 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_shareNative
     }
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_shareTextNative(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_files_MobileFiles_shareTextNative(
         JNIEnv *env, jclass type, jstring text, jstring subject) {
     @autoreleasepool {
         MobileFilesShareItem *item = [[MobileFilesShareItem alloc] init];
@@ -214,7 +214,7 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_shareTextNa
     }
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_pickNative(
+JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_files_MobileFiles_pickNative(
         JNIEnv *env, jclass type, jstring directory, jobjectArray extensions, jlong request) {
     // Before the first block for the main thread, which reads them
     if (filesClass == NULL) {

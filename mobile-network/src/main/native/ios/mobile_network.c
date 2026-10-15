@@ -9,7 +9,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad_mobile_network(JavaVM *vm, void *reserved) {
 }
 
 // The descriptor comes from the JDK's channel through IosSockets
-JNIEXPORT jint JNICALL Java_us_hebi_graalvm_mobile_network_MobileNetwork_setReceiveBufferNative(JNIEnv *env, jclass type, jint fd, jint bytes) {
+JNIEXPORT jint JNICALL Java_us_hebi_mobile_network_MobileNetwork_setReceiveBufferNative(JNIEnv *env, jclass type, jint fd, jint bytes) {
     int size = bytes;
     if (setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &size, sizeof(size)) != 0) {
         return -1;

@@ -23,7 +23,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad_mobile_pictures(JavaVM *vm, void *reserved) {
 // Dalvik's JNIEnv for a call of DalvikPictures.<method>, NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
     if (dalvikPicturesClass == NULL) {
-        dalvikPicturesClass = mobile_platform_load_dalvik_class("us.hebi.graalvm.mobile.pictures.android.DalvikPictures");
+        dalvikPicturesClass = mobile_platform_load_dalvik_class("us.hebi.mobile.pictures.android.DalvikPictures");
     }
     JNIEnv *dalvikEnv = dalvikPicturesClass == NULL ? NULL : mobile_platform_attach_dalvik(attached);
     if (dalvikEnv == NULL) {
@@ -45,7 +45,7 @@ static jstring toDalvik(JNIEnv *env, JNIEnv *dalvikEnv, jstring string) {
     return result;
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_pictures_MobilePictures_canTakePictureNative(JNIEnv *env, jclass type) {
+JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_pictures_MobilePictures_canTakePictureNative(JNIEnv *env, jclass type) {
     int attached;
     jmethodID id;
     JNIEnv *dalvikEnv = findDalvik("canTakePicture", "(Landroid/content/Context;)Z", &id, &attached);
@@ -57,7 +57,7 @@ JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_pictures_MobilePictures_c
     return result;
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_pictures_MobilePictures_takePictureNative(
+JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_pictures_MobilePictures_takePictureNative(
         JNIEnv *env, jclass type, jstring path, jlong request) {
     if (picturesClass == NULL) {
         onPictureMethod = (*env)->GetStaticMethodID(env, type, "onPicture", "(JLjava/lang/String;)V");
@@ -102,7 +102,7 @@ static void clearException(JNIEnv *env) {
 }
 
 // Called by Dalvik on Android's main thread, so env is Dalvik's. The path is NULL without a picture
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_pictures_android_DalvikPictures_nativePicture(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_pictures_android_DalvikPictures_nativePicture(
         JNIEnv *env, jclass type, jlong request, jstring path) {
     JNIEnv *image = imageEnv();
     if (image == NULL) {

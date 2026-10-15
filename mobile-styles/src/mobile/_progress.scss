@@ -18,7 +18,7 @@ $spoke-width: 2.5px !default;
 $spoke-length: 5px !default;
 
 .progress-bar {
-  -fx-skin: if($ios, "us.hebi.graalvm.mobile.controls.ProgressViewSkin", "us.hebi.graalvm.mobile.controls.MaterialProgressBarSkin");
+  -fx-skin: if($ios, "us.hebi.mobile.ui.controls.CupertinoProgressBarSkin", "us.hebi.mobile.ui.controls.MaterialProgressBarSkin");
   -color-progress-bar-track: -color-neutral-muted;
   -color-progress-bar-fill: -color-accent;
 
@@ -48,7 +48,7 @@ $spoke-length: 5px !default;
 }
 
 .progress-indicator {
-  -fx-skin: if($ios, "us.hebi.graalvm.mobile.controls.ActivityIndicatorSkin", "us.hebi.graalvm.mobile.controls.MaterialProgressIndicatorSkin");
+  -fx-skin: if($ios, "us.hebi.mobile.ui.controls.CupertinoProgressIndicatorSkin", "us.hebi.mobile.ui.controls.MaterialProgressIndicatorSkin");
   -color-progress-indicator-track: -color-neutral-muted;
   -color-progress-indicator-fill: -color-accent;
   -color-progress-indicator-spoke: -color-fg-muted;

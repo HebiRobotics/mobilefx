@@ -1,0 +1,40 @@
+package us.hebi.mobile.ui.controls;
+
+import java.util.Locale;
+
+/**
+ * The system the app runs on, from the javafx.platform property that the mobile ports of JavaFX
+ * set before the toolkit starts. The desktop plays one of the phones, iOS unless
+ * -Dmobile.controls.platform=android, so tests and the sampler can run either on the JVM.
+ *
+ * @author Florian Enner
+ * @since 11 Oct 2026
+ */
+public enum MobileOs {
+
+    IOS, ANDROID, DESKTOP;
+
+    public static MobileOs current() {
+        String platform = System.getProperty("javafx.platform", "desktop").toLowerCase(Locale.ROOT);
+        if (platform.contains("android")) {
+            return ANDROID;
+        } else if (platform.contains("ios")) {
+            return IOS;
+        }
+        return DESKTOP;
+    }
+
+    /**
+     * The phone whose look and motion the controls follow, IOS or ANDROID
+     */
+    public static MobileOs family() {
+        var os = current();
+        if (os != DESKTOP) {
+            return os;
+        }
+        return "android".equalsIgnoreCase(System.getProperty(PLATFORM_PROPERTY)) ? ANDROID : IOS;
+    }
+
+    public static final String PLATFORM_PROPERTY = "mobile.controls.platform";
+
+}

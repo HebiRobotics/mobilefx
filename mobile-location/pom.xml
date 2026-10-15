@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>us.hebi.graalvm</groupId>
+        <groupId>us.hebi.mobile</groupId>
         <artifactId>graalvm-mobile-platform</artifactId>
         <version>1.0-SNAPSHOT</version>
     </parent>
@@ -16,7 +16,7 @@
 
     <dependencies>
         <dependency>
-            <groupId>us.hebi.graalvm</groupId>
+            <groupId>us.hebi.mobile</groupId>
             <artifactId>mobile-platform</artifactId>
         </dependency>
         <dependency>
@@ -33,7 +33,7 @@
                 <configuration>
                     <archive>
                         <manifestEntries>
-                            <Automatic-Module-Name>us.hebi.graalvm.mobile.location</Automatic-Module-Name>
+                            <Automatic-Module-Name>us.hebi.mobile.location</Automatic-Module-Name>
                         </manifestEntries>
                     </archive>
                 </configuration>

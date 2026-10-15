@@ -5,11 +5,12 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>us.hebi.graalvm</groupId>
+        <groupId>us.hebi.mobile</groupId>
         <artifactId>graalvm-mobile-platform</artifactId>
         <version>1.0-SNAPSHOT</version>
     </parent>
 
+    <groupId>us.hebi.mobile.ui</groupId>
     <artifactId>mobile-styles</artifactId>
     <packaging>pom</packaging>
     <name>mobile-styles</name>
@@ -18,7 +19,7 @@
     <properties>
         <scss.inputDir>${project.basedir}/src</scss.inputDir>
         <!-- next to the Java code that loads it, committed like AtlantaFX's base and HEBI-Java's css -->
-        <css.outputDir>${project.basedir}/../mobile-controls/src/main/resources/us/hebi/graalvm/mobile/controls/theme</css.outputDir>
+        <css.outputDir>${project.basedir}/../mobile-controls/src/main/resources/us/hebi/mobile/ui/controls/theme</css.outputDir>
     </properties>
 
     <build>

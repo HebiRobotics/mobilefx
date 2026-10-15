@@ -1,6 +1,6 @@
 [
   {
-    "name" : "us.hebi.graalvm.mobile.camera.MobileCamera",
+    "name" : "us.hebi.mobile.camera.MobileCamera",
     "methods" : [
       {"name" : "onStarted", "parameterTypes" : ["int", "int", "int", "int", "boolean"]},
       {"name" : "onFrame", "parameterTypes" : ["long"]},

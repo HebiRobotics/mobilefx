@@ -137,13 +137,13 @@ static jboolean findUpcalls(JNIEnv *env, jclass type) {
     return JNI_TRUE;
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_pictures_MobilePictures_canTakePictureNative(JNIEnv *env, jclass type) {
+JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_pictures_MobilePictures_canTakePictureNative(JNIEnv *env, jclass type) {
     @autoreleasepool { // a thread of the image has none
         return canTakePicture() ? JNI_TRUE : JNI_FALSE;
     }
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_pictures_MobilePictures_takePictureNative(
+JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_pictures_MobilePictures_takePictureNative(
         JNIEnv *env, jclass type, jstring path, jlong request) {
     if (!findUpcalls(env, type)) {
         return JNI_FALSE;

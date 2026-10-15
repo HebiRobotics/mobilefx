@@ -16,7 +16,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad_mobile_stub_inimage(JavaVM *vm, void *reserved
     return JNI_VERSION_1_8;
 }
 
-JNIEXPORT jdouble JNICALL Java_us_hebi_graalvm_mobile_stub_inimage_InImageStub_batteryLevelNative(JNIEnv *env, jclass type) {
+JNIEXPORT jdouble JNICALL Java_us_hebi_mobile_example_natives_inimage_InImageStub_batteryLevelNative(JNIEnv *env, jclass type) {
     UIDevice *device = UIDevice.currentDevice;
     device.batteryMonitoringEnabled = YES;
     float level = device.batteryLevel; // 0 to 1, -1 while unknown
@@ -43,7 +43,7 @@ static void runTicks(int count, int periodMs) {
     }
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_stub_inimage_InImageStub_startTicksNative(JNIEnv *env, jclass type, jint count, jint periodMs) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_example_natives_inimage_InImageStub_startTicksNative(JNIEnv *env, jclass type, jint count, jint periodMs) {
     if (stubClass == NULL) {
         stubClass = (*env)->NewGlobalRef(env, type);
         onTickMethod = (*env)->GetStaticMethodID(env, stubClass, "onTick", "(ILjava/lang/String;)V");

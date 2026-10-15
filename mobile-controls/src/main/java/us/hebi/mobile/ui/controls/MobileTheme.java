@@ -1,0 +1,479 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.application.Application;
+import javafx.application.ColorScheme;
+import javafx.beans.InvalidationListener;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ObservableBooleanValue;
+import javafx.beans.value.ObservableValue;
+import javafx.collections.ListChangeListener;
+import javafx.css.PseudoClass;
+import javafx.event.Event;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBoxBase;
+import javafx.scene.control.DialogPane;
+import javafx.scene.control.PopupControl;
+import javafx.scene.text.Font;
+import javafx.stage.Modality;
+import javafx.stage.PopupWindow;
+import javafx.stage.Stage;
+import javafx.stage.Window;
+import javafx.stage.WindowEvent;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+/**
+ * The look of the platform for every window of the app. The platform's stylesheet (ios.css or
+ * android.css) is the user-agent stylesheet of the whole application, so plain JavaFX controls,
+ * dialogs and popups get it without app code. The appearance becomes each scene's colour scheme,
+ * which the dark tokens of the stylesheets follow, the animations its reduced motion preference,
+ * which {@link Motion#isOn} and the stylesheets' transitions follow, and the root of each scene gets
+ * :ios or :android for the app's own stylesheets. A long press shows a node's tooltip on its root, a
+ * finger held past iOS's long press still acts when it lifts ({@link TouchHold}), and on iOS a button
+ * also acts at a lift close to it ({@link LiftBand}). Everything switches live, on the FX thread. The
+ * Android theme brings its Roboto along, also for Android, whose own JavaFX finds as regular only.
+ *
+ * @author Florian Enner
+ * @since 11 Oct 2026
+ */
+@Reachable(condition = Object.class, resources = {"theme/ios.css", "theme/android.css", "theme/fonts/*.ttf"})
+public final class MobileTheme {
+
+    public enum Appearance {
+        /**
+         * Follows the system, through JavaFX's platform preferences or the source given to {@link #setSystemDark}
+         */
+        SYSTEM,
+        LIGHT,
+        DARK
+    }
+
+    public enum Animations {
+        /**
+         * Follows the system's reduced motion, through JavaFX's platform preferences or the source
+         * given to {@link #setSystemReducedMotion}
+         */
+        SYSTEM,
+        ON,
+        OFF
+    }
+
+    /**
+     * Sets the stylesheet and starts following the windows, once
+     */
+    public static void install() {
+        if (installed) {
+            return;
+        }
+        installed = true;
+        Application.setUserAgentStylesheet(getStylesheet(platform.get()));
+        platform.addListener((obs, old, value) -> {
+            Application.setUserAgentStylesheet(getStylesheet(value));
+            Window.getWindows().forEach(MobileTheme::follow);
+        });
+        appearance.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
+        animations.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
+        Window.getWindows().addListener((ListChangeListener<Window>) change -> {
+            while (change.next()) {
+                change.getAddedSubList().forEach(MobileTheme::follow);
+            }
+        });
+        Window.getWindows().forEach(MobileTheme::follow);
+    }
+
+    /**
+     * Hides the topmost popup window of JavaFX over the window as back does, e.g. for an app's back handler
+     * without a shell. A Dialog or Alert over the window first
+     * loses what is open inside it and then closes with its cancel button
+     *
+     * @return false when none was showing, true also for a Dialog that stays as it has no cancel button
+     */
+    public static boolean hidePopup(Window window) {
+        Stage dialog = dialogOver(window);
+        if (dialog == null) {
+            return hideOwnPopup(window);
+        }
+        if (!hideOwnPopup(dialog) && !fireCancel(dialog)) {
+            // as its close button, which a Dialog without a cancel button refuses: back stays with it then,
+            // as Android's does on a dialog that is not cancelable
+            Event.fireEvent(dialog, new WindowEvent(dialog, WindowEvent.WINDOW_CLOSE_REQUEST));
+        }
+        return true;
+    }
+
+    // The cancel button itself where the Dialog has one: its close button closes a Dialog that was shown
+    // before with the result it still has from then (Dialog.close), and the stage does not give its Dialog
+    private static boolean fireCancel(Stage dialog) {
+        if (dialog.getScene() != null && dialog.getScene().getRoot() instanceof DialogPane pane
+                && pane.lookupButton(SceneDialog.cancelType(pane)) instanceof Button cancel && !cancel.isDisabled()) {
+            cancel.fire();
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean hideOwnPopup(Window window) {
+        var windows = Window.getWindows();
+        // Windows lists them in the order they came up, a submenu after its menu
+        for (int i = windows.size() - 1; i >= 0; i--) {
+            if (windows.get(i) instanceof PopupWindow popup && isOwnPopup(popup, window)) {
+                // not through its onAutoHide, which takes the mouse that Android's tap left over the box for a
+                // press on it (JDK-8118434) and drops the next tap
+                if (popup instanceof PopupControl control && control.getSkin() != null
+                        && control.getSkin().getSkinnable() instanceof ComboBoxBase<?> box) {
+                    box.hide();
+                    return true;
+                }
+                // as its own Escape would
+                popup.hide();
+                if (popup.getOnAutoHide() != null) {
+                    popup.getOnAutoHide().handle(new Event(popup, popup, Event.ANY));
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The stylesheet of a platform, e.g. for Scene.setUserAgentStylesheet without {@link #install}. The
+     * popup of a ComboBox or DatePicker then takes its first CSS pass with the application's stylesheet,
+     * Modena, whose lookups fail and log warnings, as JavaFX copies the scene's only when it shows.
+     * The first call for Android loads the theme's Roboto.
+     */
+    public static String getStylesheet(MobileOs platform) {
+        String name = switch (platform) {
+            case IOS -> "ios.css";
+            case ANDROID -> "android.css";
+            case DESKTOP -> throw new IllegalArgumentException("no theme for " + platform);
+        };
+        if (platform == MobileOs.ANDROID) {
+            loadRoboto();
+        }
+        return Objects.requireNonNull(MobileTheme.class.getResource("theme/" + name), name).toExternalForm();
+    }
+
+    // JavaFX knows a regular and a bold font per family, so Medium becomes a family of its own, "Roboto Medium",
+    // which Android's own Roboto lacks. On Android 13 (S20) JavaFX's AndroidFontFinder has no system_fonts.xml and
+    // links Roboto only as DroidSans, regular and bold both to the default instance of one variable font.
+    private static void loadRoboto() {
+        if (robotoLoaded) {
+            return;
+        }
+        robotoLoaded = true;
+        for (String weight : List.of("Regular", "Medium", "Bold")) {
+            String name = "theme/fonts/Roboto-" + weight + ".ttf";
+            try (var font = Objects.requireNonNull(MobileTheme.class.getResourceAsStream(name), name)) {
+                // null where JavaFX cannot load it, the system's font stays then
+                Font.loadFont(font, 16);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+    }
+
+    /**
+     * IOS or ANDROID, initially {@link MobileOs#family()}
+     */
+    public static ReadOnlyObjectProperty<MobileOs> platformProperty() {
+        return platform.getReadOnlyProperty();
+    }
+
+    public static MobileOs getPlatform() {
+        return platform.get();
+    }
+
+    /**
+     * Picks the stylesheet, also on the phones, e.g. for a preview of the other platform
+     */
+    public static void setPlatform(MobileOs value) {
+        if (value != MobileOs.IOS && value != MobileOs.ANDROID) {
+            throw new IllegalArgumentException("no theme for " + value);
+        }
+        platform.set(value);
+    }
+
+    public static ObjectProperty<Appearance> appearanceProperty() {
+        return appearance;
+    }
+
+    /**
+     * The system's dark mode for {@link Appearance#SYSTEM} where JavaFX's platform preferences do not
+     * have it. The iOS and Android ports of glass report none, so an app on the phones passes the
+     * platform's dark property here (MobileFxPlatform.darkProperty() of mobile-platform-jfx). Takes effect at once.
+     *
+     * @param dark null for JavaFX's own preferences, as on the desktop
+     */
+    public static void setSystemDark(ObservableBooleanValue dark) {
+        if (systemDark != null) {
+            systemDark.removeListener(systemListener);
+        }
+        systemDark = dark;
+        if (dark != null) {
+            dark.addListener(systemListener);
+        }
+        if (installed) {
+            Window.getWindows().forEach(MobileTheme::follow);
+        }
+    }
+
+    /**
+     * E.g. an app's Animations setting, OFF is the same as the system's reduced motion
+     */
+    public static ObjectProperty<Animations> animationsProperty() {
+        return animations;
+    }
+
+    /**
+     * The system's reduced motion for {@link Animations#SYSTEM} where JavaFX's platform preferences
+     * do not have it, which the iOS and Android ports of glass do not report either
+     * (MobileFxPlatform.reducedMotionProperty() of mobile-platform-jfx). Takes effect at once.
+     *
+     * @param reduced null for JavaFX's own preferences, as on the desktop
+     */
+    public static void setSystemReducedMotion(ObservableBooleanValue reduced) {
+        if (systemReducedMotion != null) {
+            systemReducedMotion.removeListener(systemListener);
+        }
+        systemReducedMotion = reduced;
+        if (reduced != null) {
+            reduced.addListener(systemListener);
+        }
+        if (installed) {
+            Window.getWindows().forEach(MobileTheme::follow);
+        }
+    }
+
+    /**
+     * The edges of the scene the system bars and a cutout cover, for a {@link Shell} without its own and the
+     * menus on a {@link MobileRoot}, e.g. a ChoiceBox's. Android's screen bounds include the bars
+     * (MobileFxPlatform.safeAreaProperty() of mobile-platform-jfx). Takes effect at once.
+     *
+     * @param safeArea [scene px] null for none, as on the desktop
+     */
+    public static void setSystemSafeArea(ObservableValue<Insets> safeArea) {
+        systemSafeArea.unbind();
+        if (safeArea == null) {
+            systemSafeArea.set(null);
+        } else {
+            systemSafeArea.bind(safeArea);
+        }
+    }
+
+    static ReadOnlyObjectProperty<Insets> systemSafeArea() {
+        return systemSafeArea;
+    }
+
+    /**
+     * The finger behind the mouse event that is being handled as the system sampled it, for the speed it
+     * lifts with, e.g. of a {@link WheelPicker}. JavaFX's events carry no time, and the times their
+     * handlers run at come in bunches while the FX thread is busy (MobileFxPlatform.getTouch() of
+     * mobile-platform-jfx). Takes effect at once.
+     *
+     * @param touch asked on the FX thread in a handler of the release, null for the handlers' times, as on
+     *              the desktop
+     */
+    public static void setSystemTouch(Supplier<TouchSamples> touch) {
+        systemTouch = touch;
+    }
+
+    // null without a source
+    static TouchSamples getSystemTouch() {
+        return systemTouch == null ? null : systemTouch.get();
+    }
+
+    /**
+     * What a control's text is typed with, for a software keyboard that offers those keys
+     */
+    public enum Keys {
+        /**
+         * Digits
+         */
+        NUMBER,
+        /**
+         * Digits and the decimal separator
+         */
+        DECIMAL,
+        /**
+         * Digits, the decimal separator and a sign
+         */
+        SIGNED_DECIMAL,
+        /**
+         * Digits and the separators of a date
+         */
+        DATE
+    }
+
+    /**
+     * The software keyboard for the controls whose text is a number or a date, an editable Spinner and a
+     * DatePicker, which get the keyboard for text otherwise (MobileFxPlatform.setKeyboardType of
+     * mobile-platform-jfx). Read when a skin is made, so set it before {@link #install} and the first scene.
+     *
+     * @param keyboard gets the control, which is the node that has the focus while its editor is typed in,
+     *                 and its keys, null for text. Null for none, as on the desktop
+     */
+    public static void setSystemKeyboard(BiConsumer<Node, Keys> keyboard) {
+        systemKeyboard = keyboard;
+    }
+
+    static void setKeys(Node node, Keys keys) {
+        if (systemKeyboard != null) {
+            systemKeyboard.accept(node, keys);
+        }
+    }
+
+    /**
+     * The focus for a node with the software keyboard left down until a tap on the node. With Android's
+     * motion a sheet, a side sheet and a dialog hand the focus back that way when they close, as Android
+     * leaves the keyboard down under a dismissed sheet (MobileFxPlatform.focusWithoutKeyboard of
+     * mobile-platform-jfx). Takes effect at once.
+     *
+     * @param focus gives the node the focus, null for its requestFocus, as on the desktop
+     */
+    public static void setSystemFocusWithoutKeyboard(Consumer<Node> focus) {
+        systemFocusWithoutKeyboard = focus;
+    }
+
+    static void focusWithoutKeyboard(Node node) {
+        if (systemFocusWithoutKeyboard != null) {
+            systemFocusWithoutKeyboard.accept(node);
+        } else {
+            node.requestFocus();
+        }
+    }
+
+    // the node's shell's, else the system's, as the sheets and popovers have it
+    static Insets getSafeArea(Node node) {
+        var safeArea = Shell.safeArea(node);
+        return safeArea == null ? Insets.EMPTY : safeArea;
+    }
+
+    private static void follow(Window window) {
+        if (!window.getProperties().containsKey(MobileTheme.class)) {
+            window.getProperties().put(MobileTheme.class, Boolean.TRUE);
+            window.sceneProperty().addListener((obs, old, scene) -> apply(scene));
+            TouchHold.follow(window);
+            LiftBand.follow(window);
+        }
+        apply(window.getScene());
+    }
+
+    private static void apply(Scene scene) {
+        if (scene == null) {
+            return;
+        }
+        if (!scene.getProperties().containsKey(MobileTheme.class)) {
+            scene.getProperties().put(MobileTheme.class, Boolean.TRUE);
+            scene.rootProperty().addListener(obs -> apply(scene));
+            TooltipPress.follow(scene);
+        }
+        scene.getPreferences().setColorScheme(colorScheme());
+        scene.getPreferences().setReducedMotion(reducedMotion());
+        var root = scene.getRoot();
+        if (root != null) {
+            root.pseudoClassStateChanged(IOS, platform.get() == MobileOs.IOS);
+            root.pseudoClassStateChanged(ANDROID, platform.get() == MobileOs.ANDROID);
+        }
+    }
+
+    // null leaves the scene to the platform preferences
+    private static ColorScheme colorScheme() {
+        return switch (appearance.get()) {
+            case LIGHT -> ColorScheme.LIGHT;
+            case DARK -> ColorScheme.DARK;
+            case SYSTEM -> systemDark == null ? null : systemDark.get() ? ColorScheme.DARK : ColorScheme.LIGHT;
+        };
+    }
+
+    // null leaves the scene to the platform preferences
+    private static Boolean reducedMotion() {
+        return switch (animations.get()) {
+            case ON -> false;
+            case OFF -> true;
+            case SYSTEM -> systemReducedMotion == null ? null : systemReducedMotion.get();
+        };
+    }
+
+    // one the user dismisses, a menu or a list but not a tooltip, over the window
+    static boolean isOwnPopup(Window window, Window over) {
+        if (!(window instanceof PopupWindow popup) || !popup.isShowing() || !popup.isAutoHide() || !popup.isHideOnEscape()
+                || over == null) {
+            return false;
+        }
+        return rootOwner(popup) == over;
+    }
+
+    // the window itself or the one that its popup and the popups of that popup belong to
+    private static Window rootOwner(Window window) {
+        while (window instanceof PopupWindow popup) {
+            window = popup.getOwnerWindow();
+        }
+        return window;
+    }
+
+    // the topmost modal stage over the window, as a Dialog's: one that it owns, or an Alert without an owner
+    private static Stage dialogOver(Window window) {
+        var windows = Window.getWindows();
+        for (int i = windows.size() - 1; window != null && i >= 0; i--) {
+            if (windows.get(i) instanceof Stage stage && stage != window && stage.getModality() != Modality.NONE
+                    && (isOwnedBy(stage, window) || stage.getOwner() == null && stage.getModality() == Modality.APPLICATION_MODAL)) {
+                return stage;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isOwnedBy(Window window, Window owner) {
+        while (window != null) {
+            window = window instanceof Stage stage ? stage.getOwner()
+                    : window instanceof PopupWindow popup ? popup.getOwnerWindow() : null;
+            if (window == owner) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private MobileTheme() {
+    }
+
+    private static boolean installed;
+    private static boolean robotoLoaded;
+    private static final ReadOnlyObjectWrapper<MobileOs> platform = new ReadOnlyObjectWrapper<>(MobileOs.family());
+    private static final ObjectProperty<Appearance> appearance = new SimpleObjectProperty<>(Appearance.SYSTEM) {
+        @Override
+        public void set(Appearance value) {
+            super.set(Objects.requireNonNull(value));
+        }
+    };
+    private static final ObjectProperty<Animations> animations = new SimpleObjectProperty<>(Animations.SYSTEM) {
+        @Override
+        public void set(Animations value) {
+            super.set(Objects.requireNonNull(value));
+        }
+    };
+    private static ObservableBooleanValue systemDark;
+    private static ObservableBooleanValue systemReducedMotion;
+    private static final ObjectProperty<Insets> systemSafeArea = new SimpleObjectProperty<>();
+    private static Supplier<TouchSamples> systemTouch;
+    private static BiConsumer<Node, Keys> systemKeyboard;
+    private static Consumer<Node> systemFocusWithoutKeyboard;
+    private static final InvalidationListener systemListener = obs -> Window.getWindows().forEach(MobileTheme::follow);
+
+    private static final PseudoClass IOS = PseudoClass.getPseudoClass("ios");
+    private static final PseudoClass ANDROID = PseudoClass.getPseudoClass("android");
+
+}

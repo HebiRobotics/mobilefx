@@ -84,7 +84,7 @@ The same library is laid out as a Maven repository in `example/target/repo` unde
 
 ```
 repositories { maven { url = uri("../target/repo") } }
-dependencies { implementation("us.hebi.graalvm:mobile-example:1.0-SNAPSHOT") }
+dependencies { implementation("us.hebi.mobile:mobile-example:1.0-SNAPSHOT") }
 ```
 
 `example/android` uses the repository and `example-jfx/android` the file. The app project, its manifest and its signing stay yours. `example/target/AndroidManifest.xml.sample` is a manifest with the launcher activity that fits the image, to copy once and edit from there. The activity calls `MobileHost.start(this)`, which finds the library name in the manifest of the library.

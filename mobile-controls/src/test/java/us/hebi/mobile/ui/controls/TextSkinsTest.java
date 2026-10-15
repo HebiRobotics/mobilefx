@@ -1,0 +1,498 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.application.ColorScheme;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Control;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Path;
+import javafx.scene.text.Text;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The caret in the tint on both platforms, the selection with its handles in place of the caret,
+ * Android's floating label from the prompt text, the phones' dot for a password, and the field's box:
+ * Material's 56 dp outlined field around the pickers too, UITextField's 34 pt rect inside the 44 pt target
+ *
+ * @author Florian Enner
+ * @since 11 Oct 2026
+ */
+public class TextSkinsTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @Test
+    public void caretInTheTint() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var field = new TextField("text");
+                var password = new PasswordField();
+                var area = new TextArea("text");
+                layOut(platform, field, password, area);
+                Color accent = accent(field);
+                for (TextInputControl control : new TextInputControl[]{field, password, area}) {
+                    var caret = (Path) control.lookup(".caret");
+                    assertNotNull(caret, platform + " " + control);
+                    assertEquals(accent, caret.getFill(), platform + " " + control);
+                    assertEquals(accent, caret.getStroke(), platform + " " + control);
+                }
+            }
+        });
+    }
+
+    @Test
+    public void selectionInTheTint() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var field = new TextField("text");
+                var area = new TextArea("text");
+                layOut(platform, field, area);
+                Color accent = accent(field);
+                double opacity = platform == MobileOs.IOS ? 0.2 : 0.4;
+                var highlight = (Path) field.lookup(".selection-highlight");
+                assertEquals(accent, highlight.getFill(), platform.name());
+                assertEquals(opacity, highlight.getOpacity(), 1e-6, platform.name());
+                // TextAreaSkin's paths, one per paragraph, are in a group
+                assertEquals(opacity, area.lookup(".selection-highlight").getOpacity(), 1e-6, platform + " area");
+            }
+        });
+    }
+
+    @Test
+    public void caretHiddenWithARange() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var area = FxPlatform.runAndWait(() -> new TextArea("Several lines\nof text"));
+            show(platform, field, area);
+            for (TextInputControl control : new TextInputControl[]{field, area}) {
+                String name = platform + " " + control.getClass().getSimpleName();
+                FxPlatform.runAndWait(() -> {
+                    control.requestFocus();
+                    control.positionCaret(4);
+                });
+                FxPlatform.waitForEvents();
+                assertEquals(1, FxPlatform.runAndWait(() -> caret(control).getOpacity()), name + " collapsed");
+                FxPlatform.runAndWait(() -> control.selectRange(4, 8));
+                FxPlatform.waitForEvents();
+                assertEquals(0, FxPlatform.runAndWait(() -> caret(control).getOpacity()), name + " with a range");
+                FxPlatform.runAndWait(control::deselect);
+                FxPlatform.waitForEvents();
+                assertEquals(1, FxPlatform.runAndWait(() -> caret(control).getOpacity()), name + " collapsed again");
+                assertFalse(FxPlatform.runAndWait(() -> handle(control, "start").isVisible() || handle(control, "end").isVisible()),
+                        name + " without handles");
+            }
+        }
+    }
+
+    @Test
+    public void handlesAtBothEndsOfASelection() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var area = FxPlatform.runAndWait(() -> new TextArea("Several lines\nof text"));
+            show(platform, field, area);
+            FxPlatform.runAndWait(() -> {
+                field.requestFocus();
+                field.selectRange(8, 4);
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                String name = platform + " field";
+                var start = handle(field, "start");
+                var end = handle(field, "end");
+                assertTrue(start.isVisible() && end.isVisible(), name);
+                Node highlight = field.lookup(".selection-highlight");
+                Bounds selection = field.sceneToLocal(highlight.localToScene(highlight.getLayoutBounds()));
+                assertEquals(selection.getMinX(), start.getLayoutX(), 1, name + " start");
+                assertEquals(selection.getMaxX(), end.getLayoutX(), 1, name + " end");
+                assertEquals(start.getLayoutY(), end.getLayoutY(), 0.5, name + " on one line");
+                double lineHeight = part(start, "stem").getHeight();
+                assertEquals(selection.getHeight(), lineHeight, 2, name + " the stem over the line");
+                if (platform == MobileOs.IOS) {
+                    // the dot above the start and below the end, on the bar
+                    assertEquals(0, part(start, "knob").getBoundsInParent().getMaxY(), 0.5, name);
+                    assertEquals(lineHeight, part(end, "knob").getBoundsInParent().getMinY(), 0.5, name);
+                    assertEquals(0, part(start, "knob").getBoundsInParent().getCenterX(), 0.5, name);
+                    assertEquals(2, part(start, "stem").getWidth(), name);
+                    // UITextField's of iOS 27
+                    assertEquals(16, part(start, "knob").getWidth(), name);
+                    assertEquals(16, part(end, "knob").getHeight(), name);
+                } else {
+                    // both drops under the line, pointing at their end from outside the selection
+                    assertEquals(lineHeight, part(start, "knob").getBoundsInParent().getMinY(), 0.5, name);
+                    assertEquals(lineHeight, part(end, "knob").getBoundsInParent().getMinY(), 0.5, name);
+                    assertEquals(0, part(start, "knob").getBoundsInParent().getMaxX(), 0.5, name);
+                    assertEquals(0, part(end, "knob").getBoundsInParent().getMinX(), 0.5, name);
+                    assertEquals(0, part(start, "stem").getWidth(), name);
+                }
+            });
+            FxPlatform.runAndWait(() -> {
+                area.requestFocus();
+                // from "eral" to "of t"
+                area.selectRange(3, 18);
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                String name = platform + " area";
+                var start = handle(area, "start");
+                var end = handle(area, "end");
+                assertTrue(start.isVisible() && end.isVisible(), name);
+                assertFalse(handle(field, "start").isVisible() || handle(field, "end").isVisible(), name + " the field lost the focus");
+                double lineHeight = part(start, "stem").getHeight();
+                assertEquals(lineHeight, end.getLayoutY() - start.getLayoutY(), 0.5, name + " the end on the second line");
+                assertTrue(end.getLayoutX() < start.getLayoutX(), name + " \"of t\" ends left of where \"eral\" starts");
+            });
+        }
+    }
+
+    @Test
+    public void handlesFollowTheScrolledText() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("A rather long text that scrolls inside the field"));
+        show(MobileOs.IOS, field);
+        int length = field.getLength();
+        FxPlatform.runAndWait(() -> {
+            field.requestFocus();
+            field.selectRange(0, length);
+        });
+        FxPlatform.waitForEvents();
+        double end = FxPlatform.runAndWait(() -> {
+            assertFalse(handle(field, "start").isVisible(), "the start scrolled out");
+            assertTrue(handle(field, "end").isVisible(), "the end at the caret");
+            return handle(field, "end").getLayoutX();
+        });
+        FxPlatform.runAndWait(() -> field.selectRange(length, 0));
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertTrue(handle(field, "start").isVisible(), "the start at the caret");
+            assertFalse(handle(field, "end").isVisible(), "the end scrolled out");
+            assertTrue(handle(field, "start").getLayoutX() < end);
+        });
+    }
+
+    @Test
+    public void handlesStayOnTheTextInAMovedParent() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var parent = FxPlatform.runAndWait(() -> new VBox(field));
+        show(MobileOs.IOS, parent);
+        FxPlatform.runAndWait(() -> {
+            field.requestFocus();
+            field.selectRange(4, 8);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            parent.setTranslateX(40);
+            parent.setTranslateY(60);
+            field.setPrefWidth(200);
+            parent.applyCss();
+            parent.layout();
+            var start = handle(field, "start");
+            var end = handle(field, "end");
+            assertTrue(start.isVisible() && end.isVisible());
+            Node highlight = field.lookup(".selection-highlight");
+            Bounds selection = field.sceneToLocal(highlight.localToScene(highlight.getLayoutBounds()));
+            assertEquals(selection.getMinX(), start.getLayoutX(), 1, "start");
+            assertEquals(selection.getMaxX(), end.getLayoutX(), 1, "end");
+            assertEquals(selection.getMinY(), start.getLayoutY(), 1, "on the line");
+        });
+    }
+
+    @Test
+    public void areaHandlesFollowTheScrolledText() throws Exception {
+        var area = FxPlatform.runAndWait(() -> {
+            var lines = new StringBuilder("first");
+            for (int i = 0; i < 40; i++) {
+                lines.append("\nline ").append(i);
+            }
+            var control = new TextArea(lines.toString());
+            control.setPrefRowCount(4);
+            return control;
+        });
+        show(MobileOs.IOS, area);
+        FxPlatform.runAndWait(() -> {
+            area.requestFocus();
+            area.selectRange(0, 5);
+            area.setScrollTop(0);
+        });
+        FxPlatform.waitForEvents();
+        double top = FxPlatform.runAndWait(() -> {
+            assertTrue(handle(area, "start").isVisible(), "the first line in view");
+            return handle(area, "end").getLayoutY();
+        });
+        FxPlatform.runAndWait(() -> area.setScrollTop(10));
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> assertEquals(top - 10, handle(area, "end").getLayoutY(), 0.5, "moved with the text"));
+        FxPlatform.runAndWait(() -> area.setScrollTop(200));
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertFalse(handle(area, "start").isVisible(), "the first line scrolled out");
+            assertFalse(handle(area, "end").isVisible(), "the first line scrolled out");
+        });
+    }
+
+    @Test
+    public void noHandlesWithoutFocus() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var other = FxPlatform.runAndWait(() -> new TextField("other"));
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var area = FxPlatform.runAndWait(() -> new TextArea("Several lines\nof text"));
+            show(platform, other, field, area);
+            FxPlatform.runAndWait(() -> {
+                other.requestFocus();
+                field.selectRange(4, 8);
+                area.selectRange(3, 18);
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                for (TextInputControl control : new TextInputControl[]{field, area}) {
+                    String name = platform + " " + control.getClass().getSimpleName();
+                    assertFalse(handle(control, "start").isVisible(), name);
+                    assertFalse(handle(control, "end").isVisible(), name);
+                }
+            });
+        }
+    }
+
+    @Test
+    public void labelFloatsOnFocusAndText() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var field = new TextField();
+            field.setPromptText("Name");
+            layOut(MobileOs.ANDROID, field);
+            assertInstanceOf(MaterialTextFieldSkin.class, field.getSkin());
+            var label = (Label) field.lookup(".floating-label");
+            assertEquals("Name", label.getText());
+            assertEquals(1, label.getScaleX());
+            assertEquals(0, label.getTranslateY());
+            field.setText("Ada");
+            assertEquals(0.75, label.getScaleX());
+            assertEquals(0, label.getBoundsInParent().getCenterY(), 0.5, "on the outline");
+            assertEquals(field.snappedLeftInset() - label.snappedLeftInset(), label.getBoundsInParent().getMinX(), 0.5,
+                    "from the left edge");
+            field.setText("");
+            assertEquals(1, label.getScaleX());
+        });
+    }
+
+    // Material's outlined field, which the pickers have around their text and buttons
+    @Test
+    public void androidFieldsAreAsTallAsTheTextField() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var controls = new Control[]{new TextField(), new PasswordField(), new ComboBox<String>(), new ChoiceBox<String>(),
+                    new DatePicker(), new Spinner<Integer>(0, 10, 3)};
+            layOut(MobileOs.ANDROID, controls);
+            for (Control control : controls) {
+                assertEquals(56, control.getHeight(), control.getClass().getSimpleName());
+            }
+        });
+    }
+
+    // a FormField's field is the plain outlined field, its text as far in
+    @Test
+    public void androidFormFieldIsThePlainField() throws Exception {
+        var plain = FxPlatform.runAndWait(() -> new TextField("Ada"));
+        var form = FxPlatform.runAndWait(() -> new FormField("Name", "Ada"));
+        show(MobileOs.ANDROID, FxPlatform.runAndWait(() -> {
+            plain.setPromptText("Name");
+            return new VBox(plain, form);
+        }));
+        FxPlatform.runAndWait(() -> {
+            assertEquals(plain.getPadding(), form.getField().getPadding());
+            assertEquals(plain.getHeight(), form.getField().getHeight());
+        });
+    }
+
+    @Test
+    public void iosKeepsThePrompt() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var field = new TextField();
+            field.setPromptText("Name");
+            layOut(MobileOs.IOS, field);
+            assertInstanceOf(CaretTextFieldSkin.class, field.getSkin());
+            assertFalse(field.getSkin() instanceof MaterialTextFieldSkin);
+            assertNull(field.lookup(".floating-label"));
+        });
+    }
+
+    // UITextField's rounded rect of iOS 27: 34 pt inside the 44 pt target, radius 5, an outline of one pixel at 3x,
+    // the text 7 pt in
+    @Test
+    public void iosRectInsideTheTarget() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var password = FxPlatform.runAndWait(PasswordField::new);
+        var area = FxPlatform.runAndWait(() -> new TextArea("Several lines\nof text"));
+        var combo = FxPlatform.runAndWait(() -> new ComboBox<String>());
+        var spinner = FxPlatform.runAndWait(() -> new Spinner<Integer>(0, 10, 3));
+        var plainForm = FxPlatform.runAndWait(() -> new FormField("Name", "Ada"));
+        var form = FxPlatform.runAndWait(() -> new FormField("Address", "10.0.0."));
+        show(MobileOs.IOS, FxPlatform.runAndWait(() -> {
+            combo.setEditable(true);
+            spinner.setEditable(true);
+            form.setProblem("Not an IP address");
+            return new VBox(field, password, area, combo, spinner, plainForm, form);
+        }));
+        FxPlatform.runAndWait(() -> {
+            field.requestFocus();
+            field.positionCaret(4);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            Bounds caret = field.sceneToLocal(caret(field).localToScene(caret(field).getLayoutBounds()));
+            assertTrue(caret.getMinY() >= 5 && caret.getMaxY() <= 39, "the caret inside the rect at " + caret);
+            assertEquals(22, caret.getCenterY(), 0.5, "the caret in the middle");
+            field.selectRange(4, 8);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            // the node with the rect, the one with the target around it, and the text
+            var rects = new Region[]{field, password, combo, spinner.getEditor(), plainForm.getField(), form.getField()};
+            var targets = new Region[]{field, password, combo, spinner, plainForm.getField(), form.getField()};
+            var texts = new TextField[]{field, password, combo.getEditor(), spinner.getEditor(), plainForm.getField(), form.getField()};
+            for (int i = 0; i < rects.length; i++) {
+                String name = targets[i].getClass().getSimpleName() + " " + i;
+                assertEquals(44, targets[i].getHeight(), name + " target");
+                var outline = rects[i].getBackground().getFills().get(0);
+                var fill = rects[i].getBackground().getFills().get(1);
+                Bounds node = targets[i].sceneToLocal(rects[i].localToScene(rects[i].getLayoutBounds()));
+                assertEquals(5, node.getMinY() + outline.getInsets().getTop(), name + " top");
+                assertEquals(34, node.getHeight() - outline.getInsets().getTop() - outline.getInsets().getBottom(), name + " height");
+                assertEquals(5, outline.getRadii().getTopLeftHorizontalRadius(), name + " radius");
+                // a third of a pixel, the outline of a problem stays wider
+                double width = targets[i] == form.getField() ? 0.5 : 1 / 3.0;
+                assertEquals(width, fill.getInsets().getTop() - outline.getInsets().getTop(), 1e-6, name + " outline");
+                assertEquals(width, fill.getInsets().getLeft() - outline.getInsets().getLeft(), 1e-6, name + " outline");
+                var text = texts[i].lookup(".text");
+                Bounds line = text.localToScene(text.getLayoutBounds());
+                assertEquals(22, targets[i].sceneToLocal(line).getCenterY(), 0.5, name + " text in the middle");
+                assertEquals(7, rects[i].sceneToLocal(line).getMinX() - outline.getInsets().getLeft(), 0.5, name + " text inset");
+            }
+            assertEquals(0, area.getBackground().getFills().get(0).getInsets().getTop(), "a TextArea is its own box");
+            // the selection and its handles are on the text
+            Node highlight = field.lookup(".selection-highlight");
+            Bounds selection = field.sceneToLocal(highlight.localToScene(highlight.getLayoutBounds()));
+            assertTrue(selection.getMinY() >= 5 && selection.getMaxY() <= 39, "the selection inside the rect at " + selection);
+            assertEquals(22, selection.getCenterY(), 0.5, "the selection in the middle");
+            assertEquals(selection.getMinY(), handle(field, "start").getLayoutY(), 1, "the handles on the line");
+            assertEquals(selection.getMinY(), handle(field, "end").getLayoutY(), 1, "the handles on the line");
+        });
+    }
+
+    // a DatePicker's field is the text field's rect, the calendar button at its end is as tall as the target
+    @Test
+    public void iosDatePickerInTheFieldsRect() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var field = new TextField("10/11/2026");
+            var date = new DatePicker(LocalDate.of(2026, 10, 11));
+            var fixed = new DatePicker(LocalDate.of(2026, 10, 11));
+            fixed.setEditable(false);
+            layOut(MobileOs.IOS, field, date, fixed);
+            var text = field.lookup(".text");
+            Bounds line = field.sceneToLocal(text.localToScene(text.getLayoutBounds()));
+            for (DatePicker picker : new DatePicker[]{date, fixed}) {
+                String name = picker.isEditable() ? "editable" : "not editable";
+                assertEquals(field.getHeight(), picker.getHeight(), name + " target");
+                for (int i = 0; i < 2; i++) {
+                    var expected = field.getBackground().getFills().get(i);
+                    var fill = picker.getBackground().getFills().get(i);
+                    assertEquals(expected.getInsets(), fill.getInsets(), name + " fill " + i);
+                    assertEquals(expected.getRadii(), fill.getRadii(), name + " fill " + i);
+                }
+                assertTrue(picker.getEditor().getBackground().getFills().stream().allMatch(fill -> Color.TRANSPARENT.equals(fill.getFill())),
+                        name + " without a second field around its text");
+                var pickerText = picker.getEditor().lookup(".text");
+                Bounds pickerLine = picker.sceneToLocal(pickerText.localToScene(pickerText.getLayoutBounds()));
+                assertEquals(line.getMinX(), pickerLine.getMinX(), 0.5, name + " text inset");
+                assertEquals(line.getCenterY(), pickerLine.getCenterY(), 0.5, name + " text in the middle");
+                var button = (Region) picker.lookup(".arrow-button");
+                assertEquals(picker.getHeight(), button.getHeight(), name + " calendar button");
+                assertEquals(picker.getWidth(), button.getBoundsInParent().getMaxX(), name + " calendar button");
+            }
+        });
+    }
+
+    @Test
+    public void passwordMaskedWithThePhonesDot() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var password = new PasswordField();
+                password.setText("abc");
+                var field = new TextField("a\u25cfb");
+                layOut(platform, password, field);
+                assertEquals("\u2022\u2022\u2022", ((Text) password.lookup(".text")).getText(), platform.name());
+                assertEquals("a\u25cfb", ((Text) field.lookup(".text")).getText(), platform + " a text field shows its text");
+            }
+        });
+    }
+
+    private static Path caret(TextInputControl control) {
+        return (Path) control.lookup(".caret");
+    }
+
+    private static Region handle(TextInputControl control, String end) {
+        return (Region) control.lookup(".text-handle." + end);
+    }
+
+    private static Region part(Node handle, String styleClass) {
+        return (Region) handle.lookup("." + styleClass);
+    }
+
+    // shown, a control has the focus only in a showing window
+    private static void show(MobileOs platform, TextInputControl... controls) throws Exception {
+        show(platform, FxPlatform.runAndWait(() -> new VBox(controls)));
+    }
+
+    private static void show(MobileOs platform, Parent root) throws Exception {
+        FxPlatform.showScene(() -> {
+            var scene = new Scene(root, 300, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+            scene.getPreferences().setColorScheme(ColorScheme.LIGHT);
+            scene.getPreferences().setReducedMotion(true);
+            return scene;
+        }, 300, 400);
+        FxPlatform.waitForEvents();
+    }
+
+    private static void layOut(MobileOs platform, Control... controls) {
+        var root = new VBox(controls);
+        var scene = new Scene(root, 300, 400);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setColorScheme(ColorScheme.LIGHT);
+        // the label jumps
+        scene.getPreferences().setReducedMotion(true);
+        root.applyCss();
+        root.layout();
+        root.applyCss();
+        root.layout();
+    }
+
+    // the theme's -color-accent where the control is
+    private static Color accent(Control control) {
+        var probe = new Region();
+        probe.setStyle("-fx-background-color: -color-accent;");
+        var parent = (VBox) control.getParent();
+        parent.getChildren().add(probe);
+        probe.applyCss();
+        parent.getChildren().remove(probe);
+        return (Color) probe.getBackground().getFills().get(0).getFill();
+    }
+
+}

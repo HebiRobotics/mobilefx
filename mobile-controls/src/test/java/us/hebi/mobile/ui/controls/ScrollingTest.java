@@ -1,0 +1,1477 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.animation.Animation;
+import javafx.collections.FXCollections;
+import javafx.css.PseudoClass;
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBase;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Slider;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.skin.VirtualFlow;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.scene.transform.Scale;
+import javafx.scene.transform.Translate;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The curves past an edge: UIScrollView's rubber band and its inverse, Android 12's stretch, and
+ * the springs that bring either back, and the press that a scroll cancels, or that a control which the finger
+ * rested on keeps on iOS. A flicked page goes on as far and as long as UIScrollView's and RecyclerView's, at the
+ * speed of the finger's samples. The scroller's clock is the test's and its fling is played by hand.
+ *
+ * @author Florian Enner
+ * @since 09 Oct 2026
+ */
+public class ScrollingTest {
+
+    @Test
+    public void rubberBandLikeUIScrollView() {
+        double height = 800;
+        assertEquals(0, Scrolling.rubberBand(0, height), 0);
+        // (1 - 1 / (x * 0.55 / d + 1)) * d
+        assertEquals(51.46, Scrolling.rubberBand(100, height), 0.01);
+        assertEquals(-51.46, Scrolling.rubberBand(-100, height), 0.01, "the same past the top");
+        assertEquals(283.87, Scrolling.rubberBand(height, height), 0.01, "a whole screen of finger moves it a third");
+        assertTrue(Scrolling.rubberBand(1E6, height) < height, "never a whole viewport");
+
+        // slower than the finger from the first pixel on, and slower still the farther out
+        double h = 1E-3;
+        assertEquals(0.55, Scrolling.rubberBand(h, height) / h, 1E-3);
+        double previous = Double.MAX_VALUE;
+        for (double x = 0; x < 2000; x += 50) {
+            double slope = (Scrolling.rubberBand(x + 1, height) - Scrolling.rubberBand(x, height));
+            assertTrue(slope > 0 && slope < previous, "slope " + slope + " at " + x);
+            previous = slope;
+        }
+
+        for (double x : new double[]{-1500, -300, -1, 0, 1, 42, 300, 1500}) {
+            assertEquals(x, Scrolling.rubberBandOvershoot(Scrolling.rubberBand(x, height), height), 1E-6, "inverse at " + x);
+        }
+    }
+
+    @Test
+    public void stretchLikeEdgeEffect() {
+        double height = 800;
+        assertEquals(0, Scrolling.stretch(0, height), 0);
+        // dampStretchVector: 0.016 * d + 0.016 * (1 - exp(-d * e / 0.33)) for d pulled viewports
+        assertEquals(0.0123, Scrolling.stretch(100, height), 1E-4);
+        assertEquals(0.0320, Scrolling.stretch(height, height), 1E-4);
+        assertEquals(Scrolling.stretch(height, height), Scrolling.stretch(5 * height, height), 0, "stops at a pulled viewport");
+        assertEquals(Scrolling.stretch(200, height), Scrolling.stretch(-200, height), 0, "the same at either edge");
+        assertEquals(0, Scrolling.stretch(100, 0), 0, "before the first layout");
+
+        double previous = -1;
+        for (double pulled = 0; pulled <= height; pulled += 20) {
+            double stretch = Scrolling.stretch(pulled, height);
+            assertTrue(stretch > previous, "grows with the pull at " + pulled);
+            previous = stretch;
+        }
+    }
+
+    @Test
+    public void stretchKeepsThePulledEdge() {
+        double height = 800, range = 1200;
+        double scale = 1 + Scrolling.stretch(-200, height);
+
+        // pulled down at the top, the first row stays at the top and the rest moves down
+        var top = new Scale(1, scale, 0, Scrolling.stretchPivot(-200, 0, height));
+        assertEquals(0, top.transform(0, 0).getY(), 1E-9);
+        assertTrue(top.transform(0, 400).getY() > 400, "moves toward the finger");
+
+        // pulled up at the bottom, the last row stays at the bottom and the rest moves up
+        var bottom = new Scale(1, scale, 0, Scrolling.stretchPivot(200, range, height));
+        assertEquals(range + height, bottom.transform(0, range + height).getY(), 1E-9);
+        assertTrue(bottom.transform(0, range + 400).getY() < range + 400, "moves toward the finger");
+
+        // the same sideways, scrolled into the middle
+        var left = new Scale(scale, 1, Scrolling.stretchPivot(-200, 300, height), 0);
+        assertEquals(300, left.transform(300, 0).getX(), 1E-9);
+        assertTrue(left.transform(700, 0).getX() > 700);
+        var right = new Scale(scale, 1, Scrolling.stretchPivot(200, 300, height), 0);
+        assertEquals(1100, right.transform(1100, 0).getX(), 1E-9);
+        assertTrue(right.transform(700, 0).getX() < 700);
+    }
+
+    @Test
+    public void skinDoesNotPanAlong() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            var rows = new VBox();
+            for (int i = 0; i < 40; i++) {
+                var row = new Region();
+                row.setPrefHeight(50);
+                rows.getChildren().add(row);
+            }
+            var scroll = new ScrollPane(rows);
+            scroll.setPrefSize(300, 400);
+            new Scene(scroll);
+            Scrolling.install(scroll);
+            scroll.applyCss();
+            scroll.layout();
+            scroll.setVvalue(scroll.getVmax());
+
+            // with INPUT_TOUCH the skin pans past the edges by itself, on the S20 the end moved up with the finger
+            int[] skinDrags = new int[1];
+            scroll.lookup(".viewport").addEventHandler(MouseEvent.MOUSE_DRAGGED, event -> skinDrags[0]++);
+            var last = rows.getChildren().get(rows.getChildren().size() - 1);
+            fire(last, MouseEvent.MOUSE_PRESSED, 300);
+            for (double y = 290; y >= 100; y -= 10) {
+                fire(last, MouseEvent.MOUSE_DRAGGED, y);
+            }
+            fire(last, MouseEvent.MOUSE_RELEASED, 100);
+            assertEquals(0, skinDrags[0], "drags that reached the skin");
+            assertEquals(scroll.getVmax(), scroll.getVvalue(), 0);
+
+            // a finger beside content narrower than the viewport, e.g. right of the sampler's lines, is on the skin's
+            // pane that holds the content, where with INPUT_TOUCH the skin panned it a second time and on past the end
+            var beside = rows.getParent();
+            fire(beside, MouseEvent.MOUSE_PRESSED, 300);
+            for (double y = 290; y >= 100; y -= 10) {
+                fire(beside, MouseEvent.MOUSE_DRAGGED, y);
+            }
+            fire(beside, MouseEvent.MOUSE_RELEASED, 100);
+            assertEquals(0, skinDrags[0], "drags beside the content that reached the skin");
+            assertEquals(scroll.getVmax(), scroll.getVvalue(), 0);
+        });
+    }
+
+    private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {
+        Event.fireEvent(target, new MouseEvent(type, 150, sceneY, 150, sceneY, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    @Test
+    public void scrollCancelsThePress() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            int[] taps = new int[1];
+            int[] fired = new int[1];
+            var row = new ListRow();
+            row.setTitle("Row");
+            row.gestures().onTap(() -> taps[0]++);
+            var button = new Button("Button");
+            button.setOnAction(event -> fired[0]++);
+            var buttonRow = new ListRow(false);
+            buttonRow.setTitle("Button row");
+            buttonRow.getTrailing().getChildren().add(button);
+            var rows = new VBox(row, buttonRow);
+            for (int i = 0; i < 40; i++) {
+                rows.getChildren().add(new ListRow());
+            }
+            var scroll = new ScrollPane(rows);
+            scroll.setFitToWidth(true);
+            var scene = new Scene(scroll, 300, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(false);
+            Scrolling.install(scroll);
+            scroll.applyCss();
+            scroll.applyCss();
+            scroll.layout();
+
+            // the row's own press and a button's in a row, from its text
+            for (var target : new Node[]{row.getTitleLabel(), button}) {
+                var pressable = target == button ? button : row;
+                double y = centerY(target);
+                fire(target, MouseEvent.MOUSE_PRESSED, y);
+                fire(target, MouseEvent.MOUSE_DRAGGED, y - Gestures.TOUCH_SLOP / 2);
+                assertTrue(isPressed(pressable), pressable + " pressed within the slop");
+                assertTrue(isRippling(pressable), pressable + " ripples within the slop");
+                for (double to = y - 10; to >= y - 60; to -= 10) {
+                    fire(target, MouseEvent.MOUSE_DRAGGED, to);
+                }
+                assertTrue(Scrolling.getOffset(scroll) > 0, "scrolled");
+                assertFalse(isPressed(pressable), pressable + " pressed while scrolling");
+                assertFalse(isRippling(pressable), pressable + " ripples while scrolling");
+                fire(target, MouseEvent.MOUSE_RELEASED, y - 60);
+                // the drags came all at once, a press catches the fling they started
+                fire(rows, MouseEvent.MOUSE_PRESSED, y);
+                fire(rows, MouseEvent.MOUSE_RELEASED, y);
+                scroll.setVvalue(0);
+                scroll.layout();
+            }
+            assertEquals(0, taps[0], "row taps after a scroll");
+            assertEquals(0, fired[0], "button actions after a scroll");
+
+            // a tap in place still shows the press and acts
+            for (var target : new Node[]{row.getTitleLabel(), button}) {
+                var pressable = target == button ? button : row;
+                double y = centerY(target);
+                fire(target, MouseEvent.MOUSE_PRESSED, y);
+                assertTrue(isPressed(pressable), pressable + " pressed by a tap");
+                fire(target, MouseEvent.MOUSE_RELEASED, y);            }
+            assertEquals(1, taps[0], "row taps");
+            assertEquals(1, fired[0], "button actions");
+        });
+    }
+
+    // UIScrollView: 0.0 pt of scroll and the control acts at the lift after a rest of 0.10 s, it scrolls after 0.05 s
+    @Test
+    public void restedPressStaysWithAControlOnIos() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                for (long restMillis : new long[]{50, 120}) {
+                    String name = platform + " after " + restMillis + " ms";
+                    boolean kept = platform == MobileOs.IOS && restMillis == 120;
+                    int[] fired = new int[1];
+                    var button = new Button("Button");
+                    button.setOnAction(event -> fired[0]++);
+                    // tall enough that the finger lifts on it
+                    button.setMinHeight(200);
+                    var scroll = page(platform, button);
+                    long[] nanos = clock(scroll);
+                    double y = centerY(button);
+                    fire(button, MouseEvent.MOUSE_PRESSED, y);
+                    nanos[0] += restMillis * 1_000_000;
+                    for (double to = y - 10; to >= y - 80; to -= 10) {
+                        fire(button, MouseEvent.MOUSE_DRAGGED, to);
+                    }
+                    assertEquals(kept, Scrolling.getOffset(scroll) == 0, name + " the page stays at " + Scrolling.getOffset(scroll));
+                    assertEquals(kept, button.isArmed(), name + " armed");
+                    fire(button, MouseEvent.MOUSE_RELEASED, y - 80);
+                    assertEquals(kept ? 1 : 0, fired[0], name + " fires at the lift");
+                }
+            }
+        });
+    }
+
+    // the handlers' times bunch while the FX thread is busy, the system's samples of the finger tell its rest
+    @Test
+    public void restedPressBySystemSamples() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            var touch = new TouchSamples[1];
+            try {
+                MobileTheme.setSystemTouch(() -> touch[0]);
+                // [ms] of the handlers and of the system's samples
+                for (long[] rest : new long[][]{{120, 40}, {50, 120}}) {
+                    String name = rest[0] + " ms by the handlers, " + rest[1] + " ms by the samples";
+                    boolean kept = rest[1] >= 100;
+                    var button = new Button("Button");
+                    button.setMinHeight(200);
+                    var scroll = page(MobileOs.IOS, button);
+                    long[] nanos = clock(scroll);
+                    double y = centerY(button);
+                    fire(button, MouseEvent.MOUSE_PRESSED, y);
+                    nanos[0] += rest[0] * 1_000_000;
+                    // a finger that is still down and left the slop after its rest
+                    touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS, UPTIME_NANOS + rest[1] * 1_000_000},
+                            new double[]{150, 150}, new double[]{y, y - 10});
+                    for (double to = y - 10; to >= y - 80; to -= 10) {
+                        fire(button, MouseEvent.MOUSE_DRAGGED, to);
+                    }
+                    assertEquals(kept, Scrolling.getOffset(scroll) == 0, name + " the page stays at " + Scrolling.getOffset(scroll));
+                    assertEquals(kept, button.isArmed(), name + " armed");
+                    fire(button, MouseEvent.MOUSE_RELEASED, y - 80);
+                }
+            } finally {
+                MobileTheme.setSystemTouch(null);
+            }
+        });
+    }
+
+    @Test
+    public void restedPressOnARowScrolls() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            int[] taps = new int[1];
+            var row = new ListRow();
+            row.setTitle("Row");
+            row.gestures().onTap(() -> taps[0]++);
+            var scroll = page(MobileOs.IOS, row);
+            long[] nanos = clock(scroll);
+            double y = centerY(row.getTitleLabel());
+            fire(row.getTitleLabel(), MouseEvent.MOUSE_PRESSED, y);
+            nanos[0] += 120_000_000;
+            for (double to = y - 10; to >= y - 80; to -= 10) {
+                fire(row.getTitleLabel(), MouseEvent.MOUSE_DRAGGED, to);
+            }
+            assertTrue(Scrolling.getOffset(scroll) > 0, "scrolled");
+            assertFalse(isPressed(row));
+            fire(row.getTitleLabel(), MouseEvent.MOUSE_RELEASED, y - 80);
+            assertEquals(0, taps[0]);
+        });
+    }
+
+    @Test
+    public void controlsThatKeepARestedPress() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            var segments = new SegmentedControl("One", "Two");
+            var spinner = new Spinner<Integer>(0, 10, 3);
+            var row = new ListRow();
+            var inRow = new CheckBox();
+            row.getTrailing().getChildren().add(inRow);
+            var area = new TextArea("Area");
+            var scroll = page(MobileOs.IOS, new Button("Button"), new ToggleButton("Toggle"), new CheckBox("Check"),
+                    new RadioButton("Radio"), new MenuButton("Menu"), new FilterChip("Chip"), new Switch(), segments, spinner, new TextField("Field"), new PasswordField(), row, area,
+                    new Label("Label"), new Slider());
+            long rest = Gestures.CONTROL_REST_NANOS;
+            for (Node node : ((VBox) scroll.getContent()).getChildren()) {
+                boolean control = node instanceof ButtonBase || node instanceof TextField
+                        || node == segments || node == spinner;
+                assertEquals(control, Gestures.isKeptByControl(node, scroll, rest), node.toString());
+                assertFalse(Gestures.isKeptByControl(node, scroll, rest - 1), "sooner " + node);
+            }
+            for (Node part : new Node[]{segments.getSegments().get(1), spinner.lookup(".increment-arrow-button"),
+                    spinner.lookup(".decrement-arrow-button"), spinner.getEditor(), inRow}) {
+                assertTrue(Gestures.isKeptByControl(part, scroll, rest), part.toString());
+            }
+            assertFalse(Gestures.isKeptByControl(row.getTitleLabel(), scroll, rest), "a row's own press");
+            assertNotNull(area.lookup(".content"));
+            assertFalse(Gestures.isKeptByControl(area.lookup(".content"), scroll, rest), "inside a text area");
+            assertFalse(Gestures.isKeptByControl(scroll.getContent(), scroll, rest), "the page");
+        });
+    }
+
+    // UIScrollView: tau 0.4995 s at every speed, over at about 10 pt/s. RecyclerView: OverScroller's spline, which
+    // ends at rest. Either a frame at a time, where the content follows the curve's place and no summed up speed.
+    @Test
+    public void flingGoesAsFarAsThePlatforms() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            assertEquals(494.5, nativeDistance(MobileOs.IOS, 1000), 0.05);
+            assertEquals(2.30, nativeSeconds(MobileOs.IOS, 1000), 0.005);
+            assertEquals(194.3, nativeDistance(MobileOs.ANDROID, 1000), 0.05);
+            assertEquals(0.555, nativeSeconds(MobileOs.ANDROID, 1000), 0.0005);
+            for (MobileOs platform : PLATFORMS) {
+                for (double speed : new double[]{500, 1000, 3000, 8000, -1000}) {
+                    String name = platform + " at " + speed + " px/s";
+                    var scroll = longPage(platform);
+                    scrollTo(scroll, 10000);
+                    var fling = flick(scroll, speed, 16, 1, 0).fling;
+                    double released = Scrolling.getOffset(scroll);
+                    assertEquals(Animation.Status.RUNNING, fling.getStatus(), name);
+                    double seconds = fling.getCycleDuration().toSeconds();
+                    assertEquals(nativeSeconds(platform, speed), seconds, 1E-3, name);
+
+                    // from the speed of the release, slower with every frame
+                    double previous = released, step = Double.MAX_VALUE;
+                    for (double t = FRAME_SECONDS; t < seconds; t += FRAME_SECONDS) {
+                        fling.interpolate(t / seconds);
+                        double moved = (Scrolling.getOffset(scroll) - previous) * Math.signum(speed);
+                        assertTrue(moved > 0 && moved < step, name + " after " + t + " s: " + moved);
+                        if (step == Double.MAX_VALUE) {
+                            double first = Math.abs(speed) * FRAME_SECONDS;
+                            assertEquals(first, moved, 0.05 * first, name + " in the first frame");
+                        }
+                        step = moved;
+                        previous = Scrolling.getOffset(scroll);
+                    }
+                    fling.interpolate(1);
+                    assertEquals(released + nativeDistance(platform, speed), Scrolling.getOffset(scroll), WAY_TOLERANCE, name);
+                    assertEquals(platform == MobileOs.IOS ? 10 : 0, Math.abs(fling.velocity), platform == MobileOs.IOS ? 0.05 : 1,
+                            name + " at the end");
+                    assertEquals(Animation.Status.STOPPED, fling.getStatus(), name);
+                    assertFalse(fling.running, name);
+                }
+            }
+        });
+    }
+
+    @Test
+    public void flingRestsInThePulses() throws Exception {
+        var scene = FxPlatform.showScene(() -> longPage(MobileOs.ANDROID).getScene(), 300, 400);
+        FxPlatform.waitForEvents();
+        var scroll = (ScrollPane) scene.getRoot();
+        var fling = FxPlatform.runAndWait(() -> Scrolling.install(scroll).fling);
+        double released = FxPlatform.runAndWait(() -> {
+            flick(scroll, 1000, 16, 1, 0);
+            assertTrue(fling.running, "flung");
+            return Scrolling.getOffset(scroll);
+        });
+        FxPlatform.waitFor(3, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !fling.running));
+        FxPlatform.runAndWait(() -> {
+            assertEquals(Animation.Status.STOPPED, fling.getStatus());
+            assertEquals(released + nativeDistance(MobileOs.ANDROID, 1000), Scrolling.getOffset(scroll), WAY_TOLERANCE);
+        });
+    }
+
+    // e.g. for a snapshot of the harness, a fling into the end rests at it
+    @Test
+    public void finishTransitionsEndsAFling() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var scroll = longPage(platform);
+                var shell = new Shell();
+                scroll.getScene().setRoot(shell);
+                shell.getChildren().add(scroll);
+                shell.applyCss();
+                shell.layout();
+                var scrolling = flick(scroll, 3000, 16, 1, 0);
+                double released = Scrolling.getOffset(scroll);
+                assertTrue(scrolling.fling.running, platform + " flung");
+                shell.finishTransitions();
+                assertFalse(scrolling.fling.running, platform.name());
+                assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
+                assertEquals(nativeDistance(platform, 3000), Scrolling.getOffset(scroll) - released, WAY_TOLERANCE, platform + " where it ends");
+
+                double range = scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
+                // released 100 px before the end
+                scrollTo(scroll, range - 100 - 3000 * 16 * TOUCH_NANOS * 1E-9);
+                flick(scroll, 3000, 16, 1, 0);
+                assertTrue(scrolling.fling.running, platform + " flung");
+                shell.finishTransitions();
+                assertFalse(scrolling.fling.running, platform.name());
+                assertEquals(Animation.Status.STOPPED, scrolling.bounce.getStatus(), platform + " no bounce");
+                assertEquals(range, Scrolling.getOffset(scroll), 1E-6, platform + " at the end");
+                assertEquals(0, pastTheEdge(scroll.getContent()), 0, platform.name());
+            }
+        });
+    }
+
+    // UIScrollView was not measured below 304 pt/s. ViewConfiguration: 50 to 8000 dp/s, as measured on the S20.
+    @Test
+    public void flingsWithinThePlatformsSpeeds() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                boolean ios = platform == MobileOs.IOS;
+                var scroll = longPage(platform);
+                var fling = flick(scroll, ios ? 200 : 40, 40, 1, 0).fling;
+                assertTrue(Scrolling.getOffset(scroll) > 0, platform + " scrolled under the finger");
+                assertEquals(Animation.Status.STOPPED, fling.getStatus(), platform + " stays after a slow release");
+
+                flick(scroll, ios ? 400 : 200, 16, 1, 0);
+                assertEquals(ios ? 194.8 : 11.9, land(scroll), 0.05, platform + " goes on after a faster one");
+            }
+            var scroll = longPage(MobileOs.ANDROID);
+            flick(scroll, 12000, 16, 1, 0);
+            assertEquals(nativeDistance(MobileOs.ANDROID, 8000), land(scroll), WAY_TOLERANCE, "no faster than 8000 px/s");
+        });
+    }
+
+    // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
+    @Test
+    public void queuedDragsFlingAsFar() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                long[] gaps = {0, 0, 20_000};
+                for (int i = 0; i < gaps.length; i++) {
+                    var scroll = longPage(platform);
+                    flick(scroll, 1000, 18, i == 0 ? 1 : 3, gaps[i]);
+                    assertEquals(nativeDistance(platform, 1000), land(scroll), WAY_TOLERANCE,
+                            platform + ", " + (i == 0 ? "a drag" : "three drags") + " a frame, " + gaps[i] + " ns apart");
+                }
+            }
+        });
+    }
+
+    @Test
+    public void flingsAtTheSpeedOfTheSystemsSamples() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                // a flick at 1000 px/s whose drags are all handled with the last one tells the handlers no speed
+                var bunched = longPage(platform);
+                var stays = flick(bunched, 1000, 18, 18, 0).fling;
+                assertEquals(Animation.Status.STOPPED, stays.getStatus(), platform + " by the handlers' times");
+
+                var touch = new TouchSamples[1];
+                try {
+                    MobileTheme.setSystemTouch(() -> touch[0]);
+                    var scroll = longPage(platform);
+                    touch[0] = sampled(false, 1000, 18, 0);
+                    flick(scroll, 1000, 18, 18, 0);
+                    assertEquals(nativeDistance(platform, 1000), land(scroll), WAY_TOLERANCE, platform + " by the system's samples");
+
+                    // the handlers see the flick, the system a finger that rested for 50 ms before it lifted
+                    touch[0] = sampled(false, 1000, 18, 50_000_000);
+                    var rested = flick(scroll, 1000, 18, 1, 0).fling;
+                    assertEquals(Animation.Status.STOPPED, rested.getStatus(), platform + " after a rest");
+
+                    // a finger that went down since is not the one of this release, which leaves the handlers' times
+                    touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
+                    flick(scroll, 1000, 18, 1, 0);
+                    assertEquals(nativeDistance(platform, 1000), land(scroll), WAY_TOLERANCE, platform + " with another finger down");
+
+                    // the device console's mouse events after a real finger lifted at 1000 px/s
+                    touch[0] = sampled(false, 1000, 18, 0);
+                    var console = longPage(platform);
+                    long[] nanos = clock(console);
+                    fire(console.getContent(), MouseEvent.MOUSE_PRESSED, finger(false, 500, 0), false);
+                    for (int i = 1; i <= 16; i++) {
+                        nanos[0] = i * TOUCH_NANOS;
+                        fire(console.getContent(), MouseEvent.MOUSE_DRAGGED, finger(false, 500, i), false);
+                    }
+                    fire(console.getContent(), MouseEvent.MOUSE_RELEASED, finger(false, 500, 16), false);
+                    assertEquals(nativeDistance(platform, 500), land(console), WAY_TOLERANCE, platform + " without a touch");
+
+                    // a row of chips takes the x of the samples, whose y stands still
+                    var chips = widePage(platform);
+                    touch[0] = sampled(true, 1000, 18, 0);
+                    var sideways = flick(chips, chips.getContent(), true, 1000, 18, 18, 0).fling;
+                    assertEquals(Animation.Status.RUNNING, sideways.getStatus(), platform + " sideways");
+                    double released = chips.getHvalue();
+                    sideways.interpolate(1);
+                    double range = chips.getContent().getLayoutBounds().getWidth() - chips.getViewportBounds().getWidth();
+                    assertEquals(nativeDistance(platform, 1000), (chips.getHvalue() - released) * range, WAY_TOLERANCE, platform + " sideways");
+                } finally {
+                    MobileTheme.setSystemTouch(null);
+                }
+            }
+        });
+    }
+
+    // a list moves its cells by the pixels of every frame, at the end of a fling by parts of one
+    @Test
+    public void listFlingsAsFarAsAPage() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, 500).mapToObj(i -> "Row " + i).toList()));
+                var scene = new Scene(list, 300, 400);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getPreferences().setReducedMotion(false);
+                list.applyCss();
+                list.applyCss();
+                list.layout();
+                var flow = (VirtualFlow<?>) list.lookup(".virtual-flow");
+                var fling = flick(flow, flow, false, 1000, 16, 1, 0).fling;
+                list.layout();
+                double released = offset(flow);
+                assertTrue(released > 100, platform + " scrolled under the finger: " + released);
+                assertEquals(Animation.Status.RUNNING, fling.getStatus(), platform.name());
+                double seconds = fling.getCycleDuration().toSeconds();
+                for (double t = FRAME_SECONDS; t < seconds; t += FRAME_SECONDS) {
+                    fling.interpolate(t / seconds);
+                    assertEquals(Animation.Status.RUNNING, fling.getStatus(), platform + " after " + t + " s");
+                }
+                fling.interpolate(1);
+                list.layout();
+                // the cells lie on whole pixels
+                assertEquals(released + nativeDistance(platform, 1000), offset(flow), 1, platform.name());
+            }
+        });
+    }
+
+    // [px] a list of rows of one height is scrolled
+    private static double offset(VirtualFlow<?> flow) {
+        var first = flow.getFirstVisibleCell();
+        return first.getIndex() * first.getHeight() - first.getLayoutY();
+    }
+
+    // stops in the frame of the touch and is no tap, as measured on both platforms. A page that barely moves any
+    // more leaves the press to what is under it.
+    @Test
+    public void pressCatchesAFling() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                int[] taps = new int[1];
+                var row = new ListRow();
+                row.setTitle("Row");
+                row.gestures().onTap(() -> taps[0]++);
+                var scroll = longPage(platform, row);
+                var scrolling = flick(scroll, 1000, 16, 1, 0);
+                scrolling.fling.interpolate(0.1);
+                assertTrue(scrolling.fling.velocity > 300, platform + " still at " + scrolling.fling.velocity + " px/s");
+                double caught = Scrolling.getOffset(scroll);
+                // the row is where the page took it, a synthesized press reaches it there
+                scroll.layout();
+                double y = centerY(row.getTitleLabel());
+                fire(row.getTitleLabel(), MouseEvent.MOUSE_PRESSED, y);
+                assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
+                assertTrue(scrolling.scrolledSincePress(), platform.name());
+                fire(row.getTitleLabel(), MouseEvent.MOUSE_RELEASED, y);
+                assertEquals(caught, Scrolling.getOffset(scroll), 0, platform + " where the press caught it");
+                assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
+                assertEquals(0, taps[0], platform + " taps of the press that stopped it");
+
+                flick(scroll, 1000, 16, 1, 0);
+                scrolling.fling.interpolate(0.9);
+                assertTrue(scrolling.fling.velocity < 100, platform + " down to " + scrolling.fling.velocity + " px/s");
+                scroll.layout();
+                y = centerY(row.getTitleLabel());
+                fire(row.getTitleLabel(), MouseEvent.MOUSE_PRESSED, y);
+                assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
+                fire(row.getTitleLabel(), MouseEvent.MOUSE_RELEASED, y);
+                assertEquals(1, taps[0], platform + " taps of a press on a page that is nearly at rest");
+            }
+        });
+    }
+
+    // the content passes the end with the speed the fling has there: UIScrollView's goes out and back on a spring
+    // from that speed, EdgeEffect's onAbsorb takes 13 times it for its stretch
+    @Test
+    public void flingIntoTheEndCarriesItsSpeed() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                boolean ios = platform == MobileOs.IOS;
+                var scroll = page(platform);
+                var content = scroll.getContent();
+                double viewport = scroll.getViewportBounds().getHeight();
+                double range = content.getLayoutBounds().getHeight() - viewport;
+                scrollTo(scroll, range - 400);
+                var scrolling = flick(scroll, 2000, 16, 1, 0);
+                var fling = scrolling.fling;
+                double left = range - Scrolling.getOffset(scroll);
+                assertTrue(left > 100 && left < Math.abs(nativeDistance(platform, 2000)), platform + " released " + left + " px before the end");
+
+                double seconds = fling.getCycleDuration().toSeconds();
+                double before = Scrolling.getOffset(scroll), frame = 0;
+                for (double t = FRAME_SECONDS; fling.getStatus() == Animation.Status.RUNNING; t += FRAME_SECONDS) {
+                    assertTrue(t < seconds, platform + " reaches the end");
+                    frame = Scrolling.getOffset(scroll) - before;
+                    before = Scrolling.getOffset(scroll);
+                    fling.interpolate(t / seconds);
+                }
+                assertEquals(range, Scrolling.getOffset(scroll), 0, platform + " at the end");
+                // of the frame before, in which a fling loses up to 3 % of its speed
+                assertEquals(frame / FRAME_SECONDS, fling.velocity, 0.05 * fling.velocity, platform + " at the speed it has there");
+                assertTrue(fling.velocity < 1900, platform + " slower than the release: " + fling.velocity);
+
+                var bounce = scrolling.bounce;
+                assertEquals(Animation.Status.RUNNING, bounce.getStatus(), platform + " goes on past the end");
+                var spring = ios ? Motion.ABSORB : Motion.STRETCH;
+                double handed = ios ? fling.velocity : fling.velocity * Scrolling.ABSORB_VELOCITY_FACTOR;
+                double cycle = bounce.getCycleDuration().toSeconds();
+                double peak = 0, expected = 0;
+                for (double s = 0; s < cycle; s += 0.001) {
+                    bounce.interpolate(s / cycle);
+                    peak = Math.max(peak, pastTheEdge(content));
+                    expected = Math.max(expected, spring.displacement(0, handed, s));
+                }
+                if (ios) {
+                    assertEquals(expected, peak, 1E-6, "the content's way past the end");
+                } else {
+                    assertEquals(Scrolling.stretch(Math.min(expected, viewport), viewport), peak, 1E-6, "the stretch");
+                }
+                assertTrue(peak > 0, platform.name());
+                bounce.interpolate(1);
+                assertEquals(0, pastTheEdge(content), 0, platform + " back at the end");
+                assertEquals(range, Scrolling.getOffset(scroll), 0, platform.name());
+                bounce.stop();
+            }
+        });
+    }
+
+    // a pull owns the top for a finger, a fling still goes past it like into any edge (from memory of UIRefreshControl and
+    // SwipeRefreshLayout, not measured)
+    @Test
+    public void flingIntoAPulledTopGoesPastIt() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var scroll = page(platform);
+                var content = scroll.getContent();
+                var pulls = new ArrayList<Double>();
+                Scrolling.install(scroll).onPullDown(new Scrolling.Pull() {
+                    @Override
+                    public void pulled(double pixels) {
+                        pulls.add(pixels);
+                    }
+
+                    @Override
+                    public void released(double pixels, double pixelsPerSecond) {
+                        pulls.add(pixels);
+                    }
+                });
+                scrollTo(scroll, 400);
+                var scrolling = flick(scroll, -2000, 16, 1, 0);
+                var fling = scrolling.fling;
+                double seconds = fling.getCycleDuration().toSeconds();
+                for (double t = FRAME_SECONDS; fling.getStatus() == Animation.Status.RUNNING; t += FRAME_SECONDS) {
+                    assertTrue(t < seconds, platform + " reaches the top");
+                    fling.interpolate(t / seconds);
+                }
+                assertEquals(0, Scrolling.getOffset(scroll), 0, platform + " at the top");
+                var bounce = scrolling.bounce;
+                assertEquals(Animation.Status.RUNNING, bounce.getStatus(), platform + " goes on past the top");
+                double cycle = bounce.getCycleDuration().toSeconds(), peak = 0;
+                for (double s = 0; s < cycle; s += 0.001) {
+                    bounce.interpolate(s / cycle);
+                    peak = Math.max(peak, pastTheEdge(content));
+                }
+                // px of the rubber band, the stretch's scale less 1
+                assertTrue(peak > (platform == MobileOs.IOS ? 10 : 0.01), platform + " past the top: " + peak);
+                bounce.interpolate(1);
+                bounce.stop();
+                assertEquals(0, pastTheEdge(content), 0, platform + " back at the top");
+                assertEquals(List.of(), pulls, platform + " without the pull");
+            }
+        });
+    }
+
+    // UIScrollView of iOS 27 after a fling into the edge goes past it by 0.033 s times the speed it had there, at about
+    // 90 ms (motion-reference.md), within 3 %. A release past the edge from rest still springs back with BOUNCE.
+    @Test
+    public void iosFlingIntoTheEndPeaksLikeUIScrollView() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            // about 1200 and 2400 pt/s at the end, 400 px after the release of 16 drags
+            for (double release : new double[]{2000, 3200}) {
+                var scroll = page(MobileOs.IOS);
+                var content = scroll.getContent();
+                double range = content.getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
+                scrollTo(scroll, range - 400 - release * 16 * TOUCH_NANOS * 1E-9);
+                var scrolling = flick(scroll, release, 16, 1, 0);
+                var fling = scrolling.fling;
+                double seconds = fling.getCycleDuration().toSeconds();
+                for (double t = FRAME_SECONDS; fling.getStatus() == Animation.Status.RUNNING; t += FRAME_SECONDS) {
+                    fling.interpolate(t / seconds);
+                }
+                double edge = fling.velocity;
+                assertEquals(release - 800, edge, 100, release + " px/s at the end");
+
+                var bounce = scrolling.bounce;
+                double cycle = bounce.getCycleDuration().toSeconds(), peak = 0, peakSeconds = 0;
+                for (double t = 0; t < cycle; t += 0.001) {
+                    bounce.interpolate(t / cycle);
+                    if (pastTheEdge(content) > peak) {
+                        peak = pastTheEdge(content);
+                        peakSeconds = t;
+                    }
+                }
+                assertEquals(0.033 * edge, peak, 0.03 * 0.033 * edge, edge + " px/s past the end");
+                assertEquals(0.09, peakSeconds, 0.005, edge + " px/s at its peak");
+                bounce.interpolate(1);
+                bounce.stop();
+            }
+
+            var scroll = page(MobileOs.IOS);
+            var content = scroll.getContent();
+            double range = content.getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
+            scrollTo(scroll, range - 100);
+            long[] nanos = clock(scroll);
+            fire(content, MouseEvent.MOUSE_PRESSED, FINGER);
+            for (double dy = 10; dy <= 180; dy += 10) {
+                nanos[0] += TOUCH_NANOS;
+                fire(content, MouseEvent.MOUSE_DRAGGED, FINGER - dy);
+            }
+            nanos[0] += 1_000_000_000L;
+            fire(content, MouseEvent.MOUSE_RELEASED, FINGER - 180);
+            double from = pastTheEdge(content);
+            assertTrue(from > 10, "past the end at the release: " + from);
+            var bounce = Scrolling.install(scroll).bounce;
+            double cycle = bounce.getCycleDuration().toSeconds();
+            assertEquals(Motion.BOUNCE.settleTime(from, 0, 0.5), cycle, 1E-9, "the release's bounce");
+            for (double t = 0; t < cycle; t += 0.01) {
+                bounce.interpolate(t / cycle);
+                assertEquals(Motion.BOUNCE.displacement(from, 0, t), pastTheEdge(content), 1E-6, "the release's bounce at " + t + " s");
+            }
+            bounce.interpolate(1);
+            bounce.stop();
+        });
+    }
+
+    // e.g. a pane that replaces its content after a pull past the edge
+    @Test
+    public void contentAtRestKeepsNoTransform() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var scroll = page(platform);
+                var content = scroll.getContent();
+                long[] nanos = clock(scroll);
+                fire(content, MouseEvent.MOUSE_PRESSED, FINGER);
+                for (double dy = 10; dy <= 100; dy += 10) {
+                    nanos[0] += TOUCH_NANOS;
+                    fire(content, MouseEvent.MOUSE_DRAGGED, FINGER + dy);
+                }
+                assertTrue(pastTheEdge(content) > 0, platform + " past the top");
+                nanos[0] += 1_000_000_000L;
+                fire(content, MouseEvent.MOUSE_RELEASED, FINGER + 100);
+                var bounce = Scrolling.install(scroll).bounce;
+                bounce.interpolate(1);
+                bounce.stop();
+                assertEquals(List.of(), content.getTransforms(), platform + " back at the top");
+            }
+        });
+    }
+
+    // also at the turn of the bounce, where the content stands still past the end
+    @Test
+    public void pressCatchesContentPastAnEnd() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var scroll = page(platform);
+                var content = scroll.getContent();
+                double range = content.getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
+                scrollTo(scroll, range - 400);
+                var scrolling = flick(scroll, 2000, 16, 1, 0);
+                var fling = scrolling.fling;
+                double seconds = fling.getCycleDuration().toSeconds();
+                for (double t = FRAME_SECONDS; fling.getStatus() == Animation.Status.RUNNING; t += FRAME_SECONDS) {
+                    fling.interpolate(t / seconds);
+                }
+                var bounce = scrolling.bounce;
+                assertEquals(Animation.Status.RUNNING, bounce.getStatus(), platform + " goes on past the end");
+                double cycle = bounce.getCycleDuration().toSeconds();
+                double s = 0.001;
+                bounce.interpolate(s / cycle);
+                while (Math.abs(bounce.getVelocity()) > 50) {
+                    s += 0.001;
+                    assertTrue(s < cycle, platform + " turns");
+                    bounce.interpolate(s / cycle);
+                }
+                assertTrue(pastTheEdge(content) > 0, platform + " past the end at its turn");
+                fire(content, MouseEvent.MOUSE_PRESSED, 200);
+                assertTrue(scrolling.scrolledSincePress(), platform + " is no tap");
+                fire(content, MouseEvent.MOUSE_RELEASED, 200);
+            }
+        });
+    }
+
+    // a pull whose release never came, e.g. the app went to the background under the finger, goes back at the next press
+    // without a refresh, as UIRefreshControl and SwipeRefreshLayout after a cancelled touch
+    @Test
+    public void nextPressCancelsAPull() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var refreshes = new AtomicInteger();
+                var pull = pulledPastTheThreshold(platform, refreshes);
+                var content = ((ScrollPane) pull.getArea().getChildren().getFirst()).getContent();
+                fire(content, MouseEvent.MOUSE_PRESSED, new Point2D(150, 300));
+                assertWentBack(pull, refreshes, platform.name());
+                fire(content, MouseEvent.MOUSE_RELEASED, new Point2D(150, 300));
+                assertEquals(0, refreshes.get(), platform + ", also at the lift");
+            }
+        });
+    }
+
+    // the same when another gesture takes the finger, e.g. the shell's edge swipe
+    @Test
+    public void canceledTouchCancelsAPull() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var refreshes = new AtomicInteger();
+                var pull = pulledPastTheThreshold(platform, refreshes);
+                var content = ((ScrollPane) pull.getArea().getChildren().getFirst()).getContent();
+                Event.fireEvent(content, new Event(Gestures.CANCELED));
+                assertWentBack(pull, refreshes, platform.name());
+                fire(content, MouseEvent.MOUSE_RELEASED, new Point2D(150, 250));
+                fire(content, MouseEvent.MOUSE_PRESSED, new Point2D(150, 300));
+                fire(content, MouseEvent.MOUSE_RELEASED, new Point2D(150, 300));
+                assertEquals(0, refreshes.get(), platform + ", also at the lift and the next press");
+                assertEquals(Animation.Status.STOPPED, pull.motion.getStatus(), platform + ", once");
+            }
+        });
+    }
+
+    // rows under a pull to refresh, pulled 140 px from where the drag left the touch slop, 70 px after the resistance
+    private static PullToRefresh pulledPastTheThreshold(MobileOs platform, AtomicInteger refreshes) {
+        var rows = new VBox();
+        for (int i = 0; i < 40; i++) {
+            rows.getChildren().add(new ListRow());
+        }
+        var scroll = new ScrollPane(rows);
+        scroll.setFitToWidth(true);
+        var pull = new PullToRefresh(scroll, rows, () -> refreshes.incrementAndGet() > 0);
+        var scene = new Scene(pull.getArea(), 300, 400);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(false);
+        pull.getArea().applyCss();
+        pull.getArea().applyCss();
+        pull.getArea().layout();
+        long[] nanos = clock(scroll);
+        fire(rows, MouseEvent.MOUSE_PRESSED, new Point2D(150, 100));
+        for (int dy = 10; dy <= 150; dy += 10) {
+            nanos[0] += TOUCH_NANOS;
+            fire(rows, MouseEvent.MOUSE_DRAGGED, new Point2D(150, 100 + dy));
+        }
+        assertTrue(pull.getArea().lookup(".pull-indicator").getPseudoClassStates().contains(ARMED), platform + " armed");
+        nanos[0] += 1_000_000_000L;
+        return pull;
+    }
+
+    private static void assertWentBack(PullToRefresh pull, AtomicInteger refreshes, String message) {
+        var indicator = pull.getArea().lookup(".pull-indicator");
+        assertEquals(0, refreshes.get(), message + " without a refresh");
+        assertFalse(indicator.getPseudoClassStates().contains(ARMED), message + " no longer armed");
+        assertEquals(Animation.Status.RUNNING, pull.motion.getStatus(), message + " on its way back");
+        pull.motion.jumpTo(pull.motion.getCycleDuration());
+        // above the list, where a refresh holds it at 64 - 40
+        assertEquals(-40, indicator.getTranslateY(), 1E-9, message + " indicator back");
+        pull.motion.stop();
+    }
+
+    // UIScrollView in a scrolling one, measured on an iPhone 14 Pro (iOS 27): a drag on the inner one that goes past its
+    // end rubber-bands it by its own viewport and springs it back after the lift, the page stays. Android stretches it.
+    @Test
+    public void nestedPaneGoesPastItsEnd() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var inner = lines();
+                var page = page(platform, inner);
+                long[] nanos = clock(inner);
+                var lines = inner.getContent();
+                double viewport = inner.getViewportBounds().getHeight();
+                double range = lines.getLayoutBounds().getHeight() - viewport;
+                scrollTo(inner, range - 100);
+                var line = ((VBox) lines).getChildren().get(10);
+
+                // the first drag passes the slop, the next 100 px reach the end
+                fire(line, MouseEvent.MOUSE_PRESSED, FINGER);
+                for (double dy = 10; dy <= 180; dy += 10) {
+                    nanos[0] += TOUCH_NANOS;
+                    fire(line, MouseEvent.MOUSE_DRAGGED, FINGER - dy);
+                }
+                assertEquals(range, Scrolling.getOffset(inner), 1E-6, platform + " at its end");
+                if (platform == MobileOs.IOS) {
+                    assertEquals(Scrolling.rubberBand(70, viewport), pastTheEdge(lines), 1E-6, platform + " past its end");
+                } else {
+                    assertEquals(Scrolling.stretch(70, viewport), pastTheEdge(lines), 1E-6, platform + " stretched");
+                }
+                assertEquals(0, Scrolling.getOffset(page), 0, platform + " the page stays");
+                assertEquals(0, pastTheEdge(page.getContent()), 0, platform + " the page stays inside its edges");
+
+                // held, then lifted
+                nanos[0] += 1_000_000_000L;
+                fire(line, MouseEvent.MOUSE_RELEASED, FINGER - 180);
+                var bounce = ((Scrolling) inner.getProperties().get(Scrolling.class)).bounce;
+                assertEquals(Animation.Status.RUNNING, bounce.getStatus(), platform + " springs back");
+                bounce.interpolate(1);
+                assertEquals(0, pastTheEdge(lines), 0, platform + " back at its end");
+                assertEquals(range, Scrolling.getOffset(inner), 1E-6, platform.name());
+                assertEquals(0, Scrolling.getOffset(page), 0, platform + " the page stays");
+                bounce.stop();
+            }
+        });
+    }
+
+    // the same for a fling into either end, which bounces the inner one past it and not the page
+    @Test
+    public void nestedPaneBouncesAtItsEnds() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                for (double speed : new double[]{1200, -1200}) {
+                    var what = platform + (speed > 0 ? " at its end" : " at its top");
+                    var inner = lines();
+                    var page = page(platform, inner);
+                    var lines = inner.getContent();
+                    double range = lines.getLayoutBounds().getHeight() - inner.getViewportBounds().getHeight();
+                    scrollTo(inner, speed > 0 ? range - 150 : 150);
+                    var line = ((VBox) lines).getChildren().get(10);
+                    var scrolling = flick(inner, line, false, speed, 4, 1, 0);
+                    var fling = scrolling.fling;
+                    assertEquals(Animation.Status.RUNNING, fling.getStatus(), what + " flung");
+                    double seconds = fling.getCycleDuration().toSeconds();
+                    for (double t = FRAME_SECONDS; fling.getStatus() == Animation.Status.RUNNING; t += FRAME_SECONDS) {
+                        assertTrue(t < seconds, what + " reaches it");
+                        fling.interpolate(t / seconds);
+                    }
+                    assertEquals(speed > 0 ? range : 0, Scrolling.getOffset(inner), 1E-6, what);
+
+                    var bounce = scrolling.bounce;
+                    assertEquals(Animation.Status.RUNNING, bounce.getStatus(), what + " goes on past it");
+                    double cycle = bounce.getCycleDuration().toSeconds(), peak = 0;
+                    for (double s = 0; s < cycle; s += 0.001) {
+                        bounce.interpolate(s / cycle);
+                        peak = Math.max(peak, pastTheEdge(lines));
+                        assertEquals(0, Scrolling.getOffset(page), 0, what + " the page stays");
+                        assertEquals(0, pastTheEdge(page.getContent()), 0, what + " the page stays inside its edges");
+                    }
+                    // pixels on iOS, a part of the length on Android
+                    assertTrue(peak > (platform == MobileOs.IOS ? 10 : 0), what + " bounced " + peak + " past it");
+                    bounce.interpolate(1);
+                    assertEquals(0, pastTheEdge(lines), 0, what + " back");
+                    bounce.stop();
+                }
+            }
+        });
+    }
+
+    // a drag that starts with the inner one at its end moves the page, as UIScrollView hands it on at the touch
+    @Test
+    public void nestedPaneAtItsEndLeavesTheDragToThePage() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var inner = lines();
+                var page = longPage(platform, inner);
+                var lines = inner.getContent();
+                double range = lines.getLayoutBounds().getHeight() - inner.getViewportBounds().getHeight();
+                scrollTo(inner, range);
+                var line = ((VBox) lines).getChildren().get(10);
+                fire(line, MouseEvent.MOUSE_PRESSED, FINGER);
+                for (double dy = 10; dy <= 180; dy += 10) {
+                    fire(line, MouseEvent.MOUSE_DRAGGED, FINGER - dy);
+                }
+                assertEquals(170, Scrolling.getOffset(page), 1E-6, platform + " the page follows the finger");
+                assertEquals(range, Scrolling.getOffset(inner), 1E-6, platform + " stays at its end");
+                assertEquals(0, pastTheEdge(lines), 0, platform + " stays inside its edges");
+                fire(line, MouseEvent.MOUSE_RELEASED, FINGER - 180);
+                ((Scrolling) page.getProperties().get(Scrolling.class)).stop();
+            }
+        });
+    }
+
+    // A pull to refresh at its top in a page that is scrolled away from its own leaves a drag down to the page, without a
+    // pull, as a list without one does: measured with a UIRefreshControl's table in a UIScrollView on an iPhone and a
+    // SwipeRefreshLayout in a ScrollView on the S20. With the page at its top it pulls on the S20, and the iPhone's
+    // page goes past its top.
+    @Test
+    public void nestedPullLeavesItsTopToThePage() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var plain = lines();
+                var plainPage = page(platform, plain);
+                scrollTo(plainPage, 150);
+                dragOnce(plainPage, plain, 100);
+                assertEquals(60, Scrolling.getOffset(plainPage), 1E-6, platform + " a plain list leaves it to the page");
+                assertEquals(0, Scrolling.getOffset(plain), 0, platform + " the plain list stays at its top");
+
+                var inner = lines();
+                var pull = new PullToRefresh(inner, inner.getContent(), () -> true);
+                var page = page(platform, pull.getArea());
+                var indicator = pull.getArea().lookup(".pull-indicator");
+                scrollTo(page, 150);
+                dragOnce(page, inner, 100);
+                assertEquals(60, Scrolling.getOffset(page), 1E-6, platform + " the page scrolls");
+                assertEquals(-40, indicator.getTranslateY(), 0, platform + " not pulled");
+                assertEquals(0, Scrolling.getOffset(inner), 0, platform + " the list stays at its top");
+
+                scrollTo(page, 0);
+                dragOnce(page, inner, 100);
+                assertEquals(0, Scrolling.getOffset(page), 0, platform + " the page stays at its top");
+                assertEquals(0, Scrolling.getOffset(inner), 0, platform + " the list stays at its top");
+                if (platform == MobileOs.IOS) {
+                    assertEquals(-40, indicator.getTranslateY(), 0, platform + " not pulled with the page at its top");
+                    assertTrue(pastTheEdge(page.getContent()) > 0, platform + " the page goes past its top");
+                    var bounce = ((Scrolling) page.getProperties().get(Scrolling.class)).bounce;
+                    bounce.interpolate(1);
+                    bounce.stop();
+                } else {
+                    assertTrue(indicator.getTranslateY() > -40, platform + " pulled with the page at its top");
+                    assertEquals(0, pastTheEdge(page.getContent()), 0, platform + " the page stays inside its edges");
+                    pull.motion.jumpTo(pull.motion.getCycleDuration());
+                    pull.motion.stop();
+                }
+
+                scrollTo(page, 150);
+                dragOnce(page, inner, -60);
+                assertEquals(50, Scrolling.getOffset(inner), 1E-6, platform + " a drag up scrolls the list");
+                assertEquals(150, Scrolling.getOffset(page), 1E-6, platform + " the page stays");
+            }
+        });
+    }
+
+    // A UITextView in a UIScrollView on the iPhone: a drag that starts with the text able to go that way scrolls the text
+    // and goes on past its end, one at the end the drag pushes toward moves the page, past the page's edge when it is at
+    // that edge too. An EditText in a ScrollView on
+    // the S20 never scrolls by the finger, the page takes every drag.
+    @Test
+    public void textAreaScrollsItsTextOnIos() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var area = new TextArea(String.join("\n", IntStream.rangeClosed(1, 40).mapToObj(i -> "Line " + i).toList()));
+                area.setMinHeight(112);
+                area.setMaxHeight(112);
+                var page = page(platform, area);
+                var inner = (ScrollPane) area.lookup(".scroll-pane");
+                var text = inner.getContent();
+                double range = text.getLayoutBounds().getHeight() - inner.getViewportBounds().getHeight();
+                assertTrue(range > 300, platform + " the text overflows by " + range);
+                scrollTo(inner, 200);
+                scrollTo(page, 50);
+                dragArea(page, area, -60);
+                dragArea(page, area, 30);
+                if (platform == MobileOs.ANDROID) {
+                    assertNull(inner.getProperties().get(Scrolling.class), "an EditText's drags are the page's");
+                    assertEquals(50 + 50 - 20, Scrolling.getOffset(page), 1E-6, platform + " the page follows the finger");
+                    assertEquals(200, Scrolling.getOffset(inner), 1E-6, platform + " the text stays");
+                    continue;
+                }
+                assertEquals(200 + 50 - 20, Scrolling.getOffset(inner), 1E-6, platform + " the text follows the finger");
+                assertEquals(50, Scrolling.getOffset(page), 1E-6, platform + " the page stays");
+
+                scrollTo(page, 150);
+                scrollTo(inner, 0);
+                dragArea(page, area, 60);
+                assertEquals(150 - 50, Scrolling.getOffset(page), 1E-6, platform + " the page takes a drag down from the text's top");
+                assertEquals(0, Scrolling.getOffset(inner), 0, platform + " the text stays at its top");
+
+                scrollTo(page, 0);
+                dragArea(page, area, 60);
+                assertEquals(0, Scrolling.getOffset(page), 0, platform + " the page stays at its top");
+                assertTrue(pastTheEdge(page.getContent()) > 0, platform + " and goes past it");
+                assertEquals(0, Scrolling.getOffset(inner), 0, platform + " the text stays at its top");
+                assertEquals(0, pastTheEdge(text), 0, platform + " inside its edges");
+                var pageBounce = ((Scrolling) page.getProperties().get(Scrolling.class)).bounce;
+                pageBounce.interpolate(1);
+                pageBounce.stop();
+
+                scrollTo(page, 50);
+                scrollTo(inner, range - 20);
+                long[] nanos = clock(page);
+                Scrolling.install(inner).nanoTime = () -> nanos[0];
+                var on = area.lookup(".content");
+                double y = centerY(area);
+                fire(on, MouseEvent.MOUSE_PRESSED, y);
+                for (double dy = 10; dy <= 100; dy += 10) {
+                    nanos[0] += TOUCH_NANOS;
+                    fire(on, MouseEvent.MOUSE_DRAGGED, y - dy);
+                }
+                assertEquals(range, Scrolling.getOffset(inner), 1E-6, platform + " the text at its end");
+                assertTrue(pastTheEdge(text) > 0, platform + " and past it");
+                assertEquals(50, Scrolling.getOffset(page), 1E-6, platform + " the page stays");
+                nanos[0] += 1_000_000_000L;
+                fire(on, MouseEvent.MOUSE_RELEASED, y - 100);
+                var bounce = ((Scrolling) inner.getProperties().get(Scrolling.class)).bounce;
+                bounce.interpolate(1);
+                bounce.stop();
+                assertEquals(0, pastTheEdge(text), 0, platform + " back at its end");
+                assertEquals(50, Scrolling.getOffset(page), 1E-6, platform + " the page stays");
+            }
+        });
+    }
+
+    // presses the middle of the area, drags it by the pixels in steps of 10, holds and lifts
+    private static void dragArea(ScrollPane page, TextArea area, double pixels) {
+        long[] nanos = clock(page);
+        if (area.lookup(".scroll-pane").getProperties().get(Scrolling.class) instanceof Scrolling inner) {
+            inner.nanoTime = () -> nanos[0];
+        }
+        var on = area.lookup(".content");
+        double y = centerY(area);
+        fire(on, MouseEvent.MOUSE_PRESSED, y);
+        for (double dy = 10; dy <= Math.abs(pixels); dy += 10) {
+            nanos[0] += TOUCH_NANOS;
+            fire(on, MouseEvent.MOUSE_DRAGGED, y + Math.signum(pixels) * dy);
+        }
+        nanos[0] += 1_000_000_000L;
+        fire(on, MouseEvent.MOUSE_RELEASED, y + pixels);
+    }
+
+    // presses a line of the inner pane, drags it by the pixels in steps of 10, holds and lifts
+    private static void dragOnce(ScrollPane page, ScrollPane inner, double pixels) {
+        long[] nanos = clock(page);
+        Scrolling.install(inner).nanoTime = () -> nanos[0];
+        var line = ((VBox) inner.getContent()).getChildren().get(3);
+        fire(line, MouseEvent.MOUSE_PRESSED, FINGER);
+        for (double dy = 10; dy <= Math.abs(pixels); dy += 10) {
+            nanos[0] += TOUCH_NANOS;
+            fire(line, MouseEvent.MOUSE_DRAGGED, FINGER + Math.signum(pixels) * dy);
+        }
+        nanos[0] += 1_000_000_000L;
+        fire(line, MouseEvent.MOUSE_RELEASED, FINGER + pixels);
+    }
+
+    // the sampler's: 20 lines in a pane of 112 px
+    private static ScrollPane lines() {
+        var lines = new VBox();
+        for (int i = 1; i <= 20; i++) {
+            lines.getChildren().add(new Label("Line " + i));
+        }
+        var scroll = new ScrollPane(lines);
+        scroll.setMinHeight(112);
+        scroll.setMaxHeight(112);
+        return scroll;
+    }
+
+    /**
+     * [px] of the platform's fling: UIScrollView's as measured, the speed less the 10 px/s it ends at times
+     * 0.4995 s, and Scroller.getSplineFlingDistance at a density of 1 for no more than 8000 px/s
+     */
+    private static double nativeDistance(MobileOs platform, double pixelsPerSecond) {
+        double speed = Math.abs(pixelsPerSecond);
+        if (platform == MobileOs.IOS) {
+            return Math.signum(pixelsPerSecond) * (speed - 10) * 0.4995;
+        }
+        return Math.signum(pixelsPerSecond) * SPLINE_DECELERATION
+                * Math.pow(0.35 * Math.min(speed, 8000) / SPLINE_DECELERATION, SPLINE_RATE / (SPLINE_RATE - 1));
+    }
+
+    // [s] UIScrollView's from the speed down to 10 px/s, and Scroller.getSplineFlingDuration
+    private static double nativeSeconds(MobileOs platform, double pixelsPerSecond) {
+        double speed = Math.abs(pixelsPerSecond);
+        return platform == MobileOs.IOS
+                ? 0.4995 * Math.log(speed / 10)
+                : Math.pow(0.35 * Math.min(speed, 8000) / SPLINE_DECELERATION, 1 / (SPLINE_RATE - 1));
+    }
+
+    // a page of the theme's scroller under the nodes that is long enough for any fling
+    private static ScrollPane longPage(MobileOs platform, Node... nodes) {
+        var filler = new Region();
+        filler.setMinHeight(20000);
+        var all = new Node[nodes.length + 1];
+        System.arraycopy(nodes, 0, all, 0, nodes.length);
+        all[nodes.length] = filler;
+        return page(platform, all);
+    }
+
+    // a pane in the theme's scroller that scrolls sideways, e.g. a row of chips
+    private static ScrollPane widePage(MobileOs platform) {
+        var wide = new Region();
+        wide.setMinSize(20000, 100);
+        var scroll = new ScrollPane(wide);
+        var scene = new Scene(scroll, 300, 400);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(false);
+        Scrolling.installHorizontal(scroll);
+        scroll.applyCss();
+        scroll.applyCss();
+        scroll.layout();
+        return scroll;
+    }
+
+    private static void scrollTo(ScrollPane scroll, double offset) {
+        scroll.setVvalue(offset / (scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight()));
+        scroll.layout();
+    }
+
+    private static Scrolling flick(ScrollPane scroll, double pixelsPerSecond, int drags, int batch, long gapNanos) {
+        return flick(scroll, scroll.getContent(), false, pixelsPerSecond, drags, batch, gapNanos);
+    }
+
+    /**
+     * Presses the target and drags it at a steady speed, which the screen reports every 8 ms, then lifts with
+     * the last drag
+     *
+     * @param scroller        the pane or the flow of a list, with the clock the drags are handled by
+     * @param pixelsPerSecond of the content toward its end, so of a finger that moves up or to the left
+     * @param batch           drags that the scroller handles together, when the last of them happens
+     * @param gapNanos        between the drags of a batch
+     */
+    private static Scrolling flick(Node scroller, Node target, boolean sideways, double pixelsPerSecond, int drags, int batch, long gapNanos) {
+        var scrolling = (Scrolling) scroller.getProperties().get(Scrolling.class);
+        long[] nanos = {0};
+        scrolling.nanoTime = () -> nanos[0];
+        fire(target, MouseEvent.MOUSE_PRESSED, finger(sideways, pixelsPerSecond, 0));
+        for (int i = 1; i <= drags; i++) {
+            int last = Math.min(drags, (i + batch - 1) / batch * batch);
+            nanos[0] = last * TOUCH_NANOS - (last - i) * gapNanos;
+            fire(target, MouseEvent.MOUSE_DRAGGED, finger(sideways, pixelsPerSecond, i));
+        }
+        nanos[0] += gapNanos;
+        fire(target, MouseEvent.MOUSE_RELEASED, finger(sideways, pixelsPerSecond, drags));
+        return scrolling;
+    }
+
+    // where in the scene the finger of a flick is after a number of drags
+    private static Point2D finger(boolean sideways, double pixelsPerSecond, int drags) {
+        double at = FINGER - pixelsPerSecond * drags * TOUCH_NANOS * 1E-9;
+        return sideways ? new Point2D(at, 50) : new Point2D(150, at);
+    }
+
+    /**
+     * The system's samples of the finger of {@link #flick}, on a clock of their own
+     *
+     * @param restNanos between its last move and its lift
+     */
+    private static TouchSamples sampled(boolean sideways, double pixelsPerSecond, int drags, long restNanos) {
+        long[] nanos = new long[drags + 1];
+        double[] x = new double[drags + 1];
+        double[] y = new double[drags + 1];
+        for (int i = 0; i <= drags; i++) {
+            var scene = finger(sideways, pixelsPerSecond, i);
+            nanos[i] = UPTIME_NANOS + i * TOUCH_NANOS;
+            x[i] = scene.getX();
+            y[i] = scene.getY();
+        }
+        return new TouchSamples(nanos[drags] + restNanos, nanos, x, y);
+    }
+
+    // plays a fling to its end, [px] that it took the page
+    private static double land(ScrollPane scroll) {
+        var fling = ((Scrolling) scroll.getProperties().get(Scrolling.class)).fling;
+        assertEquals(Animation.Status.RUNNING, fling.getStatus(), "flung");
+        double released = Scrolling.getOffset(scroll);
+        fling.interpolate(1);
+        assertEquals(Animation.Status.STOPPED, fling.getStatus(), "over");
+        return Scrolling.getOffset(scroll) - released;
+    }
+
+    // [px] the rubber band shows the content past an edge or the part the stretch makes it longer by, 0 at rest
+    private static double pastTheEdge(Node content) {
+        double past = 0;
+        for (var transform : content.getTransforms()) {
+            if (transform instanceof Translate shift) {
+                past += Math.abs(shift.getY());
+            } else if (transform instanceof Scale stretch) {
+                past += stretch.getY() - 1;
+            }
+        }
+        return past;
+    }
+
+    private static void fire(Node target, EventType<MouseEvent> type, Point2D scene) {
+        fire(target, type, scene, true);
+    }
+
+    /**
+     * @param byTouch whether JavaFX synthesized it from a touch, which the device console's are not
+     */
+    private static void fire(Node target, EventType<MouseEvent> type, Point2D scene, boolean byTouch) {
+        Event.fireEvent(target, new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, byTouch, false, false, null));
+    }
+
+    // the nodes and rows to scroll under them in the theme's scroller
+    private static ScrollPane page(MobileOs platform, Node... nodes) {
+        var rows = new VBox(nodes);
+        for (int i = 0; i < 40; i++) {
+            rows.getChildren().add(new ListRow());
+        }
+        var scroll = new ScrollPane(rows);
+        scroll.setFitToWidth(true);
+        var scene = new Scene(scroll, 300, 400);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(false);
+        Scrolling.install(scroll);
+        // the first pass creates the skins
+        scroll.applyCss();
+        scroll.applyCss();
+        scroll.layout();
+        return scroll;
+    }
+
+    // the scroller's clock, which stands still unless the test moves it
+    private static long[] clock(ScrollPane scroll) {
+        long[] nanos = new long[1];
+        Scrolling.install(scroll).nanoTime = () -> nanos[0];
+        return nanos;
+    }
+
+    private static double centerY(Node node) {
+        return node.localToScene(0, node.getLayoutBounds().getHeight() / 2).getY();
+    }
+
+    private static boolean isPressed(Node node) {
+        return node instanceof ButtonBase button ? button.isArmed() : node.getPseudoClassStates().contains(Gestures.ACTIVE);
+    }
+
+    private static boolean isRippling(Node node) {
+        return node.lookup(".ripple").getPseudoClassStates().contains(PseudoClass.getPseudoClass("showing"));
+    }
+
+    @Test
+    public void absorbLikeEdgeEffect() {
+        // onAbsorb hands 13 times the fling's px/s to the spring, which peaks at
+        // v / wd * exp(-zeta * w * t) * sin(wd * t) where tan(wd * t) = wd / (zeta * w)
+        double w = 24.657, zeta = 0.98, wd = w * Math.sqrt(1 - zeta * zeta);
+        double v = 2000 * Scrolling.ABSORB_VELOCITY_FACTOR;
+        double t = Math.atan(wd / (zeta * w)) / wd;
+        double expected = v / wd * Math.exp(-zeta * w * t) * Math.sin(wd * t);
+        double peak = 0;
+        for (double s = 0; s < 0.5; s += 1E-4) {
+            peak = Math.max(peak, Motion.STRETCH.displacement(0, v, s));
+        }
+        assertEquals(expected, peak, 0.5);
+        assertEquals(393, peak, 1, "a 2000 px/s fling pulls about half of an 800 px screen");
+        assertEquals(0.0236, Scrolling.stretch(peak, 800), 1E-4, "and stretches the content by 2.4 %");
+    }
+
+    @Test
+    public void absorbStopsAtAViewport() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            // as in Scrolling.bounced, EdgeEffect's updateSpring holds mDistance at 1 with no velocity
+            double height = 800;
+            double[] shown = new double[1];
+            var bounce = new SpringTransition[1];
+            bounce[0] = new SpringTransition(0.5, value -> {
+                if (value > height) {
+                    bounce[0].continueFrom(height, 0);
+                    value = height;
+                }
+                shown[0] = value;
+            });
+            bounce[0].set(0);
+            bounce[0].animateTo(Motion.STRETCH, 0, 8000 * Scrolling.ABSORB_VELOCITY_FACTOR);
+            double cycle = bounce[0].getCycleDuration().toSeconds();
+            double peak = 0, previous = Double.MAX_VALUE, at = 0;
+            for (double s = 0; s < cycle; s += 0.001) {
+                bounce[0].interpolate(s / cycle);
+                peak = Math.max(peak, shown[0]);
+                if (shown[0] == height) {
+                    at = s;
+                }
+            }
+            assertEquals(height, peak, 0, "never past a viewport");
+            assertTrue(at > 0, "held at the viewport");
+
+            // and recedes from rest from there, as a fresh spring from the viewport would
+            double later = at + 0.05;
+            bounce[0].interpolate(later / cycle);
+            assertEquals(Motion.STRETCH.displacement(height, 0, later - at), bounce[0].getValue(), 1);
+            bounce[0].interpolate((cycle - 0.001) / cycle);
+            assertTrue(Math.abs(bounce[0].getValue()) < 0.5, "settled before the cycle ends: " + bounce[0].getValue());
+            assertEquals(Animation.Status.RUNNING, bounce[0].getStatus(), "never restarted");
+            bounce[0].stop();
+        });
+    }
+
+    @Test
+    public void springsBack() {
+        // UIScrollView's bounce creeps back to the edge without passing it, measured on iOS 27 as an exponential with
+        // 106 ms from 8 ms after the release (motion-reference.md)
+        double settle = Motion.BOUNCE.settleTime(100, 0, 0.5);
+        assertTrue(settle > 0.4 && settle < 0.6, "bounce settles in " + settle + " s");
+        for (double t = 0; t < 2; t += 0.001) {
+            assertTrue(Motion.BOUNCE.displacement(100, 0, t) >= 0, "passes the edge at " + t);
+        }
+        for (double t = 0.05; t < 1; t += 0.001) {
+            assertEquals(100 * Math.exp(-(t - 0.008) / 0.106), Motion.BOUNCE.displacement(100, 0, t), 0.5, "the exponential at " + t);
+        }
+
+        // a release with the finger still going out goes farther and comes back, bounded by the velocity it hands over
+        double peak = 0;
+        for (double t = 0; t < 1; t += 0.001) {
+            peak = Math.max(peak, Motion.BOUNCE.displacement(0, 4000, t));
+        }
+        assertTrue(peak > 20 && peak < 35, "peak of the fastest bounce " + peak);
+
+        // EdgeEffect's updateSpring, 24.657 rad/s at 0.98
+        double omega = 24.657, zeta = 0.98, damped = omega * Math.sqrt(1 - zeta * zeta), t = 0.05;
+        assertEquals(Math.exp(-zeta * omega * t) * (Math.cos(damped * t) + zeta * omega / damped * Math.sin(damped * t)),
+                Motion.STRETCH.displacement(1, 0, t), 1E-9);
+        double stretchSettle = Motion.STRETCH.settleTime(400, 0, 0.5);
+        assertTrue(stretchSettle > 0.2 && stretchSettle < 0.5, "stretch recedes in " + stretchSettle + " s");
+    }
+
+    private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
+    // between two drags and between two pulses of a 120 Hz screen
+    private static final long TOUCH_NANOS = 8_000_000;
+    private static final double FRAME_SECONDS = 1 / 120.0;
+    // [scene px] where a flick starts along its axis
+    private static final double FINGER = 300;
+    // [px] the speed is the slope of a line through samples that lie on one and the content is put where the fling's
+    // curve is, so a fling misses its end only by the rounding of some hundred steps
+    private static final double WAY_TOLERANCE = 1E-6;
+    // the system's clock for touches when the finger went down, a day and a half after the phone started
+    private static final long UPTIME_NANOS = 123_456_789_000_000L;
+    // Scroller.java at a density of 1: mFlingFriction * mPhysicalCoeff [px/s2] and DECELERATION_RATE
+    private static final double SPLINE_DECELERATION = 0.015 * 9.80665 * 39.37 * 160 * 0.84;
+    private static final double SPLINE_RATE = Math.log(0.78) / Math.log(0.9);
+    // a pull to refresh's indicator past the threshold
+    private static final PseudoClass ARMED = PseudoClass.getPseudoClass("armed");
+
+}

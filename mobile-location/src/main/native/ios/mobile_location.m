@@ -111,11 +111,11 @@ static void createLocationManager(void) {
 }
 
 // Every iPhone and iPad has a location, WiFi-only ones from the network
-JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_location_MobileLocation_isAvailableNative(JNIEnv *env, jclass type) {
+JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_location_MobileLocation_isAvailableNative(JNIEnv *env, jclass type) {
     return JNI_TRUE;
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_location_MobileLocation_requestNative(JNIEnv *env, jclass type) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_location_MobileLocation_requestNative(JNIEnv *env, jclass type) {
     if (!findUpcalls(env, type)) {
         return;
     }
@@ -130,7 +130,7 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_location_MobileLocation_reque
     });
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_location_MobileLocation_startNative(JNIEnv *env, jclass type) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_location_MobileLocation_startNative(JNIEnv *env, jclass type) {
     if (!findUpcalls(env, type)) {
         return;
     }
@@ -140,7 +140,7 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_location_MobileLocation_start
     });
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_location_MobileLocation_stopNative(JNIEnv *env, jclass type) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_location_MobileLocation_stopNative(JNIEnv *env, jclass type) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [locationManager stopUpdatingLocation];
     });

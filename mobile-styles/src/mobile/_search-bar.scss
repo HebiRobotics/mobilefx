@@ -30,7 +30,7 @@ $cancel-gap: 12px !default;
     }
 
     > .text-field {
-      -fx-skin: "us.hebi.graalvm.mobile.controls.CaretTextFieldSkin";
+      -fx-skin: "us.hebi.mobile.ui.controls.CaretTextFieldSkin";
       -fx-min-height: 0;
       -fx-padding: 0;
       @include type(body);

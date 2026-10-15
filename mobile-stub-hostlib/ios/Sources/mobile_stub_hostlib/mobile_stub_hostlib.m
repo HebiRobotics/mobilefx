@@ -10,7 +10,7 @@ static JavaVM *imageVM;
 static jclass stubClass;
 static jmethodID onTickMethod;
 
-JNIEXPORT jdouble JNICALL Java_us_hebi_graalvm_mobile_stub_hostlib_HostLibStub_batteryLevelNative(JNIEnv *env, jclass type) {
+JNIEXPORT jdouble JNICALL Java_us_hebi_mobile_example_natives_hostlib_HostLibStub_batteryLevelNative(JNIEnv *env, jclass type) {
     UIDevice *device = UIDevice.currentDevice;
     device.batteryMonitoringEnabled = YES;
     float level = device.batteryLevel; // 0 to 1, -1 while unknown
@@ -37,7 +37,7 @@ static void runTicks(int count, int periodMs) {
     }
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_stub_hostlib_HostLibStub_startTicksNative(JNIEnv *env, jclass type, jint count, jint periodMs) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_example_natives_hostlib_HostLibStub_startTicksNative(JNIEnv *env, jclass type, jint count, jint periodMs) {
     if (stubClass == NULL) {
         // Not from JNI_OnLoad, which the image is not bound to call for a library it did not link
         (*env)->GetJavaVM(env, &imageVM);

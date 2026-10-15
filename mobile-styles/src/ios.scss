@@ -55,9 +55,6 @@
   // UIAlertController's actions of iOS 27: capsules 48 pt tall, 8 pt apart
   $alert-button-height: 48px,
   $alert-button-spacing: 8px,
-  // UIButton's capsule of 34 pt inside the target, as the stock buttons
-  $text-button-height: 34px,
-  $text-button-radius: shape.$radius-full,
   // UIRefreshControl of iOS 27: spokes of 3.67 x 10 pt that end 15 pt from the middle
   $refresh-size: 30px,
   $refresh-spoke-width: 3.67px,

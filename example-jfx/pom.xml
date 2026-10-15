@@ -5,22 +5,23 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>us.hebi.graalvm</groupId>
+        <groupId>us.hebi.mobile</groupId>
         <artifactId>graalvm-mobile-platform</artifactId>
         <version>1.0-SNAPSHOT</version>
     </parent>
 
+    <groupId>us.hebi.mobile.ui</groupId>
     <artifactId>mobile-example-jfx</artifactId>
     <name>mobile-example-jfx</name>
     <description>The JavaFX hello on mobile-platform-jfx and the in-image stub module, hosted by the apps in android/ and ios/</description>
 
     <dependencies>
         <dependency>
-            <groupId>us.hebi.graalvm</groupId>
+            <groupId>us.hebi.mobile.ui</groupId>
             <artifactId>mobile-platform-jfx</artifactId>
         </dependency>
         <dependency>
-            <groupId>us.hebi.graalvm</groupId>
+            <groupId>us.hebi.mobile</groupId>
             <artifactId>mobile-stub-inimage</artifactId>
         </dependency>
         <dependency>

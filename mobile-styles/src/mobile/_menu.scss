@@ -45,8 +45,8 @@ $title-font-weight: null !default;
 $title-padding-bottom: 0 !default;
 $shadow-radius: 32px !default;
 $shadow-offset-y: 8px !default;
-// the closed box of a ComboBox and a ChoiceBox: selected for the selected value's width, longest for the
-// longest item's
+// the closed box of a ComboBox and a ChoiceBox: selected for the selected value's width, widest for the
+// widest item's
 $box-width: selected !default;
 // a ComboBox's list, null for the width of its box or of its rows, UIMenu's width on iOS
 $list-min-width: null !default;
@@ -328,7 +328,7 @@ $list-max-width: null !default;
 
     // UIMenu's checkmark in its column in front of the rows, as the ContextMenu's (CheckmarkListCellSkin)
     @if $ios {
-      -fx-skin: "us.hebi.graalvm.mobile.controls.CheckmarkListCellSkin";
+      -fx-skin: "us.hebi.mobile.ui.controls.CheckmarkListCellSkin";
 
       > .left-container {
         -fx-padding: 0 $check-after 0 $check-before;
@@ -352,13 +352,13 @@ $list-max-width: null !default;
 
 // ComboBox's list stays open while a finger scrolls it
 .combo-box {
-  -fx-skin: "us.hebi.graalvm.mobile.controls.ScrollingComboBoxSkin";
+  -fx-skin: "us.hebi.mobile.ui.controls.ScrollingComboBoxSkin";
 }
 
 // ChoiceBox's menu below the box, or above it without room, on iOS over it. AtlantaFX's arrow has no size and draws its shape
 // around the box's end, the open button keeps the ComboBox's gap to the label.
 .choice-box {
-  -fx-skin: "us.hebi.graalvm.mobile.controls.DropDownChoiceBoxSkin";
+  -fx-skin: "us.hebi.mobile.ui.controls.DropDownChoiceBoxSkin";
 
   > .open-button {
     -fx-padding: 0 0 0 (2 * cfg.$padding-x);
@@ -368,15 +368,15 @@ $list-max-width: null !default;
 // A MenuButton's menu takes the finger that opened it on iOS and opens when the finger lifts on Android, as a
 // SplitMenuButton's from its arrow
 .menu-button, .split-menu-button {
-  -fx-skin: "us.hebi.graalvm.mobile.controls.TouchMenuButtonSkin";
+  -fx-skin: "us.hebi.mobile.ui.controls.TouchMenuButtonSkin";
 }
 
-// UIKit's pop-up button is as wide as its selected title, Android's Spinner as its longest item. An editable
+// UIKit's pop-up button is as wide as its selected title, Android's Spinner as its widest item. An editable
 // ComboBox is a text field, which keeps its width.
 .combo-box, .choice-box {
   -mobile-width: $box-width;
 }
 
 .combo-box:editable {
-  -mobile-width: longest;
+  -mobile-width: widest;
 }

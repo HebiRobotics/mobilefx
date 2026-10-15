@@ -1,0 +1,214 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
+import javafx.beans.binding.Bindings;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
+import javafx.css.PseudoClass;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
+
+import java.util.function.BooleanSupplier;
+
+/**
+ * Pulling a list down past its top shows a refresh indicator, letting go past the threshold
+ * refreshes. The indicator follows the finger at half its speed, and with -mobile-motion ios so does
+ * the list, as under a UIRefreshControl. With android the list stays and the indicator comes down
+ * over it, as in a SwipeRefreshLayout. Put it on the page's own scroll: nested in another vertical scroller it pulls on
+ * Android only with the outer one at its top and on iOS never, as natively.
+ *
+ * @author Florian Enner
+ * @since 09 Oct 2026
+ */
+public class PullToRefresh implements Scrolling.Pull {
+
+    /**
+     * @param list    the content of the scroll pane that follows the finger
+     * @param refresh refreshes and returns true, or false when it cannot right now and the list springs back
+     */
+    public PullToRefresh(ScrollPane scroll, Node list, BooleanSupplier refresh) {
+        this(scroll, list, refresh, () -> false);
+    }
+
+    /**
+     * @param busy whether the refresh still runs, the indicator keeps turning until it is done
+     */
+    public PullToRefresh(ScrollPane scroll, Node list, BooleanSupplier refresh, BooleanSupplier busy) {
+        this.scroll = scroll;
+        this.list = list;
+        this.refresh = refresh;
+        this.busy = busy;
+        Scrolling.install(scroll).onPullDown(this);
+        indicator.getStyleClass().add("pull-indicator");
+        indicator.setMouseTransparent(true);
+        indicator.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        indicator.setTranslateY(-INDICATOR_SIZE);
+        // hidden at rest, its shadow would show below the header
+        indicator.visibleProperty().bind(indicator.translateYProperty().greaterThan(-INDICATOR_SIZE));
+        // UIRefreshControl's spinner where the theme has UIActivityIndicatorView's spokes, upright, and turning
+        // while the indicator shows all of them
+        spinner.visibleProperty().bind(spinner.skinProperty().map(CupertinoProgressIndicatorSkin.class::isInstance).orElse(false));
+        spinner.managedProperty().bind(spinner.visibleProperty());
+        spinner.progressProperty().bind(Bindings.when(indicator.visibleProperty())
+                .then(ProgressIndicator.INDETERMINATE_PROGRESS).otherwise(0));
+        spinner.rotateProperty().bind(indicator.rotateProperty().negate());
+        StackPane.setAlignment(indicator, Pos.TOP_CENTER);
+        area = new StackPane(scroll, indicator);
+        area.getStyleClass().add("list-area");
+        var clip = new Rectangle();
+        clip.widthProperty().bind(area.widthProperty());
+        clip.heightProperty().bind(area.heightProperty());
+        area.setClip(clip);
+    }
+
+    /**
+     * The scroll pane with the indicator above it, in place of the scroll pane
+     */
+    public StackPane getArea() {
+        return area;
+    }
+
+    @Override
+    public void pulled(double pixels) {
+        motion.stop();
+        double offset = Math.min(MAX_PULL, pixels * PULL_RESISTANCE);
+        list.setTranslateY(listShift(offset));
+        indicator.setTranslateY(offset - INDICATOR_SIZE);
+        indicator.setRotate(offset * DEGREES_PER_PIXEL);
+        indicator.pseudoClassStateChanged(ARMED, offset >= REFRESH_PULL);
+        showSpokes(offset / REFRESH_PULL);
+    }
+
+    @Override
+    public void released(double pixels, double pixelsPerSecond) {
+        letGo(Math.min(MAX_PULL, pixels * PULL_RESISTANCE) >= REFRESH_PULL);
+    }
+
+    @Override
+    public void canceled(double pixels) {
+        letGo(false);
+    }
+
+    // back, or to the threshold while a refresh runs
+    private void letGo(boolean armed) {
+        indicator.pseudoClassStateChanged(ARMED, false);
+        if (busy.getAsBoolean() || armed && refresh.getAsBoolean()) {
+            spin();
+        } else if (!Motion.isOn(area)) {
+            motion.stop();
+            showRest();
+        } else {
+            motion = new Timeline(new KeyFrame(SETTLE,
+                    new KeyValue(list.translateYProperty(), 0, Motion.ENTER),
+                    new KeyValue(indicator.translateYProperty(), -INDICATOR_SIZE, Motion.ENTER)));
+            motion.play();
+        }
+    }
+
+    /**
+     * Shows the indicator turning as after a pull, for a refresh that the page started itself
+     */
+    public void spin() {
+        // holds at the threshold while the indicator turns at least once, then everything slides back
+        motion.stop();
+        showSpokes(1);
+        if (!Motion.isOn(area)) {
+            // at the threshold at once, the turn still shows the refresh as a progress indicator does
+            list.setTranslateY(listShift(REFRESH_PULL));
+            indicator.setTranslateY(REFRESH_PULL - INDICATOR_SIZE);
+        }
+        motion = new Timeline(
+                new KeyFrame(SETTLE, new KeyValue(list.translateYProperty(), listShift(REFRESH_PULL), Motion.ENTER),
+                        new KeyValue(indicator.translateYProperty(), REFRESH_PULL - INDICATOR_SIZE, Motion.ENTER)),
+                new KeyFrame(SETTLE.add(SPIN), new KeyValue(list.translateYProperty(), listShift(REFRESH_PULL)),
+                        new KeyValue(indicator.translateYProperty(), REFRESH_PULL - INDICATOR_SIZE),
+                        new KeyValue(indicator.rotateProperty(), indicator.getRotate() + 360, Motion.ENTER)));
+        motion.setOnFinished(event -> turnOrReturn());
+        motion.play();
+    }
+
+    private void turnOrReturn() {
+        if (busy.getAsBoolean() && area.getScene() == null) {
+            // a page that went away keeps no pulses running, it turns on once it is back
+            area.sceneProperty().removeListener(turnWhenBack);
+            area.sceneProperty().addListener(turnWhenBack);
+            return;
+        }
+        if (busy.getAsBoolean()) {
+            motion = new Timeline(new KeyFrame(SPIN,
+                    new KeyValue(indicator.rotateProperty(), indicator.getRotate() + 360, Motion.STANDARD)));
+            motion.setOnFinished(event -> turnOrReturn());
+        } else if (!Motion.isOn(area)) {
+            showRest();
+            return;
+        } else {
+            motion = new Timeline(new KeyFrame(SETTLE,
+                    new KeyValue(list.translateYProperty(), 0, Motion.EXIT),
+                    new KeyValue(indicator.translateYProperty(), -INDICATOR_SIZE, Motion.EXIT)));
+        }
+        motion.play();
+    }
+
+    private void showRest() {
+        list.setTranslateY(0);
+        indicator.setTranslateY(-INDICATOR_SIZE);
+    }
+
+    // UIRefreshControl's spokes come one by one with the pull. Here the last one comes at the pull that refreshes,
+    // how far UIRefreshControl's takes is not measured.
+    private void showSpokes(double fraction) {
+        if (spinner.getSkin() instanceof CupertinoProgressIndicatorSkin skin) {
+            skin.setSpokesShown(fraction);
+        }
+    }
+
+    // How far the list goes for an indicator this far down: with it under a UIRefreshControl, nowhere in a
+    // SwipeRefreshLayout. By the theme's skin of the scroll pane, without one by the platform.
+    private double listShift(double offset) {
+        Motion.Style style = scroll.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getMotion() : null;
+        boolean overlay = style != null ? style == Motion.Style.ANDROID : MobileTheme.getPlatform() == MobileOs.ANDROID;
+        return overlay ? 0 : offset;
+    }
+
+    private final ScrollPane scroll;
+    private final Node list;
+    private final BooleanSupplier refresh;
+    private final BooleanSupplier busy;
+    private final ProgressIndicator spinner = new ProgressIndicator();
+    private final StackPane indicator = new StackPane(Icons.REFRESH.create(), spinner);
+    private final StackPane area;
+    private final ChangeListener<Scene> turnWhenBack = new ChangeListener<>() {
+        @Override
+        public void changed(ObservableValue<? extends Scene> property, Scene before, Scene scene) {
+            if (scene != null) {
+                property.removeListener(this);
+                turnOrReturn();
+            }
+        }
+    };
+    // back, to the threshold or the turn, also for the tests
+    Timeline motion = new Timeline();
+
+    private static final PseudoClass ARMED = PseudoClass.getPseudoClass("armed");
+    // pulled distances in px after the resistance
+    private static final double PULL_RESISTANCE = 0.5;
+    private static final double REFRESH_PULL = 64;
+    private static final double MAX_PULL = 96;
+    // the size of .pull-indicator in _controls.scss
+    private static final double INDICATOR_SIZE = 40;
+    private static final double DEGREES_PER_PIXEL = 3;
+    private static final Duration SETTLE = Motion.MEDIUM;
+    private static final Duration SPIN = Duration.millis(500);
+    // from letting go past the threshold until the indicator is back, if the refresh is not busy longer
+    public static final Duration REFRESH_DURATION = SETTLE.add(SPIN).add(SETTLE);
+
+}

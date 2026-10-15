@@ -32,7 +32,7 @@ $indicator-shadow-offset-y: 3 !default;
 $selected-font-weight: bold !default;
 
 .tab-pane {
-  -fx-skin: "us.hebi.graalvm.mobile.controls.IndicatorTabPaneSkin";
+  -fx-skin: "us.hebi.mobile.ui.controls.IndicatorTabPaneSkin";
   -mobile-tab-indicator: $indicator;
   -mobile-tab-mode: $mode;
   -color-tab-track: if($ios, segment.$color-bg, transparent);

@@ -24,7 +24,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad_mobile_files(JavaVM *vm, void *reserved) {
 // Dalvik's JNIEnv for a call of DalvikFiles.<method>, NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
     if (dalvikFilesClass == NULL) {
-        dalvikFilesClass = mobile_platform_load_dalvik_class("us.hebi.graalvm.mobile.files.android.DalvikFiles");
+        dalvikFilesClass = mobile_platform_load_dalvik_class("us.hebi.mobile.files.android.DalvikFiles");
     }
     JNIEnv *dalvikEnv = dalvikFilesClass == NULL ? NULL : mobile_platform_attach_dalvik(attached);
     if (dalvikEnv == NULL) {
@@ -61,7 +61,7 @@ static jobjectArray toDalvikArray(JNIEnv *env, JNIEnv *dalvikEnv, jobjectArray s
     return result;
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_isAvailableNative(JNIEnv *env, jclass type) {
+JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_files_MobileFiles_isAvailableNative(JNIEnv *env, jclass type) {
     int attached;
     jmethodID id;
     JNIEnv *dalvikEnv = findDalvik("isAvailable", "(Landroid/content/Context;)Z", &id, &attached);
@@ -74,7 +74,7 @@ JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_isAvail
 }
 
 // Without an activity the app is in the background, where Android 10 lets it start none
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_shareNative(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_files_MobileFiles_shareNative(
         JNIEnv *env, jclass type, jobjectArray paths, jstring subject) {
     jobject activity = mobile_platform_activity();
     if (activity == NULL) {
@@ -95,7 +95,7 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_shareNative
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_shareTextNative(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_files_MobileFiles_shareTextNative(
         JNIEnv *env, jclass type, jstring text, jstring subject) {
     jobject activity = mobile_platform_activity();
     if (activity == NULL) {
@@ -116,7 +116,7 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_shareTextNa
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_pickNative(
+JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_files_MobileFiles_pickNative(
         JNIEnv *env, jclass type, jstring directory, jobjectArray extensions, jlong request) {
     if (filesClass == NULL) {
         onPickedMethod = (*env)->GetStaticMethodID(env, type, "onPicked", "(JLjava/lang/String;)V");
@@ -164,7 +164,7 @@ static void clearException(JNIEnv *env) {
 }
 
 // Called by Dalvik on Android's main thread, so env is Dalvik's
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_files_android_DalvikFiles_nativePicked(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_files_android_DalvikFiles_nativePicked(
         JNIEnv *env, jclass type, jlong request, jstring path) {
     JNIEnv *image = imageEnv();
     if (image == NULL) {
@@ -178,7 +178,7 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_files_android_DalvikFiles_nat
     (*image)->DeleteLocalRef(image, imagePath);
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_files_android_DalvikFiles_nativePickDone(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_files_android_DalvikFiles_nativePickDone(
         JNIEnv *env, jclass type, jlong request) {
     JNIEnv *image = imageEnv();
     if (image == NULL) {

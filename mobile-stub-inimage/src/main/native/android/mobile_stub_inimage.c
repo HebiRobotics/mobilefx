@@ -23,9 +23,9 @@ JNIEXPORT jint JNICALL JNI_OnLoad_mobile_stub_inimage(JavaVM *vm, void *reserved
     return 0x00010008;
 }
 
-JNIEXPORT jdouble JNICALL Java_us_hebi_graalvm_mobile_stub_inimage_InImageStub_batteryLevelNative(JNIEnv *env, jclass type) {
+JNIEXPORT jdouble JNICALL Java_us_hebi_mobile_example_natives_inimage_InImageStub_batteryLevelNative(JNIEnv *env, jclass type) {
     if (dalvikStubClass == NULL) {
-        dalvikStubClass = mobile_platform_load_dalvik_class("us.hebi.graalvm.mobile.stub.inimage.android.DalvikInImageStub");
+        dalvikStubClass = mobile_platform_load_dalvik_class("us.hebi.mobile.example.natives.inimage.android.DalvikInImageStub");
     }
     int attached;
     JNIEnv *dalvikEnv = dalvikStubClass == NULL ? NULL : mobile_platform_attach_dalvik(&attached);
@@ -70,7 +70,7 @@ static void *runTicks(void *arg) {
     return NULL;
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_stub_inimage_InImageStub_startTicksNative(JNIEnv *env, jclass type, jint count, jint periodMs) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_example_natives_inimage_InImageStub_startTicksNative(JNIEnv *env, jclass type, jint count, jint periodMs) {
     if (stubClass == NULL) {
         stubClass = (*env)->NewGlobalRef(env, type);
         onTickMethod = (*env)->GetStaticMethodID(env, stubClass, "onTick", "(ILjava/lang/String;)V");

@@ -12,9 +12,9 @@ JNIEXPORT jint JNICALL JNI_OnLoad_mobile_network(JavaVM *vm, void *reserved) {
     return 0x00010008;
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_network_MobileNetwork_setMulticastLockNative(JNIEnv *env, jclass type, jboolean held) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_network_MobileNetwork_setMulticastLockNative(JNIEnv *env, jclass type, jboolean held) {
     if (dalvikNetworkClass == NULL) {
-        dalvikNetworkClass = mobile_platform_load_dalvik_class("us.hebi.graalvm.mobile.network.android.DalvikNetwork");
+        dalvikNetworkClass = mobile_platform_load_dalvik_class("us.hebi.mobile.network.android.DalvikNetwork");
     }
     int attached;
     JNIEnv *dalvikEnv = dalvikNetworkClass == NULL ? NULL : mobile_platform_attach_dalvik(&attached);

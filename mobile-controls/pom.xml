@@ -5,11 +5,12 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>us.hebi.graalvm</groupId>
+        <groupId>us.hebi.mobile</groupId>
         <artifactId>graalvm-mobile-platform</artifactId>
         <version>1.0-SNAPSHOT</version>
     </parent>
 
+    <groupId>us.hebi.mobile.ui</groupId>
     <artifactId>mobile-controls</artifactId>
     <name>mobile-controls</name>
     <description>JavaFX controls, motion and themes that look and move like iOS and Android, also on the desktop JVM</description>
@@ -78,7 +79,7 @@
                         <configuration>
                             <archive>
                                 <manifestEntries>
-                                    <Automatic-Module-Name>us.hebi.graalvm.mobile.controls</Automatic-Module-Name>
+                                    <Automatic-Module-Name>us.hebi.mobile.ui.controls</Automatic-Module-Name>
                                 </manifestEntries>
                             </archive>
                         </configuration>

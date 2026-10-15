@@ -1,0 +1,540 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.animation.Animation;
+import javafx.animation.Interpolator;
+import javafx.beans.DefaultProperty;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyDoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
+import javafx.collections.ObservableList;
+import javafx.css.CssMetaData;
+import javafx.css.SimpleStyleableBooleanProperty;
+import javafx.css.StyleConverter;
+import javafx.css.Styleable;
+import javafx.css.StyleableBooleanProperty;
+import javafx.css.StyleableProperty;
+import javafx.event.EventHandler;
+import javafx.geometry.Orientation;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.control.Control;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.input.ContextMenuEvent;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.Region;
+import javafx.util.Duration;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Root of the scene: the app as its content, usually a {@link Shell}, and above it one layer each for
+ * sheets, dialogs, popovers, snackbars, menus and tooltips, in that order. A layer is unmanaged and so a
+ * layout root of its own: an overlay that shows, moves or resizes never lays out the content, and the
+ * content never lays out an overlay. An empty layer has no background and is not picked, so a touch goes
+ * through to the content. A control finds its root with {@link #of}, and a sheet, dialog, popover or snackbar
+ * that is shown from a node without one throws. Escape closes the overlay that was shown last as {@link #back}
+ * does, and a sheet or a dialog gives the focus back when it closes. The handles of the focused text control
+ * have a layer between the snackbars and the menus ({@link SelectionHandles}), the lens over its text one above
+ * all others ({@link Magnifier}). With -mobile-tooltips false a long press shows no tooltip below it.
+ *
+ * @author Florian Enner
+ * @since 13 Oct 2026
+ */
+@DefaultProperty("content")
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+public class MobileRoot extends Region {
+
+    // bottom to top
+    enum Layer {SHEET, DIALOG, POPOVER, SNACKBAR, TEXT_HANDLE, MENU, TOOLTIP, MAGNIFIER}
+
+    public MobileRoot() {
+        getStyleClass().add("mobile-root");
+        for (Layer layer : Layer.values()) {
+            var region = new LayerRegion(layer != Layer.TEXT_HANDLE && layer != Layer.MAGNIFIER);
+            layers.put(layer, region);
+            getChildren().add(region);
+        }
+        // a tooltip never takes a tap, nor the lens over a finger
+        layers.get(Layer.TOOLTIP).setMouseTransparent(true);
+        layers.get(Layer.MAGNIFIER).setMouseTransparent(true);
+        content.addListener((obs, old, node) -> {
+            if (old != null) {
+                getChildren().remove(old);
+            }
+            if (node != null) {
+                getChildren().add(0, node);
+            }
+        });
+        keyboard.addListener(obs -> applyKeyboard());
+        // before Control's own handler, which shows the menu in a window
+        addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, this::onContextMenuRequested);
+        // on the scene, since without a focus owner the key event targets the scene and never reaches the root
+        sceneProperty().addListener((obs, previous, scene) -> {
+            if (previous != null) {
+                previous.removeEventFilter(KeyEvent.KEY_RELEASED, escape);
+                previous.focusOwnerProperty().removeListener(focus);
+            }
+            if (scene != null) {
+                scene.addEventFilter(KeyEvent.KEY_RELEASED, escape);
+                scene.focusOwnerProperty().addListener(focus);
+            }
+        });
+    }
+
+    public MobileRoot(Node content) {
+        this();
+        setContent(content);
+    }
+
+    /**
+     * The nearest root above the node or the node itself, null without one
+     */
+    public static MobileRoot of(Node node) {
+        for (Node parent = node; parent != null; parent = parent.getParent()) {
+            if (parent instanceof MobileRoot root) {
+                return root;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The app, which fills the root and gives it its minimum, preferred and maximum size
+     */
+    public ObjectProperty<Node> contentProperty() {
+        return content;
+    }
+
+    public Node getContent() {
+        return content.get();
+    }
+
+    public void setContent(Node content) {
+        this.content.set(content);
+    }
+
+    /**
+     * Shows an app's own overlay above sheets and dialogs and below menus and tooltips. It gets the root's
+     * size and places what it shows in its layoutChildren, the keyboard through {@link #getKeyboard}. With
+     * pickOnBounds false a touch goes through to what is below where it draws nothing. Back leaves it alone.
+     */
+    public void showOverlay(Region overlay) {
+        show(Layer.POPOVER, overlay);
+    }
+
+    public void hideOverlay(Region overlay) {
+        hide(Layer.POPOVER, overlay);
+    }
+
+    /**
+     * Closes the tooltip, menu, popover or sheet that was shown last, or cancels the dialog when that was the
+     * last, which may keep it. A snackbar stays. On Android a selection in the focused text ends before that.
+     *
+     * @return false when none showed
+     */
+    public boolean back() {
+        if (getScene() != null && TextTouch.back(getScene().getFocusOwner())) {
+            return true;
+        }
+        Node last = null;
+        for (Layer layer : BACK_ORDER) {
+            var children = layers.get(layer).children();
+            for (int i = children.size() - 1; i >= 0; i--) {
+                var overlay = children.get(i);
+                // a dialog takes the back also while it closes or when it is not cancelable
+                boolean takesBack = overlay instanceof SceneDialog || overlay instanceof Overlay closable && closable.isShowing();
+                if (takesBack && (last == null || LayerRegion.shown(overlay) > LayerRegion.shown(last))) {
+                    last = overlay;
+                }
+            }
+        }
+        if (last instanceof SceneDialog dialog) {
+            dialog.cancel();
+        } else if (last instanceof Overlay overlay) {
+            overlay.close();
+        }
+        return last != null;
+    }
+
+    /**
+     * Tells the overlays about the keyboard in step with the system's own animation, on iOS with UIKit's spring
+     * whatever the duration and curve, as {@link KeyboardLift#setKeyboard} does
+     *
+     * @param height [px] the keyboard's overlap of the scene from its bottom edge, 0 when it hides
+     */
+    public void setKeyboard(double height, Duration duration, Interpolator curve) {
+        if (keyboardMotion != null) {
+            keyboardMotion.stop();
+            keyboardMotion = null;
+        }
+        if (!Motion.isOn(this) || duration.lessThanOrEqualTo(Duration.ZERO)) {
+            keyboard.set(height);
+            return;
+        }
+        keyboardMotion = KeyboardLift.animate(keyboard, height, duration, curve);
+        keyboardMotion.setOnFinished(e -> keyboardMotion = null);
+    }
+
+    // [px] the keyboard's overlap of the scene, for a shell's pages
+    ReadOnlyDoubleProperty keyboardProperty() {
+        return keyboard;
+    }
+
+    /**
+     * [px] how far the keyboard covers the root right now, also during its animation
+     */
+    public double getKeyboard() {
+        double height = keyboard.get();
+        var scene = getScene();
+        if (height <= 0 || scene == null) {
+            return height;
+        }
+        // the keyboard covers the scene below the root first, e.g. the safe area the app pads the scene by
+        double below = scene.getHeight() - localToScene(getLayoutBounds()).getMaxY();
+        return Math.max(0, height - below);
+    }
+
+    // -mobile-tooltips, by default true: a long press shows the tooltip of a node below this root (TooltipPress)
+    boolean showsTooltips() {
+        return tooltips.get();
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    void show(Layer layer, Node overlay) {
+        layers.get(layer).show(overlay);
+    }
+
+    void hide(Layer layer, Node overlay) {
+        layers.get(layer).children().remove(overlay);
+    }
+
+    LayerRegion getLayer(Layer layer) {
+        return layers.get(layer);
+    }
+
+    // The layer of the root above the node. An overlay in the scene has no window to fall back on, so none is the
+    // app's mistake.
+    static LayerRegion host(Layer layer, Node from) {
+        var root = of(from);
+        if (root == null) {
+            throw new IllegalStateException("No MobileRoot above " + from + " to show the overlay on."
+                    + " Make one the root of the scene, e.g. new Scene(new MobileRoot(shell))");
+        }
+        return root.layers.get(layer);
+    }
+
+    // every layer's, bottom to top
+    List<Node> overlays() {
+        var overlays = new ArrayList<Node>();
+        for (Layer layer : OVERLAYS) {
+            overlays.addAll(layers.get(layer).children());
+        }
+        return overlays;
+    }
+
+    // JavaFX gives a focus that left with an overlay to the scene's first control, which scrolls a page to it and
+    // brings up a text field's keyboard. The root takes it, then the node that had it before the show, with
+    // Android's motion without its keyboard: the S20 leaves it down after a sheet until a tap on the field.
+    static void returnFocus(LayerRegion host, Node before, Motion.Style style) {
+        var scene = host.getScene();
+        var caret = before == null ? null : before.getProperties().remove(MobileRoot.class);
+        if (scene != null && (scene.getFocusOwner() == null || scene.getFocusOwner().getScene() != scene)) {
+            of(host).requestFocus();
+            if (before != null && before.getScene() == scene) {
+                if (style == Motion.Style.ANDROID) {
+                    MobileTheme.focusWithoutKeyboard(before);
+                } else {
+                    before.requestFocus();
+                }
+                if (before instanceof TextField field && caret instanceof Integer position && scene.getFocusOwner() == field) {
+                    field.positionCaret(position);
+                }
+            }
+        }
+    }
+
+    // The scene's focus owner for returnFocus, with a text field's caret: the field drops it with the focus and
+    // selects all its text when the focus comes back other than by a touch (TextFieldBehavior)
+    static Node focusOwner(LayerRegion host) {
+        var owner = host.getScene() == null ? null : host.getScene().getFocusOwner();
+        if (owner instanceof TextField field) {
+            field.getProperties().put(MobileRoot.class, field.getCaretPosition());
+        }
+        return owner;
+    }
+
+    // a navigation takes the sheets, popovers and menus of the page it leaves with it, a dialog stays
+    void closeForNavigation() {
+        for (Layer layer : NAVIGATION_ORDER) {
+            for (Node overlay : List.copyOf(layers.get(layer).children())) {
+                if (overlay instanceof Overlay closing) {
+                    closing.close();
+                }
+            }
+        }
+    }
+
+    // jumps the keyboard, the running slide or fade of every sheet and popover and what play got to its end, for Shell.finishTransitions
+    void finishTransitions() {
+        if (keyboardMotion != null) {
+            keyboardMotion.jumpTo(keyboardMotion.getTotalDuration());
+            keyboardMotion.stop();
+            keyboardMotion = null;
+        }
+        for (Node overlay : overlays()) {
+            if (overlay instanceof ModalSheet sheet) {
+                sheet.finishMotion();
+            } else if (overlay instanceof SideSheet side) {
+                side.finishMotion();
+            } else if (overlay instanceof Popover popover) {
+                popover.finishMotion();
+            }
+        }
+        for (Animation animation : List.copyOf(animations)) {
+            animation.jumpTo(animation.getTotalDuration());
+            animation.stop();
+        }
+        animations.clear();
+    }
+
+    // one in an overlay that finishTransitions ends, e.g. the bounce of a sheet's list, as Shell.play for a page's
+    void play(Animation animation) {
+        animations.add(animation);
+        animation.statusProperty().addListener(new ChangeListener<>() {
+            @Override
+            public void changed(ObservableValue<? extends Animation.Status> status, Animation.Status before, Animation.Status now) {
+                if (now == Animation.Status.STOPPED) {
+                    animations.remove(animation);
+                    status.removeListener(this);
+                }
+            }
+        });
+        animation.play();
+    }
+
+    // A sheet stays a gap above the keyboard and a side sheet's body ends above it. Any other overlay places
+    // itself by the keyboard, and its layer would not lay it out again at the same size.
+    private void applyKeyboard() {
+        double height = getKeyboard();
+        var overlays = overlays();
+        for (Node overlay : overlays) {
+            if (overlay instanceof ModalSheet sheet) {
+                sheet.setKeyboard(height);
+            } else if (overlay instanceof SideSheet side) {
+                side.setKeyboard(height);
+            } else if (overlay instanceof Parent parent) {
+                parent.requestLayout();
+            }
+        }
+        if (!overlays.isEmpty()) {
+            layout();
+            revealFocusOwner();
+        }
+    }
+
+    // the focused field of an overlay, the content looks after its own
+    private void revealFocusOwner() {
+        for (Layer overlays : OVERLAYS) {
+            var layer = layers.get(overlays);
+            if (!layer.children().isEmpty()) {
+                KeyboardLift.revealFocusOwner(layer);
+            }
+        }
+    }
+
+    // the next field under the keyboard while it is up
+    private void onFocusOwner() {
+        if (keyboard.get() > 0) {
+            revealFocusOwner();
+        }
+    }
+
+    // The ContextMenu of the innermost control that has one, as a menu in the scene at the request's point. A text
+    // field keeps the request for its edit menu (TextTouch).
+    private void onContextMenuRequested(ContextMenuEvent event) {
+        var control = contextMenuOwner(event.getTarget() instanceof Node target ? target : null);
+        if (control != null) {
+            // a long press that the glass reports too has opened it
+            if (!contextMenuPress.isShown()) {
+                SceneMenu.show(control.getContextMenu(), control, event.getSceneX(), event.getSceneY());
+            }
+            event.consume();
+        }
+    }
+
+    // the innermost control with a ContextMenu at or above the node, none inside a text control
+    Control contextMenuOwner(Node from) {
+        for (Node node = from; node != null && node != this; node = node.getParent()) {
+            if (node instanceof TextInputControl) {
+                return null;
+            }
+            if (node instanceof Control control && control.getContextMenu() != null) {
+                return control;
+            }
+        }
+        return null;
+    }
+
+    private void onKeyReleased(KeyEvent event) {
+        // not one that a filter before this one took
+        if (!event.isConsumed() && event.getCode() == KeyCode.ESCAPE && back()) {
+            event.consume();
+        }
+    }
+
+    @Override
+    protected void layoutChildren() {
+        double x = snappedLeftInset();
+        double y = snappedTopInset();
+        double width = getWidth() - x - snappedRightInset();
+        double height = getHeight() - y - snappedBottomInset();
+        for (Node child : getChildren()) {
+            child.resizeRelocate(x, y, width, height);
+        }
+    }
+
+    @Override
+    public Orientation getContentBias() {
+        return getContent() == null ? null : getContent().getContentBias();
+    }
+
+    @Override
+    protected double computeMinWidth(double height) {
+        return snappedLeftInset() + snappedRightInset() + (getContent() == null ? 0 : getContent().minWidth(height));
+    }
+
+    @Override
+    protected double computeMinHeight(double width) {
+        return snappedTopInset() + snappedBottomInset() + (getContent() == null ? 0 : getContent().minHeight(width));
+    }
+
+    @Override
+    protected double computePrefWidth(double height) {
+        return snappedLeftInset() + snappedRightInset() + (getContent() == null ? 0 : getContent().prefWidth(height));
+    }
+
+    @Override
+    protected double computePrefHeight(double width) {
+        return snappedTopInset() + snappedBottomInset() + (getContent() == null ? 0 : getContent().prefHeight(width));
+    }
+
+    @Override
+    protected double computeMaxWidth(double height) {
+        return getContent() == null ? Double.MAX_VALUE
+                : snappedLeftInset() + snappedRightInset() + getContent().maxWidth(height);
+    }
+
+    @Override
+    protected double computeMaxHeight(double width) {
+        return getContent() == null ? Double.MAX_VALUE
+                : snappedTopInset() + snappedBottomInset() + getContent().maxHeight(width);
+    }
+
+    // Each overlay gets the layer's size minus its padding and places what it shows itself. Without
+    // children it has nothing to lay out, style or pick.
+    static final class LayerRegion extends Region {
+
+        /**
+         * @param fills false for a layer of nodes that keep their own size and place, e.g. a text handle
+         */
+        LayerRegion(boolean fills) {
+            this.fills = fills;
+            setManaged(false);
+            setPickOnBounds(false);
+        }
+
+        ObservableList<Node> children() {
+            return getChildren();
+        }
+
+        // on top of the layer's other overlays, and the first that back closes
+        void show(Node overlay) {
+            if (!getChildren().contains(overlay)) {
+                getChildren().add(overlay);
+            }
+            overlay.getProperties().put(LayerRegion.class, ++shows);
+        }
+
+        // the count of the overlay's last show on a layer, 0 for one that was never shown
+        static long shown(Node overlay) {
+            return overlay.getProperties().get(LayerRegion.class) instanceof Long count ? count : 0;
+        }
+
+        @Override
+        protected void layoutChildren() {
+            if (!fills) {
+                return;
+            }
+            double x = snappedLeftInset();
+            double y = snappedTopInset();
+            double width = getWidth() - x - snappedRightInset();
+            double height = getHeight() - y - snappedBottomInset();
+            for (Node child : getChildren()) {
+                child.resizeRelocate(x, y, width, height);
+            }
+        }
+
+        private final boolean fills;
+
+        // of all roots, on the FX thread
+        private static long shows;
+
+    }
+
+    private final ObjectProperty<Node> content = new SimpleObjectProperty<>(this, "content");
+    private final Map<Layer, LayerRegion> layers = new EnumMap<>(Layer.class);
+    private final List<Animation> animations = new ArrayList<>();
+    private final DoubleProperty keyboard = new SimpleDoubleProperty();
+    private final ContextMenuPress contextMenuPress = ContextMenuPress.follow(this);
+    private final EventHandler<KeyEvent> escape = this::onKeyReleased;
+    private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
+    private Animation keyboardMotion;
+    private final StyleableBooleanProperty tooltips = new SimpleStyleableBooleanProperty(TOOLTIPS, this, "tooltips", true);
+
+    private static final CssMetaData<MobileRoot, Boolean> TOOLTIPS = new CssMetaData<>("-mobile-tooltips",
+            StyleConverter.getBooleanConverter(), true) {
+        @Override
+        public boolean isSettable(MobileRoot root) {
+            return !root.tooltips.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Boolean> getStyleableProperty(MobileRoot root) {
+            return root.tooltips;
+        }
+    };
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(Region.getClassCssMetaData());
+        list.add(TOOLTIPS);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
+
+    // top to bottom, back leaves a snackbar alone as Android's does
+    private static final Layer[] BACK_ORDER = {Layer.TOOLTIP, Layer.MENU, Layer.POPOVER, Layer.DIALOG, Layer.SHEET};
+    private static final Layer[] NAVIGATION_ORDER = {Layer.MENU, Layer.POPOVER, Layer.SHEET};
+    // the layers of what an app shows, which the keyboard and a finished transition reach
+    static final Layer[] OVERLAYS = {Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.SNACKBAR, Layer.MENU, Layer.TOOLTIP};
+
+}

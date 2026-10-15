@@ -152,5 +152,5 @@ $year-role: body !default;
 
 // the popup shows a CalendarView
 .date-picker {
-  -fx-skin: "us.hebi.graalvm.mobile.controls.CalendarDatePickerSkin";
+  -fx-skin: "us.hebi.mobile.ui.controls.CalendarDatePickerSkin";
 }

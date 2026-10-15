@@ -22,7 +22,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad_mobile_location(JavaVM *vm, void *reserved) {
 // Dalvik's JNIEnv for a call of DalvikLocation.<method>(Context), NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
     if (dalvikLocationClass == NULL) {
-        dalvikLocationClass = mobile_platform_load_dalvik_class("us.hebi.graalvm.mobile.location.android.DalvikLocation");
+        dalvikLocationClass = mobile_platform_load_dalvik_class("us.hebi.mobile.location.android.DalvikLocation");
     }
     JNIEnv *dalvikEnv = dalvikLocationClass == NULL ? NULL : mobile_platform_attach_dalvik(attached);
     if (dalvikEnv == NULL) {
@@ -59,15 +59,15 @@ static void callVoid(const char *method) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_location_MobileLocation_isAvailableNative(JNIEnv *env, jclass type) {
+JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_location_MobileLocation_isAvailableNative(JNIEnv *env, jclass type) {
     return callBoolean("isAvailable");
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_location_MobileLocation_isGrantedNative(JNIEnv *env, jclass type) {
+JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_location_MobileLocation_isGrantedNative(JNIEnv *env, jclass type) {
     return callBoolean("isGranted");
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_location_MobileLocation_startNative(JNIEnv *env, jclass type) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_location_MobileLocation_startNative(JNIEnv *env, jclass type) {
     if (onLocationMethod == NULL) {
         locationClass = (*env)->NewGlobalRef(env, type);
         onLocationMethod = (*env)->GetStaticMethodID(env, locationClass, "onLocation", "(JJDDDDDDDD)V");
@@ -77,14 +77,14 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_location_MobileLocation_start
     }
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_location_MobileLocation_stopNative(JNIEnv *env, jclass type) {
+JNIEXPORT void JNICALL Java_us_hebi_mobile_location_MobileLocation_stopNative(JNIEnv *env, jclass type) {
     callVoid("stop");
 }
 
 // Called by Dalvik on Android's main thread, so env is Dalvik's. The thread stays attached to the
 // image, a detach would take it from every other caller of mobile_platform_thread(). Android's
 // own altitude is the ellipsoidal one
-JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_location_android_DalvikLocation_nativeLocation(
+JNIEXPORT void JNICALL Java_us_hebi_mobile_location_android_DalvikLocation_nativeLocation(
         JNIEnv *env, jclass type, jlong nanos, jlong utcMillis, jdouble latitude, jdouble longitude, jdouble altitude,
         jdouble horizontalAccuracy, jdouble verticalAccuracy, jdouble speed, jdouble heading) {
     JNIEnv *imageEnv;

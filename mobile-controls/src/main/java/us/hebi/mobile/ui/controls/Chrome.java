@@ -1,0 +1,209 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.css.PseudoClass;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * The frame of a {@link Shell} around its pages: the tab bar or a page's bottom bar, below the pages or
+ * floating over their end as UIKit's, Material's navigation rail, the FAB or its twins, and their paddings
+ * for the safe area
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+class Chrome {
+
+    Chrome(Shell shell, StackPane pages) {
+        this.shell = shell;
+        frame.getStyleClass().add("frame");
+        // the pages take the touches above the bar
+        floating.setPickOnBounds(false);
+        body.getChildren().addAll(pages, floating);
+        frame.setCenter(body);
+        tabBar.getStyleClass().add("tab-bar");
+        // only what the theme draws of it, the page takes the touches beside and below UITabBar's capsule
+        tabBar.setPickOnBounds(false);
+        frame.setBottom(tabBar);
+        rail.getStyleClass().add("rail");
+        railFab.getStyleClass().add("fab-slot");
+        railItems.getStyleClass().add("items");
+        rail.getChildren().addAll(railFab, railItems);
+        setBarVisible(rail, false);
+        frame.setLeft(rail);
+    }
+
+    BorderPane getFrame() {
+        return frame;
+    }
+
+    // the pages and the bar that floats over them, in the frame
+    StackPane getBody() {
+        return body;
+    }
+
+    // [px] how far the bar covers the end of the pages, 0 for one below them
+    double getFloatingHeight() {
+        var bar = floating.getBottom();
+        return bar != null && bar.isVisible() ? floating.snapSizeY(bar.prefHeight(-1)) : 0;
+    }
+
+    void addTab(Node button) {
+        tabButtons.add(button);
+        (railShown ? railItems : tabBar).getChildren().add(button);
+        HBox.setHgrow(button, Priority.ALWAYS);
+    }
+
+    boolean isVisible() {
+        return visible;
+    }
+
+    void setVisible(boolean visible) {
+        this.visible = visible;
+    }
+
+    // The only place that shows or hides the bars and pads them for the safe area. A hidden bar's edge pads
+    // the frame instead. Also shows or hides the FAB or its twin.
+    void apply(Page page) {
+        var bottomBar = page.getBottomBar();
+        Region bottom = bottomBar != null ? bottomBar : tabBar;
+        boolean material = shell.isMaterial();
+        // UIKit's bars float over the end of the page, which scrolls on under them, except in landscape
+        boolean compact = shell.compactProperty().get();
+        boolean floats = !material && !compact;
+        var slot = floats ? floating : frame;
+        var other = floats ? frame : floating;
+        if (slot.getBottom() != bottom) {
+            other.setBottom(null);
+            slot.setBottom(bottom);
+        }
+        // the tabs on Material's navigation rail from the medium width on, iOS keeps the tab bar as UITabBar does
+        boolean showRail = material && shell.widthClassProperty().get() != Shell.WidthClass.COMPACT;
+        if (showRail != railShown) {
+            railShown = showRail;
+            (showRail ? railItems : tabBar).getChildren().setAll(tabButtons);
+        }
+        boolean bottomVisible = visible && (bottomBar != null || !showRail && !page.isFullScreen());
+        setBarVisible(bottom, bottomVisible);
+        setBarVisible(rail, visible && showRail && !page.isFullScreen());
+        setBarVisible(page.getTopBar(), visible);
+        // the FAB on top of the rail, as a twin without the label
+        boolean fabInRail = showRail && page.getFab() != null && bottomBar == null;
+        if (page.getFab() != null) {
+            setBarVisible(page.getFab(), visible && material && !fabInRail);
+            setBarVisible(page.getFab().toolbarButton(), !material);
+        }
+        railFab.getChildren().setAll(fabInRail ? List.of(page.getFab().railButton()) : List.of());
+        setBarVisible(railFab, fabInRail);
+        if (bottomBar != null) {
+            bottomBar.arrange(!material);
+        }
+
+        var insets = shell.getAppliedSafeArea();
+        boolean none = insets == null || insets.equals(Insets.EMPTY);
+        frame.setPadding(none ? Insets.EMPTY : new Insets(
+                visible ? 0 : insets.getTop(), insets.getRight(),
+                bottomVisible ? 0 : insets.getBottom(), insets.getLeft()));
+        // UIKit's bars float over the home indicator where the stylesheet puts them, the tab bar except in landscape
+        padForSafeArea(tabBar, none || floats ? null : new Insets(0, 0, insets.getBottom(), 0));
+        if (bottomBar != null) {
+            padForSafeArea(bottomBar, none || !material ? null : new Insets(0, 0, insets.getBottom(), 0));
+        }
+        padForSafeArea(page.getTopBar(), none ? null : new Insets(insets.getTop(), 0, 0, 0));
+        padForSafeArea(rail, none ? null : new Insets(insets.getTop(), 0, 0, 0));
+    }
+
+    // The panel reaches under the status bar and the bottom edge's bars, its body stays out of them and
+    // out of a cutout on the panel's side
+    void padSideSheet(SideSheet side) {
+        var insets = Shell.safeArea(shell);
+        padForSafeArea(side.getPanel(), insets == null || insets.equals(Insets.EMPTY) ? null : new Insets(insets.getTop(),
+                side.isStart() ? 0 : insets.getRight(), insets.getBottom(), side.isStart() ? insets.getLeft() : 0));
+    }
+
+    // Under the status bar on iOS, above the tab bar or the gesture area on Android and above a FAB as
+    // Material anchors it, also without a safe area
+    void padSnackbar(Snackbar snackbar) {
+        var insets = Objects.requireNonNullElse(Shell.safeArea(shell), Insets.EMPTY);
+        if (shell.isMaterial()) {
+            double below = insets.getBottom();
+            // Material's bar never floats
+            var bottom = (Region) frame.getBottom();
+            if (bottom.isVisible()) {
+                // with the padding applyChrome may have set a moment ago
+                bottom.applyCss();
+                below = bottom.prefHeight(-1);
+            }
+            var page = shell.getCurrentPage();
+            if (page != null && page.getFab() != null && page.getFab().isVisible() && page.getBottomBar() == null) {
+                page.getFab().applyCss();
+                below += FAB_MARGIN + page.getFab().prefHeight(-1);
+            }
+            // its own padding above what is below it
+            padForSafeArea(snackbar, new Insets(0, insets.getRight(), below + themePadding(snackbar).getBottom(), insets.getLeft()));
+        } else {
+            padForSafeArea(snackbar, new Insets(insets.getTop(), insets.getRight(), 0, insets.getLeft()));
+        }
+    }
+
+    static void setBarVisible(Node bar, boolean visible) {
+        bar.setVisible(visible);
+        bar.setManaged(visible);
+    }
+
+    // Pads the node per side with the larger of the stylesheet's padding and the inset, which takes the edge it
+    // covers. An inline style, as JavaFX CSS cannot add the platform's numbers. Null leaves the stylesheet's.
+    static void padForSafeArea(Region node, Insets inset) {
+        if (inset == null) {
+            node.pseudoClassStateChanged(SAFE_AREA, false);
+            node.setStyle("");
+            return;
+        }
+        var theme = themePadding(node);
+        node.setStyle(padding(Math.max(theme.getTop(), inset.getTop()), Math.max(theme.getRight(), inset.getRight()),
+                Math.max(theme.getBottom(), inset.getBottom()), Math.max(theme.getLeft(), inset.getLeft())));
+    }
+
+    // The stylesheet's padding of a node in a safe area, read without the inline style each time, since it
+    // follows the platform and states such as :compact. :safe-area takes off the :ios rules that stand in
+    // for the iPhone 14 Pro's safe area.
+    static Insets themePadding(Region node) {
+        node.pseudoClassStateChanged(SAFE_AREA, true);
+        node.setStyle("");
+        node.applyCss();
+        return node.getPadding();
+    }
+
+    private static String padding(double top, double right, double bottom, double left) {
+        return "-fx-padding: " + top + "px " + right + "px " + bottom + "px " + left + "px;";
+    }
+
+    private final Shell shell;
+    private final BorderPane frame = new BorderPane();
+    private final StackPane body = new StackPane();
+    // holds the bottom bar while it floats over the pages, the frame's own slot holds it otherwise
+    private final BorderPane floating = new BorderPane();
+    private final HBox tabBar = new HBox();
+    // takes the tab buttons from the tab bar while it shows
+    private final VBox rail = new VBox();
+    private final StackPane railFab = new StackPane();
+    private final VBox railItems = new VBox();
+    private final List<Node> tabButtons = new ArrayList<>();
+    private boolean visible = true;
+    private boolean railShown;
+
+    // Material's 16 dp between the FAB and the edges of the content
+    static final double FAB_MARGIN = 16;
+    private static final PseudoClass SAFE_AREA = PseudoClass.getPseudoClass("safe-area");
+
+}

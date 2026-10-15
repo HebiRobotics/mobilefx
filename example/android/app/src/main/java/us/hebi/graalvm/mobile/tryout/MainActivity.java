@@ -5,8 +5,8 @@ import android.os.Bundle;
 import android.util.Log;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import us.hebi.graalvm.mobile.platform.android.MobileHost;
-import us.hebi.graalvm.mobile.stub.hostlib.android.DalvikHostLibStub;
+import us.hebi.mobile.example.natives.hostlib.android.DalvikHostLibStub;
+import us.hebi.mobile.platform.android.MobileHost;
 
 /**
  * Shows what the Java code in libhello.so reports about itself and the phone.

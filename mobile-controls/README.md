@@ -159,12 +159,11 @@ var extended = new FloatingActionButton(Icons.ADD, "Record", this::record);
 
 Plain `Button` and `ToggleButton` take the theme's touch size and shapes, and AtlantaFX's variants `accent`, `success`, `danger` and `flat` as style classes. On Android they get `RippleButtonSkin` and `RippleToggleButtonSkin`, which play Android's touch ripple from the touch point, on iOS a press dims them. `CheckBox`, `RadioButton`, `MenuButton`, `SplitMenuButton` and `Hyperlink` are themed the same way, a hyperlink on Android as an underlined text in the accent since Material 3 has no links. On iOS a `RadioButton` gets `CheckmarkRadioButtonSkin` and is a row of a list with a single choice: as wide as its parent lets it, the text at the start and a checkmark at the end of the selected one. On iOS a `Button`, `ToggleButton`, `CheckBox`, `RadioButton` or `Hyperlink` that the finger slid off keeps its pressed look and still acts when the finger lifts within about 70 pt of it, as a UIControl does, unless a scroll or another gesture took that touch. On Android it lets go at its own edge.
 
-### TextButton and IconButton
+### IconButton
 
-`TextButton` is a text with an optional leading icon, neutral by default, with the style classes `primary`, `danger` and `flat` as variants. `IconButton` is a 48x48 touch target around a 24x24 icon, for the bars and rows, and a screen reader says the icon's text. Both run their action on a tap and look the same on both platforms apart from the theme's colours and fonts.
+`IconButton` is a 48x48 touch target around a 24x24 icon, for the bars and rows, and a screen reader says the icon's text. It runs its action on a tap and looks the same on both platforms apart from the theme's colours and fonts.
 
 ```java
-var save = new TextButton(Icons.CHECK, "Save", this::save).withStyle("primary");
 var refresh = new IconButton(Icons.REFRESH, this::refresh);
 ```
 
@@ -416,7 +415,7 @@ carousel.setLayout(Carousel.Layout.HERO);
 
 ### Progress
 
-A plain `ProgressBar` and `ProgressIndicator`. On iOS they get `ProgressViewSkin`, a UIProgressView whose indeterminate state slides a third of the track across, and `ActivityIndicatorSkin`, UIActivityIndicatorView's eight spokes, with a ring that fills clockwise for a known progress. On Android they get `MaterialProgressBarSkin` and `MaterialProgressIndicatorSkin`, Material 3's linear and circular indicators with a gap, a track and a stop dot, indeterminate with the timing of Material Components. The indeterminate ones keep running under reduced motion, as on both systems.
+A plain `ProgressBar` and `ProgressIndicator`. On iOS they get `CupertinoProgressBarSkin`, a UIProgressView whose indeterminate state slides a third of the track across, and `CupertinoProgressIndicatorSkin`, UIActivityIndicatorView's eight spokes, with a ring that fills clockwise for a known progress. On Android they get `MaterialProgressBarSkin` and `MaterialProgressIndicatorSkin`, Material 3's linear and circular indicators with a gap, a track and a stop dot, indeterminate with the timing of Material Components. The indeterminate ones keep running under reduced motion, as on both systems.
 
 ### Badge
 
@@ -452,7 +451,7 @@ The `ContextMenu` of a control below a root is drawn in the scene as well, from 
 
 Without a root above the control each of these opens the popup window of JavaFX instead, as in a plain desktop app with the stylesheet, and so do an app's own `menu.show`, a `DatePicker` with a day cell factory or another chronology and the controls inside the window of a stock `Dialog`. The theme styles that window and the library does nothing else to it: JavaFX places it, it opens and closes in one frame, a touch beside it and a drag inside it do what JavaFX does with them, and Escape and `back()` close it. That is the desktop's case. On a phone the root of the scene is a `MobileRoot`.
 
-A `ChoiceBox` gets `DropDownChoiceBoxSkin`, whose menu in the scene drops below the box like a combo box's instead of lying over it, or opens above it without room below. A `ComboBox` gets `ScrollingComboBoxSkin`, whose list a finger can scroll without closing it. On iOS the list is a UIMenu as well, 250 pt wide whatever the box's width, with the checkmark in its column before the rows (`CheckmarkListCellSkin`), and in the scene it lies over the box, down from the top of the box's capsule in the upper half of the root and up from its bottom in the lower half, as a `ChoiceBox`'s menu does there. The closed box of both is as wide as its selected item on iOS, like UIKit's pop-up button, and as wide as its longest item on Android, like a Spinner, which an app changes per control with `-mobile-width: selected` or `longest`. A `ChoiceBox`'s groups show their titles (a `SeparatorMenuItem` whose content has the style class `title`) under the line between them, as a menu's section titles; with `-mobile-group-titles: false` its menu leaves the titles out and only the line parts the groups, as Material's menu does. An editable `ComboBox` keeps the width of its longest item on both, and a pick from its list leaves the caret behind the text.
+A `ChoiceBox` gets `DropDownChoiceBoxSkin`, whose menu in the scene drops below the box like a combo box's instead of lying over it, or opens above it without room below. A `ComboBox` gets `ScrollingComboBoxSkin`, whose list a finger can scroll without closing it. On iOS the list is a UIMenu as well, 250 pt wide whatever the box's width, with the checkmark in its column before the rows (`CheckmarkListCellSkin`), and in the scene it lies over the box, down from the top of the box's capsule in the upper half of the root and up from its bottom in the lower half, as a `ChoiceBox`'s menu does there. The closed box of both is as wide as its selected item on iOS, like UIKit's pop-up button, and as wide as its widest item on Android, like a Spinner, which an app changes per control with `-mobile-width: selected` or `widest`. A `ChoiceBox`'s groups show their titles (a `SeparatorMenuItem` whose content has the style class `title`) under the line between them, as a menu's section titles; with `-mobile-group-titles: false` its menu leaves the titles out and only the line parts the groups, as Material's menu does. An editable `ComboBox` keeps the width of its widest item on both, and a pick from its list leaves the caret behind the text.
 
 A `MenuButton` and a `SplitMenuButton` get `TouchMenuButtonSkin`, which has the label and the arrow button of the stock skins without the accelerators and mnemonics of a desktop's menu items. A `SplitMenuButton` opens its menu from the arrow, and its label stays a button. On iOS the menu opens at the press and takes that finger, which in the scene lights the row it slides over, chooses the row it lifts on and leaves the menu open when it lifts anywhere else, on Android the button is pressed while held and opens the menu when the finger lifts on it. On iOS the menu of a `MenuButton` in the scene lies over its button as the lists do, so a tap where the button was picks the row under it, and a `SplitMenuButton`'s drops below it as on Android. On iOS a `MenuButton` is a plain capsule like UIKit's pull-down button, as with AtlantaFX's style class `no-arrow`, and the style class `arrow` marks its menu with a chevron, which a `SplitMenuButton` always has. On Android both mark it with Material's caret. An icon-only `MenuButton` takes AtlantaFX's style class `button-icon` and is then the touch target of an `IconButton` around its icon, 44 pt on iOS and 48 dp on Android, with no arrow on either platform.
 
@@ -468,7 +467,7 @@ In a native image an app that loads the controls from FXML calls `MobileFXML.ena
 
 ```xml
 <VBox xmlns:fx="http://javafx.com/fxml">
-    <TextButton text="Add robot" onAction="#addRobot"/>
+    <Button text="Add robot" onAction="#addRobot"/>
     <fx:define>
         <BottomSheet fx:id="addSheet" title="Add robot">
             <Label text="Scanning the network"/>

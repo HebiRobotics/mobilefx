@@ -52,12 +52,6 @@
   // Material 3 has no stepper: two minimum targets at the end of the outlined field
   $spinner-button-width: 48px,
   $spinner-button-height: 46px,
-  // Material 3's text button: a pill of 40 dp inside the target, the text 12 dp in, 16 dp after it beside an icon
-  $text-button-height: 40px,
-  $text-button-radius: shape.$radius-full,
-  $text-button-padding-x: 12px,
-  $text-button-flat-padding-x: 12px,
-  $text-button-icon-padding-end: 16px,
   // Material 3's navigation bar has no line over it
   $tab-bar-hairline: false
 );
@@ -93,7 +87,7 @@
   $title-font-family: "Roboto Medium",
   $shadow-radius: 8px,
   $shadow-offset-y: 2px,
-  $box-width: longest
+  $box-width: widest
 );
 // android.widget.Magnifier on a Samsung S20 (Android 13): 100 x 48 dp, its lower edge 19 dp above the line's
 // middle. The Android 16 phone (Android 16) has the same box 8.6 dp above the line's top, within 1 dp of that, and

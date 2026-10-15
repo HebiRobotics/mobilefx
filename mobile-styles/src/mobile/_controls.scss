@@ -79,13 +79,6 @@ $spinner-target-padding: math.div($min-target - $spinner-button-height, 2);
 // an action of UIAlertController and the gap to the next one, beside or below it
 $alert-button-height: 48px !default;
 $alert-button-spacing: 8px !default;
-// TextButton's fill inside the minimum target, its text's inset, the flat one's, and the inset after the text
-// beside a leading icon, null for the same as before it
-$text-button-height: $min-target !default;
-$text-button-radius: $radius !default;
-$text-button-padding-x: 14px !default;
-$text-button-flat-padding-x: 10px !default;
-$text-button-icon-padding-end: null !default;
 // UIRefreshControl's spinner and one of its spokes
 $refresh-size: 30px !default;
 $refresh-spoke-width: 3.67px !default;
@@ -239,7 +232,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 // Spinner through StepperSkin: the value, then both arrow buttons side by side, a minus and a plus of 14 px
 // with 2 px strokes as UIStepper's and as Material's remove and add
 .spinner {
-  -fx-skin: "us.hebi.graalvm.mobile.controls.StepperSkin";
+  -fx-skin: "us.hebi.mobile.ui.controls.StepperSkin";
 
   > .increment-arrow-button, > .decrement-arrow-button {
     -fx-min-width: $spinner-button-width;
@@ -296,7 +289,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     }
 
     > .button-bar {
-      -fx-skin: "us.hebi.graalvm.mobile.controls.CupertinoButtonBarSkin";
+      -fx-skin: "us.hebi.mobile.ui.controls.CupertinoButtonBarSkin";
 
       > .container {
         -fx-hgap: $alert-button-spacing;
@@ -356,7 +349,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   // nor a radio button, a single choice is a checkmark in the tint at the trailing edge of the selected row
   // (CheckmarkRadioButtonSkin), which is as wide as its parent lets it
   .radio-button {
-    -fx-skin: "us.hebi.graalvm.mobile.controls.CheckmarkRadioButtonSkin";
+    -fx-skin: "us.hebi.mobile.ui.controls.CheckmarkRadioButtonSkin";
     -fx-max-width: infinity;
     -fx-label-padding: 0 10px 0 0;
   }
@@ -411,7 +404,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   // UISlider through CupertinoSliderSkin: only the thumb moves the value, a value set by code springs it,
   // the track in the tint from its minimum up to the thumb
   .slider {
-    -fx-skin: "us.hebi.graalvm.mobile.controls.CupertinoSliderSkin";
+    -fx-skin: "us.hebi.mobile.ui.controls.CupertinoSliderSkin";
 
     > .active-track {
       -fx-min-width: $slider-track-size;
@@ -555,11 +548,11 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   // the touch ripple of RippleButtonSkin and RippleToggleButtonSkin, Material 3's pressed state layer of
   // 10 % in the label's colour
   .button {
-    -fx-skin: "us.hebi.graalvm.mobile.controls.RippleButtonSkin";
+    -fx-skin: "us.hebi.mobile.ui.controls.RippleButtonSkin";
   }
 
   .toggle-button {
-    -fx-skin: "us.hebi.graalvm.mobile.controls.RippleToggleButtonSkin";
+    -fx-skin: "us.hebi.mobile.ui.controls.RippleToggleButtonSkin";
   }
 
   .button, .toggle-button {
@@ -592,7 +585,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
   // 8 dp and 2 dp at the handle. Slider's own track is the touch area, without a radius, which SliderSkin
   // would add to its length.
   .slider {
-    -fx-skin: "us.hebi.graalvm.mobile.controls.MaterialSliderSkin";
+    -fx-skin: "us.hebi.mobile.ui.controls.MaterialSliderSkin";
 
     > .track {
       -fx-background-color: transparent;
@@ -705,7 +698,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 
   // Material 3's dialogs end in text buttons, the confirming one last (MaterialButtonBarSkin)
   .dialog-pane > .button-bar {
-    -fx-skin: "us.hebi.graalvm.mobile.controls.MaterialButtonBarSkin";
+    -fx-skin: "us.hebi.mobile.ui.controls.MaterialButtonBarSkin";
 
     > .container > .button {
       @include button.flat();
@@ -832,15 +825,15 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
 
 // the caret in the tint, on iOS with UIKit's blink, through the skins of Caret
 .text-field, .password-field {
-  -fx-skin: if($ios, "us.hebi.graalvm.mobile.controls.CaretTextFieldSkin", "us.hebi.graalvm.mobile.controls.MaterialTextFieldSkin");
+  -fx-skin: if($ios, "us.hebi.mobile.ui.controls.CaretTextFieldSkin", "us.hebi.mobile.ui.controls.MaterialTextFieldSkin");
 }
 
 .combo-box-base > .text-field, .spinner > .text-field {
-  -fx-skin: "us.hebi.graalvm.mobile.controls.CaretTextFieldSkin";
+  -fx-skin: "us.hebi.mobile.ui.controls.CaretTextFieldSkin";
 }
 
 .text-area {
-  -fx-skin: "us.hebi.graalvm.mobile.controls.CaretTextAreaSkin";
+  -fx-skin: "us.hebi.mobile.ui.controls.CaretTextAreaSkin";
 }
 
 .text-input .caret {
@@ -1269,92 +1262,15 @@ $bottom-sheet-padding: 8px 0 16px 0;
   }
 }
 
-.text-button {
-  -fx-min-height: $min-target;
-  -fx-alignment: center;
-  -fx-spacing: 6px;
-  -fx-padding: 0 $text-button-padding-x;
-  -fx-background-color: -color-neutral-muted;
-  -fx-background-insets: math.div($min-target - $text-button-height, 2) 0;
-  -fx-background-radius: $text-button-radius;
-
-  .label {
-    -fx-font-weight: bold;
-    @include type(button);
-  }
-
-  .icon {
-    -fx-scale-x: 0.8;
-    -fx-scale-y: 0.8;
-  }
-
-  &:active {
-    -fx-background-color: derive(-color-neutral-muted, -10%);
-  }
-
-  &.primary {
-    -fx-background-color: -color-accent-emphasis;
-
-    .label {
-      -fx-text-fill: -color-fg-emphasis;
-    }
-
-    .icon {
-      -fx-border-color: -color-fg-emphasis;
-    }
-
-    &:active {
-      -fx-background-color: derive(-color-accent-emphasis, -15%);
-    }
-  }
-
-  &.danger {
-    -fx-background-color: -color-danger-fg;
-
-    .label {
-      -fx-text-fill: -color-fg-emphasis;
-    }
-
-    &:active {
-      -fx-background-color: derive(-color-danger-fg, -15%);
-    }
-  }
-
-  // text only, e.g. in a group header
-  &.flat {
-    -fx-background-color: transparent;
-    -fx-padding: 0 $text-button-flat-padding-x;
-
-    .label {
-      -fx-text-fill: -color-accent-fg;
-      @include type(label);
-    }
-
-    &:active {
-      -fx-background-color: -color-bg-pressed;
-    }
-  }
-
-  @if $text-button-icon-padding-end {
-    &:leading-icon {
-      -fx-padding: 0 $text-button-icon-padding-end 0 $text-button-padding-x;
-    }
-  }
-
-  &:disabled {
-    -fx-opacity: 0.4;
-  }
-}
-
 /* Lists */
 
 // a finger scrolls them like a Shell page, see Scrolling
 .scroll-pane {
-  -fx-skin: "us.hebi.graalvm.mobile.controls.ScrollingScrollPaneSkin";
+  -fx-skin: "us.hebi.mobile.ui.controls.ScrollingScrollPaneSkin";
 }
 
 .list-view {
-  -fx-skin: "us.hebi.graalvm.mobile.controls.ScrollingListViewSkin";
+  -fx-skin: "us.hebi.mobile.ui.controls.ScrollingListViewSkin";
   -fx-border-width: $list-border-width;
 
   .list-cell {
@@ -1584,7 +1500,7 @@ $bottom-sheet-padding: 8px 0 16px 0;
 // moves the thumb across the track's content width. UISwitch's classic 51 x 31 pt with a 27 pt knob, a
 // 52 x 32 dp MaterialSwitch.
 .toggle-button.switch {
-  -fx-skin: "us.hebi.graalvm.mobile.controls.SwitchSkin";
+  -fx-skin: "us.hebi.mobile.ui.controls.SwitchSkin";
 
   &, &:hover, &:focused, &:armed, &:selected, &:selected:focused {
     -fx-background-color: transparent;
@@ -1808,10 +1724,6 @@ $bottom-sheet-padding: 8px 0 16px 0;
     -fx-text-fill: -color-fg-muted;
     -fx-text-alignment: center;
   }
-
-  .text-button {
-    -fx-translate-y: 8px;
-  }
 }
 
 /* Motion */
@@ -1821,10 +1733,6 @@ $bottom-sheet-padding: 8px 0 16px 0;
 @media (prefers-reduced-motion: no-preference) {
   .icon-button, .tab-bar .tab .pill, .rail .tab .pill, .bottom-sheet .action {
     transition: -fx-background-color $motion-medium ease-out;
-  }
-
-  .text-button {
-    transition: -fx-background-color $motion-medium ease-out, -fx-opacity $motion-short;
   }
 
   .top-app-bar {
@@ -1900,8 +1808,7 @@ $bottom-sheet-padding: 8px 0 16px 0;
     }
   }
 
-  .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .bottom-sheet .action:active,
-  .text-button:active {
+  .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .bottom-sheet .action:active {
     // "none" fails to parse in JavaFX 27
     transition: all 0ms;
   }

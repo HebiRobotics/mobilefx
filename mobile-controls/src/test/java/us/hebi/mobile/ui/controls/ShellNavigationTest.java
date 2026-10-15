@@ -1,0 +1,865 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.animation.Animation;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.SetChangeListener;
+import javafx.css.PseudoClass;
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
+import javafx.scene.CacheHint;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Label;
+import javafx.scene.control.Slider;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The navigation rail in place of the tab bar from the medium width on Android, UITabBar's capsule on an
+ * iPhone in portrait and the bar from edge to edge elsewhere, the drawer opened by its
+ * button and the edge swipe and closed by the scrim, back and a swipe, which a fling at the speed of the
+ * finger's samples decides, the side sheet that a navigation
+ * closes, the order of back, the jump under reduced motion and on finishTransitions, the cached page of
+ * Material's fade through, the drawer's close as
+ * measured on Android, what a screen reader sees, and the back icon of the theme
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public class ShellNavigationTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @Test
+    public void railFromTheMediumWidthOnAndroid() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (double width : new double[]{393, 700, 1000}) {
+                String what = platform + " at " + width;
+                FxPlatform.runAndWait(() -> {
+                    var shell = shell(platform, width, true);
+                    var expected = width < 600 ? Shell.WidthClass.COMPACT : width < 840 ? Shell.WidthClass.MEDIUM : Shell.WidthClass.EXPANDED;
+                    assertEquals(expected, shell.widthClassProperty().get(), what);
+                    boolean rail = platform == MobileOs.ANDROID && width >= 600;
+                    var railNode = (Region) shell.lookup(".rail");
+                    var tabBar = shell.lookup(".tab-bar");
+                    var tab = (Region) shell.lookup("#tab-first");
+                    var fab = shell.getCurrentPage().getFab();
+                    assertEquals(rail, railNode.isVisible(), what);
+                    assertEquals(!rail, tabBar.isVisible(), what);
+                    assertSame(rail ? railNode.lookup(".items") : tabBar, tab.getParent(), what);
+                    assertEquals(platform == MobileOs.ANDROID && !rail, fab.isVisible(), what + " page's FAB");
+                    if (rail) {
+                        assertEquals(80, railNode.getWidth(), what);
+                        assertEquals(56, tab.getHeight(), what);
+                        var railFab = railNode.lookup(".fab");
+                        assertNotNull(railFab, what);
+                        assertEquals("Add", railFab.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+                        assertEquals(AccessibleRole.TAB_ITEM, tab.queryAccessibleAttribute(AccessibleAttribute.ROLE));
+
+                        // a phone again, the tabs go back to the bar
+                        layOut(shell, 393);
+                        assertFalse(railNode.isVisible(), what);
+                        assertTrue(tabBar.isVisible(), what);
+                        assertSame(tabBar, tab.getParent(), what);
+                        assertTrue(fab.isVisible(), what);
+                    }
+                });
+            }
+        }
+    }
+
+    // UITabBar of iOS 27 as measured on an iPhone 14 Pro, whose points the JVM lays out on whole pixels
+    @Test
+    public void tabBarFloatsAsCapsuleOnIos() {
+        FxPlatform.runAndWait(() -> {
+            var shell = phone(MobileOs.IOS, 393, 852, new Insets(59, 0, 34, 0));
+            var tabBar = (Region) shell.lookup(".tab-bar");
+            var capsule = fill(tabBar);
+            assertEquals(21, capsule.getMinX(), "from the left");
+            assertEquals(393 - 21, capsule.getMaxX(), "from the right");
+            assertEquals(852 - 21, capsule.getMaxY(), "over the home indicator");
+            assertEquals(62, capsule.getHeight());
+            assertEquals(999, tabBar.getBackground().getFills().getLast().getRadii().getTopLeftHorizontalRadius());
+            assertEquals(0, tabBar.snappedTopInset() - tabBar.getPadding().getTop(), "no hairline");
+            // the pages lie under the capsule, content that does not scroll rests above it
+            assertEquals(852, inScene(shell.lookup(".pages")).getMaxY());
+            assertEquals(capsule.getMinY(), inScene(shell.getCurrentPage().getContent()).getMaxY());
+
+            var one = (Region) shell.lookup("#tab-one");
+            var two = (Region) shell.lookup("#tab-two");
+            var selected = fill(one);
+            assertEquals(21 + 4, selected.getMinX(), 1, "inside the capsule");
+            assertEquals(95.67, selected.getWidth(), 1, "into the next item");
+            assertEquals(capsule.getMinY() + 4, selected.getMinY());
+            assertEquals(54, selected.getHeight());
+            assertNull(two.getBackground(), "only the selected one");
+            assertEquals(82.33, inScene(two).getCenterX() - inScene(one).getCenterX(), 1, "four share the capsule");
+            var icon = inScene(one.lookup(".icon"));
+            assertEquals(30, icon.getWidth(), "a round glyph is 24.3 pt in it, as UITabBar's symbol");
+            assertEquals(30, icon.getHeight());
+            assertEquals(selected.getCenterX(), icon.getCenterX(), 1);
+            assertEquals(selected.getMinY() + 20, icon.getCenterY(), 1);
+            assertEquals(selected.getMinY() + 35, inScene(one.lookup(".label")).getMinY(), 1, "where it was under the box of 26 pt");
+
+            fire(two);
+            MobileRoot.of(shell).applyCss();
+            assertEquals("Two", shell.getCurrentTab());
+            assertNull(one.getBackground());
+            assertEquals(95.67, fill(two).getWidth(), 1);
+        });
+    }
+
+    // Material's bar and the bar of an iPhone in landscape, from edge to edge above the safe area
+    @Test
+    public void tabBarFromEdgeToEdge() {
+        FxPlatform.runAndWait(() -> {
+            var android = phone(MobileOs.ANDROID, 393, 852, new Insets(59, 0, 34, 0));
+            var bar = (Region) android.lookup(".tab-bar");
+            assertEquals(inScene(bar), fill(bar));
+            assertEquals(393, bar.getWidth());
+            assertEquals(34, bar.getPadding().getBottom(), "the safe area");
+
+            var landscape = phone(MobileOs.IOS, 852, 393, new Insets(0, 59, 21, 59));
+            bar = (Region) landscape.lookup(".tab-bar");
+            assertEquals(inScene(bar), fill(bar));
+            assertEquals(59, inScene(bar).getMinX());
+            assertEquals(852 - 59, inScene(bar).getMaxX());
+            assertEquals(393, inScene(bar).getMaxY());
+            assertEquals(21, bar.getPadding().getBottom(), "the safe area");
+            assertEquals(1, bar.snappedTopInset() - bar.getPadding().getTop(), "the hairline");
+            var one = (Region) landscape.lookup("#tab-one");
+            assertEquals(one.getLayoutBounds(), one.getBoundsInLocal(), "no capsule into the next item");
+            assertEquals(64, ((Region) one.lookup(".pill")).getWidth(), "the pill behind the icon");
+        });
+    }
+
+    // A shell has no height before its first layout, which is no phone in landscape: the theme would fade
+    // the bars from their landscape look into the portrait one at every start
+    @Test
+    public void compactOnlyOnceLaidOutInLandscape() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (boolean landscape : new boolean[]{false, true}) {
+                String what = platform + (landscape ? " landscape" : " portrait");
+                // every state from its creation on
+                var compact = new ArrayList<Boolean>();
+                var shell = FxPlatform.runAndWait(() -> {
+                    var created = new Shell();
+                    compact.add(isCompact(created));
+                    created.getPseudoClassStates().addListener((SetChangeListener<PseudoClass>) change -> compact.add(isCompact(created)));
+                    created.addTab("One", Icons.CHECK, page("One"));
+                    created.addTab("Two", Icons.CHECK, page("Two"));
+                    return created;
+                });
+                // inside another node, so the stylesheet reaches it before it has a size
+                double width = landscape ? 852 : 393;
+                double height = landscape ? 393 : 852;
+                FxPlatform.showScene(() -> {
+                    var scene = new Scene(new StackPane(shell), width, height);
+                    scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                    return scene;
+                }, width, height);
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    assertEquals(landscape, shell.getHeight() < 520, what + " laid out at " + shell.getHeight());
+                    assertEquals(landscape, shell.compactProperty().get(), what);
+                    assertEquals(landscape, isCompact(shell), what);
+                    assertFalse(compact.get(0), what + " when created");
+                    if (!landscape) {
+                        assertFalse(compact.contains(true), what + " at any time");
+                    }
+                });
+            }
+        }
+    }
+
+    @Test
+    public void drawerByButtonScrimBackAndSwipes() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = shell(platform, 393, true);
+                var drawer = drawer(shell);
+                var page = shell.getCurrentPage();
+                var menu = page.getTopBar().lookup(".icon-button");
+                assertEquals("Menu", menu.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+
+                fire(menu);
+                assertTrue(drawer.isShowing(), platform.name());
+                var panel = drawer.getPanel();
+                assertTrue(panel.getWidth() <= 393 - 56 && panel.getWidth() >= 300, platform + " at " + panel.getWidth());
+                assertEquals(0, panel.getTranslateX(), 1e-9, "jumps under reduced motion");
+                tap(drawer.lookup(".scrim"));
+                assertClosed(shell, drawer);
+
+                shell.openDrawer();
+                assertTrue(shell.back());
+                assertClosed(shell, drawer);
+                assertSame(page, shell.getCurrentPage());
+
+                // a swipe towards the start edge on the panel, all the way so it closes also without a speed
+                shell.openDrawer();
+                var item = drawer.lookup("#drawer-second");
+                var start = item.localToScene(100, 10);
+                Event.fireEvent(item, mouse(MouseEvent.MOUSE_PRESSED, start.getX(), start.getY()));
+                Event.fireEvent(item, mouse(MouseEvent.MOUSE_DRAGGED, start.getX() - 30, start.getY()));
+                Event.fireEvent(item, mouse(MouseEvent.MOUSE_DRAGGED, start.getX() - 30 - panel.getWidth(), start.getY()));
+                Event.fireEvent(item, mouse(MouseEvent.MOUSE_RELEASED, start.getX() - 30 - panel.getWidth(), start.getY()));
+                assertClosed(shell, drawer);
+                assertEquals("First", shell.getCurrentTab(), "the item under the finger let go");
+
+                // from the start edge of a tab's first page
+                var content = page.getContent();
+                double y = content.localToScene(0, 20).getY();
+                Event.fireEvent(content, mouse(MouseEvent.MOUSE_PRESSED, 5, y));
+                Event.fireEvent(content, mouse(MouseEvent.MOUSE_DRAGGED, 40, y));
+                assertNotNull(drawer.getParent());
+                Event.fireEvent(content, mouse(MouseEvent.MOUSE_DRAGGED, 200, y));
+                assertTrue(panel.getTranslateX() < 0, "follows the finger");
+                Event.fireEvent(content, mouse(MouseEvent.MOUSE_RELEASED, 200, y));
+                assertTrue(drawer.isShowing());
+                assertEquals(0, panel.getTranslateX(), 1e-9);
+                drawer.close();
+
+                // not on a pushed page, where iOS swipes back
+                shell.push(page("Detail"));
+                var detail = shell.getCurrentPage().getContent();
+                Event.fireEvent(detail, mouse(MouseEvent.MOUSE_PRESSED, 5, y));
+                Event.fireEvent(detail, mouse(MouseEvent.MOUSE_DRAGGED, 200, y));
+                Event.fireEvent(detail, mouse(MouseEvent.MOUSE_RELEASED, 200, y));
+                assertNull(drawer.getParent());
+            });
+        }
+    }
+
+    // DrawerLayout: a release of 400 dp/s or more goes on that way, a slower one to the nearer end
+    @Test
+    public void sideSheetSwipesDecideByTheSpeedOfTheRelease() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                for (double[] release : RELEASES) {
+                    boolean flung = release[2] == 1;
+                    String what = platform + " at " + release[0] + " px/s";
+                    assertEquals(flung, swipesTheDrawerOpen(platform, release, 1, 0), what + " from the edge");
+
+                    // towards its edge on the open drawer
+                    var shell = shell(platform, 393, true);
+                    var drawer = drawer(shell);
+                    shell.openDrawer();
+                    long[] nanos = {0};
+                    drawer.nanoTime = () -> nanos[0];
+                    var item = drawer.lookup("#drawer-second");
+                    var start = item.localToScene(100, 10);
+                    swipe(item, nanos, start.getX(), start.getY(), -release[0], (int) release[1], 1, 0);
+                    assertEquals(!flung, drawer.isShowing(), what + " on the open drawer");
+
+                    // and away from the start edge on a side sheet, which is at the end
+                    var side = new SideSheet("Filters", new Label("Content"));
+                    side.show(shell);
+                    side.nanoTime = () -> nanos[0];
+                    var at = side.getPanel().localToScene(20, 100);
+                    swipe(side.getPanel(), nanos, at.getX(), at.getY(), release[0], (int) release[1], 1, 0);
+                    assertEquals(!flung, side.isShowing(), what + " on the side sheet");
+                }
+            });
+        }
+    }
+
+    // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
+    @Test
+    public void queuedDragsSwipeTheDrawerAsOneAFrame() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                for (double[] release : RELEASES) {
+                    for (long gapNanos : new long[]{0, 20_000}) {
+                        assertEquals(release[2] == 1, swipesTheDrawerOpen(platform, release, 3, gapNanos),
+                                platform + " at " + release[0] + " px/s, three drags a frame, " + gapNanos + " ns apart");
+                    }
+                }
+            });
+        }
+    }
+
+    @Test
+    public void drawerSwipesAtTheSpeedOfTheSystemsSamples() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                double[] slow = RELEASES[0];
+                double[] fast = RELEASES[1];
+                // a quick release whose drags are all handled with the last one tells the handlers no speed
+                assertFalse(swipesTheDrawerOpen(platform, fast, (int) fast[1], 0), platform + " by the handlers' times");
+
+                var touch = new TouchSamples[1];
+                try {
+                    MobileTheme.setSystemTouch(() -> touch[0]);
+                    touch[0] = sampled(fast, 0);
+                    assertTrue(swipesTheDrawerOpen(platform, fast, (int) fast[1], 0), platform + " by the system's samples");
+
+                    // drags handled 20 us apart look like a fling, the system saw a slow finger
+                    touch[0] = sampled(slow, 0);
+                    assertFalse(swipesTheDrawerOpen(platform, slow, 3, 20_000), platform + " a slow finger by the system's samples");
+
+                    // the handlers see the quick release, the system a finger that rested for 50 ms before it lifted
+                    touch[0] = sampled(fast, 50_000_000);
+                    assertFalse(swipesTheDrawerOpen(platform, fast, 1, 0), platform + " after a rest");
+
+                    // a finger that went down since is not the one of this release, which leaves the handlers' times
+                    touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
+                    assertTrue(swipesTheDrawerOpen(platform, fast, 1, 0), platform + " with another finger down");
+                } finally {
+                    MobileTheme.setSystemTouch(null);
+                }
+            });
+        }
+    }
+
+    /**
+     * Swipes from the start edge of a tab's first page under reduced motion, so the drawer is where it settles
+     *
+     * @param release  [px/s, drags of 8 ms] of the finger
+     * @param batch    drags that are handled together, when the last of them happens
+     * @param gapNanos between the drags of a batch
+     * @return whether it leaves the drawer open
+     */
+    private static boolean swipesTheDrawerOpen(MobileOs platform, double[] release, int batch, long gapNanos) {
+        var shell = shell(platform, 393, true);
+        var drawer = drawer(shell);
+        long[] nanos = {0};
+        drawer.nanoTime = () -> nanos[0];
+        var content = shell.getCurrentPage().getContent();
+        swipe(content, nanos, EDGE, EDGE_Y, release[0], (int) release[1], batch, gapNanos);
+        return drawer.isShowing();
+    }
+
+    /**
+     * Presses the target and drags it sideways at a steady speed, which the screen reports every 8 ms, then
+     * lifts with the last drag
+     *
+     * @param nanos           the clock of what follows the finger
+     * @param pixelsPerSecond of the finger, positive to the right
+     */
+    private static void swipe(Node target, long[] nanos, double sceneX, double sceneY, double pixelsPerSecond, int drags, int batch, long gapNanos) {
+        nanos[0] = 0;
+        Event.fireEvent(target, mouse(MouseEvent.MOUSE_PRESSED, sceneX, sceneY));
+        for (int i = 1; i <= drags; i++) {
+            int last = Math.min(drags, (i + batch - 1) / batch * batch);
+            nanos[0] = last * TOUCH_NANOS - (last - i) * gapNanos;
+            Event.fireEvent(target, mouse(MouseEvent.MOUSE_DRAGGED, sceneX + pixelsPerSecond * i * TOUCH_NANOS * 1E-9, sceneY));
+        }
+        nanos[0] += gapNanos;
+        Event.fireEvent(target, mouse(MouseEvent.MOUSE_RELEASED, sceneX + pixelsPerSecond * drags * TOUCH_NANOS * 1E-9, sceneY));
+    }
+
+    /**
+     * The system's samples of the finger of a swipe from the start edge, on a clock of their own
+     *
+     * @param restNanos between its last move and its lift
+     */
+    private static TouchSamples sampled(double[] release, long restNanos) {
+        int drags = (int) release[1];
+        long[] nanos = new long[drags + 1];
+        double[] x = new double[drags + 1];
+        double[] y = new double[drags + 1];
+        for (int i = 0; i <= drags; i++) {
+            nanos[i] = UPTIME_NANOS + i * TOUCH_NANOS;
+            x[i] = EDGE + release[0] * i * TOUCH_NANOS * 1E-9;
+            y[i] = EDGE_Y;
+        }
+        return new TouchSamples(nanos[drags] + restNanos, nanos, x, y);
+    }
+
+    @Test
+    public void edgeSwipeLeavesASliderAlone() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var drawer = drawer(shell);
+            var slider = new Slider(0, 100, 0);
+            StackPane.setAlignment(slider, Pos.TOP_LEFT);
+            ((StackPane) shell.getCurrentPage().getContent()).getChildren().add(slider);
+            layOut(shell, 393);
+            var track = slider.lookup(".track");
+            var start = track.localToScene(2, track.getLayoutBounds().getHeight() / 2);
+            assertTrue(start.getX() < 20, "in the edge's strip at " + start.getX());
+            Event.fireEvent(track, mouse(MouseEvent.MOUSE_PRESSED, start.getX(), start.getY(), track));
+            Event.fireEvent(track, mouse(MouseEvent.MOUSE_DRAGGED, start.getX() + 40, start.getY(), track));
+            Event.fireEvent(track, mouse(MouseEvent.MOUSE_DRAGGED, start.getX() + 100, start.getY(), track));
+            Event.fireEvent(track, mouse(MouseEvent.MOUSE_RELEASED, start.getX() + 100, start.getY(), track));
+            assertNull(drawer.getParent(), "no drawer");
+            assertTrue(slider.getValue() > 10, "the slider followed to " + slider.getValue());
+        });
+    }
+
+    @Test
+    public void backOrder() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var drawer = drawer(shell);
+            var pushed = page("Detail");
+            shell.push(pushed);
+
+            shell.showSheet(new StackPane(new Label("Sheet")));
+            shell.openDrawer();
+            assertFalse(shell.isSheetShowing(), "the drawer takes the sheet's place");
+            var results = new ArrayList<ButtonType>();
+            SceneDialog.message("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(shell, results::add);
+            assertTrue(shell.back());
+            assertEquals(ButtonType.CANCEL, results.get(0), "the dialog first");
+            assertTrue(drawer.isShowing());
+            assertTrue(shell.back());
+            assertFalse(drawer.isShowing(), "then the drawer");
+            assertSame(pushed, shell.getCurrentPage());
+
+            shell.showSheet(new StackPane(new Label("Sheet")));
+            var side = new SideSheet("Filters", new Label("Content"));
+            side.show(shell);
+            assertTrue(shell.back());
+            assertFalse(side.isShowing(), "the side sheet over the sheet");
+            assertTrue(shell.isSheetShowing());
+            assertTrue(shell.back());
+            assertFalse(shell.isSheetShowing());
+            assertSame(pushed, shell.getCurrentPage());
+            assertTrue(shell.back());
+            assertNotSame(pushed, shell.getCurrentPage());
+        });
+    }
+
+    // e.g. a deep link to the page that shows, or a second tap that lands before the first push took the row away
+    @Test
+    public void pushOfThePageThatShowsChangesNothing() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, 393, true);
+            var root = shell.getCurrentPage();
+            var pushed = page("Detail");
+            shell.push(pushed);
+            shell.push(pushed);
+            assertSame(pushed, shell.getCurrentPage());
+            assertTrue(shell.back());
+            assertSame(root, shell.getCurrentPage(), "one back to the root");
+            assertFalse(shell.back(), "nothing left to go back to");
+        });
+    }
+
+    // a page pushed again or swapped back in keeps the back button of its first push
+    @Test
+    public void pushReusesThePagesBackButton() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, 393, true);
+            var root = shell.getCurrentPage();
+            var pushed = page("Detail");
+            var sibling = page("Sibling");
+            shell.push(pushed);
+            var button = pushed.getTopBar().lookup(".back-button");
+            assertNotNull(button);
+            assertTrue(shell.back());
+            shell.push(pushed);
+            assertSame(button, pushed.getTopBar().lookup(".back-button"), "pushed again");
+            shell.replace(sibling, true);
+            shell.replace(pushed, false);
+            assertSame(button, pushed.getTopBar().lookup(".back-button"), "swapped back in");
+            button.executeAccessibleAction(AccessibleAction.FIRE);
+            assertSame(root, shell.getCurrentPage(), "and it still goes back");
+        });
+    }
+
+    @Test
+    public void navigationClosesTheSideSheet() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var side = new SideSheet("Filters", new Label("Content"));
+            side.show(shell);
+            shell.push(page("Detail"));
+            assertClosed(shell, side);
+            side.show(shell);
+            shell.replace(page("Next"), true);
+            assertClosed(shell, side);
+            side.show(shell);
+            shell.popToRoot();
+            assertClosed(shell, side);
+            side.show(shell);
+            shell.select("Second");
+            assertClosed(shell, side);
+        });
+    }
+
+    @Test
+    public void slidesUnlessReducedMotion() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = shell(platform, 393, true);
+                var drawer = drawer(shell);
+                var preferences = shell.getScene().getPreferences();
+                var panel = drawer.getPanel();
+                preferences.setReducedMotion(false);
+                shell.openDrawer();
+                assertTrue(panel.getTranslateX() < 0, platform + " slides in from the left");
+                preferences.setReducedMotion(true);
+                shell.openDrawer();
+                assertEquals(0, panel.getTranslateX(), 1e-9, platform + " jumps the rest of the way");
+
+                preferences.setReducedMotion(false);
+                drawer.close();
+                assertFalse(drawer.isShowing());
+                assertNotNull(drawer.getParent(), platform + " slides out");
+
+                var side = new SideSheet("Filters", new Label("Content"));
+                side.show(shell);
+                assertNull(drawer.getParent(), "the side sheet replaced it");
+                assertTrue(side.getPanel().getTranslateX() > 0, platform + " slides in from the right");
+                assertEquals(393 - side.getPanel().getWidth(), side.getPanel().getLayoutX(), platform + " at the end edge");
+
+                preferences.setReducedMotion(true);
+                side.close();
+                assertNull(side.getParent(), platform + " jumps");
+            });
+        }
+    }
+
+    // DrawerLayout as measured on the S20 (findings of the Android survey, part 3): closing decelerates like a
+    // released drawer, the last pixel after about 400 ms, where the side sheet keeps Material's accelerating exit
+    @Test
+    public void androidDrawerClosesAsMeasured() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, false);
+            var drawer = drawer(shell);
+            shell.openDrawer();
+            shell.finishTransitions();
+            drawer.close();
+            Animation out = drawer.current;
+            assertEquals(512, out.getCycleDuration().toMillis(), "ViewDragHelper's settle over the whole width");
+            var panel = drawer.getPanel();
+            double[] millis = {25, 50, 75, 100, 150, 200, 250, 300};
+            double[] measured = {0.20, 0.38, 0.53, 0.65, 0.81, 0.91, 0.96, 0.99};
+            for (int i = 0; i < millis.length; i++) {
+                out.jumpTo(Duration.millis(millis[i]));
+                assertEquals(measured[i], -panel.getTranslateX() / panel.getWidth(), 0.025, "of the way after " + millis[i] + " ms");
+            }
+            out.jumpTo(Duration.millis(400));
+            assertEquals(panel.getWidth(), -panel.getTranslateX(), 1, "within the last pixel after 400 ms");
+            shell.finishTransitions();
+            assertNull(drawer.getParent());
+
+            var side = new SideSheet("Filters", new Label("Content"));
+            side.show(shell);
+            shell.finishTransitions();
+            side.close();
+            assertEquals(Motion.SIDE_SHEET_CLOSE, side.current.getCycleDuration(), "the side sheet");
+        });
+    }
+
+    @Test
+    public void finishTransitionsEndsTheSlides() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = shell(platform, 393, false);
+                var drawer = drawer(shell);
+                var panel = drawer.getPanel();
+                shell.openDrawer();
+                assertTrue(panel.getTranslateX() < 0, platform + " on its way in");
+                shell.finishTransitions();
+                assertEquals(0, panel.getTranslateX(), 1e-9, platform + " in place");
+                assertEquals(1, drawer.lookup(".scrim").getOpacity(), 1e-9, platform + " scrim");
+                drawer.close();
+                assertNotNull(drawer.getParent(), platform + " on its way out");
+                shell.finishTransitions();
+                assertNull(drawer.getParent(), platform + " gone");
+
+                var side = new SideSheet("Filters", new Label("Content"));
+                side.show(shell);
+                assertTrue(side.getPanel().getTranslateX() > 0, platform + " side sheet on its way in");
+                shell.finishTransitions();
+                assertEquals(0, side.getPanel().getTranslateX(), 1e-9, platform + " side sheet in place");
+                side.close();
+                shell.finishTransitions();
+                assertNull(side.getParent(), platform + " side sheet gone");
+
+                // a popover's fade
+                MobileRoot.of(shell).resize(840, 700);
+                MobileRoot.of(shell).layout();
+                var popover = new Popover(new StackPane(new Label("Content")));
+                popover.show(shell.getCurrentPage().getTopBar());
+                shell.finishTransitions();
+                assertEquals(1, popover.getOpacity(), 1e-9, platform + " popover shows");
+                popover.close();
+                assertNotNull(popover.getParent(), platform + " popover fades out");
+                shell.finishTransitions();
+                assertNull(popover.getParent(), platform + " popover gone");
+            });
+        }
+    }
+
+    // Material's fade through scales the incoming tab from a texture, which it draws live again once it is there
+    @Test
+    public void fadeThroughScalesACachedPage() throws Exception {
+        var shell = FxPlatform.runAndWait(() -> shell(MobileOs.ANDROID, 393, false));
+        var view = FxPlatform.runAndWait(() -> {
+            shell.select("Second");
+            var incoming = shell.getCurrentPage().getTopBar().getParent();
+            assertTrue(incoming.getScaleX() < 1, "on its way in");
+            assertTrue(incoming.isCache(), "a texture while it scales");
+            assertEquals(CacheHint.SCALE, incoming.getCacheHint());
+            return incoming;
+        });
+        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> view.getParent().getChildrenUnmodifiable().size() == 1));
+        FxPlatform.runAndWait(() -> {
+            assertEquals(1, view.getScaleX(), "there");
+            assertFalse(view.isCache(), "not cached at rest");
+            assertEquals(CacheHint.DEFAULT, view.getCacheHint());
+
+            shell.select("First");
+            var incoming = shell.getCurrentPage().getTopBar().getParent();
+            assertTrue(incoming.isCache(), "a texture while it scales");
+            shell.finishTransitions();
+            assertEquals(1, incoming.getScaleX(), "jumped there");
+            assertFalse(incoming.isCache(), "not cached after finishTransitions");
+            assertEquals(CacheHint.DEFAULT, incoming.getCacheHint());
+        });
+    }
+
+    @Test
+    public void accessibility() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var drawer = drawer(shell);
+            var opened = new AtomicInteger();
+            drawer.addItem("Search", Icons.SEARCH, opened::incrementAndGet);
+            shell.openDrawer();
+            var first = drawer.lookup("#drawer-first");
+            var second = drawer.lookup("#drawer-second");
+            assertEquals(AccessibleRole.TAB_ITEM, first.queryAccessibleAttribute(AccessibleAttribute.ROLE));
+            assertEquals("Second", second.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            assertEquals(true, first.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+            assertEquals(false, second.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+
+            fire(second);
+            assertEquals("Second", shell.getCurrentTab());
+            assertEquals(true, second.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+            assertEquals(false, first.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+            assertFalse(drawer.isShowing());
+
+            shell.openDrawer();
+            fire(drawer.lookup("#drawer-search"));
+            assertEquals(1, opened.get());
+
+            var scrim = drawer.lookup(".scrim");
+            assertNotEquals(AccessibleRole.BUTTON, scrim.queryAccessibleAttribute(AccessibleAttribute.ROLE));
+            assertFalse(scrim.getStyleClass().contains(Gestures.TAPPABLE), "not a touch target");
+
+            var side = new SideSheet("Filters", new Label("Content"));
+            side.show(shell);
+            MobileRoot.of(shell).layout();
+            var close = side.lookup(".icon-button");
+            assertEquals(AccessibleRole.BUTTON, close.queryAccessibleAttribute(AccessibleAttribute.ROLE));
+            assertEquals("Close", close.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            fire(close);
+            assertFalse(side.isShowing());
+        });
+    }
+
+    @Test
+    public void safeAreaPadsThePanel() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var drawer = drawer(shell);
+            shell.safeAreaProperty().set(new javafx.geometry.Insets(24, 0, 48, 0));
+            shell.openDrawer();
+            MobileRoot.of(shell).applyCss();
+            MobileRoot.of(shell).layout();
+            assertEquals(new javafx.geometry.Insets(24, 0, 48, 0), drawer.getPanel().getPadding());
+        });
+    }
+
+    @Test
+    public void systemSafeAreaWithoutTheShellsOwn() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var drawer = drawer(shell);
+            shell.openDrawer();
+            MobileRoot.of(shell).applyCss();
+            MobileRoot.of(shell).layout();
+            var none = drawer.getPanel().getPadding();
+            var system = new SimpleObjectProperty<>(new javafx.geometry.Insets(24, 0, 48, 0));
+            try {
+                MobileTheme.setSystemSafeArea(system);
+                assertPadding(new javafx.geometry.Insets(24, 0, 48, 0), shell, drawer, "the system's");
+                system.set(new javafx.geometry.Insets(0, 24, 0, 24));
+                assertPadding(new javafx.geometry.Insets(0, 0, 0, 24), shell, drawer, "follows it, e.g. a rotation");
+                shell.safeAreaProperty().set(new javafx.geometry.Insets(30, 0, 40, 0));
+                assertPadding(new javafx.geometry.Insets(30, 0, 40, 0), shell, drawer, "the app's wins");
+                shell.safeAreaProperty().set(javafx.geometry.Insets.EMPTY);
+                assertPadding(new javafx.geometry.Insets(0, 0, 0, 24), shell, drawer, "the system's for an empty one");
+                shell.safeAreaProperty().set(null);
+                assertPadding(new javafx.geometry.Insets(0, 0, 0, 24), shell, drawer, "the system's again");
+            } finally {
+                MobileTheme.setSystemSafeArea(null);
+            }
+            assertPadding(none, shell, drawer, "none without either");
+        });
+    }
+
+    // UIKit's chevron in the iOS theme and Material's arrow in the Android one, also for a shell that is not the
+    // scene's root and after the theme of its scene changed
+    @Test
+    public void backIconFollowsTheTheme() {
+        FxPlatform.runAndWait(() -> {
+            var shell = new Shell();
+            shell.addTab("First", Icons.CHECK, page("First"));
+            var root = new StackPane(shell);
+            var scene = new Scene(root, 393, 700);
+            scene.getPreferences().setReducedMotion(true);
+            var pushed = page("Detail");
+            shell.push(pushed);
+            for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS, MobileOs.ANDROID}) {
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                root.applyCss();
+                root.layout();
+                var chevron = pushed.getTopBar().lookup(".navigation .icon-back");
+                var arrow = pushed.getTopBar().lookup(".navigation .icon-arrow_back");
+                assertNotNull(chevron, platform + " chevron");
+                assertNotNull(arrow, platform + " arrow");
+                assertEquals(platform == MobileOs.IOS, chevron.isVisible(), platform + " chevron");
+                assertEquals(platform == MobileOs.ANDROID, arrow.isVisible(), platform + " arrow");
+            }
+        });
+    }
+
+    private static void assertPadding(javafx.geometry.Insets expected, Shell shell, NavigationDrawer drawer, String message) {
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).layout();
+        assertEquals(expected, drawer.getPanel().getPadding(), message);
+    }
+
+    private static void assertClosed(Shell shell, SideSheet side) {
+        assertFalse(side.isShowing());
+        assertNull(side.getParent());
+    }
+
+    private static NavigationDrawer drawer(Shell shell) {
+        var drawer = new NavigationDrawer("Title")
+                .addItem("First", Icons.CHECK, () -> shell.select("First"))
+                .addItem("Second", Icons.REFRESH, () -> shell.select("Second"));
+        drawer.setSelected("First");
+        shell.setDrawer(drawer);
+        return drawer;
+    }
+
+    private static Shell shell(MobileOs platform, double width, boolean reducedMotion) {
+        var shell = new Shell();
+        var first = page("First");
+        first.setFab(new FloatingActionButton(Icons.ADD, () -> {
+        }));
+        shell.addTab("First", Icons.CHECK, first);
+        shell.addTab("Second", Icons.REFRESH, page("Second"));
+        var scene = new Scene(new MobileRoot(shell), width, 700);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(reducedMotion);
+        layOut(shell, width);
+        return shell;
+    }
+
+    // four tabs on a phone's screen with its safe area
+    private static Shell phone(MobileOs platform, double width, double height, Insets safeArea) {
+        var shell = new Shell();
+        for (String name : new String[]{"One", "Two", "Three", "Four"}) {
+            shell.addTab(name, Icons.CHECK, page(name));
+        }
+        var scene = new Scene(new MobileRoot(shell), width, height);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        shell.safeAreaProperty().set(safeArea);
+        // the chrome that changed with the height of the first layout
+        for (int i = 0; i < 2; i++) {
+            MobileRoot.of(shell).applyCss();
+            MobileRoot.of(shell).resize(width, height);
+            MobileRoot.of(shell).layout();
+        }
+        return shell;
+    }
+
+    private static boolean isCompact(Shell shell) {
+        return shell.getPseudoClassStates().contains(PseudoClass.getPseudoClass("compact"));
+    }
+
+    private static Bounds inScene(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
+    // what the topmost fill of its background covers, in the scene
+    private static Bounds fill(Region region) {
+        var bounds = inScene(region);
+        var insets = region.getBackground().getFills().getLast().getInsets();
+        return new BoundingBox(bounds.getMinX() + insets.getLeft(), bounds.getMinY() + insets.getTop(),
+                bounds.getWidth() - insets.getLeft() - insets.getRight(), bounds.getHeight() - insets.getTop() - insets.getBottom());
+    }
+
+    private static void layOut(Shell shell, double width) {
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).resize(width, 700);
+        MobileRoot.of(shell).layout();
+        // the chrome that changed with the width class
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).layout();
+    }
+
+    private static Page page(String title) {
+        var content = new StackPane();
+        return new Page(title) {
+            @Override
+            public Node getContent() {
+                return content;
+            }
+        };
+    }
+
+    private static void fire(Node node) {
+        node.executeAccessibleAction(AccessibleAction.FIRE);
+    }
+
+    private static void tap(Node node) {
+        var at = node.localToScene(node.getLayoutBounds().getWidth() - 5, 5);
+        Event.fireEvent(node, mouse(MouseEvent.MOUSE_PRESSED, at.getX(), at.getY()));
+        Event.fireEvent(node, mouse(MouseEvent.MOUSE_RELEASED, at.getX(), at.getY()));
+    }
+
+    private static MouseEvent mouse(EventType<MouseEvent> type, double sceneX, double sceneY) {
+        return mouse(type, sceneX, sceneY, null);
+    }
+
+    // picked on the node, as the shell's filters see a real press
+    private static MouseEvent mouse(EventType<MouseEvent> type, double sceneX, double sceneY, Node picked) {
+        return new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false,
+                picked == null ? null : new PickResult(picked, sceneX, sceneY));
+    }
+
+    // between two drags of a 120 Hz screen
+    private static final long TOUCH_NANOS = 8_000_000;
+    // the system's clock for touches when the finger went down, which is not the drawer's
+    private static final long UPTIME_NANOS = 123_456_789_000_000L;
+    // [scene px] where a swipe from the start edge goes down
+    private static final double EDGE = 5;
+    private static final double EDGE_Y = 200;
+    // [px/s, drags of 8 ms, 1 for a fling] of fingers that lift about 40 px from where they left the touch slop
+    private static final double[][] RELEASES = {{300, 20, 0}, {520, 12, 1}};
+
+}

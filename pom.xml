@@ -4,7 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>us.hebi.graalvm</groupId>
+    <groupId>us.hebi.mobile</groupId>
     <artifactId>graalvm-mobile-platform</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
@@ -51,7 +51,7 @@
         <!-- JavaFX from Maven Central for the modules that also run on the desktop JVM, the version HEBI-Java uses -->
         <openjfx.version>27</openjfx.version>
         <junit.version>6.1.3</junit.version>
-        <!-- what mobile-platform-jfx's MobileFx sets on the phones, for the test JVM of -Ptouch -->
+        <!-- what mobile-platform-jfx's MobileFxLauncher sets on the phones, for the test JVM of -Ptouch -->
         <touch.argLine>-Dcom.sun.javafx.touch=true -Dcom.sun.javafx.multiTouch=true -Dcom.sun.javafx.isEmbedded=true -Dcom.sun.javafx.gestures.zoom=true -Dcom.sun.javafx.gestures.rotate=true -Dcom.sun.javafx.gestures.scroll=true</touch.argLine>
         <touch.skip>true</touch.skip> <!-- the touch profile turns it on -->
     </properties>
@@ -83,52 +83,52 @@
                 <version>${reachability.version}</version>
             </dependency>
             <dependency>
-                <groupId>us.hebi.graalvm</groupId>
+                <groupId>us.hebi.mobile</groupId>
                 <artifactId>mobile-platform</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>us.hebi.graalvm</groupId>
+                <groupId>us.hebi.mobile</groupId>
                 <artifactId>mobile-stub-inimage</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>us.hebi.graalvm</groupId>
+                <groupId>us.hebi.mobile</groupId>
                 <artifactId>mobile-stub-hostlib</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>us.hebi.graalvm</groupId>
+                <groupId>us.hebi.mobile.ui</groupId>
                 <artifactId>mobile-platform-jfx</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>us.hebi.graalvm</groupId>
+                <groupId>us.hebi.mobile</groupId>
                 <artifactId>mobile-network</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>us.hebi.graalvm</groupId>
+                <groupId>us.hebi.mobile</groupId>
                 <artifactId>mobile-sensors</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>us.hebi.graalvm</groupId>
+                <groupId>us.hebi.mobile</groupId>
                 <artifactId>mobile-location</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>us.hebi.graalvm</groupId>
+                <groupId>us.hebi.mobile</groupId>
                 <artifactId>mobile-files</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>us.hebi.graalvm</groupId>
+                <groupId>us.hebi.mobile</groupId>
                 <artifactId>mobile-camera</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>us.hebi.graalvm</groupId>
+                <groupId>us.hebi.mobile</groupId>
                 <artifactId>mobile-pictures</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -171,7 +171,7 @@
                 <scope>runtime</scope>
             </dependency>
             <dependency>
-                <groupId>us.hebi.graalvm</groupId>
+                <groupId>us.hebi.mobile.ui</groupId>
                 <artifactId>mobile-controls</artifactId>
                 <version>${project.version}</version>
             </dependency>

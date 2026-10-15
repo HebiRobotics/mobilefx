@@ -1,0 +1,606 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.application.ColorScheme;
+import javafx.collections.FXCollections;
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollBar;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Slider;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.skin.VirtualFlow;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.transform.Scale;
+import javafx.scene.transform.Translate;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * A stock ScrollPane and ListView scroll by the finger like a Shell page through the themes' skins
+ * and go past an edge like the theme's platform, and a tap on a list cell selects it although the
+ * finger moved a little
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+public class ScrollingSkinsTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @Test
+    public void scrollPaneScrollsByFinger() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var scroll = new ScrollPane(rows(40));
+                scroll.setPrefSize(300, 400);
+                layOut(platform, scroll);
+                assertInstanceOf(ScrollingScrollPaneSkin.class, scroll.getSkin(), platform.toString());
+                drag(scroll.getContent(), 300, 100);
+                assertTrue(Scrolling.getOffset(scroll) > 150, platform + " scrolled " + Scrolling.getOffset(scroll));
+            }
+        });
+    }
+
+    @Test
+    public void scrollPaneKeepsItsOwnScrolling() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var sheet = new ScrollPane(rows(40));
+            var installed = Scrolling.install(sheet);
+            var chips = new ScrollPane(new Region());
+            chips.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            var area = new TextArea("text");
+            layOut(MobileOs.IOS, sheet, chips, area);
+            assertSame(installed, Scrolling.install(sheet), "the sheet's, with its pull");
+            var own = chips.getProperties().get(Scrolling.class);
+            assertNotNull(own);
+            assertSame(own, Scrolling.installHorizontal(chips), "sideways without a vertical bar");
+            var inArea = (ScrollPane) area.lookup(".scroll-pane");
+            assertInstanceOf(ScrollingScrollPaneSkin.class, inArea.getSkin());
+            assertInstanceOf(Scrolling.class, inArea.getProperties().get(Scrolling.class), "a UITextView's text scrolls");
+        });
+    }
+
+    // with the theme's -mobile-motion, also when the sampler switches it
+    @Test
+    public void textAreaScrollsOnlyOnIos() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var area = new TextArea("text");
+            var root = layOut(MobileOs.ANDROID, area);
+            // the pane's own CSS, which the pass that made the area's skin left out
+            root.applyCss();
+            var inArea = (ScrollPane) area.lookup(".scroll-pane");
+            assertNull(inArea.getProperties().get(Scrolling.class), "an EditText's drags are the page's");
+            root.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            root.applyCss();
+            assertSame(inArea, area.lookup(".scroll-pane"), "the same skin");
+            assertInstanceOf(Scrolling.class, inArea.getProperties().get(Scrolling.class), "iOS");
+            root.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            root.applyCss();
+            assertNull(inArea.getProperties().get(Scrolling.class), "Android again");
+        });
+    }
+
+    // a strip or a plot in a page, with the bar policies a ScrollPane comes with
+    @Test
+    public void paneThatOverflowsSidewaysScrollsSidewaysInAPage() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var wide = new Region();
+                wide.setPrefSize(1000, 50);
+                var strip = new ScrollPane(wide);
+                // with room for the desktop's bar
+                strip.setPrefHeight(100);
+                var page = new ScrollPane(new VBox(strip, rows(40)));
+                page.setFitToWidth(true);
+                page.setPrefSize(300, 400);
+                layOut(platform, page);
+
+                var from = new Point2D(250, 50);
+                fire(wide, MouseEvent.MOUSE_PRESSED, from, 0);
+                for (double x = 240; x >= 100; x -= 10) {
+                    fire(wide, MouseEvent.MOUSE_DRAGGED, new Point2D(x, 50), 0);
+                }
+                double hvalue = strip.getHvalue();
+                assertTrue(hvalue > 0, platform + " the strip goes with the finger");
+                assertEquals(0, Scrolling.getOffset(page), platform + " the page stays");
+                fire(wide, MouseEvent.MOUSE_RELEASED, new Point2D(100, 50), 0);
+
+                fire(wide, MouseEvent.MOUSE_PRESSED, from, 0);
+                for (double dy = -10; dy >= -200; dy -= 10) {
+                    fire(wide, MouseEvent.MOUSE_DRAGGED, from, dy);
+                }
+                assertTrue(Scrolling.getOffset(page) > 150, platform + " up and down is the page's, scrolled " + Scrolling.getOffset(page));
+                assertEquals(hvalue, strip.getHvalue(), platform + " the strip stays");
+                fire(wide, MouseEvent.MOUSE_RELEASED, from, -200);
+            }
+        });
+    }
+
+    @Test
+    public void listViewScrollsByFinger() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var list = list(100);
+                layOut(platform, list);
+                assertInstanceOf(ScrollingListViewSkin.class, list.getSkin(), platform.toString());
+                var flow = (VirtualFlow<?>) list.lookup(".virtual-flow");
+                assertFalse(flow.isPannable(), "the finger is Scrolling's");
+                drag(cell(list, 5), 300, 100);
+                assertTrue(flow.getPosition() > 0, platform + " at " + flow.getPosition());
+                assertEquals(-1, list.getSelectionModel().getSelectedIndex(), "a drag is no tap");
+                list.applyCss();
+                list.layout();
+                assertTrue(cell(list, 0) == null, platform + " the first row scrolled out");
+            }
+        });
+    }
+
+    @Test
+    public void shortListLeavesTheDragToThePage() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var list = list(3);
+                var scroll = new ScrollPane(new VBox(list, rows(20)));
+                scroll.setPrefSize(300, 400);
+                layOut(platform, scroll);
+                drag(cell(list, 1), 300, 100);
+                assertTrue(Scrolling.getOffset(scroll) > 150, platform + " scrolled " + Scrolling.getOffset(scroll));
+                assertTrue(list.lookup(".sheet").getTransforms().stream()
+                        .allMatch(transform -> transform instanceof Translate shift && shift.getY() == 0), platform + " the list stayed");
+            }
+        });
+    }
+
+    // as UIKit's and Android's nested scrolling are known to do it, and with both at their ends as measured on an iPhone
+    // and the S20: the iPhone's page goes past its end, the S20's list
+    @Test
+    public void nestedScrollerAtItsEndLeavesTheDragToThePage() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                for (boolean asList : new boolean[]{false, true}) {
+                    var what = platform + (asList ? " list" : " pane");
+
+                    var nested = new Nested(platform, asList, false);
+                    nested.press();
+                    nested.moveTo(100);
+                    assertTrue(nested.pageAt() < nested.pageStart - 50, what + " at its start, the finger goes down: the page goes, at " + nested.pageAt());
+                    assertEquals(0, nested.innerAt(), what + " stays at its start");
+                    assertFalse(nested.isPastAnEdge(), what + " stays inside its edges");
+                    nested.release();
+
+                    nested = new Nested(platform, asList, false);
+                    nested.press();
+                    nested.moveTo(-100);
+                    assertTrue(nested.innerAt() > 0, what + " at its start, the finger goes up: it scrolls");
+                    assertEquals(nested.pageStart, nested.pageAt(), what + " the page stays");
+                    nested.release();
+
+                    nested = new Nested(platform, asList, true);
+                    nested.press();
+                    nested.moveTo(-100);
+                    assertTrue(nested.pageAt() > nested.pageStart + 50, what + " at its end, the finger goes up: the page goes, at " + nested.pageAt());
+                    assertEquals(nested.innerStart, nested.innerAt(), what + " stays at its end");
+                    assertFalse(nested.isPastAnEdge(), what + " stays inside its edges");
+                    nested.release();
+
+                    nested = new Nested(platform, asList, true);
+                    nested.press();
+                    nested.moveTo(100);
+                    assertTrue(nested.innerAt() < nested.innerStart, what + " at its end, the finger goes down: it scrolls");
+                    assertEquals(nested.pageStart, nested.pageAt(), what + " the page stays");
+                    nested.release();
+
+                    // no change of hands on the way
+                    nested = new Nested(platform, asList, true);
+                    nested.press();
+                    nested.moveTo(40);
+                    nested.moveTo(-100);
+                    assertEquals(nested.innerStart, nested.innerAt(), what + " back at its end");
+                    assertTrue(nested.isPastAnEdge(), what + " goes on past its end");
+                    assertEquals(nested.pageStart, nested.pageAt(), what + " the page stays for the whole drag");
+                    nested.release();
+
+                    nested = new Nested(platform, asList, true);
+                    nested.page.setVvalue(nested.page.getVmax());
+                    nested.page.layout();
+                    nested.press();
+                    nested.moveTo(-100);
+                    assertEquals(nested.page.getVmax(), nested.page.getVvalue(), what + " the page stays at its end");
+                    if (platform == MobileOs.IOS) {
+                        assertFalse(nested.isPastAnEdge(), what + " stays inside its edges in a page that is at its own");
+                        assertTrue(shift(nested.page.getContent()) != 0, what + " the page goes past its end");
+                    } else {
+                        assertTrue(nested.isPastAnEdge(), what + " goes past its end in a page that is at its own");
+                    }
+                    nested.release();
+                }
+            }
+        });
+    }
+
+    // a pane or a list of 200 px in a page that can scroll both ways, and a finger on it
+    private static final class Nested {
+
+        Nested(MobileOs platform, boolean asList, boolean atEnd) {
+            inner = asList ? list(100) : new ScrollPane(rows(40));
+            inner.setMinHeight(200);
+            inner.setMaxHeight(200);
+            page = new ScrollPane(new VBox(rows(4), inner, rows(20)));
+            page.setFitToWidth(true);
+            page.setPrefSize(300, 400);
+            var root = layOut(platform, page);
+            page.setVvalue(0.1);
+            if (atEnd && inner instanceof ScrollPane pane) {
+                pane.setVvalue(pane.getVmax());
+            } else if (atEnd) {
+                ((VirtualFlow<?>) inner.lookup(".virtual-flow")).setPosition(1);
+            }
+            // the panes' own CSS, which the pass that made their skins left out
+            root.applyCss();
+            root.layout();
+            target = inner instanceof ScrollPane pane
+                    ? ((VBox) pane.getContent()).getChildren().getFirst()
+                    : inner.lookupAll(".list-cell").stream().filter(cell -> cell.isVisible() && !((ListCell<?>) cell).isEmpty()).findFirst().orElseThrow();
+            pageStart = pageAt();
+            innerStart = innerAt();
+        }
+
+        double pageAt() {
+            return Scrolling.getOffset(page);
+        }
+
+        double innerAt() {
+            return inner instanceof ScrollPane pane ? pane.getVvalue() : ((VirtualFlow<?>) inner.lookup(".virtual-flow")).getPosition();
+        }
+
+        boolean isPastAnEdge() {
+            var content = inner instanceof ScrollPane pane ? pane.getContent() : inner.lookup(".sheet");
+            return stretch(content) > 1 || shift(content) != 0;
+        }
+
+        void press() {
+            fire(target, MouseEvent.MOUSE_PRESSED, PRESS_Y);
+        }
+
+        /**
+         * @param dy [px] of the finger from where it pressed, positive downward
+         */
+        void moveTo(double dy) {
+            for (double step = Math.signum(dy - this.dy) * 10; this.dy != dy; ) {
+                this.dy += step;
+                fire(target, MouseEvent.MOUSE_DRAGGED, PRESS_Y + this.dy);
+            }
+        }
+
+        void release() {
+            fire(target, MouseEvent.MOUSE_RELEASED, PRESS_Y + dy);
+        }
+
+        final ScrollPane page;
+        final Region inner;
+        final Node target;
+        final double pageStart;
+        final double innerStart;
+        private double dy;
+
+        private static final double PRESS_Y = 300;
+
+    }
+
+    @Test
+    public void listViewBouncesPastTheTop() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var list = list(100);
+            layOut(MobileOs.IOS, list);
+            var sheet = list.lookup(".sheet");
+            var first = cell(list, 0);
+            fire(first, MouseEvent.MOUSE_PRESSED, 100);
+            for (double y = 110; y <= 200; y += 10) {
+                fire(first, MouseEvent.MOUSE_DRAGGED, y);
+            }
+            // pulled 100 px minus the slop, the content follows by the iOS theme's rubber band
+            double shown = sheet.getTransforms().stream()
+                    .filter(Translate.class::isInstance)
+                    .mapToDouble(transform -> ((Translate) transform).getY())
+                    .sum();
+            assertTrue(shown > 0 && shown < 100 - Gestures.TOUCH_SLOP, "past the top by " + shown);
+            assertEquals(0, ((VirtualFlow<?>) list.lookup(".virtual-flow")).getPosition(), 0);
+            fire(first, MouseEvent.MOUSE_RELEASED, 200);
+        });
+    }
+
+    // The stretch in the Android theme and the rubber band in the iOS one, whatever the system, in the same scene
+    // from the next gesture after the theme changed. Only the iOS theme moves a pane that does not overflow.
+    @Test
+    public void overscrollFollowsTheTheme() throws Exception {
+        var scroll = FxPlatform.runAndWait(() -> new ScrollPane(rows(40)));
+        var list = FxPlatform.runAndWait(() -> list(100));
+        var small = FxPlatform.runAndWait(() -> new ScrollPane(rows(2)));
+        var scene = FxPlatform.showScene(() -> {
+            for (Region region : List.of(scroll, list, small)) {
+                region.setMinHeight(200);
+                region.setMaxHeight(200);
+            }
+            var created = new Scene(new VBox(scroll, list, small), 300, 600);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            created.getPreferences().setReducedMotion(false);
+            return created;
+        }, 300, 600);
+        for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform)));
+            FxPlatform.waitForEvents();
+            boolean stretches = platform == MobileOs.ANDROID;
+            var contents = FxPlatform.runAndWait(() -> List.of(scroll.getContent(), list.lookup(".sheet"), small.getContent()));
+            FxPlatform.runAndWait(() -> {
+                for (Node content : contents) {
+                    var what = platform + " " + List.of("pane", "list", "short pane").get(contents.indexOf(content));
+                    var target = content == contents.get(1) ? cell(list, 0) : ((VBox) content).getChildren().getFirst();
+                    fire(target, MouseEvent.MOUSE_PRESSED, 100);
+                    for (double y = 110; y <= 200; y += 10) {
+                        fire(target, MouseEvent.MOUSE_DRAGGED, y);
+                    }
+                    boolean overflows = content != contents.get(2);
+                    assertEquals(stretches && overflows, stretch(content) > 1, what + " stretched by " + stretch(content));
+                    assertEquals(!stretches, shift(content) > 0, what + " shifted by " + shift(content));
+                    fire(target, MouseEvent.MOUSE_RELEASED, 200);
+                }
+            });
+            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> contents.stream()
+                    .allMatch(content -> stretch(content) == 1 && shift(content) == 0)));
+        }
+    }
+
+    @Test
+    public void listCellsAreTouchTargets() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var list = list(10);
+                layOut(platform, list);
+                // UITableView's row of iOS 27, Material's minimum target
+                double height = platform == MobileOs.IOS ? 53 : 48;
+                assertEquals(height, cell(list, 0).getHeight(), 0.5, platform.toString());
+            }
+        });
+    }
+
+    // a plain UITableView: no frame, a 1 pt line under each row and the text, both 16 pt from the edges
+    @Test
+    public void iosListHasSeparatorsAndNoFrame() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                boolean ios = platform == MobileOs.IOS;
+                var list = list(3);
+                layOut(platform, list);
+                assertEquals(ios ? 0 : 1, list.snappedLeftInset(), platform + " frame");
+                assertEquals(ios ? 0 : 1, list.snappedTopInset(), platform + " frame");
+                var cell = cell(list, 1);
+                var line = cell.getBorder().getStrokes().get(0);
+                assertEquals(ios, line.getBottomStroke() instanceof Color color && color.getOpacity() > 0, platform + " separator");
+                assertEquals(Color.TRANSPARENT, line.getTopStroke(), platform.toString());
+                assertEquals(Color.TRANSPARENT, line.getLeftStroke(), platform.toString());
+                if (ios) {
+                    assertEquals(1, line.getWidths().getBottom(), platform.toString());
+                    assertEquals(16, line.getInsets().getLeft(), platform.toString());
+                    assertEquals(16, line.getInsets().getRight(), platform.toString());
+                    assertEquals(16, cell.lookup(".text").getBoundsInParent().getMinX(), 0.5, platform + " text inset");
+                    assertEquals(list.getWidth(), cell.getWidth(), 0.5, platform + " rows from edge to edge");
+                }
+                var empty = cell(list, 5);
+                assertTrue(empty.isEmpty());
+                assertEquals(Color.TRANSPARENT, empty.getBorder().getStrokes().get(0).getBottomStroke(), platform + " no line under an empty row");
+            }
+        });
+    }
+
+    // UIScrollView's indicator of iOS 27 as measured on an iPhone 14 Pro: a thumb of 3 pt with round ends and
+    // nothing behind it, 3 pt from the edge and from the ends. Android keeps AtlantaFX's bar, which is not measured.
+    @Test
+    public void scrollBarIsThePlatformsIndicator() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                boolean ios = platform == MobileOs.IOS;
+                var scroll = new ScrollPane(rows(40));
+                scroll.setPrefSize(300, 400);
+                var wide = new Region();
+                wide.setPrefSize(1000, 50);
+                var sideways = new ScrollPane(wide);
+                sideways.setPrefSize(300, 100);
+                var root = layOut(platform, scroll, list(100), sideways);
+                for (ScrollBar bar : bars(root)) {
+                    boolean vertical = bar.getOrientation() == Orientation.VERTICAL;
+                    var what = platform + " " + bar.getParent().getClass().getSimpleName() + (vertical ? " down" : " sideways");
+                    var scroller = (Region) bar.getParent();
+                    var thumb = (Region) bar.lookup(".thumb");
+                    var inScroller = bar.localToParent(thumb.getBoundsInParent());
+                    double breadth = vertical ? inScroller.getWidth() : inScroller.getHeight();
+                    double fromEdge = vertical ? scroller.getWidth() - inScroller.getMaxX() : scroller.getHeight() - inScroller.getMaxY();
+                    double fromStart = vertical ? thumb.getBoundsInParent().getMinY() : thumb.getBoundsInParent().getMinX();
+                    assertEquals(ios ? 3 : 8, breadth, what + " thumb");
+                    assertEquals(ios ? 3 : 0, fromEdge, what + " from the edge");
+                    assertEquals(ios ? 3 : 0, fromStart, what + " from the start");
+                    var radius = thumb.getBackground().getFills().getFirst().getRadii().getTopLeftHorizontalRadius();
+                    assertTrue(radius >= breadth / 2, what + " round ends, radius " + radius);
+                    assertEquals(!ios, isDrawn(bar), what + " gutter");
+                    assertFalse(isDrawn((Region) bar.lookup(".track")), what + " track");
+                    // which JavaFX's touch input leaves out of the bar
+                    if (bar.lookup(".track-background") instanceof Region desktopTrack) {
+                        assertFalse(isDrawn(desktopTrack), what + " the desktop's track");
+                    }
+
+                    bar.setValue(bar.getMax());
+                    root.layout();
+                    var atEnd = thumb.getBoundsInParent();
+                    double fromEnd = vertical ? bar.getHeight() - atEnd.getMaxY() : bar.getWidth() - atEnd.getMaxX();
+                    assertEquals(ios ? 3 : 0, fromEnd, what + " from the end");
+                }
+            }
+        });
+    }
+
+    @Test
+    public void tapSelectsDespiteJitter() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var list = list(10);
+            layOut(MobileOs.ANDROID, list);
+            var cell = cell(list, 2);
+            var center = cell.localToScene(cell.getWidth() / 2, cell.getHeight() / 2);
+            fire(cell, MouseEvent.MOUSE_PRESSED, center, 0);
+            fire(cell, MouseEvent.MOUSE_DRAGGED, center, 3);
+            fire(cell, MouseEvent.MOUSE_DRAGGED, center, -Gestures.TOUCH_SLOP);
+            fire(cell, MouseEvent.MOUSE_RELEASED, center, -Gestures.TOUCH_SLOP);
+            assertEquals(2, list.getSelectionModel().getSelectedIndex(), "a tap that moved within the slop");
+
+            cell = cell(list, 4);
+            center = cell.localToScene(cell.getWidth() / 2, cell.getHeight() / 2);
+            fire(cell, MouseEvent.MOUSE_PRESSED, center, 0);
+            fire(cell, MouseEvent.MOUSE_DRAGGED, center, 3);
+            fire(cell, MouseEvent.MOUSE_DRAGGED, center, Gestures.TOUCH_SLOP + 4);
+            fire(cell, MouseEvent.MOUSE_DRAGGED, center, 3);
+            fire(cell, MouseEvent.MOUSE_RELEASED, center, 3);
+            assertEquals(2, list.getSelectionModel().getSelectedIndex(), "a drag past the slop is no tap, even back");
+        });
+    }
+
+    @Test
+    public void sliderInACellGetsItsFirstDrag() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var list = list(3);
+            list.setCellFactory(view -> new ListCell<>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setGraphic(empty ? null : new Slider());
+                }
+            });
+            layOut(MobileOs.ANDROID, list);
+            var slider = (Slider) cell(list, 1).getGraphic();
+            var drags = new int[1];
+            slider.addEventFilter(MouseEvent.MOUSE_DRAGGED, event -> drags[0]++);
+            var center = slider.localToScene(slider.getWidth() / 2, slider.getHeight() / 2);
+            fire(slider, MouseEvent.MOUSE_PRESSED, center, 0);
+            fire(slider, MouseEvent.MOUSE_DRAGGED, center, 3);
+            fire(slider, MouseEvent.MOUSE_RELEASED, center, 3);
+            assertEquals(1, drags[0], "within the slop");
+        });
+    }
+
+    // of the overscroll along the scroll axis, 1 at rest
+    private static double stretch(Node content) {
+        return content.getTransforms().stream()
+                .filter(Scale.class::isInstance)
+                .mapToDouble(transform -> ((Scale) transform).getY())
+                .reduce(1, (a, b) -> a * b);
+    }
+
+    // [px] of the overscroll down, 0 at rest
+    private static double shift(Node content) {
+        return content.getTransforms().stream()
+                .filter(Translate.class::isInstance)
+                .mapToDouble(transform -> ((Translate) transform).getY())
+                .sum();
+    }
+
+    private static ListView<String> list(int rows) {
+        var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, rows).mapToObj(i -> "Row " + i).toList()));
+        list.setPrefSize(300, 400);
+        return list;
+    }
+
+    private static VBox rows(int count) {
+        var rows = new VBox();
+        for (int i = 0; i < count; i++) {
+            var row = new Region();
+            row.setPrefHeight(50);
+            rows.getChildren().add(row);
+        }
+        return rows;
+    }
+
+    private static ListCell<?> cell(ListView<?> list, int index) {
+        for (Node node : list.lookupAll(".list-cell")) {
+            if (node instanceof ListCell<?> cell && cell.getIndex() == index && cell.isVisible()
+                    && cell.getParent() != null && cell.getParent().getStyleClass().contains("sheet")) {
+                return cell;
+            }
+        }
+        return null;
+    }
+
+    // The showing bars of the three scrollers, two down and one sideways. With JavaFX's touch input the stock skins
+    // hide theirs at rest: the list's shows from a press on, the panes' through ScrollingScrollPaneSkin.
+    private static List<ScrollBar> bars(Parent root) {
+        if (FxPlatform.isTouch()) {
+            var cell = cell((ListView<?>) root.lookup(".list-view"), 0);
+            fire(cell, MouseEvent.MOUSE_PRESSED, 420);
+            root.layout();
+            fire(cell, MouseEvent.MOUSE_RELEASED, 420);
+        }
+        var bars = root.lookupAll(".scroll-bar").stream()
+                .map(ScrollBar.class::cast)
+                .filter(bar -> bar.isVisible() && bar.getParent() != null)
+                .toList();
+        assertEquals(List.of(Orientation.VERTICAL, Orientation.VERTICAL, Orientation.HORIZONTAL),
+                bars.stream().map(ScrollBar::getOrientation).toList());
+        return bars;
+    }
+
+    private static boolean isDrawn(Region region) {
+        return region.getBackground() != null && region.getBackground().getFills().stream()
+                .anyMatch(fill -> !(fill.getFill() instanceof Color color) || color.getOpacity() > 0);
+    }
+
+    private static VBox layOut(MobileOs platform, Parent... nodes) {
+        var root = new VBox(nodes);
+        var scene = new Scene(root, 300, 1200);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setColorScheme(ColorScheme.LIGHT);
+        scene.getPreferences().setReducedMotion(false);
+        root.applyCss();
+        root.layout();
+        return root;
+    }
+
+    // a finger from one scene height to the other, past the slop
+    private static void drag(Node target, double fromY, double toY) {
+        fire(target, MouseEvent.MOUSE_PRESSED, fromY);
+        double step = Math.signum(toY - fromY) * 10;
+        for (double y = fromY + step; Math.abs(y - fromY) <= Math.abs(toY - fromY); y += step) {
+            fire(target, MouseEvent.MOUSE_DRAGGED, y);
+        }
+        fire(target, MouseEvent.MOUSE_RELEASED, toY);
+    }
+
+    private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {
+        fire(target, type, new Point2D(150, sceneY), 0);
+    }
+
+    // synthesized, as JavaFX makes them from touch
+    private static void fire(Node target, EventType<MouseEvent> type, Point2D scene, double dy) {
+        double x = scene.getX(), y = scene.getY() + dy;
+        Event.fireEvent(target, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
+
+}

@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "us.hebi.graalvm.mobile.stub.hostlib.android"
+    namespace = "us.hebi.mobile.example.natives.hostlib.android"
     compileSdk = 36
     ndkVersion = "29.0.14206865" // r29, the NDK that builds the image
 
