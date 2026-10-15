@@ -115,6 +115,7 @@ public class Popover extends StackPane implements Overlay {
         // follows the anchor, e.g. the bar's layout or a rotation
         anchor.localToSceneTransformProperty().addListener(anchorMoved);
         anchor.layoutBoundsProperty().addListener(anchorMoved);
+        anchor.sceneProperty().addListener(anchorMoved);
         host.show(this);
         adaptToWidth();
         applyCss();
@@ -294,10 +295,21 @@ public class Popover extends StackPane implements Overlay {
         }
     }
 
+    // An anchor that left the root takes its popover along, e.g. a row that the app made anew. By the parents, as
+    // a root that comes into a scene reaches the anchor and the popover one after the other.
+    private void anchorMoved() {
+        if (MobileRoot.of(anchor) != MobileRoot.of(this)) {
+            close();
+        } else {
+            requestLayout();
+        }
+    }
+
     private void remove() {
         if (anchor != null) {
             anchor.localToSceneTransformProperty().removeListener(anchorMoved);
             anchor.layoutBoundsProperty().removeListener(anchorMoved);
+            anchor.sceneProperty().removeListener(anchorMoved);
         }
         if (shell != null) {
             shell.widthClassProperty().removeListener(widthChanged);
@@ -367,7 +379,7 @@ public class Popover extends StackPane implements Overlay {
         }
     };
     private final Group frame = new Group(arrow, bubble);
-    private final InvalidationListener anchorMoved = obs -> requestLayout();
+    private final InvalidationListener anchorMoved = obs -> anchorMoved();
     // the bubble in place of the sheet and back, a move between medium and expanded keeps the bubble
     private final ChangeListener<Shell.WidthClass> widthChanged = (obs, old, value) -> {
         if ((old == Shell.WidthClass.COMPACT) != (value == Shell.WidthClass.COMPACT) && isShowing()) {

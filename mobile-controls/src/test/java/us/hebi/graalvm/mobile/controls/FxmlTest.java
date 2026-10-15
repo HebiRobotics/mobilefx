@@ -56,6 +56,8 @@ public class FxmlTest {
             assertEquals(2, controller.carousel.getItems().size());
             assertEquals(Carousel.Layout.HERO, controller.carousel.getLayout());
             assertEquals(ListRow.Accessory.DISCLOSURE, controller.listRow.getAccessory());
+            assertEquals("Arm", controller.listRow.getTitleLabel().getText());
+            assertEquals("3 modules", controller.listRow.getSubtitleLabel().getText());
             assertEquals(10, controller.rangeSlider.getLow());
             assertEquals(20, controller.rangeSlider.getHigh());
             assertEquals("Search", controller.searchField.getPromptText());
@@ -184,6 +186,16 @@ public class FxmlTest {
             assertEquals("Filters", side.getTitle());
             assertSame(side.lookup(".body"), side.getContent().getParent());
             assertInstanceOf(VBox.class, controller.popover.getContent());
+
+            var drawer = controller.navigationDrawer;
+            var body = (Parent) drawer.lookup(".body");
+            assertEquals("Destinations", ((Label) drawer.lookup(".headline")).getText());
+            drawer.addItem("Devices", Icons.SEARCH, () -> {
+            });
+            assertSame(drawer.getContent(), body.getChildrenUnmodifiable().getLast(), "below the items");
+            assertSame(drawer.lookup("#drawer-devices"), body.getChildrenUnmodifiable().get(1));
+            drawer.setTitle(null);
+            assertFalse(drawer.lookup(".headline").isManaged(), "no headline without a title");
 
             var swipe = controller.swipeRow;
             assertInstanceOf(ListRow.class, swipe.getRow());

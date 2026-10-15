@@ -180,6 +180,26 @@ public class PopoverTest {
         });
     }
 
+    // e.g. a list that makes its rows anew
+    @Test
+    public void anchorLeavingTheRootClosesIt() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, TABLET_WIDTH);
+            var anchors = new StackPane();
+            anchors.setPickOnBounds(false);
+            shell.getChildren().add(anchors);
+            var anchor = anchor(anchors, 400, 80);
+            var popover = new Popover(content(240, 200));
+            popover.show(anchor);
+            layOut(shell);
+            anchor.setTranslateY(20);
+            assertTrue(popover.isShowing(), "follows a move");
+            anchors.getChildren().clear();
+            assertFalse(popover.isShowing());
+            assertNull(popover.getParent());
+        });
+    }
+
     @Test
     public void navigationClosesIt() {
         FxPlatform.runAndWait(() -> {

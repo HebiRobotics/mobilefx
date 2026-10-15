@@ -651,7 +651,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
 
         @Override
         public StyleableProperty<Number> getStyleableProperty(Carousel control) {
-            return ((CarouselSkin) control.getSkin()).spacing;
+            return control.getSkin() instanceof CarouselSkin skin ? skin.spacing : Skins.detached(this);
         }
     };
     private static final CssMetaData<Carousel, Number> SMALL_WIDTH = new CssMetaData<>("-mobile-small-item-width",
@@ -663,7 +663,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
 
         @Override
         public StyleableProperty<Number> getStyleableProperty(Carousel control) {
-            return ((CarouselSkin) control.getSkin()).smallWidth;
+            return control.getSkin() instanceof CarouselSkin skin ? skin.smallWidth : Skins.detached(this);
         }
     };
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;

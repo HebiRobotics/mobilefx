@@ -16,9 +16,9 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * mobile-files: shares one or two files of the documents directory, and picks documents into its
- * "picked" directory, any or only .txt ones, and shows the copies with their sizes and the
- * thread the answer came on.
+ * mobile-files: shares one or two files of the documents directory or a link, and picks
+ * documents into its "picked" directory, any or only .txt ones, and shows the copies with their
+ * sizes and the thread the answer came on.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -37,6 +37,11 @@ class FilesPage extends VBox {
             MobileFiles.share(List.of(write("shared.txt"), write("shared.csv")), "");
             say("shared two files");
         });
+        Button link = new Button("Share text");
+        link.setOnAction(event -> {
+            MobileFiles.share("https://www.hebirobotics.com", "A link of the services example");
+            say("shared a text");
+        });
         Button any = new Button("Pick any");
         any.setOnAction(event -> pick(List.of()));
         Button text = new Button("Pick txt");
@@ -44,7 +49,7 @@ class FilesPage extends VBox {
 
         said.setWrapText(true);
         said.setText(MobileFiles.isAvailable() ? "files available" : "files not available");
-        getChildren().addAll(new FlowPane(12, 12, one, two, any, text), said);
+        getChildren().addAll(new FlowPane(12, 12, one, two, link, any, text), said);
     }
 
     private void pick(List<String> extensions) {

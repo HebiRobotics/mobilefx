@@ -1,5 +1,9 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.css.CssMetaData;
+import javafx.css.SimpleStyleableObjectProperty;
+import javafx.css.Styleable;
+import javafx.css.StyleableProperty;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
@@ -50,6 +54,14 @@ final class Skins {
                     bounds.getWidth() - insets.getLeft() - insets.getRight(), bounds.getHeight() - insets.getTop() - insets.getBottom());
         }
         return bounds;
+    }
+
+    /**
+     * For the CSS metadata of a skin's property once the control has another skin, through which a stylesheet change
+     * still resets what the old skin had from CSS. Without a style origin it resets nothing.
+     */
+    static <T> StyleableProperty<T> detached(CssMetaData<? extends Styleable, T> metaData) {
+        return new SimpleStyleableObjectProperty<>(metaData);
     }
 
     private Skins() {

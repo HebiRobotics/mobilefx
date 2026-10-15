@@ -82,6 +82,20 @@ public final class DalvikFiles extends ContentProvider {
         }
     }
 
+    static void shareText(Activity activity, String text, String subject) {
+        Intent send = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, text);
+        if (!subject.isEmpty()) {
+            send.putExtra(Intent.EXTRA_SUBJECT, subject);
+        }
+        try {
+            activity.startActivity(Intent.createChooser(send, null));
+        } catch (ActivityNotFoundException e) {
+            Log.e(TAG, "no share sheet", e);
+        }
+    }
+
     /**
      * Every document is offered: providers such as Downloads, Drive and mail report an extension
      * without a registered type as octet-stream, so a type filter would hide those

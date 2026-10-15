@@ -58,6 +58,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
@@ -2078,6 +2079,52 @@ public class TextTouchTest {
         }
     }
 
+    // Both platforms place the menu by the part of the selection above the keyboard (scratch/parity/<os>/editmenu,
+    // 2026-10-15). A selection that fits it neither above nor below, from the top of a notes area down into the
+    // keyboard, gets it over the selection: One UI 5.1's toolbar 16 dp below the window's top, UIKit's within the
+    // selection's shown part, ours in its middle. One under the keyboard gets it on the keyboard's top.
+    @Test
+    public void editMenuStaysAboveTheKeyboard() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            boolean ios = platform == MobileOs.IOS;
+            for (boolean area : new boolean[]{true, false}) {
+                String name = platform + (area ? " a notes area" : " a field under the keyboard");
+                TextInputControl text = FxPlatform.runAndWait(() -> area
+                        ? new TextArea(String.join("\n", Collections.nCopies(14, "Ada Lovelace")))
+                        : new TextField("Ada Lovelace"));
+                var scene = showInRoot(platform, FxPlatform.runAndWait(() -> {
+                    var box = new VBox(text);
+                    VBox.setVgrow(text, Priority.ALWAYS);
+                    box.setPadding(new Insets(area ? 0 : 320, 20, 20, 20));
+                    return box;
+                }));
+                FxPlatform.runAndWait(() -> ((MobileRoot) scene.getRoot()).setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD));
+                select(text, area ? 0 : 4, area ? text.getLength() : 12);
+                FxPlatform.runAndWait(() -> {
+                    Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
+                    touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                    touch(scene, MouseEvent.MOUSE_RELEASED, grab);
+                });
+                awaitMenu();
+                FxPlatform.runAndWait(() -> {
+                    ((MobileRoot) scene.getRoot()).finishTransitions();
+                    var bar = sceneBounds(textMenu());
+                    double keyboardTop = scene.getHeight() - KEYBOARD;
+                    if (area && ios) {
+                        double shown = Math.max(0, sceneBounds(text.lookup(".text")).getMinY());
+                        assertEquals((shown + keyboardTop) / 2, bar.getCenterY(), 0.51, name + " in the shown selection's middle");
+                    } else if (area) {
+                        assertEquals(16, bar.getMinY(), 0.51, name + " pinned under the top");
+                    } else {
+                        assertEquals(keyboardTop - (ios ? 14.67 : 8), bar.getMaxY(), 0.51, name + " on the keyboard");
+                    }
+                    assertTrue(bar.getMaxY() <= keyboardTop - 8, name + " above the keyboard at " + bar);
+                });
+                FxPlatform.runAndWait(() -> ((MobileRoot) scene.getRoot()).setKeyboard(0, Duration.ZERO, Motion.STANDARD));
+            }
+        }
+    }
+
     // AOSP's FloatingToolbar keeps 16 dp from the sides of the screen, measured on the S20 as 15 to 16 dp, UIKit's
     // edit menu ours 8
     @Test
@@ -3172,5 +3219,7 @@ public class TextTouchTest {
     private static String saved;
     // past the 300 ms from one tap of a double tap to the next
     private static final long LATER_TAP_NANOS = 400_000_000L;
+    // [px] the keyboard's cover of the 400 px scene
+    private static final double KEYBOARD = 150;
 
 }

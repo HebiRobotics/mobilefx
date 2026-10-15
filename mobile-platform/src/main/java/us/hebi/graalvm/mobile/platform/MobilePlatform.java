@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -220,6 +221,18 @@ public final class MobilePlatform {
     }
 
     /**
+     * Opens a URL in the app the system has for it, from any thread: the browser for https, mail
+     * for mailto and the phone for tel. Returns at once and does not tell whether an app took it,
+     * the host logs when none could.
+     */
+    public static void openUrl(String url) {
+        Objects.requireNonNull(url, "url");
+        try (CTypeConversion.CCharPointerHolder chars = CTypeConversion.toCString(url)) {
+            launchUrl(chars.get());
+        }
+    }
+
+    /**
      * Files that another app hands to this one: Open with and Share on Android, Open in and AirDrop
      * on iOS, for the types the app's manifest or Info.plist takes. The host copies each into the
      * tmp directory's "opened" while the system lets it read the original, under the original's
@@ -235,6 +248,26 @@ public final class MobilePlatform {
             openListeners.add(listener);
             waiting = List.copyOf(openedBefore);
             openedBefore.clear();
+        }
+        waiting.forEach(listener);
+    }
+
+    /**
+     * URLs that open the app: one of a custom scheme that the app's Info.plist (CFBundleURLTypes)
+     * or its manifest (an intent filter of the activity for VIEW, DEFAULT and BROWSABLE with the
+     * scheme) declares, and a universal link or an Android App Link of a domain associated with
+     * the app. Files go to the open listeners.
+     *
+     * @param listener called with the URL as the system gave it on the host's main thread. URLs that
+     *                 arrived before the first listener, as the one the app was started with, go to
+     *                 that one right here
+     */
+    public static void addUrlListener(Consumer<String> listener) {
+        List<String> waiting;
+        synchronized (urlsBefore) {
+            urlListeners.add(listener);
+            waiting = List.copyOf(urlsBefore);
+            urlsBefore.clear();
         }
         waiting.forEach(listener);
     }
@@ -264,6 +297,32 @@ public final class MobilePlatform {
             result.complete(state > 0);
         }
         return result;
+    }
+
+    /** What checkPermission answers */
+    public enum PermissionStatus {
+        GRANTED,
+        /** not granted, requestPermissions asks the user */
+        DENIED,
+        /** not granted and no question shows any more, only the app's page of the settings changes it */
+        BLOCKED
+    }
+
+    /**
+     * Whether the app has a permission, so it can tell a question it may ask again from one that
+     * only openAppSettings leaves to the user. On Android a runtime permission such as
+     * android.permission.CAMERA, which reads as blocked once the user denied a question of
+     * requestPermissions for good. One that was blocked in the system's settings without a question
+     * reads as denied, and a request then completes false without one. iOS takes the same names for
+     * the camera (CAMERA), the microphone (RECORD_AUDIO) and the location (ACCESS_FINE_LOCATION,
+     * ACCESS_COARSE_LOCATION), where not asked yet is denied, and any other name is granted, as
+     * requestPermissions completes. From any thread.
+     */
+    public static PermissionStatus checkPermission(String permission) {
+        Objects.requireNonNull(permission, "permission");
+        try (CTypeConversion.CCharPointerHolder name = CTypeConversion.toCString(permission)) {
+            return PermissionStatus.values()[checkPermission(name.get())];
+        }
     }
 
     @CEntryPoint(name = "mobile_platform_init")
@@ -348,6 +407,21 @@ public final class MobilePlatform {
         }
     }
 
+    // mobile_platform_open_url on iOS and MobileHost.opened on Android, with a URL that is no file
+    @CEntryPoint(name = "mobile_platform_opened_url")
+    static void openedUrl(IsolateThread thread, CCharPointer chars) {
+        String url = CTypeConversion.toJavaString(chars);
+        synchronized (urlsBefore) {
+            if (urlListeners.isEmpty()) {
+                urlsBefore.add(url);
+                return;
+            }
+        }
+        for (Consumer<String> listener : urlListeners) {
+            run(() -> listener.accept(url));
+        }
+    }
+
     // The entry points are the host's threads, which have no Java frame below to catch it
     private static void run(Runnable listener) {
         try {
@@ -369,6 +443,10 @@ public final class MobilePlatform {
     @CFunction("mobile_platform_request_permissions")
     private static native int requestPermissions(CCharPointerPointer names, int count, long request);
 
+    // mobile_platform.c and .m: the ordinal of PermissionStatus, from any thread
+    @CFunction("mobile_platform_check_permission")
+    private static native int checkPermission(CCharPointer name);
+
     // mobile_platform.c and .m: 0 the tap, 1 the vibration, from any thread
     @CFunction("mobile_platform_haptic")
     private static native void haptic(int kind);
@@ -376,6 +454,10 @@ public final class MobilePlatform {
     // mobile_platform.c and .m, from any thread
     @CFunction("mobile_platform_open_app_settings")
     private static native void openSettings();
+
+    // mobile_platform.c and .m, from any thread
+    @CFunction("mobile_platform_launch_url")
+    private static native void launchUrl(CCharPointer url);
 
     // mobile_platform.m: reports the device and the display on the main thread, the display again when it changes
     @CFunction("mobile_platform_observe")
@@ -408,6 +490,8 @@ public final class MobilePlatform {
     private static final List<Runnable> powerListeners = new CopyOnWriteArrayList<>();
     private static final List<Consumer<Path>> openListeners = new CopyOnWriteArrayList<>();
     private static final List<Path> openedBefore = new ArrayList<>(); // guarded by itself, as is the first listener's arrival
+    private static final List<Consumer<String>> urlListeners = new CopyOnWriteArrayList<>();
+    private static final List<String> urlsBefore = new ArrayList<>(); // as openedBefore
     private static final Map<Long, CompletableFuture<Boolean>> permissionRequests = new ConcurrentHashMap<>();
     private static final AtomicLong lastPermissionRequest = new AtomicLong();
 

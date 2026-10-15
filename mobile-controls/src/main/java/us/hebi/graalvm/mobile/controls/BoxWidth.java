@@ -26,18 +26,20 @@ public enum BoxWidth {
     /**
      * -mobile-width for a skin's CSS metadata, by default the phone's system's
      *
-     * @param property the skin's own property, from {@link #property}
+     * @param property the skin's own property, from {@link #property}, null once the control has another skin
      */
     static <C extends Control> CssMetaData<C, BoxWidth> metaData(Function<C, StyleableObjectProperty<BoxWidth>> property) {
         return new CssMetaData<>("-mobile-width", StyleConverter.getEnumConverter(BoxWidth.class), DEFAULT) {
             @Override
             public boolean isSettable(C control) {
-                return !property.apply(control).isBound();
+                var width = property.apply(control);
+                return width != null && !width.isBound();
             }
 
             @Override
             public StyleableProperty<BoxWidth> getStyleableProperty(C control) {
-                return property.apply(control);
+                var width = property.apply(control);
+                return width != null ? width : Skins.detached(this);
             }
         };
     }

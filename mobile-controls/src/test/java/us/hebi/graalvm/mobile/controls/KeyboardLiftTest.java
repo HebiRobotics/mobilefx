@@ -1,5 +1,7 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.animation.Interpolator;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -244,6 +246,22 @@ public class KeyboardLiftTest {
                 assertTrue(bounds(owner).getMaxY() <= HEIGHT - KEYBOARD, owner.getClass().getSimpleName() + " above the keyboard at " + bounds(owner));
             });
         }
+    }
+
+    // UIKit moves the keyboard on its spring, not on the 0.383 s and curve 7 of its notification (keyboard in
+    // docs/measurements). The tests run as iOS.
+    @Test
+    public void iosKeyboardMovesOnUIKitsSpring() {
+        FxPlatform.runAndWait(() -> {
+            var keyboard = new SimpleDoubleProperty();
+            var motion = KeyboardLift.animate(keyboard, KEYBOARD, Duration.millis(383), Interpolator.SPLINE(0.38, 0.7, 0.125, 1));
+            assertInstanceOf(SpringTransition.class, motion);
+            assertEquals(Motion.KEYBOARD.settleTime(-KEYBOARD, 0, 0.5), motion.getCycleDuration().toSeconds(), 1E-9);
+            // as the shell's finishTransitions
+            motion.jumpTo(motion.getTotalDuration());
+            motion.stop();
+            assertEquals(KEYBOARD, keyboard.get());
+        });
     }
 
     private static VBox fields() {

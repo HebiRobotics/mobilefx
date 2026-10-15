@@ -19,6 +19,7 @@ import android.os.Bundle;
 public final class RequestActivity extends Activity {
 
     static final String PERMISSIONS = "us.hebi.graalvm.mobile.permissions";
+    static final String RATIONALES = "us.hebi.graalvm.mobile.rationales";
     static final String INTENT = "us.hebi.graalvm.mobile.intent";
     static final String REQUEST = "us.hebi.graalvm.mobile.request";
 
@@ -45,8 +46,14 @@ public final class RequestActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         // An interrupted request arrives without results
         boolean granted = grantResults.length > 0;
-        for (int result : grantResults) {
-            granted &= result == PackageManager.PERMISSION_GRANTED;
+        boolean[] rationales = getIntent().getBooleanArrayExtra(RATIONALES);
+        for (int i = 0; i < grantResults.length; i++) {
+            granted &= grantResults[i] == PackageManager.PERMISSION_GRANTED;
+            // A first denial brings the rationale, and a dismissed question leaves it as it was
+            if (grantResults[i] != PackageManager.PERMISSION_GRANTED && rationales != null && i < rationales.length
+                    && rationales[i] && !shouldShowRequestPermissionRationale(permissions[i])) {
+                MobileHost.blocked(permissions[i]);
+            }
         }
         MobileHost.permissionResult(getIntent().getLongExtra(REQUEST, 0), granted);
         finish();

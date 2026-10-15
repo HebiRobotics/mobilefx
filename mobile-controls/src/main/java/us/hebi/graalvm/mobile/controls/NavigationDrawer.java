@@ -17,7 +17,8 @@ import java.util.Map;
  * selected one on the pill. iOS has no drawer, but apps with more destinations than a tab bar holds use
  * one there too, so it is the same drawer with the rows of the iPad's sidebar. {@link Shell#setDrawer}
  * opens it from a menu button. A tap on an item ("item") selects it, closes the drawer and runs the
- * item's action. A screen reader sees the items as tabs.
+ * item's action. A screen reader sees the items as tabs. The title is a headline ("headline") above the
+ * items, the content a node below them.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -26,20 +27,28 @@ import java.util.Map;
 public class NavigationDrawer extends SideSheet {
 
     public NavigationDrawer() {
-        this(null);
+        super(true);
+        getStyleClass().add("navigation-drawer");
+        var headline = new Label();
+        headline.getStyleClass().add("headline");
+        headline.textProperty().bind(titleProperty());
+        headline.managedProperty().bind(titleProperty().isNotEmpty());
+        headline.visibleProperty().bind(headline.managedProperty());
+        getBody().getChildren().add(headline);
+        contentProperty().addListener((obs, old, node) -> {
+            getBody().getChildren().remove(old);
+            if (node != null) {
+                getBody().getChildren().add(node);
+            }
+        });
     }
 
     /**
      * @param title a headline above the items, null for none
      */
     public NavigationDrawer(String title) {
-        super(true);
-        getStyleClass().add("navigation-drawer");
-        if (title != null) {
-            var headline = new Label(title);
-            headline.getStyleClass().add("headline");
-            getBody().getChildren().add(headline);
-        }
+        this();
+        setTitle(title);
     }
 
     public NavigationDrawer addItem(String name, Icon icon, Runnable action) {
@@ -70,7 +79,8 @@ public class NavigationDrawer extends SideSheet {
             action.run();
         });
         items.put(name, item);
-        getBody().getChildren().add(item);
+        var body = getBody().getChildren();
+        body.add(getContent() == null ? body.size() : body.indexOf(getContent()), item);
         return this;
     }
 

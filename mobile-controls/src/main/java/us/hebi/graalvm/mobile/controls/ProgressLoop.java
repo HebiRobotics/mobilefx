@@ -85,19 +85,48 @@ final class ProgressLoop {
         onFrame.run();
     }
 
-    // within the scene and every clip above it, e.g. not scrolled out of a ScrollPane's viewport
+    // Within the scene and every clip above it, e.g. not scrolled out of a ScrollPane's viewport. In primitives, as
+    // it runs in every pulse.
     private boolean isInSight() {
         var scene = control.getScene();
         if (scene == null) {
             return false;
         }
-        Bounds bounds = control.localToScene(control.getBoundsInLocal());
+        toScene(control, control.getBoundsInLocal(), sight);
         for (Node node = control; node != null; node = node.getParent()) {
-            if (!node.isVisible() || node.getClip() != null && !node.localToScene(node.getClip().getBoundsInParent()).intersects(bounds)) {
+            if (!node.isVisible()) {
                 return false;
             }
+            if (node.getClip() != null) {
+                toScene(node, node.getClip().getBoundsInParent(), clip);
+                if (!intersects(sight, clip[0], clip[1], clip[2], clip[3])) {
+                    return false;
+                }
+            }
         }
-        return bounds.intersects(0, 0, scene.getWidth(), scene.getHeight());
+        return intersects(sight, 0, 0, scene.getWidth(), scene.getHeight());
+    }
+
+    // the scene's box around the node's bounds as minX, minY, maxX, maxY
+    private static void toScene(Node node, Bounds bounds, double[] box) {
+        var transform = node.getLocalToSceneTransform();
+        box[0] = box[1] = Double.POSITIVE_INFINITY;
+        box[2] = box[3] = Double.NEGATIVE_INFINITY;
+        for (int corner = 0; corner < 4; corner++) {
+            double x = corner % 2 == 0 ? bounds.getMinX() : bounds.getMaxX();
+            double y = corner < 2 ? bounds.getMinY() : bounds.getMaxY();
+            double sceneX = transform.getMxx() * x + transform.getMxy() * y + transform.getTx();
+            double sceneY = transform.getMyx() * x + transform.getMyy() * y + transform.getTy();
+            box[0] = Math.min(box[0], sceneX);
+            box[1] = Math.min(box[1], sceneY);
+            box[2] = Math.max(box[2], sceneX);
+            box[3] = Math.max(box[3], sceneY);
+        }
+    }
+
+    // as Bounds.intersects, edges that touch count
+    private static boolean intersects(double[] box, double minX, double minY, double maxX, double maxY) {
+        return box[2] >= minX && box[3] >= minY && box[0] <= maxX && box[1] <= maxY;
     }
 
     private void playOrStop() {
@@ -118,6 +147,8 @@ final class ProgressLoop {
     private final ObservableValue<Boolean> treeVisible;
     private final ChangeListener<Object> update = (obs, old, value) -> update();
     private double fraction;
+    private final double[] sight = new double[4];
+    private final double[] clip = new double[4];
 
     private static final ObservableValue<Boolean> HIDDEN = new ReadOnlyBooleanWrapper(false).getReadOnlyProperty();
 

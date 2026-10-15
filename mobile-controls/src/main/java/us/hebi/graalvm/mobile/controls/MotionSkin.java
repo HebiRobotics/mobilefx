@@ -103,10 +103,16 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
             if (!isAnimated() || android && easing.getCycleDuration().lessThanOrEqualTo(Duration.ZERO)) {
                 set(target);
             } else if (android) {
+                springing.stop();
                 from = value;
                 to = target;
                 easing.playFromStart();
             } else {
+                // from where the curve left it, e.g. after a switch of the theme
+                easing.stop();
+                if (springing.getValue() != value) {
+                    springing.set(value);
+                }
                 springing.animateTo(spring, target);
             }
         }
@@ -151,9 +157,8 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
 
     // the property is the skin's, which only the current skin of a control has
-    @SuppressWarnings("unchecked")
     private static final CssMetaData<Control, Motion.Style> MOTION = Motion.styleMetaData(
-            control -> ((MotionSkin<Control>) control.getSkin()).motion);
+            control -> control.getSkin() instanceof MotionSkin<?> skin ? skin.motion : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {

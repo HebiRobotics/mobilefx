@@ -274,9 +274,9 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
 
     // the property is the skin's, which only the current skin of a control has
     private static final CssMetaData<ComboBox<?>, BoxWidth> WIDTH = BoxWidth.metaData(
-            control -> ((ScrollingComboBoxSkin<?>) control.getSkin()).width);
+            control -> control.getSkin() instanceof ScrollingComboBoxSkin<?> skin ? skin.width : null);
     private static final CssMetaData<ComboBox<?>, Motion.Style> MOTION = Motion.styleMetaData(
-            control -> ((ScrollingComboBoxSkin<?>) control.getSkin()).motion);
+            control -> control.getSkin() instanceof ScrollingComboBoxSkin<?> skin ? skin.motion : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {

@@ -75,9 +75,9 @@ public class CaretTextFieldSkin extends TextFieldSkin {
 
     private static final String DOT = "\u2022";
     private static final CssMetaData<TextField, Motion.Style> MOTION = Motion.styleMetaData(
-            control -> ((CaretTextFieldSkin) control.getSkin()).motion);
+            control -> control.getSkin() instanceof CaretTextFieldSkin skin ? skin.motion : null);
     private static final CssMetaData<TextField, Boolean> HANDLES_CROSS = TextTouch.crossMetaData(
-            control -> ((CaretTextFieldSkin) control.getSkin()).handlesCross);
+            control -> control.getSkin() instanceof CaretTextFieldSkin skin ? skin.handlesCross : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {

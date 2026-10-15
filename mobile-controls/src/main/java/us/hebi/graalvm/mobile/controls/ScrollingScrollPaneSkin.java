@@ -161,7 +161,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     private final InvalidationListener textScrolling = obs -> followMotion();
 
     private static final CssMetaData<ScrollPane, Motion.Style> MOTION = Motion.styleMetaData(
-            control -> ((ScrollingScrollPaneSkin) control.getSkin()).motion);
+            control -> control.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.motion : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {

@@ -1,5 +1,7 @@
 package us.hebi.graalvm.mobile.controls.sampler;
 
+import javafx.beans.InvalidationListener;
+import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
@@ -559,13 +561,24 @@ public class SamplerPages {
                 section("SceneDialog"), host);
     }
 
-    // A dialog of the page's button shows on the sampler's root, where it would stay over the page that comes next
+    // A dialog of the page's button shows on the sampler's root, where it would stay over the page that comes next.
+    // Until the page or the dialog goes.
     private static void closeWithPage(Node onPage, SceneDialog dialog) {
-        onPage.sceneProperty().addListener((obs, old, scene) -> {
-            if (scene == null) {
-                dialog.cancel();
+        var watch = new InvalidationListener() {
+            @Override
+            public void invalidated(Observable observable) {
+                boolean pageGone = onPage.getScene() == null;
+                if (pageGone || dialog.getParent() == null) {
+                    onPage.sceneProperty().removeListener(this);
+                    dialog.parentProperty().removeListener(this);
+                }
+                if (pageGone) {
+                    dialog.cancel();
+                }
             }
-        });
+        };
+        onPage.sceneProperty().addListener(watch);
+        dialog.parentProperty().addListener(watch);
     }
 
     // Overlays over one another and with a text field for the keyboard, each from a row of a shell's page so that
@@ -645,23 +658,23 @@ public class SamplerPages {
         var contextual = new TopBar("2 selected");
         contextual.setContextual(true);
         var row = new ListRow();
-        row.getTitle().setText("ListRow");
-        row.getSubtitle().setText("A subtitle under the title");
+        row.setTitle("ListRow");
+        row.setSubtitle("A subtitle under the title");
         row.getTrailing().getChildren().addAll(new Badge(Badge.Kind.OK, "OK"), new Badge(Badge.Kind.WARNING, "40 C"));
         var selected = new ListRow();
-        selected.getTitle().setText("Selected");
-        selected.getSubtitle().setText("Error and muted badges");
+        selected.setTitle("Selected");
+        selected.setSubtitle("Error and muted badges");
         selected.setSelected(true);
         selected.getTrailing().getChildren().addAll(new Badge(Badge.Kind.ERROR, "ERR"), new Badge(Badge.Kind.MUTED, "OFF"));
         var setting = new ListRow(false);
-        setting.getTitle().setText("A setting");
-        setting.getSubtitle().setText("With a switch");
+        setting.setTitle("A setting");
+        setting.setSubtitle("With a switch");
         var on = new Switch();
         on.setSelected(true);
         setting.getTrailing().getChildren().add(on);
         var swipeContent = new ListRow();
-        swipeContent.getTitle().setText("SwipeRow");
-        swipeContent.getSubtitle().setText("Drag it to the left");
+        swipeContent.setTitle("SwipeRow");
+        swipeContent.setSubtitle("Drag it to the left");
         // a stock button that a swipe from it must not fire
         var open = new Button("Open");
         open.getStyleClass().add("flat");
@@ -700,8 +713,8 @@ public class SamplerPages {
 
     private static ListRow listRow(String title, String subtitle, ListRow.Accessory accessory) {
         var row = new ListRow();
-        row.getTitle().setText(title);
-        row.getSubtitle().setText(subtitle);
+        row.setTitle(title);
+        row.setSubtitle(subtitle);
         row.setAccessory(accessory);
         return row;
     }
@@ -981,8 +994,8 @@ public class SamplerPages {
             var rows = new VBox();
             for (int i = 1; i <= 20; i++) {
                 var row = new ListRow();
-                row.getTitle().setText("Module " + i);
-                row.getSubtitle().setText("A row that scrolls under the title");
+                row.setTitle("Module " + i);
+                row.setSubtitle("A row that scrolls under the title");
                 rows.getChildren().add(row);
             }
             // under the keyboard until the shell lifts the page
@@ -1011,8 +1024,8 @@ public class SamplerPages {
             var rows = new VBox();
             for (int i = 1; i <= 4; i++) {
                 var row = new ListRow();
-                row.getTitle().setText(title + " " + i);
-                row.getSubtitle().setText("A row on a page of the shell");
+                row.setTitle(title + " " + i);
+                row.setSubtitle("A row on a page of the shell");
                 rows.getChildren().add(row);
             }
             content = rows;

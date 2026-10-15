@@ -36,7 +36,7 @@ public class SwipeRowTest {
     public void settlesByTheTheme() throws Exception {
         var row = FxPlatform.runAndWait(() -> {
             var created = new ListRow();
-            created.getTitle().setText("Row");
+            created.setTitle("Row");
             return created;
         });
         var swipe = FxPlatform.runAndWait(() -> new SwipeRow(row).action(Icons.CLOSE, "Delete", "delete", () -> {

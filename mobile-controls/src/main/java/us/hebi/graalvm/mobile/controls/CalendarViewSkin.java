@@ -737,7 +737,7 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
 
         @Override
         public StyleableProperty<TextStyle> getStyleableProperty(CalendarView control) {
-            return ((CalendarViewSkin) control.getSkin()).weekdayStyle;
+            return control.getSkin() instanceof CalendarViewSkin skin ? skin.weekdayStyle : Skins.detached(this);
         }
     };
     private static final CssMetaData<CalendarView, YearPicker> YEAR_PICKER = new CssMetaData<>("-mobile-year-picker",
@@ -749,7 +749,7 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
 
         @Override
         public StyleableProperty<YearPicker> getStyleableProperty(CalendarView control) {
-            return ((CalendarViewSkin) control.getSkin()).yearPicker;
+            return control.getSkin() instanceof CalendarViewSkin skin ? skin.yearPicker : Skins.detached(this);
         }
     };
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;

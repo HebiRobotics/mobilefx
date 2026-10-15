@@ -11,6 +11,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The frame of a {@link Shell} around its pages: the tab bar or a page's bottom bar, below the pages or
@@ -127,7 +128,7 @@ class Chrome {
     // The panel reaches under the status bar and the bottom edge's bars, its body stays out of them and
     // out of a cutout on the panel's side
     void padSideSheet(SideSheet side) {
-        var insets = shell.getAppliedSafeArea();
+        var insets = Shell.safeArea(shell);
         side.getPanel().setStyle(insets == null || insets.equals(Insets.EMPTY) ? "" : padding(insets.getTop(),
                 side.isStart() ? 0 : insets.getRight(), insets.getBottom(), side.isStart() ? insets.getLeft() : 0));
     }
@@ -135,7 +136,7 @@ class Chrome {
     // Under the status bar on iOS, above the tab bar or the gesture area on Android and above a FAB as
     // Material anchors it, also without a safe area
     void padSnackbar(Snackbar snackbar) {
-        var insets = shell.getAppliedSafeArea() == null ? Insets.EMPTY : shell.getAppliedSafeArea();
+        var insets = Objects.requireNonNullElse(Shell.safeArea(shell), Insets.EMPTY);
         if (shell.isMaterial()) {
             double below = insets.getBottom();
             // Material's bar never floats

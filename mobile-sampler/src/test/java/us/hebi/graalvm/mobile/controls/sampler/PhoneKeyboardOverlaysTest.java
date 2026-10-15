@@ -430,7 +430,7 @@ public class PhoneKeyboardOverlaysTest {
 
     private static ListRow row(Node content, String title) {
         return content.lookupAll(".list-row").stream().map(ListRow.class::cast)
-                .filter(row -> title.equals(row.getTitle().getText())).findFirst().orElseThrow();
+                .filter(row -> title.equals(row.getTitle())).findFirst().orElseThrow();
     }
 
     private static Bounds bounds(Node node) {

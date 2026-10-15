@@ -21,8 +21,10 @@
         <Label text="Second"/>
     </Carousel>
     <ColorGrid fx:id="colorGrid"/>
-    <ListRow fx:id="listRow" accessory="DISCLOSURE"/>
-    <NavigationDrawer fx:id="navigationDrawer"/>
+    <ListRow fx:id="listRow" title="Arm" subtitle="3 modules" accessory="DISCLOSURE"/>
+    <NavigationDrawer fx:id="navigationDrawer" title="Destinations">
+        <Label text="Version 1.0"/>
+    </NavigationDrawer>
     <RangeSlider fx:id="rangeSlider" min="0" max="100" low="10" high="20"/>
     <SearchField fx:id="searchField" promptText="Search"/>
     <SegmentedControl fx:id="segmentedControl">

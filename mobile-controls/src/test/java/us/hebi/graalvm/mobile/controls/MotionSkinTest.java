@@ -7,10 +7,21 @@ import javafx.css.Styleable;
 import javafx.css.StyleableDoubleProperty;
 import javafx.css.StyleableProperty;
 import javafx.scene.Scene;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Control;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SkinBase;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -18,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -132,6 +144,65 @@ public class MotionSkinTest {
             assertTrue(skin.offset.isRunning());
             label.setSkin(null);
             assertFalse(skin.offset.isRunning(), "stopped with the skin");
+        });
+    }
+
+    // e.g. a switch that the Android curve slid on, then a tap in the iOS theme
+    @Test
+    public void springStartsWhereTheCurveLeftTheValue() throws Exception {
+        FxPlatform.startOrAttach();
+        var skin = FxPlatform.runAndWait(() -> {
+            var label = new Label("x");
+            var created = new LengthSkin(label);
+            label.setSkin(created);
+            var root = new StackPane(label);
+            var scene = new Scene(root);
+            scene.getPreferences().setReducedMotion(false);
+            scene.getStylesheets().add(stylesheet(".root { -mobile-motion: android; }"));
+            root.applyCss();
+            created.offset.animateTo(20);
+            assertTrue(created.offset.isRunning(), "the curve");
+            return created;
+        });
+        FxPlatform.waitFor(3, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !skin.offset.isRunning()));
+        FxPlatform.runAndWait(() -> {
+            assertEquals(20, skin.part.getTranslateX());
+            var root = skin.getSkinnable().getParent();
+            root.getScene().getStylesheets().setAll(stylesheet(".root { -mobile-motion: ios; }"));
+            root.applyCss();
+            assertEquals(Motion.Style.IOS, skin.getMotion());
+            skin.offset.animateTo(0);
+            assertTrue(skin.offset.isRunning(), "springs back");
+            assertEquals(20, skin.part.getTranslateX(), "from where it was");
+            skin.getSkinnable().setSkin(null);
+        });
+    }
+
+    // the stylesheet change resets the old skin's properties through its metadata
+    @Test
+    public void otherSkinSurvivesAStylesheetChange() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            List<Control> controls = List.of(new ComboBox<>(), new MenuButton("Menu"), new ChoiceBox<>(), new TabPane(new Tab("Tab")),
+                    new Spinner<Integer>(0, 9, 1), new ScrollPane(), new Carousel(), new CalendarView(), new RangeSlider(), new WheelPicker<>(),
+                    new TextField(), new TextArea());
+            var root = new VBox();
+            root.getChildren().addAll(controls);
+            var scene = new Scene(root);
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                root.applyCss();
+                root.applyCss();
+                for (Control control : controls) {
+                    control.setSkin(new SkinBase<>(control) {
+                    });
+                }
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS));
+                assertDoesNotThrow(root::applyCss, platform.name());
+                controls.forEach(control -> control.setSkin(null));
+                scene.setUserAgentStylesheet(null);
+                root.applyCss();
+            }
         });
     }
 

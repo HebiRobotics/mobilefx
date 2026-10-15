@@ -526,29 +526,29 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     private static final double HEADER_SPACER = 10;
 
     private static final CssMetaData<TabPane, Motion.Style> MOTION = Motion.styleMetaData(
-            control -> ((IndicatorTabPaneSkin) control.getSkin()).motion);
+            control -> control.getSkin() instanceof IndicatorTabPaneSkin skin ? skin.motion : null);
     private static final CssMetaData<TabPane, Span> SPAN = new CssMetaData<>("-mobile-tab-indicator",
             StyleConverter.getEnumConverter(Span.class), DEFAULT_SPAN) {
         @Override
         public boolean isSettable(TabPane control) {
-            return !((IndicatorTabPaneSkin) control.getSkin()).span.isBound();
+            return control.getSkin() instanceof IndicatorTabPaneSkin skin && !skin.span.isBound();
         }
 
         @Override
         public StyleableProperty<Span> getStyleableProperty(TabPane control) {
-            return ((IndicatorTabPaneSkin) control.getSkin()).span;
+            return control.getSkin() instanceof IndicatorTabPaneSkin skin ? skin.span : Skins.detached(this);
         }
     };
     private static final CssMetaData<TabPane, Mode> MODE = new CssMetaData<>("-mobile-tab-mode",
             StyleConverter.getEnumConverter(Mode.class), DEFAULT_MODE) {
         @Override
         public boolean isSettable(TabPane control) {
-            return !((IndicatorTabPaneSkin) control.getSkin()).mode.isBound();
+            return control.getSkin() instanceof IndicatorTabPaneSkin skin && !skin.mode.isBound();
         }
 
         @Override
         public StyleableProperty<Mode> getStyleableProperty(TabPane control) {
-            return ((IndicatorTabPaneSkin) control.getSkin()).mode;
+            return control.getSkin() instanceof IndicatorTabPaneSkin skin ? skin.mode : Skins.detached(this);
         }
     };
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;

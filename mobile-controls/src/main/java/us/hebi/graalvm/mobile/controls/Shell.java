@@ -10,8 +10,6 @@ import javafx.beans.binding.ObjectBinding;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
-import javafx.beans.property.ReadOnlyIntegerProperty;
-import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
@@ -275,6 +273,10 @@ public class Shell extends StackPane {
         if (root != null && root.back()) {
             return true;
         }
+        // before the first tab, e.g. one that the app adds once it loaded
+        if (current == null) {
+            return false;
+        }
         if (getCurrentPage().onBack()) {
             return true;
         }
@@ -310,18 +312,12 @@ public class Shell extends StackPane {
      * @param onClose runs when the sheet goes away, also when another sheet replaces it
      */
     public void showSheet(Region content, Runnable onClose) {
-        // one that this sheet replaces counted when it showed
-        boolean replaces = sheet != null;
         sheet = ModalSheet.show(this, content, () -> {
             sheet = null;
-            navigations.set(navigations.get() + 1);
             if (onClose != null) {
                 onClose.run();
             }
         });
-        if (!replaces) {
-            navigations.set(navigations.get() + 1);
-        }
     }
 
     public void closeSheet() {
@@ -397,10 +393,13 @@ public class Shell extends StackPane {
         return null;
     }
 
-    // of the shell above the node, else the system's, null for none
+    // the shell's above the node, an empty one the system's unless its root sits in a frame, null for none
     static Insets safeArea(Node node) {
         var shell = of(node);
-        return shell != null ? shell.getAppliedSafeArea() : MobileTheme.systemSafeArea().get();
+        var own = shell != null ? shell.safeAreaProperty().get() : null;
+        var root = MobileRoot.of(node);
+        boolean window = root == null || root.getParent() == null;
+        return own == null || own.equals(Insets.EMPTY) && window ? MobileTheme.systemSafeArea().get() : own;
     }
 
     // through the shell above the node where there is one, which counts the sheet as a navigation
@@ -534,11 +533,6 @@ public class Shell extends StackPane {
         return current.name;
     }
 
-    // counts every page or sheet change
-    ReadOnlyIntegerProperty navigationsProperty() {
-        return navigations.getReadOnlyProperty();
-    }
-
     private void select(Tab tab) {
         closeOverlays();
         if (current != null) {
@@ -635,7 +629,6 @@ public class Shell extends StackPane {
     private void arrive(Page page) {
         currentPage.set(page);
         applyChrome();
-        navigations.set(navigations.get() + 1);
         page.onShow();
     }
 
@@ -700,7 +693,7 @@ public class Shell extends StackPane {
             settleEdgeSwipe();
         }
         edgeStart = null;
-        if (event.getButton() != MouseButton.PRIMARY || !Motion.isOn(this) || current.stack.size() < 2 || isSheetShowing()
+        if (event.getButton() != MouseButton.PRIMARY || !Motion.isOn(this) || current == null || current.stack.size() < 2 || isSheetShowing()
                 || pages.sceneToLocal(event.getSceneX(), event.getSceneY()).getX() > EDGE_WIDTH
                 || Drag.isWithin(event.getPickResult().getIntersectedNode())) {
             return;
@@ -796,7 +789,7 @@ public class Shell extends StackPane {
 
     private void drawerEdgePressed(MouseEvent event) {
         drawerStart = null;
-        if (drawer == null || event.getButton() != MouseButton.PRIMARY || current.stack.size() > 1 || isSheetShowing()
+        if (drawer == null || event.getButton() != MouseButton.PRIMARY || current != null && current.stack.size() > 1 || isSheetShowing()
                 || pages.sceneToLocal(event.getSceneX(), event.getSceneY()).getX() > EDGE_WIDTH
                 || Drag.isWithin(event.getPickResult().getIntersectedNode())) {
             return;
@@ -1090,7 +1083,6 @@ public class Shell extends StackPane {
     private final List<Tab> tabs = new ArrayList<>();
     private final List<Animation> animations = new ArrayList<>();
     private final ReadOnlyObjectWrapper<Page> currentPage = new ReadOnlyObjectWrapper<>();
-    private final ReadOnlyIntegerWrapper navigations = new ReadOnlyIntegerWrapper();
     private final ReadOnlyBooleanWrapper compact = new ReadOnlyBooleanWrapper();
     private final ReadOnlyObjectWrapper<WidthClass> widthClass = new ReadOnlyObjectWrapper<>(WidthClass.COMPACT);
     private final EventHandler<KeyEvent> backKey = this::onKeyReleased;

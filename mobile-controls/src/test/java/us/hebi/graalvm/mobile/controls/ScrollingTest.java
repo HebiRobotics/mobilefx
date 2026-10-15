@@ -173,12 +173,12 @@ public class ScrollingTest {
             int[] taps = new int[1];
             int[] fired = new int[1];
             var row = new ListRow();
-            row.getTitle().setText("Row");
+            row.setTitle("Row");
             row.gestures().onTap(() -> taps[0]++);
             var button = new Button("Button");
             button.setOnAction(event -> fired[0]++);
             var buttonRow = new ListRow(false);
-            buttonRow.getTitle().setText("Button row");
+            buttonRow.setTitle("Button row");
             buttonRow.getTrailing().getChildren().add(button);
             var rows = new VBox(row, buttonRow);
             for (int i = 0; i < 40; i++) {
@@ -195,7 +195,7 @@ public class ScrollingTest {
             scroll.layout();
 
             // the row's own press and a button's in a row, from its text
-            for (var target : new Node[]{row.getTitle(), button}) {
+            for (var target : new Node[]{row.getTitleLabel(), button}) {
                 var pressable = target == button ? button : row;
                 double y = centerY(target);
                 fire(target, MouseEvent.MOUSE_PRESSED, y);
@@ -219,7 +219,7 @@ public class ScrollingTest {
             assertEquals(0, fired[0], "button actions after a scroll");
 
             // a tap in place still shows the press and acts
-            for (var target : new Node[]{row.getTitle(), button}) {
+            for (var target : new Node[]{row.getTitleLabel(), button}) {
                 var pressable = target == button ? button : row;
                 double y = centerY(target);
                 fire(target, MouseEvent.MOUSE_PRESSED, y);
@@ -267,19 +267,19 @@ public class ScrollingTest {
         FxPlatform.runAndWait(() -> {
             int[] taps = new int[1];
             var row = new ListRow();
-            row.getTitle().setText("Row");
+            row.setTitle("Row");
             row.gestures().onTap(() -> taps[0]++);
             var scroll = page(MobileOs.IOS, row);
             long[] nanos = clock(scroll);
-            double y = centerY(row.getTitle());
-            fire(row.getTitle(), MouseEvent.MOUSE_PRESSED, y);
+            double y = centerY(row.getTitleLabel());
+            fire(row.getTitleLabel(), MouseEvent.MOUSE_PRESSED, y);
             nanos[0] += 120_000_000;
             for (double to = y - 10; to >= y - 80; to -= 10) {
-                fire(row.getTitle(), MouseEvent.MOUSE_DRAGGED, to);
+                fire(row.getTitleLabel(), MouseEvent.MOUSE_DRAGGED, to);
             }
             assertTrue(Scrolling.getOffset(scroll) > 0, "scrolled");
             assertFalse(isPressed(row));
-            fire(row.getTitle(), MouseEvent.MOUSE_RELEASED, y - 80);
+            fire(row.getTitleLabel(), MouseEvent.MOUSE_RELEASED, y - 80);
             assertEquals(0, taps[0]);
         });
     }
@@ -308,7 +308,7 @@ public class ScrollingTest {
                     spinner.lookup(".decrement-arrow-button"), spinner.getEditor(), inRow}) {
                 assertTrue(Gestures.isKeptByControl(part, scroll, rest), part.toString());
             }
-            assertFalse(Gestures.isKeptByControl(row.getTitle(), scroll, rest), "a row's own press");
+            assertFalse(Gestures.isKeptByControl(row.getTitleLabel(), scroll, rest), "a row's own press");
             assertNotNull(area.lookup(".content"));
             assertFalse(Gestures.isKeptByControl(area.lookup(".content"), scroll, rest), "inside a text area");
             assertFalse(Gestures.isKeptByControl(scroll.getContent(), scroll, rest), "the page");
@@ -507,7 +507,7 @@ public class ScrollingTest {
             for (MobileOs platform : PLATFORMS) {
                 int[] taps = new int[1];
                 var row = new ListRow();
-                row.getTitle().setText("Row");
+                row.setTitle("Row");
                 row.gestures().onTap(() -> taps[0]++);
                 var scroll = longPage(platform, row);
                 var scrolling = flick(scroll, 1000, 16, 1, 0);
@@ -516,11 +516,11 @@ public class ScrollingTest {
                 double caught = Scrolling.getOffset(scroll);
                 // the row is where the page took it, a synthesized press reaches it there
                 scroll.layout();
-                double y = centerY(row.getTitle());
-                fire(row.getTitle(), MouseEvent.MOUSE_PRESSED, y);
+                double y = centerY(row.getTitleLabel());
+                fire(row.getTitleLabel(), MouseEvent.MOUSE_PRESSED, y);
                 assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
                 assertTrue(scrolling.scrolledSincePress(), platform.name());
-                fire(row.getTitle(), MouseEvent.MOUSE_RELEASED, y);
+                fire(row.getTitleLabel(), MouseEvent.MOUSE_RELEASED, y);
                 assertEquals(caught, Scrolling.getOffset(scroll), 0, platform + " where the press caught it");
                 assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
                 assertEquals(0, taps[0], platform + " taps of the press that stopped it");
@@ -529,10 +529,10 @@ public class ScrollingTest {
                 scrolling.fling.interpolate(0.9);
                 assertTrue(scrolling.fling.velocity < 100, platform + " down to " + scrolling.fling.velocity + " px/s");
                 scroll.layout();
-                y = centerY(row.getTitle());
-                fire(row.getTitle(), MouseEvent.MOUSE_PRESSED, y);
+                y = centerY(row.getTitleLabel());
+                fire(row.getTitleLabel(), MouseEvent.MOUSE_PRESSED, y);
                 assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
-                fire(row.getTitle(), MouseEvent.MOUSE_RELEASED, y);
+                fire(row.getTitleLabel(), MouseEvent.MOUSE_RELEASED, y);
                 assertEquals(1, taps[0], platform + " taps of a press on a page that is nearly at rest");
             }
         });
@@ -1318,19 +1318,23 @@ public class ScrollingTest {
 
     @Test
     public void springsBack() {
-        // UIScrollView's bounce is critical, it creeps back to the edge without passing it
+        // UIScrollView's bounce creeps back to the edge without passing it, measured on iOS 27 as an exponential with
+        // 106 ms from 8 ms after the release (motion-reference.md)
         double settle = Motion.BOUNCE.settleTime(100, 0, 0.5);
         assertTrue(settle > 0.4 && settle < 0.6, "bounce settles in " + settle + " s");
         for (double t = 0; t < 2; t += 0.001) {
             assertTrue(Motion.BOUNCE.displacement(100, 0, t) >= 0, "passes the edge at " + t);
         }
+        for (double t = 0.05; t < 1; t += 0.001) {
+            assertEquals(100 * Math.exp(-(t - 0.008) / 0.106), Motion.BOUNCE.displacement(100, 0, t), 0.5, "the exponential at " + t);
+        }
 
-        // a fling into the edge goes out and comes back, bounded by the velocity it hands over
+        // a release with the finger still going out goes farther and comes back, bounded by the velocity it hands over
         double peak = 0;
         for (double t = 0; t < 1; t += 0.001) {
             peak = Math.max(peak, Motion.BOUNCE.displacement(0, 4000, t));
         }
-        assertTrue(peak > 80 && peak < 100, "peak of the fastest bounce " + peak);
+        assertTrue(peak > 20 && peak < 35, "peak of the fastest bounce " + peak);
 
         // EdgeEffect's updateSpring, 24.657 rad/s at 0.98
         double omega = 24.657, zeta = 0.98, damped = omega * Math.sqrt(1 - zeta * zeta), t = 0.05;

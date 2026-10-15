@@ -29,6 +29,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -465,6 +466,65 @@ public class SceneDialogTest {
         });
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> dialog.getParent() == null));
         assertEquals(List.of(ButtonType.CANCEL), FxPlatform.runAndWait(() -> List.copyOf(results)));
+    }
+
+    // e.g. an error that comes up while a Delete's dialog is on its way out
+    @Test
+    public void replacedWhileClosingKeepsItsChoice() throws Exception {
+        var shell = FxPlatform.runAndWait(Shell::new);
+        FxPlatform.showScene(() -> {
+            var scene = new Scene(new MobileRoot(shell));
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            return scene;
+        }, 393, 700);
+        FxPlatform.runAndWait(() -> {
+            var results = new ArrayList<ButtonType>();
+            var delete = SceneDialog.message("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
+            delete.show(shell, results::add);
+            delete.close(ButtonType.OK);
+            assertNotNull(delete.current, "on its way out");
+            SceneDialog.message(null, "Connection lost", ButtonType.OK).show(shell, null);
+            assertEquals(List.of(ButtonType.OK), results);
+
+            var other = SceneDialog.message(null, "Other", ButtonType.OK, ButtonType.CANCEL);
+            other.show(shell, results::add);
+            SceneDialog.message(null, "Connection lost", ButtonType.OK).show(shell, null);
+            assertEquals(Arrays.asList(ButtonType.OK, null), results, "no choice before it was replaced");
+        });
+    }
+
+    // an app that keeps its pane and shows it in a new dialog each time, each closed one would set the buttons again
+    @Test
+    public void closedDialogLeavesThePane() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var shell = new Shell();
+            var scene = new Scene(new MobileRoot(shell), 393, 700);
+            scene.getPreferences().setReducedMotion(true);
+            var actionsSet = new int[1];
+            var pane = new DialogPane() {
+                @Override
+                protected Node createButton(ButtonType buttonType) {
+                    var button = (Button) super.createButton(buttonType);
+                    if (buttonType == ButtonType.NO) {
+                        button.onActionProperty().addListener((obs, old, value) -> actionsSet[0]++);
+                    }
+                    return button;
+                }
+            };
+            pane.setContentText("Again?");
+            pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+            for (int i = 0; i < 3; i++) {
+                var dialog = new SceneDialog(pane);
+                dialog.show(shell, null);
+                dialog.close(ButtonType.OK);
+            }
+            var results = new ArrayList<ButtonType>();
+            new SceneDialog(pane).show(shell, results::add);
+            pane.getButtonTypes().add(ButtonType.NO);
+            assertEquals(1, actionsSet[0], "by the dialog that shows");
+            ((Button) pane.lookupButton(ButtonType.NO)).fire();
+            assertEquals(List.of(ButtonType.NO), results, "a button added while it shows closes it");
+        });
     }
 
     // MaterialAlertDialog as measured on the S20 (motion-reference.md): the dim, the card's alpha and its scale

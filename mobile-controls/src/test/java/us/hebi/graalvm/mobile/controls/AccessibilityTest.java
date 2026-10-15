@@ -65,16 +65,16 @@ public class AccessibilityTest {
         FxPlatform.runAndWait(() -> {
             var taps = new AtomicInteger();
             var row = new ListRow();
-            row.getTitle().setText("Arm");
-            row.getSubtitle().setText("3 modules");
+            row.setTitle("Arm");
+            row.setSubtitle("3 modules");
             row.gestures().onTap(taps::incrementAndGet);
             var state = new ListRow(false);
-            state.getTitle().setText("Battery");
+            state.setTitle("Battery");
             layOut(new VBox(row, state));
             assertButton(row, "Arm, 3 modules");
             fire(row);
             assertEquals(1, taps.get());
-            row.getSubtitle().setText("");
+            row.setSubtitle("");
             assertEquals("Arm", text(row));
             assertEquals(AccessibleRole.PARENT, role(state), "only its labels speak");
         });

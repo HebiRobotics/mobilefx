@@ -139,6 +139,25 @@ public class ShellBackTest {
         });
     }
 
+    // e.g. an app that adds its tabs once it loaded
+    @Test
+    public void shellWithoutATab() throws Exception {
+        var shell = FxPlatform.runAndWait(Shell::new);
+        var scene = FxPlatform.showScene(() -> new Scene(new MobileRoot(shell)), 393, 700);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            shell.setDrawer(new NavigationDrawer());
+            assertFalse(shell.back());
+            back(shell, true);
+            var pages = shell.lookup(".pages");
+            var edge = pages.localToScene(4, EDGE_Y);
+            Event.fireEvent(pages, new MouseEvent(MouseEvent.MOUSE_PRESSED, edge.getX(), edge.getY(), edge.getX(), edge.getY(),
+                    MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true, false, false, null));
+            assertNull(shell.getCurrentPage());
+            assertSame(scene, shell.getScene());
+        });
+    }
+
     @Test
     public void actionSheetBeforeThePageSnackbarStays() throws Exception {
         var page = FxPlatform.runAndWait(() -> page(new StackPane()));

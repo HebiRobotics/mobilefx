@@ -17,6 +17,7 @@
 void mobile_platform_app_state(void *thread, int state);
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 void mobile_platform_opened(void *thread, char *path);
+void mobile_platform_opened_url(void *thread, char *url);
 void mobile_platform_power(void *thread, double batteryPercent, double batteryCelsius, int thermalState);
 void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version);
 void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark,
@@ -116,6 +117,13 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_n
     (*env)->ReleaseStringUTFChars(env, path, pathChars);
 }
 
+JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeOpenedUrl(
+        JNIEnv *env, jclass type, jstring url) {
+    const char *urlChars = (*env)->GetStringUTFChars(env, url, NULL);
+    mobile_platform_opened_url(mobile_platform_thread(), (char *) urlChars);
+    (*env)->ReleaseStringUTFChars(env, url, urlChars);
+}
+
 JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_platform_android_MobileHost_nativeDevice(
         JNIEnv *env, jclass type, jstring kind, jstring model, jstring os, jstring version) {
     const char *kindChars = (*env)->GetStringUTFChars(env, kind, NULL);
@@ -163,6 +171,28 @@ int mobile_platform_request_permissions(char **names, int count, long long reque
     return state;
 }
 
+// MobilePlatform.checkPermission in the image calls this directly. The return value is
+// MobileHost.checkPermission's, 1 (denied) also when Dalvik could not be reached
+int mobile_platform_check_permission(char *name) {
+    int attached;
+    JNIEnv *env = mobile_platform_attach_dalvik(&attached);
+    if (env == NULL) {
+        return 1;
+    }
+    int status = 1;
+    jmethodID method = (*env)->GetStaticMethodID(env, hostClass, "checkPermission", "(Ljava/lang/String;)I");
+    if (method != NULL) {
+        jstring permission = (*env)->NewStringUTF(env, name);
+        status = (*env)->CallStaticIntMethod(env, hostClass, method, permission);
+        (*env)->DeleteLocalRef(env, permission);
+    }
+    if ((*env)->ExceptionCheck(env)) {
+        status = 1;
+    }
+    mobile_platform_detach_dalvik(env, attached);
+    return status;
+}
+
 // MobilePlatform.tapHaptic and vibrate in the image call this directly
 void mobile_platform_haptic(int kind) {
     int attached;
@@ -187,6 +217,22 @@ void mobile_platform_open_app_settings(void) {
     jmethodID method = (*env)->GetStaticMethodID(env, hostClass, "openAppSettings", "()V");
     if (method != NULL) {
         (*env)->CallStaticVoidMethod(env, hostClass, method);
+    }
+    mobile_platform_detach_dalvik(env, attached);
+}
+
+// MobilePlatform.openUrl in the image calls this directly
+void mobile_platform_launch_url(char *url) {
+    int attached;
+    JNIEnv *env = mobile_platform_attach_dalvik(&attached);
+    if (env == NULL) {
+        return;
+    }
+    jmethodID method = (*env)->GetStaticMethodID(env, hostClass, "openUrl", "(Ljava/lang/String;)V");
+    if (method != NULL) {
+        jstring string = (*env)->NewStringUTF(env, url);
+        (*env)->CallStaticVoidMethod(env, hostClass, method, string);
+        (*env)->DeleteLocalRef(env, string);
     }
     mobile_platform_detach_dalvik(env, attached);
 }

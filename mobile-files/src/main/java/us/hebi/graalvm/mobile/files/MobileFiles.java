@@ -10,10 +10,10 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * The system's share sheet for files of the app, and its document picker, which copies what the
- * user picks into a directory of the app. Neither needs a permission. On Android the module
- * brings a content provider that the receivers of a share read the files through, its authority
- * is the application id plus ".mobile.files".
+ * The system's share sheet for files of the app or a text, and its document picker, which copies
+ * what the user picks into a directory of the app. Neither needs a permission. On Android the
+ * module brings a content provider that the receivers of a share read the files through, its
+ * authority is the application id plus ".mobile.files".
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -50,6 +50,17 @@ public final class MobileFiles {
             paths[i] = files.get(i).toAbsolutePath().toString();
         }
         shareNative(paths, subject == null ? "" : subject);
+    }
+
+    /**
+     * Shows the system's share sheet for a text, a link for example, as share does for files. Needs
+     * no provider on Android.
+     *
+     * @param subject for receivers that have one, mail for example, may be empty
+     */
+    public static void share(String text, String subject) {
+        Objects.requireNonNull(text, "text");
+        shareTextNative(text, subject == null ? "" : subject);
     }
 
     /**
@@ -114,6 +125,8 @@ public final class MobileFiles {
     private static native boolean isAvailableNative();
 
     private static native void shareNative(String[] paths, String subject);
+
+    private static native void shareTextNative(String text, String subject);
 
     // false when no picker is shown, onPickDone is not called then
     private static native boolean pickNative(String directory, String[] extensions, long request);

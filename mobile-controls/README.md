@@ -372,8 +372,8 @@ A list row with an optional leading node, a title over a muted subtitle, trailin
 
 ```java
 var row = new ListRow();
-row.getTitle().setText("Arm");
-row.getSubtitle().setText("3 modules");
+row.setTitle("Arm");
+row.setSubtitle("3 modules");
 row.getTrailing().getChildren().add(new Badge(Badge.Kind.WARNING, "40 C"));
 row.setAccessory(ListRow.Accessory.DISCLOSURE);
 row.gestures().onTap(() -> shell.push(new ArmPage()));

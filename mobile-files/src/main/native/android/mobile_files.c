@@ -95,6 +95,27 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_shareNative
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
+JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_shareTextNative(
+        JNIEnv *env, jclass type, jstring text, jstring subject) {
+    jobject activity = mobile_platform_activity();
+    if (activity == NULL) {
+        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "no activity to share from");
+        return;
+    }
+    int attached;
+    jmethodID id;
+    JNIEnv *dalvikEnv = findDalvik("shareText", "(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;)V", &id, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    jstring dalvikText = toDalvik(env, dalvikEnv, text);
+    jstring dalvikSubject = toDalvik(env, dalvikEnv, subject);
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, dalvikFilesClass, id, activity, dalvikText, dalvikSubject);
+    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikSubject);
+    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikText);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
 JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_pickNative(
         JNIEnv *env, jclass type, jstring directory, jobjectArray extensions, jlong request) {
     if (filesClass == NULL) {

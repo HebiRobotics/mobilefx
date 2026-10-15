@@ -14,6 +14,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import us.hebi.graalvm.mobile.platform.MobilePlatform;
 import us.hebi.graalvm.mobile.platform.jfx.MobileFxPlatform;
 
 import java.util.ArrayDeque;
@@ -34,6 +35,7 @@ public class ServicesApp extends Application {
 
     @Override
     public void start(Stage stage) {
+        pages.put("Platform", PlatformPage::new);
         pages.put("Network", NetworkPage::new);
         pages.put("Sensors", SensorsPage::new);
         pages.put("Location", LocationPage::new);
@@ -48,6 +50,8 @@ public class ServicesApp extends Application {
             list.getChildren().add(open);
         });
         back.setOnAction(event -> show(list));
+        // hebiservices: URLs, the scheme of the Android manifest and the Partial-Info.plist, also the one of a start
+        MobilePlatform.addUrlListener(url -> System.out.println("services: url " + url));
         MobileFxPlatform.setBackHandler(() -> {
             if (root.getChildren().contains(list)) {
                 return false;

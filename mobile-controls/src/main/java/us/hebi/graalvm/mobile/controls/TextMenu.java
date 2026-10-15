@@ -2,6 +2,7 @@ package us.hebi.graalvm.mobile.controls;
 
 import javafx.animation.FadeTransition;
 import javafx.event.EventHandler;
+import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -15,11 +16,12 @@ import java.util.Map;
 
 /**
  * The edit menu of a text control in a row above its selection or caret, or below it where the row does not
- * fit: UIKit's edit menu on iOS, a dark bar with hairlines between the items, or Material's floating text
- * selection toolbar on Android (style class "text-menu", items "item", lines "hairline"). It shows on the menu
- * layer of the control's {@link MobileRoot}, above the text handles and below the lens, where its shadow takes
- * no press and a handle beside it stays the finger's. A tap elsewhere, back and a navigation close it, and the
- * tap still reaches what it hit. Without a root it is a Popup, which keeps its window clear of the handles.
+ * fit, and over the selection near the top where it fits neither way above the keyboard: UIKit's edit menu on
+ * iOS, a dark bar with hairlines between the items, or Material's floating text selection toolbar on Android
+ * (style class "text-menu", items "item", lines "hairline"). It shows on the menu layer of the control's
+ * {@link MobileRoot}, above the text handles and below the lens, where its shadow takes no press and a handle
+ * beside it stays the finger's. A tap elsewhere, back and a navigation close it, and the tap still reaches what
+ * it hit. Without a root it is a Popup, which keeps its window clear of the handles.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -87,15 +89,25 @@ final class TextMenu {
         var layer = root.getLayer(MobileRoot.Layer.MENU);
         bar.applyCss();
         bar.autosize();
-        Bounds text = layer.sceneToLocal(control.localToScene(line));
-        Bounds handles = layer.sceneToLocal(control.localToScene(around));
         double width = bar.getWidth();
         double height = bar.getHeight();
-        double top = Math.max(MARGIN, layer.sceneToLocal(0, MobileTheme.getSafeArea(control).getTop() + MARGIN).getY());
+        var safe = MobileTheme.getSafeArea(control);
+        double shownTop = layer.sceneToLocal(0, safe.getTop()).getY();
+        double shownBottom = Math.min(layer.sceneToLocal(root.localToScene(0, root.getHeight() - root.getKeyboard())).getY(),
+                layer.sceneToLocal(0, control.getScene().getHeight() - safe.getBottom()).getY());
+        double top = Math.max(MARGIN, shownTop + MARGIN);
+        double bottom = Math.min(layer.getHeight(), shownBottom) - MARGIN;
+        // both platforms go by the part of the selection that shows, a menu for one under the keyboard sits on it
+        Bounds text = shown(layer.sceneToLocal(control.localToScene(line)), shownTop, shownBottom);
+        Bounds handles = shown(layer.sceneToLocal(control.localToScene(around)), shownTop, shownBottom);
         // clear of the line and of the handles, whichever is farther
         double y = Math.min(text.getMinY() - (ios ? IOS_LINE_ABOVE : ANDROID_LINE_ABOVE), handles.getMinY() - (ios ? IOS_HANDLE_ABOVE : ANDROID_HANDLE_ABOVE)) - height;
         if (y < top) {
             y = Math.max(text.getMaxY() + (ios ? IOS_LINE_BELOW : ANDROID_LINE_BELOW), handles.getMaxY() + (ios ? IOS_HANDLE_BELOW : ANDROID_HANDLE_BELOW));
+            if (y + height > bottom) {
+                y = ios ? Math.min(bottom - height, text.getCenterY() - height / 2) : shownTop + ANDROID_NEITHER_BELOW_TOP;
+                y = Math.max(top, y);
+            }
         }
         double side = ios ? MARGIN : ANDROID_SIDE_MARGIN;
         double x = Math.max(side, Math.min(handles.getCenterX() - width / 2, layer.getWidth() - side - width));
@@ -110,6 +122,13 @@ final class TextMenu {
         } else {
             bar.setOpacity(1);
         }
+    }
+
+    // [layer px] the bounds cut to the band from the safe area's top to the keyboard, a line outside it as the edge
+    private static Bounds shown(Bounds bounds, double from, double to) {
+        double minY = Math.min(to, Math.max(from, bounds.getMinY()));
+        double maxY = Math.min(to, Math.max(from, bounds.getMaxY()));
+        return new BoundingBox(bounds.getMinX(), minY, bounds.getWidth(), maxY - minY);
     }
 
     // as before the root's layers: a window that is larger than the bar by the shadow and takes the presses there
@@ -236,5 +255,9 @@ final class TextMenu {
     private static final double ANDROID_HANDLE_ABOVE = 0;
     private static final double ANDROID_LINE_BELOW = 37;
     private static final double ANDROID_HANDLE_BELOW = 9.8;
+    // With room neither above nor below (One UI 5.1 on the S20, a tall EditText from the top into the keyboard,
+    // scratch/parity/android/editmenu) the toolbar goes over the selection 16 dp below the window's top. UIKit
+    // puts it over the selection too, within its shown part (iOS 27, scratch/parity/ios/editmenu), ours centred
+    private static final double ANDROID_NEITHER_BELOW_TOP = 16;
 
 }

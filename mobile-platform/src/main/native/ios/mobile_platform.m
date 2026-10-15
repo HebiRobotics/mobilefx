@@ -3,12 +3,14 @@
 
 #import <UIKit/UIKit.h>
 #import <AudioToolbox/AudioToolbox.h>
+#import <objc/message.h>
 #include <sys/sysctl.h>
 #include "mobile_platform_isolate.h"
 
 // Entry points of the image, whose header does not exist yet when this compiles
 void mobile_platform_app_state(void *thread, int state);
 void mobile_platform_opened(void *thread, char *path);
+void mobile_platform_opened_url(void *thread, char *url);
 void mobile_platform_power(void *thread, double batteryPercent, double batteryCelsius, int thermalState);
 void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version);
 void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark,
@@ -176,6 +178,53 @@ void mobile_platform_open_app_settings(void) {
     });
 }
 
+// MobilePlatform.checkPermission in the image calls this directly, from any thread: the ordinal of its
+// PermissionStatus. The classes are looked up by name so that the base links neither AVFoundation nor
+// CoreLocation. An app without them has nothing to ask, as for the names that iOS asks for itself
+int mobile_platform_check_permission(char *name) {
+    NSString *permission = [NSString stringWithUTF8String:name];
+    long status;
+    if ([permission isEqualToString:@"android.permission.CAMERA"] || [permission isEqualToString:@"android.permission.RECORD_AUDIO"]) {
+        Class device = NSClassFromString(@"AVCaptureDevice");
+        if (device == nil) {
+            return 0;
+        }
+        // AVMediaTypeVideo and AVMediaTypeAudio
+        NSString *media = [permission hasSuffix:@"CAMERA"] ? @"vide" : @"soun";
+        status = ((NSInteger (*)(id, SEL, NSString *)) objc_msgSend)(device, NSSelectorFromString(@"authorizationStatusForMediaType:"), media);
+    } else if ([permission isEqualToString:@"android.permission.ACCESS_FINE_LOCATION"]
+               || [permission isEqualToString:@"android.permission.ACCESS_COARSE_LOCATION"]) {
+        Class manager = NSClassFromString(@"CLLocationManager");
+        if (manager == nil) {
+            return 0;
+        }
+        // the class method, deprecated since iOS 14, needs no manager on the main thread
+        status = ((int32_t (*)(id, SEL)) objc_msgSend)(manager, NSSelectorFromString(@"authorizationStatus"));
+    } else {
+        return 0;
+    }
+    // AVAuthorizationStatus and CLAuthorizationStatus: not determined, restricted, denied, then the grants
+    return status == 0 ? 1 : status <= 2 ? 2 : 0;
+}
+
+// MobilePlatform.openUrl in the image calls this directly
+void mobile_platform_launch_url(char *url) {
+    // the image frees the chars when this returns
+    NSString *string = [NSString stringWithUTF8String:url];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSURL *parsed = [NSURL URLWithString:string];
+        if (parsed == nil) {
+            NSLog(@"mobile-platform: not a URL: %@", string);
+            return;
+        }
+        [UIApplication.sharedApplication openURL:parsed options:@{} completionHandler:^(BOOL success) {
+            if (!success) {
+                NSLog(@"mobile-platform: no app opens %@", string);
+            }
+        }];
+    });
+}
+
 // Staged in tmp, so "opened" only ever has whole files, then moved over one of the same name
 static NSString *copyOpened(NSURL *url, NSString *name, bool inPlace) {
     NSFileManager *files = NSFileManager.defaultManager;
@@ -225,6 +274,10 @@ static NSMutableSet<NSString *> *arriving;
 
 void mobile_platform_open_url(NSURL *url, bool inPlace) {
     if (!url.isFileURL) {
+        NSString *string = url.absoluteString;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            mobile_platform_opened_url(mobile_platform_thread(), (char *) string.UTF8String);
+        });
         return;
     }
     if (arriving == nil) {

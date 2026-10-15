@@ -684,7 +684,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
 
         @Override
         public StyleableProperty<Number> getStyleableProperty(WheelPicker<?> control) {
-            return ((WheelPickerSkin<?>) control.getSkin()).selectedScale;
+            return control.getSkin() instanceof WheelPickerSkin<?> skin ? skin.selectedScale : Skins.detached(this);
         }
     };
     // the opacity of the rows outside of the band, which fade toward the edges from there, e.g. UIPickerView's 0.35
@@ -697,7 +697,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
 
         @Override
         public StyleableProperty<Number> getStyleableProperty(WheelPicker<?> control) {
-            return ((WheelPickerSkin<?>) control.getSkin()).itemOpacity;
+            return control.getSkin() instanceof WheelPickerSkin<?> skin ? skin.itemOpacity : Skins.detached(this);
         }
     };
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;

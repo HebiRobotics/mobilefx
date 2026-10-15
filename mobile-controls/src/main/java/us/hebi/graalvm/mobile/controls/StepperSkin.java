@@ -256,7 +256,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
     private static final double GAP = 12;
     private static final PseudoClass EDITABLE = PseudoClass.getPseudoClass("editable");
     private static final CssMetaData<Spinner<?>, Motion.Style> MOTION = Motion.styleMetaData(
-            control -> ((StepperSkin<?>) control.getSkin()).motion);
+            control -> control.getSkin() instanceof StepperSkin<?> skin ? skin.motion : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {

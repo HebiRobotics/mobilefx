@@ -4,7 +4,9 @@ import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.PseudoClass;
+import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -44,6 +46,32 @@ public class MobileThemeTest {
             MobileTheme.setSystemReducedMotion(null);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
+        });
+    }
+
+    // the menus' safe area is the sheets' and popovers': the shell's, else the system's, also for an empty one outside a frame
+    @Test
+    public void menusShareTheShellsSafeArea() {
+        FxPlatform.runAndWait(() -> {
+            var shell = new Shell();
+            var node = new StackPane();
+            shell.getChildren().add(node);
+            var system = new Insets(59, 0, 34, 0);
+            try {
+                MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(system));
+                assertEquals(system, MobileTheme.getSafeArea(node), "the system's");
+                shell.safeAreaProperty().set(new Insets(30, 0, 40, 0));
+                assertEquals(new Insets(30, 0, 40, 0), MobileTheme.getSafeArea(node), "the app's");
+                shell.safeAreaProperty().set(Insets.EMPTY);
+                assertEquals(system, MobileTheme.getSafeArea(node), "an empty one falls through");
+                assertEquals(Shell.safeArea(node), MobileTheme.getSafeArea(node));
+                new StackPane(new MobileRoot(shell));
+                assertEquals(Insets.EMPTY, MobileTheme.getSafeArea(node), "none under a root in a frame");
+            } finally {
+                MobileTheme.setSystemSafeArea(null);
+            }
+            shell.safeAreaProperty().set(null);
+            assertEquals(Insets.EMPTY, MobileTheme.getSafeArea(node), "none without either");
         });
     }
 

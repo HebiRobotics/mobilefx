@@ -130,18 +130,20 @@ final class TextTouch {
      * -mobile-handles-cross for a text skin's CSS metadata, by default true: a dragged handle goes past the
      * other one. False stops it a character before, as Android's EditText does.
      *
-     * @param property the skin's own property, from {@link #crossProperty}
+     * @param property the skin's own property, from {@link #crossProperty}, null once the control has another skin
      */
     static <C extends TextInputControl> CssMetaData<C, Boolean> crossMetaData(Function<C, StyleableBooleanProperty> property) {
         return new CssMetaData<>("-mobile-handles-cross", StyleConverter.getBooleanConverter(), true) {
             @Override
             public boolean isSettable(C control) {
-                return !property.apply(control).isBound();
+                var cross = property.apply(control);
+                return cross != null && !cross.isBound();
             }
 
             @Override
             public StyleableProperty<Boolean> getStyleableProperty(C control) {
-                return property.apply(control);
+                var cross = property.apply(control);
+                return cross != null ? cross : Skins.detached(this);
             }
         };
     }

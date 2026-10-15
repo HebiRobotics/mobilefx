@@ -53,18 +53,21 @@ public class Motion {
     /**
      * -mobile-motion for a styleable's CSS metadata, inherited, by default the phone's system
      *
-     * @param property the styleable's own property, from {@link #styleProperty}
+     * @param property the styleable's own property, from {@link #styleProperty}, null for a skin's once the
+     *                 control has another skin
      */
     static <S extends Styleable> CssMetaData<S, Style> styleMetaData(Function<S, StyleableObjectProperty<Style>> property) {
         return new CssMetaData<>("-mobile-motion", StyleConverter.getEnumConverter(Style.class), DEFAULT_STYLE, true) {
             @Override
             public boolean isSettable(S styleable) {
-                return !property.apply(styleable).isBound();
+                var style = property.apply(styleable);
+                return style != null && !style.isBound();
             }
 
             @Override
             public StyleableProperty<Style> getStyleableProperty(S styleable) {
-                return property.apply(styleable);
+                var style = property.apply(styleable);
+                return style != null ? style : Skins.detached(this);
             }
         };
     }
@@ -116,16 +119,20 @@ public class Motion {
     // of 3.2 pt (Magnifier has the start)
     static final Spring IOS_MAGNIFIER = new Spring(0.85, 0.60);
     static final Spring IOS_MAGNIFIER_RISE = new Spring(0.34, 1.0);
-    // UISlider's thumb to a value set by code, not measured
-    static final Spring SLIDER = new Spring(0.40, 0.85);
+    // UISlider's thumb to a value set by code, measured on iOS 27 with an rms of 0.001
+    static final Spring SLIDER = new Spring(0.40, 0.80);
     // UIStepper while held: the first step 0.654 s after the press, five more 0.50 s apart, then one every 0.10 s,
     // measured on iOS 27 as 14 steps in a 4.0 s hold
     static final Duration STEPPER_HOLD = Duration.millis(654);
     static final Duration STEPPER_REPEAT = Duration.millis(500);
     static final int STEPPER_REPEATS = 5;
     static final Duration STEPPER_REPEAT_FAST = Duration.millis(100);
-    // UIScrollView back to the edge after a pull past it, not measured, 99 % in 0.42 s
-    static final Spring BOUNCE = new Spring(0.40, 1.0);
+    // UIScrollView back to the edge after a pull past it, measured on iOS 27 from a release at rest as an exponential
+    // with a time constant of 104 to 108 ms from about 8 ms after the release. A spring that takes the finger's speed,
+    // fitted to that with 106 ms with an rms of 0.003, 99 % in 0.51 s
+    static final Spring BOUNCE = new Spring(0.186, 1.92);
+    // a half-collapsed large title to the nearer end, not measured
+    static final Spring TITLE_SNAP = new Spring(0.40, 1.0);
     // UIScrollView past the edge and back after a fling into it, from the speed at the edge: measured on iOS 27 as
     // 0.033 s times that speed past the edge at about 90 ms, with an rms of 0.3 to 0.9 pt
     static final Spring ABSORB = new Spring(0.57, 1.0);
@@ -138,6 +145,9 @@ public class Motion {
     static final Spring BANNER = new Spring(0.40, 0.85);
     // UIAlertController's present and dismiss: the dim and the alpha, on the way in also the scale from 1.2
     static final Spring ALERT = new Spring(0.275, 1.0);
+    // the keyboard both ways, read on iOS 27 from the Core Animation objects UIKit created, while its notification
+    // says 0.383 s on curve 7
+    static final Spring KEYBOARD = new Spring(0.267, 1.0);
     // UIMenu grows from its button while it fades in, not measured
     static final Spring MENU = new Spring(0.40, 0.85);
     // a wheel picker onto its row, not measured

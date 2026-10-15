@@ -355,15 +355,10 @@ public final class MobileTheme {
         }
     }
 
-    // the node's shell's, else the system's
+    // the node's shell's, else the system's, as the sheets and popovers have it
     static Insets getSafeArea(Node node) {
-        for (Node parent = node; parent != null; parent = parent.getParent()) {
-            if (parent instanceof Shell shell && shell.safeAreaProperty().get() != null
-                    && !shell.safeAreaProperty().get().equals(Insets.EMPTY)) {
-                return shell.safeAreaProperty().get();
-            }
-        }
-        return systemSafeArea.get() == null ? Insets.EMPTY : systemSafeArea.get();
+        var safeArea = Shell.safeArea(node);
+        return safeArea == null ? Insets.EMPTY : safeArea;
     }
 
     private static void follow(Window window) {

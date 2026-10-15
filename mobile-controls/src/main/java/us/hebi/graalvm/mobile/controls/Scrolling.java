@@ -372,7 +372,7 @@ public class Scrolling {
             return;
         }
         settle.set(offset);
-        settle.animateTo(Motion.BOUNCE, to, velocity);
+        settle.animateTo(Motion.TITLE_SNAP, to, velocity);
         endWithTransitions(settle);
     }
 
@@ -1157,7 +1157,8 @@ public class Scrolling {
     private static final double RUBBER_BAND = 0.55;
     // the inverse goes to infinity at a whole viewport
     private static final double MAX_RUBBER_BAND_FRACTION = 0.99;
-    // [px/s] about 90 px past the edge with the bounce spring, a faster fling would throw the content far out
+    // [px/s] about 27 px past the edge with the bounce spring and 133 px with the absorb's, a faster fling would throw
+    // the content far out
     private static final double MAX_BOUNCE_VELOCITY = 4000;
     private static final double BOUNCE_PRECISION = 0.5;
     // AOSP EdgeEffect (Android 12): LINEAR_STRETCH_INTENSITY, EXP_STRETCH_INTENSITY,

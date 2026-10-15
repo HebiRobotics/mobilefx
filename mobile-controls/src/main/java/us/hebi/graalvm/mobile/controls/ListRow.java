@@ -2,6 +2,7 @@ package us.hebi.graalvm.mobile.controls;
 
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.StringProperty;
 import javafx.collections.SetChangeListener;
 import javafx.css.PseudoClass;
 import javafx.scene.AccessibleAction;
@@ -96,11 +97,41 @@ public class ListRow extends HBox {
         text.getChildren().add(node);
     }
 
-    public Label getTitle() {
+    public final StringProperty titleProperty() {
+        return title.textProperty();
+    }
+
+    public final String getTitle() {
+        return title.getText();
+    }
+
+    public final void setTitle(String value) {
+        title.setText(value);
+    }
+
+    /**
+     * The muted line under the title, which an empty one leaves out
+     */
+    public final StringProperty subtitleProperty() {
+        return subtitle.textProperty();
+    }
+
+    public final String getSubtitle() {
+        return subtitle.getText();
+    }
+
+    public final void setSubtitle(String value) {
+        subtitle.setText(value);
+    }
+
+    /**
+     * The title's label, e.g. to let a long title wrap
+     */
+    public Label getTitleLabel() {
         return title;
     }
 
-    public Label getSubtitle() {
+    public Label getSubtitleLabel() {
         return subtitle;
     }
 

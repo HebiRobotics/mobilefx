@@ -85,20 +85,20 @@ static UIViewController *frontViewController(void) {
     return controller;
 }
 
-// The file plus a subject for mail and the like
+// The file's URL or the text plus a subject for mail and the like
 @interface MobileFilesShareItem : NSObject <UIActivityItemSource>
-@property(nonatomic, strong) NSURL *url;
+@property(nonatomic, strong) id item;
 @property(nonatomic, copy) NSString *subject;
 @end
 
 @implementation MobileFilesShareItem
 
 - (id)activityViewControllerPlaceholderItem:(UIActivityViewController *)controller {
-    return self.url;
+    return self.item;
 }
 
 - (id)activityViewController:(UIActivityViewController *)controller itemForActivityType:(UIActivityType)type {
-    return self.url;
+    return self.item;
 }
 
 - (NSString *)activityViewController:(UIActivityViewController *)controller subjectForActivityType:(UIActivityType)type {
@@ -168,6 +168,27 @@ JNIEXPORT jboolean JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_isAvail
     return JNI_TRUE;
 }
 
+// From any thread
+static void showShareSheet(NSArray *items) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIViewController *front = frontViewController();
+        if (front == nil) {
+            NSLog(@"mobile-files: no view controller to share from");
+            return;
+        }
+        UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:items applicationActivities:nil];
+        // a popover on the iPad, which needs a source, centered without an arrow
+        UIPopoverPresentationController *popover = sheet.popoverPresentationController;
+        if (popover != nil) {
+            CGRect bounds = front.view.bounds;
+            popover.sourceView = front.view;
+            popover.sourceRect = CGRectMake(CGRectGetMidX(bounds), CGRectGetMidY(bounds), 0, 0);
+            popover.permittedArrowDirections = 0;
+        }
+        [front presentViewController:sheet animated:YES completion:nil];
+    });
+}
+
 JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_shareNative(
         JNIEnv *env, jclass type, jobjectArray paths, jstring subject) {
     @autoreleasepool { // a thread of the image has none
@@ -175,27 +196,21 @@ JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_shareNative
         NSMutableArray *items = [NSMutableArray array];
         for (NSString *path in toNSArray(env, paths)) {
             MobileFilesShareItem *item = [[MobileFilesShareItem alloc] init];
-            item.url = [NSURL fileURLWithPath:path];
+            item.item = [NSURL fileURLWithPath:path];
             item.subject = subjectString;
             [items addObject:item];
         }
-        dispatch_async(dispatch_get_main_queue(), ^{
-            UIViewController *front = frontViewController();
-            if (front == nil) {
-                NSLog(@"mobile-files: no view controller to share from");
-                return;
-            }
-            UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:items applicationActivities:nil];
-            // a popover on the iPad, which needs a source, centered without an arrow
-            UIPopoverPresentationController *popover = sheet.popoverPresentationController;
-            if (popover != nil) {
-                CGRect bounds = front.view.bounds;
-                popover.sourceView = front.view;
-                popover.sourceRect = CGRectMake(CGRectGetMidX(bounds), CGRectGetMidY(bounds), 0, 0);
-                popover.permittedArrowDirections = 0;
-            }
-            [front presentViewController:sheet animated:YES completion:nil];
-        });
+        showShareSheet(items);
+    }
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_graalvm_mobile_files_MobileFiles_shareTextNative(
+        JNIEnv *env, jclass type, jstring text, jstring subject) {
+    @autoreleasepool {
+        MobileFilesShareItem *item = [[MobileFilesShareItem alloc] init];
+        item.item = toNSString(env, text);
+        item.subject = toNSString(env, subject);
+        showShareSheet(@[item]);
     }
 }
 

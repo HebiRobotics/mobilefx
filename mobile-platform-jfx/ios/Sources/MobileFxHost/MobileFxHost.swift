@@ -7,7 +7,8 @@ import UIKit
 ///
 /// and its Info.plist needs a scene manifest (INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES),
 /// one scene, the host refuses a second window.
-/// Files of the document types that the Info.plist lists go to the open listeners of MobilePlatform.
+/// Files of the document types that the Info.plist lists go to the open listeners of MobilePlatform,
+/// URLs of its custom schemes and universal links of its associated domains to the URL listeners.
 /// The entry points are found by name in the frameworks the app embeds, so the host fits every image
 /// that contains mobile-platform-jfx.
 public enum MobileFxHost {
@@ -63,6 +64,15 @@ public enum MobileFxHost {
         }
     }
 
+    // A universal link, which goes to the URL listeners of MobilePlatform as a custom scheme's URL does
+    fileprivate static func continued(_ activity: NSUserActivity) {
+        guard activity.activityType == NSUserActivityTypeBrowsingWeb, let url = activity.webpageURL else {
+            return
+        }
+        let openUrl: OpenUrl = symbol("mobile_platform_open_url")
+        openUrl(url as NSURL, false)
+    }
+
     // An entry point of the image, which is loaded with the app
     private static func symbol<T>(_ name: String) -> T {
         let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2)
@@ -101,10 +111,15 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             return
         }
         MobileFxHost.opened(options.urlContexts)
+        options.userActivities.forEach(MobileFxHost.continued)
     }
 
     func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
         MobileFxHost.opened(contexts)
+    }
+
+    func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        MobileFxHost.continued(userActivity)
     }
 
 }

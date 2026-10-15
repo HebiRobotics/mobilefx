@@ -2,9 +2,6 @@ package us.hebi.graalvm.mobile.controls;
 
 import javafx.animation.Animation;
 import javafx.animation.Interpolator;
-import javafx.animation.KeyFrame;
-import javafx.animation.KeyValue;
-import javafx.animation.Timeline;
 import javafx.beans.DefaultProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
@@ -172,7 +169,8 @@ public class MobileRoot extends Region {
     }
 
     /**
-     * Tells the overlays about the keyboard in step with the system's own animation
+     * Tells the overlays about the keyboard in step with the system's own animation, on iOS with UIKit's spring
+     * whatever the duration and curve, as {@link KeyboardLift#setKeyboard} does
      *
      * @param height [px] the keyboard's overlap of the scene from its bottom edge, 0 when it hides
      */
@@ -185,9 +183,8 @@ public class MobileRoot extends Region {
             keyboard.set(height);
             return;
         }
-        keyboardMotion = new Timeline(new KeyFrame(duration, new KeyValue(keyboard, height, curve)));
+        keyboardMotion = KeyboardLift.animate(keyboard, height, duration, curve);
         keyboardMotion.setOnFinished(e -> keyboardMotion = null);
-        keyboardMotion.play();
     }
 
     // [px] the keyboard's overlap of the scene, for a shell's pages
@@ -511,7 +508,7 @@ public class MobileRoot extends Region {
     private final ContextMenuPress contextMenuPress = ContextMenuPress.follow(this);
     private final EventHandler<KeyEvent> escape = this::onKeyReleased;
     private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
-    private Timeline keyboardMotion;
+    private Animation keyboardMotion;
     private final StyleableBooleanProperty tooltips = new SimpleStyleableBooleanProperty(TOOLTIPS, this, "tooltips", true);
 
     private static final CssMetaData<MobileRoot, Boolean> TOOLTIPS = new CssMetaData<>("-mobile-tooltips",

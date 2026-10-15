@@ -2,12 +2,14 @@ package us.hebi.graalvm.mobile.platform.android;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.ComponentCallbacks;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.database.ContentObserver;
@@ -242,8 +244,9 @@ public final class MobileHost {
      * Call after start with getIntent() in onCreate, unless the activity is recreated, and in
      * onNewIntent. The files are copied into "opened" of the cache directory, the image's tmp
      * directory, on a thread of their own. A copy that still runs when the activity finishes
-     * fails, as the permission to read the file ends with the activity. An intent without files
-     * does nothing.
+     * fails, as the permission to read the file ends with the activity. A VIEW of a URL that is no
+     * file, of a custom scheme or an App Link that the activity's intent filters take, goes to the
+     * URL listeners of MobilePlatform as it is, on this thread. An intent without either does nothing.
      */
     public static void opened(Intent intent) {
         if (!started) {
@@ -251,6 +254,12 @@ public final class MobileHost {
         }
         // An activity that comes back from the recents gets the intent of its first start again
         if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            return;
+        }
+        Uri data = intent.getData();
+        if (Intent.ACTION_VIEW.equals(intent.getAction()) && data != null && !"content".equals(data.getScheme())
+                && !"file".equals(data.getScheme())) {
+            nativeOpenedUrl(data.toString());
             return;
         }
         final List<Uri> uris = urisOf(intent);
@@ -365,10 +374,36 @@ public final class MobileHost {
         if (granted || activity == null) {
             return granted ? 1 : -1;
         }
+        boolean[] rationales = new boolean[permissions.length];
+        for (int i = 0; i < permissions.length; i++) {
+            rationales[i] = activity.shouldShowRequestPermissionRationale(permissions[i]);
+        }
         activity.startActivity(new Intent(activity, RequestActivity.class)
                 .putExtra(RequestActivity.PERMISSIONS, permissions)
+                .putExtra(RequestActivity.RATIONALES, rationales)
                 .putExtra(RequestActivity.REQUEST, request));
         return 0;
+    }
+
+    // MobilePlatform.checkPermission in the image, on any of its threads: the ordinal of its PermissionStatus.
+    // Android tells a permission denied for good only by the rationale it stops asking for, which a permission
+    // never asked for lacks as well, so RequestActivity remembers the ones it saw go
+    static int checkPermission(String permission) {
+        SharedPreferences blocked = app.getSharedPreferences(BLOCKED, Context.MODE_PRIVATE);
+        if (app.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+            if (blocked.contains(permission)) {
+                blocked.edit().remove(permission).apply();
+            }
+            return 0;
+        }
+        Activity activity = current;
+        boolean rationale = activity != null && activity.shouldShowRequestPermissionRationale(permission);
+        return !rationale && blocked.contains(permission) ? 2 : 1;
+    }
+
+    // RequestActivity, after a question that was denied with the rationale before and none after it
+    static void blocked(String permission) {
+        app.getSharedPreferences(BLOCKED, Context.MODE_PRIVATE).edit().putBoolean(permission, true).apply();
     }
 
     // MobilePlatform.tapHaptic (0) and vibrate (1) in the image, on any of its threads. A view's feedback needs no
@@ -395,6 +430,21 @@ public final class MobileHost {
             activity.startActivity(settings);
         } else {
             app.startActivity(settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        }
+    }
+
+    // MobilePlatform.openUrl in the image, on any of its threads
+    static void openUrl(String url) {
+        Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+        Activity activity = current;
+        try {
+            if (activity != null) {
+                activity.startActivity(view);
+            } else {
+                app.startActivity(view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            }
+        } catch (ActivityNotFoundException e) {
+            Log.e(TAG, "no app opens " + url, e);
         }
     }
 
@@ -504,6 +554,8 @@ public final class MobileHost {
 
     private static native void nativeOpened(String path);
 
+    private static native void nativeOpenedUrl(String url);
+
     private static native void nativeDevice(String kind, String model, String os, String version);
 
     private static native void nativeDisplay(int widthPixels, int heightPixels, double density, boolean landscape, boolean dark,
@@ -515,6 +567,7 @@ public final class MobileHost {
     }
 
     private static final String TAG = "mobile-platform";
+    private static final String BLOCKED = "us.hebi.graalvm.mobile.blocked"; // preferences with the blocked permissions
 
     private static boolean started;
     private static Context app;

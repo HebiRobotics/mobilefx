@@ -707,7 +707,7 @@ public class ShellNavigationTest {
                 shell.safeAreaProperty().set(new javafx.geometry.Insets(30, 0, 40, 0));
                 assertPadding(new javafx.geometry.Insets(30, 0, 40, 0), shell, drawer, "the app's wins");
                 shell.safeAreaProperty().set(javafx.geometry.Insets.EMPTY);
-                assertPadding(none, shell, drawer, "also an empty one");
+                assertPadding(new javafx.geometry.Insets(0, 0, 0, 24), shell, drawer, "the system's for an empty one");
                 shell.safeAreaProperty().set(null);
                 assertPadding(new javafx.geometry.Insets(0, 0, 0, 24), shell, drawer, "the system's again");
             } finally {

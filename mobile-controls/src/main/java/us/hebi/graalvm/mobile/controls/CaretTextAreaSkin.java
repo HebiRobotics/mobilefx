@@ -90,9 +90,9 @@ public class CaretTextAreaSkin extends TextAreaSkin {
     private final StyleableBooleanProperty handlesCross = TextTouch.crossProperty(this, HANDLES_CROSS);
 
     private static final CssMetaData<TextArea, Motion.Style> MOTION = Motion.styleMetaData(
-            control -> ((CaretTextAreaSkin) control.getSkin()).motion);
+            control -> control.getSkin() instanceof CaretTextAreaSkin skin ? skin.motion : null);
     private static final CssMetaData<TextArea, Boolean> HANDLES_CROSS = TextTouch.crossMetaData(
-            control -> ((CaretTextAreaSkin) control.getSkin()).handlesCross);
+            control -> control.getSkin() instanceof CaretTextAreaSkin skin ? skin.handlesCross : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {

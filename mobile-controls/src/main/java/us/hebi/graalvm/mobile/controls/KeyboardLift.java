@@ -1,5 +1,6 @@
 package us.hebi.graalvm.mobile.controls;
 
+import javafx.animation.Animation;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
@@ -51,7 +52,8 @@ public final class KeyboardLift {
     }
 
     /**
-     * Moves the padding in step with the system's own animation
+     * Moves the padding in step with the system's own animation: on Android with the duration and curve, on iOS
+     * with UIKit's spring for the keyboard, which the notification's duration and curve do not describe
      *
      * @param height [px] the keyboard's overlap of the scene from its bottom edge, 0 when it hides
      */
@@ -64,9 +66,21 @@ public final class KeyboardLift {
             keyboard.set(height);
             return;
         }
-        motion = new Timeline(new KeyFrame(duration, new KeyValue(keyboard, height, curve)));
+        motion = animate(keyboard, height, duration, curve);
         motion.setOnFinished(e -> motion = null);
-        motion.play();
+    }
+
+    // plays the keyboard's move to the height, the duration only counts on Android
+    static Animation animate(DoubleProperty keyboard, double height, Duration duration, Interpolator curve) {
+        if (Motion.ANDROID) {
+            var motion = new Timeline(new KeyFrame(duration, new KeyValue(keyboard, height, curve)));
+            motion.play();
+            return motion;
+        }
+        var spring = new SpringTransition(KEYBOARD_PRECISION, keyboard::set);
+        spring.set(keyboard.get());
+        spring.animateTo(Motion.KEYBOARD, height, 0);
+        return spring;
     }
 
     /**
@@ -162,8 +176,10 @@ public final class KeyboardLift {
     private final ScrollPane scroll;
     private final DoubleProperty keyboard = new SimpleDoubleProperty();
     private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
-    private Timeline motion;
+    private Animation motion;
     // [px] what apply added to the bottom padding
     private double lift;
+
+    private static final double KEYBOARD_PRECISION = 0.5;
 
 }

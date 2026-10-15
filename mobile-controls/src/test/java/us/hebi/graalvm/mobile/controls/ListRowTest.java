@@ -55,7 +55,7 @@ public class ListRowTest {
                 assertEquals(16, one.getPadding().getLeft(), platform.name());
                 assertEquals(16, one.getPadding().getRight(), platform.name());
 
-                two.getSubtitle().setText("");
+                two.setSubtitle("");
                 two.getParent().applyCss();
                 two.getParent().layout();
                 assertEquals(one.getHeight(), two.getHeight(), 0.5, platform.name() + " an empty subtitle takes no line");
@@ -153,9 +153,9 @@ public class ListRowTest {
         FxPlatform.runAndWait(() -> {
             var row = row("Row", "A subtitle");
             layOut(MobileOs.IOS, row);
-            assertEquals(17, row.getTitle().getFont().getSize());
-            assertFalse(row.getTitle().getFont().getStyle().toLowerCase().contains("bold"), row.getTitle().getFont().toString());
-            assertEquals(15, row.getSubtitle().getFont().getSize());
+            assertEquals(17, row.getTitleLabel().getFont().getSize());
+            assertFalse(row.getTitleLabel().getFont().getStyle().toLowerCase().contains("bold"), row.getTitleLabel().getFont().toString());
+            assertEquals(15, row.getSubtitleLabel().getFont().getSize());
         });
     }
 
@@ -165,9 +165,9 @@ public class ListRowTest {
         FxPlatform.runAndWait(() -> {
             var row = row("Row", "A subtitle");
             layOut(MobileOs.ANDROID, row);
-            assertEquals(16, row.getTitle().getFont().getSize());
-            assertFalse(row.getTitle().getFont().getStyle().toLowerCase().contains("bold"), row.getTitle().getFont().toString());
-            assertEquals(14, row.getSubtitle().getFont().getSize());
+            assertEquals(16, row.getTitleLabel().getFont().getSize());
+            assertFalse(row.getTitleLabel().getFont().getStyle().toLowerCase().contains("bold"), row.getTitleLabel().getFont().toString());
+            assertEquals(14, row.getSubtitleLabel().getFont().getSize());
         });
     }
 
@@ -310,8 +310,8 @@ public class ListRowTest {
 
     private static ListRow row(String title, String subtitle) {
         var row = new ListRow();
-        row.getTitle().setText(title);
-        row.getSubtitle().setText(subtitle);
+        row.setTitle(title);
+        row.setSubtitle(subtitle);
         return row;
     }
 

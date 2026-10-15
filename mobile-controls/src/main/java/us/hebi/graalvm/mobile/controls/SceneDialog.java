@@ -77,8 +77,20 @@ public class SceneDialog extends StackPane {
             this.pane = value;
             if (value != null) {
                 getChildren().add(value);
-                value.getButtonTypes().addListener(buttonsChanged);
+                if (getParent() != null) {
+                    value.getButtonTypes().addListener(buttonsChanged);
+                }
                 closeOnButtons();
+            }
+        });
+        // only while it shows, an app may show one pane in a new dialog each time
+        parentProperty().addListener((obs, old, parent) -> {
+            if (pane != null) {
+                pane.getButtonTypes().removeListener(buttonsChanged);
+                if (parent != null) {
+                    pane.getButtonTypes().addListener(buttonsChanged);
+                    closeOnButtons();
+                }
             }
         });
         setDialogPane(pane);
@@ -157,20 +169,21 @@ public class SceneDialog extends StackPane {
      *
      * @param from     a node below the root, e.g. the shell
      * @param onResult receives the ButtonType that closed it, null when it was cancelled without a
-     *                 cancel button or another dialog replaced it
+     *                 cancel button or another dialog replaced it before it was closing
      */
     public void show(Node from, Consumer<ButtonType> onResult) {
         var host = MobileRoot.host(MobileRoot.Layer.DIALOG, from);
         var overlays = host.children();
         for (var node : List.copyOf(overlays)) {
             if (node instanceof SceneDialog previous) {
-                // its caller learns that it went without a choice
+                // its caller learns that it went without a choice, or the choice of one on its way out
+                var result = previous.closing ? previous.closingWith : null;
                 previous.stopMotion();
                 previous.closing = false;
                 overlays.remove(previous);
                 previous.returnFocus(host);
                 if (previous.onResult != null && previous != this) {
-                    previous.onResult.accept(null);
+                    previous.onResult.accept(result);
                 }
             }
         }
@@ -252,6 +265,7 @@ public class SceneDialog extends StackPane {
             return;
         }
         closing = true;
+        closingWith = result;
         stopMotion();
         Runnable done = () -> {
             closing = false;
@@ -430,6 +444,7 @@ public class SceneDialog extends StackPane {
     // on the way in or out, also for the tests
     Animation current;
     private boolean closing;
+    private ButtonType closingWith;
 
     // the pane's scale as it comes in, measured on UIAlertController and on MaterialAlertDialog (Material 1.13)
     private static final double IOS_FROM = 1.2;

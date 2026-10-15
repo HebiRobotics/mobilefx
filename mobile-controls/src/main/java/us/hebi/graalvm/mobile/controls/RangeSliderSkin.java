@@ -445,7 +445,7 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
 
         @Override
         public StyleableProperty<Number> getStyleableProperty(RangeSlider control) {
-            return ((RangeSliderSkin) control.getSkin()).trackGap;
+            return control.getSkin() instanceof RangeSliderSkin skin ? skin.trackGap : Skins.detached(this);
         }
     };
     private static final CssMetaData<RangeSlider, Boolean> TAP_TO_VALUE = new CssMetaData<>("-mobile-tap-to-value",
@@ -457,7 +457,7 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
 
         @Override
         public StyleableProperty<Boolean> getStyleableProperty(RangeSlider control) {
-            return ((RangeSliderSkin) control.getSkin()).tapToValue;
+            return control.getSkin() instanceof RangeSliderSkin skin ? skin.tapToValue : Skins.detached(this);
         }
     };
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;

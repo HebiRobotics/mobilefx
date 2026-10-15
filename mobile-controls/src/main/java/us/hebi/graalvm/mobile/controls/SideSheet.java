@@ -76,7 +76,7 @@ public class SideSheet extends StackPane implements Overlay {
     }
 
     /**
-     * The heading of a sheet at the end edge, a drawer has its own
+     * The heading of a sheet at the end edge, a drawer's headline above its items
      */
     public final StringProperty titleProperty() {
         return heading.textProperty();
@@ -91,7 +91,7 @@ public class SideSheet extends StackPane implements Overlay {
     }
 
     /**
-     * Below the heading of a sheet at the end edge, a drawer has its items instead
+     * Below the heading of a sheet at the end edge, below a drawer's items
      */
     public final ObjectProperty<Node> contentProperty() {
         return content;

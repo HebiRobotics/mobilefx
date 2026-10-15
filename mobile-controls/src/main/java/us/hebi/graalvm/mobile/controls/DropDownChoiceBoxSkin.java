@@ -195,9 +195,9 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
 
     // the property is the skin's, which only the current skin of a control has
     private static final CssMetaData<ChoiceBox<?>, BoxWidth> WIDTH = BoxWidth.metaData(
-            control -> ((DropDownChoiceBoxSkin<?>) control.getSkin()).width);
+            control -> control.getSkin() instanceof DropDownChoiceBoxSkin<?> skin ? skin.width : null);
     private static final CssMetaData<ChoiceBox<?>, Motion.Style> MOTION = Motion.styleMetaData(
-            control -> ((DropDownChoiceBoxSkin<?>) control.getSkin()).motion);
+            control -> control.getSkin() instanceof DropDownChoiceBoxSkin<?> skin ? skin.motion : null);
     private static final CssMetaData<ChoiceBox<?>, Boolean> GROUP_TITLES = new CssMetaData<>("-mobile-group-titles",
             StyleConverter.getBooleanConverter(), true) {
         @Override
@@ -207,7 +207,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
 
         @Override
         public StyleableProperty<Boolean> getStyleableProperty(ChoiceBox<?> control) {
-            return ((DropDownChoiceBoxSkin<?>) control.getSkin()).groupTitles;
+            return control.getSkin() instanceof DropDownChoiceBoxSkin<?> skin ? skin.groupTitles : Skins.detached(this);
         }
     };
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
