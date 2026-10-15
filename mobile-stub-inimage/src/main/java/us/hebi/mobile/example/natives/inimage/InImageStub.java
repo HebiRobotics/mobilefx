@@ -2,7 +2,7 @@ package us.hebi.mobile.example.natives.inimage;
 
 /**
  * Try-out service whose native code is part of the image: src/main/native is compiled into an
- * archive in this jar and ShimFeature links it in. Everything else it needs is in the jar's
+ * archive in this jar and NativeArchiveFeature links it in. Everything else it needs is in the jar's
  * META-INF/substrate, which AttachFeature reads. Same service as HostLibStub.
  *
  * @author Florian Enner

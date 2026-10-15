@@ -19,7 +19,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
-import java.util.function.IntConsumer;
 
 /**
  * What the host app tells the image: where it may write, where its native libraries are, which
@@ -32,8 +31,18 @@ import java.util.function.IntConsumer;
  */
 public final class MobilePlatform {
 
-    /** App states as mobile_platform_app_state takes them */
-    public static final int ACTIVE = 0, INACTIVE = 1, BACKGROUND = 2;
+    /** What getAppState answers, in the order of mobile_platform_app_state's codes */
+    public enum AppState {
+        /** in front and taking input */
+        ACTIVE,
+        /** visible but not taking input, also on the way to the background */
+        INACTIVE,
+        BACKGROUND;
+
+        static AppState of(int code) {
+            return values()[code];
+        }
+    }
 
     /** Thermal states on the scale of iOS's NSProcessInfoThermalState */
     public static final int THERMAL_NOMINAL = 0, THERMAL_FAIR = 1, THERMAL_SERIOUS = 2, THERMAL_CRITICAL = 3;
@@ -73,15 +82,19 @@ public final class MobilePlatform {
         return nativeLibraryDirectory;
     }
 
-    public static int getAppState() {
+    public static AppState getAppState() {
         return appState;
     }
 
     /**
      * @param listener called with the new state on the host's main thread
      */
-    public static void addAppStateListener(IntConsumer listener) {
+    public static void addAppStateListener(Consumer<AppState> listener) {
         appStateListeners.add(listener);
+    }
+
+    public static void removeAppStateListener(Consumer<AppState> listener) {
+        appStateListeners.remove(listener);
     }
 
     /**
@@ -164,6 +177,10 @@ public final class MobilePlatform {
         displayListeners.add(listener);
     }
 
+    public static void removeDisplayListener(Runnable listener) {
+        displayListeners.remove(listener);
+    }
+
     /**
      * @return [%] charge of the battery from 0 to 100, NaN while the system does not tell, as in a simulator
      */
@@ -194,6 +211,10 @@ public final class MobilePlatform {
      */
     public static void addPowerListener(Runnable listener) {
         powerListeners.add(listener);
+    }
+
+    public static void removePowerListener(Runnable listener) {
+        powerListeners.remove(listener);
     }
 
     /**
@@ -252,6 +273,10 @@ public final class MobilePlatform {
         waiting.forEach(listener);
     }
 
+    public static void removeOpenListener(Consumer<Path> listener) {
+        openListeners.remove(listener);
+    }
+
     /**
      * URLs that open the app: one of a custom scheme that the app's Info.plist (CFBundleURLTypes)
      * or its manifest (an intent filter of the activity for VIEW, DEFAULT and BROWSABLE with the
@@ -270,6 +295,10 @@ public final class MobilePlatform {
             urlsBefore.clear();
         }
         waiting.forEach(listener);
+    }
+
+    public static void removeUrlListener(Consumer<String> listener) {
+        urlListeners.remove(listener);
     }
 
     /**
@@ -384,9 +413,10 @@ public final class MobilePlatform {
     }
 
     @CEntryPoint(name = "mobile_platform_app_state")
-    static void appState(IsolateThread thread, int state) {
+    static void appState(IsolateThread thread, int code) {
+        AppState state = AppState.of(code);
         appState = state;
-        for (IntConsumer listener : appStateListeners) {
+        for (Consumer<AppState> listener : appStateListeners) {
             run(() -> listener.accept(state));
         }
     }
@@ -471,7 +501,7 @@ public final class MobilePlatform {
     private static volatile Path cacheDirectory;
     private static volatile Path documentsDirectory;
     private static volatile Path nativeLibraryDirectory;
-    private static volatile int appState = ACTIVE;
+    private static volatile AppState appState = AppState.ACTIVE;
     private static volatile String deviceKind;
     private static volatile String deviceModel;
     private static volatile String osName;
@@ -486,7 +516,7 @@ public final class MobilePlatform {
     private static volatile double batteryTemperature = Double.NaN;
     private static volatile int thermalState = THERMAL_NOMINAL;
     private static final List<Runnable> displayListeners = new CopyOnWriteArrayList<>();
-    private static final List<IntConsumer> appStateListeners = new CopyOnWriteArrayList<>();
+    private static final List<Consumer<AppState>> appStateListeners = new CopyOnWriteArrayList<>();
     private static final List<Runnable> powerListeners = new CopyOnWriteArrayList<>();
     private static final List<Consumer<Path>> openListeners = new CopyOnWriteArrayList<>();
     private static final List<Path> openedBefore = new ArrayList<>(); // guarded by itself, as is the first listener's arrival

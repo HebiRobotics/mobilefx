@@ -64,7 +64,7 @@
                 <version>${graalvm.version}</version>
                 <scope>provided</scope>
             </dependency>
-            <!-- ShimFeature, Maven Central has no svm for the 25.4 line, 25.0.4 is the newest -->
+            <!-- NativeArchiveFeature, Maven Central has no svm for the 25.4 line, 25.0.4 is the newest -->
             <dependency>
                 <groupId>org.graalvm.nativeimage</groupId>
                 <artifactId>svm</artifactId>

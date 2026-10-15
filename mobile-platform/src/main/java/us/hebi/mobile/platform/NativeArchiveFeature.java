@@ -39,13 +39,13 @@ import java.util.zip.ZipFile;
  * mobile_platform.h that a host calls. iOS simulator builds take the archives from
  * native/ios-simulator.
  * <p>
- * Activated with --features=us.hebi.mobile.platform.ShimFeature, so Substrate builds of
+ * Activated with --features=us.hebi.mobile.platform.NativeArchiveFeature, so Substrate builds of
  * the same jars do not see it. Named in --features, not API.
  *
  * @author Florian Enner
  * @since 10 Oct 2026
  */
-public class ShimFeature implements Feature {
+public class NativeArchiveFeature implements Feature {
 
     // A JNI function name up to its overload signature, which starts with a double underscore
     private static final Pattern JNI_FUNCTION = Pattern.compile("Java_((?:[A-Za-z0-9]|_(?!_))+)");
@@ -135,7 +135,7 @@ public class ShimFeature implements Feature {
                 Path natives = classPathEntry.resolve(nativeDirectory);
                 if (Files.isDirectory(natives)) {
                     try (Stream<Path> files = Files.list(natives)) {
-                        for (Path file : files.filter(ShimFeature::isArchive).toList()) {
+                        for (Path file : files.filter(NativeArchiveFeature::isArchive).toList()) {
                             try (InputStream input = Files.newInputStream(file)) {
                                 copy(input, file.getFileName().toString(), directory);
                             }

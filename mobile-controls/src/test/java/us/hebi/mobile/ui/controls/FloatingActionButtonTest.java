@@ -167,14 +167,14 @@ public class FloatingActionButtonTest {
         FxPlatform.runAndWait(() -> {
             var taps = new AtomicInteger();
             var page = page();
-            page.getTopBar().setActions(new IconButton(Icons.SEARCH, () -> {
+            page.getTopAppBar().setActions(new IconButton(Icons.SEARCH, () -> {
             }));
             page.setFab(new FloatingActionButton(Icons.ADD, taps::incrementAndGet));
             var shell = shell(page, MobileOs.IOS);
             var action = page.getFab().toolbarButton();
             assertFalse(page.getFab().isVisible());
             assertTrue(action.isVisible());
-            var actions = (Parent) page.getTopBar().lookup(".actions");
+            var actions = (Parent) page.getTopAppBar().lookup(".actions");
             assertSame(actions, action.getParent());
             assertSame(action, actions.getChildrenUnmodifiable().getLast(), "the last action");
             assertEquals(AccessibleRole.BUTTON, action.queryAccessibleAttribute(AccessibleAttribute.ROLE));
@@ -183,7 +183,7 @@ public class FloatingActionButtonTest {
             assertEquals(1, taps.get());
 
             // the page's own actions keep it
-            page.getTopBar().setActions(new IconButton(Icons.REFRESH, () -> {
+            page.getTopAppBar().setActions(new IconButton(Icons.REFRESH, () -> {
             }));
             assertSame(action, actions.getChildrenUnmodifiable().getLast());
         });
@@ -210,7 +210,7 @@ public class FloatingActionButtonTest {
                 assertTrue(shown.isVisible(), platform.name());
                 assertSame(items, shown.getParent(), platform.name());
                 assertFalse((ios ? page.getFab() : page.getFab().toolbarButton()).isVisible(), platform.name());
-                assertNotSame(page.getTopBar().lookup(".actions"), page.getFab().toolbarButton().getParent(), platform.name());
+                assertNotSame(page.getTopAppBar().lookup(".actions"), page.getFab().toolbarButton().getParent(), platform.name());
                 // the FAB at the end, Material's actions at the start and UIKit's spread
                 var end = inShell(shown).getMaxX();
                 assertEquals(ios ? 393 - 28 : 393 - 16, end, platform.name());

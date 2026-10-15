@@ -174,17 +174,17 @@ public class ScrollingTest {
         FxPlatform.runAndWait(() -> {
             int[] taps = new int[1];
             int[] fired = new int[1];
-            var row = new ListRow();
+            var row = new ListItem();
             row.setTitle("Row");
             row.gestures().onTap(() -> taps[0]++);
             var button = new Button("Button");
             button.setOnAction(event -> fired[0]++);
-            var buttonRow = new ListRow(false);
+            var buttonRow = new ListItem(false);
             buttonRow.setTitle("Button row");
             buttonRow.getTrailing().getChildren().add(button);
             var rows = new VBox(row, buttonRow);
             for (int i = 0; i < 40; i++) {
-                rows.getChildren().add(new ListRow());
+                rows.getChildren().add(new ListItem());
             }
             var scroll = new ScrollPane(rows);
             scroll.setFitToWidth(true);
@@ -303,7 +303,7 @@ public class ScrollingTest {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
             int[] taps = new int[1];
-            var row = new ListRow();
+            var row = new ListItem();
             row.setTitle("Row");
             row.gestures().onTap(() -> taps[0]++);
             var scroll = page(MobileOs.IOS, row);
@@ -327,7 +327,7 @@ public class ScrollingTest {
         FxPlatform.runAndWait(() -> {
             var segments = new SegmentedControl("One", "Two");
             var spinner = new Spinner<Integer>(0, 10, 3);
-            var row = new ListRow();
+            var row = new ListItem();
             var inRow = new CheckBox();
             row.getTrailing().getChildren().add(inRow);
             var area = new TextArea("Area");
@@ -589,7 +589,7 @@ public class ScrollingTest {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 int[] taps = new int[1];
-                var row = new ListRow();
+                var row = new ListItem();
                 row.setTitle("Row");
                 row.gestures().onTap(() -> taps[0]++);
                 var scroll = longPage(platform, row);
@@ -887,7 +887,7 @@ public class ScrollingTest {
     private static PullToRefresh pulledPastTheThreshold(MobileOs platform, AtomicInteger refreshes) {
         var rows = new VBox();
         for (int i = 0; i < 40; i++) {
-            rows.getChildren().add(new ListRow());
+            rows.getChildren().add(new ListItem());
         }
         var scroll = new ScrollPane(rows);
         scroll.setFitToWidth(true);
@@ -1340,7 +1340,7 @@ public class ScrollingTest {
     private static ScrollPane page(MobileOs platform, Node... nodes) {
         var rows = new VBox(nodes);
         for (int i = 0; i < 40; i++) {
-            rows.getChildren().add(new ListRow());
+            rows.getChildren().add(new ListItem());
         }
         var scroll = new ScrollPane(rows);
         scroll.setFitToWidth(true);

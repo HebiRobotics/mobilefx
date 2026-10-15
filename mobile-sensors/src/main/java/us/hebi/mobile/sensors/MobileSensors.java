@@ -32,7 +32,7 @@ public final class MobileSensors {
         MAGNETOMETER,
         /** Quaternion w, x, y, z of the rotation from the phone to a gravity aligned frame with arbitrary yaw */
         ORIENTATION,
-        /** [kPa] barometric, in the first value. On iOS about one a second whatever the rate, and none before requestPressure was allowed */
+        /** [kPa] barometric, in the first value. On iOS about one a second whatever the rate, and none before requestPressurePermission was allowed */
         PRESSURE
     }
 
@@ -101,7 +101,7 @@ public final class MobileSensors {
      * @return whether the pressure may be started. Completed already unless the user is asked,
      * then on a thread of its own
      */
-    public static CompletableFuture<Boolean> requestPressure() {
+    public static CompletableFuture<Boolean> requestPressurePermission() {
         if (!Platform.includedIn(Platform.IOS.class)) {
             return CompletableFuture.completedFuture(isAvailable(Sensor.PRESSURE));
         }

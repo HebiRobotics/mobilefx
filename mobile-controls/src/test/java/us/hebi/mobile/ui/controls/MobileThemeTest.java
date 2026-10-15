@@ -165,7 +165,7 @@ public class MobileThemeTest {
     // a text of the body role follows the system's text size through the scene's FontScaleSheet, swapped in place
     @Test
     public void fontScaleSizesTheRoles() throws Exception {
-        var row = new ListRow();
+        var row = new ListItem();
         row.setTitle("title");
         var scene = FxPlatform.showScene(() -> new Scene(new StackPane(row)), 300, 200);
         try {
@@ -217,7 +217,7 @@ public class MobileThemeTest {
         }
     }
 
-    private static double titleSize(ListRow row) {
+    private static double titleSize(ListItem row) {
         return FxPlatform.runAndWait(() -> row.getTitleLabel().getFont().getSize());
     }
 

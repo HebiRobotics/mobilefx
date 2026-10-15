@@ -58,7 +58,7 @@ import java.util.zip.ZipOutputStream;
  *                              when the build passes -Dmobile.aar.coordinates=group:artifact:version
  * </pre>
  * On iOS it is attach/ios/&lt;jar&gt;-Partial-Info.plist for each ios/Partial-Info.plist, in a
- * directory that every build rewrites. The native archives are ShimFeature's.
+ * directory that every build rewrites. The native archives are NativeArchiveFeature's.
  * <p>
  * Named in --features, not API.
  *
@@ -349,7 +349,7 @@ public class AttachFeature implements Feature {
 
     // The API level is in the name of the NDK's compiler, 21 is the lowest one for arm64
     private static String androidApi() {
-        Matcher api = Pattern.compile("android(\\d+)-clang").matcher(String.valueOf(ShimFeature.optionValue("CCompilerPath")));
+        Matcher api = Pattern.compile("android(\\d+)-clang").matcher(String.valueOf(NativeArchiveFeature.optionValue("CCompilerPath")));
         return api.find() ? api.group(1) : "21";
     }
 

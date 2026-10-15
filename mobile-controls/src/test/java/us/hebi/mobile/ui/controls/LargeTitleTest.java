@@ -38,7 +38,7 @@ public class LargeTitleTest {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             var shell = shell(MobileOs.IOS, page, true);
-            var bar = page.getTopBar();
+            var bar = page.getTopAppBar();
             var large = bar.getLargeTitle();
             var title = (Label) bar.lookup(".title");
             assertEquals(52, large.getHeight());
@@ -66,7 +66,7 @@ public class LargeTitleTest {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             var shell = shell(MobileOs.IOS, page, false);
-            var large = page.getTopBar().getLargeTitle();
+            var large = page.getTopAppBar().getLargeTitle();
             double top = large.localToScene(0, 0).getY();
             var row = page.rows.getChildren().get(3);
             double y = row.localToScene(0, 10).getY();
@@ -77,7 +77,7 @@ public class LargeTitleTest {
             double down = large.localToScene(0, 0).getY() - top;
             // the rubber band moves the content slower than the finger
             assertTrue(down > 10 && down < 100, "moved down by " + down);
-            assertEquals(0, page.getTopBar().lookup(".title").getOpacity());
+            assertEquals(0, page.getTopAppBar().lookup(".title").getOpacity());
             assertTrue(large.isVisible());
             fire(row, MouseEvent.MOUSE_RELEASED, y + 100);
             assertTrue(large.localToScene(0, 0).getY() > top, "on its way back");
@@ -116,7 +116,7 @@ public class LargeTitleTest {
                     fire(row, MouseEvent.MOUSE_RELEASED, y - drag[0]);
                     shell.finishTransitions();
                     shell.layout();
-                    var bar = page.getTopBar();
+                    var bar = page.getTopAppBar();
                     assertEquals(drag[1], Scrolling.getOffset(page.scroll), 0.5, platform + " at rest after " + drag[0]);
                     if (platform == MobileOs.IOS) {
                         assertEquals(drag[1] < 52, bar.getLargeTitle().isVisible(), "large title after " + drag[0]);
@@ -133,7 +133,7 @@ public class LargeTitleTest {
             for (var size : new TopAppBar.TitleSize[]{TopAppBar.TitleSize.MEDIUM, TopAppBar.TitleSize.LARGE}) {
                 var page = new ScrollPage(size);
                 var shell = shell(MobileOs.ANDROID, page, true);
-                var bar = page.getTopBar();
+                var bar = page.getTopAppBar();
                 var large = bar.getLargeTitle();
                 double expanded = size == TopAppBar.TitleSize.MEDIUM ? 112 : 152;
                 assertEquals(64, bar.getHeight(), size + " collapsed");
@@ -156,8 +156,8 @@ public class LargeTitleTest {
                 for (var size : TopAppBar.TitleSize.values()) {
                     var page = new ScrollPage(size);
                     shell(platform, page, true);
-                    var title = (Label) page.getTopBar().lookup(".title");
-                    var large = (Label) page.getTopBar().getLargeTitle().lookup(".label");
+                    var title = (Label) page.getTopAppBar().lookup(".title");
+                    var large = (Label) page.getTopAppBar().getLargeTitle().lookup(".label");
                     assertEquals(ios ? 17 : 22, title.getFont().getSize(), platform + " " + size);
                     assertEquals(ios, isBold(title), platform + " " + size + " bar title " + title.getFont());
                     if (size != TopAppBar.TitleSize.SMALL) {
@@ -174,7 +174,7 @@ public class LargeTitleTest {
             var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
             shell(MobileOs.IOS, page, true);
             assertSame(page.rows, page.scroll.getContent(), "no title on top");
-            assertEquals(1, page.getTopBar().lookup(".title").getOpacity());
+            assertEquals(1, page.getTopAppBar().lookup(".title").getOpacity());
 
             // only a page whose content is a ScrollPane gets the title on top of it
             var content = new StackPane();
@@ -184,11 +184,11 @@ public class LargeTitleTest {
                     return content;
                 }
             };
-            plain.getTopBar().setTitleSize(TopAppBar.TitleSize.LARGE);
+            plain.getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
             shell(MobileOs.IOS, plain, true);
-            assertNull(plain.getTopBar().getLargeTitle().getParent());
-            assertEquals(1, plain.getTopBar().lookup(".title").getOpacity());
-            assertTrue(plain.getTopBar().lookup(".title").isVisible());
+            assertNull(plain.getTopAppBar().getLargeTitle().getParent());
+            assertEquals(1, plain.getTopAppBar().lookup(".title").getOpacity());
+            assertTrue(plain.getTopAppBar().lookup(".title").isVisible());
         });
     }
 
@@ -200,7 +200,7 @@ public class LargeTitleTest {
                 for (var size : TopAppBar.TitleSize.values()) {
                     var page = new ScrollPage(size);
                     var shell = shell(platform, page, true);
-                    var bar = page.getTopBar();
+                    var bar = page.getTopAppBar();
                     var title = (Label) bar.lookup(".title");
                     var root = MobileRoot.of(shell);
                     int[] requests = new int[1];
@@ -230,8 +230,8 @@ public class LargeTitleTest {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             var shell = shell(MobileOs.IOS, page, true);
-            var title = page.getTopBar().lookup(".title");
-            var large = page.getTopBar().getLargeTitle();
+            var title = page.getTopAppBar().lookup(".title");
+            var large = page.getTopAppBar().getLargeTitle();
             // invisible nodes are left out of the accessibility tree
             assertFalse(title.isVisible());
             assertTrue(large.isVisible());
@@ -246,7 +246,7 @@ public class LargeTitleTest {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             var shell = shell(MobileOs.IOS, page, true);
-            var large = page.getTopBar().getLargeTitle();
+            var large = page.getTopAppBar().getLargeTitle();
             var column = (VBox) large.getParent();
             var other = new VBox(new Label("Other"));
             page.scroll.setContent(other);
@@ -255,7 +255,7 @@ public class LargeTitleTest {
             assertEquals(List.of(large, other), column.getChildren());
             assertTrue(large.isVisible());
             assertEquals(viewportTop(page.scroll), large.localToScene(0, 0).getY(), 0.5);
-            assertFalse(page.getTopBar().lookup(".title").isVisible());
+            assertFalse(page.getTopAppBar().lookup(".title").isVisible());
         });
     }
 
@@ -294,7 +294,7 @@ public class LargeTitleTest {
 
         ScrollPage(TopAppBar.TitleSize size) {
             super("Modules");
-            getTopBar().setTitleSize(size);
+            getTopAppBar().setTitleSize(size);
             for (int i = 0; i < 30; i++) {
                 var row = new Region();
                 row.setPrefHeight(60);

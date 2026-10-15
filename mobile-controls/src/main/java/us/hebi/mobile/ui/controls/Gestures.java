@@ -206,7 +206,7 @@ public class Gestures {
     }
 
     // Lets go without the fade of a release: styled once while :canceled, whose rules leave the fade out, as
-    // _list-row.scss on iOS. A fade that has started runs on, so a finger that leaves the slop cancels it too.
+    // _list-item.scss on iOS. A fade that has started runs on, so a finger that leaves the slop cancels it too.
     private void cancelPressed() {
         if (!pressed) {
             return;

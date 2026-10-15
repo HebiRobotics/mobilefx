@@ -1,4 +1,4 @@
-// ListRow: UITableViewCell on iOS, with a systemGray4 highlight that fades out after the release, the
+// ListItem: UITableViewCell on iOS, with a systemGray4 highlight that fades out after the release, the
 // separator inset to the text and the trailing chevron of a row that navigates; Material 3's list item
 // on Android, with the ripple, no chevron and no dividers unless an ancestor or the row has the style
 // class dividers. Heights by lines: one, two (a subtitle) or three (a line below it).
@@ -30,8 +30,8 @@ $header-height: null !default;
 // UITableViewCell's systemGray4 highlight by default, also for the press
 $color-bg-selected: -color-base-2 !default;
 
-.list-row {
-  -color-list-row-bg-selected: $color-bg-selected;
+.list-item {
+  -color-list-item-bg-selected: $color-bg-selected;
   -fx-min-height: $height-one;
   -fx-alignment: center-left;
   -fx-spacing: $spacing;
@@ -120,23 +120,23 @@ $color-bg-selected: -color-base-2 !default;
 
   @if $ios {
     &:active {
-      -fx-background-color: -color-list-row-bg-selected;
+      -fx-background-color: -color-list-item-bg-selected;
     }
   }
 
   &:selected {
-    -fx-background-color: -color-list-row-bg-selected;
+    -fx-background-color: -color-list-item-bg-selected;
   }
 }
 
 @if $ios {
   @media (prefers-color-scheme: dark) {
-    .list-row {
-      -color-list-row-bg-selected: -color-base-7;
+    .list-item {
+      -color-list-item-bg-selected: -color-base-7;
     }
   }
 } @else {
-  .dividers .list-row > .divider, .list-row.dividers > .divider {
+  .dividers .list-item > .divider, .list-item.dividers > .divider {
     visibility: visible;
   }
 }
@@ -154,18 +154,18 @@ $color-bg-selected: -color-base-2 !default;
 
 // a press shows at once and fades after the release, so a quick tap stays visible
 @media (prefers-reduced-motion: no-preference) {
-  .list-row {
+  .list-item {
     transition: -fx-background-color if($ios, $release, 200ms ease-out);
   }
 
-  .list-row:active {
+  .list-item:active {
     // "none" fails to parse in JavaFX 27
     transition: all 0ms;
   }
 
   @if $ios {
     // while a scroll takes the press (Gestures.CANCELED), whose highlight goes at once as UITableView's does
-    .list-row:canceled {
+    .list-item:canceled {
       transition: all 0ms;
     }
   }

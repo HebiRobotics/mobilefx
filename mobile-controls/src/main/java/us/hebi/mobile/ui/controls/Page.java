@@ -15,11 +15,11 @@ import javafx.scene.layout.StackPane;
 public abstract class Page {
 
     protected Page(String title) {
-        topBar = new TopAppBar(title);
+        topAppBar = new TopAppBar(title);
     }
 
-    public TopAppBar getTopBar() {
-        return topBar;
+    public TopAppBar getTopAppBar() {
+        return topAppBar;
     }
 
     public abstract Node getContent();
@@ -96,7 +96,7 @@ public abstract class Page {
         return column;
     }
 
-    private final TopAppBar topBar;
+    private final TopAppBar topAppBar;
     private FloatingActionButton fab;
     private BottomAppBar bottomBar;
     private double contentInset;

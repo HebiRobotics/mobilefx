@@ -202,7 +202,7 @@ public class ShellNavigationTest {
                 var shell = shell(platform, 393, true);
                 var drawer = drawer(shell);
                 var page = shell.getCurrentPage();
-                var menu = page.getTopBar().lookup(".icon-button");
+                var menu = page.getTopAppBar().lookup(".icon-button");
                 assertEquals("Menu", menu.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 
                 fire(menu);
@@ -469,14 +469,14 @@ public class ShellNavigationTest {
             var pushed = page("Detail");
             var sibling = page("Sibling");
             shell.push(pushed);
-            var button = pushed.getTopBar().lookup(".back-button");
+            var button = pushed.getTopAppBar().lookup(".back-button");
             assertNotNull(button);
             assertTrue(shell.back());
             shell.push(pushed);
-            assertSame(button, pushed.getTopBar().lookup(".back-button"), "pushed again");
+            assertSame(button, pushed.getTopAppBar().lookup(".back-button"), "pushed again");
             shell.replace(sibling, true);
             shell.replace(pushed, false);
-            assertSame(button, pushed.getTopBar().lookup(".back-button"), "swapped back in");
+            assertSame(button, pushed.getTopAppBar().lookup(".back-button"), "swapped back in");
             button.executeAccessibleAction(AccessibleAction.FIRE);
             assertSame(root, shell.getCurrentPage(), "and it still goes back");
         });
@@ -597,7 +597,7 @@ public class ShellNavigationTest {
                 MobileRoot.of(shell).resize(840, 700);
                 MobileRoot.of(shell).layout();
                 var popover = new Popover(new StackPane(new Label("Content")));
-                popover.show(shell.getCurrentPage().getTopBar());
+                popover.show(shell.getCurrentPage().getTopAppBar());
                 shell.finishTransitions();
                 assertEquals(1, popover.getOpacity(), 1e-9, platform + " popover shows");
                 popover.close();
@@ -614,7 +614,7 @@ public class ShellNavigationTest {
         var shell = FxPlatform.runAndWait(() -> shell(MobileOs.ANDROID, 393, false));
         var view = FxPlatform.runAndWait(() -> {
             shell.select("Second");
-            var incoming = shell.getCurrentPage().getTopBar().getParent();
+            var incoming = shell.getCurrentPage().getTopAppBar().getParent();
             assertTrue(incoming.getScaleX() < 1, "on its way in");
             assertTrue(incoming.isCache(), "a texture while it scales");
             assertEquals(CacheHint.SCALE, incoming.getCacheHint());
@@ -627,7 +627,7 @@ public class ShellNavigationTest {
             assertEquals(CacheHint.DEFAULT, view.getCacheHint());
 
             shell.select("First");
-            var incoming = shell.getCurrentPage().getTopBar().getParent();
+            var incoming = shell.getCurrentPage().getTopAppBar().getParent();
             assertTrue(incoming.isCache(), "a texture while it scales");
             shell.finishTransitions();
             assertEquals(1, incoming.getScaleX(), "jumped there");
@@ -733,8 +733,8 @@ public class ShellNavigationTest {
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 root.applyCss();
                 root.layout();
-                var chevron = pushed.getTopBar().lookup(".navigation .icon-back");
-                var arrow = pushed.getTopBar().lookup(".navigation .icon-arrow_back");
+                var chevron = pushed.getTopAppBar().lookup(".navigation .icon-back");
+                var arrow = pushed.getTopAppBar().lookup(".navigation .icon-arrow_back");
                 assertNotNull(chevron, platform + " chevron");
                 assertNotNull(arrow, platform + " arrow");
                 assertEquals(platform == MobileOs.IOS, chevron.isVisible(), platform + " chevron");

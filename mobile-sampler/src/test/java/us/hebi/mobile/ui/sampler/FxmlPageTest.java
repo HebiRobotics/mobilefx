@@ -5,7 +5,7 @@ import javafx.scene.control.Label;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.FxPlatform;
-import us.hebi.mobile.ui.controls.ListRow;
+import us.hebi.mobile.ui.controls.ListItem;
 import us.hebi.mobile.ui.controls.Switch;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -27,7 +27,7 @@ public class FxmlPageTest {
     public void buttonChangesTheLabel() {
         FxPlatform.runAndWait(() -> {
             var page = SamplerPages.all().stream().filter(sample -> sample.getName().equals("FXML")).findFirst().orElseThrow().create();
-            var row = (ListRow) page.lookup(".list-row");
+            var row = (ListItem) page.lookup(".list-item");
             assertEquals("Arm", row.getTitle());
             assertTrue(((Switch) page.lookup(".switch")).isSelected());
 

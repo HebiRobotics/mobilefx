@@ -6545,83 +6545,83 @@ Text {
   }
 }
 /* generated from mobile-styles/src/ios.scss by the build, do not edit */
-.list-row {
-  -color-list-row-bg-selected: -color-base-2;
+.list-item {
+  -color-list-item-bg-selected: -color-base-2;
   -fx-min-height: 53px;
   -fx-alignment: center-left;
   -fx-spacing: 12px;
   -fx-padding: 6px 16px;
   -fx-background-color: -color-bg-default;
 }
-.list-row:two-line {
+.list-item:two-line {
   -fx-min-height: 69.33px;
 }
-.list-row:three-line {
+.list-item:three-line {
   -fx-min-height: 85.67px;
 }
-.list-row .text {
+.list-item .text {
   -fx-alignment: center-left;
   -fx-spacing: 1px;
 }
-.list-row .title {
+.list-item .title {
   -fx-font-weight: normal;
 }
-.list-row .title, .type-body {
+.list-item .title, .type-body {
   -fx-font-size: 17px;
 }
 
-.list-row .subtitle {
+.list-item .subtitle {
   -fx-text-fill: -color-fg-muted;
 }
-.list-row .subtitle, .type-secondary {
+.list-item .subtitle, .type-secondary {
   -fx-font-size: 15px;
 }
 
-.list-row .trailing {
+.list-item .trailing {
   -fx-alignment: center-right;
   -fx-spacing: 6px;
 }
-.list-row > .accessory {
+.list-item > .accessory {
   -fx-alignment: center;
 }
-.list-row > .accessory.checkmark .icon, .list-row > .accessory.detail .icon {
+.list-item > .accessory.checkmark .icon, .list-item > .accessory.detail .icon {
   -fx-border-color: -color-accent-fg;
   -fx-border-width: 2.2;
 }
-.list-row > .accessory > .icon-button {
+.list-item > .accessory > .icon-button {
   -fx-min-height: 0;
   -fx-max-height: -1;
 }
-.list-row > .accessory.disclosure .icon {
+.list-item > .accessory.disclosure .icon {
   -fx-translate-x: 3px;
   -fx-border-color: -color-fg-subtle;
   -fx-border-width: 2.2;
 }
-.list-row > .divider {
+.list-item > .divider {
   -fx-pref-height: 1px;
   -fx-background-color: -color-border-default;
   -fx-background-insets: 0 16px 0 0;
 }
-.list-row > .ripple {
+.list-item > .ripple {
   visibility: hidden;
   -fx-opacity: 0;
 }
-.list-row > .ripple:showing {
+.list-item > .ripple:showing {
   -fx-opacity: 0.1;
 }
-.list-row > .ripple > .wave {
+.list-item > .ripple > .wave {
   -fx-fill: -color-fg-default;
 }
-.list-row:active {
-  -fx-background-color: -color-list-row-bg-selected;
+.list-item:active {
+  -fx-background-color: -color-list-item-bg-selected;
 }
-.list-row:selected {
-  -fx-background-color: -color-list-row-bg-selected;
+.list-item:selected {
+  -fx-background-color: -color-list-item-bg-selected;
 }
 
 @media (prefers-color-scheme: dark) {
-  .list-row {
-    -color-list-row-bg-selected: -color-base-7;
+  .list-item {
+    -color-list-item-bg-selected: -color-base-7;
   }
 }
 .list-header {
@@ -6635,13 +6635,13 @@ Text {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .list-row {
+  .list-item {
     transition: -fx-background-color 480ms cubic-bezier(0.42, 0.02, 0.58, 0.99);
   }
-  .list-row:active {
+  .list-item:active {
     transition: all 0ms;
   }
-  .list-row:canceled {
+  .list-item:canceled {
     transition: all 0ms;
   }
 }

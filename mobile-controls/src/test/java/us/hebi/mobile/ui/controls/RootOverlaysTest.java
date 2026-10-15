@@ -56,7 +56,7 @@ public class RootOverlaysTest {
             FxPlatform.runAndWait(() -> {
                 var shell = shell();
                 var root = root(platform, shell);
-                var anchor = shell.getCurrentPage().getTopBar();
+                var anchor = shell.getCurrentPage().getTopAppBar();
 
                 shell.showSheet(new BottomSheet("Sheet"));
                 var side = new SideSheet("Filters", new Label("Content"));
@@ -99,11 +99,11 @@ public class RootOverlaysTest {
                 var dialog = SceneDialog.message("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
                 String order = dialogLast ? "the dialog after the popover" : "the popover after the dialog";
                 if (dialogLast) {
-                    popover.show(shell.getCurrentPage().getTopBar());
+                    popover.show(shell.getCurrentPage().getTopAppBar());
                     dialog.show(shell, results::add);
                 } else {
                     dialog.show(shell, results::add);
-                    popover.show(shell.getCurrentPage().getTopBar());
+                    popover.show(shell.getCurrentPage().getTopAppBar());
                 }
                 layOut(root);
                 assertEquals(List.of(popover), overlays(root, Layer.POPOVER), order + ": a bubble on its layer, drawn above the dialog's");
@@ -131,7 +131,7 @@ public class RootOverlaysTest {
             side.show(shell);
             SceneDialog.message("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(shell, results::add);
             var popover = new Popover(new Label("Content"));
-            popover.show(shell.getCurrentPage().getTopBar());
+            popover.show(shell.getCurrentPage().getTopAppBar());
             var snackbar = new Snackbar("Deleted");
             snackbar.show(shell);
             layOut(root);
@@ -165,7 +165,7 @@ public class RootOverlaysTest {
             dialog.show(shell, result -> {
             });
             var popover = new Popover(new Label("Content"));
-            popover.show(shell.getCurrentPage().getTopBar());
+            popover.show(shell.getCurrentPage().getTopAppBar());
             var snackbar = new Snackbar("Deleted");
             snackbar.show(shell);
 

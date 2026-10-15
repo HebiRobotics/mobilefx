@@ -72,7 +72,7 @@ public class TextRoleTest {
         try (var files = Files.walk(sources)) {
             for (Path file : files.filter(path -> path.toString().endsWith(".java")).toList()) {
                 String name = file.getFileName().toString();
-                if (name.equals("FontScaleSheet.java") || name.equals("LongestItem.java") || name.equals("Magnifier.java")) {
+                if (name.equals("FontScaleSheet.java") || name.equals("WidestItem.java") || name.equals("Magnifier.java")) {
                     continue;
                 }
                 var lines = Files.readAllLines(file, StandardCharsets.UTF_8);

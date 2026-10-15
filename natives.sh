@@ -1,6 +1,6 @@
 #!/bin/sh
 # Compiles a module's src/main/native/{common,<os>}/*.{c,m} into <classes dir>/native/<os>/lib<name>.a,
-# where ShimFeature finds it on the class path and links it into the image. The name is the artifact
+# where NativeArchiveFeature finds it on the class path and links it into the image. The name is the artifact
 # id with underscores. The target profiles of the parent pom run it for every module, one without
 # native sources is skipped. The simulator compiles the ios directory.
 # On Android the Java sources under src/main/native/android/dalvik, the classes that run in Dalvik,

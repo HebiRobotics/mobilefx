@@ -1181,8 +1181,8 @@ public class Scrolling {
     private static final double RUBBER_BAND = 0.55;
     // the inverse goes to infinity at a whole viewport
     private static final double MAX_RUBBER_BAND_FRACTION = 0.99;
-    // [px/s] about 27 px past the edge with the bounce spring and 133 px with the absorb's, a faster fling would throw
-    // the content far out
+    // [px/s] above the iOS fit's measured range (overshoot 0.033 s x v, up to about 2400 pt/s on an iPhone 14 Pro), a
+    // faster fling goes no farther than 27 px past the edge with the bounce spring and 133 px with the absorb's
     private static final double MAX_BOUNCE_VELOCITY = 4000;
     private static final double BOUNCE_PRECISION = 0.5;
     // AOSP EdgeEffect (Android 12): LINEAR_STRETCH_INTENSITY, EXP_STRETCH_INTENSITY,

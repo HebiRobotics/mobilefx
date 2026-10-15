@@ -83,7 +83,7 @@ class DevicesPage extends Page {
 
     DevicesPage() {
         super("Devices");
-        getTopBar().setActions(new IconButton(Icons.REFRESH, this::refresh));
+        getTopAppBar().setActions(new IconButton(Icons.REFRESH, this::refresh));
         setFab(new FloatingActionButton(Icons.ADD, this::addDevice));
     }
 
@@ -103,7 +103,7 @@ class DevicesPage extends Page {
 The app bar of a page, with a navigation button, the title and action buttons. On iOS the title is centred and semibold like UINavigationBar's, on Android it sits at the start like Material's top app bar. The shell sets the back button of a pushed page, a chevron on iOS and Material's arrow on Android, and the menu button of the drawer. `setTitleSize(MEDIUM)` or `LARGE` puts a large title above the page's content that collapses into the bar's title while it scrolls: UINavigationBar's large title on iOS, which has one size, and Material 3's medium and large top app bars on Android. It needs a page whose content is a `ScrollPane`. On iOS a page that a finger lets go with the title half under the bar settles so that the title shows whole or not at all. `setContextual(true)` turns the bar into a selection bar in the accent colour, and `setDetail` puts a second bar into the same row for a list beside its detail.
 
 ```java
-page.getTopBar().setTitleSize(TopAppBar.TitleSize.LARGE);
+page.getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
 var selection = new TopAppBar("2 selected");
 selection.setContextual(true);
 ```
@@ -365,16 +365,16 @@ colour.valueProperty().addListener((obs, old, value) -> paint(value));
 
 ## Lists
 
-### ListRow
+### ListItem
 
-A list row with an optional leading node, a title over a muted subtitle, trailing nodes such as badges or a switch, and an accessory at the end. The whole row is the touch target, unless `new ListRow(false)` leaves the taps to its buttons. `addLine` adds a third line, e.g. a progress bar. On iOS it is a UITableViewCell, with a gray highlight that fades after the release and a separator inset to the text. On Android it is Material 3's list item with the ripple and without dividers, unless the row or an ancestor has the style class `dividers`. The `DISCLOSURE` accessory is iOS's chevron of a row that opens a page and shows nothing on Android, `CHECKMARK` is a check in the accent and `DETAIL` an info button that runs `onDetail`.
+A list row with an optional leading node, a title over a muted subtitle, trailing nodes such as badges or a switch, and an accessory at the end. The whole row is the touch target, unless `new ListItem(false)` leaves the taps to its buttons. `addLine` adds a third line, e.g. a progress bar. On iOS it is a UITableViewCell, with a gray highlight that fades after the release and a separator inset to the text. On Android it is Material 3's list item with the ripple and without dividers, unless the row or an ancestor has the style class `dividers`. The `DISCLOSURE` accessory is iOS's chevron of a row that opens a page and shows nothing on Android, `CHECKMARK` is a check in the accent and `DETAIL` an info button that runs `onDetail`.
 
 ```java
-var row = new ListRow();
+var row = new ListItem();
 row.setTitle("Arm");
 row.setSubtitle("3 modules");
 row.getTrailing().getChildren().add(new Badge(Badge.Kind.WARNING, "40 C"));
-row.setAccessory(ListRow.Accessory.DISCLOSURE);
+row.setAccessory(ListItem.Accessory.DISCLOSURE);
 row.gestures().onTap(() -> shell.push(new ArmPage()));
 ```
 
@@ -464,6 +464,8 @@ Every control has a no-argument constructor and plain bean properties, so FXML a
 Pages are code and page bodies are FXML: a `Page` loads its file once and its `getContent()` returns what `FXMLLoader` built, and the shell's tabs stay `addTab` calls. The overlays are declared in the file like any node and shown from the controller with their `show` methods or the shell's `showSheet`, they never show where the file puts them.
 
 In a native image an app that loads the controls from FXML calls `MobileFXML.enableReflection()` once, e.g. in `main` or `start`. That registers the controls' public constructors and methods for reflection, so they need no metadata of their own, and an app that never calls it carries none of it. The app's controllers, their `@FXML` fields and handler methods still need the app's own reflection metadata. The library itself does not depend on `javafx-fxml`, the app brings it.
+
+`MobileFXML` registers only the library's own types. The stock JavaFX types that a file sets as values, such as an `Insets` for a padding, a `Pos` for an alignment, a `Color`, a `Duration` or a `Font`, are created through reflection as well, and which of them a page uses is the app's business, so they go into the app's own metadata, as a `@Reachable` of the reachability annotations or an entry in the `reachability-metadata.json` under the app's `META-INF/native-image`. The same holds for an `fx:constant` of the app's own enums, such as its icon enum. The sampler's `fxml-page.fxml` sets its spacing and padding through `style` and needs none of them, a typical page adds a few.
 
 ```xml
 <VBox xmlns:fx="http://javafx.com/fxml">

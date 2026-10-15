@@ -48,9 +48,9 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         control.addEventFilter(MouseEvent.MOUSE_RELEASED, onBoxReleased);
         registerChangeListener(control.showingProperty(), obs -> activate(null));
         arrowButton = Skins.part(this, "arrow-button");
-        registerChangeListener(control.itemsProperty(), obs -> longestItem.setItems(control.getItems()));
+        registerChangeListener(control.itemsProperty(), obs -> widest.setItems(control.getItems()));
         registerChangeListener(control.converterProperty(), obs -> control.requestLayout());
-        longestItem.setItems(control.getItems());
+        widest.setItems(control.getItems());
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -87,7 +87,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         }
         // the stock cells show the converter's text, an app's own may show anything
         double longestBox = display instanceof ListCell<?> cell && control.getButtonCell() == null && control.getCellFactory() == null
-                ? around + cell.snappedLeftInset() + longestItem.textWidth(cell.getFont(), control.getConverter()) + cell.snappedRightInset()
+                ? around + cell.snappedLeftInset() + widest.textWidth(cell.getFont(), control.getConverter()) + cell.snappedRightInset()
                 : 0;
         return Math.max(closed ? stock : Math.max(box, closedListWidth), longestBox);
     }
@@ -103,7 +103,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
             sceneMenu.hide();
         }
         activate(null);
-        longestItem.dispose();
+        widest.dispose();
         super.dispose();
     }
 
@@ -257,7 +257,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     private final EventHandler<MouseEvent> onBoxPressed = this::boxPressed;
     private final EventHandler<MouseEvent> onBoxReleased = this::boxReleased;
     private final Region arrowButton;
-    private final LongestItem<T> longestItem = new LongestItem<>(() -> getSkinnable().requestLayout());
+    private final WidestItem<T> widest = new WidestItem<>(() -> getSkinnable().requestLayout());
     private final StyleableObjectProperty<BoxWidth> width = BoxWidth.property(this, getSkinnable(), WIDTH);
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     // [px] the list's pref width while it was still in the box's scene

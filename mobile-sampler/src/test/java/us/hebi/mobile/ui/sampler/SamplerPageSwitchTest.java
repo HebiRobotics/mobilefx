@@ -108,7 +108,7 @@ public class SamplerPageSwitchTest {
             var sheet = frame.getContent();
 
             search.setText("menu");
-            assertEquals(List.of("Menus", "Menus", "Checks", "Open menu button", "Menus at the bottom", "Long menus"), names(pages));
+            assertEquals(List.of("Menus", "Menus", "Checks", "Open menu button", "Menus at the bottom", "Long menus", "Edit menu"), names(pages));
             search.setText("no such page");
             assertEquals(List.of(), names(pages));
 

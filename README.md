@@ -6,7 +6,7 @@ This is a try-out, not a release. Its purpose is to compare two ways of deliveri
 
 ## What is in here
 
-`mobile-platform` is the base every module needs. Its Java part holds the directories the host hands over, the app state, and the device with its screen, orientation and dark appearance, and it contains ShimFeature, which links every archive under `native/<os>/` on the class path into the image, and AttachFeature, which reads what a jar carries under `META-INF/substrate` and writes the Android library an app depends on. Its Android part is the class `MobileHost`, whose `start` loads the library, creates the isolate and passes the app's directories. An iOS host calls `mobile_platform_start()`, which does the same from inside the library.
+`mobile-platform` is the base every module needs. Its Java part holds the directories the host hands over, the app state, and the device with its screen, orientation and dark appearance, and it contains NativeArchiveFeature, which links every archive under `native/<os>/` on the class path into the image, and AttachFeature, which reads what a jar carries under `META-INF/substrate` and writes the Android library an app depends on. Its Android part is the class `MobileHost`, whose `start` loads the library, creates the isolate and passes the app's directories. An iOS host calls `mobile_platform_start()`, which does the same from inside the library.
 
 `mobile-stub-inimage` delivers its native code inside the image. Its C and Objective-C sources under `src/main/native` are compiled by Maven into an archive in the jar, and the app's library ends up containing them. Everything else it needs is in its jar in the layout of Gluon Attach, described below: the class with the Android API calls, a permission, a dependency, its JNI registration and an `Info.plist` entry.
 
@@ -20,7 +20,7 @@ This is a try-out, not a release. Its purpose is to compare two ways of deliveri
 
 `mobile-network` is the first module for an OS service, in the layout of the first stub. `MobileNetwork` takes and releases Android's WiFi multicast lock, without which some phones drop multicast and broadcast packets, and sets a UDP socket's receive buffer, which the JDK caps at 64 KB on iOS. For that buffer the iOS image reads the socket's descriptor from the JDK's own classes through a substitution. Where it finds none the JDK's buffer stays. The module brings the `INTERNET` and `CHANGE_WIFI_MULTICAST_STATE` permissions and the local network usage description.
 
-`mobile-sensors` has the motion sensors: accelerometer, linear acceleration, gyroscope, magnetometer, orientation and pressure, each started with its own rate and listener as `MobileSensors.start(sensor, rateHz, listener)`. A thread of the image pulls the samples from the OS in batches and calls the listeners with the values and the OS's timestamp, so a sample allocates nothing and does not pass through Dalvik. On Android the natives read the NDK's sensor queue. On iOS CoreMotion's handlers write into a buffer that the thread reads, and one device motion update serves the accelerometer, linear acceleration, gyroscope and orientation, so those four share a rate. The pressure needs the Motion and Fitness permission there, which `requestPressure` asks for.
+`mobile-sensors` has the motion sensors: accelerometer, linear acceleration, gyroscope, magnetometer, orientation and pressure, each started with its own rate and listener as `MobileSensors.start(sensor, rateHz, listener)`. A thread of the image pulls the samples from the OS in batches and calls the listeners with the values and the OS's timestamp, so a sample allocates nothing and does not pass through Dalvik. On Android the natives read the NDK's sensor queue. On iOS CoreMotion's handlers write into a buffer that the thread reads, and one device motion update serves the accelerometer, linear acceleration, gyroscope and orientation, so those four share a rate. The pressure needs the Motion and Fitness permission there, which `requestPressurePermission` asks for.
 
 `example-services` is a JavaFX app with a page per service module, built and hosted like `example-jfx`.
 
@@ -173,6 +173,6 @@ The convention has no place for an activity, a service or a provider of a module
 
 The base also defines the accessors that Attach's natives expect from Substrate's launcher, `substrateGetAndroidVM` and `substrateGetActivity` among them. That is not enough to run an Attach service yet. What is missing is listed in the try-out's notes.
 
-The base jar brings its own native-image arguments, so an app passes none for ShimFeature or AttachFeature. What stays in the parent pom's profiles is what a jar cannot know: the target platform, the compiler and where the unpacked archives go.
+The base jar brings its own native-image arguments, so an app passes none for NativeArchiveFeature or AttachFeature. What stays in the parent pom's profiles is what a jar cannot know: the target platform, the compiler and where the unpacked archives go.
 
 The graalvm-static-mobile dependency is not released yet and has to be in the local Maven repository.

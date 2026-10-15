@@ -455,7 +455,7 @@ public final class MobileHost {
         }
     }
 
-    // The ints of MobilePlatform in the image, and the Activity natives in the image reach the UI through.
+    // The codes of MobilePlatform.AppState in the image, and the Activity natives in the image reach the UI through.
     // RequestActivity does not count: the app's activity stays the current one and is paused meanwhile
     private static final class AppState implements Application.ActivityLifecycleCallbacks {
 

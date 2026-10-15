@@ -245,7 +245,7 @@ public class ShellKeyboardTest {
                 MobileRoot.of(shell).resize(PHONE_WIDTH, HEIGHT);
                 layOut(shell);
                 var frame = shell.lookup(".frame");
-                var bar = shell.getCurrentPage().getTopBar();
+                var bar = shell.getCurrentPage().getTopAppBar();
                 last.requestFocus();
                 double overlap = bounds(last).getMaxY() - (HEIGHT - KEYBOARD);
                 assertTrue(overlap > 0 && bounds(last).getMaxY() < HEIGHT, platform + " where the keyboard will be: " + bounds(last));

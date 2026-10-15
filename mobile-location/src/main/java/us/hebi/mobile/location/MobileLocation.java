@@ -161,7 +161,7 @@ public final class MobileLocation {
      * @return whether the location may be started. On Android completed already where nobody is
      * asked, otherwise and on iOS on the host's main thread
      */
-    public static CompletableFuture<Boolean> request() {
+    public static CompletableFuture<Boolean> requestPermission() {
         if (Platform.includedIn(Platform.ANDROID.class)) {
             // false with only the approximate one of the two granted
             return MobilePlatform.requestPermissions(FINE_LOCATION, COARSE_LOCATION)

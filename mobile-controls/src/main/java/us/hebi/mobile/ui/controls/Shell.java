@@ -223,7 +223,7 @@ public class Shell extends StackPane {
         tabs.add(tab);
         chrome.addTab(tab.button);
         if (drawer != null) {
-            root.getTopBar().setNavigation(menuButton());
+            root.getTopAppBar().setNavigation(menuButton());
         }
         if (current == null) {
             select(tab);
@@ -342,7 +342,7 @@ public class Shell extends StackPane {
     public void setDrawer(NavigationDrawer drawer) {
         this.drawer = drawer;
         for (Tab tab : tabs) {
-            tab.stack.getLast().getTopBar().setNavigation(drawer == null ? null : menuButton());
+            tab.stack.getLast().getTopAppBar().setNavigation(drawer == null ? null : menuButton());
         }
     }
 
@@ -516,9 +516,9 @@ public class Shell extends StackPane {
 
     // a page that was pushed before keeps its button
     private void setBackButton(Page page) {
-        var navigation = page.getTopBar().getNavigation();
+        var navigation = page.getTopAppBar().getNavigation();
         if (navigation == null || !navigation.getStyleClass().contains("back-button")) {
-            page.getTopBar().setNavigation(backButton());
+            page.getTopAppBar().setNavigation(backButton());
         }
     }
 
@@ -626,7 +626,7 @@ public class Shell extends StackPane {
     private void leave(Page previous) {
         if (previous != null) {
             previous.onHide();
-            Chrome.setBarVisible(previous.getTopBar(), true);
+            Chrome.setBarVisible(previous.getTopAppBar(), true);
             chrome.setVisible(true);
         }
     }
@@ -640,7 +640,7 @@ public class Shell extends StackPane {
     private static VBox createView(Page page) {
         var content = page.getContent();
         if (content instanceof ScrollPane scroll) {
-            page.getTopBar().collapseWith(scroll);
+            page.getTopAppBar().collapseWith(scroll);
         }
         var fab = page.getFab();
         if (fab != null && page.getBottomBar() != null) {
@@ -651,9 +651,9 @@ public class Shell extends StackPane {
             var area = new StackPane(content, fab);
             area.setAlignment(Pos.TOP_LEFT);
             content = area;
-            page.getTopBar().setFabAction(fab.toolbarButton());
+            page.getTopAppBar().setFabAction(fab.toolbarButton());
         }
-        var view = new VBox(page.getTopBar(), content);
+        var view = new VBox(page.getTopAppBar(), content);
         view.getStyleClass().add("page");
         VBox.setVgrow(content, Priority.ALWAYS);
         inset(view, page);

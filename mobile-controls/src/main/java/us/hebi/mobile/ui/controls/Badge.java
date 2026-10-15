@@ -15,6 +15,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 @Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class Badge extends Label {
 
+    @Reachable(condition = MobileFXML.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum Kind {OK, WARNING, ERROR, MUTED}
 
     public Badge() {

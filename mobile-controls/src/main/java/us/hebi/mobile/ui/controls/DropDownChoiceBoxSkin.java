@@ -61,9 +61,9 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
             }
             stock.accept(observable);
         });
-        registerChangeListener(control.itemsProperty(), observable -> longest.setItems(control.getItems()));
+        registerChangeListener(control.itemsProperty(), observable -> widest.setItems(control.getItems()));
         registerChangeListener(control.converterProperty(), observable -> control.requestLayout());
-        longest.setItems(control.getItems());
+        widest.setItems(control.getItems());
         control.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         control.addEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
     }
@@ -81,7 +81,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
     public void dispose() {
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
-        longest.dispose();
+        widest.dispose();
         if (sceneMenu != null) {
             sceneMenu.hide();
         }
@@ -119,7 +119,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         for (Node child : getChildren()) {
             width += child == label && this.width.get() == BoxWidth.WIDEST
                     ? Math.max(label.prefWidth(-1), label.snappedLeftInset()
-                    + longest.textWidth(label.getFont(), getSkinnable().getConverter()) + label.snappedRightInset())
+                    + widest.textWidth(label.getFont(), getSkinnable().getConverter()) + label.snappedRightInset())
                     : child.prefWidth(-1);
         }
         return leftInset + width + rightInset;
@@ -183,7 +183,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
 
     private final Label label;
     private final Region openButton;
-    private final LongestItem<T> longest = new LongestItem<>(() -> getSkinnable().requestLayout());
+    private final WidestItem<T> widest = new WidestItem<>(() -> getSkinnable().requestLayout());
     private final StyleableObjectProperty<BoxWidth> width = BoxWidth.property(this, getSkinnable(), WIDTH);
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private final StyleableBooleanProperty groupTitles = new SimpleStyleableBooleanProperty(GROUP_TITLES, this, "groupTitles", true);

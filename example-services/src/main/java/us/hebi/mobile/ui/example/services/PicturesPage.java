@@ -32,7 +32,7 @@ class PicturesPage extends VBox {
         remove.setOnAction(event -> removePictures());
 
         said.setWrapText(true);
-        said.setText(MobilePictures.canTakePicture() ? "can take a picture" : "cannot take a picture");
+        said.setText(MobilePictures.isAvailable() ? "can take a picture" : "cannot take a picture");
         getChildren().addAll(new FlowPane(12, 12, take, remove), said);
     }
 

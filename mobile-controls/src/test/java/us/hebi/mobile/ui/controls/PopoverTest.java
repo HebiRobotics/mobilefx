@@ -216,7 +216,7 @@ public class PopoverTest {
             });
             assertNull(popover.getParent(), "pushed");
 
-            popover.show(shell.getCurrentPage().getTopBar());
+            popover.show(shell.getCurrentPage().getTopAppBar());
             shell.popToRoot();
             assertNull(popover.getParent(), "popped to the root");
         });

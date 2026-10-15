@@ -93,7 +93,7 @@
   $tab-bar-hairline: false
 );
 // Material 3's one-, two- and three-line list items, the headline in the regular weight
-@use "mobile/list-row" with (
+@use "mobile/list-item" with (
   $platform: android,
   $height-one: 56px,
   $height-two: 72px,

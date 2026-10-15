@@ -6522,88 +6522,88 @@ Text {
   }
 }
 /* generated from mobile-styles/src/android.scss by the build, do not edit */
-.list-row {
-  -color-list-row-bg-selected: -color-accent-subtle;
+.list-item {
+  -color-list-item-bg-selected: -color-accent-subtle;
   -fx-min-height: 56px;
   -fx-alignment: center-left;
   -fx-spacing: 16px;
   -fx-padding: 8px 16px;
   -fx-background-color: -color-bg-default;
 }
-.list-row:two-line {
+.list-item:two-line {
   -fx-min-height: 72px;
 }
-.list-row:three-line {
+.list-item:three-line {
   -fx-min-height: 88px;
 }
-.list-row .text {
+.list-item .text {
   -fx-alignment: center-left;
   -fx-spacing: 1px;
 }
-.list-row .title {
+.list-item .title {
   -fx-font-weight: normal;
 }
-.list-row .title, .type-body {
+.list-item .title, .type-body {
   -fx-font-size: 16px;
 }
 
-.list-row .subtitle {
+.list-item .subtitle {
   -fx-text-fill: -color-fg-muted;
 }
-.list-row .subtitle, .type-secondary {
+.list-item .subtitle, .type-secondary {
   -fx-font-size: 14px;
 }
 
-.list-row .trailing {
+.list-item .trailing {
   -fx-alignment: center-right;
   -fx-spacing: 6px;
 }
-.list-row > .accessory {
+.list-item > .accessory {
   -fx-alignment: center;
 }
-.list-row > .accessory.checkmark .icon, .list-row > .accessory.detail .icon {
+.list-item > .accessory.checkmark .icon, .list-item > .accessory.detail .icon {
   -fx-border-color: -color-accent-fg;
   -fx-border-width: 2.2;
 }
-.list-row > .accessory > .icon-button {
+.list-item > .accessory > .icon-button {
   -fx-min-height: 0;
   -fx-max-height: -1;
 }
-.list-row > .accessory.disclosure .icon {
+.list-item > .accessory.disclosure .icon {
   -fx-translate-x: 3px;
   -fx-border-color: -color-fg-subtle;
   -fx-border-width: 2.2;
 }
-.list-row > .accessory.disclosure {
+.list-item > .accessory.disclosure {
   visibility: hidden;
 }
-.list-row > .divider {
+.list-item > .divider {
   -fx-pref-height: 1px;
   -fx-background-color: -color-border-default;
   visibility: hidden;
 }
-.list-row > .ripple {
+.list-item > .ripple {
   -fx-opacity: 0;
 }
-.list-row > .ripple:showing {
+.list-item > .ripple:showing {
   -fx-opacity: 0.1;
 }
-.list-row > .ripple > .wave {
+.list-item > .ripple > .wave {
   -fx-fill: -color-fg-default;
 }
-.list-row:selected {
-  -fx-background-color: -color-list-row-bg-selected;
+.list-item:selected {
+  -fx-background-color: -color-list-item-bg-selected;
 }
 
-.dividers .list-row > .divider, .list-row.dividers > .divider {
+.dividers .list-item > .divider, .list-item.dividers > .divider {
   visibility: visible;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .list-row {
+  .list-item {
     transition: -fx-background-color 200ms ease-out;
   }
-  .list-row:active {
+  .list-item:active {
     transition: all 0ms;
   }
 }

@@ -37,6 +37,7 @@ public class TopAppBar extends HBox {
      * SMALL is the title in the bar. MEDIUM and LARGE are Material 3's medium and large top app bars on
      * Android and both UINavigationBar's large title on iOS, which has one size.
      */
+    @Reachable(condition = MobileFXML.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum TitleSize {SMALL, MEDIUM, LARGE}
 
     public TopAppBar() {

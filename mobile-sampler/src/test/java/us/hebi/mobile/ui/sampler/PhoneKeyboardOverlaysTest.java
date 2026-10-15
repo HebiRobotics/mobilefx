@@ -19,7 +19,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.FxPlatform;
-import us.hebi.mobile.ui.controls.ListRow;
+import us.hebi.mobile.ui.controls.ListItem;
 import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
@@ -146,7 +146,7 @@ public class PhoneKeyboardOverlaysTest {
         var phone = Phone.GALAXY_S20;
         var sampler = new PhoneSampler(phone, "Keyboard pan");
         var frame = FxPlatform.runAndWait(() -> sampler.shell.lookup(".frame"));
-        var bar = FxPlatform.runAndWait(() -> sampler.shell.getCurrentPage().getTopBar());
+        var bar = FxPlatform.runAndWait(() -> sampler.shell.getCurrentPage().getTopAppBar());
         var tabs = FxPlatform.runAndWait(() -> sampler.shell.lookup(".tab-bar"));
         var note = sampler.focus("Note");
         var rest = FxPlatform.runAndWait(() -> bounds(note));
@@ -336,6 +336,7 @@ public class PhoneKeyboardOverlaysTest {
                 bar.setMinHeight(phone.pageTop - phone.safeArea.getTop());
                 shell.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
                 shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+                root.setMinHeight(0);
                 var frame = new BorderPane();
                 frame.setPadding(phone.safeArea);
                 frame.setTop(bar);
@@ -404,7 +405,7 @@ public class PhoneKeyboardOverlaysTest {
 
         void assertRootsAndPageInPlace() {
             assertRootsInPlace();
-            assertEquals(phone.pageTop, bounds(shell.getCurrentPage().getTopBar()).getMinY(), phone + " top bar stays at the page's top");
+            assertEquals(phone.pageTop, bounds(shell.getCurrentPage().getTopAppBar()).getMinY(), phone + " top bar stays at the page's top");
         }
 
         // neither root grows below the scene for the page, which cannot shrink above the keyboard
@@ -428,8 +429,8 @@ public class PhoneKeyboardOverlaysTest {
 
     }
 
-    private static ListRow row(Node content, String title) {
-        return content.lookupAll(".list-row").stream().map(ListRow.class::cast)
+    private static ListItem row(Node content, String title) {
+        return content.lookupAll(".list-item").stream().map(ListItem.class::cast)
                 .filter(row -> title.equals(row.getTitle())).findFirst().orElseThrow();
     }
 

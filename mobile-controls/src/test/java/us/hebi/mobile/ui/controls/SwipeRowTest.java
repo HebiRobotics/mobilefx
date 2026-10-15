@@ -35,7 +35,7 @@ public class SwipeRowTest {
     @Test
     public void settlesByTheTheme() throws Exception {
         var row = FxPlatform.runAndWait(() -> {
-            var created = new ListRow();
+            var created = new ListItem();
             created.setTitle("Row");
             return created;
         });
@@ -82,9 +82,9 @@ public class SwipeRowTest {
             boolean ios = platform == MobileOs.IOS;
             var taps = new AtomicInteger();
             var actions = new AtomicInteger();
-            var first = FxPlatform.runAndWait(() -> new ListRow());
-            var second = FxPlatform.runAndWait(() -> new ListRow());
-            var other = FxPlatform.runAndWait(() -> new ListRow());
+            var first = FxPlatform.runAndWait(() -> new ListItem());
+            var second = FxPlatform.runAndWait(() -> new ListItem());
+            var other = FxPlatform.runAndWait(() -> new ListItem());
             var swipe = FxPlatform.runAndWait(() -> new SwipeRow(first).action(Icons.CLOSE, "Delete", "delete", actions::incrementAndGet));
             var next = FxPlatform.runAndWait(() -> new SwipeRow(second).action(Icons.CLOSE, "Delete", "delete", () -> {
             }));
@@ -141,7 +141,7 @@ public class SwipeRowTest {
             boolean ios = platform == MobileOs.IOS;
             var deletes = new AtomicInteger();
             var others = new AtomicInteger();
-            var row = FxPlatform.runAndWait(() -> new ListRow());
+            var row = FxPlatform.runAndWait(() -> new ListItem());
             var swipe = FxPlatform.runAndWait(() -> new SwipeRow(row)
                     .action(Icons.CLOSE, "Delete", "delete", deletes::incrementAndGet)
                     .action(Icons.REFRESH, "Again", "again", others::incrementAndGet));
@@ -287,7 +287,7 @@ public class SwipeRowTest {
 
     // a row with one action in a scene that jumps, so a release shows at once how it settles
     private static SwipeRow swipeRow(MobileOs platform) {
-        var swipe = new SwipeRow(new ListRow()).action(Icons.CLOSE, "Delete", "delete", () -> {
+        var swipe = new SwipeRow(new ListItem()).action(Icons.CLOSE, "Delete", "delete", () -> {
         });
         var root = new VBox(swipe);
         var scene = new Scene(root, 393, 600);

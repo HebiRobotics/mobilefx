@@ -29,10 +29,10 @@ class CameraPage extends VBox {
     CameraPage() {
         super(24);
         Button askCamera = new Button("Ask camera");
-        askCamera.setOnAction(event -> MobileCamera.requestCamera().thenAcceptAsync(
+        askCamera.setOnAction(event -> MobileCamera.requestCameraPermission().thenAcceptAsync(
                 granted -> say("camera " + (granted ? "allowed" : "denied")), Platform::runLater));
         Button askMicrophone = new Button("Ask microphone");
-        askMicrophone.setOnAction(event -> MobileCamera.requestMicrophone().thenAcceptAsync(
+        askMicrophone.setOnAction(event -> MobileCamera.requestMicrophonePermission().thenAcceptAsync(
                 granted -> say("microphone " + (granted ? "allowed" : "denied")), Platform::runLater));
         Button start = new Button("Start");
         start.setOnAction(event -> {

@@ -22,7 +22,7 @@ class LocationPage extends VBox {
     LocationPage() {
         super(24);
         Button ask = new Button("Ask for location");
-        ask.setOnAction(event -> MobileLocation.request().thenAcceptAsync(
+        ask.setOnAction(event -> MobileLocation.requestPermission().thenAcceptAsync(
                 granted -> say("location " + (granted ? "allowed" : "denied")), Platform::runLater));
         Button start = new Button("Start location");
         start.setOnAction(event -> {

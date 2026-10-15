@@ -16,12 +16,12 @@ import javafx.util.StringConverter;
  * @author Florian Enner
  * @since 13 Oct 2026
  */
-final class LongestItem<T> {
+final class WidestItem<T> {
 
     /**
      * @param onChange after the items changed, e.g. to measure the box again
      */
-    LongestItem(Runnable onChange) {
+    WidestItem(Runnable onChange) {
         this.onChange = onChange;
     }
 

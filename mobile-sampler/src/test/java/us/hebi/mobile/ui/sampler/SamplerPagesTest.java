@@ -221,7 +221,7 @@ public class SamplerPagesTest {
             {"Overlays", "Overlays", null},
             {"Stacked overlays", "Stacked overlays", null},
             {"Library rows", "Lists", "Library rows"},
-            {"List rows", "Lists", "List rows"},
+            {"List items", "Lists", "List items"},
             // its sheets and its snackbar are the Sheets page
             {"Library forms", "Forms", null},
             {"Library forms", "Sheets", null},
@@ -237,6 +237,7 @@ public class SamplerPagesTest {
             {"Popover", "Popover", null},
             {"Popover compact", "Popover compact", null},
             {"Wide shell", "Wide shell", null},
+            {"Edit menu", "Edit menu", null},
             {"FXML", "FXML", null}};
 
 }

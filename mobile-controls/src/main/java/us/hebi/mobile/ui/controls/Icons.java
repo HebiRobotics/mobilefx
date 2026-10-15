@@ -3,6 +3,8 @@ package us.hebi.mobile.ui.controls;
 import javafx.scene.Node;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.SVGPath;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.regex.Pattern;
 
@@ -13,6 +15,7 @@ import java.util.regex.Pattern;
  * @author Florian Enner
  * @since 07 Oct 2026
  */
+@Reachable(condition = MobileFXML.class, memberAccess = MemberAccess.ALL_PUBLIC_FIELDS)
 public enum Icons implements Icon {
 
     BACK("Back", "M15 5l-7 7 7 7"),

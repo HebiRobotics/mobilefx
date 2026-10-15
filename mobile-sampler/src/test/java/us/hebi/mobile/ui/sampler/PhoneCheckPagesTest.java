@@ -44,7 +44,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.FxPlatform;
 import us.hebi.mobile.ui.controls.KeyboardLift;
-import us.hebi.mobile.ui.controls.ListRow;
+import us.hebi.mobile.ui.controls.ListItem;
 import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
@@ -113,10 +113,10 @@ public class PhoneCheckPagesTest {
                 shell.finishTransitions();
                 var pushed = shell.getCurrentPage();
                 assertNotSame(first, pushed, phone.name());
-                assertTrue(pushed.getTopBar().lookupAll(".label").stream()
+                assertTrue(pushed.getTopAppBar().lookupAll(".label").stream()
                         .anyMatch(label -> "Pushed".equals(((Label) label).getText())), phone + " title");
-                assertNotNull(pushed.getTopBar().lookup(".back-button"), phone + " back button");
-                assertEquals(4, pushed.getContent().lookupAll(".list-row").size(), phone + " rows");
+                assertNotNull(pushed.getTopAppBar().lookup(".back-button"), phone + " back button");
+                assertEquals(4, pushed.getContent().lookupAll(".list-item").size(), phone + " rows");
                 assertTrue(shell.back(), phone.name());
                 assertSame(first, shell.getCurrentPage(), phone.name());
             });
@@ -311,7 +311,7 @@ public class PhoneCheckPagesTest {
                 var shell = (Shell) content.lookup(".shell");
                 assertEquals(Shell.WidthClass.COMPACT, shell.widthClassProperty().get(), phone.name());
                 assertFalse(shell.getCurrentPage().getContent() instanceof ScrollPane, phone + " nothing to scroll");
-                var top = shell.getCurrentPage().getTopBar();
+                var top = shell.getCurrentPage().getTopAppBar();
                 double from = top.localToScene(top.getLayoutBounds()).getMaxY();
                 double to = sceneBounds(shell.lookup(".tab-bar")).getMinY();
                 for (String title : STACKED_ROWS) {
@@ -421,6 +421,24 @@ public class PhoneCheckPagesTest {
                 assertFalse(back(content), phone.name());
             });
         }
+    }
+
+    // The S20 in landscape, the navigation bar on the right and the cutout on the left (inset read off the
+    // sampler's shot): the rows are taller than the area below the bar, the snackbar still shows above the screen's end
+    @Test
+    public void stackedOverlaysSnackbarOnTheScreenInLandscape() throws Exception {
+        var safeArea = new Insets(24, 48, 0, 24);
+        var content = showInThePhoneSampler(MobileOs.ANDROID, 800, 360, safeArea, 98, "Stacked overlays");
+        FxPlatform.runAndWait(() -> {
+            var shell = (Shell) content.lookup(".shell");
+            assertTrue(shell.lookup(".rail").isVisible() && !shell.lookup(".tab-bar").isVisible(), "the rail in place of the tab bar");
+            tap(row(content, "Snackbar"));
+            content.getScene().getRoot().applyCss();
+            content.getScene().getRoot().layout();
+            var bar = sceneBounds(content.lookup(".snackbar .bar"));
+            assertTrue(bar.getMinY() >= safeArea.getTop() && bar.getMaxY() <= 360 - safeArea.getBottom(),
+                    "the snackbar on the screen " + bar);
+        });
     }
 
     // The sampler's bar is content of its root as an app's own bars, so the scrim of a calendar or a dialog covers
@@ -634,9 +652,14 @@ public class PhoneCheckPagesTest {
     // The page in the phone's theme in the phone sampler's root, below its bar, at the bottom of the headless
     // screen: a shell fills the area, another page lies at the top of the scroll pane
     private static Region showInThePhoneSampler(Phone phone, String name) throws Exception {
+        return showInThePhoneSampler(phone.platform, phone.width, phone.height, phone.safeArea, phone.pageTop, name);
+    }
+
+    private static Region showInThePhoneSampler(MobileOs platform, double width, double height, Insets safeArea, double pageTop,
+                                                 String name) throws Exception {
         var content = FxPlatform.runAndWait(() -> {
-            MobileTheme.setPlatform(phone.platform);
-            MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(phone.safeArea));
+            MobileTheme.setPlatform(platform);
+            MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(safeArea));
             return SamplerPages.all().stream().filter(page -> page.getName().equals(name)).findFirst().orElseThrow().create();
         });
         var scene = FxPlatform.showScene(() -> {
@@ -644,12 +667,13 @@ public class PhoneCheckPagesTest {
             var chrome = new ToggleButton("Dark");
             chrome.setId(CHROME);
             var bar = new StackPane(chrome);
-            bar.setMinHeight(phone.pageTop - phone.safeArea.getTop());
-            bar.setMaxHeight(phone.pageTop - phone.safeArea.getTop());
+            bar.setMinHeight(pageTop - safeArea.getTop());
+            bar.setMaxHeight(pageTop - safeArea.getTop());
             Region area;
             if (content.lookup(".shell") instanceof Shell shell) {
                 shell.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
                 shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+                content.setMinHeight(0);
                 area = content;
             } else {
                 var page = new StackPane(content);
@@ -661,15 +685,15 @@ public class PhoneCheckPagesTest {
             // the phone sampler's root is the scene's and holds its bar and the page between the system's bars, the
             // page after the bar
             var frame = new BorderPane();
-            frame.setPadding(phone.safeArea);
+            frame.setPadding(safeArea);
             frame.setTop(bar);
             frame.setCenter(area);
             return new Scene(new MobileRoot(frame));
-        }, phone.width, phone.height);
+        }, width, height);
         FxPlatform.runAndWait(() -> {
             stage = scene.getWindow();
             // the phone's screen ends where the headless one does, which is all the stock fix of a menu knows
-            stage.setY(Screen.getPrimary().getVisualBounds().getMaxY() - phone.height);
+            stage.setY(Screen.getPrimary().getVisualBounds().getMaxY() - height);
         });
         FxPlatform.waitForEvents();
         return content;
@@ -681,8 +705,8 @@ public class PhoneCheckPagesTest {
                 .filter(scroll -> scroll.getContent() instanceof HBox).findFirst().orElseThrow();
     }
 
-    private static ListRow row(Node content, String title) {
-        return content.lookupAll(".list-row").stream().map(ListRow.class::cast)
+    private static ListItem row(Node content, String title) {
+        return content.lookupAll(".list-item").stream().map(ListItem.class::cast)
                 .filter(row -> title.equals(row.getTitle())).findFirst().orElseThrow();
     }
 

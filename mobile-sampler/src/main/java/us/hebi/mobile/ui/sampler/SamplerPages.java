@@ -65,7 +65,7 @@ import us.hebi.mobile.ui.controls.FormField;
 import us.hebi.mobile.ui.controls.IconButton;
 import us.hebi.mobile.ui.controls.Icons;
 import us.hebi.mobile.ui.controls.InputChip;
-import us.hebi.mobile.ui.controls.ListRow;
+import us.hebi.mobile.ui.controls.ListItem;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.NavigationDrawer;
 import us.hebi.mobile.ui.controls.Page;
@@ -165,7 +165,7 @@ public class SamplerPages {
                 new SamplerPage(CONTROLS, "Pickers", () -> merged(pickers(), part("Date and time", dateAndTime()))),
                 new SamplerPage(CONTROLS, "Calendar", SamplerPages::calendar),
                 new SamplerPage(MENUS, "Menus", () -> merged(menus(), part("Context menu", contextMenu()))),
-                new SamplerPage(LISTS, "Lists", () -> refreshing(merged(lists(), part("List rows", listRows()), part("Library rows", libraryRows())))),
+                new SamplerPage(LISTS, "Lists", () -> refreshing(merged(lists(), part("List items", listItems()), part("Library rows", libraryRows())))),
                 new SamplerPage(LISTS, "Long list", SamplerPages::longList),
                 new SamplerPage(LISTS, "Cards", () -> merged(cards(), part("Carousel", carousels()))),
                 new SamplerPage(LISTS, "Forms", SamplerPages::forms),
@@ -188,7 +188,8 @@ public class SamplerPages {
                 new SamplerPage(CHECKS, "Popover compact", SamplerPages::popoverCompact),
                 new SamplerPage(CHECKS, "Medium title scrolled", SamplerPages::mediumTitleScrolled),
                 new SamplerPage(CHECKS, "Tab bar list", SamplerPages::tabBarList),
-                new SamplerPage(CHECKS, "Text", SamplerPages::text)));
+                new SamplerPage(CHECKS, "Text", SamplerPages::text),
+                new SamplerPage(CHECKS, "Edit menu", SamplerPages::editMenu)));
         if (FxmlPage.ON) {
             pages.add(new SamplerPage(CHECKS, "FXML", FxmlPage::create));
         }
@@ -267,11 +268,18 @@ public class SamplerPages {
         area.setPrefRowCount(3);
         var query = new SearchBar();
         query.setText("Arm");
+        // last, so the rows above stay where the phone scripts find them
+        var readOnly = new TextField("Read only");
+        readOnly.setEditable(false);
+        var readOnlyArea = new TextArea("A read-only text of several lines\nthat can be selected and copied\nbut not typed into");
+        readOnlyArea.setEditable(false);
+        readOnlyArea.setPrefRowCount(3);
         return column(
                 section("TextField"), new TextField("Text"), prompt, labelled, disabled,
                 section("PasswordField"), password,
                 section("TextArea"), area,
-                section("SearchBar"), new SearchBar(), query);
+                section("SearchBar"), new SearchBar(), query,
+                section("Read only"), readOnly, readOnlyArea);
     }
 
     private static Region selection() {
@@ -362,11 +370,15 @@ public class SamplerPages {
         var range = new WheelDatePicker(LocalDate.of(2026, 10, 12));
         range.setMin(LocalDate.of(2026, 3, 15));
         range.setMax(LocalDate.of(2027, 2, 10));
+        // last, so the rows above stay where the phone scripts find them
+        var clock12 = new TimePicker(LocalTime.of(11, 58));
+        clock12.setUse24Hour(false);
         return column(
                 section("TimePicker, the locale's clock"), new TimePicker(LocalTime.of(9, 41)),
                 section("TimePicker, 24 hours in steps of 5 minutes"), clock24,
                 section("WheelDatePicker"), new WheelDatePicker(LocalDate.of(2026, 10, 12)),
-                section("WheelDatePicker, Mar 15 to Feb 10 next year"), range);
+                section("WheelDatePicker, Mar 15 to Feb 10 next year"), range,
+                section("TimePicker, 12 hours"), clock12);
     }
 
     // on a page of its own, where the phone checks open the DatePicker's calendar whole on the screen, as the snapshots do
@@ -591,9 +603,9 @@ public class SamplerPages {
     // below the phone sampler's bar without scrolling.
     private static Region stackedOverlays() {
         var shell = pageShell();
-        var snackbar = listRow("Snackbar", null, ListRow.Accessory.NONE);
+        var snackbar = listItem("Snackbar", null, ListItem.Accessory.NONE);
         snackbar.gestures().onTap(() -> undoSnackbar("Arm deleted").show(shell));
-        var sheet = listRow("Sheet with field", null, ListRow.Accessory.NONE);
+        var sheet = listItem("Sheet with field", null, ListItem.Accessory.NONE);
         sheet.gestures().onTap(() -> {
             var name = nameField();
             VBox.setMargin(name, new Insets(0, 20, 12, 20));
@@ -603,7 +615,7 @@ public class SamplerPages {
             content.getChildren().add(name);
             shell.showSheet(content.buttons(alertButton(shell), over));
         });
-        var dialog = listRow("Dialog with field", null, ListRow.Accessory.NONE);
+        var dialog = listItem("Dialog with field", null, ListItem.Accessory.NONE);
         dialog.gestures().onTap(() -> {
             var pane = new DialogPane();
             pane.setHeaderText("Dialog with field");
@@ -616,9 +628,9 @@ public class SamplerPages {
         var bubble = new VBox(8, new Label("A popover"), alertButton(shell));
         bubble.setPadding(new Insets(16));
         var popover = new Popover(bubble);
-        var pointed = listRow("Popover", null, ListRow.Accessory.NONE);
+        var pointed = listItem("Popover", null, ListItem.Accessory.NONE);
         pointed.gestures().onTap(() -> popover.show(pointed));
-        var side = listRow("Side sheet", null, ListRow.Accessory.NONE);
+        var side = listItem("Side sheet", null, ListItem.Accessory.NONE);
         side.gestures().onTap(() -> new SideSheet("Side sheet", new VBox(nameField())).show(shell));
         var rows = new VBox(snackbar, sheet, dialog, pointed, side);
         shell.addTab("First", Icons.CHECK, new Page("Stacked overlays") {
@@ -661,22 +673,22 @@ public class SamplerPages {
         }));
         var contextual = new TopAppBar("2 selected");
         contextual.setContextual(true);
-        var row = new ListRow();
-        row.setTitle("ListRow");
+        var row = new ListItem();
+        row.setTitle("ListItem");
         row.setSubtitle("A subtitle under the title");
         row.getTrailing().getChildren().addAll(new Badge(Badge.Kind.OK, "OK"), new Badge(Badge.Kind.WARNING, "40 C"));
-        var selected = new ListRow();
+        var selected = new ListItem();
         selected.setTitle("Selected");
         selected.setSubtitle("Error and muted badges");
         selected.setSelected(true);
         selected.getTrailing().getChildren().addAll(new Badge(Badge.Kind.ERROR, "ERR"), new Badge(Badge.Kind.MUTED, "OFF"));
-        var setting = new ListRow(false);
+        var setting = new ListItem(false);
         setting.setTitle("A setting");
         setting.setSubtitle("With a switch");
         var on = new Switch();
         on.setSelected(true);
         setting.getTrailing().getChildren().add(on);
-        var swipeContent = new ListRow();
+        var swipeContent = new ListItem();
         swipeContent.setTitle("SwipeRow");
         swipeContent.setSubtitle("Drag it to the left");
         // a stock button that a swipe from it must not fire
@@ -694,18 +706,18 @@ public class SamplerPages {
         return content;
     }
 
-    private static Region listRows() {
-        var wifi = listRow("Wi-Fi", null, ListRow.Accessory.DISCLOSURE);
+    private static Region listItems() {
+        var wifi = listItem("Wi-Fi", null, ListItem.Accessory.DISCLOSURE);
         wifi.setLeading(Icons.SEARCH.create());
-        var bluetooth = listRow("Bluetooth", null, ListRow.Accessory.DISCLOSURE);
+        var bluetooth = listItem("Bluetooth", null, ListItem.Accessory.DISCLOSURE);
         bluetooth.setLeading(Icons.REFRESH.create());
-        var arm = listRow("Arm", null, ListRow.Accessory.CHECKMARK);
-        var gripper = listRow("Gripper", null, ListRow.Accessory.NONE);
-        var module = listRow("Module", "Two lines with a detail button", ListRow.Accessory.DETAIL);
-        var update = listRow("Update", "Three lines, a progress bar below", ListRow.Accessory.DISCLOSURE);
+        var arm = listItem("Arm", null, ListItem.Accessory.CHECKMARK);
+        var gripper = listItem("Gripper", null, ListItem.Accessory.NONE);
+        var module = listItem("Module", "Two lines with a detail button", ListItem.Accessory.DETAIL);
+        var update = listItem("Update", "Three lines, a progress bar below", ListItem.Accessory.DISCLOSURE);
         update.addLine(new ProgressBar(0.4));
-        var dividers = new VBox(listRow("First", "With dividers", ListRow.Accessory.NONE),
-                listRow("Second", "The style class dividers", ListRow.Accessory.NONE));
+        var dividers = new VBox(listItem("First", "With dividers", ListItem.Accessory.NONE),
+                listItem("Second", "The style class dividers", ListItem.Accessory.NONE));
         dividers.getStyleClass().add("dividers");
         var content = new VBox(rowSection("DISCLOSURE, the separator under the text"), wifi, bluetooth,
                 rowSection("CHECKMARK and NONE"), arm, gripper,
@@ -715,8 +727,8 @@ public class SamplerPages {
         return content;
     }
 
-    private static ListRow listRow(String title, String subtitle, ListRow.Accessory accessory) {
-        var row = new ListRow();
+    private static ListItem listItem(String title, String subtitle, ListItem.Accessory accessory) {
+        var row = new ListItem();
         row.setTitle(title);
         row.setSubtitle(subtitle);
         row.setAccessory(accessory);
@@ -773,7 +785,7 @@ public class SamplerPages {
     private static Region shell() {
         var shell = sampleShell(PHONE_WIDTH);
         var first = (SamplePage) shell.getCurrentPage();
-        var push = listRow("Push a page", null, ListRow.Accessory.DISCLOSURE);
+        var push = listItem("Push a page", null, ListItem.Accessory.DISCLOSURE);
         push.gestures().onTap(() -> shell.push(new SamplePage("Pushed")));
         first.content.getChildren().add(push);
         var actions = new Button("Actions");
@@ -784,7 +796,7 @@ public class SamplerPages {
                 .action("Delete", () -> {
                 }).destructive()
                 .show(shell));
-        first.getTopBar().setActions(actions);
+        first.getTopAppBar().setActions(actions);
         return new MobileRoot(shell);
     }
 
@@ -850,7 +862,7 @@ public class SamplerPages {
         var recordings = new SamplePage("Recordings");
         recordings.setFab(new FloatingActionButton(Icons.ADD, () -> {
         }));
-        var push = listRow("With a bottom app bar", null, ListRow.Accessory.DISCLOSURE);
+        var push = listItem("With a bottom app bar", null, ListItem.Accessory.DISCLOSURE);
         push.gestures().onTap(() -> shell.push(toolbar));
         recordings.content.getChildren().add(push);
         shell.addTab("Large title", Icons.CHECK, new ScrollPage("Modules", TopAppBar.TitleSize.LARGE));
@@ -912,6 +924,15 @@ public class SamplerPages {
         return y;
     }
 
+    // MotionRef's NestedText with its tall text view: a field at the page's top, where the edit menu has no room above
+    // it, and a 600 pt area, whose Select All with the keyboard up has room neither above nor below
+    private static Region editMenu() {
+        var area = new TextArea(String.join("\n", IntStream.rangeClosed(1, 60).mapToObj(i -> "Text line " + i).toList()));
+        area.setMinHeight(600);
+        area.setMaxHeight(600);
+        return column(new TextField("Ada Lovelace"), area);
+    }
+
     // A page that cannot scroll, which Android moves up bars and all for the field that the keyboard covers and
     // UIKit leaves in place. The first field stays above the keyboard of both phones below the phone sampler's bar.
     // The space puts Note under both keyboards and pans Name over the S20's bar, only between 128 and 146 dp.
@@ -923,8 +944,8 @@ public class SamplerPages {
         var note = new TextField();
         note.setPromptText("Note");
         VBox.setMargin(note, new Insets(16));
-        var sheet = listRow("Sheet", "Over the focused field", ListRow.Accessory.NONE);
-        var dialog = listRow("Dialog", "Over the focused field", ListRow.Accessory.NONE);
+        var sheet = listItem("Sheet", "Over the focused field", ListItem.Accessory.NONE);
+        var dialog = listItem("Dialog", "Over the focused field", ListItem.Accessory.NONE);
         var space = new Region();
         space.setMinHeight(136);
         var rows = new VBox(name, sheet, dialog, space, note);
@@ -969,7 +990,7 @@ public class SamplerPages {
         filters.getStyleClass().add("flat");
         filters.setOnAction(event -> popover.show(filters));
         var page = new SamplePage("Modules");
-        page.getTopBar().setActions(filters);
+        page.getTopAppBar().setActions(filters);
         shell.addTab("First", Icons.CHECK, page);
         shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
         shell.setPrefSize(width, 560);
@@ -985,10 +1006,10 @@ public class SamplerPages {
 
         ScrollPage(String title, TopAppBar.TitleSize size) {
             super(title);
-            getTopBar().setTitleSize(size);
+            getTopAppBar().setTitleSize(size);
             var rows = new VBox();
             for (int i = 1; i <= 20; i++) {
-                var row = new ListRow();
+                var row = new ListItem();
                 row.setTitle("Module " + i);
                 row.setSubtitle("A row that scrolls under the title");
                 rows.getChildren().add(row);
@@ -1018,7 +1039,7 @@ public class SamplerPages {
             super(title);
             var rows = new VBox();
             for (int i = 1; i <= 4; i++) {
-                var row = new ListRow();
+                var row = new ListItem();
                 row.setTitle(title + " " + i);
                 row.setSubtitle("A row on a page of the shell");
                 rows.getChildren().add(row);

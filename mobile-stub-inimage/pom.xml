@@ -12,7 +12,7 @@
 
     <artifactId>mobile-stub-inimage</artifactId>
     <name>mobile-stub-inimage</name>
-    <description>Try-out module in the Attach layout: natives linked into the image by ShimFeature, Android classes, permissions and config under META-INF/substrate</description>
+    <description>Try-out module in the Attach layout: natives linked into the image by NativeArchiveFeature, Android classes, permissions and config under META-INF/substrate</description>
 
     <dependencies>
         <dependency>

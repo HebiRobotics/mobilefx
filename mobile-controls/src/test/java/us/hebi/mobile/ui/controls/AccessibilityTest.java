@@ -56,14 +56,14 @@ public class AccessibilityTest {
     }
 
     @Test
-    public void listRows() {
+    public void listItems() {
         FxPlatform.runAndWait(() -> {
             var taps = new AtomicInteger();
-            var row = new ListRow();
+            var row = new ListItem();
             row.setTitle("Arm");
             row.setSubtitle("3 modules");
             row.gestures().onTap(taps::incrementAndGet);
-            var state = new ListRow(false);
+            var state = new ListItem(false);
             state.setTitle("Battery");
             layOut(new VBox(row, state));
             assertButton(row, "Arm, 3 modules");
@@ -143,7 +143,7 @@ public class AccessibilityTest {
     public void swipeRowActions() {
         FxPlatform.runAndWait(() -> {
             var runs = new AtomicInteger();
-            var swipe = new SwipeRow(new ListRow()).action(Icons.CLOSE, "Delete", "delete", runs::incrementAndGet);
+            var swipe = new SwipeRow(new ListItem()).action(Icons.CLOSE, "Delete", "delete", runs::incrementAndGet);
             layOut(new StackPane(swipe));
             var action = swipe.lookup(".swipe-action");
             assertButton(action, "Delete");

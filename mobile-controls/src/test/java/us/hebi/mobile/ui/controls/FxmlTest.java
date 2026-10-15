@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -55,9 +56,9 @@ public class FxmlTest {
             assertSame(controller.mobileRoot, controller.mobileRoot.getContent().getParent());
             assertEquals(2, controller.carousel.getItems().size());
             assertEquals(Carousel.Layout.HERO, controller.carousel.getLayout());
-            assertEquals(ListRow.Accessory.DISCLOSURE, controller.listRow.getAccessory());
-            assertEquals("Arm", controller.listRow.getTitleLabel().getText());
-            assertEquals("3 modules", controller.listRow.getSubtitleLabel().getText());
+            assertEquals(ListItem.Accessory.DISCLOSURE, controller.listItem.getAccessory());
+            assertEquals("Arm", controller.listItem.getTitleLabel().getText());
+            assertEquals("3 modules", controller.listItem.getSubtitleLabel().getText());
             assertEquals(10, controller.rangeSlider.getLow());
             assertEquals(20, controller.rangeSlider.getHigh());
             assertEquals("Search", controller.searchBar.getPromptText());
@@ -195,7 +196,7 @@ public class FxmlTest {
             assertFalse(drawer.lookup(".headline").isManaged(), "no headline without a title");
 
             var swipe = controller.swipeRow;
-            assertInstanceOf(ListRow.class, swipe.getRow());
+            assertInstanceOf(ListItem.class, swipe.getRow());
             assertSame(swipe, swipe.getRow().getParent());
             assertEquals(2, swipe.getChildren().size(), "the actions behind the row");
 
@@ -252,11 +253,20 @@ public class FxmlTest {
         while (entries.find()) {
             registered.add(entries.group(1));
         }
-        var controls = new TreeSet<String>();
+        var expected = new TreeSet<String>();
         for (Class<?> control : publicControls()) {
-            controls.add(control.getName());
+            expected.add(control.getName());
+            // the package's enums an attribute names, which FXML coerces through their valueOf
+            for (Method setter : control.getMethods()) {
+                var types = setter.getParameterTypes();
+                if (setter.getName().startsWith("set") && types.length == 1 && types[0].isEnum()
+                        && types[0].getPackage() == MobileRoot.class.getPackage()) {
+                    expected.add(types[0].getName());
+                }
+            }
         }
-        assertEquals(controls, registered);
+        expected.add(Icons.class.getName()); // <Icons fx:constant="..."/>
+        assertEquals(expected, registered);
     }
 
     // The public Node classes of the package that a file can declare, found on the class path so that a new one is in
@@ -299,7 +309,7 @@ public class FxmlTest {
         public CalendarView calendarView;
         public Carousel carousel;
         public ColorGrid colorGrid;
-        public ListRow listRow;
+        public ListItem listItem;
         public NavigationDrawer navigationDrawer;
         public RangeSlider rangeSlider;
         public SearchBar searchBar;

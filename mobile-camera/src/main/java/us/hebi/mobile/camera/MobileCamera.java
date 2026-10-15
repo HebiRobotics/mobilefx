@@ -81,7 +81,7 @@ public final class MobileCamera {
      * @return whether the camera may be started. Completed already where nobody is asked,
      * otherwise on the host's main thread on Android and on a thread of the OS on iOS
      */
-    public static CompletableFuture<Boolean> requestCamera() {
+    public static CompletableFuture<Boolean> requestCameraPermission() {
         if (Platform.includedIn(Platform.ANDROID.class)) {
             return MobilePlatform.requestPermissions(CAMERA);
         }
@@ -89,9 +89,9 @@ public final class MobileCamera {
     }
 
     /**
-     * Asks the user for the microphone like requestCamera(), for recordings with audio
+     * Asks the user for the microphone like requestCameraPermission(), for recordings with audio
      */
-    public static CompletableFuture<Boolean> requestMicrophone() {
+    public static CompletableFuture<Boolean> requestMicrophonePermission() {
         if (Platform.includedIn(Platform.ANDROID.class)) {
             return MobilePlatform.requestPermissions(RECORD_AUDIO);
         }

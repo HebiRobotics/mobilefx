@@ -150,6 +150,8 @@ public class MobileSampler extends Application {
         if (content.lookup(".shell") instanceof Shell shell) {
             shell.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
             shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+            // no taller than the area also in landscape with more rows than fit, so its root's snackbar stays on the screen
+            content.setMinHeight(0);
             page.getChildren().clear();
             frame.setCenter(content);
         } else {

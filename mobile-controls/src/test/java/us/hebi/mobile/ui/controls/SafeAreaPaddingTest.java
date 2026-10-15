@@ -34,7 +34,7 @@ public class SafeAreaPaddingTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 var shell = phone(platform, 393, 700, ".tab-bar, .top-app-bar { -fx-padding: 30px; }");
-                assertEquals(new Insets(59, 30, 30, 30), shell.getCurrentPage().getTopBar().getPadding(), platform.name());
+                assertEquals(new Insets(59, 30, 30, 30), shell.getCurrentPage().getTopAppBar().getPadding(), platform.name());
                 // UIKit's floats over the home indicator with the stylesheet's padding
                 assertEquals(platform == MobileOs.IOS ? new Insets(30) : new Insets(30, 30, 34, 30),
                         ((Region) shell.lookup(".tab-bar")).getPadding(), platform.name());
@@ -112,7 +112,7 @@ public class SafeAreaPaddingTest {
             var ios = phone(MobileOs.IOS, 393, 700, null);
             ios.safeAreaProperty().set(new Insets(47, 0, 34, 0));
             layOut(ios);
-            assertEquals(new Insets(47, 4, 0, 4), ios.getCurrentPage().getTopBar().getPadding());
+            assertEquals(new Insets(47, 4, 0, 4), ios.getCurrentPage().getTopAppBar().getPadding());
             var sheet = new BottomSheet("Sheet");
             ios.showSheet(sheet);
             layOut(ios);
@@ -153,7 +153,7 @@ public class SafeAreaPaddingTest {
         });
         FxPlatform.runAndWait(() -> {
             layOut(ios);
-            assertEquals(new Insets(47, 4, 0, 4), ios.getCurrentPage().getTopBar().getPadding());
+            assertEquals(new Insets(47, 4, 0, 4), ios.getCurrentPage().getTopAppBar().getPadding());
         });
     }
 
@@ -165,7 +165,7 @@ public class SafeAreaPaddingTest {
             layOut(ios);
             ios.safeAreaProperty().set(Insets.EMPTY);
             layOut(ios);
-            var topBar = ios.getCurrentPage().getTopBar();
+            var topBar = ios.getCurrentPage().getTopAppBar();
             assertEquals("", topBar.getStyle());
             assertEquals(new Insets(59, 4, 0, 4), topBar.getPadding());
         });

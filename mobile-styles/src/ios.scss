@@ -101,7 +101,7 @@
 );
 // UITableViewCell of iOS 27, 53 pt and 69.33 pt with a subtitle, a third line not measured. The title in the
 // regular weight, the 1 pt separator ends at the trailing margin. A plain list's section header is a 28 pt band.
-@use "mobile/list-row" with (
+@use "mobile/list-item" with (
   $platform: ios,
   $height-one: 53px,
   $height-two: 69.33px,

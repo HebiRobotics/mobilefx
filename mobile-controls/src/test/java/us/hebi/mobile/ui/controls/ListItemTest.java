@@ -23,14 +23,14 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * ListRow's platform idioms: heights by lines, the accessories (no chevron on Android), the separator
+ * ListItem's platform idioms: heights by lines, the accessories (no chevron on Android), the separator
  * inset to the text on iOS and no dividers by default on Android, a gray highlight on iOS and the
  * ripple on Android, taps that survive a finger's jitter, and iOS's header of a section
  *
  * @author Florian Enner
  * @since 12 Oct 2026
  */
-public class ListRowTest {
+public class ListItemTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
@@ -70,9 +70,9 @@ public class ListRowTest {
                 boolean ios = platform == MobileOs.IOS;
                 var none = row("None", null);
                 var disclosure = row("Disclosure", null);
-                disclosure.setAccessory(ListRow.Accessory.DISCLOSURE);
+                disclosure.setAccessory(ListItem.Accessory.DISCLOSURE);
                 var checkmark = row("Checkmark", null);
-                checkmark.setAccessory(ListRow.Accessory.CHECKMARK);
+                checkmark.setAccessory(ListItem.Accessory.CHECKMARK);
                 layOut(platform, none, disclosure, checkmark);
                 assertNull(accessory(none).lookup(".icon"), platform.name());
                 assertFalse(accessory(none).isManaged(), platform.name());
@@ -81,15 +81,15 @@ public class ListRowTest {
                 assertNotNull(accessory(disclosure).lookup(".icon-chevron"), platform.name());
                 assertTrue(accessory(checkmark).isVisible(), platform.name());
                 assertNotNull(accessory(checkmark).lookup(".icon-check"), platform.name());
-                assertEquals(ListRow.Accessory.CHECKMARK, checkmark.getAccessory());
+                assertEquals(ListItem.Accessory.CHECKMARK, checkmark.getAccessory());
 
                 // the text runs to the padding without one
                 double end = none.getWidth() - none.getPadding().getRight();
                 assertEquals(end, text(none).getBoundsInParent().getMaxX(), 0.5, platform.name());
                 assertEquals(end, accessory(checkmark).getBoundsInParent().getMaxX(), 0.5, platform.name());
 
-                checkmark.setAccessory(ListRow.Accessory.NONE);
-                assertEquals(ListRow.Accessory.NONE, checkmark.getAccessory());
+                checkmark.setAccessory(ListItem.Accessory.NONE);
+                assertEquals(ListItem.Accessory.NONE, checkmark.getAccessory());
                 assertFalse(accessory(checkmark).isManaged(), platform.name());
             });
         }
@@ -102,7 +102,7 @@ public class ListRowTest {
                 var taps = new AtomicInteger();
                 var details = new AtomicInteger();
                 var row = row("Module", null);
-                row.setAccessory(ListRow.Accessory.DETAIL);
+                row.setAccessory(ListItem.Accessory.DETAIL);
                 row.gestures().onTap(taps::incrementAndGet);
                 row.onDetail(details::incrementAndGet);
                 layOut(platform, row);
@@ -129,7 +129,7 @@ public class ListRowTest {
                 var dividers = new VBox(listed);
                 dividers.getStyleClass().add("dividers");
                 layOut(platform, plain, icon, dividers);
-                for (var row : new ListRow[]{plain, icon}) {
+                for (var row : new ListItem[]{plain, icon}) {
                     var divider = divider(row);
                     assertEquals(ios, divider.isVisible(), platform.name() + " no dividers by default on Android");
                     assertEquals(text(row).getLayoutX(), divider.getLayoutX(), 0.5, platform.name() + " under the text");
@@ -308,8 +308,8 @@ public class ListRowTest {
         }
     }
 
-    private static ListRow row(String title, String subtitle) {
-        var row = new ListRow();
+    private static ListItem row(String title, String subtitle) {
+        var row = new ListItem();
         row.setTitle(title);
         row.setSubtitle(subtitle);
         return row;
@@ -325,15 +325,15 @@ public class ListRowTest {
         root.layout();
     }
 
-    private static Region accessory(ListRow row) {
+    private static Region accessory(ListItem row) {
         return (Region) row.lookup(".accessory");
     }
 
-    private static Region divider(ListRow row) {
+    private static Region divider(ListItem row) {
         return (Region) row.lookup(".divider");
     }
 
-    private static Node text(ListRow row) {
+    private static Node text(ListItem row) {
         return row.lookup(".text");
     }
 

@@ -30,20 +30,21 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * @since 07 Oct 2026
  */
 @Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
-public class ListRow extends HBox {
+public class ListItem extends HBox {
 
     /**
      * The trailing end: DISCLOSURE is iOS's chevron of a row that opens a page and shows nothing on Android,
      * CHECKMARK a check in the accent, DETAIL an info button that runs {@link #onDetail}
      */
+    @Reachable(condition = MobileFXML.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum Accessory {NONE, DISCLOSURE, CHECKMARK, DETAIL}
 
-    public ListRow() {
+    public ListItem() {
         this(true);
     }
 
-    public ListRow(boolean tappable) {
-        getStyleClass().add("list-row");
+    public ListItem(boolean tappable) {
+        getStyleClass().add("list-item");
         title.getStyleClass().addAll("title", TextRole.BODY.styleClass());
         subtitle.getStyleClass().addAll("subtitle", TextRole.SECONDARY.styleClass());
         leading.getStyleClass().add("leading");

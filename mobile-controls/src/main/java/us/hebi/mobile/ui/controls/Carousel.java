@@ -31,6 +31,7 @@ import java.util.Collection;
 @Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class Carousel extends Control {
 
+    @Reachable(condition = MobileFXML.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum Layout {
         /**
          * Large items from the start, then a medium and a small one, which grow and shrink as they scroll

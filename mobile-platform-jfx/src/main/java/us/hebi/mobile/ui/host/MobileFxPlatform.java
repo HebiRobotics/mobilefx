@@ -4,8 +4,6 @@ import javafx.animation.Interpolator;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
-import javafx.beans.property.ReadOnlyIntegerProperty;
-import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.geometry.Insets;
@@ -16,6 +14,7 @@ import org.graalvm.nativeimage.Platform.ANDROID;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.MobilePlatform.AppState;
 
 import java.util.function.BooleanSupplier;
 
@@ -29,10 +28,7 @@ import java.util.function.BooleanSupplier;
  */
 public final class MobileFxPlatform {
 
-    /**
-     * MobilePlatform.ACTIVE, INACTIVE or BACKGROUND
-     */
-    public static ReadOnlyIntegerProperty appStateProperty() {
+    public static ReadOnlyObjectProperty<AppState> appStateProperty() {
         return appState.getReadOnlyProperty();
     }
 
@@ -284,7 +280,7 @@ public final class MobileFxPlatform {
     private MobileFxPlatform() {
     }
 
-    private static final ReadOnlyIntegerWrapper appState = new ReadOnlyIntegerWrapper(MobilePlatform.getAppState());
+    private static final ReadOnlyObjectWrapper<AppState> appState = new ReadOnlyObjectWrapper<>(MobilePlatform.getAppState());
     private static final ReadOnlyBooleanWrapper dark = new ReadOnlyBooleanWrapper(MobilePlatform.isDark());
     private static final ReadOnlyBooleanWrapper reducedMotion = new ReadOnlyBooleanWrapper(MobilePlatform.isReducedMotion());
     private static final ReadOnlyBooleanWrapper landscape = new ReadOnlyBooleanWrapper(MobilePlatform.isLandscape());

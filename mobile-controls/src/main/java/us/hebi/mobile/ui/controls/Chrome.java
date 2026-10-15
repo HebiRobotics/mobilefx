@@ -96,7 +96,7 @@ class Chrome {
         boolean bottomVisible = visible && (bottomBar != null || !showRail && !page.isFullScreen());
         setBarVisible(bottom, bottomVisible);
         setBarVisible(rail, visible && showRail && !page.isFullScreen());
-        setBarVisible(page.getTopBar(), visible);
+        setBarVisible(page.getTopAppBar(), visible);
         // the FAB on top of the rail, as a twin without the label
         boolean fabInRail = showRail && page.getFab() != null && bottomBar == null;
         if (page.getFab() != null) {
@@ -119,7 +119,7 @@ class Chrome {
         if (bottomBar != null) {
             padForSafeArea(bottomBar, none || !material ? null : new Insets(0, 0, insets.getBottom(), 0));
         }
-        padForSafeArea(page.getTopBar(), none ? null : new Insets(insets.getTop(), 0, 0, 0));
+        padForSafeArea(page.getTopAppBar(), none ? null : new Insets(insets.getTop(), 0, 0, 0));
         padForSafeArea(rail, none ? null : new Insets(insets.getTop(), 0, 0, 0));
     }
 

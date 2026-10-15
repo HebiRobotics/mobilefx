@@ -21,7 +21,7 @@
         <Label text="Second"/>
     </Carousel>
     <ColorGrid fx:id="colorGrid"/>
-    <ListRow fx:id="listRow" title="Arm" subtitle="3 modules" accessory="DISCLOSURE"/>
+    <ListItem fx:id="listItem" title="Arm" subtitle="3 modules" accessory="DISCLOSURE"/>
     <NavigationDrawer fx:id="navigationDrawer" title="Destinations">
         <Label text="Version 1.0"/>
     </NavigationDrawer>
@@ -77,7 +77,7 @@
         <VBox><Label text="Details"/></VBox>
     </Popover>
     <SwipeRow fx:id="swipeRow">
-        <ListRow/>
+        <ListItem/>
     </SwipeRow>
     <SceneDialog fx:id="sceneDialog">
         <DialogPane headerText="Delete the log?" contentText="It cannot be undone.">
