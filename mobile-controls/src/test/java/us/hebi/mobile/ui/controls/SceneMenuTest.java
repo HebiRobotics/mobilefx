@@ -12,6 +12,7 @@ import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
+import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.CacheHint;
@@ -1944,8 +1945,80 @@ public class SceneMenuTest {
             var scrim = menu.lookup(".scrim");
             assertEquals(AccessibleRole.BUTTON, scrim.getAccessibleRole());
             assertEquals("Dismiss popup", scrim.getAccessibleText());
+            var read = (List<?>) menu.queryAccessibleAttribute(AccessibleAttribute.CHILDREN);
+            assertSame(scrim, read.getLast(), "a screen reader comes to it after the rows");
+            assertTrue(isInside(rows.getFirst(), (Node) read.getFirst()));
             hide(choice);
         });
+    }
+
+    // a screen reader's double tap (FIRE) on a row chooses it as a tap, on the scrim closes the menu
+    @Test
+    public void readerChoosesARowAndDismissesThePopup() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var fired = new ArrayList<String>();
+            var more = new Menu("More", null, new MenuItem("Inner"));
+            var button = (MenuButton) control(platform, "MenuButton");
+            FxPlatform.runAndWait(() -> {
+                button.getItems().forEach(item -> item.setOnAction(event -> fired.add(item.getText())));
+                button.getItems().get(3).setDisable(true);
+                more.getItems().get(0).setOnAction(event -> fired.add("Inner"));
+                button.getItems().add(more);
+            });
+            var page = page(button, 100, 60);
+            FxPlatform.runAndWait(button::show);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                fire(rows(page.root).get(3));
+                assertTrue(button.isShowing(), platform + ": a disabled row keeps the menu");
+                fire(rows(page.root).get(4));
+                assertEquals(List.of("Inner"), rows(page.root).stream().skip(1).map(SceneMenuTest::text).toList(), platform + ": the submenu");
+                fire(rows(page.root).get(1));
+                assertEquals(List.of("Inner"), fired, platform + ": fired once");
+                assertFalse(button.isShowing(), platform + ": closed by the choice");
+                assertNull(menu(page.root), platform.name());
+                button.show();
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                fire(menu(page.root).lookup(".scrim"));
+                assertFalse(button.isShowing(), platform + ": dismissed");
+                assertNull(menu(page.root), platform.name());
+                assertEquals(List.of("Inner"), fired, platform + ": nothing chosen");
+            });
+
+            var choice = (ChoiceBox<String>) control(platform, "ChoiceBox");
+            var choicePage = page(choice, 100, 60);
+            FxPlatform.runAndWait(choice::show);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                fire(rows(choicePage.root).get(2));
+                assertEquals("Three", choice.getValue(), platform.name());
+                assertFalse(choice.isShowing(), platform + ": closed by the choice");
+            });
+        }
+    }
+
+    // a disabled item reads dimmed, a section's caption, which is a disabled item, does not
+    @Test
+    public void disabledRowForAScreenReader() throws Exception {
+        var button = (MenuButton) control(MobileOs.IOS, "MenuButton");
+        FxPlatform.runAndWait(() -> {
+            button.getItems().get(1).setDisable(true);
+            button.getItems().add(0, SceneMenu.title("Section"));
+        });
+        var page = page(button, 100, 60);
+        FxPlatform.runAndWait(button::show);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertEquals(List.of(false, false, true, false, false), rows(page.root).stream()
+                    .map(row -> row.queryAccessibleAttribute(AccessibleAttribute.DISABLED)).toList());
+            button.hide();
+        });
+    }
+
+    private static void fire(Node node) {
+        node.executeAccessibleAction(AccessibleAction.FIRE);
     }
 
     // four items, the second selected in a ChoiceBox

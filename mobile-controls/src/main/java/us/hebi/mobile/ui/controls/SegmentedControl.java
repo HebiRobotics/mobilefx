@@ -4,6 +4,7 @@ import javafx.beans.DefaultProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.scene.AccessibleRole;
 import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
 import javafx.scene.control.ToggleButton;
@@ -14,7 +15,9 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 /**
  * A row of mutually exclusive choices of equal width, UISegmentedControl on iOS and Material 3's
  * segmented buttons on Android ({@link SegmentedControlSkin}). The segments are ToggleButtons with
- * the style class "segment" in the control's ToggleGroup, which keeps one selected once one is.
+ * the style class "segment" in the control's ToggleGroup, which keeps one selected once one is. A screen
+ * reader gets each as a radio button, a selected button on iOS as UISegmentedControl's and a RadioButton on
+ * Android as MaterialButtonToggleGroup's.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -70,10 +73,12 @@ public class SegmentedControl extends Control {
             for (ToggleButton segment : change.getRemoved()) {
                 segment.getStyleClass().removeAll("segment", TextRole.CHIP.styleClass());
                 segment.setToggleGroup(null);
+                segment.setAccessibleRole(AccessibleRole.TOGGLE_BUTTON);
             }
             for (ToggleButton segment : change.getAddedSubList()) {
                 segment.getStyleClass().addAll("segment", TextRole.CHIP.styleClass());
                 segment.setToggleGroup(toggleGroup);
+                segment.setAccessibleRole(AccessibleRole.RADIO_BUTTON);
             }
         }
     }

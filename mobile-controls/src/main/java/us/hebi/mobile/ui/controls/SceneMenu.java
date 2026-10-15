@@ -4,6 +4,7 @@ import javafx.animation.Animation;
 import javafx.animation.Interpolator;
 import javafx.animation.Transition;
 import javafx.beans.InvalidationListener;
+import javafx.collections.FXCollections;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
@@ -12,6 +13,8 @@ import javafx.event.EventHandler;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.CacheHint;
 import javafx.scene.Group;
@@ -202,6 +205,15 @@ public final class SceneMenu extends Region implements Overlay {
     @Override
     public boolean isShowing() {
         return showing;
+    }
+
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        // a screen reader comes to "Dismiss popup" after the rows, as to UIKit's
+        if (attribute == AccessibleAttribute.CHILDREN) {
+            return FXCollections.observableArrayList(frame, scrim);
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -503,7 +515,16 @@ public final class SceneMenu extends Region implements Overlay {
     private final ContextMenu model;
     // where it starts in the opener's coordinates, null for the opener's bounds
     private final Point2D at;
-    private final Region scrim = new Region();
+    private final Region scrim = new Region() {
+        @Override
+        public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+            if (action == AccessibleAction.FIRE) {
+                close();
+            } else {
+                super.executeAccessibleAction(action, parameters);
+            }
+        }
+    };
     private final Region surface = new Region();
     private final MenuRows rows = new MenuRows(item -> close());
     private final StackPane card = new StackPane(rows);

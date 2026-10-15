@@ -21,6 +21,8 @@ public class FormField extends VBox {
         getStyleClass().add("form-field");
         name.getStyleClass().addAll("name", TextRole.SMALL.styleClass());
         name.textProperty().addListener((obs, old, text) -> field.setPromptText(text));
+        // a screen reader says the name as the field's label, not once more before it
+        name.setLabelFor(field);
         field.getStyleClass().add(TextRole.BODY.styleClass());
         // focus only on a tap, a focused field at start would open the keyboard
         field.setFocusTraversable(false);

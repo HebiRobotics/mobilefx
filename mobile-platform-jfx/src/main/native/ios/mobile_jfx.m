@@ -840,6 +840,7 @@ enum { KIND_BUTTON, KIND_SWITCH, KIND_TOGGLE_BUTTON, KIND_CHECK_BOX, KIND_RADIO_
 #define FLAG_SELECTED 2
 #define FLAG_FOCUSED 4
 #define FLAG_INDETERMINATE 8
+#define FLAG_HEADING 64
 #define ACTION_ACTIVATE 0
 #define ACTION_INCREMENT 1
 #define ACTION_DECREMENT 2
@@ -966,6 +967,9 @@ void mobile_jfx_reader_tree(const unichar *chars, int length) {
         }
         if ((flags & FLAG_DISABLED) != 0) {
             traits |= UIAccessibilityTraitNotEnabled;
+        }
+        if ((flags & FLAG_HEADING) != 0) {
+            traits |= UIAccessibilityTraitHeader;
         }
         element.accessibilityTraits = traits;
         element.accessibilityLabel = label;

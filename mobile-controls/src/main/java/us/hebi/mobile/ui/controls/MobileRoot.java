@@ -10,6 +10,7 @@ import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
+import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
 import javafx.css.SimpleStyleableBooleanProperty;
@@ -20,6 +21,7 @@ import javafx.css.StyleableObjectProperty;
 import javafx.css.StyleableProperty;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Control;
@@ -417,6 +419,33 @@ public class MobileRoot extends Region {
         for (Node child : getChildren()) {
             child.resizeRelocate(x, y, width, height);
         }
+    }
+
+    // A screen reader gets the sheet, dialog, popover or menu that shows on top and what lies above it, not the
+    // page below, as the platforms do with a modal view
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        if (attribute == AccessibleAttribute.CHILDREN) {
+            var children = getChildrenUnmodifiable();
+            for (int i = children.size() - 1; i >= 0; i--) {
+                if (children.get(i) instanceof LayerRegion layer) {
+                    var overlays = layer.children();
+                    for (int j = overlays.size() - 1; j >= 0; j--) {
+                        if (isModal(overlays.get(j))) {
+                            var shown = FXCollections.observableArrayList(overlays.subList(j, overlays.size()));
+                            shown.addAll(children.subList(i + 1, children.size()));
+                            return shown;
+                        }
+                    }
+                }
+            }
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
+    }
+
+    private static boolean isModal(Node overlay) {
+        return overlay instanceof SceneDialog || (overlay instanceof ModalSheet || overlay instanceof SideSheet
+                || overlay instanceof Popover || overlay instanceof SceneMenu) && ((Overlay) overlay).isShowing();
     }
 
     @Override

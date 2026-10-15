@@ -59,6 +59,9 @@ public class TopAppBar extends HBox {
         getStyleClass().add("top-app-bar");
         this.title.getStyleClass().addAll("title", TextRole.TITLE.styleClass());
         largeTitleText.textProperty().bind(this.title.textProperty());
+        // read as a heading, as UINavigationBar's title is, also on Android where Compose marks none (README)
+        this.title.setAccessibleRoleDescription(HEADING);
+        largeTitleText.setAccessibleRoleDescription(HEADING);
         column.getStyleClass().add("large-title-content");
         titleSize.addListener(obs -> {
             applyTitleSize();
@@ -547,5 +550,6 @@ public class TopAppBar extends HBox {
     private static final double SNAP_PRECISION = 0.5;
     // of the row, Compose's overlappedFraction for the scrolled container colour
     private static final double SCROLLED_FRACTION = 0.01;
+    private static final String HEADING = "heading"; // the role description AccessibleTree in mobile-platform-jfx flags
 
 }

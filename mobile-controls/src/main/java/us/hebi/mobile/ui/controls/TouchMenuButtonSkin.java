@@ -242,6 +242,11 @@ public class TouchMenuButtonSkin extends SkinBase<MenuButton> {
         if (attribute == AccessibleAttribute.MNEMONIC) {
             return label.queryAccessibleAttribute(AccessibleAttribute.MNEMONIC);
         }
+        // a MenuButton has no text attribute of its own, the label's is the text without the mnemonic's underscore
+        if (attribute == AccessibleAttribute.TEXT) {
+            String own = getSkinnable().getAccessibleText();
+            return own != null && !own.isEmpty() ? own : label.queryAccessibleAttribute(AccessibleAttribute.TEXT);
+        }
         return super.queryAccessibleAttribute(attribute, parameters);
     }
 

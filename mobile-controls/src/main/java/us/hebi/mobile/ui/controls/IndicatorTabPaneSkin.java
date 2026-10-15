@@ -2,6 +2,7 @@ package us.hebi.mobile.ui.controls;
 
 import javafx.animation.Animation;
 import javafx.animation.Transition;
+import javafx.collections.FXCollections;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.SimpleStyleableObjectProperty;
@@ -17,6 +18,7 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.Side;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -131,6 +133,20 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         getSkinnable().removeEventFilter(Gestures.CANCELED, onCanceled);
         headerArea.getChildren().removeAll(track, ripple, indicator);
         super.dispose();
+    }
+
+    // A screen reader reads tabs on top before their content, as TabLayout's above a ViewPager, TabPaneSkin has
+    // the content first
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        Side side = getSkinnable().getSide();
+        if (attribute == AccessibleAttribute.CHILDREN && (side == Side.TOP || side == Side.LEFT)) {
+            var children = FXCollections.observableArrayList(getChildren());
+            children.remove(headerArea);
+            children.addFirst(headerArea);
+            return children;
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
     }
 
     @Override

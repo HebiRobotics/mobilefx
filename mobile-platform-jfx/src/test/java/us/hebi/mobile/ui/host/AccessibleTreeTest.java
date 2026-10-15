@@ -8,8 +8,11 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.Pagination;
+import javafx.scene.control.MenuButton;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ProgressBar;
@@ -18,6 +21,7 @@ import javafx.scene.control.Slider;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -147,6 +151,182 @@ public class AccessibleTreeTest {
     }
 
     @Test
+    public void childrenAsTheParentSaysThem() {
+        List<Element> elements = onFx(() -> {
+            var dialog = new Button("OK");
+            var root = new StackPane(new Button("Page"), dialog) {
+                @Override
+                public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+                    return attribute == AccessibleAttribute.CHILDREN ? FXCollections.observableArrayList(dialog)
+                            : super.queryAccessibleAttribute(attribute, parameters);
+                }
+            };
+            show(root);
+            return new AccessibleTree().build();
+        });
+        assertEquals(List.of("OK"), elements.stream().map(Element::label).toList(), "the page below a modal dialog is not read");
+    }
+
+    @Test
+    public void switchByItsRoleDescription() {
+        List<Element> elements = onFx(() -> {
+            var row = new HBox(new Label("Wi-Fi")) {
+                @Override
+                public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+                    return attribute == AccessibleAttribute.ROLE_DESCRIPTION ? "switch" : super.queryAccessibleAttribute(attribute, parameters);
+                }
+            };
+            row.setAccessibleRole(AccessibleRole.TOGGLE_BUTTON);
+            row.setAccessibleText("Wi-Fi");
+            show(new VBox(row));
+            return new AccessibleTree().build();
+        });
+        assertEquals(List.of(Kind.SWITCH), elements.stream().map(Element::kind).toList());
+        assertEquals("Wi-Fi", elements.getFirst().label());
+    }
+
+    @Test
+    public void pickersSayTheirChoiceOnce() {
+        List<Element> elements = onFx(() -> {
+            var named = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two"));
+            named.setAccessibleText("Page");
+            named.getSelectionModel().select(1);
+            var unnamed = new ComboBox<>(FXCollections.observableArrayList("Apple", "Cherry"));
+            unnamed.getSelectionModel().select(1);
+            var settings = new MenuButton(null, new Region());
+            settings.setAccessibleText("Settings");
+            show(new VBox(named, unnamed, settings));
+            return new AccessibleTree().build();
+        });
+        assertEquals(List.of("Page", "Cherry", "Settings"), elements.stream().map(Element::label).toList());
+        assertEquals(List.of("Two", "", ""), elements.stream().map(Element::value).toList(), "a menu button has no value");
+    }
+
+    @Test
+    public void aLabelNamesItsField() {
+        List<Element> elements = onFx(() -> {
+            var name = new Label("Name");
+            var field = new TextField("Arm");
+            name.setLabelFor(field);
+            var hidden = new Label("Hidden field");
+            var gone = new TextField();
+            gone.setVisible(false);
+            hidden.setLabelFor(gone);
+            show(new VBox(name, field, hidden, gone));
+            return new AccessibleTree().build();
+        });
+        assertEquals(List.of(Kind.TEXT_FIELD, Kind.TEXT), elements.stream().map(Element::kind).toList(), "the name once, as the field's label");
+        assertEquals(List.of("Name", "Hidden field"), elements.stream().map(Element::label).toList());
+        assertEquals("Arm", elements.getFirst().value());
+    }
+
+    @Test
+    public void rowsKnowTheirPlaceAndScroll() {
+        var tree = new AccessibleTree();
+        var builds = onFx(() -> {
+            var rows = FXCollections.<String>observableArrayList();
+            for (int i = 1; i <= 50; i++) {
+                rows.add("Row " + i);
+            }
+            var list = new ListView<>(rows);
+            list.setPrefHeight(240);
+            show(new VBox(list));
+            var first = tree.build();
+            AccessibleTree.scroll(first.getFirst(), true);
+            list.layout();
+            var second = tree.build();
+            AccessibleTree.scroll(second.getFirst(), false);
+            list.layout();
+            return List.of(first, second, tree.build());
+        });
+        var first = builds.get(0);
+        assertEquals(0, first.getFirst().index());
+        assertEquals(50, first.getFirst().count(), "row 1 of 50");
+        assertEquals(1, first.get(1).index());
+        assertEquals(AccessibleTree.SCROLLS_FORWARD, first.getFirst().flags() & (AccessibleTree.SCROLLS_FORWARD | AccessibleTree.SCROLLS_BACKWARD),
+                "at the top it scrolls down only");
+        int lastShown = first.getLast().index();
+        var second = builds.get(1);
+        int now = second.getFirst().index();
+        assertTrue(now == lastShown || now == lastShown + 1, "a page on, no row skipped: " + lastShown + " then " + now);
+        assertTrue((second.getFirst().flags() & AccessibleTree.SCROLLS_BACKWARD) != 0);
+        assertEquals(0, builds.get(2).getFirst().index(), "and back: " + builds.get(1).stream().map(Element::index).toList() + " then " + builds.get(2).stream().map(Element::index).toList());
+    }
+
+    @Test
+    public void aListKeepsItsPlaceInAScrollPane() {
+        List<Element> elements = onFx(() -> {
+            var list = new ListView<>(FXCollections.observableArrayList("First", "Second"));
+            list.setPrefHeight(120);
+            show(new VBox(new ScrollPane(new VBox(new Label("Above"), list, new Label("Below")))));
+            return new AccessibleTree().build();
+        });
+        assertEquals(List.of("Above", "First", "Second", "Below"), elements.stream().map(Element::label).toList());
+    }
+
+    @Test
+    public void scrollPaneScrollsAPage() {
+        var tree = new AccessibleTree();
+        var builds = onFx(() -> {
+            var lines = new VBox();
+            for (int i = 1; i <= 40; i++) {
+                var line = new Label("Line " + i);
+                line.setMinHeight(30);
+                lines.getChildren().add(line);
+            }
+            var scroll = new ScrollPane(lines);
+            scroll.setPrefHeight(300);
+            show(new VBox(scroll));
+            var first = tree.build();
+            AccessibleTree.scroll(first.getFirst(), true);
+            scroll.layout();
+            return List.of(first, tree.build());
+        });
+        var first = builds.get(0).stream().map(Element::label).toList();
+        var second = builds.get(1).stream().map(Element::label).toList();
+        assertEquals("Line 1", first.getFirst());
+        assertEquals(-1, builds.get(0).getFirst().index(), "lines are not a list's rows");
+        assertTrue(second.contains(first.getLast()) || second.contains("Line " + (first.size() + 1)), "about a page on: " + first + " then " + second);
+        assertFalse(second.contains("Line 1"));
+        assertFalse(second.contains("Line 40"), "not to the end: " + second);
+    }
+
+    @Test
+    public void headingByItsRoleDescription() {
+        List<Element> elements = onFx(() -> {
+            var title = new Label("Modules");
+            title.setAccessibleRoleDescription("heading");
+            show(new VBox(title, new Label("Arm")));
+            return new AccessibleTree().build();
+        });
+        assertEquals(List.of(AccessibleTree.HEADING, 0), elements.stream().map(element -> element.flags() & AccessibleTree.HEADING).toList());
+    }
+
+    @Test
+    public void pagesAsOneAdjustable() {
+        var builds = onFx(() -> {
+            var pages = new Pagination(3);
+            pages.setPageFactory(page -> new Label("Page " + (page + 1)));
+            show(new VBox(pages));
+            var tree = new AccessibleTree();
+            var first = tree.build();
+            var control = first.getLast();
+            AccessibleTree.adjust(control.node(), true);
+            AccessibleTree.adjust(control.node(), true);
+            AccessibleTree.adjust(control.node(), true);
+            var last = tree.build();
+            AccessibleTree.adjust(control.node(), false);
+            return List.of(first, last, tree.build());
+        });
+        var first = builds.getFirst();
+        assertEquals(List.of(Kind.TEXT, Kind.SPINNER), first.stream().map(Element::kind).toList(), "the page, then no dots, arrows or page number");
+        assertEquals("Page", first.getLast().label());
+        assertEquals(List.of("1 of 3", "3 of 3", "2 of 3"), builds.stream().map(build -> build.getLast().value()).toList(),
+                "a swipe up turns the page, not past the last");
+        assertTrue(first.getLast().bounds().getMinY() > first.getFirst().bounds().getMinY(), "where the dots are, below the page");
+    }
+
+    @Test
     public void idsStayWithTheirNodes() {
         var tree = new AccessibleTree();
         List<List<Integer>> builds = onFx(() -> {
@@ -214,6 +394,34 @@ public class AccessibleTreeTest {
             return pages.isShowing();
         });
         assertTrue(shown, "a choice box opens its menu");
+
+        var text = new Label("Static") {
+            @Override
+            public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+                fired.incrementAndGet();
+            }
+        };
+        onFx(() -> {
+            show(new VBox(text));
+            var element = new AccessibleTree().build().getFirst();
+            AccessibleTree.activate(element.node(), element.kind());
+            return null;
+        });
+        assertEquals(1, fired.get(), "a text does nothing");
+    }
+
+    @Test
+    public void aSubmenuRowIsAButton() {
+        List<Element> elements = onFx(() -> {
+            var more = new Region();
+            more.setAccessibleRole(AccessibleRole.MENU);
+            more.setAccessibleText("More");
+            more.setPrefSize(200, 44);
+            show(new VBox(more));
+            return new AccessibleTree().build();
+        });
+        assertEquals(List.of(Kind.BUTTON), elements.stream().map(Element::kind).toList());
+        assertEquals("More", elements.getFirst().label());
     }
 
     @Test
@@ -277,7 +485,8 @@ public class AccessibleTreeTest {
         String[] lines = encoded.split("\n");
         assertEquals(2, lines.length);
         String[] fields = lines[0].split("\t", -1);
-        assertEquals(9, fields.length);
+        assertEquals(12, fields.length);
+        assertEquals(List.of("0", "-1", "-1"), List.of(fields).subList(9, 12), "no scroller, not a row");
         assertEquals(String.valueOf(Kind.BUTTON.ordinal()), fields[1]);
         assertEquals("Tab here", fields[7]);
         assertEquals("Two lines", lines[1].split("\t", -1)[7]);

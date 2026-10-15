@@ -7,14 +7,20 @@ import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
-import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.Pagination;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TextInputControl;
 import javafx.stage.Window;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -23,7 +29,8 @@ import java.util.Map;
 /**
  * What a screen reader gets of the showing windows: the nodes that JavaFX's own accessibility gives a role
  * a reader speaks, as a flat list in the order of the scene graph, each with what it says and where it is on
- * the screen. A control is one element, the reader does not go into its skin. Spike of the screen reader bridge.
+ * the screen, a list's rows in their order with their place and the scroll pane or list they scroll in. A control
+ * is one element, the reader does not go into its skin. Spike of the screen reader bridge.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -39,16 +46,23 @@ final class AccessibleTree {
     }
 
     /**
-     * @param id     the node's, the same for as long as it lives
-     * @param bounds [screen px] the part of the node that is not clipped away
+     * @param id       the node's, the same for as long as it lives
+     * @param bounds   [screen px] the part of the node that is not clipped away
+     * @param scroller the scroll pane or list that the node scrolls in, null for none
+     * @param index    of a list's row among all its rows, -1 for another element
+     * @param count    the list's rows, -1 for another element
      */
-    record Element(Node node, int id, Kind kind, String label, String value, int flags, Bounds bounds) {
+    record Element(Node node, int id, Kind kind, String label, String value, int flags, Bounds bounds, Node scroller,
+                   int index, int count) {
     }
 
     static final int DISABLED = 1;
     static final int SELECTED = 1 << 1;
     static final int FOCUSED = 1 << 2;
     static final int INDETERMINATE = 1 << 3;
+    static final int SCROLLS_FORWARD = 1 << 4; // the element's scroller, down or to the end
+    static final int SCROLLS_BACKWARD = 1 << 5;
+    static final int HEADING = 1 << 6; // a text with the role description "heading", JavaFX has no role for it
 
     /**
      * The elements of every showing window, the stage's before its popups, which lie above it
@@ -60,7 +74,7 @@ final class AccessibleTree {
             Scene scene = window.getScene();
             if (window.isShowing() && scene != null && scene.getRoot() != null) {
                 Bounds screen = new BoundingBox(window.getX(), window.getY(), window.getWidth(), window.getHeight());
-                walk(scene.getRoot(), screen, list);
+                walk(scene.getRoot(), screen, null, list);
             }
         }
         return list;
@@ -74,11 +88,14 @@ final class AccessibleTree {
     }
 
     /**
-     * What a double tap does: a text field takes the focus, a list's row is selected, anything else fires, which
-     * the library's nodes with a role answer like a tap. A stock tab is selected by the focus, the shell's fires
+     * What a double tap does: a text field takes the focus, a list's row is selected, a text does nothing as
+     * native static text, anything else fires, which the library's nodes with a role answer like a tap. A stock tab
+     * is selected by the focus, the shell's fires
      */
     static void activate(Node node, Kind kind) {
         switch (kind) {
+            case TEXT -> {
+            }
             case TEXT_FIELD -> node.executeAccessibleAction(AccessibleAction.REQUEST_FOCUS);
             case LIST_ITEM -> {
                 node.executeAccessibleAction(AccessibleAction.REQUEST_FOCUS);
@@ -104,11 +121,35 @@ final class AccessibleTree {
         }
     }
 
+    // PaginationSkin takes neither action
     static void adjust(Node node, boolean up) {
-        node.executeAccessibleAction(up ? AccessibleAction.INCREMENT : AccessibleAction.DECREMENT);
+        if (node instanceof Pagination pagination) {
+            pagination.setCurrentPageIndex(pagination.getCurrentPageIndex() + (up ? 1 : -1));
+        } else {
+            node.executeAccessibleAction(up ? AccessibleAction.INCREMENT : AccessibleAction.DECREMENT);
+        }
     }
 
-    private void walk(Node node, Bounds clip, List<Element> list) {
+    /**
+     * A page on along the element's scroll pane or list, as the platforms' scroll actions do: a list's last row
+     * that shows becomes its first. A carousel steps by its own increment
+     */
+    static void scroll(Element element, boolean forward) {
+        Node scroller = element.scroller();
+        if (scroller == null) {
+            return;
+        }
+        if (bar(scroller) instanceof ScrollBar bar) {
+            // as a tap on the track beyond the thumb, which a list's bar takes for a page
+            if (scrolls(bar, forward)) {
+                bar.adjustValue(forward ? bar.getMax() : bar.getMin());
+            }
+        } else {
+            scroller.executeAccessibleAction(forward ? AccessibleAction.INCREMENT : AccessibleAction.DECREMENT);
+        }
+    }
+
+    private void walk(Node node, Bounds clip, Node scroller, List<Element> list) {
         // neither platform reads a scroll bar or indicator, nor the stock bar's end buttons
         if (!node.isVisible() || node.getOpacity() == 0 || node.queryAccessibleAttribute(AccessibleAttribute.ROLE) == AccessibleRole.SCROLL_BAR) {
             return;
@@ -119,42 +160,71 @@ final class AccessibleTree {
                 return;
             }
         }
-        Kind kind = kindOf(node);
+        // a Pagination's dots, arrows and page number are one adjustable page control after its page, as UIPageControl
+        Node read = node.getParent() instanceof Pagination pagination && node.getStyleClass().contains("pagination-control")
+                ? pagination : node;
+        Kind kind = read != node ? Kind.SPINNER : kindOf(node);
         if (kind != null) {
             Bounds shown = intersect(clip, node.localToScreen(node.getBoundsInLocal()));
-            Element element = shown == null ? null : element(node, kind, shown);
+            Element element = shown == null ? null : element(read, kind, shown, scroller);
             if (element != null) {
                 list.add(element);
                 elements.put(element.id(), element);
             }
             return;
         }
-        if (node instanceof Parent parent) {
-            for (Node child : parent.getChildrenUnmodifiable()) {
-                walk(child, clip, list);
+        if (node.queryAccessibleAttribute(AccessibleAttribute.ROLE) instanceof AccessibleRole role && switch (role) {
+            case SCROLL_PANE, LIST_VIEW, TREE_VIEW, TABLE_VIEW, TREE_TABLE_VIEW -> true;
+            default -> false;
+        }) {
+            scroller = node;
+        }
+        int start = list.size();
+        // the node's own word on which of its children a reader gets, e.g. only the dialog over a page
+        if (node.queryAccessibleAttribute(AccessibleAttribute.CHILDREN) instanceof List<?> children) {
+            for (Object child : children) {
+                walk((Node) child, clip, scroller, list);
             }
+        }
+        // a list reuses its cells in any order once it scrolled
+        if (scroller == node && node.queryAccessibleAttribute(AccessibleAttribute.ROLE) != AccessibleRole.SCROLL_PANE) {
+            list.subList(start, list.size()).sort(Comparator.comparingInt(Element::index));
         }
     }
 
-    private static Element element(Node node, Kind kind, Bounds shown) {
+    private static Element element(Node node, Kind kind, Bounds shown, Node scroller) {
         String text = string(node.queryAccessibleAttribute(AccessibleAttribute.TEXT));
         String label = text;
         String value = "";
         if (kind == Kind.TEXT_FIELD && node instanceof TextInputControl input) {
-            label = input.getAccessibleText() != null ? input.getAccessibleText() : input.getPromptText();
+            label = input.getAccessibleText() != null ? input.getAccessibleText()
+                    : labeledBy(node) instanceof String by ? by : input.getPromptText();
             value = input instanceof PasswordField ? "\u2022".repeat(input.getLength()) : input.getText();
         } else if (kind == Kind.SLIDER || kind == Kind.PROGRESS) {
             value = percent(node);
+        } else if (kind == Kind.SPINNER && node instanceof Pagination pagination) {
+            label = node.getAccessibleText() != null ? node.getAccessibleText() : "Page";
+            value = pagination.getCurrentPageIndex() + 1 + (pagination.getPageCount() == Pagination.INDETERMINATE ? ""
+                    : " of " + pagination.getPageCount());
         } else if (kind == Kind.SPINNER) {
             // a Spinner's text is its value, a wheel's its accessible text
             label = node.getAccessibleText();
             Object words = node.queryAccessibleAttribute(AccessibleAttribute.VALUE_STRING);
             value = words != null ? words.toString() : text;
-        } else if (kind == Kind.POPUP_BUTTON && node.getAccessibleText() != null) {
-            value = text;
-            label = node.getAccessibleText();
+        } else if (kind == Kind.POPUP_BUTTON && choice(node) instanceof String choice) {
+            // a picker says its choice, after its name when it has one, a menu button just its text
+            label = node.getAccessibleText() != null ? node.getAccessibleText() : choice;
+            value = node.getAccessibleText() != null ? choice : "";
         }
         label = string(label);
+        if (label.isBlank() && labeledBy(node) instanceof String by) {
+            label = by;
+        }
+        // a label of an element is read as that element's label, not on its own
+        if (kind == Kind.TEXT && node instanceof Label named && named.getLabelFor() instanceof Node labeled
+                && labeled.isVisible() && labeled.getScene() == node.getScene() && kindOf(labeled) != null) {
+            return null;
+        }
         // an empty label, and the empty cells below a short list's rows
         if (label.isBlank() && value.isBlank() && (kind == Kind.TEXT || kind == Kind.LIST_ITEM)) {
             return null;
@@ -162,8 +232,21 @@ final class AccessibleTree {
         int flags = (is(node, AccessibleAttribute.DISABLED) ? DISABLED : 0)
                 | (is(node, AccessibleAttribute.SELECTED) ? SELECTED : 0)
                 | (is(node, AccessibleAttribute.FOCUSED) ? FOCUSED : 0)
-                | (is(node, AccessibleAttribute.INDETERMINATE) ? INDETERMINATE : 0);
-        return new Element(node, idOf(node), kind, label, string(value), flags, shown);
+                | (is(node, AccessibleAttribute.INDETERMINATE) ? INDETERMINATE : 0)
+                | (kind == Kind.TEXT && "heading".equals(node.queryAccessibleAttribute(AccessibleAttribute.ROLE_DESCRIPTION)) ? HEADING : 0);
+        ScrollBar bar = scroller == null ? null : bar(scroller);
+        if (bar != null) {
+            flags |= (scrolls(bar, true) ? SCROLLS_FORWARD : 0) | (scrolls(bar, false) ? SCROLLS_BACKWARD : 0);
+        }
+        // a row's place in its list, which the list's cells and a carousel's items know
+        int index = -1;
+        int count = -1;
+        if (kind == Kind.LIST_ITEM && scroller != null && node.queryAccessibleAttribute(AccessibleAttribute.INDEX) instanceof Integer at
+                && scroller.queryAccessibleAttribute(AccessibleAttribute.ITEM_COUNT) instanceof Integer rows) {
+            index = at;
+            count = rows;
+        }
+        return new Element(node, idOf(node), kind, label, string(value), flags, shown, scroller, index, count);
     }
 
     private static Kind kindOf(Node node) {
@@ -171,8 +254,10 @@ final class AccessibleTree {
             return null;
         }
         return switch (role) {
-            case BUTTON, INCREMENT_BUTTON, DECREMENT_BUTTON, MENU_ITEM, CHECK_MENU_ITEM, RADIO_MENU_ITEM -> Kind.BUTTON;
-            case TOGGLE_BUTTON -> node.getStyleClass().contains("switch") ? Kind.SWITCH : Kind.TOGGLE_BUTTON;
+            case BUTTON, INCREMENT_BUTTON, DECREMENT_BUTTON, MENU, MENU_ITEM, CHECK_MENU_ITEM, RADIO_MENU_ITEM -> Kind.BUTTON;
+            // the library's switch skin says so, also for a settings row that reads as its switch
+            case TOGGLE_BUTTON -> node.getStyleClass().contains("switch") || "switch".equals(node.queryAccessibleAttribute(AccessibleAttribute.ROLE_DESCRIPTION))
+                    ? Kind.SWITCH : Kind.TOGGLE_BUTTON;
             case CHECK_BOX -> Kind.CHECK_BOX;
             case RADIO_BUTTON -> Kind.RADIO_BUTTON;
             case TEXT_FIELD, PASSWORD_FIELD, TEXT_AREA -> Kind.TEXT_FIELD;
@@ -186,6 +271,49 @@ final class AccessibleTree {
             case PROGRESS_INDICATOR -> Kind.PROGRESS;
             default -> null;
         };
+    }
+
+    // The scroller's bar along which its content overflows, the vertical one first, null for none (a carousel)
+    private static ScrollBar bar(Node scroller) {
+        for (var attribute : List.of(AccessibleAttribute.VERTICAL_SCROLLBAR, AccessibleAttribute.HORIZONTAL_SCROLLBAR)) {
+            if (scroller.queryAccessibleAttribute(attribute) instanceof ScrollBar bar
+                    && bar.getVisibleAmount() < bar.getMax() - bar.getMin() - EPSILON) {
+                return bar;
+            }
+        }
+        return null;
+    }
+
+    private static boolean scrolls(ScrollBar bar, boolean forward) {
+        return forward ? bar.getValue() < bar.getMax() - EPSILON : bar.getValue() > bar.getMin() + EPSILON;
+    }
+
+    // The text of a Label whose labelFor is the node, null for none
+    private static String labeledBy(Node node) {
+        return node.queryAccessibleAttribute(AccessibleAttribute.LABELED_BY) instanceof Node label
+                ? string(label.queryAccessibleAttribute(AccessibleAttribute.TEXT)) : null;
+    }
+
+    // What a choice box, combo box or date picker shows, null for a menu button
+    private static String choice(Node node) {
+        if (node instanceof ChoiceBox<?> box) {
+            return shown(box);
+        } else if (node instanceof ComboBox<?> box) {
+            return box.isEditable() ? box.getEditor().getText() : shown(box);
+        } else if (node instanceof DatePicker picker) {
+            return picker.getEditor().getText();
+        }
+        return null;
+    }
+
+    private static <T> String shown(ChoiceBox<T> box) {
+        T value = box.getValue();
+        return value == null ? "" : box.getConverter() != null ? box.getConverter().toString(value) : value.toString();
+    }
+
+    private static <T> String shown(ComboBox<T> box) {
+        T value = box.getValue();
+        return value == null ? "" : box.getConverter() != null ? box.getConverter().toString(value) : value.toString();
     }
 
     // Where a slider or a progress stands, as both platforms say it: its share of the range in percent, unless the
@@ -205,7 +333,7 @@ final class AccessibleTree {
     }
 
     // Stays with the node, also when it leaves the scene and comes back
-    private static int idOf(Node node) {
+    static int idOf(Node node) {
         if (node.getProperties().get(AccessibleTree.class) instanceof Integer id) {
             return id;
         }
@@ -233,6 +361,8 @@ final class AccessibleTree {
         double maxY = Math.min(a.getMaxY(), b.getMaxY());
         return maxX - minX < 1 || maxY - minY < 1 ? null : new BoundingBox(minX, minY, maxX - minX, maxY - minY);
     }
+
+    private static final double EPSILON = 1e-6;
 
     // FX thread only
     private final Map<Integer, Element> elements = new HashMap<>(); // of the last build by id

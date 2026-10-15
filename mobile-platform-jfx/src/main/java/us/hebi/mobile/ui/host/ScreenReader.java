@@ -109,7 +109,8 @@ final class ScreenReader {
         }
     }
 
-    // One element per line: id, kind, flags, x, y, width, height [screen px], label, value. Tabs and line breaks of
+    // One element per line: id, kind, flags, x, y, width, height [screen px], label, value, the id of its scroller
+    // (0 for none), a list row's index and the list's row count (-1 for another element). Tabs and line breaks of
     // the texts become spaces
     static String encode(List<Element> elements) {
         StringBuilder out = new StringBuilder();
@@ -118,7 +119,9 @@ final class ScreenReader {
             out.append(element.id()).append('\t').append(element.kind().ordinal()).append('\t').append(element.flags())
                     .append('\t').append(String.format(Locale.ROOT, "%.1f\t%.1f\t%.1f\t%.1f",
                             bounds.getMinX(), bounds.getMinY(), bounds.getWidth(), bounds.getHeight()))
-                    .append('\t').append(clean(element.label())).append('\t').append(clean(element.value())).append('\n');
+                    .append('\t').append(clean(element.label())).append('\t').append(clean(element.value()))
+                    .append('\t').append(element.scroller() == null ? 0 : AccessibleTree.idOf(element.scroller()))
+                    .append('\t').append(element.index()).append('\t').append(element.count()).append('\n');
         }
         return out.toString();
     }
@@ -143,6 +146,8 @@ final class ScreenReader {
         switch (action) {
             case INCREMENT -> AccessibleTree.adjust(element.node(), true);
             case DECREMENT -> AccessibleTree.adjust(element.node(), false);
+            case SCROLL_FORWARD -> AccessibleTree.scroll(element, true);
+            case SCROLL_BACKWARD -> AccessibleTree.scroll(element, false);
             default -> AccessibleTree.activate(element.node(), element.kind());
         }
         System.out.println("screen reader: action " + action + " on " + element.kind() + " '" + element.label() + "'");
@@ -188,6 +193,8 @@ final class ScreenReader {
 
     private static final int INCREMENT = 1; // mobile_jfx.m and FxActivity, 0 activates
     private static final int DECREMENT = 2;
+    private static final int SCROLL_FORWARD = 3; // of the element's scroller, which the hosts do not send yet
+    private static final int SCROLL_BACKWARD = 4;
     private static final long DELAY_MILLIS = 100;
     private static final Runnable PULSE = ScreenReader::changed;
     private static final ListChangeListener<Window> windowsChanged = change -> {

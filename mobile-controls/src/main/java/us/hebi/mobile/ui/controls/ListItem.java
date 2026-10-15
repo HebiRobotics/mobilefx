@@ -3,13 +3,17 @@ package us.hebi.mobile.ui.controls;
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.StringProperty;
+import javafx.collections.FXCollections;
 import javafx.collections.SetChangeListener;
 import javafx.css.PseudoClass;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
+import javafx.scene.control.ButtonBase;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -19,11 +23,16 @@ import javafx.scene.layout.VBox;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+
 /**
  * Two-line list row: a leading slot (status dot or checkbox), title over a muted subtitle, and
  * trailing nodes such as badges or an icon button. The whole row is the touch target, unless it
  * only shows state and its buttons are the targets. A tappable row is one button for a screen reader,
- * which says the title and the subtitle. Its height follows the lines it shows, the press and the
+ * which says the title and the subtitle, a row that only shows state with one switch or checkbox is that
+ * switch under the same words, as a settings row. Its height follows the lines it shows, the press and the
  * separator are the platform's (a gray highlight and an inset separator on iOS, the ripple on Android).
  *
  * @author Florian Enner
@@ -189,18 +198,48 @@ public class ListItem extends HBox {
 
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
-        if (attribute == AccessibleAttribute.TEXT && gestures != null && getAccessibleText() == null) {
+        var toggle = toggle();
+        if (attribute == AccessibleAttribute.TEXT && (gestures != null || toggle != null) && getAccessibleText() == null) {
             String text = subtitle.getText();
             return text == null || text.isEmpty() ? title.getText() : title.getText() + ", " + text;
+        }
+        if (toggle != null && attribute == AccessibleAttribute.CHILDREN) {
+            return FXCollections.emptyObservableList();
+        }
+        if (toggle != null && TOGGLE_ATTRIBUTES.contains(attribute)) {
+            return toggle.queryAccessibleAttribute(attribute, parameters);
         }
         return super.queryAccessibleAttribute(attribute, parameters);
     }
 
     @Override
     public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
-        if (!Gestures.fire(this, action)) {
+        var toggle = toggle();
+        if (toggle != null && action == AccessibleAction.FIRE) {
+            toggle.executeAccessibleAction(action, parameters);
+        } else if (!Gestures.fire(this, action)) {
             super.executeAccessibleAction(action, parameters);
         }
+    }
+
+    // The one switch or checkbox of a row that only shows state, which a screen reader then reads as the row with
+    // its title, as a native settings row. Null for a tappable row, none or a row with other buttons
+    private ButtonBase toggle() {
+        if (gestures != null) {
+            return null;
+        }
+        ButtonBase toggle = null;
+        for (var parts : List.of(leading.getChildren(), trailing.getChildren())) {
+            for (Node node : parts) {
+                if (node instanceof ButtonBase button && button.isVisible()) {
+                    if (toggle != null || !(button instanceof ToggleButton || button instanceof CheckBox)) {
+                        return null;
+                    }
+                    toggle = button;
+                }
+            }
+        }
+        return toggle;
     }
 
     private void updateLines() {
@@ -225,6 +264,9 @@ public class ListItem extends HBox {
     private double pressY;
 
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
+    private static final Set<AccessibleAttribute> TOGGLE_ATTRIBUTES = EnumSet.of(AccessibleAttribute.ROLE,
+            AccessibleAttribute.ROLE_DESCRIPTION, AccessibleAttribute.SELECTED, AccessibleAttribute.INDETERMINATE,
+            AccessibleAttribute.DISABLED);
     private static final PseudoClass TWO_LINE = PseudoClass.getPseudoClass("two-line");
     private static final PseudoClass THREE_LINE = PseudoClass.getPseudoClass("three-line");
 

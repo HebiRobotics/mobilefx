@@ -8,12 +8,14 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
+import javafx.collections.FXCollections;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Side;
 import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Group;
 import javafx.scene.Node;
@@ -191,6 +193,15 @@ public class Popover extends StackPane implements Overlay {
 
     public final void setContent(Region value) {
         content.set(value);
+    }
+
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        // a screen reader comes to "Dismiss popup" after the content, as to UIKit's
+        if (attribute == AccessibleAttribute.CHILDREN) {
+            return FXCollections.observableArrayList(frame, scrim);
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
     }
 
     // Below, above or beside the anchor within the padding and the safe area, the arrow at the

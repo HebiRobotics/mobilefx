@@ -5,6 +5,7 @@ import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Side;
 import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -15,6 +16,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -175,6 +178,9 @@ public class PopoverTest {
             layOut(shell);
             assertEquals(AccessibleRole.BUTTON, scrim.getAccessibleRole());
             assertEquals("Dismiss popup", scrim.getAccessibleText());
+            var read = (List<?>) popover.queryAccessibleAttribute(AccessibleAttribute.CHILDREN);
+            assertSame(scrim, read.getLast(), "a screen reader comes to it after the content");
+            assertEquals(2, read.size());
             scrim.executeAccessibleAction(AccessibleAction.FIRE);
             assertFalse(popover.isShowing());
         });

@@ -1026,16 +1026,19 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             return null;
         }
 
-        // The last one that holds the place lies on top
+        // The smallest one that holds the place, a menu's row over its full-screen "Dismiss popup", of equal ones
+        // the last, which lies on top
         int at(float x, float y) {
+            ReaderElement found = null;
             for (int i = elements.size() - 1; i >= 0; i--) {
                 ReaderElement element = elements.get(i);
                 if (x >= element.x * density && x < (element.x + element.width) * density
-                        && y >= element.y * density && y < (element.y + element.height) * density) {
-                    return element.id;
+                        && y >= element.y * density && y < (element.y + element.height) * density
+                        && (found == null || element.width * element.height < found.width * found.height)) {
+                    found = element;
                 }
             }
-            return HOST_VIEW_ID;
+            return found == null ? HOST_VIEW_ID : found.id;
         }
 
         void hover(int id) {
@@ -1111,6 +1114,9 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
             }
             info.setEnabled((element.flags & READER_DISABLED) == 0);
+            if (Build.VERSION.SDK_INT >= 28) {
+                info.setHeading((element.flags & READER_HEADING) != 0);
+            }
             info.setVisibleToUser(true);
             info.setImportantForAccessibility(true);
             info.setScreenReaderFocusable(true);
@@ -1375,6 +1381,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private static final int READER_DISABLED = 1;
     private static final int READER_SELECTED = 1 << 1;
     private static final int READER_FOCUSED = 1 << 2;
+    private static final int READER_HEADING = 1 << 6;
     private static final int READER_ACTIVATE = 0;
     private static final int READER_INCREMENT = 1;
     private static final int READER_DECREMENT = 2;

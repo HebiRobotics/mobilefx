@@ -16,6 +16,7 @@ import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.VPos;
+import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
@@ -542,8 +543,19 @@ final class MenuRows extends Region {
                 case SELECTED -> item instanceof CheckMenuItem check ? check.isSelected()
                         : item instanceof RadioMenuItem radio && radio.isSelected();
                 case TEXT -> item.getText();
+                // a section's caption is a disabled item that reads as a text
+                case DISABLED -> isDisabled() || item.isDisable() && !item.getStyleClass().contains(SceneMenu.TITLE);
                 default -> super.queryAccessibleAttribute(attribute, parameters);
             };
+        }
+
+        @Override
+        public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+            if (action == AccessibleAction.FIRE) {
+                choose(this);
+            } else {
+                super.executeAccessibleAction(action, parameters);
+            }
         }
 
         private final MenuItem item;

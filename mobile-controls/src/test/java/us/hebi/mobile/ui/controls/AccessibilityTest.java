@@ -1,5 +1,6 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.geometry.Side;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -8,6 +9,12 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.SplitMenuButton;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -72,6 +79,97 @@ public class AccessibilityTest {
             row.setSubtitle("");
             assertEquals("Arm", text(row));
             assertEquals(AccessibleRole.PARENT, role(state), "only its labels speak");
+        });
+    }
+
+    @Test
+    public void settingRowsReadAsTheirSwitch() {
+        FxPlatform.runAndWait(() -> {
+            var wifi = new ListItem(false);
+            wifi.setTitle("Wi-Fi");
+            wifi.setSubtitle("Home");
+            var on = new Switch();
+            on.setSelected(true);
+            wifi.getTrailing().getChildren().add(on);
+            var sync = new ListItem(false);
+            sync.setTitle("Sync");
+            sync.setLeading(new CheckBox());
+            var two = new ListItem(false);
+            two.setTitle("Two");
+            two.getTrailing().getChildren().addAll(new Switch(), new Switch());
+            layOut(new VBox(wifi, sync, two));
+
+            assertEquals(AccessibleRole.TOGGLE_BUTTON, role(wifi));
+            assertEquals("switch", wifi.queryAccessibleAttribute(AccessibleAttribute.ROLE_DESCRIPTION));
+            assertEquals("Wi-Fi, Home", text(wifi));
+            assertEquals(true, wifi.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+            assertEquals(List.of(), wifi.queryAccessibleAttribute(AccessibleAttribute.CHILDREN), "the switch is not read again");
+            fire(wifi);
+            assertFalse(on.isSelected(), "a double tap on the row flips its switch");
+            assertEquals(false, wifi.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+            on.setDisable(true);
+            assertEquals(true, wifi.queryAccessibleAttribute(AccessibleAttribute.DISABLED));
+
+            assertEquals(AccessibleRole.CHECK_BOX, role(sync));
+            assertEquals("Sync", text(sync));
+            assertEquals(AccessibleRole.PARENT, role(two), "two switches stay apart");
+        });
+    }
+
+    @Test
+    public void menuButtonText() {
+        FxPlatform.runAndWait(() -> {
+            var menu = new MenuButton("_Menu");
+            var settings = new MenuButton(null, Icons.SETTINGS.create());
+            settings.setAccessibleText("Settings");
+            var split = new SplitMenuButton();
+            split.setText("Run");
+            layOut(new VBox(menu, settings, split));
+            assertInstanceOf(TouchMenuButtonSkin.class, menu.getSkin());
+            assertEquals("Menu", text(menu));
+            assertEquals("Settings", text(settings));
+            assertEquals("Run", text(split));
+        });
+    }
+
+    @Test
+    public void formFieldNamedByItsLabel() {
+        FxPlatform.runAndWait(() -> {
+            var address = new FormField("Address", "10.0.0.");
+            address.setProblem("Not an IP address");
+            layOut(new VBox(address));
+            assertSame(address.lookup(".name"), address.getField().queryAccessibleAttribute(AccessibleAttribute.LABELED_BY));
+            assertEquals("Address", text(address.lookup(".name")));
+        });
+    }
+
+    @Test
+    public void tabsBeforeTheirContent() {
+        FxPlatform.runAndWait(() -> {
+            var tabs = new TabPane(new Tab("First", new Label("The first tab")), new Tab("Second", new Label("The second")));
+            layOut(new VBox(tabs));
+            assertInstanceOf(IndicatorTabPaneSkin.class, tabs.getSkin());
+            var children = children(tabs);
+            assertTrue(children.getFirst().getStyleClass().contains("tab-header-area"), "the tabs first: " + children);
+            assertEquals(tabs.getChildrenUnmodifiable().size(), children.size(), "and all the rest");
+            tabs.setSide(Side.BOTTOM);
+            assertFalse(children(tabs).getFirst().getStyleClass().contains("tab-header-area"), "tabs below come after");
+        });
+    }
+
+    @Test
+    public void barTitlesAreHeadings() {
+        FxPlatform.runAndWait(() -> {
+            var bar = new TopAppBar();
+            bar.setTitle("Modules");
+            bar.setTitleSize(TopAppBar.TitleSize.LARGE);
+            layOut(new VBox(bar));
+            var titles = bar.lookupAll(".label").stream().filter(node -> "Modules".equals(text(node))).toList();
+            assertFalse(titles.isEmpty());
+            for (Node title : titles) {
+                assertEquals(AccessibleRole.TEXT, role(title));
+                assertEquals("heading", title.queryAccessibleAttribute(AccessibleAttribute.ROLE_DESCRIPTION));
+            }
         });
     }
 
@@ -228,10 +326,12 @@ public class AccessibilityTest {
             layOut(new VBox(segments, chip, toggle));
 
             ToggleButton week = segments.getSegments().get(1);
-            assertEquals(AccessibleRole.TOGGLE_BUTTON, role(week));
+            assertEquals(AccessibleRole.RADIO_BUTTON, role(week), "one of a group");
             assertEquals("Week", text(week));
+            assertEquals(false, week.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
             fire(week);
             assertEquals(1, segments.getSelectedIndex());
+            assertEquals(true, week.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
             fire(week);
             assertEquals(1, segments.getSelectedIndex(), "stays selected");
 
@@ -356,6 +456,45 @@ public class AccessibilityTest {
             fire(ok);
             assertEquals(List.of(ButtonType.OK), results);
         });
+    }
+
+    @Test
+    public void modalOverlaysHideWhatIsBelow() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell();
+            layOut(shell);
+            var root = MobileRoot.of(shell);
+            assertTrue(children(root).contains(shell), "the page without an overlay");
+
+            new Snackbar("Saved").show(shell);
+            layOut(shell);
+            assertTrue(children(root).contains(shell), "a snackbar is not modal");
+
+            var sheet = new BottomSheet("Robot").action(Icons.REFRESH, "Reboot", null, () -> {
+            });
+            shell.showSheet(sheet);
+            layOut(shell);
+            var shown = children(root);
+            assertFalse(shown.contains(shell), "the page under a sheet");
+            assertTrue(shown.stream().anyMatch(node -> node.lookup(".bottom-sheet") != null), "the sheet");
+            assertTrue(shown.stream().anyMatch(node -> node.lookup(".snackbar") != null), "and the snackbar above it");
+
+            var dialog = SceneDialog.message("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
+            dialog.show(shell, result -> {
+            });
+            layOut(shell);
+            assertSame(dialog, children(root).getFirst(), "a dialog over the sheet");
+
+            fire(dialog.getDialogPane().lookupButton(ButtonType.OK));
+            shell.closeSheet();
+            layOut(shell);
+            assertTrue(children(root).contains(shell), "the page again");
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Node> children(Node node) {
+        return (List<Node>) node.queryAccessibleAttribute(AccessibleAttribute.CHILDREN);
     }
 
     private static Shell shell() {
