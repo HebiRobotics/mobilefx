@@ -16,9 +16,10 @@ import java.util.List;
 
 /**
  * ButtonBar's skin for the actions of UIAlertController on iOS 27: up to two side by side and equally
- * wide with the dismissing one first, three or more stacked over the bar's width with it last, the
- * others as the app added them. ButtonBar picks its order by the desktop OS, which this replaces, an
- * order that the app set stays. The gaps are the theme's, on the grid ("container").
+ * wide with the dismissing one first, three or more, or two whose titles do not fit beside each other,
+ * stacked over the bar's width with it last, the others as the app added them. ButtonBar picks its order
+ * by the desktop OS, which this replaces, an order that the app set stays. The gaps are the theme's, on
+ * the grid ("container").
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -36,6 +37,34 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
     }
 
     @Override
+    protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
+        if (width >= 0) {
+            fitSideBySide(width - leftInset - rightInset);
+        }
+        return super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
+    }
+
+    @Override
+    protected void layoutChildren(double x, double y, double width, double height) {
+        fitSideBySide(width);
+        super.layoutChildren(x, y, width, height);
+    }
+
+    // Two whose titles do not fit their halves stack, re-arranged only when that changes
+    private void fitSideBySide(double width) {
+        var buttons = container.getChildren();
+        if (buttons.size() != 2) {
+            return;
+        }
+        double column = (width - container.snappedLeftInset() - container.snappedRightInset() - container.getHgap()) / 2;
+        boolean fits = buttons.stream().allMatch(button -> button.prefWidth(-1) <= column);
+        if (fits == stackedForWidth) {
+            stackedForWidth = !fits;
+            arrange();
+        }
+    }
+
+    @Override
     public void dispose() {
         getSkinnable().getButtons().removeListener(buttonsChanged);
         super.dispose();
@@ -46,7 +75,7 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
         boolean desktop = ButtonBar.BUTTON_ORDER_WINDOWS.equals(order) || ButtonBar.BUTTON_ORDER_MAC_OS.equals(order)
                 || ButtonBar.BUTTON_ORDER_LINUX.equals(order);
         var buttons = desktop ? new ArrayList<>(getSkinnable().getButtons()) : ordered(order);
-        boolean stacked = buttons.size() > 2;
+        boolean stacked = buttons.size() > 2 || buttons.size() == 2 && stackedForWidth;
         if (desktop) {
             // No and then Cancel at the end of a stack, and from the leading edge of a row
             Comparator<Node> dismissingLast = Comparator.comparingInt(CupertinoButtonBarSkin::dismissing);
@@ -94,5 +123,7 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
 
     private final GridPane container = new GridPane();
     private final ListChangeListener<Node> buttonsChanged = change -> arrange();
+    // whether two buttons stack because a title does not fit beside the other
+    private boolean stackedForWidth;
 
 }

@@ -97,7 +97,11 @@
   $tab-capsule-label-gap: 0,
   // SF Medium, the selected tab's label in SF Semibold
   $tab-label-font-weight: 500,
-  $tab-selected-label-font-weight: 600
+  $tab-selected-label-font-weight: 600,
+  // UIDatePicker's compact date, from memory, not measured
+  $date-picker-height: 36px,
+  $date-picker-radius: shape.$radius-medium,
+  $date-picker-padding-x: 11px
 );
 // UITableViewCell of iOS 27, 53 pt and 69.33 pt with a subtitle, a third line not measured. The title in the
 // regular weight, the 1 pt separator ends at the trailing margin. A plain list's section header is a 28 pt band.
@@ -284,7 +288,12 @@
   $bar-padding: 0,
   $content-padding-top: 7.67px,
   $content-padding-x: 30px,
-  $buttons-padding: 20.33px 16px 16px 16px
+  $buttons-padding: 20.33px 16px 16px 16px,
+  $field-height: 30px,
+  $field-radius: shape.$radius-small,
+  $field-border-width: math.div(1px, 3),
+  $field-padding-x: 6px,
+  $field-content-padding-x: 16px
 );
 // UIPickerView: rows of 32 pt under a band of 34 pt, the row in the band in 23.5 pt, the others in 21 pt at
 // alpha 0.35, the band a capsule, measured on iOS 27

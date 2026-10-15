@@ -27,6 +27,7 @@ import javafx.scene.control.PopupControl;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SplitMenuButton;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
+import javafx.scene.control.skin.DatePickerSkin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
@@ -259,6 +260,51 @@ public class PopupsTest {
         FxPlatform.waitForEvents();
         widths[4] = FxPlatform.runAndWait(box::getWidth);
         return widths;
+    }
+
+    // UIDatePicker's compact style on iOS: no text entry and no arrow, as wide as the date. Android's docked picker
+    // keeps its outlined text field.
+    @Test
+    public void datePickerFollowsThePlatform() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var date = FxPlatform.runAndWait(() -> {
+                MobileTheme.setPlatform(platform);
+                return new DatePicker(LocalDate.of(2026, 5, 4));
+            });
+            FxPlatform.showScene(() -> new Scene(new VBox(date)), 393, 600);
+            FxPlatform.waitForEvents();
+            double shortDate = FxPlatform.runAndWait(date::getWidth);
+            FxPlatform.runAndWait(() -> date.setValue(LocalDate.of(2026, 12, 31)));
+            FxPlatform.waitForEvents();
+            double longDate = FxPlatform.runAndWait(date::getWidth);
+            double arrow = FxPlatform.runAndWait(() -> ((Region) date.lookup(".arrow-button")).getWidth());
+            if (platform == MobileOs.IOS) {
+                assertFalse(date.isEditable(), "iOS takes no text");
+                assertEquals(0, arrow, 1E-6, "iOS has no arrow");
+                assertTrue(shortDate < longDate, "iOS as wide as its date: " + shortDate + " for May 4, " + longDate + " for Dec 31");
+                assertTrue(longDate < 200, "iOS no wider than its date: " + longDate);
+            } else {
+                assertTrue(date.isEditable(), "Android types the date");
+                assertTrue(arrow > 0, "Android has its button");
+                assertEquals(shortDate, longDate, 1E-6, "Android keeps its width");
+                assertEquals(56, FxPlatform.runAndWait(date::getHeight), 1E-6, "Android's outlined field");
+            }
+        }
+        // the app's own choice stays, and a DatePicker is editable again under another skin
+        var pickers = FxPlatform.runAndWait(() -> {
+            MobileTheme.setPlatform(MobileOs.IOS);
+            var readOnly = new DatePicker(LocalDate.of(2026, 5, 4));
+            readOnly.setEditable(false);
+            return List.of(readOnly, new DatePicker(LocalDate.of(2026, 5, 4)));
+        });
+        FxPlatform.showScene(() -> new Scene(new VBox(pickers.get(0), pickers.get(1))), 393, 600);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertFalse(pickers.get(1).isEditable());
+            pickers.forEach(picker -> picker.setSkin(new DatePickerSkin(picker)));
+            assertFalse(pickers.get(0).isEditable(), "the app's");
+            assertTrue(pickers.get(1).isEditable(), "the skin's");
+        });
     }
 
     @Test
@@ -559,7 +605,9 @@ public class PopupsTest {
                 });
                 var scene = FxPlatform.showScene(() -> new Scene(new VBox(control)), 393, 600);
                 FxPlatform.waitForEvents();
-                var onBox = FxPlatform.runAndWait(() -> sceneCenter(kind.equals("DatePicker") ? control.lookup(".arrow-button") : control));
+                // Android's text field types the date, its button opens the calendar. iOS's compact date has no button.
+                boolean field = kind.equals("DatePicker") && platform == MobileOs.ANDROID;
+                var onBox = FxPlatform.runAndWait(() -> sceneCenter(field ? control.lookup(".arrow-button") : control));
                 // where an earlier touch left the pointer, the stock ComboBox goes by its enter (JDK-8118434)
                 FxPlatform.runAndWait(() -> glass(scene, MouseEvent.MOUSE_MOVED, new Point2D(300, 500)));
                 for (String step : List.of("opens", "closes", "opens again", "closes again")) {

@@ -1,19 +1,27 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.application.Platform;
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
 import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.SkinBase;
 import javafx.scene.control.skin.DatePickerSkin;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
+import javafx.scene.text.Text;
 import javafx.stage.PopupWindow;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.time.YearMonth;
 import java.time.chrono.IsoChronology;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * DatePicker's own skin with a {@link CalendarView} in its popup instead of the stock calendar. A pick
@@ -23,7 +31,10 @@ import java.time.chrono.IsoChronology;
  * DatePicker with a day cell factory or another chronology keeps the stock calendar in its window, which is
  * the one that knows them, and the calendar has no week numbers. The field asks for the keys of a date
  * ({@link MobileTheme#setSystemKeyboard}). In the Android theme the calendar in the scene takes the keyboard
- * down ({@link MobileTheme#setSystemFocusWithoutKeyboard}).
+ * down ({@link MobileTheme#setSystemFocusWithoutKeyboard}). In the iOS theme the skin makes the DatePicker not
+ * editable, as UIDatePicker's compact style takes no text, and editable again when it goes; one that the app made
+ * not editable stays so. A tap on its text opens the calendar there. One that is not editable is as wide as
+ * -mobile-width says ({@link BoxWidth}), SELECTED its text.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -34,12 +45,57 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
     public CalendarDatePickerSkin(DatePicker control) {
         super(control);
         MobileTheme.setKeys(control, MobileTheme.Keys.DATE);
+        compact = MobileTheme.getPlatform() == MobileOs.IOS;
+        madeReadOnly = compact && control.isEditable();
+        if (madeReadOnly) {
+            control.setEditable(false);
+        }
+        // the text that takes no typing takes no touch either, a tap on it opens the calendar as one on the arrow does
+        if (compact) {
+            control.getEditor().mouseTransparentProperty().bind(control.editableProperty().not());
+        }
+        registerChangeListener(control.getEditor().textProperty(), obs -> control.requestLayout());
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    // The stock width with the field as wide as its text in place of its columns, for the selected value of a
+    // DatePicker that takes no text
+    @Override
+    protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
+        double stock = super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
+        var control = (DatePicker) getSkinnable();
+        if (control.isEditable() || width.get() != BoxWidth.SELECTED) {
+            return stock;
+        }
+        var editor = control.getEditor();
+        measure.setFont(editor.getFont());
+        var text = editor.getText();
+        measure.setText(text == null || text.isEmpty() ? editor.getPromptText() : text);
+        // TextFieldSkin keeps half its caret's width, 1 px, beside the text on either side
+        double field = editor.snappedLeftInset() + Math.ceil(measure.getLayoutBounds().getWidth()) + 2 + editor.snappedRightInset();
+        return stock - getDisplayNode().prefWidth(height) + snapSizeX(field);
     }
 
     @Override
     public void dispose() {
         if (sceneMenu != null) {
             sceneMenu.hide();
+        }
+        if (compact) {
+            var editor = ((DatePicker) getSkinnable()).getEditor();
+            editor.mouseTransparentProperty().unbind();
+            editor.setMouseTransparent(false);
+        }
+        if (madeReadOnly && !getSkinnable().isEditable()) {
+            getSkinnable().setEditable(true);
         }
         super.dispose();
     }
@@ -120,10 +176,27 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         }
     }
 
+    private final StyleableObjectProperty<BoxWidth> width = BoxWidth.property(this, getSkinnable(), WIDTH);
+    private final Text measure = new Text();
+    // UIDatePicker's compact style, in the iOS theme
+    private final boolean compact;
+    // made not editable by this skin
+    private final boolean madeReadOnly;
     private CalendarView calendar;
     // the menu in the scene, once the calendar showed there
     private SceneMenu sceneMenu;
     // the root of the stock popup, once the calendar showed in its window
     private Pane bridge;
+
+    // the property is the skin's, which only the current skin of a control has
+    private static final CssMetaData<DatePicker, BoxWidth> WIDTH = BoxWidth.metaData(
+            control -> control.getSkin() instanceof CalendarDatePickerSkin skin ? skin.width : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(SkinBase.getClassCssMetaData());
+        list.add(WIDTH);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
 
 }

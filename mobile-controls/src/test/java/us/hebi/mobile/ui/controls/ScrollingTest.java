@@ -1128,9 +1128,10 @@ public class ScrollingTest {
     }
 
     // A UITextView in a UIScrollView on the iPhone and a Compose text field in a verticalScroll: a drag that starts with
-    // the text able to go that way scrolls the text and goes on past its end, one at the end the drag pushes toward moves
-    // the page, past the page's edge when it is at that edge too. An EditText in a ScrollView on the S20, Android's easing
-    // scheme, never scrolls by the finger, the page takes every drag.
+    // the text able to go that way scrolls the text, one at the end the drag pushes toward moves the page, past the page's
+    // edge when it is at that edge too. Past the text's end the iPhone's goes on, Compose's field hands the rest to the
+    // page (TextFieldScroll.kt, nested scrolling). An EditText in a ScrollView on the S20, Android's easing scheme, never
+    // scrolls by the finger, the page takes every drag.
     @Test
     public void textAreaScrollsItsText() throws Exception {
         FxPlatform.startOrAttach();
@@ -1171,12 +1172,10 @@ public class ScrollingTest {
                     dragArea(page, area, 60);
                     assertEquals(0, Scrolling.getOffset(page), 0, what + " the page stays at its top");
                     assertEquals(0, Scrolling.getOffset(inner), 0, what + " the text stays at its top");
-                    // Android's nested rule as on the S20, where a list stretches in a page at its own edge; Compose
-                    // stretches the page there (feature-inventory A70)
-                    var stretched = platform == MobileOs.IOS ? page : inner;
-                    assertTrue(pastTheEdge(stretched.getContent()) > 0, what + " goes past it: " + stretched.getContent());
-                    assertEquals(0, pastTheEdge((stretched == page ? inner : page).getContent()), 0, what + " the other inside its edges");
-                    var stretchBounce = ((Scrolling) stretched.getProperties().get(Scrolling.class)).bounce;
+                    // Compose's text field has no overscroll of its own, the page's verticalScroll stretches
+                    assertTrue(pastTheEdge(page.getContent()) > 0, what + " goes past it");
+                    assertEquals(0, pastTheEdge(text), 0, what + " the text inside its edges");
+                    var stretchBounce = ((Scrolling) page.getProperties().get(Scrolling.class)).bounce;
                     SpringTransitions.interpolate(stretchBounce, 1);
                     stretchBounce.stop();
 
@@ -1192,6 +1191,14 @@ public class ScrollingTest {
                         fire(on, MouseEvent.MOUSE_DRAGGED, y - dy);
                     }
                     assertEquals(range, Scrolling.getOffset(inner), 1E-6, what + " the text at its end");
+                    if (platform == MobileOs.ANDROID) {
+                        assertEquals(0, pastTheEdge(text), 0, what + " and inside it");
+                        assertEquals(50 + 90 - 20, Scrolling.getOffset(page), 1E-6, what + " the page takes the rest");
+                        nanos[0] += 1_000_000_000L;
+                        fire(on, MouseEvent.MOUSE_RELEASED, y - 100);
+                        assertEquals(50 + 90 - 20, Scrolling.getOffset(page), 1E-6, what + " and stays");
+                        continue;
+                    }
                     assertTrue(pastTheEdge(text) > 0, what + " and past it");
                     assertEquals(50, Scrolling.getOffset(page), 1E-6, what + " the page stays");
                     nanos[0] += 1_000_000_000L;
@@ -1201,6 +1208,102 @@ public class ScrollingTest {
                     bounce.stop();
                     assertEquals(0, pastTheEdge(text), 0, what + " back at its end");
                     assertEquals(50, Scrolling.getOffset(page), 1E-6, what + " the page stays");
+                }
+            }
+        });
+    }
+
+    // Compose's nested scrolling of a text field in a verticalScroll (TextFieldScroll.kt, ScrollableNode): what the text
+    // leaves at its end moves the page and stretches it at the page's end, a turn of the same finger takes the page's
+    // stretch back before the text, and a fling that reaches the text's end goes on as the page's. The iPhone's
+    // UITextView rubber-bands and bounces by itself, the page stays.
+    @Test
+    public void textAreaHandsItsEdgesToThePageOnCompose() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                boolean compose = platform == MobileOs.ANDROID;
+                // the scheme is Android's alone
+                var schemes = compose ? List.of(MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE)
+                        : List.of(MobileTheme.AndroidMotion.STANDARD);
+                for (var scheme : schemes) {
+                    var what = platform + " " + scheme;
+                    var area = new TextArea(String.join("\n", IntStream.rangeClosed(1, 40).mapToObj(i -> "Line " + i).toList()));
+                    area.setMinHeight(112);
+                    area.setMaxHeight(112);
+                    var page = page(platform, area);
+                    FxPlatform.setAndroidMotion(page.getScene(), scheme);
+                    page.applyCss();
+                    var inner = (ScrollPane) area.lookup(".scroll-pane");
+                    var text = inner.getContent();
+                    var on = area.lookup(".content");
+                    double range = text.getLayoutBounds().getHeight() - inner.getViewportBounds().getHeight();
+                    double pageRange = page.getContent().getLayoutBounds().getHeight() - page.getViewportBounds().getHeight();
+                    double viewport = page.getViewportBounds().getHeight();
+                    var outer = (Scrolling) page.getProperties().get(Scrolling.class);
+
+                    // up by 90 past the slop: 20 to the text's end, 30 to the page's and 40 past it
+                    scrollTo(page, pageRange - 30);
+                    scrollTo(inner, range - 20);
+                    long[] nanos = clock(page);
+                    var scrolling = Scrolling.install(inner);
+                    scrolling.nanoTime = () -> nanos[0];
+                    double y = centerY(area);
+                    fire(on, MouseEvent.MOUSE_PRESSED, y);
+                    for (double dy = 10; dy <= 100; dy += 10) {
+                        nanos[0] += TOUCH_NANOS;
+                        fire(on, MouseEvent.MOUSE_DRAGGED, y - dy);
+                    }
+                    assertEquals(range, Scrolling.getOffset(inner), 1E-6, what + " the text at its end");
+                    if (compose) {
+                        assertEquals(0, pastTheEdge(text), 0, what + " inside it");
+                        assertEquals(pageRange, Scrolling.getOffset(page), 1E-6, what + " the page at its end");
+                        assertEquals(Scrolling.stretch(40, viewport), pastTheEdge(page.getContent()), 1E-6, what + " and stretched");
+                    } else {
+                        assertTrue(pastTheEdge(text) > 0, what + " past it");
+                        assertEquals(pageRange - 30, Scrolling.getOffset(page), 1E-6, what + " the page stays");
+                        assertEquals(0, pastTheEdge(page.getContent()), 0, what + " inside its edges");
+                    }
+
+                    // back down by 60: the page's stretch first, then the text
+                    for (double dy = 90; dy >= 40; dy -= 10) {
+                        nanos[0] += TOUCH_NANOS;
+                        fire(on, MouseEvent.MOUSE_DRAGGED, y - dy);
+                    }
+                    if (compose) {
+                        assertEquals(0, pastTheEdge(page.getContent()), 0, what + " the page's stretch gone");
+                        assertEquals(pageRange, Scrolling.getOffset(page), 1E-6, what + " the page stays at its end");
+                        assertEquals(range - 20, Scrolling.getOffset(inner), 1E-6, what + " the text takes the rest");
+                    } else {
+                        assertEquals(pageRange - 30, Scrolling.getOffset(page), 1E-6, what + " the page stays");
+                    }
+                    nanos[0] += 1_000_000_000L;
+                    fire(on, MouseEvent.MOUSE_RELEASED, y - 40);
+
+                    // A fling that reaches the text's end. The iPhone's flick is left out: the helper presses below the
+                    // area, where iOS's text puts its caret and scrolls it into view (nestedPaneBouncesAtItsEnds has
+                    // the inner bounce).
+                    if (!compose) {
+                        assertEquals(Animation.Status.RUNNING, scrolling.bounce.getStatus(), what + " the text springs back");
+                        SpringTransitions.interpolate(scrolling.bounce, 1);
+                        scrolling.bounce.stop();
+                        continue;
+                    }
+                    scrollTo(page, 50);
+                    scrollTo(inner, range - 150);
+                    flick(inner, on, false, 2000, 4, 1, 0);
+                    var fling = scrolling.fling;
+                    assertEquals(Animation.Status.RUNNING, fling.getStatus(), what + " flung");
+                    double seconds = fling.getCycleDuration().toSeconds();
+                    for (double t = FRAME_SECONDS; fling.getStatus() == Animation.Status.RUNNING; t += FRAME_SECONDS) {
+                        assertTrue(t < seconds, what + " reaches its end");
+                        fling.interpolate(t / seconds);
+                    }
+                    assertEquals(range, Scrolling.getOffset(inner), 1E-6, what + " the text at its end");
+                    assertEquals(Animation.Status.STOPPED, scrolling.bounce.getStatus(), what + " the text does not stretch");
+                    assertEquals(Animation.Status.RUNNING, outer.fling.getStatus(), what + " the page goes on");
+                    assertTrue(outer.fling.velocity > 0, what + " down the page at " + outer.fling.velocity);
+                    assertTrue(land(page) > 0, what + " the page moved on");
                 }
             }
         });

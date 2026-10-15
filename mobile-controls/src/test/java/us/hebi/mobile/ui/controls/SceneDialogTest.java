@@ -328,6 +328,51 @@ public class SceneDialogTest {
         });
     }
 
+    // UIAlertController puts two actions side by side only while both titles fit their halves
+    @Test
+    public void iosStacksTwoActionsThatDoNotFitSideBySide() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var host = new MobileRoot();
+            var longHost = new MobileRoot();
+            var root = new VBox(host, longHost);
+            List.of(host, longHost).forEach(each -> each.setMinHeight(400));
+            var scene = new Scene(root, 393, 800);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            var deleteAll = new ButtonType("Delete all downloaded files", ButtonBar.ButtonData.OK_DONE);
+            var pane = shown(SceneDialog.message("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL), host);
+            var wide = shown(SceneDialog.message("Delete?", "The arm", deleteAll, ButtonType.CANCEL), longHost);
+            root.applyCss();
+            root.applyCss();
+            root.layout();
+
+            var ok = (Button) pane.lookupButton(ButtonType.OK);
+            var cancel = (Button) pane.lookupButton(ButtonType.CANCEL);
+            assertEquals(320, pane.getWidth());
+            assertEquals(sceneY(cancel), sceneY(ok), "side by side");
+            assertTrue(sceneX(cancel) < sceneX(ok));
+
+            var confirm = (Button) wide.lookupButton(deleteAll);
+            var dismiss = (Button) wide.lookupButton(ButtonType.CANCEL);
+            assertTrue(confirm.prefWidth(-1) > (288 - 8) / 2.0, "wider than its half: " + confirm.prefWidth(-1));
+            assertEquals(288, confirm.getWidth(), "over the bar's width");
+            assertEquals(288, dismiss.getWidth());
+            assertEquals(sceneY(confirm) + 48 + 8, sceneY(dismiss), 1, "Cancel last");
+            assertEquals(sceneY(wide) + wide.getHeight() - 16, sceneY(dismiss) + dismiss.getHeight(), 1, "inside the card");
+
+            ok.setText("Delete all downloaded files");
+            root.layout();
+            assertEquals(sceneY(ok) + 48 + 8, sceneY(cancel), 1, "stacked once it does not fit");
+            assertEquals(288, ok.getWidth());
+            assertEquals(sceneY(pane) + pane.getHeight() - 16, sceneY(cancel) + cancel.getHeight(), 1, "inside the card");
+
+            ok.setText("OK");
+            root.layout();
+            assertEquals(sceneY(cancel), sceneY(ok), "side by side again");
+            assertEquals(140, ok.getWidth());
+        });
+    }
+
     @Test
     public void dialogsAndAlertsWithoutHeaderBandAndIcon() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -707,6 +752,36 @@ public class SceneDialogTest {
         assertSame(opener, FxPlatform.runAndWait(scene::getFocusOwner), "after it showed twice");
     }
 
+    // UIAlertController's first text field takes the focus with the alert, Compose leaves it on the default button
+    @Test
+    public void iosFocusesTheFirstTextField() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var host = FxPlatform.runAndWait(() -> new MobileRoot());
+            var scene = FxPlatform.showScene(() -> {
+                var created = new Scene(host);
+                created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                return created;
+            }, 393, 700);
+            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var name = new TextField();
+                var fields = new VBox(name, new TextField());
+                fields.getStyleClass().add("alert-fields");
+                var pane = new DialogPane();
+                pane.setHeaderText("Rename");
+                pane.setContent(fields);
+                pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+                shown(new SceneDialog(pane), host);
+                var ok = (Button) pane.lookupButton(ButtonType.OK);
+                assertSame(platform == MobileOs.IOS ? name : ok, scene.getFocusOwner(), platform.name());
+                assertTrue(ok.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("default")));
+                assertEquals(platform == MobileOs.IOS ? "Bold" : "Regular", ok.getFont().getStyle(), platform + " the preferred action");
+                assertEquals("Regular", ((Button) pane.lookupButton(ButtonType.CANCEL)).getFont().getStyle(), platform.name());
+            });
+        }
+    }
+
     // a dialog that the app keeps for its next show does not keep the page's node with it
     @Test
     public void closedDialogForgetsTheNodeThatHadTheFocus() throws Exception {
@@ -856,11 +931,12 @@ public class SceneDialogTest {
         return dialog.getDialogPane();
     }
 
-    // 48 pt tall, a label of 17 pt in the regular weight, the fill over the whole height with round ends
+    // 48 pt tall, a label of 17 pt in the regular weight and the preferred action's in bold, the fill over the whole
+    // height with round ends
     private static void assertCapsule(Button button) {
         assertEquals(48, button.getHeight(), button.getText());
         assertEquals(17, button.getFont().getSize(), button.getText());
-        assertEquals("Regular", button.getFont().getStyle(), button.getText());
+        assertEquals(button.isDefaultButton() ? "Bold" : "Regular", button.getFont().getStyle(), button.getText());
         for (var fill : button.getBackground().getFills()) {
             assertEquals(0, fill.getInsets().getTop(), button.getText());
             assertTrue(fill.getRadii().getTopLeftHorizontalRadius() >= 24, button.getText() + " radius");

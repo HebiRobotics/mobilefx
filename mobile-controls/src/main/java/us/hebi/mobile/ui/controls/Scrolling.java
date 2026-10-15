@@ -137,7 +137,18 @@ public class Scrolling {
         if (sideways == horizontal || pull != null || snap != null || scroll.getProperties().get(Scrolling.class) != this) {
             return this;
         }
-        return install(scroll, sideways);
+        var along = install(scroll, sideways);
+        along.textField = textField;
+        return along;
+    }
+
+    /**
+     * Without an overscroll of its own on Android's Compose schemes, where what a drag or a fling leaves at an edge
+     * goes on in the scroller around it, as a Compose text field's in a verticalScroll (TextFieldScroll.kt)
+     */
+    Scrolling asTextField() {
+        textField = true;
+        return this;
     }
 
     /**
@@ -412,18 +423,68 @@ public class Scrolling {
         dragging = false;
         // [px/s] of the content, positive when scrolling down
         double velocity = -finger.lift(nanoTime.getAsLong(), android ? Motion.Style.ANDROID : Motion.Style.IOS);
-        if (pulled != 0) {
-            double pixels = pulled;
-            pulled = 0;
-            pull.released(pixels, -velocity);
-        } else if (overscroll != 0) {
-            settleOverscroll(velocity);
+        if (letGo(velocity)) {
+            return;
+        }
+        var outer = outerOfTextField();
+        if (outer != null && outer.letGo(velocity)) {
+            hideBar.playFromStart();
         } else if (Math.abs(velocity) > minFling()) {
             fling.start(Math.max(-MAX_FLING, Math.min(MAX_FLING, velocity)));
         } else {
             rest(velocity);
             hideBar.playFromStart();
         }
+    }
+
+    /**
+     * A pull or a stretch that the finger left goes back, false without one
+     *
+     * @param velocity [px/s] of the content, positive toward the end
+     */
+    private boolean letGo(double velocity) {
+        if (pulled != 0) {
+            double pixels = pulled;
+            pulled = 0;
+            pull.released(pixels, -velocity);
+        } else if (overscroll != 0) {
+            settleOverscroll(velocity);
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    // the scroller that a text field's hands its edges to on Compose, null where it goes past them itself
+    private Scrolling outerOfTextField() {
+        if (!textField || !android || scheme() == MobileTheme.AndroidMotion.EASING) {
+            return null;
+        }
+        for (var node = scroll.getParent(); node != null; node = node.getParent()) {
+            if (node.getProperties().get(Scrolling.class) instanceof Scrolling outer && outer.horizontal == horizontal) {
+                return outer;
+            }
+        }
+        return null;
+    }
+
+    // Compose's nested scrolling of a text field (ScrollableNode dispatchPreScroll / dispatchPostScroll): the page's pull
+    // or stretch goes back first, then the text moves and what it leaves at its edge moves the page
+    private boolean handOn(Scrolling outer, double pixels) {
+        double past = outer.past;
+        if (outer.pulled != 0 || past * pixels < 0 && (past + pixels) * past > 0) {
+            return outer.scrollBy(pixels, true);
+        }
+        if (past * pixels < 0) {
+            outer.scrollBy(-past, true);
+            pixels += past;
+        }
+        double rest = target.move(pixels);
+        if (rest != 0) {
+            outer.showBar();
+            outer.scrollBy(rest, true);
+        }
+        return true;
     }
 
     // [px/s] a slower release leaves the content where it is
@@ -598,6 +659,10 @@ public class Scrolling {
      * @return false when the content could not move any further that way
      */
     private boolean scrollBy(double pixels, boolean finger) {
+        var outer = finger ? outerOfTextField() : null;
+        if (outer != null) {
+            return handOn(outer, pixels);
+        }
         if (finger && pull != null && past == 0 && (pulled != 0 || (pixels < 0 && target.atEdge(-1)) || (pixels > 0 && pull.roomUp() > 0))) {
             double top = -pull.roomUp();
             double next = pulled - pixels;
@@ -937,6 +1002,13 @@ public class Scrolling {
             done = at;
             velocity = (at - curve.position(way, seconds - SPEED_SECONDS)) / SPEED_SECONDS;
             boolean moved = scroll.getScene() != null && scrollBy(step, false);
+            // a text field's goes on as the page's at its edge, Compose's dispatchPostFling
+            var outer = fraction < 1 && target.atEdge(way) ? outerOfTextField() : null;
+            if (outer != null) {
+                stop();
+                outer.fling.start(velocity);
+                return;
+            }
             // a jump to the end, e.g. of finishTransitions, rests at the edge
             if (moved && fraction < 1 && target.atEdge(way) && bouncesAt(way, false)) {
                 stop();
@@ -1268,6 +1340,8 @@ public class Scrolling {
     private Node cached;
     // stretches past an edge, see followTheme
     private boolean android;
+    // see asTextField
+    private boolean textField;
     private boolean dragging;
     private boolean scrolled;
     private boolean canceling;

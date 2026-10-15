@@ -41,9 +41,9 @@ import java.util.function.Consumer;
  * it moves like the platform's alert and stays inside the app's bounds on the phones. A button
  * closes it with its ButtonType, back or Escape through {@link MobileRoot#back} with the cancel button's or
  * null without one, and on Android also a tap on the scrim, both unless it is not cancelable. It takes
- * the focus, which goes back to the node that had it before the show, or to the root without one. On
- * Android one without a text field leaves the focus and the keyboard with a text field that has it. The
- * node ("scene-dialog") fills the root's dialog layer, the scrim ("scrim") lies under the pane. An app's own
+ * the focus, on iOS with its first text field, which goes back to the node that had it before the show, or to
+ * the root without one. On Android one without a text field leaves the focus and the keyboard with a text
+ * field that has it. The node ("scene-dialog") fills the root's dialog layer, the scrim ("scrim") lies under the pane. An app's own
  * Dialog or Alert shows in one through {@link #show(Dialog, Node, Consumer)} and closes by its own rules.
  *
  * @author Florian Enner
@@ -224,9 +224,11 @@ public class SceneDialog extends StackPane {
             }
             return;
         }
+        // UIAlertController's first text field, so that the keyboard rises with the alert
+        var field = motion.get() == Motion.Style.IOS ? pane.lookup(".text-input") : null;
         // also without a default button, a text field under the scrim would keep its keyboard up
         var button = defaultButton();
-        (button != null ? button : pane).requestFocus();
+        (field != null ? field : button != null ? button : pane).requestFocus();
     }
 
     /**

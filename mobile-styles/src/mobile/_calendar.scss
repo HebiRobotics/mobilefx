@@ -150,7 +150,8 @@ $year-role: body !default;
   -fx-padding: $popup-padding;
 }
 
-// the popup shows a CalendarView
+// the popup shows a CalendarView, the box keeps its field's width where the theme does not say otherwise
 .date-picker {
   -fx-skin: "us.hebi.mobile.ui.controls.CalendarDatePickerSkin";
+  -mobile-width: widest;
 }

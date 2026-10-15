@@ -928,9 +928,8 @@ public class SceneMenuTest {
                 int otherLayouts = other.layouts;
                 int otherStyled = other.styled;
                 int rootLayouts = page.root.layouts;
-                // A DatePicker of the iOS theme asks its page for a layout whenever it is restyled, as for :showing,
-                // also without a calendar: the stock skin rounds the arrow's padding after each CSS pass and its
-                // editor's skin follows the font
+                // A DatePicker restyled for :showing lays out nothing, also the iOS theme's compact date without an
+                // arrow, whose padding the stock skin rounded after each CSS pass
                 boolean restyleLaysOut = false;
                 if (kind.equals("DatePicker")) {
                     for (boolean state : new boolean[]{true, false}) {
@@ -938,7 +937,7 @@ public class SceneMenuTest {
                         FxPlatform.waitForEvents();
                     }
                     restyleLaysOut = page.content.layouts > layouts;
-                    assertEquals(platform == MobileOs.IOS, restyleLaysOut, what + ": its own restyle lays out the page");
+                    assertFalse(restyleLaysOut, what + ": its own restyle lays out nothing");
                     assertEquals(styled, page.counted.styled, what);
                     layouts = page.content.layouts;
                     rootLayouts = page.root.layouts;

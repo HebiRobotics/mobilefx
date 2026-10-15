@@ -10,6 +10,7 @@ import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ChoiceBox;
@@ -390,12 +391,15 @@ public class SamplerPages {
         // last, so the rows above stay where the phone scripts find them
         var clock12 = new TimePicker(LocalTime.of(11, 58));
         clock12.setUse24Hour(false);
+        var date = new DatePicker();
+        date.setValue(LocalDate.of(2026, 12, 31));
         return column(
                 section("TimePicker, the locale's clock"), new TimePicker(LocalTime.of(9, 41)),
                 section("TimePicker, 24 hours in steps of 5 minutes"), clock24,
                 section("WheelDatePicker"), new WheelDatePicker(LocalDate.of(2026, 10, 12)),
                 section("WheelDatePicker, Mar 15 to Feb 10 next year"), range,
-                section("TimePicker, 12 hours"), clock12);
+                section("TimePicker, 12 hours"), clock12,
+                section("DatePicker, a value set later"), date);
     }
 
     // on a page of its own, where the phone checks open the DatePicker's calendar whole on the screen, as the snapshots do
@@ -585,13 +589,35 @@ public class SamplerPages {
         SceneDialog.message("SceneDialog", "In the scene over a scrim, instead of a window.", ButtonType.OK, ButtonType.CANCEL)
                 .show(host, result -> {
                 });
+        // two actions that do not fit side by side, which stack on iOS
+        var longActions = new MobileRoot();
+        longActions.setPrefHeight(300);
+        SceneDialog.message("Long actions", "Two that do not fit side by side.",
+                        new ButtonType("Delete all downloaded files", ButtonBar.ButtonData.OK_DONE), ButtonType.CANCEL)
+                .show(longActions, result -> {
+                });
+        // text fields in the content, one group on iOS
+        var user = new TextField();
+        user.setPromptText("User name");
+        var password = new PasswordField();
+        password.setPromptText("Password");
+        var fields = new VBox(user, password);
+        fields.getStyleClass().add("alert-fields");
+        var signIn = new DialogPane();
+        signIn.setHeaderText("Sign in");
+        signIn.setContent(fields);
+        signIn.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        var withFields = new MobileRoot();
+        withFields.setPrefHeight(300);
+        new SceneDialog(signIn).show(withFields, result -> {
+        });
         // an app's Alert in the scene
         var alert = new Button("Open an alert");
         alert.setOnAction(event -> closeWithPage(alert, SceneDialog.show(
                 new Alert(Alert.AlertType.CONFIRMATION, "Its content, with the buttons below."), alert, result -> {
                 })));
         return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), flow(open, alert), pane,
-                section("SceneDialog"), host);
+                section("SceneDialog"), host, longActions, withFields);
     }
 
     // A dialog of the page's button shows on the sampler's root, where it would stay over the page that comes next.

@@ -13,7 +13,7 @@ import java.util.function.Function;
 /**
  * The value of -mobile-width on a ComboBox and a ChoiceBox: how wide the closed box is, by default the
  * platform's (WIDEST on Android, SELECTED on iOS). An editable ComboBox is a text field and keeps its width
- * on both platforms.
+ * on both platforms. On a DatePicker that is not editable SELECTED is its text, WIDEST its field's width.
  *
  * @author Florian Enner
  * @since 13 Oct 2026

@@ -58,7 +58,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     private void followMotion() {
         boolean scrolls = getMotion() != Motion.Style.ANDROID || getScheme() != MobileTheme.AndroidMotion.EASING;
         if (scrolls && scrolling == null) {
-            scrolling = install(getSkinnable());
+            scrolling = install(getSkinnable()).asTextField();
         } else if (!scrolls && scrolling != null) {
             scrolling.uninstall();
             scrolling = null;

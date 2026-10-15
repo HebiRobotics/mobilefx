@@ -430,35 +430,28 @@ public class TextSkinsTest {
         });
     }
 
-    // a DatePicker's field is the text field's rect, the calendar button at its end is as tall as the target
+    // UIDatePicker's compact date: a rect of 36 pt in the target around the text, 11 pt beside it, without an arrow
     @Test
-    public void iosDatePickerInTheFieldsRect() throws Exception {
+    public void iosDatePickerIsACompactDate() throws Exception {
         FxPlatform.runAndWait(() -> {
-            var field = new TextField("10/11/2026");
             var date = new DatePicker(LocalDate.of(2026, 10, 11));
             var fixed = new DatePicker(LocalDate.of(2026, 10, 11));
             fixed.setEditable(false);
-            layOut(MobileOs.IOS, field, date, fixed);
-            var text = field.lookup(".text");
-            Bounds line = field.sceneToLocal(text.localToScene(text.getLayoutBounds()));
+            layOut(MobileOs.IOS, date, fixed);
             for (DatePicker picker : new DatePicker[]{date, fixed}) {
-                String name = picker.isEditable() ? "editable" : "not editable";
-                assertEquals(field.getHeight(), picker.getHeight(), name + " target");
-                for (int i = 0; i < 2; i++) {
-                    var expected = field.getBackground().getFills().get(i);
-                    var fill = picker.getBackground().getFills().get(i);
-                    assertEquals(expected.getInsets(), fill.getInsets(), name + " fill " + i);
-                    assertEquals(expected.getRadii(), fill.getRadii(), name + " fill " + i);
-                }
-                assertTrue(picker.getEditor().getBackground().getFills().stream().allMatch(fill -> Color.TRANSPARENT.equals(fill.getFill())),
-                        name + " without a second field around its text");
-                var pickerText = picker.getEditor().lookup(".text");
-                Bounds pickerLine = picker.sceneToLocal(pickerText.localToScene(pickerText.getLayoutBounds()));
-                assertEquals(line.getMinX(), pickerLine.getMinX(), 0.5, name + " text inset");
-                assertEquals(line.getCenterY(), pickerLine.getCenterY(), 0.5, name + " text in the middle");
-                var button = (Region) picker.lookup(".arrow-button");
-                assertEquals(picker.getHeight(), button.getHeight(), name + " calendar button");
-                assertEquals(picker.getWidth(), button.getBoundsInParent().getMaxX(), name + " calendar button");
+                assertFalse(picker.isEditable());
+                assertEquals(44, picker.getHeight(), "the target");
+                var fill = picker.getBackground().getFills().get(0);
+                assertEquals(4, fill.getInsets().getTop(), "a rect of 36");
+                assertEquals(4, fill.getInsets().getBottom(), "a rect of 36");
+                assertTrue(picker.getEditor().getBackground().getFills().stream().allMatch(editor -> Color.TRANSPARENT.equals(editor.getFill())),
+                        "without a second field around its text");
+                var text = picker.getEditor().lookup(".text");
+                Bounds line = picker.sceneToLocal(text.localToScene(text.getLayoutBounds()));
+                assertEquals(11, line.getMinX(), 0.5, "text inset");
+                assertEquals(11, picker.getWidth() - line.getMaxX(), 1, "as wide as its text");
+                assertEquals(picker.getHeight() / 2, line.getCenterY(), 0.5, "text in the middle");
+                assertEquals(0, ((Region) picker.lookup(".arrow-button")).getWidth(), "no arrow");
             }
         });
     }

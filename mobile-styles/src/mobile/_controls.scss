@@ -103,6 +103,10 @@ $field-box-inset: math.div($min-target - $field-box-height, 2);
 $field-box-text-padding: $field-box-padding-x - 1px;
 // UITextView's rounded rect
 $text-area-radius: 6px !default;
+// UIDatePicker's compact date inside the minimum target: its height, corner radius and the space beside its text
+$date-picker-height: 36px !default;
+$date-picker-radius: shape.$radius-medium !default;
+$date-picker-padding-x: 11px !default;
 // Material's outlined text field
 $outlined-field-height: 56px !default;
 // an arrow button of a spinner, which a finger takes by the minimum target's height around it
@@ -362,6 +366,11 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
           -fx-min-height: $alert-button-height;
           -fx-background-insets: 0;
         }
+
+        // the preferred action, a default button by its ButtonData
+        > .button:default {
+          -fx-font-weight: bold;
+        }
       }
     }
   }
@@ -437,7 +446,7 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     -fx-background-color: -color-accent;
   }
 
-  // a pull-down button like the gray buttons, an editable one and a DatePicker are text fields
+  // a pull-down button like the gray buttons, an editable one is a text field
   .combo-box, .choice-box {
     &, &:focused, &:hover, &:showing {
       -fx-background-color: -color-neutral-muted;
@@ -450,10 +459,41 @@ $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-
     }
   }
 
-  .combo-box:editable, .date-picker {
+  .combo-box:editable {
     &, &:focused, &:hover, &:showing {
       -fx-background-color: -color-border-default, -color-bg-default;
       @include field-box();
+    }
+  }
+
+  // UIDatePicker's compact style: the date in a gray rounded rect as wide as its text, without an arrow and
+  // without text entry (CalendarDatePickerSkin), the text in the tint while the calendar shows. Not measured.
+  .combo-box-base.date-picker {
+    -mobile-width: selected;
+
+    &, &:focused, &:hover, &:showing {
+      -fx-background-color: -color-neutral-muted;
+      -fx-background-insets: math.div($min-target - $date-picker-height, 2) 0;
+      -fx-background-radius: $date-picker-radius;
+    }
+
+    > .text-field {
+      -fx-padding: 0 ($date-picker-padding-x - 1px);
+      -fx-text-fill: -color-fg-default;
+    }
+
+    &:showing > .text-field {
+      -fx-text-fill: -color-accent-fg;
+    }
+
+    > .arrow-button {
+      visibility: hidden;
+      -fx-padding: 0;
+
+      > .arrow {
+        -fx-pref-width: 0;
+        -fx-padding: 0;
+      }
     }
   }
 

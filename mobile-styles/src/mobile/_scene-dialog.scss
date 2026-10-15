@@ -19,6 +19,13 @@ $content-padding-top: 1em !default;
 $content-padding-x: $padding + size(body) !default;
 // around the buttons in their bar where it is not AtlantaFX's
 $buttons-padding: null !default;
+// UIAlertController's text fields in an app's content, null for the field's own look: the box's height, corners
+// and outline, the text's inset, and the content's sides around the fields, nearer the card's than the message's
+$field-height: null !default;
+$field-radius: null !default;
+$field-border-width: null !default;
+$field-padding-x: null !default;
+$field-content-padding-x: null !default;
 
 .scene-dialog {
   -color-scene-dialog-bg: -color-bg-overlay;
@@ -55,6 +62,32 @@ $buttons-padding: null !default;
 
     > .content {
       -fx-padding: $content-padding-top $content-padding-x 0 $content-padding-x;
+    }
+
+    // the fields as the app puts them into the content, in a VBox with the style class alert-fields whose
+    // outlines overlap, so that they read as one group
+    @if $field-height {
+      > .content {
+        -fx-padding: $content-padding-top $field-content-padding-x 0 $field-content-padding-x;
+      }
+
+      > .content.label {
+        -fx-padding: $content-padding-top $content-padding-x 0 $content-padding-x;
+      }
+
+      > .content.alert-fields, > .content .alert-fields {
+        -fx-spacing: -$field-border-width;
+      }
+
+      > .content .text-field {
+        -fx-min-height: $field-height;
+        -fx-pref-height: $field-height;
+        -fx-max-height: $field-height;
+        -fx-background-insets: 0, $field-border-width;
+        -fx-background-radius: $field-radius, $field-radius - $field-border-width;
+        -fx-padding: 0 $field-padding-x;
+        @include type(small);
+      }
     }
 
     > .expandable-content {
