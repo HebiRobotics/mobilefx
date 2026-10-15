@@ -209,6 +209,8 @@ public class AccessibilityTest {
             snackbar.show(host);
             layOut(host);
             assertEquals("Deleted", text(snackbar.lookup(".message")));
+            assertEquals("live", snackbar.lookup(".message").queryAccessibleAttribute(AccessibleAttribute.ROLE_DESCRIPTION),
+                    "announced as it appears");
             var action = snackbar.lookup(".action");
             assertButton(action, "Undo");
             fire(action);
@@ -490,6 +492,40 @@ public class AccessibilityTest {
             layOut(shell);
             assertTrue(children(root).contains(shell), "the page again");
         });
+    }
+
+    // what TalkBack says as a pane appears, its title else Compose's pane title
+    @Test
+    public void panesAndTheirTitles() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell();
+            layOut(shell);
+            assertPane(shell.lookup(".page"), "Page");
+
+            var sheet = new BottomSheet("Robot");
+            shell.showSheet(sheet);
+            layOut(shell);
+            assertPane(ModalSheet.of(sheet), "Robot");
+            shell.closeSheet();
+            var untitled = new VBox(new Label("Robot"));
+            shell.showSheet(untitled);
+            layOut(shell);
+            assertPane(ModalSheet.of(untitled), "Bottom Sheet");
+            shell.closeSheet();
+
+            assertPane(SceneDialog.message("Delete?", "The arm", ButtonType.OK), "Delete?");
+            assertPane(SceneDialog.message(null, "The arm", ButtonType.OK), "Dialog");
+            assertPane(new SideSheet("Filters", new VBox()), "Filters");
+            assertPane(new NavigationDrawer(), "Navigation menu");
+            assertPane(new Popover(), "Pop-Up Window");
+            assertPane(new SceneMenu(new Button("Open"), true, () -> {
+            }), "Pop-Up Window");
+        });
+    }
+
+    private static void assertPane(Node node, String title) {
+        assertEquals("pane", node.queryAccessibleAttribute(AccessibleAttribute.ROLE_DESCRIPTION), title);
+        assertEquals(title, text(node));
     }
 
     @SuppressWarnings("unchecked")

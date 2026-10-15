@@ -1,6 +1,8 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
+import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
@@ -46,6 +48,16 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         double inset = Math.min(h, Page.contentInset(getSkinnable()));
         flow().setEndInset(inset);
         super.layoutChildren(x, y, w, h - inset);
+    }
+
+    // A screen reader's choice of a row, on which a combo box's list closes as on ENTER in the stock skin
+    @Override
+    protected void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+        if (action == AccessibleAction.FIRE) {
+            getSkinnable().fireEvent(new ActionEvent());
+        } else {
+            super.executeAccessibleAction(action, parameters);
+        }
     }
 
     @Override

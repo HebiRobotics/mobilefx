@@ -1,6 +1,8 @@
 package us.hebi.mobile.ui.host;
 
 import javafx.collections.FXCollections;
+import javafx.event.Event;
+import javafx.event.EventTarget;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.AccessibleAction;
@@ -16,6 +18,8 @@ import javafx.scene.control.Pagination;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TextInputControl;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.stage.Window;
 
 import java.text.NumberFormat;
@@ -63,6 +67,7 @@ final class AccessibleTree {
     static final int SCROLLS_FORWARD = 1 << 4; // the element's scroller, down or to the end
     static final int SCROLLS_BACKWARD = 1 << 5;
     static final int HEADING = 1 << 6; // a text with the role description "heading", JavaFX has no role for it
+    static final int LIVE = 1 << 7; // a text with the role description "live", read out as it appears, e.g. a snackbar's
 
     /**
      * The elements of every showing window, the stage's before its popups, which lie above it
@@ -81,6 +86,19 @@ final class AccessibleTree {
     }
 
     /**
+     * The sheet, dialog, menu or page that the node is in, the nearest node above it with the role description
+     * "pane", whose text is the pane's title as Compose's paneTitle. Null for none
+     */
+    static Node paneOf(Node node) {
+        for (Node parent = node; parent != null; parent = parent.getParent()) {
+            if ("pane".equals(parent.queryAccessibleAttribute(AccessibleAttribute.ROLE_DESCRIPTION))) {
+                return parent;
+            }
+        }
+        return null;
+    }
+
+    /**
      * Of the last build, null for one that is gone
      */
     Element elementOf(int id) {
@@ -88,11 +106,15 @@ final class AccessibleTree {
     }
 
     /**
-     * What a double tap does: a text field takes the focus, a list's row is selected, a text does nothing as
-     * native static text, anything else fires, which the library's nodes with a role answer like a tap. A stock tab
-     * is selected by the focus, the shell's fires
+     * What a double tap does: a text field takes the focus, a list's row is selected and the list fired, a text does
+     * nothing as native static text, anything else fires, which the library's nodes with a role answer like a tap. A
+     * stock tab is selected by the focus, the shell's fires. A disabled node does nothing, as Compose's delegate
+     * refuses the click of a disabled node
      */
     static void activate(Node node, Kind kind) {
+        if (is(node, AccessibleAttribute.DISABLED)) {
+            return;
+        }
         switch (kind) {
             case TEXT -> {
             }
@@ -103,6 +125,8 @@ final class AccessibleTree {
                     if (list.queryAccessibleAttribute(AccessibleAttribute.ROLE) instanceof AccessibleRole role
                             && (role == AccessibleRole.LIST_VIEW || role == AccessibleRole.TREE_VIEW)) {
                         list.executeAccessibleAction(AccessibleAction.SET_SELECTED_ITEMS, FXCollections.observableArrayList(node));
+                        // the choice made, as ENTER in the stock list, on which a combo box's list closes
+                        list.executeAccessibleAction(AccessibleAction.FIRE);
                         break;
                     }
                 }
@@ -121,13 +145,31 @@ final class AccessibleTree {
         }
     }
 
-    // PaginationSkin takes neither action
+    // A disabled slider stays, a stock Slider would step by INCREMENT. PaginationSkin takes neither action
     static void adjust(Node node, boolean up) {
+        if (is(node, AccessibleAttribute.DISABLED)) {
+            return;
+        }
         if (node instanceof Pagination pagination) {
             pagination.setCurrentPageIndex(pagination.getCurrentPageIndex() + (up ? 1 : -1));
         } else {
             node.executeAccessibleAction(up ? AccessibleAction.INCREMENT : AccessibleAction.DECREMENT);
         }
+    }
+
+    /**
+     * VoiceOver's two-finger scrub, which UIKit takes to dismiss a presented view controller or pop a pushed one: the
+     * Escape key of a keyboard, on which the library's MobileRoot closes its top menu, popover or sheet or cancels its
+     * dialog, and else its Shell goes back a page
+     */
+    static void escape(Node node) {
+        Scene scene = node.getScene();
+        if (scene == null) {
+            return;
+        }
+        EventTarget target = scene.getFocusOwner() != null ? scene.getFocusOwner() : scene;
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false, false));
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ESCAPE, false, false, false, false));
     }
 
     /**
@@ -233,7 +275,8 @@ final class AccessibleTree {
                 | (is(node, AccessibleAttribute.SELECTED) ? SELECTED : 0)
                 | (is(node, AccessibleAttribute.FOCUSED) ? FOCUSED : 0)
                 | (is(node, AccessibleAttribute.INDETERMINATE) ? INDETERMINATE : 0)
-                | (kind == Kind.TEXT && "heading".equals(node.queryAccessibleAttribute(AccessibleAttribute.ROLE_DESCRIPTION)) ? HEADING : 0);
+                | (kind == Kind.TEXT && "heading".equals(node.queryAccessibleAttribute(AccessibleAttribute.ROLE_DESCRIPTION)) ? HEADING : 0)
+                | (kind == Kind.TEXT && "live".equals(node.queryAccessibleAttribute(AccessibleAttribute.ROLE_DESCRIPTION)) ? LIVE : 0);
         ScrollBar bar = scroller == null ? null : bar(scroller);
         if (bar != null) {
             flags |= (scrolls(bar, true) ? SCROLLS_FORWARD : 0) | (scrolls(bar, false) ? SCROLLS_BACKWARD : 0);

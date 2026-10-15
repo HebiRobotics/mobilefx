@@ -841,9 +841,11 @@ enum { KIND_BUTTON, KIND_SWITCH, KIND_TOGGLE_BUTTON, KIND_CHECK_BOX, KIND_RADIO_
 #define FLAG_FOCUSED 4
 #define FLAG_INDETERMINATE 8
 #define FLAG_HEADING 64
+#define FLAG_LIVE 128
 #define ACTION_ACTIVATE 0
 #define ACTION_INCREMENT 1
 #define ACTION_DECREMENT 2
+#define ACTION_ESCAPE 5
 
 // UIKit's own traits that are not public: UISwitch's, which VoiceOver speaks as a switch with the value 1 or 0
 // as on or off, and UITextField's text entry and editing
@@ -869,6 +871,13 @@ static const UIAccessibilityTraits editingTrait = (UIAccessibilityTraits) 1 << 2
 
 - (void)accessibilityDecrement {
     mobile_jfx_reader_action(mobile_platform_thread(), self.ident, ACTION_DECREMENT);
+}
+
+// the two-finger scrub, which closes the top menu, popover or sheet or goes back a page, as UIKit dismisses a presented
+// view controller or pops a pushed one
+- (BOOL)accessibilityPerformEscape {
+    mobile_jfx_reader_action(mobile_platform_thread(), self.ident, ACTION_ESCAPE);
+    return YES;
 }
 
 @end
@@ -902,8 +911,15 @@ void mobile_jfx_reader_tree(const unichar *chars, int length) {
     NSMutableArray<MobileFxReaderElement *> *elements = [NSMutableArray array];
     NSMutableDictionary<NSNumber *, MobileFxReaderElement *> *kept = [NSMutableDictionary dictionary];
     NSUInteger reused = 0;
+    NSString *announcement = nil;
+    BOOL newPane = NO;
     for (NSString *line in [encoded componentsSeparatedByString:@"\n"]) {
         NSArray<NSString *> *fields = [line componentsSeparatedByString:@"\t"];
+        // UIKit says no title, but goes to the first element of a presented view controller
+        if (fields.count == 2 && [fields[0] isEqualToString:@"pane"]) {
+            newPane = YES;
+            continue;
+        }
         if (fields.count < 9) {
             continue;
         }
@@ -918,6 +934,10 @@ void mobile_jfx_reader_tree(const unichar *chars, int length) {
         if (element == nil) {
             element = [[MobileFxReaderElement alloc] initWithAccessibilityContainer:window];
             element.ident = ident.intValue;
+            // a snackbar's message, said once as it appears
+            if ((flags & FLAG_LIVE) != 0) {
+                announcement = label;
+            }
         } else {
             reused++;
         }
@@ -981,7 +1001,14 @@ void mobile_jfx_reader_tree(const unichar *chars, int length) {
     NSUInteger before = readerElements.count;
     readerElements = kept;
     window.accessibilityElements = elements;
-    // most of what was there is gone: another page
-    BOOL newScreen = before > 0 && reused * 2 < before;
-    UIAccessibilityPostNotification(newScreen ? UIAccessibilityScreenChangedNotification : UIAccessibilityLayoutChangedNotification, nil);
+    if (newPane && elements.count > 0) {
+        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, elements.firstObject);
+    } else {
+        // most of what was there is gone: another page
+        BOOL newScreen = before > 0 && reused * 2 < before;
+        UIAccessibilityPostNotification(newScreen ? UIAccessibilityScreenChangedNotification : UIAccessibilityLayoutChangedNotification, nil);
+    }
+    if (announcement != nil) {
+        UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, announcement);
+    }
 }

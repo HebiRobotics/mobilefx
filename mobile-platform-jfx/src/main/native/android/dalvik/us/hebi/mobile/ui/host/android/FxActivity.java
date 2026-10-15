@@ -993,22 +993,46 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
         void take(String encoded) {
             List<ReaderElement> taken = new ArrayList<ReaderElement>();
+            String pane = null;
             for (String line : encoded.split("\n")) {
                 String[] fields = line.split("\t", -1);
                 if (fields.length >= 9) {
                     taken.add(new ReaderElement(fields));
+                } else if (fields.length == 2 && fields[0].equals("pane")) {
+                    pane = fields[1];
                 }
             }
             ReaderElement before = find(focused);
+            List<ReaderElement> previous = elements;
             elements = taken;
             ReaderElement after = find(focused);
             if (after == null) {
                 focused = HOST_VIEW_ID;
             }
             send(HOST_VIEW_ID, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE);
+            // a new sheet, dialog, menu or page, whose title TalkBack says as Compose's pane appears
+            if (pane != null && Build.VERSION.SDK_INT >= 28 && readerOn && view.getParent() != null) {
+                AccessibilityEvent event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
+                event.setPackageName(getPackageName());
+                event.setSource(view);
+                event.setClassName(view.getClass().getName());
+                event.setContentChangeTypes(AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_APPEARED);
+                event.getText().add(pane);
+                view.getParent().requestSendAccessibilityEvent(view, event);
+            }
             // TalkBack says the new state of the node it is on, as for a native switch
             if (before != null && after != null && (before.flags != after.flags || !before.value.equals(after.value))) {
                 send(focused, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, AccessibilityEvent.CONTENT_CHANGE_TYPE_STATE_DESCRIPTION);
+            }
+            // a live region that appeared, e.g. a snackbar's message, which TalkBack says as the new text of a live TextView
+            for (ReaderElement element : taken) {
+                boolean appeared = (element.flags & READER_LIVE) != 0;
+                for (ReaderElement old : previous) {
+                    appeared &= old.id != element.id;
+                }
+                if (appeared) {
+                    send(element.id, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, AccessibilityEvent.CONTENT_CHANGE_TYPE_TEXT);
+                }
             }
         }
 
@@ -1096,7 +1120,9 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             } else {
                 info.setSelected(selected);
             }
-            if (element.kind == KIND_SLIDER || element.kind == KIND_SPINNER) {
+            // as Compose's delegate, which leaves out the actions of a disabled node, so TalkBack says "disabled"
+            boolean enabled = (element.flags & READER_DISABLED) == 0;
+            if ((element.kind == KIND_SLIDER || element.kind == KIND_SPINNER) && enabled) {
                 info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
                 info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
             }
@@ -1109,13 +1135,17 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                     info.setText(element.labelAndValue());
                 }
             }
-            if (element.kind != KIND_TEXT && element.kind != KIND_PROGRESS) {
+            if (element.kind != KIND_TEXT && element.kind != KIND_PROGRESS && enabled) {
                 info.setClickable(true);
                 info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
             }
-            info.setEnabled((element.flags & READER_DISABLED) == 0);
+            info.setEnabled(enabled);
             if (Build.VERSION.SDK_INT >= 28) {
                 info.setHeading((element.flags & READER_HEADING) != 0);
+            }
+            // Compose's snackbar is a polite live region
+            if ((element.flags & READER_LIVE) != 0) {
+                info.setLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             }
             info.setVisibleToUser(true);
             info.setImportantForAccessibility(true);
@@ -1138,9 +1168,11 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             if (id == HOST_VIEW_ID) {
                 return view.performAccessibilityAction(action, arguments);
             }
-            if (find(id) == null) {
+            ReaderElement element = find(id);
+            if (element == null) {
                 return false;
             }
+            boolean enabled = (element.flags & READER_DISABLED) == 0;
             switch (action) {
                 case AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS:
                     if (focused == id) {
@@ -1162,13 +1194,22 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                     send(id, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED, 0);
                     return true;
                 case AccessibilityNodeInfo.ACTION_CLICK:
+                    if (!enabled) {
+                        return false;
+                    }
                     nativeReaderAction(id, READER_ACTIVATE);
                     send(id, AccessibilityEvent.TYPE_VIEW_CLICKED, 0);
                     return true;
                 case AccessibilityNodeInfo.ACTION_SCROLL_FORWARD:
+                    if (!enabled) {
+                        return false;
+                    }
                     nativeReaderAction(id, READER_INCREMENT);
                     return true;
                 case AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD:
+                    if (!enabled) {
+                        return false;
+                    }
                     nativeReaderAction(id, READER_DECREMENT);
                     return true;
                 default:
@@ -1382,6 +1423,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private static final int READER_SELECTED = 1 << 1;
     private static final int READER_FOCUSED = 1 << 2;
     private static final int READER_HEADING = 1 << 6;
+    private static final int READER_LIVE = 1 << 7;
     private static final int READER_ACTIVATE = 0;
     private static final int READER_INCREMENT = 1;
     private static final int READER_DECREMENT = 2;

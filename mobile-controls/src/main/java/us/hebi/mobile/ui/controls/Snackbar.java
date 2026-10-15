@@ -36,7 +36,8 @@ import java.util.List;
  * banner that slides down from the top, as iOS has no snackbar. A swipe dismisses it, a finger on it holds
  * it until it lifts. A new one on the same root sends the one showing away and follows once it is gone,
  * as Material's SnackbarManager, which keeps only the newest one waiting. The node fills the root's
- * snackbar layer and its padding keeps the bar ("bar") off the edges, so only the bar takes taps.
+ * snackbar layer and its padding keeps the bar ("bar") off the edges, so only the bar takes taps. A screen
+ * reader announces the message as it appears.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -51,6 +52,8 @@ public class Snackbar extends StackPane {
         message.getStyleClass().addAll("message", TextRole.SECONDARY.styleClass());
         message.setWrapText(true);
         message.setMaxWidth(Double.MAX_VALUE);
+        // a screen reader says it as it appears, Compose's snackbar is a polite live region
+        message.setAccessibleRoleDescription("live");
         HBox.setHgrow(message, Priority.ALWAYS);
         bar.getStyleClass().add("bar");
         bar.setMaxHeight(Region.USE_PREF_SIZE);

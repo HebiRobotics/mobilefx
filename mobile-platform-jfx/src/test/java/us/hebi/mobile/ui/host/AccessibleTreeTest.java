@@ -21,6 +21,7 @@ import javafx.scene.control.Slider;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -33,6 +34,7 @@ import us.hebi.mobile.ui.host.AccessibleTree.Element;
 import us.hebi.mobile.ui.host.AccessibleTree.Kind;
 
 import java.text.NumberFormat;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
@@ -303,6 +305,17 @@ public class AccessibleTreeTest {
     }
 
     @Test
+    public void liveByItsRoleDescription() {
+        List<Element> elements = onFx(() -> {
+            var message = new Label("Arm deleted");
+            message.setAccessibleRoleDescription("live");
+            show(new VBox(message, new Label("Arm")));
+            return new AccessibleTree().build();
+        });
+        assertEquals(List.of(AccessibleTree.LIVE, 0), elements.stream().map(element -> element.flags() & AccessibleTree.LIVE).toList());
+    }
+
+    @Test
     public void pagesAsOneAdjustable() {
         var builds = onFx(() -> {
             var pages = new Pagination(3);
@@ -348,10 +361,19 @@ public class AccessibleTreeTest {
     @Test
     public void doubleTapActs() {
         var fired = new AtomicInteger();
+        var chosen = new AtomicInteger(-1); // the selected row when the list fired
         var results = onFx(() -> {
             var on = new ToggleButton();
             on.getStyleClass().add("switch");
-            var list = new ListView<>(FXCollections.observableArrayList("First", "Second"));
+            var list = new ListView<>(FXCollections.observableArrayList("First", "Second")) {
+                @Override
+                public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+                    if (action == AccessibleAction.FIRE) {
+                        chosen.set(getSelectionModel().getSelectedIndex());
+                    }
+                    super.executeAccessibleAction(action, parameters);
+                }
+            };
             list.setPrefHeight(100);
             var close = new Region() {
                 @Override
@@ -374,6 +396,7 @@ public class AccessibleTreeTest {
             return List.of(on.isSelected(), list.getSelectionModel().getSelectedIndex());
         });
         assertEquals(List.of(true, 1), results, "the switch is on, the row selected");
+        assertEquals(1, chosen.get(), "the list fires after its row is selected, which closes a combo box's list");
         assertEquals(1, fired.get(), "a node of the app that has a role fires");
 
         boolean focused = onFx(() -> {
@@ -408,6 +431,33 @@ public class AccessibleTreeTest {
             return null;
         });
         assertEquals(1, fired.get(), "a text does nothing");
+    }
+
+    @Test
+    public void disabledElementsStay() {
+        var fired = new AtomicInteger();
+        var results = onFx(() -> {
+            var save = new Region() {
+                @Override
+                public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+                    fired.incrementAndGet();
+                }
+            };
+            save.setAccessibleRole(AccessibleRole.BUTTON);
+            save.setAccessibleText("Save");
+            save.setPrefSize(48, 48);
+            var volume = new Slider(0, 100, 50);
+            var box = new VBox(save, volume);
+            box.setDisable(true);
+            show(box);
+            for (Element element : new AccessibleTree().build()) {
+                AccessibleTree.activate(element.node(), element.kind());
+                AccessibleTree.adjust(element.node(), true);
+            }
+            return volume.getValue();
+        });
+        assertEquals(0, fired.get(), "a disabled button does not fire");
+        assertEquals(50.0, results, "a disabled slider does not step");
     }
 
     @Test
@@ -490,6 +540,51 @@ public class AccessibleTreeTest {
         assertEquals(String.valueOf(Kind.BUTTON.ordinal()), fields[1]);
         assertEquals("Tab here", fields[7]);
         assertEquals("Two lines", lines[1].split("\t", -1)[7]);
+    }
+
+    @Test
+    public void escapeAsTheKey() {
+        var keys = onFx(() -> {
+            var typed = new ArrayList<String>();
+            show(new VBox(new Button("Close")));
+            stage.getScene().addEventFilter(KeyEvent.ANY, event -> typed.add(event.getEventType() + " " + event.getCode()));
+            AccessibleTree.escape(new AccessibleTree().build().getFirst().node());
+            return typed;
+        });
+        assertEquals(List.of("KEY_PRESSED ESCAPE", "KEY_RELEASED ESCAPE"), keys, "the overlay closes as by a keyboard's Escape");
+    }
+
+    @Test
+    public void paneLineOnceForANewPane() {
+        var lines = onFx(() -> {
+            var volume = new Slider(0, 100, 50);
+            var page = new VBox(new Label("Robots"), volume);
+            page.setAccessibleRoleDescription("pane");
+            page.setAccessibleText("Robots");
+            var root = new StackPane(page);
+            show(root);
+            var tree = new AccessibleTree();
+            var opened = ScreenReader.paneLine(tree.build());
+            volume.setValue(70);
+            var changed = ScreenReader.paneLine(tree.build());
+            var sheet = new VBox(new Button("Reboot"));
+            sheet.setAccessibleRoleDescription("pane");
+            sheet.setAccessibleText("Bottom Sheet");
+            root.getChildren().setAll(sheet);
+            root.applyCss();
+            root.layout();
+            var sheetOpened = ScreenReader.paneLine(tree.build());
+            root.getChildren().setAll(new Button("Elsewhere"));
+            root.applyCss();
+            root.layout();
+            var none = ScreenReader.paneLine(tree.build());
+            root.getChildren().setAll(page);
+            root.applyCss();
+            root.layout();
+            return List.of(opened, changed, sheetOpened, none, ScreenReader.paneLine(tree.build()));
+        });
+        assertEquals(List.of("pane\tRobots\n", "", "pane\tBottom Sheet\n", "", "pane\tRobots\n"), lines,
+                "a new pane once, not a value that changed, nothing outside a pane");
     }
 
     private static void show(Region root) {

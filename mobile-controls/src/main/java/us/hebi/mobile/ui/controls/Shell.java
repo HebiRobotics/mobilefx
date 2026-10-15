@@ -659,7 +659,14 @@ public class Shell extends StackPane {
             content = area;
             page.getTopAppBar().setFabAction(fab.toolbarButton());
         }
-        var view = new VBox(page.getTopAppBar(), content);
+        var view = new VBox(page.getTopAppBar(), content) {
+            // a screen reader's pane, named by the page's title
+            @Override
+            public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+                Object pane = MobileRoot.pane(attribute, page.getTopAppBar().getTitle());
+                return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
+            }
+        };
         view.getStyleClass().add("page");
         VBox.setVgrow(content, Priority.ALWAYS);
         inset(view, page);

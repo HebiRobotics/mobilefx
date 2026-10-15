@@ -3,6 +3,8 @@ package us.hebi.mobile.ui.host;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.geometry.Bounds;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.stage.Window;
 import org.graalvm.nativeimage.IsolateThread;
@@ -66,6 +68,7 @@ final class ScreenReader {
         }
         scheduled = false;
         last = "";
+        lastPane = 0;
     }
 
     // A window is added again whenever it shows, a new scene of a window is taken at the next change of the windows
@@ -102,7 +105,7 @@ final class ScreenReader {
         builds++;
         if (!encoded.equals(last)) {
             last = encoded;
-            send(encoded);
+            send(paneLine(elements) + encoded);
             System.out.println("screen reader: " + elements.size() + " elements in " + micros + " us, sent (build " + builds + ")");
         } else if (builds % 20 == 0) {
             System.out.println("screen reader: " + elements.size() + " elements in " + micros + " us, unchanged (build " + builds + ")");
@@ -111,7 +114,7 @@ final class ScreenReader {
 
     // One element per line: id, kind, flags, x, y, width, height [screen px], label, value, the id of its scroller
     // (0 for none), a list row's index and the list's row count (-1 for another element). Tabs and line breaks of
-    // the texts become spaces
+    // the texts become spaces. update puts the paneLine before them
     static String encode(List<Element> elements) {
         StringBuilder out = new StringBuilder();
         for (Element element : elements) {
@@ -124,6 +127,21 @@ final class ScreenReader {
                     .append('\t').append(element.index()).append('\t').append(element.count()).append('\n');
         }
         return out.toString();
+    }
+
+    // The line "pane", tab, title before the elements once the first element is in another pane than the last tree's,
+    // e.g. a sheet that opened or the page the shell went to: TalkBack says the title as Compose's pane appears and
+    // both readers go to the first element. Old hosts skip it as a line with less than nine fields
+    static String paneLine(List<Element> elements) {
+        Node pane = elements.isEmpty() ? null : AccessibleTree.paneOf(elements.getFirst().node());
+        int id = pane == null ? 0 : AccessibleTree.idOf(pane);
+        boolean changed = id != 0 && id != lastPane;
+        lastPane = id;
+        if (!changed) {
+            return "";
+        }
+        Object title = pane.queryAccessibleAttribute(AccessibleAttribute.TEXT);
+        return "pane\t" + clean(title == null ? "" : title.toString()) + "\n";
     }
 
     private static String clean(String text) {
@@ -148,6 +166,7 @@ final class ScreenReader {
             case DECREMENT -> AccessibleTree.adjust(element.node(), false);
             case SCROLL_FORWARD -> AccessibleTree.scroll(element, true);
             case SCROLL_BACKWARD -> AccessibleTree.scroll(element, false);
+            case ESCAPE -> AccessibleTree.escape(element.node());
             default -> AccessibleTree.activate(element.node(), element.kind());
         }
         System.out.println("screen reader: action " + action + " on " + element.kind() + " '" + element.label() + "'");
@@ -195,6 +214,7 @@ final class ScreenReader {
     private static final int DECREMENT = 2;
     private static final int SCROLL_FORWARD = 3; // of the element's scroller, which the hosts do not send yet
     private static final int SCROLL_BACKWARD = 4;
+    private static final int ESCAPE = 5; // mobile_jfx.m, VoiceOver's two-finger scrub on any element
     private static final long DELAY_MILLIS = 100;
     private static final Runnable PULSE = ScreenReader::changed;
     private static final ListChangeListener<Window> windowsChanged = change -> {
@@ -208,6 +228,7 @@ final class ScreenReader {
     private static Timer timer; // while the reader runs
     private static boolean scheduled;
     private static String last = "";
+    private static int lastPane; // of the first element of the last tree sent, 0 for none
     private static int builds;
 
 }

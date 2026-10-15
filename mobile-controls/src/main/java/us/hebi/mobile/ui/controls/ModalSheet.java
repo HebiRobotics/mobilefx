@@ -10,6 +10,7 @@ import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
@@ -201,6 +202,14 @@ class ModalSheet extends StackPane implements Overlay {
     @Override
     public boolean isShowing() {
         return showing;
+    }
+
+    // the sheet's title, else Compose's pane title of a ModalBottomSheet
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        String title = content instanceof BottomSheet sheet ? sheet.getTitle() : content instanceof ActionSheet sheet ? sheet.getTitle() : null;
+        Object pane = MobileRoot.pane(attribute, title == null || title.isBlank() ? "Bottom Sheet" : title);
+        return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {

@@ -15,6 +15,7 @@ import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
 import javafx.event.EventHandler;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
@@ -287,6 +288,14 @@ public class SceneDialog extends StackPane {
             current = spring(1, 0, 1);
         }
         current.setOnFinished(event -> done.run());
+    }
+
+    // the header, else Compose's pane title of an AlertDialog
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        String header = pane == null ? null : pane.getHeaderText();
+        Object answer = MobileRoot.pane(attribute, header == null || header.isBlank() ? "Dialog" : header);
+        return answer != null ? answer : super.queryAccessibleAttribute(attribute, parameters);
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {

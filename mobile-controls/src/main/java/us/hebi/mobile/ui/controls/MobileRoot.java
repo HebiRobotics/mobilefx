@@ -443,6 +443,17 @@ public class MobileRoot extends Region {
         return super.queryAccessibleAttribute(attribute, parameters);
     }
 
+    // A sheet's, dialog's, menu's or page's answer to a screen reader: a pane with a title, which TalkBack says as the
+    // pane appears, as Compose's paneTitle. AccessibleTree in mobile-platform-jfx takes the role description, null
+    // for another attribute
+    static Object pane(AccessibleAttribute attribute, String title) {
+        return switch (attribute) {
+            case ROLE_DESCRIPTION -> "pane";
+            case TEXT -> title;
+            default -> null;
+        };
+    }
+
     private static boolean isModal(Node overlay) {
         return overlay instanceof SceneDialog || (overlay instanceof ModalSheet || overlay instanceof SideSheet
                 || overlay instanceof Popover || overlay instanceof SceneMenu) && ((Overlay) overlay).isShowing();

@@ -51,7 +51,7 @@ Forms have no validation framework. `FormField` shows a problem below its field 
 
 Right-to-left languages have not been looked at. JavaFX mirrors a scene with the node orientation right to left, but the controls of `mobile-controls` have not been checked that way.
 
-There is no bridge to the screen reader. VoiceOver and TalkBack do not see the JavaFX scene, so an app cannot be used without sight. The texts that controls such as `IconButton` carry for a screen reader reach JavaFX's own accessibility on the desktop only.
+The bridge to the screen reader is not complete. VoiceOver and TalkBack read the controls of the scene and act on them (see the screen reader deviations below), but they cannot scroll a list or a scroll pane on to rows beyond the screen, and a list's row does not say its place in the list.
 
 The app runs while it is on the screen. There is no background service or background fetch. iOS suspends the app soon after the user left it, and Android may stop it.
 
@@ -117,6 +117,25 @@ JavaFX for Android and iOS is not released. The poms refer to builds of the jfx 
 Both hosts pass on what opens the app. `MobilePlatform.addOpenListener` gets the files that another app hands over, and `MobilePlatform.addUrlListener` the URLs of the app's custom schemes and its universal links or App Links, also the one the app was started with. Declaring them stays the app's: a scheme goes into `CFBundleURLTypes` of the `Info.plist`, or into an intent filter of `FxActivity` in the manifest with the action VIEW, the categories DEFAULT and BROWSABLE and a data element with the scheme. A web domain needs the associated domains entitlement on iOS and an intent filter with `autoVerify` plus the site's `assetlinks.json` on Android. `example-services` declares the scheme `hebiservices` both ways, the iOS one in a `Partial-Info.plist`. The other way round, `MobilePlatform.openUrl` opens a URL in the browser or in whichever app the system has for it.
 
 The software keyboard comes up while a node that takes text has the focus and works on that node the way it works on a native text field: the host gives it an editor with the node's text, selection and composed text (`FxActivity`'s input connection on Android, a `UITextInput` view in the image's natives on iOS), and every state the keyboard brings the editor to is applied to the node as input method events, as a desktop input method's are. So predictions, corrections of words that were there before and compositions work, composed text is underlined, and a caret that the user moves in JavaFX moves for the keyboard. JavaFX's text controls take part by themselves, also as the editor of an editable combo box, date picker or spinner. A node with its own text model takes part with `MobileFxPlatform.setEditableText`: the `EditableText` it gets tells the node's text and selection, applies the keyboard's edits and says when something else changed them, and `EditableText.of` makes one from a text control that the node shows. Any other node with input method requests gets what is typed, without the keyboard knowing the text around it. A password field gets the keyboard's password mode. `MobileFxPlatform.setKeyboardType` gives a node another of the system's keyboards, as the digits for the spinner of `HelloFx`, or none for a node that the app has its own keys for. `MobileFxPlatform.focusWithoutKeyboard` gives a node the focus with the keyboard left down until a tap on the node, as Android leaves it for the field under a sheet that was dismissed. This replaces the key by key input of JavaFX's own mobile ports, which on iOS also limits the keyboard to ASCII: there glass's window no longer becomes the first responder. Nor does it give up the focus of the JavaFX window when the keyboard has gone, which closed the menu that a tap had opened while the keyboard was up.
+
+## Screen reader deviations from native
+
+The screen reader bridge of `mobile-platform-jfx` (`AccessibleTree` and `ScreenReader`, still a spike) reads the controls of the scene as UIKit does on iOS and as Compose Material 3 does on Android. Where one behaviour for both platforms was simpler, or the Views-era Android one was, it reads them differently:
+
+- On Android a settings row that is not tappable and holds one switch or checkbox is one element, "Wi-Fi, switch, on", where Compose reads a `ListItem` with a bare `Switch` as two. A settings cell on iOS is one element, and so are Compose's toggleable `ListItem` and the Views `SwitchPreference`.
+- A tappable row that also holds a switch does not expose the switch, on either platform.
+- On iOS a `Spinner` is one adjustable element with its value, stepped by a swipe up or down, where `UIStepper` is two buttons, Increment and Decrement, without a value. Android has no stepper.
+- On Android a `Pagination` is one adjustable element, "Page, 2 of 5", as `UIPageControl` is on iOS. Compose has no page dots. It is read through JavaFX's stock `PaginationSkin`, so a `Pagination` with another skin is not read.
+- On Android the title of a `TopAppBar` is a heading, as the title of a `UINavigationBar` is on iOS. Compose marks no heading.
+- On Android a wheel is a `NumberPicker`, "Hour, 9", as in the Views-era pickers, where Compose's wheel is a `SeekBar`, "Select hour, 9 o'clock".
+- Tabs, segments and the rows of a list do not say their place, "Tab 2 of 3", on either platform yet. UIKit has no public way to say it for a flat element, and Android needs the list or group as a node of its own, which the bridge does not have yet.
+- On Android a slider has the scroll steps and its value as the state description, without Compose's `ACTION_SET_PROGRESS` and range info.
+- A snackbar announces its message, as a polite live region on Android and an announcement on iOS, without Compose's dismiss action and pane title "Alert". It goes away by itself and its action button can be reached.
+- The drag handle of a sheet is a "Close sheet" button on both, where Compose's has expand, collapse and dismiss actions and the grabber of UIKit is adjustable. The sheets have no detents that a reader could go to.
+- The problem of a text field is read as the text after the field on both, where Compose puts it into the field's error, "Invalid input", and UIKit has none.
+- A new sheet, dialog, menu or page says no title on iOS, as in UIKit, and VoiceOver goes to its first element. On Android TalkBack says its title, else Compose's pane title "Dialog", "Bottom Sheet", "Navigation menu" or "Pop-Up Window", which a side sheet without a title shares with the navigation drawer.
+- An open menu or popover has a "Dismiss popup" element, read last, also on Android, where Compose has none. On iOS VoiceOver's two-finger scrub closes it too.
+- Static text has no action and progress reads in the locale's percent on both.
 
 ## iOS
 

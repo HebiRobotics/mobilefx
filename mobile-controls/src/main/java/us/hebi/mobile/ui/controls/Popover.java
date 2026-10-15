@@ -201,7 +201,9 @@ public class Popover extends StackPane implements Overlay {
         if (attribute == AccessibleAttribute.CHILDREN) {
             return FXCollections.observableArrayList(frame, scrim);
         }
-        return super.queryAccessibleAttribute(attribute, parameters);
+        // the title of Compose's popup window
+        Object pane = MobileRoot.pane(attribute, "Pop-Up Window");
+        return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
     }
 
     // Below, above or beside the anchor within the padding and the safe area, the arrow at the

@@ -17,6 +17,7 @@ import javafx.css.StyleableObjectProperty;
 import javafx.event.Event;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
@@ -150,6 +151,13 @@ public class SideSheet extends StackPane implements Overlay {
     @Override
     public boolean isShowing() {
         return getParent() != null && !closing;
+    }
+
+    // the title, else Compose's pane title of a navigation drawer, which is the only side sheet Compose has
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        Object pane = MobileRoot.pane(attribute, getTitle() == null || getTitle().isBlank() ? "Navigation menu" : getTitle());
+        return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {

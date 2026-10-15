@@ -2,11 +2,13 @@ package us.hebi.mobile.ui.controls;
 
 import com.sun.javafx.scene.SceneHelper;
 import javafx.application.Application;
+import javafx.collections.FXCollections;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
+import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -492,6 +494,33 @@ public class PopupsTest {
                     assertFalse(combo.isShowing(), platform + " closed, also on the row that was selected");
                 });
                 FxPlatform.waitForEvents();
+            }
+        }
+    }
+
+    // a screen reader's double tap on a row selects it and fires the list, as the reader bridge's AccessibleTree does
+    @Test
+    public void comboBoxReaderChoiceCloses() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (boolean editable : new boolean[]{false, true}) {
+                var combo = comboBox(platform);
+                FxPlatform.runAndWait(() -> {
+                    combo.setEditable(editable);
+                    combo.show();
+                });
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var list = popupList(combo);
+                    list.executeAccessibleAction(AccessibleAction.SET_SELECTED_ITEMS, FXCollections.observableArrayList(cell(list, 5)));
+                    list.executeAccessibleAction(AccessibleAction.FIRE);
+                    String what = platform + (editable ? " editable" : "");
+                    assertEquals("Item 5", combo.getValue(), what);
+                    assertFalse(combo.isShowing(), what + " closed");
+                    if (editable) {
+                        assertEquals(6, combo.getEditor().getCaretPosition(), what + " behind the picked text");
+                    }
+                });
+                hidePopups();
             }
         }
     }

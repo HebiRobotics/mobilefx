@@ -3,6 +3,7 @@ package us.hebi.mobile.ui.controls;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
+import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
@@ -27,7 +28,7 @@ import java.util.List;
  * ComboBox's own skin whose list a finger can scroll and then pick from. The stock skin hides the
  * list on every release, so the end of a drag that scrolled it closed it. The row under a finger that
  * has not moved is {@link Gestures#ACTIVE}, as in {@link MenuRows}, since a touch leaves :hover on the
- * row it lifted from. The list opens on the selected item. With a {@link MobileRoot} above the box it shows
+ * row it lifted from. The list opens on the selected item and closes on a screen reader's choice too. With a {@link MobileRoot} above the box it shows
  * in the scene ({@link SceneMenu}), where it drops like {@link DropDownChoiceBoxSkin}'s menu and for
  * -mobile-motion ios lies over the box as UIMenu over its button, else in the stock popup's window where the
  * stock skin puts it. The closed box is as wide as -mobile-width says ({@link BoxWidth}).
@@ -44,6 +45,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         getPopupContent().addEventHandler(MouseEvent.MOUSE_PRESSED, onPressed);
         getPopupContent().addEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         getPopupContent().addEventHandler(MouseEvent.MOUSE_RELEASED, onReleased);
+        getPopupContent().addEventHandler(ActionEvent.ACTION, onChosen);
         control.addEventFilter(MouseEvent.MOUSE_PRESSED, onBoxPressed);
         control.addEventFilter(MouseEvent.MOUSE_RELEASED, onBoxReleased);
         registerChangeListener(control.showingProperty(), obs -> activate(null));
@@ -97,6 +99,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         getPopupContent().removeEventHandler(MouseEvent.MOUSE_PRESSED, onPressed);
         getPopupContent().removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         getPopupContent().removeEventHandler(MouseEvent.MOUSE_RELEASED, onReleased);
+        getPopupContent().removeEventHandler(ActionEvent.ACTION, onChosen);
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_PRESSED, onBoxPressed);
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_RELEASED, onBoxReleased);
         if (sceneMenu != null) {
@@ -222,6 +225,15 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         }
     }
 
+    // a screen reader's choice of a row (ScrollingListViewSkin), which comes without a release
+    private void chosen(ActionEvent event) {
+        event.consume();
+        getSkinnable().hide();
+        if (getSkinnable() instanceof ComboBox<?> combo && combo.isEditable()) {
+            combo.getEditor().end();
+        }
+    }
+
     // JDK-8115969, as the stock skin's
     private boolean isOnScrollBar(MouseEvent event) {
         for (var node = event.getTarget() instanceof Node target ? target : null; node != null && node != getPopupContent(); node = node.getParent()) {
@@ -254,6 +266,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     private final EventHandler<MouseEvent> onPressed = this::pressed;
     private final EventHandler<MouseEvent> onDragged = this::dragged;
     private final EventHandler<MouseEvent> onReleased = this::released;
+    private final EventHandler<ActionEvent> onChosen = this::chosen;
     private final EventHandler<MouseEvent> onBoxPressed = this::boxPressed;
     private final EventHandler<MouseEvent> onBoxReleased = this::boxReleased;
     private final Region arrowButton;
