@@ -1758,6 +1758,55 @@ public class TextTouchTest {
         }
     }
 
+    // An EditText's and a selectable TextView's selection in a ScrollView on the S20 (Android 13, scratch/parity/android/
+    // f34-native): a drag from a label beside them scrolls the page and keeps the selection, the focus and the keyboard.
+    // A tap there still takes the focus.
+    @Test
+    public void androidDragFromALabelKeepsTheSelection() throws Exception {
+        for (boolean editable : new boolean[]{true, false}) {
+            String name = editable ? "a field" : "a read-only text";
+            TextInputControl text = FxPlatform.runAndWait(() -> {
+                var created = editable ? new TextField("Ada Lovelace") : new TextArea("Ada Lovelace");
+                created.setEditable(editable);
+                return created;
+            });
+            var label = FxPlatform.runAndWait(() -> new Label("Label"));
+            var scroll = FxPlatform.runAndWait(() -> {
+                var box = new VBox(40, text, label);
+                box.setPadding(new Insets(100, 20, 20, 20));
+                box.setMinHeight(1200);
+                var pane = new ScrollPane(box);
+                pane.setFitToWidth(true);
+                return pane;
+            });
+            var scene = showInRoot(MobileOs.ANDROID, scroll);
+            select(text, 4, 12);
+            FxPlatform.runAndWait(() -> {
+                Point2D from = center(label);
+                touch(scene, MouseEvent.MOUSE_PRESSED, from);
+                for (int dy = 10; dy <= 100; dy += 10) {
+                    touch(scene, MouseEvent.MOUSE_DRAGGED, from.add(0, -dy));
+                }
+                touch(scene, MouseEvent.MOUSE_RELEASED, from.add(0, -100));
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertTrue(Scrolling.getOffset(scroll) > 50, name + " the page scrolled to " + Scrolling.getOffset(scroll));
+                assertSame(text, scene.getFocusOwner(), name + " keeps the focus");
+                assertEquals(new IndexRange(4, 12), text.getSelection(), name + " keeps the selection");
+                // a press on the fling only stops it, which may have taken the label out of view
+                ((Scrolling) scroll.getProperties().get(Scrolling.class)).stop();
+                scroll.setVvalue(0);
+                scroll.layout();
+                Point2D at = center(label);
+                touch(scene, MouseEvent.MOUSE_PRESSED, at);
+                touch(scene, MouseEvent.MOUSE_RELEASED, at);
+                assertSame(scroll, scene.getFocusOwner(), name + " a tap takes it");
+            });
+            hidePopups();
+        }
+    }
+
     @Test
     public void handlesLeaveTheLayerWithTheFocus() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -2125,6 +2174,42 @@ public class TextTouchTest {
         }
     }
 
+    // UIKit's edit menu after Select All in a UITextView sits 26 pt above the first line (iOS 27, scratch/parity/ios/
+    // editmenu e3). With the start scrolled out of the area the menu goes by the part of the selection in the area's
+    // viewport, where it went by the end's line alone and covered the lines above it (the iPhone, 657492a i5e).
+    @Test
+    public void iosEditMenuAboveTheShownPartOfAnAreasSelection() throws Exception {
+        for (boolean scrolled : new boolean[]{false, true}) {
+            String name = scrolled ? "start scrolled out" : "all in view";
+            var area = FxPlatform.runAndWait(() -> {
+                var created = new TextArea(String.join("\n", Collections.nCopies(scrolled ? 17 : 2, "Add")));
+                created.setPrefRowCount(3);
+                return created;
+            });
+            var scene = showInRoot(MobileOs.IOS, FxPlatform.runAndWait(() -> {
+                var box = new VBox(area);
+                box.setPadding(new Insets(150, 20, 20, 20));
+                return box;
+            }));
+            select(area, 0, FxPlatform.runAndWait(area::getLength));
+            FxPlatform.runAndWait(() -> {
+                Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
+                touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                touch(scene, MouseEvent.MOUSE_RELEASED, grab);
+            });
+            awaitMenu();
+            FxPlatform.runAndWait(() -> {
+                ((MobileRoot) scene.getRoot()).finishTransitions();
+                var bar = sceneBounds(textMenu());
+                var viewport = sceneBounds(area.lookup(".viewport"));
+                double top = Math.max(viewport.getMinY(), sceneBounds(area.lookup(".text")).getMinY());
+                assertEquals(scrolled, sceneBounds(area.lookup(".text")).getMinY() < viewport.getMinY(), name);
+                assertEquals(top - 26, bar.getMaxY(), 0.51, name + " above the selection in view");
+            });
+            hidePopups();
+        }
+    }
+
     // AOSP's FloatingToolbar keeps 16 dp from the sides of the screen, measured on the S20 as 15 to 16 dp, UIKit's
     // edit menu ours 8
     @Test
@@ -2213,9 +2298,16 @@ public class TextTouchTest {
             FxPlatform.runAndWait(() -> field.setText("Ada Lovelace"));
 
             open.run();
-            FxPlatform.runAndWait(() -> scroll.setVvalue(0.02));
-            assertTrue(menuItems().isEmpty(), platform + " scrolling");
-            FxPlatform.runAndWait(() -> scroll.setVvalue(0));
+            // Android's comes back once the text rests, see androidEditMenuComesBackAfterAScroll
+            assertNull(FxPlatform.runAndWait(() -> {
+                scroll.setVvalue(0.02);
+                scroll.layout();
+                return textMenu();
+            }), platform + " scrolling");
+            FxPlatform.runAndWait(() -> {
+                scroll.setVvalue(0);
+                field.deselect();
+            });
 
             open.run();
             FxPlatform.runAndWait(other::requestFocus);
@@ -2229,6 +2321,66 @@ public class TextTouchTest {
             assertTrue(FxPlatform.runAndWait(root::back), platform + " back takes it");
             assertTrue(menuItems().isEmpty(), platform + " back");
             assertFalse(FxPlatform.runAndWait(root::back), platform + " and nothing else");
+        }
+    }
+
+    // The S20's floating toolbar (Android 13, scratch/parity/android/f34-native) hides while the page moves and comes back
+    // above the selection once it rests, also after a drag that started beside the field. UIKit's edit menu stays hidden
+    // until a tap (iOS 27, scratch/parity/ios/editmenu).
+    @Test
+    public void editMenuAfterAScroll() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            boolean ios = platform == MobileOs.IOS;
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var label = FxPlatform.runAndWait(() -> new Label("Label"));
+            var scroll = FxPlatform.runAndWait(() -> {
+                var box = new VBox(40, field, label);
+                box.setPadding(new Insets(150, 20, 20, 20));
+                box.setMinHeight(1200);
+                var pane = new ScrollPane(box);
+                pane.setFitToWidth(true);
+                return pane;
+            });
+            var scene = showInRoot(platform, scroll);
+            select(field, 4, 12);
+            FxPlatform.runAndWait(() -> {
+                Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
+                touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                touch(scene, MouseEvent.MOUSE_RELEASED, grab);
+            });
+            assertFalse(menuItems().isEmpty(), platform + " menu shown");
+
+            assertNull(FxPlatform.runAndWait(() -> {
+                scroll.setVvalue(60 / (1200 - scroll.getViewportBounds().getHeight()));
+                scroll.layout();
+                return textMenu();
+            }), platform + " hidden while the page moves");
+            if (ios) {
+                FxPlatform.waitOut(Duration.millis(300));
+                assertTrue(menuItems().isEmpty(), platform + " until a tap");
+                hidePopups();
+                continue;
+            }
+            awaitMenu();
+            FxPlatform.runAndWait(() -> {
+                ((MobileRoot) scene.getRoot()).finishTransitions();
+                var line = sceneBounds(field.lookup(".text"));
+                assertEquals(line.getMinY() - 8, sceneBounds(textMenu()).getMaxY(), 0.51, platform + " back above the selection where it rests");
+            });
+
+            FxPlatform.runAndWait(() -> {
+                Point2D from = center(label);
+                touch(scene, MouseEvent.MOUSE_PRESSED, from);
+                for (int dy = 10; dy <= 60; dy += 10) {
+                    touch(scene, MouseEvent.MOUSE_DRAGGED, from.add(0, -dy));
+                }
+                assertNull(textMenu(), platform + " hidden under a drag from beside the field");
+                touch(scene, MouseEvent.MOUSE_RELEASED, from.add(0, -60));
+                ((Scrolling) scroll.getProperties().get(Scrolling.class)).stop();
+            });
+            awaitMenu();
+            assertEquals(new IndexRange(4, 12), FxPlatform.runAndWait(field::getSelection), platform + " with the selection");
+            hidePopups();
         }
     }
 

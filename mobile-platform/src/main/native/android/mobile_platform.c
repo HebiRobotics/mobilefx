@@ -21,7 +21,7 @@ void mobile_platform_opened_url(void *thread, char *url);
 void mobile_platform_power(void *thread, double batteryPercent, double batteryCelsius, int thermalState);
 void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version);
 void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark,
-        int reducedMotion);
+        int reducedMotion, int crossFade);
 
 static JavaVM *dalvikVM;
 static jobject context;
@@ -140,7 +140,8 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeDev
 JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeDisplay(
         JNIEnv *env, jclass type, jint widthPixels, jint heightPixels, jdouble density, jboolean landscape, jboolean dark,
         jboolean reducedMotion) {
-    mobile_platform_display(mobile_platform_thread(), widthPixels, heightPixels, density, landscape, dark, reducedMotion);
+    // Android has no cross-fade setting
+    mobile_platform_display(mobile_platform_thread(), widthPixels, heightPixels, density, landscape, dark, reducedMotion, 0);
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativePower(

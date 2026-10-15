@@ -21,7 +21,7 @@ import java.util.List;
 /**
  * The segments side by side at equal widths over an indicator ("indicator") under the selected one,
  * with a separator ("separator") between two segments. The indicator springs to a new selection on
- * iOS, UISegmentedControl's softer spring after a tap, or fades in there under reduced motion, and jumps
+ * iOS, UISegmentedControl's softer spring after a tap, or fades in there with reduced motion, and jumps
  * on Android as Material's segmented buttons do. On iOS a finger that drags sideways selects where it
  * lifts, on whichever segment it went down,
  * as UISegmentedControl: from the selected segment it takes the indicator along, from another one the segment
@@ -48,12 +48,14 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
             updateStates(index);
             if (index >= 0) {
                 // UISegmentedControl under Reduce Motion, unless a finger took the indicator there already
-                if (!isAnimated() && getMotion() == Motion.Style.IOS && position.get() != index) {
+                if (isReduced() && getMotion() == Motion.Style.IOS && position.get() != index) {
                     // the fade's first frame comes with the next pulse
                     indicator.setOpacity(0);
                     dissolve.playFromStart();
+                    position.set(index);
+                } else {
+                    position.animateTo(index, tapped ? Motion.SEGMENT_TAP : Motion.SEGMENT);
                 }
-                position.animateTo(index, tapped ? Motion.SEGMENT_TAP : Motion.SEGMENT);
                 tapped = false;
             }
         });
@@ -178,7 +180,10 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         int index = segmentAt(event);
         if (index != under) {
             under = index;
-            if (following) {
+            if (following && isReduced() && getMotion() == Motion.Style.IOS) {
+                // without the slide, as after a tap under Reduce Motion (a drag not measured)
+                position.set(index);
+            } else if (following) {
                 position.animateTo(index, Motion.SEGMENT_TAP);
             } else {
                 armOnly(index);

@@ -233,6 +233,8 @@ public final class SceneMenu extends Region implements Overlay {
             closed();
             return;
         }
+        // with cross-fade it only fades
+        boolean shrinks = !android && !Motion.isCrossFade(this);
         double from = frame.getOpacity();
         var fade = new Transition() {
             {
@@ -242,7 +244,7 @@ public final class SceneMenu extends Region implements Overlay {
 
             @Override
             protected void interpolate(double fraction) {
-                apply(android ? 1 : 1 - fraction, from * (1 - fraction));
+                apply(shrinks ? 1 - fraction : 1, from * (1 - fraction));
             }
         };
         play(fade, this::closed);
@@ -310,7 +312,22 @@ public final class SceneMenu extends Region implements Overlay {
             apply(1, 1);
             return;
         }
-        if (android) {
+        if (Motion.isCrossFade(this)) {
+            // a fade in place of the growth with cross-fade, UIMenu was measured under neither setting
+            var fade = new Transition() {
+                {
+                    setCycleDuration(Motion.CROSS_FADE);
+                    setInterpolator(Interpolator.LINEAR);
+                }
+
+                @Override
+                protected void interpolate(double fraction) {
+                    apply(1, fraction);
+                }
+            };
+            apply(1, 0);
+            play(fade, this::stopMotion);
+        } else if (android) {
             var expand = new Transition() {
                 {
                     setCycleDuration(Motion.MENU_EXPAND);

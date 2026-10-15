@@ -6484,43 +6484,50 @@ Text {
 }
 
 /* Motion */
-@media (prefers-reduced-motion: no-preference) {
-  .icon-button, .tab-bar .tab .pill, .rail .tab .pill, .bottom-sheet .action {
-    transition: -fx-background-color 200ms ease-out;
-  }
-  .top-app-bar {
-    transition: -fx-background-color 200ms ease-out;
-  }
-  .toggle-button.switch > .track {
-    transition: -fx-background-color 250ms ease-in-out;
-  }
-  .toggle-button.switch > .track > .thumb {
-    transition: -fx-background-color 250ms ease-in-out, -fx-scale-x 70ms linear, -fx-scale-y 70ms linear;
-  }
-  .toggle-button.switch:armed > .track > .thumb {
-    transition: -fx-scale-x 70ms linear, -fx-scale-y 70ms linear;
-  }
-  .check-box > .box, .check-box > .box > .mark {
-    transition: -fx-background-color 50ms linear;
-  }
-  .check-box:indeterminate > .box > .mark, .check-box:selected > .box > .mark {
-    transition: -fx-background-color 65ms linear;
-  }
-  .check-box:armed > .box {
-    transition: all 0ms;
-  }
-  .radio-button:selected > .radio > .dot {
-    transition: -fx-opacity 110ms linear, -fx-scale-x 125ms linear 205ms, -fx-scale-y 125ms linear 205ms;
-  }
-  .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .bottom-sheet .action:active {
-    transition: all 0ms;
-  }
+.icon-button, .tab-bar .tab .pill, .rail .tab .pill, .bottom-sheet .action {
+  transition: -fx-background-color 200ms ease-out;
 }
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: all 0ms !important;
-  }
+
+.top-app-bar {
+  transition: -fx-background-color 200ms ease-out;
 }
+
+.toggle-button.switch > .track {
+  transition: -fx-background-color 250ms ease-in-out;
+}
+
+.toggle-button.switch > .track > .thumb {
+  transition: -fx-background-color 250ms ease-in-out, -fx-scale-x 70ms linear, -fx-scale-y 70ms linear;
+}
+
+.toggle-button.switch:armed > .track > .thumb {
+  transition: -fx-scale-x 70ms linear, -fx-scale-y 70ms linear;
+}
+
+.check-box > .box, .check-box > .box > .mark {
+  transition: -fx-background-color 50ms linear;
+}
+
+.check-box:indeterminate > .box > .mark, .check-box:selected > .box > .mark {
+  transition: -fx-background-color 65ms linear;
+}
+
+.check-box:armed > .box {
+  transition: all 0ms;
+}
+
+.radio-button:selected > .radio > .dot {
+  transition: -fx-opacity 110ms linear, -fx-scale-x 125ms linear 205ms, -fx-scale-y 125ms linear 205ms;
+}
+
+.icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .bottom-sheet .action:active {
+  transition: all 0ms;
+}
+
+.root:motion-off, .root:motion-off * {
+  transition: all 0ms !important;
+}
+
 /* generated from mobile-styles/src/android.scss by the build, do not edit */
 .list-item {
   -color-list-item-bg-selected: -color-accent-subtle;
@@ -6599,14 +6606,14 @@ Text {
   visibility: visible;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .list-item {
-    transition: -fx-background-color 200ms ease-out;
-  }
-  .list-item:active {
-    transition: all 0ms;
-  }
+.list-item {
+  transition: -fx-background-color 200ms ease-out;
 }
+
+.list-item:active {
+  transition: all 0ms;
+}
+
 /*! @module:button:start */
 /* generated from mobile-styles/src/android.scss by the build, do not edit */
 .context-menu, .combo-box-popup, .menu-surface {
@@ -7679,14 +7686,14 @@ Text {
   -fx-background-color: -color-bg-pressed;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .navigation-drawer > .panel > .body > .item {
-    transition: -fx-background-color 200ms ease-out;
-  }
-  .navigation-drawer > .panel > .body > .item:active {
-    transition: all 0ms;
-  }
+.navigation-drawer > .panel > .body > .item {
+  transition: -fx-background-color 200ms ease-out;
 }
+
+.navigation-drawer > .panel > .body > .item:active {
+  transition: all 0ms;
+}
+
 .card {
   -fx-background-color: -color-card-bg;
   -fx-background-radius: 12px;

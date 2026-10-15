@@ -147,7 +147,14 @@ public class Snackbar extends StackPane {
         // the bar's edge of the layer
         setAlignment(material ? Pos.BOTTOM_CENTER : Pos.TOP_CENTER);
         stopMotion();
-        if (Motion.isOn(this)) {
+        if (Motion.isCrossFade(this)) {
+            // a fade in place of the growth or the slide with cross-fade, not measured
+            var fade = new FadeTransition(material ? Motion.SNACKBAR_IN : Motion.CROSS_FADE, bar);
+            fade.setFromValue(0);
+            fade.setToValue(1);
+            fade.setInterpolator(Interpolator.LINEAR);
+            playMotion(fade);
+        } else if (Motion.isOn(this)) {
             if (material) {
                 var fade = new FadeTransition(Motion.SNACKBAR_IN, bar);
                 fade.setFromValue(0);
@@ -190,8 +197,9 @@ public class Snackbar extends StackPane {
         }
         leaving = true;
         Animation exit;
-        if (motion.get() == Motion.Style.ANDROID) {
-            var fade = new FadeTransition(Motion.SNACKBAR_OUT, bar);
+        boolean material = motion.get() == Motion.Style.ANDROID;
+        if (material || Motion.isCrossFade(this)) {
+            var fade = new FadeTransition(material ? Motion.SNACKBAR_OUT : Motion.CROSS_FADE, bar);
             fade.setToValue(0);
             fade.setInterpolator(Interpolator.LINEAR);
             exit = fade;

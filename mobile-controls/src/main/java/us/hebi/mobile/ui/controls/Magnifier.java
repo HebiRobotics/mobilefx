@@ -49,7 +49,7 @@ final class Magnifier {
      * @param at     [control px] the lens's middle sideways and its lower edge, above which the theme lifts it: on
      *               the top of the line for UIKit's, on its middle for Android's
      * @param handle over a dragged handle
-     * @param grows  out of the line point as UIKit's, where the scene does not prefer reduced motion
+     * @param grows  out of the line point as UIKit's, where the scene allows motion ({@link Motion#isOn})
      */
     void show(Point2D line, Point2D at, boolean handle, boolean grows) {
         var root = MobileRoot.of(control);

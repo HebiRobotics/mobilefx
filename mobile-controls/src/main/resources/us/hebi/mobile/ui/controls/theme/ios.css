@@ -6509,41 +6509,58 @@ Text {
 }
 
 /* Motion */
-@media (prefers-reduced-motion: no-preference) {
-  .icon-button, .tab-bar .tab .pill, .rail .tab .pill, .bottom-sheet .action {
-    transition: -fx-background-color 200ms ease-out;
-  }
-  .top-app-bar {
-    transition: -fx-background-color 200ms ease-out;
-  }
-  .toggle-button.switch > .track {
-    transition: -fx-background-color 190ms ease-out;
-  }
-  .toggle-button.switch > .track > .thumb {
-    transition: -fx-min-width 200ms ease-out, -fx-max-width 200ms ease-out;
-  }
-  .button, .toggle-button, .menu-button, .split-menu-button, .hyperlink {
-    transition: -fx-opacity 240ms cubic-bezier(0.41, 0.1, 0.58, 1.04);
-  }
-  .button:armed, .button:showing, .toggle-button:armed, .toggle-button:showing, .menu-button:armed, .menu-button:showing, .split-menu-button:armed, .split-menu-button:showing, .hyperlink:armed, .hyperlink:showing {
-    transition: all 0ms;
-  }
-  .pagination .toggle-button {
-    transition: all 0ms;
-  }
-  .tab-bar .tab .pill {
-    transition: all 0ms;
-  }
-  .shell:compact .tab-bar .tab .pill {
-    transition: -fx-background-color 200ms ease-out;
-  }
-  .shell:compact .tab-bar .tab:active .pill {
-    transition: all 0ms;
-  }
-  .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .bottom-sheet .action:active {
-    transition: all 0ms;
-  }
+.icon-button, .tab-bar .tab .pill, .rail .tab .pill, .bottom-sheet .action {
+  transition: -fx-background-color 200ms ease-out;
 }
+
+.top-app-bar {
+  transition: -fx-background-color 200ms ease-out;
+}
+
+.toggle-button.switch > .track {
+  transition: -fx-background-color 190ms ease-out;
+}
+
+.toggle-button.switch > .track > .thumb {
+  transition: -fx-min-width 200ms ease-out, -fx-max-width 200ms ease-out;
+}
+
+.button, .toggle-button, .menu-button, .split-menu-button, .hyperlink {
+  transition: -fx-opacity 240ms cubic-bezier(0.41, 0.1, 0.58, 1.04);
+}
+.button:armed, .button:showing, .toggle-button:armed, .toggle-button:showing, .menu-button:armed, .menu-button:showing, .split-menu-button:armed, .split-menu-button:showing, .hyperlink:armed, .hyperlink:showing {
+  transition: all 0ms;
+}
+
+.pagination .toggle-button {
+  transition: all 0ms;
+}
+
+.tab-bar .tab .pill {
+  transition: all 0ms;
+}
+
+.shell:compact .tab-bar .tab .pill {
+  transition: -fx-background-color 200ms ease-out;
+}
+
+.shell:compact .tab-bar .tab:active .pill {
+  transition: all 0ms;
+}
+
+.icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .bottom-sheet .action:active {
+  transition: all 0ms;
+}
+
+.root:motion-reduced .toggle-button.switch:armed > .track > .thumb {
+  -fx-min-width: 27px;
+  -fx-max-width: 27px;
+}
+
+.root:motion-off, .root:motion-off * {
+  transition: all 0ms !important;
+}
+
 /* generated from mobile-styles/src/ios.scss by the build, do not edit */
 .list-item {
   -color-list-item-bg-selected: -color-base-2;
@@ -6634,17 +6651,18 @@ Text {
   -fx-font-size: 17px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .list-item {
-    transition: -fx-background-color 480ms cubic-bezier(0.42, 0.02, 0.58, 0.99);
-  }
-  .list-item:active {
-    transition: all 0ms;
-  }
-  .list-item:canceled {
-    transition: all 0ms;
-  }
+.list-item {
+  transition: -fx-background-color 480ms cubic-bezier(0.42, 0.02, 0.58, 0.99);
 }
+
+.list-item:active {
+  transition: all 0ms;
+}
+
+.list-item:canceled {
+  transition: all 0ms;
+}
+
 /*! @module:button:start */
 /* generated from mobile-styles/src/ios.scss by the build, do not edit */
 .context-menu, .combo-box-popup, .menu-surface {
@@ -6960,14 +6978,14 @@ Text {
   -fx-opacity: 1;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .segmented-control > .separator {
-    transition: -fx-opacity 200ms ease-out;
-  }
-  .segmented-control > .segment:armed {
-    transition: -fx-opacity 400ms ease-out;
-  }
+.segmented-control > .separator {
+  transition: -fx-opacity 200ms ease-out;
 }
+
+.segmented-control > .segment:armed {
+  transition: -fx-opacity 400ms ease-out;
+}
+
 /* generated from mobile-styles/src/ios.scss by the build, do not edit */
 .tab-pane {
   -fx-skin: "us.hebi.mobile.ui.controls.IndicatorTabPaneSkin";
@@ -7071,11 +7089,10 @@ Text {
   -fx-opacity: 1;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .search-bar > .cancel {
-    transition: -fx-max-width 250ms ease-out, -fx-opacity 250ms ease-out;
-  }
+.search-bar > .cancel {
+  transition: -fx-max-width 250ms ease-out, -fx-opacity 250ms ease-out;
 }
+
 /* generated from mobile-styles/src/ios.scss by the build, do not edit */
 .action-sheet {
   -color-action-sheet-bg: -color-bg-overlay;
@@ -7754,14 +7771,14 @@ Text {
   -fx-padding: 0;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .navigation-drawer > .panel > .body > .item {
-    transition: -fx-background-color 200ms ease-out;
-  }
-  .navigation-drawer > .panel > .body > .item:active {
-    transition: all 0ms;
-  }
+.navigation-drawer > .panel > .body > .item {
+  transition: -fx-background-color 200ms ease-out;
 }
+
+.navigation-drawer > .panel > .body > .item:active {
+  transition: all 0ms;
+}
+
 .card {
   -fx-background-color: -color-card-bg;
   -fx-background-radius: 10px;

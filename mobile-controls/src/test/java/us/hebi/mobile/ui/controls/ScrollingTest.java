@@ -1084,6 +1084,49 @@ public class ScrollingTest {
         });
     }
 
+    // A list at its top in a page with its own pull to refresh: on the S20 a drag down that starts in the list pulls the
+    // page, as Android's nested scrolling hands what the list leaves to the parent (scratch/parity/android/657492a, native
+    // e344c4c), and the list stretches only without the pull. The iPhone's page goes past its top and pulls either way.
+    @Test
+    public void listAtItsTopLeavesADragDownToThePagesPull() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var inner = lines();
+                var page = page(platform, inner);
+                var scene = page.getScene();
+                scene.setRoot(new Region());
+                var pull = new PullToRefresh(page, page.getContent(), () -> true);
+                scene.setRoot(pull.getArea());
+                pull.getArea().applyCss();
+                pull.getArea().layout();
+                var indicator = pull.getArea().lookup(".pull-indicator");
+                dragOnce(page, inner, 100);
+                assertTrue(indicator.getTranslateY() > -40, platform + " the page pulls");
+                assertEquals(0, pastTheEdge(inner.getContent()), 0, platform + " the list stays inside its edges");
+                assertEquals(0, Scrolling.getOffset(inner), 0, platform + " the list stays at its top");
+                pull.motion.jumpTo(pull.motion.getCycleDuration());
+                pull.motion.stop();
+
+                var plain = lines();
+                var plainPage = page(platform, plain);
+                dragOnce(plainPage, plain, 100);
+                if (platform == MobileOs.IOS) {
+                    assertTrue(pastTheEdge(plainPage.getContent()) > 0, platform + " without a pull the page goes past its top");
+                    var bounce = ((Scrolling) plainPage.getProperties().get(Scrolling.class)).bounce;
+                    SpringTransitions.interpolate(bounce, 1);
+                    bounce.stop();
+                } else {
+                    assertTrue(pastTheEdge(plain.getContent()) > 0, platform + " without a pull the list stretches");
+                    assertEquals(0, pastTheEdge(plainPage.getContent()), 0, platform + " and the page stays");
+                    var bounce = ((Scrolling) plain.getProperties().get(Scrolling.class)).bounce;
+                    SpringTransitions.interpolate(bounce, 1);
+                    bounce.stop();
+                }
+            }
+        });
+    }
+
     // A UITextView in a UIScrollView on the iPhone: a drag that starts with the text able to go that way scrolls the text
     // and goes on past its end, one at the end the drag pushes toward moves the page, past the page's edge when it is at
     // that edge too. An EditText in a ScrollView on

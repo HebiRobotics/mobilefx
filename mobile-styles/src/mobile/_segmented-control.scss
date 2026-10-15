@@ -92,15 +92,13 @@ $color-separator: -color-border-muted !default;
     }
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .segmented-control > .separator {
-      transition: -fx-opacity 200ms ease-out;
-    }
+  .segmented-control > .separator {
+    transition: -fx-opacity 200ms ease-out;
+  }
 
-    // slower than a button, which dims in one frame
-    .segmented-control > .segment:armed {
-      transition: -fx-opacity 400ms ease-out;
-    }
+  // slower than a button, which dims in one frame
+  .segmented-control > .segment:armed {
+    transition: -fx-opacity 400ms ease-out;
   }
 } @else {
   // the outline's corners on the end segments, square between them, also for Material's state layer over a

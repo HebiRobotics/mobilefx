@@ -1752,100 +1752,102 @@ $ios-safe-area-bottom: 34px !default;
 
 /* Motion */
 
-// Only while the scene does not prefer reduced motion (MobileTheme's animations). A press shows at
-// once and fades after the release, so a quick tap stays visible.
-@media (prefers-reduced-motion: no-preference) {
-  .icon-button, .tab-bar .tab .pill, .rail .tab .pill, .bottom-sheet .action {
-    transition: -fx-background-color $motion-medium ease-out;
+// A press shows at once and fades after the release, so a quick tap stays visible. MobileTheme puts
+// :motion-reduced (also with :motion-cross-fade) or :motion-off on the root of each scene by its animations: with
+// reduced motion what stretches does not, as under iOS's Reduce Motion, with none every transition is taken
+// back, as under Android's Remove animations. JavaFX 27 asks only a simple selector for an @media around its rule
+// (SimpleSelector.applies), a rule with a child or descendant selector would apply whatever prefers-reduced-motion
+// says.
+.icon-button, .tab-bar .tab .pill, .rail .tab .pill, .bottom-sheet .action {
+  transition: -fx-background-color $motion-medium ease-out;
+}
+
+.top-app-bar {
+  transition: -fx-background-color $motion-medium ease-out;
+}
+
+.toggle-button.switch > .track {
+  // UIKit fades the track in about 190 ms, MaterialSwitch with its thumb
+  transition: -fx-background-color if($ios, 190ms ease-out, $switch-slide ease-in-out);
+}
+
+@if $ios {
+  // the knob's stretch, not measured
+  .toggle-button.switch > .track > .thumb {
+    transition: -fx-min-width $motion-medium ease-out, -fx-max-width $motion-medium ease-out;
   }
 
-  .top-app-bar {
-    transition: -fx-background-color $motion-medium ease-out;
-  }
+  // UIButton dims in one frame and fades back after the release
+  .button, .toggle-button, .menu-button, .split-menu-button, .hyperlink {
+    transition: -fx-opacity $button-release;
 
-  .toggle-button.switch > .track {
-    // UIKit fades the track in about 190 ms, MaterialSwitch with its thumb
-    transition: -fx-background-color if($ios, 190ms ease-out, $switch-slide ease-in-out);
-  }
-
-  @if $ios {
-    // the knob's stretch, not measured
-    .toggle-button.switch > .track > .thumb {
-      transition: -fx-min-width $motion-medium ease-out, -fx-max-width $motion-medium ease-out;
-    }
-
-    // UIButton dims in one frame and fades back after the release
-    .button, .toggle-button, .menu-button, .split-menu-button, .hyperlink {
-      transition: -fx-opacity $button-release;
-
-      &:armed, &:showing {
-        transition: all 0ms;
-      }
-    }
-
-    // the page dots change at once
-    .pagination .toggle-button {
+    &:armed, &:showing {
       transition: all 0ms;
-    }
-
-    // a tab's pill shows in landscape only, and a fade from there would show in the item's capsule
-    .tab-bar .tab .pill {
-      transition: all 0ms;
-    }
-
-    .shell:compact .tab-bar .tab .pill {
-      transition: -fx-background-color $motion-medium ease-out;
-    }
-
-    .shell:compact .tab-bar .tab:active .pill {
-      transition: all 0ms;
-    }
-  } @else {
-    // MaterialSwitch's handle grows to its pressed size where it is and turns white on its way across
-    .toggle-button.switch > .track > .thumb {
-      transition: -fx-background-color $switch-slide ease-in-out, -fx-scale-x $switch-handle-grow linear,
-          -fx-scale-y $switch-handle-grow linear;
-    }
-
-    // the state layer shows at once
-    .toggle-button.switch:armed > .track > .thumb {
-      transition: -fx-scale-x $switch-handle-grow linear, -fx-scale-y $switch-handle-grow linear;
-    }
-
-    // CheckBox's fill, and its mark, which is hidden in the fill's colour. A press shows at once.
-    .check-box > .box, .check-box > .box > .mark {
-      transition: -fx-background-color $check-box-fill linear;
-    }
-
-    .check-box:indeterminate > .box > .mark, .check-box:selected > .box > .mark {
-      transition: -fx-background-color $check-mark linear;
-    }
-
-    .check-box:armed > .box {
-      transition: all 0ms;
-    }
-
-    // RadioButton's ring fills up, here by a fade, holds, and the gap between ring and dot opens
-    .radio-button:selected > .radio > .dot {
-      transition: -fx-opacity $radio-fill linear, -fx-scale-x $radio-gap linear $radio-gap-delay,
-          -fx-scale-y $radio-gap linear $radio-gap-delay;
     }
   }
 
-  .icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .bottom-sheet .action:active {
-    // "none" fails to parse in JavaFX 27
+  // the page dots change at once
+  .pagination .toggle-button {
     transition: all 0ms;
+  }
+
+  // a tab's pill shows in landscape only, and a fade from there would show in the item's capsule
+  .tab-bar .tab .pill {
+    transition: all 0ms;
+  }
+
+  .shell:compact .tab-bar .tab .pill {
+    transition: -fx-background-color $motion-medium ease-out;
+  }
+
+  .shell:compact .tab-bar .tab:active .pill {
+    transition: all 0ms;
+  }
+} @else {
+  // MaterialSwitch's handle grows to its pressed size where it is and turns white on its way across
+  .toggle-button.switch > .track > .thumb {
+    transition: -fx-background-color $switch-slide ease-in-out, -fx-scale-x $switch-handle-grow linear,
+        -fx-scale-y $switch-handle-grow linear;
+  }
+
+  // the state layer shows at once
+  .toggle-button.switch:armed > .track > .thumb {
+    transition: -fx-scale-x $switch-handle-grow linear, -fx-scale-y $switch-handle-grow linear;
+  }
+
+  // CheckBox's fill, and its mark, which is hidden in the fill's colour. A press shows at once.
+  .check-box > .box, .check-box > .box > .mark {
+    transition: -fx-background-color $check-box-fill linear;
+  }
+
+  .check-box:indeterminate > .box > .mark, .check-box:selected > .box > .mark {
+    transition: -fx-background-color $check-mark linear;
+  }
+
+  .check-box:armed > .box {
+    transition: all 0ms;
+  }
+
+  // RadioButton's ring fills up, here by a fade, holds, and the gap between ring and dot opens
+  .radio-button:selected > .radio > .dot {
+    transition: -fx-opacity $radio-fill linear, -fx-scale-x $radio-gap linear $radio-gap-delay,
+        -fx-scale-y $radio-gap linear $radio-gap-delay;
   }
 }
 
-// JavaFX 27 asks only a simple selector for the @media around its rule (SimpleSelector.applies), so a rule with
-// a child or descendant selector applies whatever the block says, like those of the parts above. Under reduced
-// motion every transition is taken back here.
-// TODO: the iOS theme too, whose track and knob keep their transitions
-@if not $ios {
-  @media (prefers-reduced-motion: reduce) {
-    * {
-      transition: all 0ms !important;
-    }
+.icon-button:active, .tab-bar .tab:active .pill, .rail .tab:active .pill, .bottom-sheet .action:active {
+  // "none" fails to parse in JavaFX 27
+  transition: all 0ms;
+}
+
+@if $ios {
+  // UISwitch's knob does not stretch under Reduce Motion and still slides, measured on iOS 27
+  .root:motion-reduced .toggle-button.switch:armed > .track > .thumb {
+    -fx-min-width: $switch-thumb-size;
+    -fx-max-width: $switch-thumb-size;
   }
+}
+
+.root:motion-off, .root:motion-off * {
+  transition: all 0ms !important;
 }

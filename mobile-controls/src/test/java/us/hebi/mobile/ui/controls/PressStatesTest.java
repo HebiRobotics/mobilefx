@@ -21,6 +21,7 @@ import javafx.scene.shape.SVGPath;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.ui.controls.MobileTheme.Animations;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -168,7 +169,7 @@ public class PressStatesTest {
         var check = new CheckBox("check");
         var scene = showAndroid(check);
         for (boolean reducedMotion : new boolean[]{false, true}) {
-            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(reducedMotion));
+            FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, reducedMotion ? Animations.OFF : Animations.FULL));
             FxPlatform.waitForEvents();
             for (boolean on : new boolean[]{true, false}) {
                 String what = (on ? "checked" : "unchecked") + (reducedMotion ? " without motion" : "");
@@ -245,7 +246,7 @@ public class PressStatesTest {
 
         // without motion
         FxPlatform.runAndWait(() -> {
-            scene.getPreferences().setReducedMotion(true);
+            FxPlatform.setAnimations(scene, Animations.OFF);
             events.clear();
         });
         FxPlatform.waitForEvents();
@@ -384,7 +385,7 @@ public class PressStatesTest {
                 return content;
             }, 393, 600);
             // once shown, where a MobileTheme that another test installed gives the scene its own
-            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(reducedMotion));
+            FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, reducedMotion ? Animations.OFF : Animations.FULL));
             FxPlatform.waitForEvents();
             for (ButtonBase control : controls) {
                 var events = new ArrayList<TransitionEvent>();

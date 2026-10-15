@@ -358,7 +358,7 @@ public class SceneMenuTest {
             var page = page(combo, 100, 60);
             FxPlatform.runAndWait(() -> {
                 // the cells go past an end only with motion
-                MobileTheme.animationsProperty().set(MobileTheme.Animations.ON);
+                MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL);
                 combo.show();
             });
             var menu = FxPlatform.runAndWait(() -> menu(page.root));
@@ -802,7 +802,7 @@ public class SceneMenuTest {
                 events.clear();
 
                 // shown again while it is on its way out: hidden before the next showing
-                MobileTheme.animationsProperty().set(MobileTheme.Animations.ON);
+                MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL);
                 request(button, low);
                 assertTrue(page.root.back(), what);
                 assertEquals(List.of("showing", "shown", "hiding"), events, what + ": still fading");
@@ -1259,7 +1259,7 @@ public class SceneMenuTest {
                 var page = page(control, 100, 200);
                 FxPlatform.runAndWait(() -> {
                     // the rows go past an end only with motion
-                    MobileTheme.animationsProperty().set(MobileTheme.Animations.ON);
+                    MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL);
                     show(control);
                 });
                 var menu = FxPlatform.runAndWait(() -> menu(page.root));
@@ -1834,7 +1834,7 @@ public class SceneMenuTest {
                     assertEquals(1, frame.getOpacity(), 0, what);
                     hide(control);
                     assertNull(menu(page.root), what + ": gone at once under reduced motion");
-                    MobileTheme.animationsProperty().set(MobileTheme.Animations.ON);
+                    MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL);
                 });
                 FxPlatform.waitForEvents();
                 var menu = FxPlatform.runAndWait(() -> {

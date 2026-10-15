@@ -69,9 +69,7 @@ $cancel-gap: 12px !default;
     -fx-opacity: 1;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .search-bar > .cancel {
-      transition: -fx-max-width 250ms ease-out, -fx-opacity 250ms ease-out;
-    }
+  .search-bar > .cancel {
+    transition: -fx-max-width 250ms ease-out, -fx-opacity 250ms ease-out;
   }
 }

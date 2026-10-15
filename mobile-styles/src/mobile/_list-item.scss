@@ -153,20 +153,18 @@ $color-bg-selected: -color-base-2 !default;
 }
 
 // a press shows at once and fades after the release, so a quick tap stays visible
-@media (prefers-reduced-motion: no-preference) {
-  .list-item {
-    transition: -fx-background-color if($ios, $release, 200ms ease-out);
-  }
+.list-item {
+  transition: -fx-background-color if($ios, $release, 200ms ease-out);
+}
 
-  .list-item:active {
-    // "none" fails to parse in JavaFX 27
+.list-item:active {
+  // "none" fails to parse in JavaFX 27
+  transition: all 0ms;
+}
+
+@if $ios {
+  // while a scroll takes the press (Gestures.CANCELED), whose highlight goes at once as UITableView's does
+  .list-item:canceled {
     transition: all 0ms;
-  }
-
-  @if $ios {
-    // while a scroll takes the press (Gestures.CANCELED), whose highlight goes at once as UITableView's does
-    .list-item:canceled {
-      transition: all 0ms;
-    }
   }
 }

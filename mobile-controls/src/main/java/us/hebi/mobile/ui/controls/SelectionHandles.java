@@ -14,6 +14,7 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
@@ -290,6 +291,12 @@ final class SelectionHandles {
     Bounds lines() {
         var selection = control.getSelection();
         Bounds visible = visibleBox(text);
+        if (selection.getLength() > 0 && control instanceof TextArea) {
+            // an area's lines in between count too: UIKit's menu (scratch/parity/ios/editmenu) and AOSP's FloatingActionMode
+            // go by the part of the selection in the viewport, also with its ends scrolled out
+            return cut(union(lineBounds(text.caretShape(selection.getStart(), true)),
+                    lineBounds(text.caretShape(selection.getEnd() - 1, false))), visible);
+        }
         return selection.getLength() > 0
                 ? union(inView(lineBounds(text.caretShape(selection.getStart(), true)), visible),
                 inView(lineBounds(text.caretShape(selection.getEnd() - 1, false)), visible))
@@ -374,7 +381,7 @@ final class SelectionHandles {
             scale();
         }
 
-        // to the knob's maximum size and back, at once where the scene prefers reduced motion
+        // to the knob's maximum size and back, at once without motion
         void grow(boolean on) {
             growth.stop();
             double to = on && knob.getMaxWidth() > 0 ? 1 : 0;
@@ -503,6 +510,22 @@ final class SelectionHandles {
         Point2D bottom = control.localToScene(span.getMinX(), span.getMaxY());
         return top.getX() >= visible.getMinX() && top.getX() <= visible.getMaxX()
                 && bottom.getY() >= visible.getMinY() && top.getY() <= visible.getMaxY() ? span : null;
+    }
+
+    // the span in the control's coordinates cut to the box from top to bottom, null outside it
+    private Bounds cut(Bounds span, Bounds visible) {
+        if (span == null) {
+            return null;
+        }
+        var inScene = control.localToScene(span);
+        double minY = Math.max(inScene.getMinY(), visible.getMinY());
+        double maxY = Math.min(inScene.getMaxY(), visible.getMaxY());
+        if (maxY < minY) {
+            return null;
+        }
+        var top = control.sceneToLocal(inScene.getMinX(), minY);
+        var bottom = control.sceneToLocal(inScene.getMinX(), maxY);
+        return new BoundingBox(span.getMinX(), top.getY(), span.getWidth(), bottom.getY() - top.getY());
     }
 
     // the text and its parents inside the control: TextFieldSkin moves the text as it scrolls, ScrollPaneSkin TextAreaSkin's content

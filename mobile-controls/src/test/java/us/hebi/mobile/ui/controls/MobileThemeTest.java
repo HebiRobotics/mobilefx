@@ -25,9 +25,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The appearance as the scene's colour scheme and the platform as the application's stylesheet,
- * both switched live on a showing scene, the system's text size by the text roles, and the Android
- * theme's own Roboto
+ * The appearance as the scene's colour scheme, the animations as its reduced motion and the root's level of
+ * motion, and the platform as the application's stylesheet, all switched live on a showing scene, the
+ * system's text size by the text roles, and the Android theme's own Roboto
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -123,7 +123,7 @@ public class MobileThemeTest {
         assertTrue(FxPlatform.runAndWait(() -> scene.getPreferences().isReducedMotion()));
         assertFalse(FxPlatform.runAndWait(() -> Motion.isOn(label)));
 
-        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.ON));
+        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL));
         FxPlatform.waitForEvents();
         assertTrue(FxPlatform.runAndWait(() -> Motion.isOn(label)));
 
@@ -134,11 +134,74 @@ public class MobileThemeTest {
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
         });
         FxPlatform.waitForEvents();
-        assertFalse(FxPlatform.runAndWait(() -> Motion.isOn(label)));
+        assertTrue(FxPlatform.runAndWait(() -> scene.getPreferences().isReducedMotion()));
+        assertTrue(FxPlatform.runAndWait(() -> Motion.isReduced(label)));
         FxPlatform.runAndWait(() -> systemReduced.set(false));
         FxPlatform.waitForEvents();
-        assertTrue(FxPlatform.runAndWait(() -> Motion.isOn(label)));
+        assertFalse(FxPlatform.runAndWait(() -> scene.getPreferences().isReducedMotion()));
+        assertFalse(FxPlatform.runAndWait(() -> Motion.isReduced(label)));
         FxPlatform.runAndWait(() -> MobileTheme.setSystemReducedMotion(null));
+    }
+
+    // FULL moves, REDUCED leaves out stretches and zooms, CROSS_FADE also fades pages and sheets, OFF changes at once,
+    // each also as the root's pseudo-classes for the stylesheets. SYSTEM is iOS's Reduce Motion, with Prefer
+    // Cross-Fade Transitions or without, or Android's Remove animations by the theme's platform.
+    @Test
+    public void levelsOfTheAnimations() throws Exception {
+        var label = new Label("plain");
+        var scene = FxPlatform.showScene(() -> new Scene(new StackPane(label)), 300, 200);
+        var systemReduced = new SimpleBooleanProperty(false);
+        var systemCrossFade = new SimpleBooleanProperty(false);
+        try {
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.setSystemReducedMotion(systemReduced);
+                MobileTheme.setSystemCrossFade(systemCrossFade);
+            });
+            assertLevel(scene, label, MobileTheme.Animations.FULL, "SYSTEM without the system's reduced motion");
+            FxPlatform.runAndWait(() -> systemCrossFade.set(true));
+            assertLevel(scene, label, MobileTheme.Animations.FULL, "SYSTEM with cross-fade alone");
+            FxPlatform.runAndWait(() -> {
+                systemReduced.set(true);
+                systemCrossFade.set(false);
+            });
+            assertLevel(scene, label, MobileTheme.Animations.REDUCED, "SYSTEM on iOS");
+            FxPlatform.runAndWait(() -> systemCrossFade.set(true));
+            assertLevel(scene, label, MobileTheme.Animations.CROSS_FADE, "SYSTEM on iOS with cross-fade");
+            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+            assertLevel(scene, label, MobileTheme.Animations.OFF, "SYSTEM on Android");
+
+            for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.FULL, MobileTheme.Animations.REDUCED,
+                    MobileTheme.Animations.CROSS_FADE, MobileTheme.Animations.OFF}) {
+                FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(level));
+                assertLevel(scene, label, level, "whatever the system says, on Android");
+                FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+                assertLevel(scene, label, level, "and on iOS");
+                FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+            }
+        } finally {
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
+                MobileTheme.setSystemReducedMotion(null);
+                MobileTheme.setSystemCrossFade(null);
+                MobileTheme.setPlatform(MobileOs.IOS);
+            });
+        }
+    }
+
+    private static void assertLevel(Scene scene, Label label, MobileTheme.Animations level, String message) {
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var root = scene.getRoot().getPseudoClassStates();
+            boolean reduced = level == MobileTheme.Animations.REDUCED || level == MobileTheme.Animations.CROSS_FADE;
+            boolean crossFade = level == MobileTheme.Animations.CROSS_FADE;
+            assertEquals(level != MobileTheme.Animations.FULL, scene.getPreferences().isReducedMotion(), level + " " + message);
+            assertEquals(level != MobileTheme.Animations.OFF, Motion.isOn(label), level + " " + message);
+            assertEquals(reduced, Motion.isReduced(label), level + " " + message);
+            assertEquals(crossFade, Motion.isCrossFade(label), level + " " + message);
+            assertEquals(reduced, root.contains(PseudoClass.getPseudoClass("motion-reduced")), level + " " + message);
+            assertEquals(crossFade, root.contains(PseudoClass.getPseudoClass("motion-cross-fade")), level + " " + message);
+            assertEquals(level == MobileTheme.Animations.OFF, root.contains(PseudoClass.getPseudoClass("motion-off")), level + " " + message);
+        });
     }
 
     @Test

@@ -81,7 +81,7 @@ public class SettingsMenuTest {
                 assertEquals("Settings", button.getAccessibleText());
                 assertEquals(List.of("Platform", "Appearance", "Animations"), texts(root, ".menu-item:disabled"), start + " sections");
                 assertEquals(2, root.lookupAll(".scene-menu .separator").size(), start + " lines between them");
-                assertEquals(List.of("iOS", "Android", "System", "Light", "Dark", "System", "On", "Off"), texts(root, ".radio-menu-item"), start.name());
+                assertEquals(List.of("iOS", "Android", "System", "Light", "Dark", "System", "Full", "Reduced", "Cross-fade", "Off"), texts(root, ".radio-menu-item"), start.name());
                 assertEquals(List.of(start == MobileOs.IOS ? "iOS" : "Android", "System", "System"), texts(root, ".radio-menu-item:checked"), start.name());
                 var card = root.lookup(".scene-menu .context-menu");
                 var bounds = root.sceneToLocal(card.localToScene(card.getLayoutBounds()));
@@ -103,7 +103,7 @@ public class SettingsMenuTest {
             });
             open(button);
             FxPlatform.runAndWait(() -> {
-                tap(rows(root, ".radio-menu-item").get(7));
+                tap(rows(root, ".radio-menu-item").get(9));
                 assertEquals(Animations.OFF, MobileTheme.animationsProperty().get(), start.name());
                 assertFalse(button.isShowing(), start.name());
             });
@@ -132,7 +132,7 @@ public class SettingsMenuTest {
         try {
             for (MobileOs start : PLATFORMS) {
                 MobileOs other = start == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS;
-                var button = showInThePhoneSamplersBar(start, Animations.ON);
+                var button = showInThePhoneSamplersBar(start, Animations.FULL);
                 var root = FxPlatform.runAndWait(() -> MobileRoot.of(button));
                 open(button);
                 FxPlatform.runAndWait(() -> tap(rows(root, ".radio-menu-item").get(other == MobileOs.IOS ? 0 : 1)));
@@ -145,7 +145,7 @@ public class SettingsMenuTest {
                 });
                 open(button);
                 FxPlatform.runAndWait(() -> {
-                    assertEquals(List.of(other == MobileOs.IOS ? "iOS" : "Android", "System", "On"), texts(root, ".radio-menu-item:checked"), start + " opens again in " + other);
+                    assertEquals(List.of(other == MobileOs.IOS ? "iOS" : "Android", "System", "Full"), texts(root, ".radio-menu-item:checked"), start + " opens again in " + other);
                     button.hide();
                 });
             }

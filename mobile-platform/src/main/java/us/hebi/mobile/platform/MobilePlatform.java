@@ -169,8 +169,15 @@ public final class MobilePlatform {
     }
 
     /**
+     * Whether iOS's Prefer Cross-Fade Transitions is on, a part of Reduce Motion. Always false on Android.
+     */
+    public static boolean isCrossFade() {
+        return crossFade;
+    }
+
+    /**
      * @param listener called on the host's main thread after the screen size, the density, the
-     *                 orientation, the dark appearance or reduced motion changed, with the getters
+     *                 orientation, the dark appearance, reduced motion or cross-fade changed, with the getters
      *                 already updated
      */
     public static void addDisplayListener(Runnable listener) {
@@ -381,15 +388,17 @@ public final class MobilePlatform {
 
     @CEntryPoint(name = "mobile_platform_display")
     static void display(IsolateThread thread, int widthPixels, int heightPixels, double density, int isLandscape, int isDark,
-                        int isReducedMotion) {
+                        int isReducedMotion, int isCrossFade) {
         boolean changed = widthPixels != screenWidth || heightPixels != screenHeight || density != screenDensity
-                || (isLandscape != 0) != landscape || (isDark != 0) != dark || (isReducedMotion != 0) != reducedMotion;
+                || (isLandscape != 0) != landscape || (isDark != 0) != dark || (isReducedMotion != 0) != reducedMotion
+                || (isCrossFade != 0) != crossFade;
         screenWidth = widthPixels;
         screenHeight = heightPixels;
         screenDensity = density;
         landscape = isLandscape != 0;
         dark = isDark != 0;
         reducedMotion = isReducedMotion != 0;
+        crossFade = isCrossFade != 0;
         if (changed) {
             for (Runnable listener : displayListeners) {
                 run(listener);
@@ -512,6 +521,7 @@ public final class MobilePlatform {
     private static volatile boolean landscape;
     private static volatile boolean dark;
     private static volatile boolean reducedMotion;
+    private static volatile boolean crossFade;
     private static volatile double batteryLevel = Double.NaN;
     private static volatile double batteryTemperature = Double.NaN;
     private static volatile int thermalState = THERMAL_NOMINAL;

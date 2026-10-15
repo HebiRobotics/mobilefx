@@ -54,7 +54,7 @@ public class PhoneKeyboardOverlaysTest {
             MobileTheme.install();
             // again after a test class before this one reset it, install runs once per JVM
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
-            MobileTheme.animationsProperty().set(MobileTheme.Animations.ON);
+            MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL);
         });
     }
 

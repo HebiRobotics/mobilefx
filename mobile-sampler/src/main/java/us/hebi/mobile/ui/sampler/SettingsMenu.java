@@ -49,7 +49,9 @@ final class SettingsMenu {
                 new SeparatorMenuItem(),
                 SceneMenu.title("Animations"),
                 choice(button, "System", animations, MobileTheme.animationsProperty(), Animations.SYSTEM, MobileTheme.animationsProperty()::set),
-                choice(button, "On", animations, MobileTheme.animationsProperty(), Animations.ON, MobileTheme.animationsProperty()::set),
+                choice(button, "Full", animations, MobileTheme.animationsProperty(), Animations.FULL, MobileTheme.animationsProperty()::set),
+                choice(button, "Reduced", animations, MobileTheme.animationsProperty(), Animations.REDUCED, MobileTheme.animationsProperty()::set),
+                choice(button, "Cross-fade", animations, MobileTheme.animationsProperty(), Animations.CROSS_FADE, MobileTheme.animationsProperty()::set),
                 choice(button, "Off", animations, MobileTheme.animationsProperty(), Animations.OFF, MobileTheme.animationsProperty()::set));
         return button;
     }

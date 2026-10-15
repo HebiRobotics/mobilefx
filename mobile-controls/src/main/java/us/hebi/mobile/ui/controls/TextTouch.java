@@ -49,10 +49,10 @@ import java.util.function.LongSupplier;
  * to the far side unless -mobile-handles-cross is false. Android's insertion handle, shown for a few seconds after
  * a tap, drags the caret. The {@link Magnifier} shows the text under a held finger and a dragged handle. The
  * {@link TextMenu} comes up when the finger lifts, on iOS from a long press only where that left the caret in its
- * place, and for a tap on the caret. It goes with typing, a scroll, a tap elsewhere and the loss of the focus. A
- * drag past the edge of the text scrolls it. A finger focuses a field when it lifts as a tap, where the stock
- * behaviour does at the press, so a scroll that starts on a field leaves the keyboard down. iOS's glass turns a
- * long press into a right press and leaves out the release, so the touch's release ends a gesture too.
+ * place, and for a tap on the caret. It goes with typing, a scroll (on Android while the text moves), a tap elsewhere
+ * and the loss of the focus. A drag past the edge of the text scrolls it. A finger focuses a field when it lifts as a
+ * tap, where the stock behaviour does at the press, so a scroll that starts on a field leaves the keyboard down. iOS's
+ * glass turns a long press into a right press and leaves out the release, so the touch's release ends a gesture too.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -77,6 +77,11 @@ final class TextTouch {
             }
         });
         insertionTimeout.setOnFinished(event -> handles.setInsertionShown(false));
+        menuRest.setOnFinished(event -> {
+            if (mode == Mode.NONE && control.getSelection().equals(menuSelection) && Objects.equals(control.getText(), shownText)) {
+                showMenu();
+            }
+        });
         edgeScroll.setCycleCount(Animation.INDEFINITE);
         control.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         control.addEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
@@ -758,12 +763,22 @@ final class TextTouch {
                 boolean typed = !Objects.equals(control.getText(), shownText);
                 if (typed || mode == Mode.NONE && !control.getSelection().equals(menuSelection)) {
                     menu.hide();
+                    menuRest.stop();
                 }
                 if (typed || control.getSelection().getLength() > 0) {
                     showInsertion(false);
                 }
             });
         }
+    }
+
+    // Android's FloatingActionMode hides the toolbar while the text moves and shows it again once it rests (the S20 in
+    // scratch/parity/android/f34-native), UIKit's edit menu stays hidden until a tap (iOS 27, scratch/parity/ios/editmenu)
+    private void scrolled() {
+        if (isMaterial() && (menu.isShowing() || menuRest.getStatus() == Animation.Status.RUNNING)) {
+            menuRest.playFromStart();
+        }
+        menu.hide();
     }
 
     private void focused() {
@@ -810,6 +825,7 @@ final class TextTouch {
         magnifier.hide();
         longPress.stop();
         caretMenu.stop();
+        menuRest.stop();
         edgeScroll.stop();
         insertionTimeout.stop();
     }
@@ -826,6 +842,7 @@ final class TextTouch {
     private final PauseTransition longPress = new PauseTransition(Gestures.LONG_PRESS);
     private final PauseTransition insertionTimeout = new PauseTransition(INSERTION_SHOWN);
     private final PauseTransition caretMenu = new PauseTransition(Duration.millis(DOUBLE_TAP_NANOS / 1e6));
+    private final PauseTransition menuRest = new PauseTransition(ANDROID_MENU_REST);
     // the text moved under a finger that holds still past the edge, so the same place is further on
     private final Timeline edgeScroll = new Timeline(new KeyFrame(EDGE_SCROLL_STEP, event -> follow()));
 
@@ -889,10 +906,12 @@ final class TextTouch {
     private final EventHandler<Event> onHandle = this::onHandle;
     private final InvalidationListener edited = obs -> edited();
     private final InvalidationListener focused = obs -> focused();
-    private final InvalidationListener scrolled = obs -> menu.hide();
+    private final InvalidationListener scrolled = obs -> scrolled();
 
     // Android's Editor hides its insertion handle after 4 s
     private static final Duration INSERTION_SHOWN = Duration.seconds(4);
+    // FloatingActionMode's MOVING_HIDE_DELAY, from the AOSP source (not timed on the S20)
+    private static final Duration ANDROID_MENU_REST = Duration.millis(50);
     private static final Duration EDGE_SCROLL_STEP = Duration.millis(50);
     // Android's double tap timeout, about UIKit's
     private static final long DOUBLE_TAP_NANOS = 300_000_000L;

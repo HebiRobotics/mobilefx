@@ -723,7 +723,7 @@ public class TouchHoldTest {
     @Test
     public void scrollFromAButtonFiresNothing() throws Exception {
         // the rubber band and the stretch need motion
-        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.ON));
+        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL));
         try {
             scrollFromAButton();
         } finally {

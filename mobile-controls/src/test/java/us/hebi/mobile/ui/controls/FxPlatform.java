@@ -157,6 +157,18 @@ public class FxPlatform {
     }
 
     /**
+     * The scene as MobileTheme leaves it for the level, any but SYSTEM, without the theme's other changes: the reduced
+     * motion preference and :motion-reduced, :motion-cross-fade or :motion-off on its root. On the FX thread.
+     */
+    public static void setAnimations(Scene scene, MobileTheme.Animations level) {
+        scene.getPreferences().setReducedMotion(level != MobileTheme.Animations.FULL);
+        scene.getRoot().pseudoClassStateChanged(MobileTheme.MOTION_REDUCED, level == MobileTheme.Animations.REDUCED
+                || level == MobileTheme.Animations.CROSS_FADE);
+        scene.getRoot().pseudoClassStateChanged(MobileTheme.MOTION_CROSS_FADE, level == MobileTheme.Animations.CROSS_FADE);
+        scene.getRoot().pseudoClassStateChanged(MobileTheme.MOTION_OFF, level == MobileTheme.Animations.OFF);
+    }
+
+    /**
      * Polls the condition on the calling thread, which must therefore not be the FX thread
      */
     public static void waitFor(long timeout, TimeUnit unit, Callable<Boolean> condition) throws Exception {

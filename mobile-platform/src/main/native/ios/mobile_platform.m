@@ -14,7 +14,7 @@ void mobile_platform_opened_url(void *thread, char *url);
 void mobile_platform_power(void *thread, double batteryPercent, double batteryCelsius, int thermalState);
 void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version);
 void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark,
-        int reducedMotion);
+        int reducedMotion, int crossFade);
 
 // A system property for the image, unless a start parameter of the app sets it
 static void addProperty(NSString *name, NSString *value) {
@@ -89,7 +89,7 @@ static void sendDisplay(void) {
     mobile_platform_display(mobile_platform_thread(),
             (int) (landscape ? upright.height : upright.width), (int) (landscape ? upright.width : upright.height),
             screen.nativeScale, landscape, traits.userInterfaceStyle == UIUserInterfaceStyleDark,
-            UIAccessibilityIsReduceMotionEnabled());
+            UIAccessibilityIsReduceMotionEnabled(), UIAccessibilityPrefersCrossFadeTransitions());
 }
 
 @interface MobilePlatformGeometryObserver : NSObject
@@ -341,6 +341,10 @@ void mobile_platform_observe(void) {
             sendDisplay();
         }];
         [NSNotificationCenter.defaultCenter addObserverForName:UIAccessibilityReduceMotionStatusDidChangeNotification object:nil
+                                                         queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+            sendDisplay();
+        }];
+        [NSNotificationCenter.defaultCenter addObserverForName:UIAccessibilityPrefersCrossFadeTransitionsStatusDidChangeNotification object:nil
                                                          queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
             sendDisplay();
         }];

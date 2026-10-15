@@ -19,9 +19,10 @@ import java.util.function.DoubleConsumer;
 
 /**
  * Base of the skins whose parts move like the platform's: a spring for -mobile-motion ios, a duration and
- * curve for android, nothing while the scene prefers reduced motion. CSS creates a skin named in -fx-skin by
- * reflection, so each subclass carries @Reachable(condition = <its control>.class). On the skin
- * itself the default condition, the skin, is never reached.
+ * curve for android, nothing without motion, and with reduced motion without a stretch or overshoot
+ * ({@link #isReduced}). CSS creates a skin named in -fx-skin by reflection, so each subclass
+ * carries @Reachable(condition = <its control>.class). On the skin itself the default condition, the
+ * skin, is never reached.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -49,10 +50,17 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
     }
 
     /**
-     * False while the scene prefers reduced motion, then values jump
+     * False without motion, then values jump ({@link Motion#isOn})
      */
     protected boolean isAnimated() {
         return Motion.isOn(getSkinnable());
+    }
+
+    /**
+     * True with reduced motion, where a skin leaves out a stretch or overshoot ({@link Motion#isReduced})
+     */
+    protected boolean isReduced() {
+        return Motion.isReduced(getSkinnable());
     }
 
     /**

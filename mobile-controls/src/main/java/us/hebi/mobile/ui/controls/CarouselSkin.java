@@ -441,7 +441,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
     }
 
     /**
-     * Moves to a position and makes it the index there, at once under reduced motion
+     * Moves to a position and makes it the index there, at once without motion
      *
      * @param velocity [items/s] that the spring on iOS starts with
      */

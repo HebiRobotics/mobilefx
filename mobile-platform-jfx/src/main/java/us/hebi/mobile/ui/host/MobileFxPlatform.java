@@ -47,6 +47,13 @@ public final class MobileFxPlatform {
     }
 
     /**
+     * Whether iOS's Prefer Cross-Fade Transitions is on, a part of Reduce Motion. Always false on Android.
+     */
+    public static ReadOnlyBooleanProperty crossFadeProperty() {
+        return crossFade.getReadOnlyProperty();
+    }
+
+    /**
      * Whether the app's interface is turned sideways
      */
     public static ReadOnlyBooleanProperty landscapeProperty() {
@@ -274,6 +281,7 @@ public final class MobileFxPlatform {
     private static void readDisplay() {
         dark.set(MobilePlatform.isDark());
         reducedMotion.set(MobilePlatform.isReducedMotion());
+        crossFade.set(MobilePlatform.isCrossFade());
         landscape.set(MobilePlatform.isLandscape());
     }
 
@@ -283,6 +291,7 @@ public final class MobileFxPlatform {
     private static final ReadOnlyObjectWrapper<AppState> appState = new ReadOnlyObjectWrapper<>(MobilePlatform.getAppState());
     private static final ReadOnlyBooleanWrapper dark = new ReadOnlyBooleanWrapper(MobilePlatform.isDark());
     private static final ReadOnlyBooleanWrapper reducedMotion = new ReadOnlyBooleanWrapper(MobilePlatform.isReducedMotion());
+    private static final ReadOnlyBooleanWrapper crossFade = new ReadOnlyBooleanWrapper(MobilePlatform.isCrossFade());
     private static final ReadOnlyBooleanWrapper landscape = new ReadOnlyBooleanWrapper(MobilePlatform.isLandscape());
     private static final ReadOnlyObjectWrapper<Insets> safeArea = new ReadOnlyObjectWrapper<>(Insets.EMPTY);
     private static final ReadOnlyObjectWrapper<Keyboard> keyboard = new ReadOnlyObjectWrapper<>(Keyboard.HIDDEN);

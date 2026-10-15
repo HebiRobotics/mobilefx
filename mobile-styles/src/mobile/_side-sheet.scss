@@ -122,12 +122,10 @@ $safe-area: 0 !default;
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .navigation-drawer > .panel > .body > .item {
-    transition: -fx-background-color 200ms ease-out;
-  }
+.navigation-drawer > .panel > .body > .item {
+  transition: -fx-background-color 200ms ease-out;
+}
 
-  .navigation-drawer > .panel > .body > .item:active {
-    transition: all 0ms;
-  }
+.navigation-drawer > .panel > .body > .item:active {
+  transition: all 0ms;
 }

@@ -1,6 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.animation.Animation;
+import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
@@ -477,11 +478,11 @@ public class Shell extends StackPane {
         animations.clear();
         if (Motion.isOn(this)) {
             // a style pass without the transitions sets their end values
-            var reducedMotion = getScene().getPreferences().reducedMotionProperty();
-            Boolean preference = reducedMotion.get();
-            reducedMotion.set(true);
+            var sceneRoot = getScene().getRoot();
+            boolean off = sceneRoot.getPseudoClassStates().contains(MobileTheme.MOTION_OFF);
+            sceneRoot.pseudoClassStateChanged(MobileTheme.MOTION_OFF, true);
             applyCss();
-            reducedMotion.set(preference);
+            sceneRoot.pseudoClassStateChanged(MobileTheme.MOTION_OFF, off);
         }
     }
 
@@ -565,6 +566,14 @@ public class Shell extends StackPane {
         double width = pages.getWidth();
         if (move == Move.NONE || !Motion.isOn(this) || outgoing == null || width <= 0) {
             pages.getChildren().setAll(view);
+        } else if (Motion.isCrossFade(this) && (move != Move.FADE || isMaterial())) {
+            // UIKit's cross-fade in place of a push or pop, also for Material's moves, the tab switch of iOS is a fade
+            // already
+            outgoing.setMouseTransparent(true);
+            pages.getChildren().add(view);
+            view.setOpacity(0);
+            playPageMotion(view, new Timeline(new KeyFrame(Motion.PAGE_CROSS_FADE,
+                    new KeyValue(view.opacityProperty(), 1, Interpolator.EASE_BOTH), new KeyValue(outgoing.opacityProperty(), 0, Interpolator.EASE_BOTH))));
         } else if (move == Move.FADE && isMaterial()) {
             // fade through, the old tab only shows for a moment and takes no taps
             outgoing.setMouseTransparent(true);

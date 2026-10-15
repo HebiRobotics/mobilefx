@@ -2,6 +2,7 @@ package us.hebi.mobile.ui.controls;
 
 import javafx.application.Application;
 import javafx.application.ColorScheme;
+import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
@@ -39,12 +40,13 @@ import java.util.function.Supplier;
  * The look of the platform for every window of the app. The platform's stylesheet (ios.css or
  * android.css) is the user-agent stylesheet of the whole application, so plain JavaFX controls,
  * dialogs and popups get it without app code. The appearance becomes each scene's colour scheme,
- * which the dark tokens of the stylesheets follow, the animations its reduced motion preference,
- * which {@link Motion#isOn} and the stylesheets' transitions follow, and the root of each scene gets
- * :ios or :android for the app's own stylesheets. A long press shows a node's tooltip on its root, a
- * finger held past iOS's long press still acts when it lifts ({@link TouchHold}), and on iOS a button
- * also acts at a lift close to it ({@link LiftBand}). Everything switches live, on the FX thread. The
- * Android theme brings its Roboto along, also for Android, whose own JavaFX finds as regular only.
+ * which the dark tokens of the stylesheets follow, the animations its reduced motion preference and
+ * :motion-reduced, :motion-cross-fade or :motion-off on its root, which {@link Motion} and the stylesheets'
+ * transitions follow, and the root of each scene gets :ios or :android for the app's own stylesheets. A long press
+ * shows a node's tooltip on its root, a finger held past iOS's long press still acts when it lifts
+ * ({@link TouchHold}), and on iOS a button also acts at a lift close to it ({@link LiftBand}).
+ * Everything switches live, on the FX thread. The Android theme brings its Roboto along, also for
+ * Android, whose own JavaFX finds as regular only.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -64,10 +66,27 @@ public final class MobileTheme {
     public enum Animations {
         /**
          * Follows the system's reduced motion, through JavaFX's platform preferences or the source
-         * given to {@link #setSystemReducedMotion}
+         * given to {@link #setSystemReducedMotion}, as the platform of the theme means it: REDUCED for
+         * iOS's Reduce Motion, CROSS_FADE with Prefer Cross-Fade Transitions as well ({@link #setSystemCrossFade}),
+         * OFF for Android's Remove animations
          */
         SYSTEM,
-        ON,
+        /**
+         * Everything moves
+         */
+        FULL,
+        /**
+         * As iOS's Reduce Motion: what stretches, zooms or overshoots does not, pages and sheets still slide
+         */
+        REDUCED,
+        /**
+         * As iOS's Reduce Motion with Prefer Cross-Fade Transitions: REDUCED, and pages and sheets cross-fade in place
+         * of their slide
+         */
+        CROSS_FADE,
+        /**
+         * As Android's Remove animations: everything changes at once, only the progress indicators run
+         */
         OFF
     }
 
@@ -86,6 +105,8 @@ public final class MobileTheme {
         });
         appearance.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
         animations.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
+        // for the level of SYSTEM without a source, as on the desktop
+        Platform.getPreferences().reducedMotionProperty().addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
         Window.getWindows().addListener((ListChangeListener<Window>) change -> {
             while (change.next()) {
                 change.getAddedSubList().forEach(MobileTheme::follow);
@@ -231,7 +252,7 @@ public final class MobileTheme {
     }
 
     /**
-     * E.g. an app's Animations setting, OFF is the same as the system's reduced motion
+     * E.g. an app's Animations setting. All but FULL also set the scenes' reduced motion preference.
      */
     public static ObjectProperty<Animations> animationsProperty() {
         return animations;
@@ -251,6 +272,26 @@ public final class MobileTheme {
         systemReducedMotion = reduced;
         if (reduced != null) {
             reduced.addListener(systemListener);
+        }
+        if (installed) {
+            Window.getWindows().forEach(MobileTheme::follow);
+        }
+    }
+
+    /**
+     * iOS's Prefer Cross-Fade Transitions, which makes the system's reduced motion {@link Animations#CROSS_FADE} for
+     * {@link Animations#SYSTEM} (MobileFxPlatform.crossFadeProperty() of mobile-platform-jfx). JavaFX has no such
+     * preference. Takes effect at once.
+     *
+     * @param crossFade null for none, as on the desktop
+     */
+    public static void setSystemCrossFade(ObservableBooleanValue crossFade) {
+        if (systemCrossFade != null) {
+            systemCrossFade.removeListener(systemListener);
+        }
+        systemCrossFade = crossFade;
+        if (crossFade != null) {
+            crossFade.addListener(systemListener);
         }
         if (installed) {
             Window.getWindows().forEach(MobileTheme::follow);
@@ -412,6 +453,10 @@ public final class MobileTheme {
         if (root != null) {
             root.pseudoClassStateChanged(IOS, platform.get() == MobileOs.IOS);
             root.pseudoClassStateChanged(ANDROID, platform.get() == MobileOs.ANDROID);
+            var level = level();
+            root.pseudoClassStateChanged(MOTION_REDUCED, level == Animations.REDUCED || level == Animations.CROSS_FADE);
+            root.pseudoClassStateChanged(MOTION_CROSS_FADE, level == Animations.CROSS_FADE);
+            root.pseudoClassStateChanged(MOTION_OFF, level == Animations.OFF);
         }
     }
 
@@ -427,10 +472,25 @@ public final class MobileTheme {
     // null leaves the scene to the platform preferences
     private static Boolean reducedMotion() {
         return switch (animations.get()) {
-            case ON -> false;
-            case OFF -> true;
+            case FULL -> false;
+            case REDUCED, CROSS_FADE, OFF -> true;
             case SYSTEM -> systemReducedMotion == null ? null : systemReducedMotion.get();
         };
+    }
+
+    // all but SYSTEM, which is the system's reduced motion as the theme's platform means it
+    private static Animations level() {
+        if (animations.get() != Animations.SYSTEM) {
+            return animations.get();
+        }
+        boolean reduced = systemReducedMotion != null ? systemReducedMotion.get() : Platform.getPreferences().isReducedMotion();
+        if (!reduced) {
+            return Animations.FULL;
+        }
+        if (platform.get() == MobileOs.ANDROID) {
+            return Animations.OFF;
+        }
+        return systemCrossFade != null && systemCrossFade.get() ? Animations.CROSS_FADE : Animations.REDUCED;
     }
 
     // one the user dismisses, a menu or a list but not a tooltip, over the window
@@ -493,6 +553,7 @@ public final class MobileTheme {
     };
     private static ObservableBooleanValue systemDark;
     private static ObservableBooleanValue systemReducedMotion;
+    private static ObservableBooleanValue systemCrossFade;
     private static final ObjectProperty<Insets> systemSafeArea = new SimpleObjectProperty<>();
     private static double systemFontScale = 1;
     private static Supplier<TouchSamples> systemTouch;
@@ -502,5 +563,10 @@ public final class MobileTheme {
 
     private static final PseudoClass IOS = PseudoClass.getPseudoClass("ios");
     private static final PseudoClass ANDROID = PseudoClass.getPseudoClass("android");
+    // also for Motion.isReduced and isCrossFade, and Shell.finishTransitions, whose style pass sets the transitions'
+    // end values. CROSS_FADE sets both of the first two.
+    static final PseudoClass MOTION_REDUCED = PseudoClass.getPseudoClass("motion-reduced");
+    static final PseudoClass MOTION_CROSS_FADE = PseudoClass.getPseudoClass("motion-cross-fade");
+    static final PseudoClass MOTION_OFF = PseudoClass.getPseudoClass("motion-off");
 
 }

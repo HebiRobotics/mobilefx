@@ -6,6 +6,7 @@ import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -85,7 +86,10 @@ final class TextMenu {
             root.show(MobileRoot.Layer.MENU, host);
             filtered = control.getScene();
             filtered.addEventFilter(MouseEvent.MOUSE_PRESSED, pressedInScene);
+            filtered.addEventFilter(MouseEvent.MOUSE_RELEASED, releasedInScene);
         }
+        this.ios = ios;
+        tapping = false;
         var layer = root.getLayer(MobileRoot.Layer.MENU);
         bar.applyCss();
         bar.autosize();
@@ -101,7 +105,8 @@ final class TextMenu {
         Bounds text = shown(layer.sceneToLocal(control.localToScene(line)), shownTop, shownBottom);
         Bounds handles = shown(layer.sceneToLocal(control.localToScene(around)), shownTop, shownBottom);
         // clear of the line and of the handles, whichever is farther
-        double y = Math.min(text.getMinY() - (ios ? IOS_LINE_ABOVE : ANDROID_LINE_ABOVE), handles.getMinY() - (ios ? IOS_HANDLE_ABOVE : ANDROID_HANDLE_ABOVE)) - height;
+        double above = !ios ? ANDROID_LINE_ABOVE : control instanceof TextArea && control.getSelection().getLength() > 0 ? IOS_AREA_RANGE_ABOVE : IOS_LINE_ABOVE;
+        double y = Math.min(text.getMinY() - above, handles.getMinY() - (ios ? IOS_HANDLE_ABOVE : ANDROID_HANDLE_ABOVE)) - height;
         if (y < top) {
             y = Math.max(text.getMaxY() + (ios ? IOS_LINE_BELOW : ANDROID_LINE_BELOW), handles.getMaxY() + (ios ? IOS_HANDLE_BELOW : ANDROID_HANDLE_BELOW));
             if (y + height > bottom) {
@@ -173,6 +178,7 @@ final class TextMenu {
         if (root != null) {
             fade.stop();
             filtered.removeEventFilter(MouseEvent.MOUSE_PRESSED, pressedInScene);
+            filtered.removeEventFilter(MouseEvent.MOUSE_RELEASED, releasedInScene);
             filtered = null;
             root.hide(MobileRoot.Layer.MENU, host);
             root = null;
@@ -185,14 +191,25 @@ final class TextMenu {
     }
 
     // A tap elsewhere closes the menu and goes on to what it hit. One on the text or on a handle is TextTouch's,
-    // which closes the menu itself and knows that it was showing.
+    // which closes the menu itself and knows that it was showing. Android's toolbar goes at the lift, a drag there
+    // that scrolls the text hides it only while the text moves (TextTouch).
     private void pressedInScene(MouseEvent event) {
         for (Node node = event.getTarget() instanceof Node target ? target : null; node != null; node = node.getParent()) {
             if (node == bar || node == owner || node.getStyleClass().contains("text-handle")) {
                 return;
             }
         }
-        hide();
+        if (ios) {
+            hide();
+        } else {
+            tapping = true;
+        }
+    }
+
+    private void releasedInScene(MouseEvent event) {
+        if (tapping) {
+            hide();
+        }
     }
 
     // fills the menu layer, picked only on the bar
@@ -232,10 +249,14 @@ final class TextMenu {
     private final Host host = new Host();
     private final FadeTransition fade = new FadeTransition();
     private final EventHandler<MouseEvent> pressedInScene = this::pressedInScene;
+    private final EventHandler<MouseEvent> releasedInScene = this::releasedInScene;
     // while it shows on a layer
     private MobileRoot root;
     private TextInputControl owner;
     private Scene filtered;
+    private boolean ios;
+    // a press elsewhere that closes Android's toolbar at its lift
+    private boolean tapping;
 
     // between the window and the text or a handle
     private static final double GAP = 8;
@@ -249,6 +270,9 @@ final class TextMenu {
     private static final double IOS_HANDLE_ABOVE = 1;
     private static final double IOS_LINE_BELOW = 15;
     private static final double IOS_HANDLE_BELOW = 0;
+    // a UITextView's selection, Select All in iOS 27: 26 pt above its first line with the start's dot in between
+    // (scratch/parity/ios/editmenu e3), the same above the part in view where the start is scrolled out (not measured)
+    private static final double IOS_AREA_RANGE_ABOVE = 26;
     // Android 16's toolbar on the Android 16 phone: 8 dp above the line, where the knobs hang below it, and with no room
     // above 37 dp below the line and 9.8 dp below the knobs. One UI 5.1 on the S20: 0 dp above, 38 and 16 dp below.
     private static final double ANDROID_LINE_ABOVE = 8;

@@ -207,7 +207,8 @@ public class SceneDialog extends StackPane {
                 scale.setInterpolator(Motion.ENTER);
                 playMotion(new ParallelTransition(fade(scrim, 0, 1, Motion.DIALOG_SCRIM_IN), fade(pane, 0, 1, Motion.DIALOG_FADE_IN), scale));
             } else {
-                current = spring(0, 1, IOS_FROM);
+                // UIAlertController only fades in under Reduce Motion
+                current = spring(0, 1, Motion.isReduced(this) ? 1 : IOS_FROM);
             }
         }
         if (leavesKeyboard()) {

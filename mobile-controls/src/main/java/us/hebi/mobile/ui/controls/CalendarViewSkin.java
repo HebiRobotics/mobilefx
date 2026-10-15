@@ -49,7 +49,7 @@ import java.util.stream.IntStream;
  * of the week, named as -mobile-weekday-style says, UICalendarView's "MON" (short-standalone) or Material's
  * "M" (narrow-standalone), and six rows of days ("day") in a "month". A day is :selected, :today,
  * :disabled outside min and max, and :keyboard-focus where the arrow keys are. The month slides sideways
- * after a chevron and follows a finger's swipe, it jumps under reduced motion. A tap on the title shows
+ * after a chevron and follows a finger's swipe, it jumps without motion. A tap on the title shows
  * what -mobile-year-picker says instead of the days, the title is then :expanded. UIKit's wheels for month
  * and year ("wheel-picker") under a band ("selection") show their month at once, and a tap on the title
  * again or anywhere below it but on another row of a wheel shows the days of the month they are on.

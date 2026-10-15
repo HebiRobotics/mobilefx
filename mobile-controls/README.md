@@ -2,11 +2,12 @@
 
 JavaFX controls that look and move like those of iOS and Android, on the phones and on the desktop JVM. An app calls `MobileTheme.install()` once at the start. It makes the iOS or the Android stylesheet the user-agent stylesheet of the whole application, so the stock JavaFX controls, dialogs and popups get the platform's look without app code, many of them through skins of this library that the stylesheets name. For what JavaFX has no control for, the library has its own: a shell with tabs and a page stack, sheets, pickers, rows and a few more. The stylesheets are compiled from `mobile-styles`, whose README describes the colour tokens and how to brand them.
 
-The platform is `MobileOs.family()`: the system on a phone, and on the desktop iOS unless `-Dmobile.controls.platform=android`. `MobileTheme.setPlatform` switches the stylesheet live, also on a phone, e.g. for a preview of the other platform. `MobileTheme.appearanceProperty()` (system, light or dark) becomes each scene's colour scheme, and `MobileTheme.animationsProperty()` (system, on or off) its reduced motion, which every animation of the library follows. On iOS it keeps what UIKit keeps: a switch still slides, and the indicator of a segmented control fades in at the new segment. With the system setting both follow the OS. On the phones glass reports neither, so an app hands over the properties of `MobileFxPlatform` from `mobile-platform-jfx`, before `install()` and before the first scene:
+The platform is `MobileOs.family()`: the system on a phone, and on the desktop iOS unless `-Dmobile.controls.platform=android`. `MobileTheme.setPlatform` switches the stylesheet live, also on a phone, e.g. for a preview of the other platform. `MobileTheme.appearanceProperty()` (system, light or dark) becomes each scene's colour scheme, and `MobileTheme.animationsProperty()` (system, full, reduced, cross-fade or off) its reduced motion, which every animation of the library follows. Reduced is iOS's Reduce Motion as measured on iOS 27: pages, sheets and the rest still slide, only what stretches, zooms or overshoots does not, so the knob of a switch slides without its stretch, the indicator of a segmented control fades in at the new segment and an alert fades in without its zoom. Cross-fade adds iOS's Prefer Cross-Fade Transitions: pages and sheets fade in place of their slide, a finger still drags them. Off is Android's Remove animations, everything changes at once. With the system setting both follow the OS, the system's reduced motion means reduced or cross-fade on iOS and off on Android. The stylesheets follow `:motion-reduced` (also set with cross-fade), `:motion-cross-fade` and `:motion-off`, which the theme sets on the root of each scene. On the phones glass reports neither, so an app hands over the properties of `MobileFxPlatform` from `mobile-platform-jfx`, before `install()` and before the first scene:
 
 ```java
 MobileTheme.setSystemDark(MobileFxPlatform.darkProperty());
 MobileTheme.setSystemReducedMotion(MobileFxPlatform.reducedMotionProperty());
+MobileTheme.setSystemCrossFade(MobileFxPlatform.crossFadeProperty());
 MobileTheme.setSystemSafeArea(MobileFxPlatform.safeAreaProperty());
 MobileTheme.setSystemTouch(() -> {
     var touch = MobileFxPlatform.getTouch();
@@ -439,7 +440,7 @@ A plain `Tooltip`. JavaFX shows tooltips only on a hover, so the theme adds the 
 
 ### Ripple
 
-Android's touch ripple spreads from the touch point of a pressed button, toggle button, list row or tab of a `TabPane`, and from the middle on a key. It comes with the Android theme's skins and needs no app code. Under reduced motion it is a plain press layer. On iOS a press shows as a highlight instead.
+Android's touch ripple spreads from the touch point of a pressed button, toggle button, list row or tab of a `TabPane`, and from the middle on a key. It comes with the Android theme's skins and needs no app code. With the animations off it is a plain press layer. On iOS a press shows as a highlight instead.
 
 ## Menus and popups
 
@@ -528,4 +529,4 @@ Against the platforms:
 
 ## Building blocks
 
-The controls are built from public pieces that an app's own controls can use as well. `Gestures` gives a node tap, long press and swipe with the `:active` state, `Drag` follows one finger by its touch point, and `Scrolling` is the finger scrolling of the skins above. `Motion.isOn(node)` says whether the node's scene allows motion, the durations, curves and springs of the skins stay inside the library. `Spring` and `SpringTransition` move a value with a damped spring that a new target redirects without a jump, and `MotionSkin` is the base of the skins that move by the platform.
+The controls are built from public pieces that an app's own controls can use as well. `Gestures` gives a node tap, long press and swipe with the `:active` state, `Drag` follows one finger by its touch point, and `Scrolling` is the finger scrolling of the skins above. `Motion.isOn(node)` says whether the node's scene allows motion, `Motion.isReduced(node)` whether it leaves out stretches and zooms and `Motion.isCrossFade(node)` whether pages and sheets fade in place of their slide, the durations, curves and springs of the skins stay inside the library. `Spring` and `SpringTransition` move a value with a damped spring that a new target redirects without a jump, and `MotionSkin` is the base of the skins that move by the platform.

@@ -15,6 +15,7 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.ui.controls.MobileTheme.Animations;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -296,7 +297,7 @@ public class SwitchSkinTest {
                 return content;
             }, 393, 600);
             // once shown, where a MobileTheme that another test installed gives the scene its own
-            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(reducedMotion));
+            FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, reducedMotion ? Animations.OFF : Animations.FULL));
             FxPlatform.waitForEvents();
             for (boolean on : new boolean[]{true, false}) {
                 String what = (on ? "on" : "off") + (reducedMotion ? " without motion" : "");
@@ -328,10 +329,10 @@ public class SwitchSkinTest {
         }
     }
 
-    // UISwitch under Reduce Motion as measured on iOS 27: the knob slides as without it, in about 0.25 s.
-    // MaterialSwitch changes in one frame.
+    // UISwitch under Reduce Motion as measured on iOS 27: the knob slides as without it, settled about 0.39 s after
+    // the tap, only its stretch goes. MaterialSwitch has no such setting and slides as with full motion.
     @Test
-    public void iosKnobSlidesUnderReducedMotion() throws Exception {
+    public void knobSlidesUnderReducedMotion() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var control = FxPlatform.runAndWait(() -> new Switch());
             var scene = FxPlatform.showScene(() -> {
@@ -339,15 +340,15 @@ public class SwitchSkinTest {
                 content.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return content;
             }, 393, 600);
-            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+            FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, Animations.REDUCED));
             FxPlatform.waitForEvents();
             double end = FxPlatform.runAndWait(() -> track(control).getWidth() - track(control).snappedLeftInset()
                     - track(control).snappedRightInset() - ((Region) thumb(control)).getWidth());
             assertTrue(end > 0, platform.name());
             FxPlatform.runAndWait(() -> {
-                assertFalse(Motion.isOn(control), platform.name());
+                assertTrue(Motion.isReduced(control), platform.name());
                 control.setSelected(true);
-                assertEquals(platform == MobileOs.IOS ? 0 : end, thumb(control).getTranslateX(), platform + " right after the change");
+                assertEquals(0, thumb(control).getTranslateX(), platform + " right after the change");
             });
             FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> thumb(control).getTranslateX() == end));
         }

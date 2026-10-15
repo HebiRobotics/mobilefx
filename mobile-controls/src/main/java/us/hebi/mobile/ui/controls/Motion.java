@@ -19,8 +19,9 @@ import java.util.function.Function;
  * platform's own as measured on iOS 27 and Android 13 (motion-curves and wheel-fling in docs/measurements): springs
  * for -mobile-motion ios, Material 3's curves for android. Smaller motions follow Material 3's motion
  * tokens, things that enter decelerate, things that leave accelerate. The transitions in the themes
- * use the same values. Everything but the progress indicators runs only while the scene does not
- * prefer reduced motion.
+ * use the same values. The progress indicators always run, everything else by the level of
+ * {@link MobileTheme#animationsProperty()}: reduced motion leaves out what stretches or zooms, cross-fade also
+ * fades pages and sheets in place of their slide, and with none everything changes at once.
  *
  * @author Florian Enner
  * @since 08 Oct 2026
@@ -28,12 +29,32 @@ import java.util.function.Function;
 public class Motion {
 
     /**
-     * False while the node's scene prefers reduced motion, from the system or {@link MobileTheme#animationsProperty()},
-     * or outside of a scene
+     * True while things move: with full motion and with the reduced levels, under which {@link #isReduced} and
+     * {@link #isCrossFade} say what changes. False with {@link MobileTheme.Animations#OFF}, for a reduced motion
+     * preference that the app set on the scene itself, and outside of a scene.
      */
     public static boolean isOn(Node node) {
         var scene = node.getScene();
-        return scene != null && !scene.getPreferences().isReducedMotion();
+        return scene != null && (!scene.getPreferences().isReducedMotion() || isReduced(node));
+    }
+
+    /**
+     * True where {@link MobileTheme} gives the node's scene {@link MobileTheme.Animations#REDUCED} or
+     * {@link MobileTheme.Animations#CROSS_FADE}, as iOS's Reduce Motion: what stretches, zooms or overshoots does
+     * not, the rest moves as with full motion
+     */
+    public static boolean isReduced(Node node) {
+        var scene = node.getScene();
+        return scene != null && scene.getRoot() != null && scene.getPreferences().isReducedMotion()
+                && scene.getRoot().getPseudoClassStates().contains(MobileTheme.MOTION_REDUCED);
+    }
+
+    /**
+     * True where {@link MobileTheme} gives the node's scene {@link MobileTheme.Animations#CROSS_FADE}, as iOS's
+     * Prefer Cross-Fade Transitions: pages, sheets and overlays fade in place of their slide, a finger still drags them
+     */
+    public static boolean isCrossFade(Node node) {
+        return isReduced(node) && node.getScene().getRoot().getPseudoClassStates().contains(MobileTheme.MOTION_CROSS_FADE);
     }
 
     /**
@@ -105,7 +126,9 @@ public class Motion {
     static final Spring PAGE = new Spring(0.24, 1.1);
     // the page after an edge swipe let go of it, with the finger's velocity
     static final Spring EDGE_SWIPE = new Spring(0.30, 0.85);
-    // present, dismiss and the release of a drag
+    // present, dismiss and the release of a drag. Under Prefer Cross-Fade Transitions sheet and dim fade along it in
+    // place of the slide, measured on iOS 27 as 10, 50 and 90 % at 0.09, 0.15 and 0.275 s after the tap in and 0.07,
+    // 0.13 and 0.26 s out, here 0.03, 0.09 and 0.21 s after a tap delay of 0.04 to 0.06 s
     static final Spring SHEET = new Spring(0.344, 1.0);
     static final Spring SWITCH = new Spring(0.30, 1.0);
     // UIButton's highlight back after the release, in the themes with cubic-bezier(0.41, 0.1, 0.58, 1.04), measured
@@ -114,8 +137,15 @@ public class Motion {
     // UISegmentedControl's indicator, set by code and after a tap
     static final Spring SEGMENT = new Spring(0.40, 0.85);
     static final Spring SEGMENT_TAP = new Spring(0.63, 0.70);
-    // under Reduce Motion it does not slide and fades in at the new segment, measured on iOS 27 as about 0.13 s
-    static final Duration SEGMENT_DISSOLVE = Duration.millis(130);
+    // under Reduce Motion it does not slide or stretch and fades in at the new segment, measured on iOS 27 per frame as
+    // 0.01 to 1 in about 0.15 s, half way at 0.07 s
+    static final Duration SEGMENT_DISSOLVE = Duration.millis(150);
+    // push and pop under Prefer Cross-Fade Transitions: the old page fades out while the new one fades in, measured on
+    // iOS 27 as 10, 50 and 90 % at 0.07, 0.20 and 0.35 s of a 0.40 s ease-in-out, here 0.07, 0.20 and 0.33 s
+    static final Duration PAGE_CROSS_FADE = Duration.millis(400);
+    // menus, banners and side sheets fade in place of their motion with cross-fade, not measured
+    // TODO: tune to UIKit's under Prefer Cross-Fade Transitions once measured on iOS 27
+    static final Duration CROSS_FADE = Duration.millis(250);
     // UIKit's loupe over the text under a finger rises from the line to its place while its height grows, and its width
     // grows past it, 109 % at 0.42 s, 100 % at 0.8 s. Fitted to its width and top edge per frame on iOS 27 with an rms
     // of 3.2 pt (Magnifier has the start)
@@ -145,7 +175,8 @@ public class Motion {
     static final double SCROLL_DECAY_MIN = 300;
     // a banner in and out from the top edge, not measured
     static final Spring BANNER = new Spring(0.40, 0.85);
-    // UIAlertController's present and dismiss: the dim and the alpha, on the way in also the scale from 1.2
+    // UIAlertController's present and dismiss: the dim and the alpha, on the way in also the scale from 1.2, which
+    // Reduce Motion leaves out, measured on iOS 27 with the same 0.404 s alpha spring
     static final Spring ALERT = new Spring(0.275, 1.0);
     // the keyboard both ways, read on iOS 27 from the Core Animation objects UIKit created, while its notification
     // says 0.383 s on curve 7

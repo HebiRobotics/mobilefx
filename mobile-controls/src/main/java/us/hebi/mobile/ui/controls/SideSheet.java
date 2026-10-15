@@ -266,13 +266,29 @@ public class SideSheet extends StackPane implements Overlay {
         Runnable end = target == 0 ? this::remove : () -> {
         };
         double way = Math.abs(target - progress.get()) * panel.getWidth();
+        boolean fades = Motion.isCrossFade(this) && Double.isNaN(pixelsPerSecond);
         if (!Motion.isOn(this) || progress.get() == target || panel.getWidth() <= 0) {
             progress.set(target);
             end.run();
             return;
         }
         motionTarget = target;
-        if (motion.get() == Motion.Style.ANDROID) {
+        if (fades) {
+            // a fade in place of the slide with cross-fade, a released drag slides on with the finger, not measured
+            double from = progress.get();
+            progress.set(1);
+            panel.setOpacity(from);
+            scrim.setOpacity(from);
+            var timeline = new Timeline(new KeyFrame(Motion.CROSS_FADE, new KeyValue(panel.opacityProperty(), target),
+                    new KeyValue(scrim.opacityProperty(), target)));
+            timeline.setOnFinished(event -> {
+                stopMotion();
+                progress.set(target);
+                end.run();
+            });
+            current = timeline;
+            timeline.play();
+        } else if (motion.get() == Motion.Style.ANDROID) {
             Duration duration;
             Interpolator curve;
             if (Double.isNaN(pixelsPerSecond) && (target == 1 || !start)) {
@@ -317,6 +333,9 @@ public class SideSheet extends StackPane implements Overlay {
         if (current != null) {
             current.stop();
             current = null;
+            // after a fade
+            panel.setOpacity(1);
+            place();
         }
     }
 

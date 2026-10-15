@@ -19,6 +19,7 @@ import javafx.scene.control.Control;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Skin;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
@@ -213,6 +214,7 @@ public class Scrolling {
             return;
         }
         scroll.getProperties().remove(Scrolling.class);
+        stopKeepingTextFocus();
         fling.stop();
         bounce.stop();
         settle.stop();
@@ -266,6 +268,7 @@ public class Scrolling {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
+        keepTextFocus(event);
         nested = isInsideNested(event);
         // content on its way goes on under a press on a list inside
         if (nested && isMoving() || leavesDragToOuter()) {
@@ -297,6 +300,35 @@ public class Scrolling {
         }
     }
 
+    // ScrollPaneBehavior focuses the pane at the press, which took the focus and the keyboard from a text beside a drag.
+    // Android's stay under one that scrolls the page (the S20, scratch/parity/android/f34-native): the press ends below
+    // the pane, as the behaviour would end it, and the pane takes the focus at the lift of a tap, which hides the keyboard.
+    private void keepTextFocus(MouseEvent event) {
+        stopKeepingTextFocus();
+        focusAtLift = false;
+        var scene = scroll.getScene();
+        var motion = target.motion();
+        boolean material = motion != null ? motion == Motion.Style.ANDROID : MobileTheme.getPlatform() == MobileOs.ANDROID;
+        if (!material || !event.isSynthesized() || !(scroll instanceof ScrollPane) || scene == null
+                || !(scene.getFocusOwner() instanceof TextInputControl text)) {
+            return;
+        }
+        for (Node node = event.getTarget() instanceof Node at ? at : null; node != null && node != text; node = node.getParent()) {
+            if (node.getParent() == scroll) {
+                keptOn = node;
+                node.addEventHandler(MouseEvent.MOUSE_PRESSED, keepFocus);
+                return;
+            }
+        }
+    }
+
+    private void stopKeepingTextFocus() {
+        if (keptOn != null) {
+            keptOn.removeEventHandler(MouseEvent.MOUSE_PRESSED, keepFocus);
+            keptOn = null;
+        }
+    }
+
     private void dragged(MouseEvent event) {
         if (Double.isNaN(start)) {
             return;
@@ -308,12 +340,12 @@ public class Scrolling {
                 return;
             }
             // A list inside keeps the drag, unless it starts at the list's end that way: then the content here goes on,
-            // with UIKit's motion also past its own edge, as on an iPhone, and with Android's only short of it, as on the
-            // S20 (both measured). A control that took the finger since the press keeps it too, e.g. a range slider's
-            // thumb once it is dragged.
+            // with UIKit's motion also past its own edge, as on an iPhone, and with Android's only short of it or into its
+            // own pull at the top, as on the S20 (both measured, nested scrolling hands the rest to the parent). A control
+            // that took the finger since the press keeps it too, e.g. a range slider's thumb once it is dragged.
             double toward = start - y;
             if (isClaimed(event.getTarget() instanceof Node node ? node : null, scroll, horizontal, toward)
-                    || nested && (!target.overflows() || android && target.atEdge(toward))) {
+                    || nested && (!target.overflows() || android && target.atEdge(toward) && !(toward < 0 && pull != null))) {
                 start = Double.NaN;
                 return;
             }
@@ -324,6 +356,7 @@ public class Scrolling {
             }
             dragging = true;
             scrolled = true;
+            focusAtLift = false;
             lastY = y;
             showBar();
             cancelPress(event.getTarget());
@@ -334,6 +367,13 @@ public class Scrolling {
     }
 
     private void released(MouseEvent event) {
+        if (event.getButton() == MouseButton.PRIMARY) {
+            stopKeepingTextFocus();
+            if (focusAtLift) {
+                focusAtLift = false;
+                scroll.requestFocus();
+            }
+        }
         if (Double.isNaN(start) || event.getButton() != MouseButton.PRIMARY) {
             return;
         }
@@ -478,6 +518,7 @@ public class Scrolling {
         if (canceling) {
             return;
         }
+        focusAtLift = false;
         start = Double.NaN;
         cancelPull();
         settleOverscroll(0);
@@ -1120,6 +1161,11 @@ public class Scrolling {
     private final EventHandler<MouseEvent> onReleased = this::released;
     private final EventHandler<MouseEvent> onEntered = this::entered;
     private final EventHandler<Event> onCanceled = event -> canceled();
+    private final EventHandler<MouseEvent> keepFocus = event -> {
+        stopKeepingTextFocus();
+        event.consume();
+        focusAtLift = true;
+    };
     private final EventHandler<ScrollEvent> onScroll = event -> {
         if (event.isDirect()) {
             event.consume();
@@ -1169,6 +1215,9 @@ public class Scrolling {
     private boolean dragging;
     private boolean scrolled;
     private boolean canceling;
+    // the pane's child that ends a press beside a focused text, see keepTextFocus
+    private Node keptOn;
+    private boolean focusAtLift;
 
     // [px/s] ViewConfiguration's maximum fling velocity on Android. On iOS the cap is ours, against a spiked sample
     // of the finger: UIScrollView's way followed its speed up to the 7766 pt/s that were measured, no cap seen.

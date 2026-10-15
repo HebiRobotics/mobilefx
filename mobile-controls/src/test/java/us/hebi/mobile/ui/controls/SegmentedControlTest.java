@@ -136,7 +136,7 @@ public class SegmentedControlTest {
     }
 
     // UISegmentedControl under Reduce Motion as measured on iOS 27: no slide, the indicator fades in at the new
-    // segment in about 0.13 s. Material's jumps with and without it.
+    // segment in about 0.15 s. Material's jumps with and without it.
     @Test
     public void iosIndicatorDissolvesUnderReducedMotion() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -144,6 +144,7 @@ public class SegmentedControlTest {
                 var created = new SegmentedControl("One", "Two", "Three");
                 created.select(0);
                 layOut(platform, true, created);
+                FxPlatform.setAnimations(created.getScene(), MobileTheme.Animations.REDUCED);
                 return created;
             });
             FxPlatform.runAndWait(() -> {

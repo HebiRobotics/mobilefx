@@ -115,6 +115,10 @@ class ModalSheet extends StackPane implements Overlay {
                     motionEnd = null;
                     double down = material ? scroll.getTranslateY() : (1 - progress.getValue()) * travel();
                     caught = Math.max(0, down - pixels);
+                    if (!material) {
+                        // one caught while it fades with cross-fade shows whole
+                        scroll.setOpacity(1);
+                    }
                 }
                 if (pixels == 0 && caught > 0) {
                     // the finger went back above where it caught the sheet and scrolls the content now
@@ -254,11 +258,17 @@ class ModalSheet extends StackPane implements Overlay {
         pad();
         // a text field under the scrim would keep its keyboard up
         requestFocus();
-        if (material) {
-            // the dialog's window comes up a little and fades in over its dim
+        if (Motion.isCrossFade(this) && !material) {
+            // UIKit's sheet fades in where it shows, together with its dim
+            progress = new SpringTransition(PRECISION, this::place);
+            progress.set(1);
+            scroll.setOpacity(0);
+            fade(1, this::placeShown);
+        } else if (material) {
+            // the dialog's window comes up a little and fades in over its dim, only fades with cross-fade
             scrim.setOpacity(0);
             scroll.setOpacity(0);
-            scroll.setTranslateY(host.getHeight() * OPEN_SLIDE);
+            scroll.setTranslateY(Motion.isCrossFade(this) ? 0 : host.getHeight() * OPEN_SLIDE);
             play(this::placeShown, new Timeline(
                     new KeyFrame(Motion.SHEET_OPEN, new KeyValue(scroll.translateYProperty(), 0, Motion.ENTER),
                             new KeyValue(scroll.opacityProperty(), 1, Motion.ENTER)),
@@ -285,7 +295,12 @@ class ModalSheet extends StackPane implements Overlay {
             motion = null;
         }
         boolean dragged = !Double.isNaN(fingerPixelsPerSecond);
-        if (!material) {
+        boolean fades = Motion.isCrossFade(this) && !dragged;
+        if (fades && !material) {
+            // from where it is, e.g. while still fading in. A dragged one leaves with the finger as without cross-fade.
+            // TODO: compare a drag to dismiss under Prefer Cross-Fade Transitions on iOS 27
+            fade(0, this::remove);
+        } else if (!material) {
             // from where it is with the speed it has, e.g. while still coming up
             spring(0, dragged ? -fingerPixelsPerSecond / travel() : progress.getVelocity(), this::remove);
         } else if (dragged) {
@@ -295,9 +310,10 @@ class ModalSheet extends StackPane implements Overlay {
                     new KeyFrame(settle, new KeyValue(scroll.translateYProperty(), scroll.getHeight(), Motion.QUINTIC_OUT)),
                     new KeyFrame(Motion.SCRIM_OUT, new KeyValue(scrim.opacityProperty(), 0))));
         } else {
+            double down = fades ? 0 : host.getHeight() * CLOSE_SLIDE;
             play(this::remove, new Timeline(
                     new KeyFrame(Motion.SHEET_CLOSE, new KeyValue(scroll.opacityProperty(), 0, Motion.SHEET_CLOSING),
-                            new KeyValue(scroll.translateYProperty(), scroll.getTranslateY() + host.getHeight() * CLOSE_SLIDE, Motion.SHEET_CLOSING)),
+                            new KeyValue(scroll.translateYProperty(), scroll.getTranslateY() + down, Motion.SHEET_CLOSING)),
                     new KeyFrame(Motion.SCRIM_OUT, new KeyValue(scrim.opacityProperty(), 0))));
         }
         closed();
@@ -334,6 +350,23 @@ class ModalSheet extends StackPane implements Overlay {
         motion = animation;
         motion.setOnFinished(e -> finishMotion());
         motion.play();
+    }
+
+    // the sheet and its scrim together with cross-fade, on the slide's spring (Motion.SHEET)
+    private void fade(double opacity, Runnable end) {
+        var fade = new SpringTransition(PRECISION, value -> {
+            double clamped = Math.max(0, Math.min(1, value));
+            scroll.setOpacity(clamped);
+            scrim.setOpacity(clamped);
+        });
+        fade.set(scroll.getOpacity());
+        motionEnd = end;
+        motion = fade;
+        fade.setOnFinished(e -> finishMotion());
+        fade.animateTo(Motion.SHEET, opacity);
+        if (fade.getStatus() == Animation.Status.STOPPED) {
+            finishMotion();
+        }
     }
 
     /**

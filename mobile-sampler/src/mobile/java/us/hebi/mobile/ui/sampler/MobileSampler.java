@@ -59,6 +59,7 @@ public class MobileSampler extends Application {
     public void start(Stage stage) {
         MobileTheme.setSystemDark(MobileFxPlatform.darkProperty());
         MobileTheme.setSystemReducedMotion(MobileFxPlatform.reducedMotionProperty());
+        MobileTheme.setSystemCrossFade(MobileFxPlatform.crossFadeProperty());
         MobileTheme.setSystemSafeArea(MobileFxPlatform.safeAreaProperty());
         MobileTheme.setSystemTouch(() -> {
             var touch = MobileFxPlatform.getTouch();
