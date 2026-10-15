@@ -178,6 +178,23 @@ void mobile_platform_open_app_settings(void) {
     });
 }
 
+// MobilePlatform.getDateTimePattern in the image calls this directly, from any thread. The styles are
+// NSDateFormatterStyle's, the pattern the one UIDatePicker writes with, 0 for none or one that does not fit
+int mobile_platform_date_time_pattern(int dateStyle, int timeStyle, char *chars, int capacity) {
+    @autoreleasepool {
+        NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
+        formatter.locale = NSLocale.currentLocale;
+        formatter.dateStyle = (NSDateFormatterStyle) dateStyle;
+        formatter.timeStyle = (NSDateFormatterStyle) timeStyle;
+        NSString *pattern = formatter.dateFormat ?: @"";
+        NSUInteger length = 0;
+        NSRange remaining = NSMakeRange(0, 0);
+        BOOL converted = [pattern getBytes:chars maxLength:(NSUInteger) capacity usedLength:&length encoding:NSUTF8StringEncoding
+                                   options:0 range:NSMakeRange(0, pattern.length) remainingRange:&remaining];
+        return converted && remaining.length == 0 ? (int) length : 0;
+    }
+}
+
 // MobilePlatform.checkPermission in the image calls this directly, from any thread: the ordinal of its
 // PermissionStatus. The classes are looked up by name so that the base links neither AVFoundation nor
 // CoreLocation. An app without them has nothing to ask, as for the names that iOS asks for itself

@@ -5637,6 +5637,10 @@ Text {
   -fx-background-color: transparent;
 }
 
+.dialog-pane > .header-panel {
+  -fx-padding: 0 15px;
+}
+
 .date-picker, .combo-box:editable {
   -fx-focus-traversable: false;
 }

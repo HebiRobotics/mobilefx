@@ -67,6 +67,7 @@ public class MobileSampler extends Application {
         });
         MobileTheme.setSystemKeyboard((node, keys) -> MobileFxPlatform.setKeyboardType(node, keyboardType(keys)));
         MobileTheme.setSystemFocusWithoutKeyboard(MobileFxPlatform::focusWithoutKeyboard);
+        MobileTheme.setSystemDateTimePatterns(MobilePlatform::getDateTimePattern);
         MobileTheme.install();
         if (FxmlPage.ON) {
             MobileFXML.enableReflection();

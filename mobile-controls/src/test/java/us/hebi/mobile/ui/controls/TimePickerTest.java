@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -356,6 +357,36 @@ public class TimePickerTest {
             Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("de-AT-u-hc-h25"));
             assertTrue(FxPlatform.runAndWait(() -> new TimePicker().isUse24Hour()), "Austria with an unknown one");
         } finally {
+            Locale.setDefault(Locale.Category.FORMAT, format);
+        }
+    }
+
+    // iOS's own table of the styles, which the host passes through the theme
+    @Test
+    public void systemPatterns() {
+        var format = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            Locale.setDefault(Locale.Category.FORMAT, Locale.US);
+            MobileTheme.setSystemDateTimePatterns((date, time) -> time == FormatStyle.SHORT ? "HH:mm" : null);
+            assertTrue(FxPlatform.runAndWait(() -> new TimePicker().isUse24Hour()), "the system's 24 hour pattern");
+            MobileTheme.setSystemDateTimePatterns((date, time) -> time == FormatStyle.SHORT ? "a h:mm" : null);
+            FxPlatform.runAndWait(() -> {
+                var picker = new TimePicker(LocalTime.of(9, 41));
+                assertFalse(picker.isUse24Hour());
+                layOut(MobileOs.IOS, picker);
+                assertEquals(List.of("AM/PM", "Hour", "Minute"), wheels(picker).stream().map(Node::getAccessibleText).toList());
+            });
+            // ICU's b, AM, PM, noon and midnight, is no letter of java.time
+            MobileTheme.setSystemDateTimePatterns((date, time) -> "b h:mm");
+            assertEquals("h:mm a", TimePicker.localizedPattern(null, FormatStyle.SHORT).replace(' ', ' '));
+            FxPlatform.runAndWait(() -> {
+                var picker = new TimePicker(LocalTime.of(9, 41));
+                assertFalse(picker.isUse24Hour());
+                layOut(MobileOs.IOS, picker);
+                assertEquals(List.of("Hour", "Minute", "AM/PM"), wheels(picker).stream().map(Node::getAccessibleText).toList(), "the JDK's");
+            });
+        } finally {
+            MobileTheme.setSystemDateTimePatterns(null);
             Locale.setDefault(Locale.Category.FORMAT, format);
         }
     }

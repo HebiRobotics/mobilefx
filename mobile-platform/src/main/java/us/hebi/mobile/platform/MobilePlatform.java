@@ -2,6 +2,7 @@ package us.hebi.mobile.platform;
 
 import com.oracle.svm.core.jdk.SystemPropertiesSupport;
 import org.graalvm.nativeimage.IsolateThread;
+import org.graalvm.nativeimage.PinnedObject;
 import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
@@ -9,7 +10,9 @@ import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CCharPointerPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -246,6 +249,38 @@ public final class MobilePlatform {
      */
     public static void openAppSettings() {
         openSettings();
+    }
+
+    /**
+     * The pattern of the system's formatter for a date, a time or both in the user's locale and settings, from
+     * any thread. iOS's NSDateFormatter, which UIKit's controls write with, has a table of the styles of its own,
+     * e.g. "dd.MM.y" for the medium date of English in Austria where the JDK's CLDR has "d MMM y". Android's
+     * controls format with CLDR as the JDK does, so it has none.
+     *
+     * @param dateStyle null for no date
+     * @param timeStyle null for no time
+     * @return an ICU pattern, null on Android and for neither
+     */
+    public static String getDateTimePattern(FormatStyle dateStyle, FormatStyle timeStyle) {
+        byte[] chars = new byte[256];
+        int length;
+        try (PinnedObject pinned = PinnedObject.create(chars)) {
+            length = dateTimePattern(styleCode(dateStyle), styleCode(timeStyle), pinned.addressOfArrayElement(0), chars.length);
+        }
+        return length == 0 ? null : new String(chars, 0, length, StandardCharsets.UTF_8);
+    }
+
+    // NSDateFormatterStyle: none, short, medium, long, full
+    private static int styleCode(FormatStyle style) {
+        if (style == null) {
+            return 0;
+        }
+        return switch (style) {
+            case SHORT -> 1;
+            case MEDIUM -> 2;
+            case LONG -> 3;
+            case FULL -> 4;
+        };
     }
 
     /**
@@ -493,6 +528,10 @@ public final class MobilePlatform {
     // mobile_platform.c and .m, from any thread
     @CFunction("mobile_platform_open_app_settings")
     private static native void openSettings();
+
+    // mobile_platform.c and .m: the length of the UTF-8 pattern written to chars, 0 for none or one longer than capacity
+    @CFunction("mobile_platform_date_time_pattern")
+    private static native int dateTimePattern(int dateStyle, int timeStyle, CCharPointer chars, int capacity);
 
     // mobile_platform.c and .m, from any thread
     @CFunction("mobile_platform_launch_url")

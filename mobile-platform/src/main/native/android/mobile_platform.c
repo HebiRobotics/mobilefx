@@ -222,6 +222,12 @@ void mobile_platform_open_app_settings(void) {
     mobile_platform_detach_dalvik(env, attached);
 }
 
+// MobilePlatform.getDateTimePattern in the image calls this directly. None: Android's controls format with
+// CLDR's skeletons, which the image's JDK has as well
+int mobile_platform_date_time_pattern(int dateStyle, int timeStyle, char *chars, int capacity) {
+    return 0;
+}
+
 // MobilePlatform.openUrl in the image calls this directly
 void mobile_platform_launch_url(char *url) {
     int attached;

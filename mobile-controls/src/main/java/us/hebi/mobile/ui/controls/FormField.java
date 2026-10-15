@@ -35,7 +35,10 @@ public class FormField extends VBox {
         this.field = field;
         getStyleClass().add("form-field");
         name.getStyleClass().addAll("name", TextRole.SMALL.styleClass());
-        name.textProperty().addListener((obs, old, text) -> field.setPromptText(text));
+        name.textProperty().addListener((obs, old, text) -> {
+            field.setPromptText(text);
+            pseudoClassStateChanged(NAMED, text != null && !text.isEmpty());
+        });
         // a screen reader says the name as the field's label, not once more before it
         name.setLabelFor(field);
         field.getStyleClass().add(TextRole.BODY.styleClass());
@@ -235,6 +238,7 @@ public class FormField extends VBox {
     private int maxLength;
 
     private static final PseudoClass INVALID = PseudoClass.getPseudoClass("invalid");
+    private static final PseudoClass NAMED = PseudoClass.getPseudoClass("named");
     private static final PseudoClass SLOTS = PseudoClass.getPseudoClass("slots");
     private static final PseudoClass LEADING = PseudoClass.getPseudoClass("leading");
     private static final PseudoClass PREFIX = PseudoClass.getPseudoClass("prefix");

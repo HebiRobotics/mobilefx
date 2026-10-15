@@ -45,6 +45,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -348,6 +349,36 @@ public class PopupsTest {
                 assertEquals("10/11/2026", pickers.get(0).getEditor().getText(), "the stock skin's");
             });
         } finally {
+            Locale.setDefault(Locale.Category.FORMAT, locale);
+        }
+    }
+
+    // UIDatePicker's compact text in English / Austria is iOS's own medium date, "14.10.2026", where the JDK's CLDR
+    // has "14 Oct 2026"
+    @Test
+    public void datePickerTextFromTheSystem() {
+        var locale = Locale.getDefault(Locale.Category.FORMAT);
+        Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("en-AT"));
+        try {
+            var date = LocalDate.of(2026, 10, 14);
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.setPlatform(MobileOs.IOS);
+                var picker = new DatePicker(date);
+                picker.setSkin(new CalendarDatePickerSkin(picker));
+                assertEquals("14 Oct 2026", picker.getEditor().getText(), "the JDK's");
+                // the stock skin in between brings the stock converter back, which the next skin replaces
+                picker.setSkin(new DatePickerSkin(picker));
+                MobileTheme.setSystemDateTimePatterns((dateStyle, timeStyle) -> dateStyle == FormatStyle.MEDIUM ? "dd.MM.y" : null);
+                picker.setSkin(new CalendarDatePickerSkin(picker));
+                assertEquals("14.10.2026", picker.getEditor().getText());
+                assertEquals(LocalDate.of(2026, 3, 1), picker.getConverter().fromString("01.03.2026"));
+                picker.setSkin(new DatePickerSkin(picker));
+                MobileTheme.setSystemDateTimePatterns((dateStyle, timeStyle) -> "dd.MM.y b");
+                picker.setSkin(new CalendarDatePickerSkin(picker));
+                assertEquals("14 Oct 2026", picker.getEditor().getText(), "the JDK's for a letter java.time does not know");
+            });
+        } finally {
+            MobileTheme.setSystemDateTimePatterns(null);
             Locale.setDefault(Locale.Category.FORMAT, locale);
         }
     }

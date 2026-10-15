@@ -21,11 +21,16 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.chrono.Chronology;
 import java.time.chrono.IsoChronology;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.DecimalStyle;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * DatePicker's own skin with a {@link CalendarView} in its popup instead of the stock calendar. A pick
@@ -38,8 +43,8 @@ import java.util.List;
  * down ({@link MobileTheme#setSystemFocusWithoutKeyboard}). In the iOS theme the skin makes the DatePicker not
  * editable, as UIDatePicker's compact style takes no text, and editable again when it goes; one that the app made
  * not editable stays so. A tap on its text opens the calendar there. One that is not editable is as wide as
- * -mobile-width says ({@link BoxWidth}), SELECTED its text. Its text is the locale's medium date, as UIKit's, unless
- * the app set a converter.
+ * -mobile-width says ({@link BoxWidth}), SELECTED its text. Its text is the system's medium date, as UIKit's
+ * ({@link MobileTheme#setSystemDateTimePatterns}), unless the app set a converter.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -61,7 +66,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         }
         if (compact && isStock(control)) {
             replaced = control.getConverter();
-            mediumConverter = new LocalDateStringConverter(FormatStyle.MEDIUM, null, control.getChronology());
+            mediumConverter = mediumConverter(control.getChronology());
             control.setConverter(mediumConverter);
             control.getEditor().setText(mediumConverter.toString(control.getValue()));
         }
@@ -122,6 +127,18 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         var stock = new LocalDateStringConverter(FormatStyle.SHORT, null, control.getChronology());
         var date = LocalDate.of(2000, 1, 2);
         return converter instanceof LocalDateStringConverter && converter.toString(date).equals(stock.toString(date));
+    }
+
+    // The medium date of the system's pattern, with the digits and the lenient parser of the JDK's converter, which
+    // keeps another chronology
+    private static LocalDateStringConverter mediumConverter(Chronology chronology) {
+        if (!(chronology instanceof IsoChronology)) {
+            return new LocalDateStringConverter(FormatStyle.MEDIUM, null, chronology);
+        }
+        var pattern = TimePicker.pattern(FormatStyle.MEDIUM, null);
+        var digits = DecimalStyle.of(Locale.getDefault(Locale.Category.FORMAT));
+        return new LocalDateStringConverter(DateTimeFormatter.ofPattern(pattern).withDecimalStyle(digits),
+                new DateTimeFormatterBuilder().parseLenient().appendPattern(pattern).toFormatter().withDecimalStyle(digits));
     }
 
     @Override

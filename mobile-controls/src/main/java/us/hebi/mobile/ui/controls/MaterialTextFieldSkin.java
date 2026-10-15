@@ -2,8 +2,13 @@ package us.hebi.mobile.ui.controls;
 
 import javafx.animation.Animation;
 import javafx.css.CssMetaData;
+import javafx.css.PseudoClass;
+import javafx.css.SimpleStyleableDoubleProperty;
+import javafx.css.StyleConverter;
 import javafx.css.Styleable;
+import javafx.css.StyleableDoubleProperty;
 import javafx.css.StyleableObjectProperty;
+import javafx.css.StyleableProperty;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.util.Duration;
@@ -20,7 +25,10 @@ import java.util.List;
  * inside the field while it is empty and unfocused, otherwise shrunk to 12 of 16 dp on the outline,
  * whose line its background covers. It moves on FastSpatial as Compose's TextField with the standard and
  * expressive schemes, with easing on the emphasized curve in about 400 ms as Views' on the phones. The
- * caret is in the tint.
+ * caret is in the tint. A field with a label has the pseudo-class "labelled" and keeps the label's upper half
+ * inside its bounds, -mobile-label-overhang above the outline, as Compose's topPaddingForLabelCutout.
+ * -mobile-label-float-x is where the floated label's text starts in the field's parent, for a field whose outline
+ * the parent draws: Compose slides the label from after a leading icon to the outline's start padding.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -37,6 +45,9 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
         label.setMouseTransparent(true);
         getChildren().add(label);
         move.set(isFloating() ? 1 : 0);
+        updateLabelled();
+        registerInvalidationListener(control.promptTextProperty(), obs -> updateLabelled());
+        registerInvalidationListener(control.layoutXProperty(), obs -> showLabel());
         registerInvalidationListener(control.focusedProperty(), obs -> moveLabel());
         registerInvalidationListener(control.textProperty(), obs -> moveLabel());
     }
@@ -53,6 +64,7 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
     @Override
     public void dispose() {
         move.stop();
+        getSkinnable().pseudoClassStateChanged(LABELLED, false);
         getChildren().remove(label);
         super.dispose();
     }
@@ -66,6 +78,12 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
         label.resizeRelocate(snapPositionX(x - label.snappedLeftInset()), snapPositionY(y + (height - labelHeight) / 2),
                 labelWidth, labelHeight);
         showLabel();
+    }
+
+    // CSS cannot see the prompt, a field without one is as tall as its outline
+    private void updateLabelled() {
+        String prompt = getSkinnable().getPromptText();
+        getSkinnable().pseudoClassStateChanged(LABELLED, prompt != null && !prompt.isEmpty());
     }
 
     private boolean isFloating() {
@@ -94,14 +112,33 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
         double scale = 1 - (1 - FLOATING_SCALE) * progress;
         label.setScaleX(scale);
         label.setScaleY(scale);
-        label.setTranslateX(-label.getWidth() * (1 - scale) / 2);
-        label.setTranslateY(-(label.getLayoutY() + label.getHeight() / 2) * progress);
+        double translateX = -label.getWidth() * (1 - scale) / 2;
+        if (!Double.isNaN(floatX.get())) {
+            // its text there, the padding before it as in the field
+            translateX += (floatX.get() - label.snappedLeftInset() - getSkinnable().getLayoutX() - label.getLayoutX()) * progress;
+        }
+        label.setTranslateX(translateX);
+        label.setTranslateY(-(label.getLayoutY() + label.getHeight() / 2 - overhang.get()) * progress);
     }
 
     private final Label label = new Label();
     // 0 in the field, 1 on the outline
     final SpringTransition move = new SpringTransition(PRECISION, progress -> showLabel());
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
+    // from the field's top to its outline, where the floated label's middle sits
+    private final StyleableDoubleProperty overhang = new SimpleStyleableDoubleProperty(OVERHANG, this, "labelOverhang", 0.0) {
+        @Override
+        protected void invalidated() {
+            showLabel();
+        }
+    };
+    // where the floated label's text starts in the field's parent, NaN at the field's text
+    private final StyleableDoubleProperty floatX = new SimpleStyleableDoubleProperty(FLOAT_X, this, "labelFloatX", Double.NaN) {
+        @Override
+        protected void invalidated() {
+            showLabel();
+        }
+    };
 
     // bodySmall over bodyLarge
     private static final double FLOATING_SCALE = 12.0 / 16;
@@ -110,11 +147,38 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
     private static final double PRECISION = 0.001;
     private static final CssMetaData<TextField, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
             control -> control.getSkin() instanceof MaterialTextFieldSkin skin ? skin.scheme : null);
+    private static final CssMetaData<TextField, Number> OVERHANG = new CssMetaData<>("-mobile-label-overhang",
+            StyleConverter.getSizeConverter(), 0.0) {
+        @Override
+        public boolean isSettable(TextField control) {
+            return control.getSkin() instanceof MaterialTextFieldSkin skin && !skin.overhang.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Number> getStyleableProperty(TextField control) {
+            return control.getSkin() instanceof MaterialTextFieldSkin skin ? skin.overhang : Skins.detached(this);
+        }
+    };
+    private static final CssMetaData<TextField, Number> FLOAT_X = new CssMetaData<>("-mobile-label-float-x",
+            StyleConverter.getSizeConverter(), Double.NaN) {
+        @Override
+        public boolean isSettable(TextField control) {
+            return control.getSkin() instanceof MaterialTextFieldSkin skin && !skin.floatX.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Number> getStyleableProperty(TextField control) {
+            return control.getSkin() instanceof MaterialTextFieldSkin skin ? skin.floatX : Skins.detached(this);
+        }
+    };
+    private static final PseudoClass LABELLED = PseudoClass.getPseudoClass("labelled");
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(CaretTextFieldSkin.getClassCssMetaData());
         list.add(SCHEME);
+        list.add(OVERHANG);
+        list.add(FLOAT_X);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 

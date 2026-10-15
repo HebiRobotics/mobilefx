@@ -207,6 +207,29 @@ public class KeyboardLiftTest {
         });
     }
 
+    // Compose brings the focused field's whole node into view as the keyboard resizes the window, the decoration box
+    // with its supporting text (CoreTextField's bringSelectionEndIntoView, case 5)
+    @Test
+    public void formFieldRisesWithItsSupportingLine() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var fields = fields();
+                var form = new FormField("Description", "Arm");
+                form.setSupporting("Shown in the robot list");
+                form.setMaxLength(20);
+                fields.getChildren().add(14, form);
+                var scroll = page(platform, fields);
+                assertTrue(bounds(form).getMaxY() > HEIGHT - KEYBOARD, "the keyboard would cover it");
+                form.getField().requestFocus();
+
+                new KeyboardLift(scroll).setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                layOut(scroll);
+                var line = bounds(form.lookup(".footer"));
+                assertTrue(line.getMaxY() + Shell.KEYBOARD_GAP <= HEIGHT - KEYBOARD + 0.5, platform + " supporting line above the keyboard at " + line);
+            });
+        }
+    }
+
     @Test
     public void shortTextAreaRises() {
         FxPlatform.runAndWait(() -> {

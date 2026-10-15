@@ -312,7 +312,10 @@ public class SamplerPages {
         var search = new FormField("Search", "");
         search.setLeading(Icons.SEARCH);
         var clearable = new FormField("Name", "Ada Lovelace");
-        clearable.setTrailing(new IconButton(Icons.CLOSE, () -> clearable.setText("")));
+        var clear = new IconButton(Icons.CLOSE, () -> clearable.setText(""));
+        clear.visibleProperty().bind(clearable.textProperty().isNotEmpty());
+        clear.managedProperty().bind(clear.visibleProperty());
+        clearable.setTrailing(clear);
         var price = new FormField("Price", "12.50");
         price.setPrefix("$");
         var weight = new FormField("Weight", "3.5");
@@ -1099,7 +1102,7 @@ public class SamplerPages {
 
     // A page that cannot scroll, which Android moves up bars and all for the field that the keyboard covers and
     // UIKit leaves in place. The first field stays above the keyboard of both phones below the phone sampler's bar.
-    // The space puts Note under both keyboards and pans Name over the S20's bar, only between 128 and 146 dp.
+    // The space puts Note under both keyboards and pans Name over the S20's bar, only between 120 and 130 dp.
     // The rows open a sheet and a dialog over the focused field, which has the focus back when they close, on
     // Android with the keyboard left down.
     private static Region keyboardPan() {
@@ -1111,7 +1114,7 @@ public class SamplerPages {
         var sheet = listItem("Sheet", "Over the focused field", ListItem.Accessory.NONE);
         var dialog = listItem("Dialog", "Over the focused field", ListItem.Accessory.NONE);
         var space = new Region();
-        space.setMinHeight(136);
+        space.setMinHeight(125);
         var rows = new VBox(name, sheet, dialog, space, note);
         var shell = titleShell(new Page("Keyboard pan") {
             @Override

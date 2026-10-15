@@ -291,7 +291,7 @@ public class TextSkinsTest {
             assertEquals(0, label.getTranslateY());
             field.setText("Ada");
             assertEquals(0.75, label.getScaleX());
-            assertEquals(0, label.getBoundsInParent().getCenterY(), 0.5, "on the outline");
+            assertEquals(outlineTop(field), label.getBoundsInParent().getCenterY(), 0.5, "on the outline");
             assertEquals(field.snappedLeftInset() - label.snappedLeftInset(), label.getBoundsInParent().getMinX(), 0.5,
                     "from the left edge");
             field.setText("");
@@ -354,7 +354,7 @@ public class TextSkinsTest {
                 assertEquals(accentFg(field), label.getTextFill(), scheme + " in the primary");
                 assertTrue(fills.stream().anyMatch(fill -> !fill.equals(unfocused) && !fill.equals(label.getTextFill())),
                         scheme + " through a colour between " + fills);
-                assertEquals(2, field.getBackground().getFills().get(1).getInsets().getTop(), scheme + " the 2 dp outline");
+                assertEquals(outlineTop(field) + 2, field.getBackground().getFills().get(1).getInsets().getTop(), scheme + " the 2 dp outline");
             });
         }
     }
@@ -367,7 +367,33 @@ public class TextSkinsTest {
             field.applyCss();
             var label = (Label) field.lookup(".floating-label");
             assertEquals(accentFg(field), label.getTextFill());
-            assertEquals(2, field.getBackground().getFills().get(1).getInsets().getTop());
+            assertEquals(outlineTop(field) + 2, field.getBackground().getFills().get(1).getInsets().getTop());
+        });
+    }
+
+    // Compose's OutlinedTextField with a label is the 56 dp field and the label's upper half above it
+    // (topPaddingForLabelCutout), so nothing of the label lies outside the field
+    @Test
+    public void androidLabelOverhangInsideTheField() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var labelled = new TextField("Ada");
+            labelled.setPromptText("Name");
+            var password = new PasswordField();
+            password.setPromptText("Password");
+            var bare = new TextField("Ada");
+            layOut(MobileOs.ANDROID, labelled, password, bare);
+            var label = (Label) labelled.lookup(".floating-label");
+            assertEquals(64, labelled.getHeight());
+            assertEquals(64, password.getHeight());
+            assertEquals(8, outlineTop(labelled), "the outline under the overhang");
+            assertEquals(8, label.getBoundsInParent().getCenterY(), 0.5, "the floated label on the outline");
+            assertTrue(label.getBoundsInParent().getMinY() >= -0.5, "inside the field: " + label.getBoundsInParent());
+            assertEquals(56, bare.getHeight(), "no label, no overhang");
+            assertEquals(0, outlineTop(bare));
+            labelled.setPromptText(null);
+            labelled.getParent().applyCss();
+            labelled.getParent().layout();
+            assertEquals(56, labelled.getHeight(), "its prompt gone");
         });
     }
 
@@ -577,6 +603,11 @@ public class TextSkinsTest {
 
     private static boolean ends(List<TransitionEvent> events, String property) {
         return events.stream().anyMatch(event -> event.getEventType() == TransitionEvent.END && event.getPropertyName().equals(property));
+    }
+
+    // where the outline starts under the label's overhang
+    private static double outlineTop(Region field) {
+        return field.getBackground().getFills().get(0).getInsets().getTop();
     }
 
     // the theme's primary as text, the focused label's

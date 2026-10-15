@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.time.Month;
+import java.time.format.FormatStyle;
 import java.util.List;
 import java.util.Locale;
 
@@ -48,6 +49,24 @@ public class WheelDatePickerTest {
                 assertEquals("Oktober", text(wheels(picker).get(1)));
             });
         } finally {
+            Locale.setDefault(Locale.Category.FORMAT, format);
+        }
+    }
+
+    // the system's medium date in place of the JDK's, here the US's with the month first
+    @Test
+    public void wheelsInSystemOrder() {
+        var format = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            Locale.setDefault(Locale.Category.FORMAT, Locale.US);
+            MobileTheme.setSystemDateTimePatterns((date, time) -> date == FormatStyle.MEDIUM ? "dd.MM.y" : null);
+            FxPlatform.runAndWait(() -> {
+                var picker = new WheelDatePicker(LocalDate.of(2026, 10, 14));
+                layOut(MobileOs.IOS, picker);
+                assertEquals(List.of("Day", "Month", "Year"), wheels(picker).stream().map(Node::getAccessibleText).toList());
+            });
+        } finally {
+            MobileTheme.setSystemDateTimePatterns(null);
             Locale.setDefault(Locale.Category.FORMAT, format);
         }
     }

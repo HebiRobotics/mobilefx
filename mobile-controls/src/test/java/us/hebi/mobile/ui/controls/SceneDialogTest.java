@@ -535,6 +535,30 @@ public class SceneDialogTest {
         }
     }
 
+    // a DialogPane placed in a page, which neither a Dialog nor a SceneDialog gives its header's padding
+    @Test
+    public void plainPaneTitleOverItsContent() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var pane = new DialogPane();
+                pane.setHeaderText("A dialog");
+                pane.setContentText("Its content, with the buttons below.");
+                pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+                var root = new VBox(pane);
+                var scene = new Scene(root, 393, 600);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                root.applyCss();
+                root.applyCss();
+                root.layout();
+
+                var title = pane.lookup(".header-panel > .label");
+                var shown = pane.lookup(".content").lookup(".text");
+                assertTrue(sceneX(title) > sceneX(pane), platform + " off the pane's edge");
+                assertEquals(sceneX(shown), sceneX(title), 0.5, platform + " title over the content's text");
+            });
+        }
+    }
+
     @Test
     public void backWithoutCancelButton() throws Exception {
         FxPlatform.runAndWait(() -> {

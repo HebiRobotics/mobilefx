@@ -13,6 +13,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.time.LocalTime;
 import java.time.chrono.IsoChronology;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.FormatStyle;
 import java.time.temporal.ChronoUnit;
@@ -95,12 +96,29 @@ public class TimePicker extends Control {
     }
 
     /**
-     * The format locale's pattern of a date or a time without its quoted text, e.g. "h:mm a" or "MMM d, y"
+     * The pattern of a date or a time, the system's where java.time reads it ({@link MobileTheme#setSystemDateTimePatterns}),
+     * else the format locale's, e.g. "h:mm a" or "MMM d, y"
      */
-    static String localizedPattern(FormatStyle dateStyle, FormatStyle timeStyle) {
+    static String pattern(FormatStyle dateStyle, FormatStyle timeStyle) {
         var locale = Locale.getDefault(Locale.Category.FORMAT);
-        var pattern = DateTimeFormatterBuilder.getLocalizedDateTimePattern(dateStyle, timeStyle, IsoChronology.INSTANCE, locale);
-        return pattern.replaceAll("'[^']*'", "");
+        var system = MobileTheme.getSystemDateTimePattern(dateStyle, timeStyle);
+        if (system != null) {
+            try {
+                DateTimeFormatter.ofPattern(system, locale);
+                return system;
+            } catch (IllegalArgumentException e) {
+                if (!rejectedLogged) {
+                    rejectedLogged = true;
+                    System.err.println("mobile-controls: the JDK's date and time patterns in place of the system's \"" + system + "\": " + e.getMessage());
+                }
+            }
+        }
+        return DateTimeFormatterBuilder.getLocalizedDateTimePattern(dateStyle, timeStyle, IsoChronology.INSTANCE, locale);
+    }
+
+    // without its quoted text
+    static String localizedPattern(FormatStyle dateStyle, FormatStyle timeStyle) {
+        return pattern(dateStyle, timeStyle).replaceAll("'[^']*'", "");
     }
 
     // The hc extension is the phone's 24 hour setting, which the JDK's patterns do not follow
@@ -119,5 +137,6 @@ public class TimePicker extends Control {
     private final ObjectProperty<LocalTime> value = new SimpleObjectProperty<>(this, "value");
     private final BooleanProperty use24Hour = new SimpleBooleanProperty(this, "use24Hour", localeUses24Hour());
     private final IntegerProperty minuteStep = new SimpleIntegerProperty(this, "minuteStep", 1);
+    private static boolean rejectedLogged;
 
 }

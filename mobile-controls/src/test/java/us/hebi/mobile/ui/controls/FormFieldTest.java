@@ -64,7 +64,7 @@ public class FormFieldTest {
                 assertTrue(box.getPseudoClassStates().contains(SLOTS), name);
                 assertTrue(transparent(form.getField()), name + " the field without its outline");
                 assertEquals(2, box.getBackground().getFills().size(), name + " the outline on the box");
-                assertEquals(box.getHeight(), form.getField().getHeight(), name + " the field as tall as the box");
+                assertEquals(box.getHeight() - box.snappedTopInset(), form.getField().getHeight(), name + " the field as tall as the box's outline");
                 // leading, prefix, field, suffix, trailing from the start
                 var order = new Node[]{box.lookup(".leading"), box.lookup(".prefix"), form.getField(), box.lookup(".suffix"), clear};
                 for (int i = 1; i < order.length; i++) {
@@ -101,7 +101,8 @@ public class FormFieldTest {
             assertEquals(16, minX(box(prefix), box(prefix).lookup(".prefix").lookup(".text")), 0.5, "the prefix 16 dp in");
             assertEquals(4, trailing.getField().getPadding().getRight());
             assertEquals(2, suffix.getField().getPadding().getRight());
-            assertEquals(plain.getField().getPadding().getTop(), leading.getField().getPadding().getTop());
+            assertEquals(plain.getField().getPadding().getTop() - plain.getField().getBackground().getFills().get(0).getInsets().getTop(),
+                    leading.getField().getPadding().getTop(), "the text as far below the outline");
         });
     }
 
@@ -134,10 +135,10 @@ public class FormFieldTest {
         FxPlatform.showScene(() -> scene(MobileOs.ANDROID, new VBox(form)), 300, 400);
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
-            assertEquals(1, box(form).getBackground().getFills().get(1).getInsets().getTop());
+            assertEquals(8 + 1, box(form).getBackground().getFills().get(1).getInsets().getTop());
             form.getField().requestFocus();
             form.applyCss();
-            assertEquals(2, box(form).getBackground().getFills().get(1).getInsets().getTop());
+            assertEquals(8 + 2, box(form).getBackground().getFills().get(1).getInsets().getTop());
         });
     }
 
@@ -207,6 +208,77 @@ public class FormFieldTest {
         });
     }
 
+    // Compose's OutlinedTextField keeps the half of its label above the outline inside its bounds
+    // (topPaddingForLabelCutout), so the next field's label clears a supporting line as it clears a plain outline
+    @Test
+    public void androidLabelOnTheOutlineInsideTheField() {
+        FxPlatform.runAndWait(() -> {
+            var plain = new FormField("Name", "Ada");
+            var afterPlain = new FormField("Price", "12.50");
+            var described = new FormField("Description", "Arm");
+            described.setSupporting("Shown in the robot list");
+            described.setMaxLength(20);
+            var afterDescribed = new FormField("Password", "secret");
+            layOut(MobileOs.ANDROID, plain, afterPlain, described, afterDescribed);
+            for (FormField form : new FormField[]{plain, afterPlain, described, afterDescribed}) {
+                assertEquals(0, form.getPadding().getTop(), form.getName() + " nothing above the field");
+                assertEquals(8, form.getField().getBackground().getFills().get(0).getInsets().getTop(), form.getName() + " the outline");
+                assertTrue(bounds(label(form)).getMinY() >= bounds(form.getField()).getMinY() - 0.5,
+                        form.getName() + " label at " + bounds(label(form)) + " in " + bounds(form.getField()));
+            }
+            assertEquals(4, bounds(described.lookup(".footer")).getMinY() - bounds(described.getField()).getMaxY(), 0.5,
+                    "Compose's SupportingTopPadding");
+            double afterOutline = bounds(label(afterPlain)).getMinY() - bounds(plain.getField()).getMaxY();
+            double afterLine = bounds(label(afterDescribed)).getMinY() - bounds(described.lookup(".footer")).getMaxY();
+            assertTrue(afterLine > 0, "clear of the supporting line by " + afterLine);
+            assertEquals(afterOutline, afterLine, 0.5, "as far as from a plain outline");
+        });
+    }
+
+    // the box that draws the outline keeps the overhang, its field none
+    @Test
+    public void androidLabelOverhangInsideTheBox() {
+        FxPlatform.runAndWait(() -> {
+            var form = new FormField("Name", "Ada");
+            form.setLeading(Icons.SEARCH);
+            var nameless = new FormField();
+            nameless.setLeading(Icons.SEARCH);
+            layOut(MobileOs.ANDROID, form, nameless);
+            var box = box(form);
+            assertEquals(64, box.getHeight());
+            assertEquals(56, form.getField().getHeight());
+            assertEquals(8, box.getBackground().getFills().get(0).getInsets().getTop(), "the outline under the overhang");
+            assertEquals(bounds(box).getMinY() + 8, bounds(label(form)).getCenterY(), 0.5, "the floated label on the box's outline");
+            assertEquals(56, box(nameless).getHeight(), "no name, no overhang");
+        });
+    }
+
+    // Compose's OutlinedTextFieldMeasurePolicy places the floated label at the start padding, past a leading icon
+    @Test
+    public void androidLabelFloatsToTheOutlinesStart() {
+        FxPlatform.runAndWait(() -> {
+            var plain = new FormField("Name", "Ada");
+            var leading = new FormField("Name", "Ada");
+            leading.setLeading(Icons.SEARCH);
+            var prefix = new FormField("Price", "12.50");
+            prefix.setPrefix("$");
+            var both = new FormField("Price", "12.50");
+            both.setLeading(Icons.SEARCH);
+            both.setPrefix("$");
+            var empty = new FormField("Name", "");
+            empty.setLeading(Icons.SEARCH);
+            layOut(MobileOs.ANDROID, plain, leading, prefix, both, empty);
+            double inset = ((Region) label(plain)).snappedLeftInset();
+            double floated = minX(plain.getField(), label(plain));
+            assertEquals(16 - inset, floated, 0.5, "the plain field's");
+            for (FormField form : new FormField[]{leading, prefix, both}) {
+                assertEquals(floated, minX(box(form), label(form)), 0.5, form.getName() + " as far in as the plain field's");
+            }
+            assertEquals(minX(box(empty), empty.getField()) + empty.getField().snappedLeftInset() - inset,
+                    minX(box(empty), label(empty)), 0.5, "in the field at the text");
+        });
+    }
+
     @Test
     public void noLineUnderAPlainField() {
         FxPlatform.runAndWait(() -> {
@@ -251,6 +323,14 @@ public class FormFieldTest {
     private static boolean transparent(Region region) {
         return region.getBackground() == null || region.getBackground().getFills().stream()
                 .allMatch(fill -> Color.TRANSPARENT.equals(fill.getFill()));
+    }
+
+    private static Node label(FormField form) {
+        return form.getField().lookup(".floating-label");
+    }
+
+    private static Bounds bounds(Node node) {
+        return node.localToScene(node.getLayoutBounds());
     }
 
     private static double minX(Region box, Node node) {

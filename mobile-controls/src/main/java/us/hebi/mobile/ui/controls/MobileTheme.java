@@ -30,9 +30,11 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.format.FormatStyle;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -442,6 +444,25 @@ public final class MobileTheme {
         }
     }
 
+    /**
+     * The system's patterns of dates and times, which the controls take as UIKit's do: the medium date of an iOS
+     * DatePicker and the order of the wheels of a {@link WheelDatePicker} and a {@link TimePicker}.
+     * iOS's own table of the styles differs from the JDK's CLDR, e.g. "dd.MM.y" for the medium date of English
+     * in Austria where the JDK has "d MMM y" (MobilePlatform.getDateTimePattern of mobile-platform). Read when a
+     * skin is made, so set it before {@link #install} and the first scene.
+     *
+     * @param patterns gets the style of the date and of the time, either null for none, and gives a pattern of
+     *                 DateTimeFormatter.ofPattern or null for the JDK's. Null for the JDK's, as on the desktop
+     */
+    public static void setSystemDateTimePatterns(BiFunction<FormatStyle, FormatStyle, String> patterns) {
+        systemDateTimePatterns = patterns;
+    }
+
+    // null without a source
+    static String getSystemDateTimePattern(FormatStyle dateStyle, FormatStyle timeStyle) {
+        return systemDateTimePatterns == null ? null : systemDateTimePatterns.apply(dateStyle, timeStyle);
+    }
+
     // the node's shell's, else the system's, as the sheets and popovers have it
     static Insets getSafeArea(Node node) {
         var safeArea = Shell.safeArea(node);
@@ -597,6 +618,7 @@ public final class MobileTheme {
     private static Supplier<TouchSamples> systemTouch;
     private static BiConsumer<Node, Keys> systemKeyboard;
     private static Consumer<Node> systemFocusWithoutKeyboard;
+    private static BiFunction<FormatStyle, FormatStyle, String> systemDateTimePatterns;
     private static final InvalidationListener systemListener = obs -> Window.getWindows().forEach(MobileTheme::follow);
 
     private static final PseudoClass IOS = PseudoClass.getPseudoClass("ios");

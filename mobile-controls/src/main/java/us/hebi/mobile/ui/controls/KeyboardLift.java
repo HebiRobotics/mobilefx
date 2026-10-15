@@ -117,18 +117,23 @@ public final class KeyboardLift {
     }
 
     // Scrolls the ScrollPane around the focused text field inside the root so the field shows with a gap below
-    // it. Of a field taller than the room, e.g. a TextArea, it shows the caret, else the top. Returns the field
-    // when nothing around it scrolls, which a shell pans for, else null.
+    // it, a FormField's with the line under it. Of a field taller than the room, e.g. a TextArea, it shows the
+    // caret, else the top. Returns the field when nothing around it scrolls, which a shell pans for, else null.
     static Node revealFocusOwner(Parent root) {
         var focused = root.getScene() == null ? null : root.getScene().getFocusOwner();
         if (!takesText(focused)) {
             return null;
         }
         ScrollPane scroll = null;
+        Node shown = focused;
         Node node = focused.getParent();
         for (; node != null && node != root; node = node.getParent()) {
             if (scroll == null && node instanceof ScrollPane pane) {
                 scroll = pane;
+            }
+            // Compose brings the whole decoration box into view (CoreTextField, androidx-main)
+            if (scroll == null && node instanceof FormField form && form.getField() == focused) {
+                shown = form;
             }
         }
         if (node == null) {
@@ -138,16 +143,19 @@ public final class KeyboardLift {
             scroll = pane;
         }
         if (scroll == null || scroll.getContent() == null) {
-            return focused;
+            return shown;
         }
         var content = scroll.getContent();
         double viewport = scroll.getViewportBounds().getHeight();
         double range = content.getLayoutBounds().getHeight() - viewport;
         if (range <= 0) {
-            return focused;
+            return shown;
         }
-        var field = content.sceneToLocal(focused.localToScene(focused.getLayoutBounds()));
+        var field = content.sceneToLocal(shown.localToScene(shown.getLayoutBounds()));
         double room = viewport - Shell.KEYBOARD_GAP;
+        if (field.getHeight() > room && shown != focused) {
+            field = content.sceneToLocal(focused.localToScene(focused.getLayoutBounds()));
+        }
         if (field.getHeight() > room) {
             // the caret of the mobile skins, see Caret
             var caret = Caret.pathOf(focused);

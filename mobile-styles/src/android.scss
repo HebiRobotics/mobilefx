@@ -94,6 +94,8 @@
   $handle-insertion-target-height: 33px,
   $handle-insertion-target-offset-y: 4.5px,
   $outlined-field-height: 56px,
+  // Compose's topPaddingForLabelCutout: half of bodySmall's 16 dp line height above the outline inside the field
+  $label-overhang: 8px,
   // Material 3 has no stepper: two minimum targets at the end of the outlined field
   $spinner-button-width: 48px,
   $spinner-button-height: 46px,
@@ -117,8 +119,9 @@
   // (textFieldHorizontalIconPadding), and PrefixSuffixTextPadding
   $slot-icon-gap: 4px,
   $slot-affix-gap: 2px,
-  // Compose's supportingTextPadding
-  $footer-padding-x: 16px
+  // Compose's supportingTextPadding and SupportingTopPadding
+  $footer-padding-x: 16px,
+  $form-field-spacing: 4px
 );
 // Material 3's one-, two- and three-line list items, the headline in the regular weight, and the
 // list subheader of 48 dp in Title Small at the rows' 16 dp
