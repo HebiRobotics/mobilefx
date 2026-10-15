@@ -632,6 +632,45 @@ public class TextTouchTest {
         }
     }
 
+    // the same in an area whose text scrolls by the finger, a UITextView and a Compose text field
+    @Test
+    public void doubleTapDragDoesNotScrollAnAreasText() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            String text = lines(40);
+            var area = FxPlatform.runAndWait(() -> {
+                var created = new TextArea(text);
+                created.setPrefHeight(200);
+                return created;
+            });
+            showInRoot(platform, FxPlatform.runAndWait(() -> new VBox(area)));
+            long[] nanos = clock(area);
+            focus(area, 0);
+            var content = FxPlatform.runAndWait(() -> area.lookup(".content"));
+            int word = text.indexOf("line 3 ") + 7;
+            Point2D down = at(area, word + 2);
+            tap(content, down);
+            FxPlatform.runAndWait(() -> {
+                fire(content, MouseEvent.MOUSE_PRESSED, down);
+                fire(content, MouseEvent.MOUSE_DRAGGED, down.add(0, -40));
+                fire(content, MouseEvent.MOUSE_DRAGGED, down.add(0, -80));
+                assertTrue(area.getSelection().getLength() > 5, platform + " by words: " + area.getSelection());
+                assertEquals(0, area.getScrollTop(), platform + " the text stays");
+                fire(content, MouseEvent.MOUSE_RELEASED, down.add(0, -80));
+            });
+            hidePopups();
+            nanos[0] += LATER_TAP_NANOS;
+
+            FxPlatform.runAndWait(() -> {
+                fire(content, MouseEvent.MOUSE_PRESSED, down);
+                fire(content, MouseEvent.MOUSE_DRAGGED, down.add(0, -40));
+                fire(content, MouseEvent.MOUSE_DRAGGED, down.add(0, -80));
+                assertTrue(area.getScrollTop() > 0, platform + " a first tap's drag scrolls the text");
+                fire(content, MouseEvent.MOUSE_RELEASED, down.add(0, -80));
+            });
+            hidePopups();
+        }
+    }
+
     // Not measured, as the platforms are known: a third tap selects the run between the line breaks, which is all of
     // a field's text, with the handles and the menu of a double tap. A fourth leaves it at that.
     @Test

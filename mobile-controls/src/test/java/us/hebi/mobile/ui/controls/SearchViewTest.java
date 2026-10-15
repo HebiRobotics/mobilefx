@@ -620,9 +620,10 @@ public class SearchViewTest {
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return scene;
         }, 393, 852));
+        // from the root, which sizes the shell to the window also when no pulse ran since the window showed
         FxPlatform.runAndWait(() -> {
-            shell.applyCss();
-            shell.layout();
+            shell.getScene().getRoot().applyCss();
+            shell.getScene().getRoot().layout();
         });
         return shell;
     }

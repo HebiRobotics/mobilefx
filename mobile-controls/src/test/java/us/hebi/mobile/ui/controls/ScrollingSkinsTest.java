@@ -80,15 +80,18 @@ public class ScrollingSkinsTest {
         });
     }
 
-    // with the theme's -mobile-motion, also when the sampler switches it
+    // with the theme's -mobile-motion and -mobile-motion-scheme, also when the sampler switches them
     @Test
-    public void textAreaScrollsOnlyOnIos() throws Exception {
+    public void textAreaScrollsOnIosAndComposeSchemes() throws Exception {
         FxPlatform.runAndWait(() -> {
             var area = new TextArea("text");
             var root = layOut(MobileOs.ANDROID, area);
             // the pane's own CSS, which the pass that made the area's skin left out
             root.applyCss();
             var inArea = (ScrollPane) area.lookup(".scroll-pane");
+            assertInstanceOf(Scrolling.class, inArea.getProperties().get(Scrolling.class), "a Compose text field's text scrolls");
+            FxPlatform.setAndroidMotion(root.getScene(), MobileTheme.AndroidMotion.EASING);
+            root.applyCss();
             assertNull(inArea.getProperties().get(Scrolling.class), "an EditText's drags are the page's");
             root.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             root.applyCss();
@@ -96,7 +99,10 @@ public class ScrollingSkinsTest {
             assertInstanceOf(Scrolling.class, inArea.getProperties().get(Scrolling.class), "iOS");
             root.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             root.applyCss();
-            assertNull(inArea.getProperties().get(Scrolling.class), "Android again");
+            assertNull(inArea.getProperties().get(Scrolling.class), "Android's easing again");
+            FxPlatform.setAndroidMotion(root.getScene(), MobileTheme.AndroidMotion.EXPRESSIVE);
+            root.applyCss();
+            assertInstanceOf(Scrolling.class, inArea.getProperties().get(Scrolling.class), "Compose's expressive");
         });
     }
 

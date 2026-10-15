@@ -23,7 +23,8 @@ import java.util.List;
  * ScrollPane's own skin that a finger scrolls like a Shell page ({@link Scrolling}), sideways when
  * only the horizontal bar may show by the policies the skin is created with, or when both may and the
  * content overflows only sideways. A pane that scrolls
- * already keeps its own, e.g. a sheet's, and a text area's scrolls by the finger only with -mobile-motion ios.
+ * already keeps its own, e.g. a sheet's, and a text area's scrolls by the finger except with -mobile-motion android
+ * on the easing scheme.
  * Either goes past an edge by the skin's -mobile-motion. As a {@link Page}'s content it shows on under a bar
  * that floats over its end and scrolls the end clear of the bar, and on above its top where Material's top app
  * bar scrolled away.
@@ -38,6 +39,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         super(control);
         if (control.getParent() instanceof TextArea) {
             motion.addListener(textScrolling);
+            scheme.addListener(textScrolling);
             followMotion();
         } else if (!(control.getProperties().get(Scrolling.class) instanceof Scrolling)) {
             scrolling = install(control);
@@ -50,13 +52,14 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
                 : Scrolling.install(control);
     }
 
-    // A text area's finger scrolls its text with UIKit's motion, as a UITextView's in a UIScrollView does, and the page
-    // with Android's, where an EditText in a ScrollView never scrolls by the finger (both measured)
+    // A text area's finger scrolls its text first and the page at its ends, as a UITextView's in a UIScrollView
+    // (measured) and a Compose text field's in a verticalScroll do, and only the page on Views' easing scheme,
+    // where an EditText in a ScrollView never scrolls by the finger (measured)
     private void followMotion() {
-        boolean ios = getMotion() == Motion.Style.IOS;
-        if (ios && scrolling == null) {
+        boolean scrolls = getMotion() != Motion.Style.ANDROID || getScheme() != MobileTheme.AndroidMotion.EASING;
+        if (scrolls && scrolling == null) {
             scrolling = install(getSkinnable());
-        } else if (!ios && scrolling != null) {
+        } else if (!scrolls && scrolling != null) {
             scrolling.uninstall();
             scrolling = null;
         }
@@ -172,6 +175,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     @Override
     public void dispose() {
         motion.removeListener(textScrolling);
+        scheme.removeListener(textScrolling);
         if (scrolling != null) {
             scrolling.uninstall();
         }
