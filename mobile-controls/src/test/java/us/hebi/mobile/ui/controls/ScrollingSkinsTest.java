@@ -179,67 +179,80 @@ public class ScrollingSkinsTest {
     }
 
     // as UIKit's and Android's nested scrolling are known to do it, and with both at their ends as measured on an iPhone
-    // and the S20: the iPhone's page goes past its end, the S20's list
+    // and the S20: the iPhone's page goes past its end, the S20's list. Compose's keeps the drag it got and hands what it
+    // leaves to the page, also on the way back to its end, and goes past it only for what the page cannot take.
     @Test
     public void nestedScrollerAtItsEndLeavesTheDragToThePage() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
-                for (boolean asList : new boolean[]{false, true}) {
-                    var what = platform + (asList ? " list" : " pane");
+                var schemes = platform == MobileOs.ANDROID
+                        ? List.of(MobileTheme.AndroidMotion.EASING, MobileTheme.AndroidMotion.STANDARD)
+                        : List.of(MobileTheme.AndroidMotion.STANDARD);
+                for (var scheme : schemes) {
+                    for (boolean asList : new boolean[]{false, true}) {
+                        var what = platform + " " + scheme + (asList ? " list" : " pane");
+                        boolean compose = platform == MobileOs.ANDROID && scheme != MobileTheme.AndroidMotion.EASING;
 
-                    var nested = new Nested(platform, asList, false);
-                    nested.press();
-                    nested.moveTo(100);
-                    assertTrue(nested.pageAt() < nested.pageStart - 50, what + " at its start, the finger goes down: the page goes, at " + nested.pageAt());
-                    assertEquals(0, nested.innerAt(), what + " stays at its start");
-                    assertFalse(nested.isPastAnEdge(), what + " stays inside its edges");
-                    nested.release();
+                        var nested = new Nested(platform, scheme, asList, false);
+                        nested.press();
+                        nested.moveTo(100);
+                        assertTrue(nested.pageAt() < nested.pageStart - 50, what + " at its start, the finger goes down: the page goes, at " + nested.pageAt());
+                        assertEquals(0, nested.innerAt(), what + " stays at its start");
+                        assertFalse(nested.isPastAnEdge(), what + " stays inside its edges");
+                        nested.release();
 
-                    nested = new Nested(platform, asList, false);
-                    nested.press();
-                    nested.moveTo(-100);
-                    assertTrue(nested.innerAt() > 0, what + " at its start, the finger goes up: it scrolls");
-                    assertEquals(nested.pageStart, nested.pageAt(), what + " the page stays");
-                    nested.release();
+                        nested = new Nested(platform, scheme, asList, false);
+                        nested.press();
+                        nested.moveTo(-100);
+                        assertTrue(nested.innerAt() > 0, what + " at its start, the finger goes up: it scrolls");
+                        assertEquals(nested.pageStart, nested.pageAt(), what + " the page stays");
+                        nested.release();
 
-                    nested = new Nested(platform, asList, true);
-                    nested.press();
-                    nested.moveTo(-100);
-                    assertTrue(nested.pageAt() > nested.pageStart + 50, what + " at its end, the finger goes up: the page goes, at " + nested.pageAt());
-                    assertEquals(nested.innerStart, nested.innerAt(), what + " stays at its end");
-                    assertFalse(nested.isPastAnEdge(), what + " stays inside its edges");
-                    nested.release();
+                        nested = new Nested(platform, scheme, asList, true);
+                        nested.press();
+                        nested.moveTo(-100);
+                        assertTrue(nested.pageAt() > nested.pageStart + 50, what + " at its end, the finger goes up: the page goes, at " + nested.pageAt());
+                        assertEquals(nested.innerStart, nested.innerAt(), what + " stays at its end");
+                        assertFalse(nested.isPastAnEdge(), what + " stays inside its edges");
+                        nested.release();
 
-                    nested = new Nested(platform, asList, true);
-                    nested.press();
-                    nested.moveTo(100);
-                    assertTrue(nested.innerAt() < nested.innerStart, what + " at its end, the finger goes down: it scrolls");
-                    assertEquals(nested.pageStart, nested.pageAt(), what + " the page stays");
-                    nested.release();
+                        nested = new Nested(platform, scheme, asList, true);
+                        nested.press();
+                        nested.moveTo(100);
+                        assertTrue(nested.innerAt() < nested.innerStart, what + " at its end, the finger goes down: it scrolls");
+                        assertEquals(nested.pageStart, nested.pageAt(), what + " the page stays");
+                        nested.release();
 
-                    // no change of hands on the way
-                    nested = new Nested(platform, asList, true);
-                    nested.press();
-                    nested.moveTo(40);
-                    nested.moveTo(-100);
-                    assertEquals(nested.innerStart, nested.innerAt(), what + " back at its end");
-                    assertTrue(nested.isPastAnEdge(), what + " goes on past its end");
-                    assertEquals(nested.pageStart, nested.pageAt(), what + " the page stays for the whole drag");
-                    nested.release();
+                        // no change of hands on the way
+                        nested = new Nested(platform, scheme, asList, true);
+                        nested.press();
+                        nested.moveTo(40);
+                        nested.moveTo(-100);
+                        assertEquals(nested.innerStart, nested.innerAt(), what + " back at its end");
+                        if (compose) {
+                            assertFalse(nested.isPastAnEdge(), what + " inside its edges");
+                            assertTrue(nested.pageAt() > nested.pageStart + 50, what + " the page takes the rest, at " + nested.pageAt());
+                        } else {
+                            assertTrue(nested.isPastAnEdge(), what + " goes on past its end");
+                            assertEquals(nested.pageStart, nested.pageAt(), what + " the page stays for the whole drag");
+                        }
+                        nested.release();
 
-                    nested = new Nested(platform, asList, true);
-                    nested.page.setVvalue(nested.page.getVmax());
-                    nested.page.layout();
-                    nested.press();
-                    nested.moveTo(-100);
-                    assertEquals(nested.page.getVmax(), nested.page.getVvalue(), what + " the page stays at its end");
-                    if (platform == MobileOs.IOS) {
-                        assertFalse(nested.isPastAnEdge(), what + " stays inside its edges in a page that is at its own");
-                        assertTrue(shift(nested.page.getContent()) != 0, what + " the page goes past its end");
-                    } else {
-                        assertTrue(nested.isPastAnEdge(), what + " goes past its end in a page that is at its own");
+                        nested = new Nested(platform, scheme, asList, true);
+                        nested.page.setVvalue(nested.page.getVmax());
+                        nested.page.layout();
+                        nested.press();
+                        nested.moveTo(-100);
+                        assertEquals(nested.page.getVmax(), nested.page.getVvalue(), what + " the page stays at its end");
+                        if (platform == MobileOs.IOS) {
+                            assertFalse(nested.isPastAnEdge(), what + " stays inside its edges in a page that is at its own");
+                            assertTrue(shift(nested.page.getContent()) != 0, what + " the page goes past its end");
+                        } else {
+                            assertTrue(nested.isPastAnEdge(), what + " goes past its end in a page that is at its own");
+                            assertEquals(1, stretch(nested.page.getContent()), what + " the page does not");
+                        }
+                        nested.release();
                     }
-                    nested.release();
                 }
             }
         });
@@ -248,7 +261,7 @@ public class ScrollingSkinsTest {
     // a pane or a list of 200 px in a page that can scroll both ways, and a finger on it
     private static final class Nested {
 
-        Nested(MobileOs platform, boolean asList, boolean atEnd) {
+        Nested(MobileOs platform, MobileTheme.AndroidMotion scheme, boolean asList, boolean atEnd) {
             inner = asList ? list(100) : new ScrollPane(rows(40));
             inner.setMinHeight(200);
             inner.setMaxHeight(200);
@@ -256,6 +269,7 @@ public class ScrollingSkinsTest {
             page.setFitToWidth(true);
             page.setPrefSize(300, 400);
             var root = layOut(platform, page);
+            FxPlatform.setAndroidMotion(root.getScene(), scheme);
             page.setVvalue(0.1);
             if (atEnd && inner instanceof ScrollPane pane) {
                 pane.setVvalue(pane.getVmax());

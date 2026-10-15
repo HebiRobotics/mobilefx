@@ -921,114 +921,175 @@ public class ScrollingTest {
     }
 
     // UIScrollView in a scrolling one, measured on an iPhone 14 Pro (iOS 27): a drag on the inner one that goes past its
-    // end rubber-bands it by its own viewport and springs it back after the lift, the page stays. Android stretches it.
+    // end rubber-bands it by its own viewport and springs it back after the lift, the page stays. Android's easing scheme
+    // stretches it. Compose's list hands what it leaves to the page (ScrollingLogic.performScroll, the page's onPostScroll
+    // without overscroll) and stretches only for what the page cannot take.
     @Test
     public void nestedPaneGoesPastItsEnd() throws Exception {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
-                var inner = lines();
-                var page = page(platform, inner);
-                long[] nanos = clock(inner);
-                var lines = inner.getContent();
-                double viewport = inner.getViewportBounds().getHeight();
-                double range = lines.getLayoutBounds().getHeight() - viewport;
-                scrollTo(inner, range - 100);
-                var line = ((VBox) lines).getChildren().get(10);
-
-                // the first drag passes the slop, the next 100 px reach the end
-                fire(line, MouseEvent.MOUSE_PRESSED, FINGER);
-                for (double dy = 10; dy <= 180; dy += 10) {
-                    nanos[0] += TOUCH_NANOS;
-                    fire(line, MouseEvent.MOUSE_DRAGGED, FINGER - dy);
-                }
-                assertEquals(range, Scrolling.getOffset(inner), 1E-6, platform + " at its end");
-                if (platform == MobileOs.IOS) {
-                    assertEquals(Scrolling.rubberBand(70, viewport), pastTheEdge(lines), 1E-6, platform + " past its end");
-                } else {
-                    assertEquals(Scrolling.stretch(70, viewport), pastTheEdge(lines), 1E-6, platform + " stretched");
-                }
-                assertEquals(0, Scrolling.getOffset(page), 0, platform + " the page stays");
-                assertEquals(0, pastTheEdge(page.getContent()), 0, platform + " the page stays inside its edges");
-
-                // held, then lifted
-                nanos[0] += 1_000_000_000L;
-                fire(line, MouseEvent.MOUSE_RELEASED, FINGER - 180);
-                var bounce = ((Scrolling) inner.getProperties().get(Scrolling.class)).bounce;
-                assertEquals(Animation.Status.RUNNING, bounce.getStatus(), platform + " springs back");
-                SpringTransitions.interpolate(bounce, 1);
-                assertEquals(0, pastTheEdge(lines), 0, platform + " back at its end");
-                assertEquals(range, Scrolling.getOffset(inner), 1E-6, platform.name());
-                assertEquals(0, Scrolling.getOffset(page), 0, platform + " the page stays");
-                bounce.stop();
-            }
-        });
-    }
-
-    // the same for a fling into either end, which bounces the inner one past it and not the page
-    @Test
-    public void nestedPaneBouncesAtItsEnds() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
-            for (MobileOs platform : PLATFORMS) {
-                for (double speed : new double[]{1200, -1200}) {
-                    var what = platform + (speed > 0 ? " at its end" : " at its top");
+                for (var scheme : schemes(platform)) {
+                    var what = platform + " " + scheme;
+                    boolean compose = isCompose(platform, scheme);
                     var inner = lines();
-                    var page = page(platform, inner);
+                    var page = withScheme(page(platform, inner), scheme);
+                    long[] nanos = clock(inner);
                     var lines = inner.getContent();
-                    double range = lines.getLayoutBounds().getHeight() - inner.getViewportBounds().getHeight();
-                    scrollTo(inner, speed > 0 ? range - 150 : 150);
+                    double viewport = inner.getViewportBounds().getHeight();
+                    double range = lines.getLayoutBounds().getHeight() - viewport;
+                    double pageRange = page.getContent().getLayoutBounds().getHeight() - page.getViewportBounds().getHeight();
                     var line = ((VBox) lines).getChildren().get(10);
-                    var scrolling = flick(inner, line, false, speed, 4, 1, 0);
-                    var fling = scrolling.fling;
-                    assertEquals(Animation.Status.RUNNING, fling.getStatus(), what + " flung");
-                    double seconds = fling.getCycleDuration().toSeconds();
-                    for (double t = FRAME_SECONDS; fling.getStatus() == Animation.Status.RUNNING; t += FRAME_SECONDS) {
-                        assertTrue(t < seconds, what + " reaches it");
-                        fling.interpolate(t / seconds);
-                    }
-                    assertEquals(speed > 0 ? range : 0, Scrolling.getOffset(inner), 1E-6, what);
+                    var bounce = ((Scrolling) inner.getProperties().get(Scrolling.class)).bounce;
 
-                    var bounce = scrolling.bounce;
-                    assertEquals(Animation.Status.RUNNING, bounce.getStatus(), what + " goes on past it");
-                    double cycle = bounce.getCycleDuration().toSeconds(), peak = 0;
-                    for (double s = 0; s < cycle; s += 0.001) {
-                        SpringTransitions.interpolate(bounce, s / cycle);
-                        peak = Math.max(peak, pastTheEdge(lines));
-                        assertEquals(0, Scrolling.getOffset(page), 0, what + " the page stays");
-                        assertEquals(0, pastTheEdge(page.getContent()), 0, what + " the page stays inside its edges");
+                    // the first drag passes the slop, the next 100 px reach the end
+                    scrollTo(inner, range - 100);
+                    dragUp(line, nanos, 180);
+                    assertEquals(range, Scrolling.getOffset(inner), 1E-6, what + " at its end");
+                    if (compose) {
+                        assertEquals(70, Scrolling.getOffset(page), 1E-6, what + " the page takes the rest");
+                        assertEquals(0, pastTheEdge(lines), 0, what + " inside its edges");
+                        assertEquals(0, pastTheEdge(page.getContent()), 0, what + " the page too");
+                        nanos[0] += 1_000_000_000L;
+                        fire(line, MouseEvent.MOUSE_RELEASED, FINGER - 180);
+                        assertEquals(Animation.Status.STOPPED, bounce.getStatus(), what + " nothing to spring back");
+
+                        // with the page at its end only the inner one stretches
+                        scrollTo(page, pageRange);
+                        scrollTo(inner, range - 100);
+                        dragUp(line, nanos, 180);
+                        assertEquals(range, Scrolling.getOffset(inner), 1E-6, what + " at its end");
+                        assertEquals(pageRange, Scrolling.getOffset(page), 1E-6, what + " the page at its end");
                     }
-                    // pixels on iOS, a part of the length on Android
-                    assertTrue(peak > (platform == MobileOs.IOS ? 10 : 0), what + " bounced " + peak + " past it");
+                    if (platform == MobileOs.IOS) {
+                        assertEquals(Scrolling.rubberBand(70, viewport), pastTheEdge(lines), 1E-6, what + " past its end");
+                    } else {
+                        assertEquals(Scrolling.stretch(70, viewport), pastTheEdge(lines), 1E-6, what + " stretched");
+                    }
+                    double pageAt = compose ? pageRange : 0;
+                    assertEquals(pageAt, Scrolling.getOffset(page), 1E-6, what + " the page stays");
+                    assertEquals(0, pastTheEdge(page.getContent()), 0, what + " the page stays inside its edges");
+
+                    // held, then lifted
+                    nanos[0] += 1_000_000_000L;
+                    fire(line, MouseEvent.MOUSE_RELEASED, FINGER - 180);
+                    assertEquals(Animation.Status.RUNNING, bounce.getStatus(), what + " springs back");
                     SpringTransitions.interpolate(bounce, 1);
-                    assertEquals(0, pastTheEdge(lines), 0, what + " back");
+                    assertEquals(0, pastTheEdge(lines), 0, what + " back at its end");
+                    assertEquals(range, Scrolling.getOffset(inner), 1E-6, what);
+                    assertEquals(pageAt, Scrolling.getOffset(page), 1E-6, what + " the page stays");
                     bounce.stop();
                 }
             }
         });
     }
 
-    // a drag that starts with the inner one at its end moves the page, as UIScrollView hands it on at the touch
+    // presses the line and drags it up by the pixels in steps of 10 on the clock
+    private static void dragUp(Node line, long[] nanos, double pixels) {
+        fire(line, MouseEvent.MOUSE_PRESSED, FINGER);
+        for (double dy = 10; dy <= pixels; dy += 10) {
+            nanos[0] += TOUCH_NANOS;
+            fire(line, MouseEvent.MOUSE_DRAGGED, FINGER - dy);
+        }
+    }
+
+    // The same for a fling into either end, which bounces the inner one past it and not the page. Compose's goes on as the
+    // page's (onPostFling), which does not go past the page's edge, and what the page cannot take comes back to the inner
+    // one's stretch (applyToFling).
+    @Test
+    public void nestedPaneBouncesAtItsEnds() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                for (var scheme : schemes(platform)) {
+                    boolean compose = isCompose(platform, scheme);
+                    for (double speed : new double[]{1200, -1200}) {
+                        var what = platform + " " + scheme + (speed > 0 ? " at its end" : " at its top");
+                        var inner = lines();
+                        var page = withScheme(page(platform, inner), scheme);
+                        var lines = inner.getContent();
+                        double range = lines.getLayoutBounds().getHeight() - inner.getViewportBounds().getHeight();
+                        double pageRange = page.getContent().getLayoutBounds().getHeight() - page.getViewportBounds().getHeight();
+                        // Compose's page 30 px short of its edge, which the fling that goes on reaches
+                        double pageAt = compose && speed > 0 ? pageRange : 0;
+                        scrollTo(page, compose ? (speed > 0 ? pageRange - 30 : 30) : 0);
+                        scrollTo(inner, speed > 0 ? range - 150 : 150);
+                        var line = ((VBox) lines).getChildren().get(10);
+                        var scrolling = flick(inner, line, false, speed, 4, 1, 0);
+                        var fling = scrolling.fling;
+                        assertEquals(Animation.Status.RUNNING, fling.getStatus(), what + " flung");
+                        double seconds = fling.getCycleDuration().toSeconds();
+                        for (double t = FRAME_SECONDS; fling.getStatus() == Animation.Status.RUNNING; t += FRAME_SECONDS) {
+                            assertTrue(t < seconds, what + " reaches it");
+                            fling.interpolate(t / seconds);
+                        }
+                        assertEquals(speed > 0 ? range : 0, Scrolling.getOffset(inner), 1E-6, what);
+
+                        var bounce = scrolling.bounce;
+                        var outer = (Scrolling) page.getProperties().get(Scrolling.class);
+                        if (compose) {
+                            assertEquals(Animation.Status.STOPPED, bounce.getStatus(), what + " not past it yet");
+                            assertEquals(Animation.Status.RUNNING, outer.fling.getStatus(), what + " the page goes on");
+                            play(outer.fling);
+                            assertEquals(Animation.Status.STOPPED, outer.bounce.getStatus(), what + " the page does not go past its edge");
+                        }
+                        assertEquals(Animation.Status.RUNNING, bounce.getStatus(), what + " goes on past it");
+                        double cycle = bounce.getCycleDuration().toSeconds(), peak = 0;
+                        for (double s = 0; s < cycle; s += 0.001) {
+                            SpringTransitions.interpolate(bounce, s / cycle);
+                            peak = Math.max(peak, pastTheEdge(lines));
+                            assertEquals(pageAt, Scrolling.getOffset(page), 1E-6, what + " the page stays");
+                            assertEquals(0, pastTheEdge(page.getContent()), 0, what + " the page stays inside its edges");
+                        }
+                        // pixels on iOS, a part of the length on Android
+                        assertTrue(peak > (platform == MobileOs.IOS ? 10 : 0), what + " bounced " + peak + " past it");
+                        SpringTransitions.interpolate(bounce, 1);
+                        assertEquals(0, pastTheEdge(lines), 0, what + " back");
+                        bounce.stop();
+                    }
+                }
+            }
+        });
+    }
+
+    // A drag that starts with the inner one at its end moves the page, as UIScrollView hands it on at the touch, and a turn
+    // of the finger moves the page back. Compose's list keeps the drag it got at its end, the page takes what it leaves
+    // (onPostScroll), and the turn moves the list first.
     @Test
     public void nestedPaneAtItsEndLeavesTheDragToThePage() throws Exception {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
-                var inner = lines();
-                var page = longPage(platform, inner);
-                var lines = inner.getContent();
-                double range = lines.getLayoutBounds().getHeight() - inner.getViewportBounds().getHeight();
-                scrollTo(inner, range);
-                var line = ((VBox) lines).getChildren().get(10);
-                fire(line, MouseEvent.MOUSE_PRESSED, FINGER);
-                for (double dy = 10; dy <= 180; dy += 10) {
-                    fire(line, MouseEvent.MOUSE_DRAGGED, FINGER - dy);
+                for (var scheme : schemes(platform)) {
+                    var what = platform + " " + scheme;
+                    var inner = lines();
+                    var page = withScheme(longPage(platform, inner), scheme);
+                    var lines = inner.getContent();
+                    double range = lines.getLayoutBounds().getHeight() - inner.getViewportBounds().getHeight();
+                    scrollTo(inner, range);
+                    var line = ((VBox) lines).getChildren().get(10);
+                    fire(line, MouseEvent.MOUSE_PRESSED, FINGER);
+                    for (double dy = 10; dy <= 180; dy += 10) {
+                        fire(line, MouseEvent.MOUSE_DRAGGED, FINGER - dy);
+                    }
+                    assertEquals(170, Scrolling.getOffset(page), 1E-6, what + " the page follows the finger");
+                    assertEquals(range, Scrolling.getOffset(inner), 1E-6, what + " stays at its end");
+                    assertEquals(0, pastTheEdge(lines), 0, what + " stays inside its edges");
+
+                    for (double dy = 170; dy >= 130; dy -= 10) {
+                        fire(line, MouseEvent.MOUSE_DRAGGED, FINGER - dy);
+                    }
+                    if (isCompose(platform, scheme)) {
+                        assertEquals(170, Scrolling.getOffset(page), 1E-6, what + " the page stays");
+                        assertEquals(range - 50, Scrolling.getOffset(inner), 1E-6, what + " the turn moves the list");
+                    } else {
+                        assertEquals(120, Scrolling.getOffset(page), 1E-6, what + " the turn moves the page");
+                        assertEquals(range, Scrolling.getOffset(inner), 1E-6, what + " the list stays");
+                    }
+                    fire(line, MouseEvent.MOUSE_RELEASED, FINGER - 130);
+                    ((Scrolling) page.getProperties().get(Scrolling.class)).stop();
+                    ((Scrolling) inner.getProperties().get(Scrolling.class)).stop();
                 }
-                assertEquals(170, Scrolling.getOffset(page), 1E-6, platform + " the page follows the finger");
-                assertEquals(range, Scrolling.getOffset(inner), 1E-6, platform + " stays at its end");
-                assertEquals(0, pastTheEdge(lines), 0, platform + " stays inside its edges");
-                fire(line, MouseEvent.MOUSE_RELEASED, FINGER - 180);
-                ((Scrolling) page.getProperties().get(Scrolling.class)).stop();
             }
         });
     }
@@ -1036,50 +1097,62 @@ public class ScrollingTest {
     // A pull to refresh at its top in a page that is scrolled away from its own leaves a drag down to the page, without a
     // pull, as a list without one does: measured with a UIRefreshControl's table in a UIScrollView on an iPhone and a
     // SwipeRefreshLayout in a ScrollView on the S20. With the page at its top it pulls on the S20, and the iPhone's
-    // page goes past its top.
+    // page goes past its top. Compose's PullToRefreshBox around the list is the nearest connection and takes what the
+    // list leaves going down before the page does (NestedScrollNode.onPostScroll asks its own connection first): it pulls
+    // wherever the page is.
     @Test
     public void nestedPullLeavesItsTopToThePage() throws Exception {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
-                var plain = lines();
-                var plainPage = page(platform, plain);
-                scrollTo(plainPage, 150);
-                dragOnce(plainPage, plain, 100);
-                assertEquals(60, Scrolling.getOffset(plainPage), 1E-6, platform + " a plain list leaves it to the page");
-                assertEquals(0, Scrolling.getOffset(plain), 0, platform + " the plain list stays at its top");
+                for (var scheme : schemes(platform)) {
+                    var what = platform + " " + scheme;
+                    var plain = lines();
+                    var plainPage = withScheme(page(platform, plain), scheme);
+                    scrollTo(plainPage, 150);
+                    dragOnce(plainPage, plain, 100);
+                    assertEquals(60, Scrolling.getOffset(plainPage), 1E-6, what + " a plain list leaves it to the page");
+                    assertEquals(0, Scrolling.getOffset(plain), 0, what + " the plain list stays at its top");
 
-                var inner = lines();
-                var pull = new PullToRefresh(inner, inner.getContent(), () -> true);
-                var page = page(platform, pull.getArea());
-                var indicator = pull.getArea().lookup(".pull-indicator");
-                scrollTo(page, 150);
-                dragOnce(page, inner, 100);
-                assertEquals(60, Scrolling.getOffset(page), 1E-6, platform + " the page scrolls");
-                assertEquals(-40, indicator.getTranslateY(), 0, platform + " not pulled");
-                assertEquals(0, Scrolling.getOffset(inner), 0, platform + " the list stays at its top");
+                    var inner = lines();
+                    var pull = new PullToRefresh(inner, inner.getContent(), () -> true);
+                    var page = withScheme(page(platform, pull.getArea()), scheme);
+                    var indicator = pull.getArea().lookup(".pull-indicator");
+                    scrollTo(page, 150);
+                    dragOnce(page, inner, 100);
+                    if (isCompose(platform, scheme)) {
+                        assertEquals(150, Scrolling.getOffset(page), 1E-6, what + " the page stays");
+                        assertTrue(indicator.getTranslateY() > -40, what + " pulled");
+                        pull.motion.jumpTo(pull.motion.getCycleDuration());
+                        pull.motion.stop();
+                    } else {
+                        assertEquals(60, Scrolling.getOffset(page), 1E-6, what + " the page scrolls");
+                        assertEquals(-40, indicator.getTranslateY(), 0, what + " not pulled");
+                    }
+                    assertEquals(0, Scrolling.getOffset(inner), 0, what + " the list stays at its top");
 
-                scrollTo(page, 0);
-                dragOnce(page, inner, 100);
-                assertEquals(0, Scrolling.getOffset(page), 0, platform + " the page stays at its top");
-                assertEquals(0, Scrolling.getOffset(inner), 0, platform + " the list stays at its top");
-                if (platform == MobileOs.IOS) {
-                    assertEquals(-40, indicator.getTranslateY(), 0, platform + " not pulled with the page at its top");
-                    assertTrue(pastTheEdge(page.getContent()) > 0, platform + " the page goes past its top");
-                    var bounce = ((Scrolling) page.getProperties().get(Scrolling.class)).bounce;
-                    SpringTransitions.interpolate(bounce, 1);
-                    bounce.stop();
-                } else {
-                    assertTrue(indicator.getTranslateY() > -40, platform + " pulled with the page at its top");
-                    assertEquals(0, pastTheEdge(page.getContent()), 0, platform + " the page stays inside its edges");
-                    pull.motion.jumpTo(pull.motion.getCycleDuration());
-                    pull.motion.stop();
+                    scrollTo(page, 0);
+                    dragOnce(page, inner, 100);
+                    assertEquals(0, Scrolling.getOffset(page), 0, what + " the page stays at its top");
+                    assertEquals(0, Scrolling.getOffset(inner), 0, what + " the list stays at its top");
+                    if (platform == MobileOs.IOS) {
+                        assertEquals(-40, indicator.getTranslateY(), 0, what + " not pulled with the page at its top");
+                        assertTrue(pastTheEdge(page.getContent()) > 0, what + " the page goes past its top");
+                        var bounce = ((Scrolling) page.getProperties().get(Scrolling.class)).bounce;
+                        SpringTransitions.interpolate(bounce, 1);
+                        bounce.stop();
+                    } else {
+                        assertTrue(indicator.getTranslateY() > -40, what + " pulled with the page at its top");
+                        assertEquals(0, pastTheEdge(page.getContent()), 0, what + " the page stays inside its edges");
+                        pull.motion.jumpTo(pull.motion.getCycleDuration());
+                        pull.motion.stop();
+                    }
+
+                    scrollTo(page, 150);
+                    dragOnce(page, inner, -60);
+                    assertEquals(50, Scrolling.getOffset(inner), 1E-6, what + " a drag up scrolls the list");
+                    assertEquals(150, Scrolling.getOffset(page), 1E-6, what + " the page stays");
                 }
-
-                scrollTo(page, 150);
-                dragOnce(page, inner, -60);
-                assertEquals(50, Scrolling.getOffset(inner), 1E-6, platform + " a drag up scrolls the list");
-                assertEquals(150, Scrolling.getOffset(page), 1E-6, platform + " the page stays");
             }
         });
     }
@@ -1087,44 +1160,107 @@ public class ScrollingTest {
     // A list at its top in a page with its own pull to refresh: on the S20 a drag down that starts in the list pulls the
     // page, as Android's nested scrolling hands what the list leaves to the parent (scratch/parity/android/657492a, native
     // e344c4c), and the list stretches only without the pull. The iPhone's page goes past its top and pulls either way.
+    // Compose's PullToRefreshBox takes it the same way (onPostScroll), and a turn of the finger takes the pull back first
+    // (onPreScroll) and then scrolls the list, where the S20's Views scroll the page.
     @Test
     public void listAtItsTopLeavesADragDownToThePagesPull() throws Exception {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
-                var inner = lines();
-                var page = page(platform, inner);
-                var scene = page.getScene();
-                scene.setRoot(new Region());
-                var pull = new PullToRefresh(page, page.getContent(), () -> true);
-                scene.setRoot(pull.getArea());
-                pull.getArea().applyCss();
-                pull.getArea().layout();
-                var indicator = pull.getArea().lookup(".pull-indicator");
-                dragOnce(page, inner, 100);
-                assertTrue(indicator.getTranslateY() > -40, platform + " the page pulls");
-                assertEquals(0, pastTheEdge(inner.getContent()), 0, platform + " the list stays inside its edges");
-                assertEquals(0, Scrolling.getOffset(inner), 0, platform + " the list stays at its top");
-                pull.motion.jumpTo(pull.motion.getCycleDuration());
-                pull.motion.stop();
+                for (var scheme : schemes(platform)) {
+                    var what = platform + " " + scheme;
+                    var inner = lines();
+                    var page = pulledPage(platform, scheme, inner);
+                    var pull = (PullToRefresh) page.getProperties().get(PullToRefresh.class);
+                    var indicator = page.getScene().getRoot().lookup(".pull-indicator");
+                    dragOnce(page, inner, 100);
+                    assertTrue(indicator.getTranslateY() > -40, what + " the page pulls");
+                    assertEquals(0, pastTheEdge(inner.getContent()), 0, what + " the list stays inside its edges");
+                    assertEquals(0, Scrolling.getOffset(inner), 0, what + " the list stays at its top");
+                    pull.motion.jumpTo(pull.motion.getCycleDuration());
+                    pull.motion.stop();
 
-                var plain = lines();
-                var plainPage = page(platform, plain);
-                dragOnce(plainPage, plain, 100);
-                if (platform == MobileOs.IOS) {
-                    assertTrue(pastTheEdge(plainPage.getContent()) > 0, platform + " without a pull the page goes past its top");
-                    var bounce = ((Scrolling) plainPage.getProperties().get(Scrolling.class)).bounce;
-                    SpringTransitions.interpolate(bounce, 1);
-                    bounce.stop();
-                } else {
-                    assertTrue(pastTheEdge(plain.getContent()) > 0, platform + " without a pull the list stretches");
-                    assertEquals(0, pastTheEdge(plainPage.getContent()), 0, platform + " and the page stays");
-                    var bounce = ((Scrolling) plain.getProperties().get(Scrolling.class)).bounce;
-                    SpringTransitions.interpolate(bounce, 1);
-                    bounce.stop();
+                    if (platform == MobileOs.ANDROID) {
+                        // down by 90 past the slop, then up by 160: 90 back to the pull's top and 70 on
+                        var turned = lines();
+                        var turnedPage = pulledPage(platform, scheme, turned);
+                        long[] nanos = clock(turnedPage);
+                        Scrolling.install(turned).nanoTime = () -> nanos[0];
+                        var line = ((VBox) turned.getContent()).getChildren().get(3);
+                        fire(line, MouseEvent.MOUSE_PRESSED, FINGER);
+                        for (double dy = 10; dy <= 100; dy += 10) {
+                            nanos[0] += TOUCH_NANOS;
+                            fire(line, MouseEvent.MOUSE_DRAGGED, FINGER + dy);
+                        }
+                        for (double dy = 90; dy >= -60; dy -= 10) {
+                            nanos[0] += TOUCH_NANOS;
+                            fire(line, MouseEvent.MOUSE_DRAGGED, FINGER + dy);
+                        }
+                        if (isCompose(platform, scheme)) {
+                            assertEquals(70, Scrolling.getOffset(turned), 1E-6, what + " the turn scrolls the list");
+                            assertEquals(0, Scrolling.getOffset(turnedPage), 0, what + " the page stays at its top");
+                        } else {
+                            assertEquals(70, Scrolling.getOffset(turnedPage), 1E-6, what + " the turn scrolls the page");
+                            assertEquals(0, Scrolling.getOffset(turned), 0, what + " the list stays at its top");
+                        }
+                        nanos[0] += 1_000_000_000L;
+                        fire(line, MouseEvent.MOUSE_RELEASED, FINGER - 60);
+                        var turnedPull = (PullToRefresh) turnedPage.getProperties().get(PullToRefresh.class);
+                        turnedPull.motion.jumpTo(turnedPull.motion.getCycleDuration());
+                        turnedPull.motion.stop();
+                    }
+
+                    var plain = lines();
+                    var plainPage = withScheme(page(platform, plain), scheme);
+                    dragOnce(plainPage, plain, 100);
+                    if (platform == MobileOs.IOS) {
+                        assertTrue(pastTheEdge(plainPage.getContent()) > 0, what + " without a pull the page goes past its top");
+                        var bounce = ((Scrolling) plainPage.getProperties().get(Scrolling.class)).bounce;
+                        SpringTransitions.interpolate(bounce, 1);
+                        bounce.stop();
+                    } else {
+                        assertTrue(pastTheEdge(plain.getContent()) > 0, what + " without a pull the list stretches");
+                        assertEquals(0, pastTheEdge(plainPage.getContent()), 0, what + " and the page stays");
+                        var bounce = ((Scrolling) plain.getProperties().get(Scrolling.class)).bounce;
+                        SpringTransitions.interpolate(bounce, 1);
+                        bounce.stop();
+                    }
                 }
             }
         });
+    }
+
+    // a page of the theme's scroller under the nodes with a pull to refresh, which the page's properties keep for the test
+    private static ScrollPane pulledPage(MobileOs platform, MobileTheme.AndroidMotion scheme, Node... nodes) {
+        var page = page(platform, nodes);
+        var scene = page.getScene();
+        scene.setRoot(new Region());
+        var pull = new PullToRefresh(page, page.getContent(), () -> true);
+        page.getProperties().put(PullToRefresh.class, pull);
+        scene.setRoot(pull.getArea());
+        FxPlatform.setAndroidMotion(scene, scheme);
+        pull.getArea().applyCss();
+        pull.getArea().layout();
+        return page;
+    }
+
+    // the motions of nested scrolling: UIKit's, and on Android the Views' of the easing scheme and Compose's of the others
+    private static List<MobileTheme.AndroidMotion> schemes(MobileOs platform) {
+        return platform == MobileOs.ANDROID
+                ? List.of(MobileTheme.AndroidMotion.EASING, MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE)
+                : List.of(MobileTheme.AndroidMotion.STANDARD);
+    }
+
+    private static boolean isCompose(MobileOs platform, MobileTheme.AndroidMotion scheme) {
+        return platform == MobileOs.ANDROID && scheme != MobileTheme.AndroidMotion.EASING;
+    }
+
+    // the page's scene in Android's motion scheme, which only android's motion reads
+    private static ScrollPane withScheme(ScrollPane page, MobileTheme.AndroidMotion scheme) {
+        FxPlatform.setAndroidMotion(page.getScene(), scheme);
+        page.getScene().getRoot().applyCss();
+        page.getScene().getRoot().layout();
+        return page;
     }
 
     // A UITextView in a UIScrollView on the iPhone and a Compose text field in a verticalScroll: a drag that starts with
@@ -1172,12 +1308,16 @@ public class ScrollingTest {
                     dragArea(page, area, 60);
                     assertEquals(0, Scrolling.getOffset(page), 0, what + " the page stays at its top");
                     assertEquals(0, Scrolling.getOffset(inner), 0, what + " the text stays at its top");
-                    // Compose's text field has no overscroll of its own, the page's verticalScroll stretches
-                    assertTrue(pastTheEdge(page.getContent()) > 0, what + " goes past it");
                     assertEquals(0, pastTheEdge(text), 0, what + " the text inside its edges");
-                    var stretchBounce = ((Scrolling) page.getProperties().get(Scrolling.class)).bounce;
-                    SpringTransitions.interpolate(stretchBounce, 1);
-                    stretchBounce.stop();
+                    if (platform == MobileOs.ANDROID) {
+                        // Compose's text field has no overscroll of its own and a parent never stretches for it
+                        assertEquals(0, pastTheEdge(page.getContent()), 0, what + " the page inside its edges");
+                    } else {
+                        assertTrue(pastTheEdge(page.getContent()) > 0, what + " goes past it");
+                        var stretchBounce = ((Scrolling) page.getProperties().get(Scrolling.class)).bounce;
+                        SpringTransitions.interpolate(stretchBounce, 1);
+                        stretchBounce.stop();
+                    }
 
                     scrollTo(page, 50);
                     scrollTo(inner, range - 20);
@@ -1214,9 +1354,10 @@ public class ScrollingTest {
     }
 
     // Compose's nested scrolling of a text field in a verticalScroll (TextFieldScroll.kt, ScrollableNode): what the text
-    // leaves at its end moves the page and stretches it at the page's end, a turn of the same finger takes the page's
-    // stretch back before the text, and a fling that reaches the text's end goes on as the page's. The iPhone's
-    // UITextView rubber-bands and bounces by itself, the page stays.
+    // leaves at its end moves the page, what the page cannot take goes nowhere (the field has no overscroll, the page's
+    // onPostScroll none), a turn of the same finger moves the text first, and a fling that reaches the text's end goes on
+    // as the page's, which ends at the page's end without a stretch. The iPhone's UITextView rubber-bands and bounces by
+    // itself, the page stays.
     @Test
     public void textAreaHandsItsEdgesToThePageOnCompose() throws Exception {
         FxPlatform.startOrAttach();
@@ -1239,7 +1380,6 @@ public class ScrollingTest {
                     var on = area.lookup(".content");
                     double range = text.getLayoutBounds().getHeight() - inner.getViewportBounds().getHeight();
                     double pageRange = page.getContent().getLayoutBounds().getHeight() - page.getViewportBounds().getHeight();
-                    double viewport = page.getViewportBounds().getHeight();
                     var outer = (Scrolling) page.getProperties().get(Scrolling.class);
 
                     // up by 90 past the slop: 20 to the text's end, 30 to the page's and 40 past it
@@ -1258,22 +1398,21 @@ public class ScrollingTest {
                     if (compose) {
                         assertEquals(0, pastTheEdge(text), 0, what + " inside it");
                         assertEquals(pageRange, Scrolling.getOffset(page), 1E-6, what + " the page at its end");
-                        assertEquals(Scrolling.stretch(40, viewport), pastTheEdge(page.getContent()), 1E-6, what + " and stretched");
+                        assertEquals(0, pastTheEdge(page.getContent()), 0, what + " and inside it");
                     } else {
                         assertTrue(pastTheEdge(text) > 0, what + " past it");
                         assertEquals(pageRange - 30, Scrolling.getOffset(page), 1E-6, what + " the page stays");
                         assertEquals(0, pastTheEdge(page.getContent()), 0, what + " inside its edges");
                     }
 
-                    // back down by 60: the page's stretch first, then the text
+                    // back down by 60, the text's
                     for (double dy = 90; dy >= 40; dy -= 10) {
                         nanos[0] += TOUCH_NANOS;
                         fire(on, MouseEvent.MOUSE_DRAGGED, y - dy);
                     }
                     if (compose) {
-                        assertEquals(0, pastTheEdge(page.getContent()), 0, what + " the page's stretch gone");
                         assertEquals(pageRange, Scrolling.getOffset(page), 1E-6, what + " the page stays at its end");
-                        assertEquals(range - 20, Scrolling.getOffset(inner), 1E-6, what + " the text takes the rest");
+                        assertEquals(range - 60, Scrolling.getOffset(inner), 1E-6, what + " the text follows the finger");
                     } else {
                         assertEquals(pageRange - 30, Scrolling.getOffset(page), 1E-6, what + " the page stays");
                     }
@@ -1304,9 +1443,37 @@ public class ScrollingTest {
                     assertEquals(Animation.Status.RUNNING, outer.fling.getStatus(), what + " the page goes on");
                     assertTrue(outer.fling.velocity > 0, what + " down the page at " + outer.fling.velocity);
                     assertTrue(land(page) > 0, what + " the page moved on");
+
+                    // the page's fling ends at the page's end, without a stretch
+                    scrollTo(page, pageRange - 30);
+                    scrollTo(inner, range - 150);
+                    flick(inner, on, false, 2000, 4, 1, 0);
+                    play(fling);
+                    assertEquals(Animation.Status.RUNNING, outer.fling.getStatus(), what + " the page goes on to its end");
+                    play(outer.fling);
+                    assertEquals(pageRange, Scrolling.getOffset(page), 1E-6, what + " the page at its end");
+                    assertEquals(Animation.Status.STOPPED, outer.bounce.getStatus(), what + " the page does not stretch");
+                    assertEquals(Animation.Status.STOPPED, scrolling.bounce.getStatus(), what + " nor the text");
+
+                    // with the page at its end the fling ends at the text's
+                    scrollTo(inner, range - 150);
+                    flick(inner, on, false, 2000, 4, 1, 0);
+                    play(fling);
+                    assertEquals(range, Scrolling.getOffset(inner), 1E-6, what + " the text at its end again");
+                    assertEquals(Animation.Status.STOPPED, outer.fling.getStatus(), what + " the page has no room");
+                    assertEquals(Animation.Status.STOPPED, outer.bounce.getStatus(), what + " the page stays inside its edges");
+                    assertEquals(Animation.Status.STOPPED, scrolling.bounce.getStatus(), what + " the text too");
                 }
             }
         });
+    }
+
+    // plays a fling frame by frame until it stops, at an edge or at its end
+    private static void play(Scrolling.Coast fling) {
+        double seconds = fling.getCycleDuration().toSeconds();
+        for (double t = FRAME_SECONDS; fling.getStatus() == Animation.Status.RUNNING; t += FRAME_SECONDS) {
+            fling.interpolate(Math.min(1, t / seconds));
+        }
     }
 
     // presses the middle of the area, drags it by the pixels in steps of 10, holds and lifts

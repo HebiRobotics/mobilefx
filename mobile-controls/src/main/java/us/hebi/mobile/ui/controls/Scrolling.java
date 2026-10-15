@@ -45,7 +45,9 @@ import java.util.function.LongSupplier;
  * count as a tap, a pressed row or button lets go once the drag scrolls ({@link Gestures#CANCELED}).
  * With -mobile-motion ios a control that the finger rested on keeps the touch, as in a UIScrollView.
  * A list of the same direction inside scrolls by itself when it overflows, e.g. the one in a sheet, a
- * shorter one leaves the drag to the outer one, and so does one at its end for a drag that starts there.
+ * shorter one leaves the drag to the outer one, and so does one at its end for a drag that starts there. On Android's
+ * Compose schemes the one inside keeps the drag also at its end and hands what it leaves to the nearest one around it
+ * of the same direction, which goes no further than its own edges, as Compose's nested scrolling.
  * <p>
  * Past an edge the content goes on like the theme's platform: UIScrollView's rubber band and bounce
  * for -mobile-motion ios, also for a list shorter than the screen, and the stretch of Android 12's
@@ -143,8 +145,8 @@ public class Scrolling {
     }
 
     /**
-     * Without an overscroll of its own on Android's Compose schemes, where what a drag or a fling leaves at an edge
-     * goes on in the scroller around it, as a Compose text field's in a verticalScroll (TextFieldScroll.kt)
+     * Without an overscroll of its own on Android's Compose schemes, what a drag or a fling leaves at an edge that the
+     * scroller around it cannot take goes nowhere, as a Compose text field's (TextFieldScroll.android.kt)
      */
     Scrolling asTextField() {
         textField = true;
@@ -375,11 +377,13 @@ public class Scrolling {
             }
             // A list inside keeps the drag, unless it starts at the list's end that way: then the content here goes on,
             // with UIKit's motion also past its own edge, as on an iPhone, and with Android's only short of it or into its
-            // own pull at the top, as on the S20 (both measured, nested scrolling hands the rest to the parent). A control
-            // that took the finger since the press keeps it too, e.g. a range slider's thumb once it is dragged.
+            // own pull at the top, as on the S20 (both measured, nested scrolling hands the rest to the parent). Compose's
+            // list keeps it also there, the child that gets the touch owns the gesture and hands the rest on (outer). A
+            // control that took the finger since the press keeps it too, e.g. a range slider's thumb once it is dragged.
             double toward = start - y;
             if (isClaimed(event.getTarget() instanceof Node node ? node : null, scroll, horizontal, toward)
-                    || nested && (!target.overflows() || android && target.atEdge(toward) && !(toward < 0 && pull != null))) {
+                    || nested && (!target.overflows() || compose()
+                    || android && target.atEdge(toward) && !(toward < 0 && pull != null))) {
                 start = Double.NaN;
                 return;
             }
@@ -426,13 +430,17 @@ public class Scrolling {
         if (letGo(velocity)) {
             return;
         }
-        var outer = outerOfTextField();
+        var outer = outer();
         if (outer != null && outer.letGo(velocity)) {
             hideBar.playFromStart();
         } else if (Math.abs(velocity) > minFling()) {
             fling.start(Math.max(-MAX_FLING, Math.min(MAX_FLING, velocity)));
         } else {
             rest(velocity);
+            // e.g. a top app bar's that the drag moved half way, Compose's onPostFling settles it
+            if (outer != null) {
+                outer.rest(velocity);
+            }
             hideBar.playFromStart();
         }
     }
@@ -455,36 +463,47 @@ public class Scrolling {
         return true;
     }
 
-    // the scroller that a text field's hands its edges to on Compose, null where it goes past them itself
-    private Scrolling outerOfTextField() {
-        if (!textField || !android || scheme() == MobileTheme.AndroidMotion.EASING) {
+    // the nearest scroller around this one that scrolls the same way and takes what it leaves at an edge on Compose,
+    // null where each goes past its own edges, on iOS and Views' easing scheme
+    private Scrolling outer() {
+        if (!compose()) {
             return null;
         }
         for (var node = scroll.getParent(); node != null; node = node.getParent()) {
             if (node.getProperties().get(Scrolling.class) instanceof Scrolling outer && outer.horizontal == horizontal) {
-                return outer;
+                return outer.scheme() != MobileTheme.AndroidMotion.EASING ? outer : null;
             }
         }
         return null;
     }
 
-    // Compose's nested scrolling of a text field (ScrollableNode dispatchPreScroll / dispatchPostScroll): the page's pull
-    // or stretch goes back first, then the text moves and what it leaves at its edge moves the page
-    private boolean handOn(Scrolling outer, double pixels) {
-        double past = outer.past;
-        if (outer.pulled != 0 || past * pixels < 0 && (past + pixels) * past > 0) {
-            return outer.scrollBy(pixels, true);
+    private boolean compose() {
+        return android && scheme() != MobileTheme.AndroidMotion.EASING;
+    }
+
+    // Compose's onPreScroll, a pull around this one goes back or a sheet below its largest detent goes up first
+    private boolean takesFirst(double pixels) {
+        return pull != null && (pulled != 0 || pixels > 0 && pull.roomUp() > 0);
+    }
+
+    /**
+     * Moves the content for a scroller inside, as Compose's onPostScroll (performRawScroll) without going past an edge,
+     * or into the pull at the top
+     *
+     * @return [px] that it could not take
+     */
+    private double takeNested(double pixels) {
+        if (pull != null && pixels < 0 && target.atEdge(-1)) {
+            scrollBy(pixels, true);
+            return 0;
         }
-        if (past * pixels < 0) {
-            outer.scrollBy(-past, true);
-            pixels += past;
-        }
-        double rest = target.move(pixels);
-        if (rest != 0) {
-            outer.showBar();
-            outer.scrollBy(rest, true);
-        }
-        return true;
+        showBar();
+        return target.move(pixels);
+    }
+
+    // whether a fling toward the side goes on here, Compose's onPostFling
+    private boolean takesFling(double side) {
+        return target.overflows() && !target.atEdge(side);
     }
 
     // [px/s] a slower release leaves the content where it is
@@ -659,9 +678,11 @@ public class Scrolling {
      * @return false when the content could not move any further that way
      */
     private boolean scrollBy(double pixels, boolean finger) {
-        var outer = finger ? outerOfTextField() : null;
-        if (outer != null) {
-            return handOn(outer, pixels);
+        // Compose's nested scrolling (ScrollingLogic.performScroll): the one around goes first for its pull, then this one
+        // and the one around for what this one leaves, and the rest past this one's edge
+        var outer = finger ? outer() : null;
+        if (outer != null && past == 0 && outer.pull != pull && outer.takesFirst(pixels)) {
+            return outer.scrollBy(pixels, true);
         }
         if (finger && pull != null && past == 0 && (pulled != 0 || (pixels < 0 && target.atEdge(-1)) || (pixels > 0 && pull.roomUp() > 0))) {
             double top = -pull.roomUp();
@@ -693,6 +714,9 @@ public class Scrolling {
         double before = target.position();
         // the pixels beyond the edge
         double rest = target.move(pixels);
+        if (outer != null && rest != 0) {
+            rest = outer.takeNested(rest);
+        }
         if (finger && rest != 0 && bouncesAt(rest, true)) {
             past = rest;
             showOverscroll(android ? past : rubberBand(past, viewport()));
@@ -706,7 +730,7 @@ public class Scrolling {
      * @param finger whether a finger moves it, which a pull takes at the top, a fling goes past it there too
      */
     private boolean bouncesAt(double side, boolean finger) {
-        if (!Motion.isOn(scroll) || viewport() <= 0 || (finger && side < 0 && pull != null)) {
+        if (!Motion.isOn(scroll) || viewport() <= 0 || (finger && side < 0 && pull != null) || (textField && android)) {
             return false;
         }
         // UIScrollView's alwaysBounceVertical, which lists set, but not where a pull owns the top
@@ -971,6 +995,14 @@ public class Scrolling {
          * @param velocity [px/s] of the content at the release, positive toward the end
          */
         void start(double velocity) {
+            start(velocity, null);
+        }
+
+        /**
+         * @param handedBy the scroller inside whose fling goes on here, null for this one's own
+         */
+        void start(double velocity, Scrolling handedBy) {
+            this.handedBy = handedBy;
             curve = android ? Motion.SCROLL_SPLINE : Motion.SCROLL_DECAY;
             way = curve.distance(velocity);
             done = 0;
@@ -1002,20 +1034,26 @@ public class Scrolling {
             done = at;
             velocity = (at - curve.position(way, seconds - SPEED_SECONDS)) / SPEED_SECONDS;
             boolean moved = scroll.getScene() != null && scrollBy(step, false);
-            // a text field's goes on as the page's at its edge, Compose's dispatchPostFling
-            var outer = fraction < 1 && target.atEdge(way) ? outerOfTextField() : null;
-            if (outer != null) {
+            // goes on as the one's around at its edge, Compose's dispatchPostFling
+            var outer = fraction < 1 && target.atEdge(way) ? outer() : null;
+            if (outer != null && outer.takesFling(way)) {
                 stop();
-                outer.fling.start(velocity);
+                outer.fling.start(velocity, Scrolling.this);
                 return;
             }
-            // a jump to the end, e.g. of finishTransitions, rests at the edge
-            if (moved && fraction < 1 && target.atEdge(way) && bouncesAt(way, false)) {
+            // a jump to the end, e.g. of finishTransitions, rests at the edge, and one that goes on for a scroller inside
+            // does not go past it (Compose's SideEffect scroll)
+            if (moved && fraction < 1 && target.atEdge(way) && (handedBy != null || bouncesAt(way, false))) {
                 stop();
                 if (edgeFling != null) {
                     edgeFling.accept(velocity);
                 }
-                absorb(velocity);
+                // what this one cannot take goes back to the stretch of the one inside, Compose's applyToFling
+                if (handedBy == null) {
+                    absorb(velocity);
+                } else if (handedBy.bouncesAt(way, false)) {
+                    handedBy.absorb(velocity);
+                }
                 return;
             }
             if (!moved || fraction >= 1) {
@@ -1025,6 +1063,7 @@ public class Scrolling {
         }
 
         private Fling curve;
+        private Scrolling handedBy;
         // [px] to where the fling ends, and how far along it the content is
         private double way;
         private double done;
