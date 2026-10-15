@@ -1,13 +1,20 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ObjectPropertyBase;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
+import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -26,10 +33,17 @@ public class IconButton extends StackPane {
         getStyleClass().add("icon-button");
         setAccessibleRole(AccessibleRole.BUTTON);
         icon.addListener((obs, old, value) -> {
-            if (value == null) {
-                getChildren().clear();
-            } else {
-                getChildren().setAll(value.create());
+            getChildren().remove(iconNode);
+            iconNode = value == null ? null : value.create();
+            if (iconNode != null) {
+                getChildren().add(0, iconNode);
+            }
+        });
+        badge.addListener((obs, old, value) -> {
+            getChildren().remove(badgeLabel);
+            badgeLabel = value == null ? null : badge(value);
+            if (badgeLabel != null) {
+                getChildren().add(badgeLabel);
             }
         });
         Gestures.install(this).onTap(this::fire);
@@ -54,6 +68,54 @@ public class IconButton extends StackPane {
     }
 
     /**
+     * Shown at the icon's top trailing corner as Compose's BadgedBox: null for none, "" for a dot, else the text,
+     * e.g. a count that the app formats
+     */
+    public final StringProperty badgeProperty() {
+        return badge;
+    }
+
+    public final String getBadge() {
+        return badge.get();
+    }
+
+    public final void setBadge(String value) {
+        badge.set(value);
+    }
+
+    /**
+     * Whether a tap flips {@link #selectedProperty()} before the action, as Compose's IconToggleButton. Also the
+     * pseudo-class :toggle, under which the style class filled has Compose's unselected container.
+     */
+    public final BooleanProperty toggleProperty() {
+        return toggle;
+    }
+
+    public final boolean isToggle() {
+        return toggle.get();
+    }
+
+    public final void setToggle(boolean value) {
+        toggle.set(value);
+    }
+
+    /**
+     * The pseudo-class :selected, the icon in the tint. The style classes filled, tonal and outlined are Compose's
+     * variants.
+     */
+    public final BooleanProperty selectedProperty() {
+        return selected;
+    }
+
+    public final boolean isSelected() {
+        return selected.get();
+    }
+
+    public final void setSelected(boolean value) {
+        selected.set(value);
+    }
+
+    /**
      * Called by a tap
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onActionProperty() {
@@ -69,13 +131,59 @@ public class IconButton extends StackPane {
     }
 
     private void fire() {
+        if (isToggle()) {
+            setSelected(!isSelected());
+        }
         fireEvent(new ActionEvent(this, this));
     }
 
     @Override
+    protected void layoutChildren() {
+        super.layoutChildren();
+        if (badgeLabel != null && iconNode != null) {
+            layoutBadge(badgeLabel, iconNode);
+        }
+    }
+
+    // A badge of a tab or an icon button, laid out by its parent with layoutBadge
+    static Label badge(String value) {
+        var label = new Label(value);
+        if (value.isEmpty()) {
+            label.getStyleClass().setAll("badge-dot");
+        } else {
+            label.getStyleClass().setAll("badge-count", TextRole.COUNT.styleClass());
+        }
+        label.setManaged(false);
+        label.setMouseTransparent(true);
+        return label;
+    }
+
+    // The badge's bottom leading corner on the icon's top trailing corner, and from there by its translate from the
+    // stylesheet as BadgedBox's offsets. Laid out from the left, which mirrors with the parent under RTL.
+    static void layoutBadge(Label badge, Node icon) {
+        badge.autosize();
+        var box = icon.getLayoutBounds();
+        badge.relocate(icon.getLayoutX() + box.getMaxX(), icon.getLayoutY() + box.getMinY() - badge.getHeight());
+    }
+
+    // What a screen reader says for a text with a badge
+    static String withBadge(String text, String badge) {
+        if (badge == null) {
+            return text;
+        }
+        return text + ", " + (badge.isEmpty() ? "new items" : badge);
+    }
+
+    @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
-        if (attribute == AccessibleAttribute.TEXT && getAccessibleText() == null && getIcon() != null) {
-            return getIcon().getText();
+        if (attribute == AccessibleAttribute.TEXT) {
+            String text = getAccessibleText() != null ? getAccessibleText() : getIcon() != null ? getIcon().getText() : null;
+            if (text != null) {
+                return withBadge(text, getBadge());
+            }
+        }
+        if (attribute == AccessibleAttribute.SELECTED && isToggle()) {
+            return isSelected();
         }
         return super.queryAccessibleAttribute(attribute, parameters);
     }
@@ -88,6 +196,22 @@ public class IconButton extends StackPane {
     }
 
     private final ObjectProperty<Icon> icon = new SimpleObjectProperty<>(this, "icon");
+    private final StringProperty badge = new SimpleStringProperty(this, "badge");
+    private Node iconNode;
+    private Label badgeLabel;
+    private final BooleanProperty toggle = new SimpleBooleanProperty(this, "toggle") {
+        @Override
+        protected void invalidated() {
+            pseudoClassStateChanged(TOGGLE, get());
+        }
+    };
+    private final BooleanProperty selected = new SimpleBooleanProperty(this, "selected") {
+        @Override
+        protected void invalidated() {
+            pseudoClassStateChanged(SELECTED, get());
+            notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
+        }
+    };
     private final ObjectProperty<EventHandler<ActionEvent>> onAction = new ObjectPropertyBase<>() {
         @Override
         protected void invalidated() {
@@ -104,5 +228,8 @@ public class IconButton extends StackPane {
             return "onAction";
         }
     };
+
+    private static final PseudoClass TOGGLE = PseudoClass.getPseudoClass("toggle");
+    private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
 
 }

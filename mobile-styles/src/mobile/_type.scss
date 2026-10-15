@@ -20,6 +20,7 @@ $type-ios: (
   small: 13px, // Footnote, field names and problems
   caption: 12px, // Caption 1
   badge: 12px, // Caption 1
+  count: 13px, // the number on a tab's or an icon's badge, UITabBarItem's badge from memory
   tab: 10px, // the tab bar
   title: 17px, // the navigation bar, semibold
   display: 22px, // Title 2
@@ -39,6 +40,7 @@ $type-android: (
   small: 12px, // Body Small
   caption: 12px, // Body Small
   badge: 11px, // Label Small
+  count: 11px, // Label Small of Compose's Badge
   tab: 12px, // Label Medium of the navigation bar
   title: 22px, // Title Large of the top app bar, regular
   display: 24px, // Headline Small

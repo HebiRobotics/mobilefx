@@ -233,10 +233,22 @@ public class Shell extends StackPane {
     }
 
     public void select(String name) {
-        select(tabs.stream()
+        select(tab(name));
+    }
+
+    /**
+     * A badge at the tab's icon as UITabBarItem.badgeValue and Compose's BadgedBox: null for none, "" for a dot, else
+     * the text, e.g. a count that the app formats
+     */
+    public void setTabBadge(String tabName, String value) {
+        tab(tabName).setBadge(value);
+    }
+
+    private Tab tab(String name) {
+        return tabs.stream()
                 .filter(tab -> tab.name.equalsIgnoreCase(name))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("no tab " + name)));
+                .orElseThrow(() -> new IllegalArgumentException("no tab " + name));
     }
 
     public void push(Page page) {
@@ -1090,7 +1102,16 @@ public class Shell extends StackPane {
         Tab(String name, Icon icon, Page root) {
             this.name = name;
             stack.push(root);
-            var pill = new StackPane(icon.create());
+            var iconNode = icon.create();
+            pill = new StackPane(iconNode) {
+                @Override
+                protected void layoutChildren() {
+                    super.layoutChildren();
+                    if (badge != null) {
+                        IconButton.layoutBadge(badge, iconNode);
+                    }
+                }
+            };
             pill.getStyleClass().add("pill");
             var label = new Label(name);
             label.getStyleClass().add(TextRole.TAB.styleClass());
@@ -1116,9 +1137,20 @@ public class Shell extends StackPane {
             button.setAccessibleText(name);
         }
 
+        void setBadge(String value) {
+            pill.getChildren().remove(badge);
+            badge = value == null ? null : IconButton.badge(value);
+            if (badge != null) {
+                pill.getChildren().add(badge);
+            }
+            button.setAccessibleText(IconButton.withBadge(name, value));
+        }
+
         final String name;
         final Deque<Page> stack = new ArrayDeque<>();
         final VBox button;
+        private final StackPane pill;
+        private Label badge;
 
     }
 

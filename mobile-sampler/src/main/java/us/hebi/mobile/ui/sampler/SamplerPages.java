@@ -259,10 +259,25 @@ public class SamplerPages {
         var menu = new MenuButton("Menu", null, new MenuItem("One"), new MenuItem("Two"));
         var split = new SplitMenuButton(new MenuItem("One"), new MenuItem("Two"));
         split.setText("Split");
+        // off and on, in Compose's standard, filled, tonal and outlined looks
+        var iconToggles = new ArrayList<Node>();
+        for (String variant : new String[]{null, "filled", "tonal", "outlined"}) {
+            for (boolean selected : new boolean[]{false, true}) {
+                var button = new IconButton(Icons.CHECK, () -> {
+                });
+                button.setToggle(true);
+                button.setSelected(selected);
+                if (variant != null) {
+                    button.getStyleClass().add(variant);
+                }
+                iconToggles.add(button);
+            }
+        }
         return column(
                 section("Button"), flow(new Button("Button"), defaultButton, accent, success, danger, flat, disabled),
                 section("ToggleButton, MenuButton, SplitMenuButton"), flow(toggle, new ToggleButton("Off"), menu, split),
                 section("Hyperlink"), flow(new Hyperlink("A link"), visited(new Hyperlink("Visited"))),
+                section("IconButton toggles"), flow(iconToggles.toArray(Node[]::new)),
                 section("FloatingActionButton"),
                 flow(new FloatingActionButton(Icons.ADD, () -> {
                 }).withStyle("small"), new FloatingActionButton(Icons.ADD, () -> {
@@ -844,6 +859,9 @@ public class SamplerPages {
         actions.getStyleClass().add("flat");
         actions.setOnAction(event -> actionSheet().show(actions));
         first.getTopAppBar().setActions(actions);
+        // a dot and a count, the sample shell has two tabs
+        shell.setTabBadge("First", "");
+        shell.setTabBadge("Second", "3");
         return new MobileRoot(shell);
     }
 
@@ -942,7 +960,12 @@ public class SamplerPages {
         var push = listItem("With a bottom app bar", null, ListItem.Accessory.DISCLOSURE);
         push.gestures().onTap(() -> shell.push(toolbar));
         recordings.content.getChildren().add(push);
-        shell.addTab("Large title", Icons.CHECK, new ScrollPage("Modules", TopAppBar.TitleSize.LARGE));
+        var modules = new ScrollPage("Modules", TopAppBar.TitleSize.LARGE);
+        var updates = new IconButton(Icons.REFRESH, () -> {
+        });
+        updates.setBadge("12");
+        modules.getTopAppBar().setActions(updates);
+        shell.addTab("Large title", Icons.CHECK, modules);
         shell.addTab("Bottom app bar", Icons.REFRESH, recordings);
         var entering = new ScrollPage("Modules", TopAppBar.TitleSize.SMALL);
         entering.getTopAppBar().setScrollBehavior(TopAppBar.ScrollBehavior.ENTER_ALWAYS);

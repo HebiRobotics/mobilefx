@@ -23,6 +23,7 @@ enum TextRole {
     SMALL(13, 12),
     CAPTION(12, 12),
     BADGE(12, 11),
+    COUNT(13, 11),
     TAB(10, 12),
     TITLE(17, 22),
     DISPLAY(22, 24),

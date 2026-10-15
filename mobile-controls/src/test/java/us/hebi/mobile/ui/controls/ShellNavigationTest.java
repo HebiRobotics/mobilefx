@@ -10,6 +10,7 @@ import javafx.event.EventType;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
@@ -44,7 +45,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * finger's samples decides, the side sheet that a navigation
  * closes, the order of back, the jump under reduced motion and on finishTransitions, the cached page of
  * Material's fade through, the drawer's close as
- * measured on Android, what a screen reader sees, and the back icon of the theme
+ * measured on Android, the tabs' badges, what a screen reader sees, and the back icon of the theme
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -790,6 +791,50 @@ public class ShellNavigationTest {
             assertEquals(1, incoming.getScaleX(), "jumped there");
             assertFalse(incoming.isCache(), "not cached after finishTransitions");
             assertEquals(CacheHint.DEFAULT, incoming.getCacheHint());
+        });
+    }
+
+    // UITabBarItem's badgeValue and Compose's BadgedBox in NavigationBarItem at the icon's top trailing corner, a dot
+    // for "", also under RTL, and the tab's reader text with it
+    @Test
+    public void tabBadges() {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                boolean ios = platform == MobileOs.IOS;
+                var shell = shell(platform, 393, true);
+                var second = (Region) shell.lookup("#tab-second");
+                assertNull(second.lookup(".badge-count"), platform.toString());
+
+                shell.setTabBadge("Second", "3");
+                layOut(shell, 393);
+                var count = (Label) second.lookup(".badge-count");
+                assertEquals("3", count.getText());
+                var icon = inScene(second.lookup(".icon"));
+                var bounds = inScene(count);
+                assertEquals(ios ? 18 : 16, count.getMinHeight(), platform.toString());
+                assertEquals(icon.getMaxX() - (ios ? 9 : 12), bounds.getMinX(), 0.01, platform.toString());
+                assertEquals(icon.getMinY() + (ios ? 9 : 14), bounds.getMaxY(), 0.01, platform.toString());
+                assertEquals("Second, 3", second.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+
+                shell.setTabBadge("second", "");
+                layOut(shell, 393);
+                assertNull(second.lookup(".badge-count"));
+                assertEquals(ios ? 10 : 6, inScene(second.lookup(".badge-dot")).getWidth(), platform.toString());
+                assertEquals("Second, new items", second.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+
+                shell.setTabBadge("Second", null);
+                layOut(shell, 393);
+                assertNull(second.lookup(".badge-dot"));
+                assertEquals("Second", second.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+                assertThrows(IllegalArgumentException.class, () -> shell.setTabBadge("Third", "1"));
+
+                shell.setTabBadge("Second", "3");
+                shell.getScene().getRoot().setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
+                layOut(shell, 393);
+                icon = inScene(second.lookup(".icon"));
+                bounds = inScene(second.lookup(".badge-count"));
+                assertEquals(icon.getMinX() + (ios ? 9 : 12), bounds.getMaxX(), 0.01, platform + " mirrored");
+            }
         });
     }
 

@@ -20,6 +20,8 @@ $button-height: 34px !default;
 $button-radius: shape.$radius-full !default;
 $button-padding-x: 14px !default;
 $button-inset: math.div($min-target - $button-height, 2);
+// behind a selected icon button of the standard look, which Compose leaves without a container
+$icon-button-selected-bg: transparent !default;
 // the durations of Motion.java
 $motion-short: 100ms;
 $motion-medium: 200ms;
@@ -177,6 +179,18 @@ $tab-capsule-icon-top: 5px !default;
 $tab-capsule-label-gap: 0 !default;
 $tab-capsule-outline-margin: $tab-capsule-margin - $tab-capsule-outline-width;
 $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-item-overlap;
+// the badge on a tab's or an icon button's icon: the dot, the capsule of a count, its least width, and the space
+// beside its text, the count's font, and where the dot and the count lie from their bottom leading corner on the
+// icon's top trailing corner
+$badge-dot-size: 10px !default;
+$badge-height: 18px !default;
+$badge-padding-x: 5px !default;
+$badge-font-family: $medium-font-family !default;
+$badge-font-weight: $medium-font-weight !default;
+$badge-dot-offset-x: -5px !default;
+$badge-dot-offset-y: 5px !default;
+$badge-offset-x: -9px !default;
+$badge-offset-y: 9px !default;
 
 // the outline and the fill of UITextField's rect, $inset from the top and the bottom of the node that draws them
 // an icon's box, Icons draws the glyph into it
@@ -1367,11 +1381,102 @@ $ios-safe-area-bottom: 34px !default;
 
   &:active {
     -fx-background-color: -color-bg-pressed;
+    -color-icon-button-pressed: -color-bg-pressed;
   }
 
   &:disabled {
     -fx-opacity: 0.4;
   }
+}
+
+// A toggle's selected state and Compose's variants of IconButtonTokens, FilledIconButtonTokens,
+// FilledTonalIconButtonTokens and OutlinedIconButtonTokens (v0_103) on the button's capsule in the target, 40 dp on
+// Android, UIButton's 34 pt on iOS. A press lies over the container.
+.icon-button {
+  -color-icon-button-bg: transparent;
+  -color-icon-button-fg: -color-fg-muted;
+  -color-icon-button-pressed: transparent;
+
+  &:selected, &.filled, &.tonal, &.outlined {
+    -fx-background-color: -color-icon-button-bg, -color-icon-button-pressed;
+    -fx-background-insets: $button-inset;
+  }
+
+  &:selected {
+    -color-icon-button-bg: $icon-button-selected-bg;
+
+    .icon {
+      -fx-border-color: -color-accent-fg;
+    }
+  }
+
+  &.filled, &.tonal, &.outlined {
+    .icon {
+      -fx-border-color: -color-icon-button-fg;
+    }
+  }
+
+  &.filled, &.filled:toggle:selected {
+    -color-icon-button-bg: -color-accent-emphasis;
+    -color-icon-button-fg: -color-fg-emphasis;
+  }
+
+  // FilledIconToggleButton's unselected container, surfaceContainer
+  &.filled:toggle {
+    -color-icon-button-bg: -color-bg-overlay;
+    -color-icon-button-fg: -color-fg-muted;
+  }
+
+  &.tonal {
+    -color-icon-button-bg: -color-neutral-muted;
+    -color-icon-button-fg: -color-fg-default;
+  }
+
+  // secondary and onSecondary
+  &.tonal:selected {
+    -color-icon-button-bg: -color-neutral-emphasis;
+    -color-icon-button-fg: -color-fg-emphasis;
+  }
+
+  &.outlined {
+    -fx-border-color: -color-border-muted;
+    -fx-border-width: 1px;
+    -fx-border-insets: $button-inset;
+    -fx-border-radius: shape.$radius-full;
+  }
+
+  // inverseSurface without the outline
+  &.outlined:selected {
+    -fx-border-color: transparent;
+    -color-icon-button-bg: -color-neutral-emphasis-plus;
+    -color-icon-button-fg: -color-bg-default;
+  }
+}
+
+// IconButton and Shell lay a badge out at the icon's corner, the translate moves it from there and mirrors with the
+// layout under RTL
+.badge-dot, .badge-count {
+  -fx-background-color: -color-danger-fg;
+  -fx-background-radius: shape.$radius-full;
+}
+
+.badge-dot {
+  @include icon-size($badge-dot-size);
+  -fx-translate-x: $badge-dot-offset-x;
+  -fx-translate-y: $badge-dot-offset-y;
+}
+
+.badge-count {
+  -fx-min-width: $badge-height;
+  -fx-min-height: $badge-height;
+  -fx-padding: 0 $badge-padding-x;
+  -fx-alignment: center;
+  -fx-text-fill: -color-fg-emphasis;
+  -fx-font-family: $badge-font-family;
+  -fx-font-weight: $badge-font-weight;
+  -fx-translate-x: $badge-offset-x;
+  -fx-translate-y: $badge-offset-y;
+  @include type(count);
 }
 
 /* Lists */

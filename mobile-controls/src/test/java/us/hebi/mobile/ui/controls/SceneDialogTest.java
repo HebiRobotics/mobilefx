@@ -36,6 +36,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -219,6 +220,47 @@ public class SceneDialogTest {
             assertTrue(barBounds.getMaxY() >= dismiss.localToScene(dismiss.getLayoutBounds()).getMaxY() - 0.5,
                     "the bar grew for both");
             assertTrue(pane.localToScene(pane.getLayoutBounds()).getMaxY() >= barBounds.getMaxY() - 0.5, "inside the card");
+        });
+    }
+
+    // The row's own padding and the gap from the button order leave the buttons less than the bar: the sampler's
+    // two actions in cards of 280 to 312 dp each keep their whole label, also on two rows 24 dp from the card's
+    // trailing edge as Compose's, and OK and Cancel stay side by side in the narrowest
+    @Test
+    public void androidButtonsKeepTheirLabels() throws Exception {
+        for (double hostWidth = 320; hostWidth <= 440; hostWidth += 8) {
+            var delete = new ButtonType("Delete all downloaded files", ButtonBar.ButtonData.OK_DONE);
+            var pane = showAndroid(() -> SceneDialog.message("Long actions", "Two that do not fit side by side.", delete,
+                    ButtonType.CANCEL), hostWidth);
+            for (var type : List.of(delete, ButtonType.CANCEL)) {
+                var button = (Button) pane.lookupButton(type);
+                assertEquals(button.prefWidth(-1), button.getWidth(), 1, hostWidth + ": " + button.getText());
+            }
+            var confirm = pane.lookupButton(delete);
+            assertEquals(pane.localToScene(pane.getLayoutBounds()).getMaxX() - 24,
+                    confirm.localToScene(confirm.getLayoutBounds()).getMaxX(), 1, hostWidth + ": at the trailing edge");
+        }
+        var pane = showAndroid(() -> SceneDialog.message("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL), 320);
+        assertEquals(sceneY(pane.lookupButton(ButtonType.OK)), sceneY(pane.lookupButton(ButtonType.CANCEL)), "side by side");
+    }
+
+    private static DialogPane showAndroid(Supplier<SceneDialog> dialogs, double hostWidth) throws Exception {
+        return FxPlatform.runAndWait(() -> {
+            var host = new MobileRoot();
+            var scene = new Scene(host, hostWidth, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(true);
+            // laid out before it shows, as on a page
+            host.applyCss();
+            host.layout();
+            var dialog = dialogs.get();
+            dialog.show(host, result -> {
+            });
+            for (int i = 0; i < 3; i++) {
+                host.applyCss();
+                host.layout();
+            }
+            return dialog.getDialogPane();
         });
     }
 
@@ -477,7 +519,8 @@ public class SceneDialogTest {
                 for (DialogPane pane : List.of(message.getDialogPane(), alert.getDialogPane())) {
                     String at = platform + (pane == alert.getDialogPane() ? " alert" : " message");
                     var title = pane.lookup(".header-panel > .label");
-                    assertEquals(platform == MobileOs.IOS ? 30 : 8, sceneX(title) - sceneX(pane), 0, at + " title");
+                    assertEquals(platform == MobileOs.IOS ? 30 : 24, sceneX(title) - sceneX(pane), 0, at + " title");
+                    assertEquals(platform == MobileOs.IOS ? 22 : 24, sceneY(title) - sceneY(pane), 0, at + " title from the top");
                     var bar = pane.lookup(".button-bar > .container");
                     double barInset = platform == MobileOs.IOS ? 0 : 8;
                     assertEquals(barInset, sceneX(bar) - sceneX(pane), 0, at + " buttons");

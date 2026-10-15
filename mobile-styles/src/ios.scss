@@ -101,7 +101,19 @@
   // UIDatePicker's compact date, from memory, not measured
   $date-picker-height: 36px,
   $date-picker-radius: shape.$radius-medium,
-  $date-picker-padding-x: 11px
+  $date-picker-padding-x: 11px,
+  // UITabBarItem's badge from memory, not measured: a capsule of 18 pt in the regular weight, its middle on the
+  // icon's corner for one digit. An empty badgeValue shows the dot.
+  $badge-dot-size: 10px,
+  $badge-height: 18px,
+  $badge-padding-x: 5px,
+  $badge-font-weight: normal,
+  $badge-dot-offset-x: -5px,
+  $badge-dot-offset-y: 5px,
+  $badge-offset-x: -9px,
+  $badge-offset-y: 9px,
+  // UIKit has no stock look for a selected icon button, ours is the tab bar's selected item
+  $icon-button-selected-bg: -color-accent-subtle
 );
 // UITableViewCell of iOS 27, 53 pt and 69.33 pt with a subtitle, a third line not measured. The title in the
 // regular weight, the 1 pt separator ends at the trailing margin. A plain list's section header is a 28 pt band.

@@ -45,6 +45,8 @@ $title-font-family: null !default;
 $title-font-weight: null !default;
 // the space under its text, which lifts the text in its height
 $title-padding-bottom: 0 !default;
+$title-role: section !default;
+$title-color: -color-fg-muted !default;
 $shadow-radius: 32px !default;
 $shadow-offset-y: 8px !default;
 // the closed box of a ComboBox and a ChoiceBox: selected for the selected value's width, widest for the
@@ -114,12 +116,12 @@ $list-max-width: null !default;
     }
   }
 
-  // UIMenu's inline section title. Material's menu has none, there it is drawn as a navigation drawer's
-  // headline, Title Small in Medium. Muted in place of AtlantaFX's dimmed disabled item.
+  // UIMenu's inline section title, muted, and Compose's DropdownMenuGroupLabel, Label Large in the menu's
+  // content colour. In place of AtlantaFX's dimmed disabled item.
   .menu-item.title {
     -fx-pref-height: $title-height;
     -fx-opacity: 1;
-    @include type(section);
+    @include type($title-role);
 
     &:active {
       -fx-background-color: transparent;
@@ -128,7 +130,7 @@ $list-max-width: null !default;
     // the row centres its label whatever the row's padding
     > .label {
       -fx-padding: 0 0 $title-padding-bottom 0;
-      -fx-text-fill: -color-fg-muted;
+      -fx-text-fill: $title-color;
       -fx-font-family: $title-font-family;
       -fx-font-weight: $title-font-weight;
     }
@@ -141,10 +143,10 @@ $list-max-width: null !default;
     -fx-pref-height: $title-height;
     -fx-padding: 0 $row-padding-x $title-padding-bottom
       ($row-padding-x + if($ios, math.ceil(px($check-before) + px($check-size) + px($check-after)), 0px));
-    -fx-text-fill: -color-fg-muted;
+    -fx-text-fill: $title-color;
     -fx-font-family: $title-font-family;
     -fx-font-weight: $title-font-weight;
-    @include type(section);
+    @include type($title-role);
   }
 
   .separator-menu-item {

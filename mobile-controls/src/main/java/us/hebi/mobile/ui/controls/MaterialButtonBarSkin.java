@@ -50,7 +50,7 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         if (rows.size() < 2) {
             return super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
         }
-        double height = (rows.size() - 1) * ROW_SPACING;
+        double height = row.snappedTopInset() + (rows.size() - 1) * ROW_SPACING + row.snappedBottomInset();
         for (List<Node> buttons : rows) {
             height += rowHeight(buttons);
         }
@@ -73,9 +73,9 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         if (!stacked) {
             return;
         }
-        double top = 0;
+        double top = row.snappedTopInset();
         for (List<Node> buttons : rows) {
-            double right = row.getWidth();
+            double right = row.getWidth() - row.snappedRightInset();
             double rowHeight = rowHeight(buttons);
             for (Node button : buttons) {
                 double buttonWidth = width(button);
@@ -96,6 +96,13 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         var shown = row.getChildren().stream()
                 .filter(node -> node.isVisible() && getSkinnable().getButtons().contains(node))
                 .toList();
+        // what the row leaves them: its padding, and the gaps from the button order at their least width
+        width -= row.snappedLeftInset() + row.snappedRightInset();
+        for (Node node : row.getChildren()) {
+            if (node.isManaged() && !getSkinnable().getButtons().contains(node)) {
+                width -= snapSizeX(node.minWidth(-1)) + BUTTON_SPACING;
+            }
+        }
         List<Node> current = new ArrayList<>();
         double used = 0;
         for (Node button : shown.reversed()) {

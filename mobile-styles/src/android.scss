@@ -101,7 +101,16 @@
   // (NavigationBarVerticalItemTokens) on every scheme, where Views' NavigationBarView (MDC 1.13) had 64 dp
   $tab-bar-hairline: false,
   $tab-pill-padding: 4px 16px,
-  $tab-pill-width: 56px
+  $tab-pill-width: 56px,
+  // Compose's Badge (BadgeTokens v0_103): a dot of 6 dp, a count 16 dp tall with 4 dp beside its text, BadgedBox's
+  // BadgeOffset of 6 dp and BadgeWithContentHorizontalOffset 12 dp, BadgeWithContentVerticalOffset 14 dp
+  $badge-dot-size: 6px,
+  $badge-height: 16px,
+  $badge-padding-x: 4px,
+  $badge-dot-offset-x: -6px,
+  $badge-dot-offset-y: 6px,
+  $badge-offset-x: -12px,
+  $badge-offset-y: 14px
 );
 // Material 3's one-, two- and three-line list items, the headline in the regular weight, and the
 // list subheader of 48 dp in Title Small at the rows' 16 dp
@@ -141,7 +150,11 @@
   $shadow-offset-y: 2px,
   $box-width: widest,
   // the selected item of a ChoiceBox's or ComboBox's menu in a container colour
-  $color-selected: -color-neutral-muted
+  $color-selected: -color-neutral-muted,
+  // Compose's DropdownMenuGroupLabel (androidx-main eeb1531, 2026-10-15): Label Large in the group's content
+  // colour (onSurface), 32 dp tall, the text centred and at the rows' start
+  $title-role: label,
+  $title-color: -color-fg-default
 );
 // android.widget.Magnifier on a Samsung S20 (Android 13): 100 x 48 dp, its lower edge 19 dp above the line's
 // middle. The Android 16 phone (Android 16) has the same box 8.6 dp above the line's top, within 1 dp of that, and
@@ -296,7 +309,9 @@
   $min-width: 280px,
   $pref-width: 312px,
   $max-width: 560px,
-  $padding: 8px
+  $padding: 8px,
+  $header-padding: 16px 24px 0 24px,
+  $content-padding-top: 16px
 );
 @use "mobile/wheel-picker" with (
   $item-height: 32px,
