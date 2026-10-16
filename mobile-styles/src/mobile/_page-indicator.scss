@@ -1,0 +1,42 @@
+// PageIndicator, UIPageControl on iOS and the dots of Compose's pager samples on Android, one set of rules: dots of
+// $dot-size, $dot-pitch from centre to centre, the current one in -color-page-indicator-current, the others in
+// -color-page-indicator-dot, in a row $height tall with $padding-x beside the dots, behind them while a finger
+// scrubs a capsule in -color-page-indicator-capsule.
+@use "shape";
+
+$height: 26px !default;
+$dot-size: 7px !default;
+$dot-pitch: 16px !default;
+$padding-x: 6px !default;
+$max-dots: 7 !default;
+// the capsule's fade, not measured
+$capsule-fade: 200ms !default;
+
+.page-indicator {
+  -color-page-indicator-dot: -color-fg-subtle;
+  -color-page-indicator-current: -color-fg-default;
+  -color-page-indicator-capsule: -color-neutral-muted;
+  -mobile-max-dots: $max-dots;
+  -fx-min-height: $height;
+  -fx-pref-height: $height;
+  -fx-padding: 0 $padding-x;
+  -fx-background-color: transparent;
+  -fx-background-radius: shape.$radius-full;
+  transition: -fx-background-color $capsule-fade ease-out;
+
+  &:scrubbing {
+    -fx-background-color: -color-page-indicator-capsule;
+  }
+
+  > .dot {
+    -fx-pref-width: $dot-pitch;
+    -fx-pref-height: $dot-pitch;
+    -fx-background-color: -color-page-indicator-dot;
+    -fx-background-insets: ($dot-pitch - $dot-size) * 0.5;
+    -fx-background-radius: shape.$radius-full;
+
+    &:selected {
+      -fx-background-color: -color-page-indicator-current;
+    }
+  }
+}

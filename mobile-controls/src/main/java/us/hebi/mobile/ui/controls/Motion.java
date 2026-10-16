@@ -243,6 +243,9 @@ public class Motion {
     static final Spring CAROUSEL = new Spring(0.40, 1.0);
     // a calendar onto the next month after a chevron or a swipe, on Android LONG with STANDARD, not measured
     static final Spring CALENDAR = new Spring(0.40, 1.0);
+    // a section that opens or closes, SwiftUI's default spring of a DisclosureGroup (duration 0.5, no bounce) from
+    // memory, on Android LONG with STANDARD for Compose's expandVertically, not measured
+    static final Spring DISCLOSURE = new Spring(0.50, 1.0);
     // UIActivityIndicatorView's turn in eight steps, not measured
     static final Duration ACTIVITY_TURN = Duration.millis(1000);
     // a segment across an indeterminate bar, which UIProgressView does not have

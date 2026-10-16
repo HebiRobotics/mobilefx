@@ -354,6 +354,17 @@
 // iOS has no date picker dialog, Compose's DatePickerDialog for an app that shows one, the DatePicker keeps the
 // compact calendar
 @use "mobile/date-picker-dialog";
+// SwiftUI's DisclosureGroup in a list: a row of 44 pt with the tint's chevron at its end, right and then down,
+// separators of a hairline, from memory, not measured
+@use "mobile/titled-pane" with (
+  $title-height: 44px,
+  $padding-x: 16px,
+  $title-role: body,
+  $chevron-color: -color-accent-fg,
+  $chevron-rotate: 0,
+  $chevron-rotate-expanded: 90,
+  $divider-width: math.div(1px, 3)
+);
 // Material 3's FAB, iOS has none and Shell shows its action in a bar instead
 @use "mobile/fab" with (
   $target: 44px,
@@ -420,6 +431,14 @@
   $small-item-width: 56px,
   $spacing: 8px,
   $radius: shape.$radius-large
+);
+// UIPageControl: 7 pt dots 16 pt apart in a row of 26 pt, a window of 7 dots for more pages, from memory, not measured
+@use "mobile/page-indicator" with (
+  $height: 26px,
+  $dot-size: 7px,
+  $dot-pitch: 16px,
+  $padding-x: 6px,
+  $max-dots: 7
 );
 @use "mobile/progress" with (
   $platform: ios,

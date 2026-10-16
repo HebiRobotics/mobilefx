@@ -65,7 +65,7 @@ public class DatePickerDialog extends SceneDialog {
     public DatePickerDialog(LocalDate value) {
         super(new DialogPane());
         getStyleClass().add("date-picker-dialog");
-        locale = Locale.getDefault(Locale.Category.FORMAT);
+        var locale = Locale.getDefault(Locale.Category.FORMAT);
         headlineFormat = DateTimeFormatter.ofLocalizedPattern("yMMMd").withLocale(locale);
         inputPattern = inputPattern(TimePicker.localizedPattern(FormatStyle.SHORT, null));
         inputFormat = DateTimeFormatter.ofPattern(inputPattern, locale);
@@ -264,7 +264,6 @@ public class DatePickerDialog extends SceneDialog {
         return pattern.endsWith(".") ? pattern.substring(0, pattern.length() - 1) : pattern;
     }
 
-    private final Locale locale;
     private final DateTimeFormatter headlineFormat;
     private final String inputPattern;
     private final DateTimeFormatter inputFormat;

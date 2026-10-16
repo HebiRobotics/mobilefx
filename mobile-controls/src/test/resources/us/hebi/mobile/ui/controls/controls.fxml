@@ -20,6 +20,7 @@
         <Label text="First"/>
         <Label text="Second"/>
     </Carousel>
+    <PageIndicator fx:id="pageIndicator" carousel="$carousel"/>
     <ColorGrid fx:id="colorGrid"/>
     <ListItem fx:id="listItem" title="Arm" subtitle="3 modules" accessory="DISCLOSURE"/>
     <NavigationDrawer fx:id="navigationDrawer" title="Destinations">

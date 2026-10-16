@@ -9,6 +9,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
+import javafx.scene.control.Accordion;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
@@ -40,6 +41,7 @@ import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TitledPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
@@ -73,6 +75,7 @@ import us.hebi.mobile.ui.controls.ListItem;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.NavigationDrawer;
 import us.hebi.mobile.ui.controls.Page;
+import us.hebi.mobile.ui.controls.PageIndicator;
 import us.hebi.mobile.ui.controls.Popover;
 import us.hebi.mobile.ui.controls.PullToRefresh;
 import us.hebi.mobile.ui.controls.RangeSlider;
@@ -171,7 +174,8 @@ public class SamplerPages {
                 new SamplerPage(CONTROLS, "Pickers", () -> merged(pickers(), part("Date and time", dateAndTime()))),
                 new SamplerPage(CONTROLS, "Calendar", SamplerPages::calendar),
                 new SamplerPage(MENUS, "Menus", () -> merged(menus(), part("Context menu", contextMenu()))),
-                new SamplerPage(LISTS, "Lists", () -> refreshing(merged(lists(), part("List items", listItems()), part("Library rows", libraryRows())))),
+                new SamplerPage(LISTS, "Lists", () -> refreshing(merged(lists(), part("List items", listItems()), part("Library rows", libraryRows()),
+                        part("Sections", sections())))),
                 new SamplerPage(LISTS, "Long list", SamplerPages::longList),
                 new SamplerPage(LISTS, "Cards", () -> merged(cards(), part("Carousel", carousels()))),
                 new SamplerPage(LISTS, "Forms", () -> refreshing(forms())),
@@ -478,11 +482,14 @@ public class SamplerPages {
     private static Region carousels() {
         var end = carousel(Carousel.Layout.MULTI_BROWSE, 160);
         end.setIndex(end.getItems().size() - 1);
+        // last, so the carousels above stay where the phone scripts find them
+        var paged = carousel(Carousel.Layout.HERO, 200);
         return column(
                 section("Carousel, multi-browse"), carousel(Carousel.Layout.MULTI_BROWSE, 160),
                 section("Carousel, multi-browse at the end"), end,
                 section("Carousel, hero"), carousel(Carousel.Layout.HERO, 200),
-                section("Carousel, uncontained"), carousel(Carousel.Layout.UNCONTAINED, 120));
+                section("Carousel, uncontained"), carousel(Carousel.Layout.UNCONTAINED, 120),
+                section("Carousel, hero, with a PageIndicator"), paged, new StackPane(new PageIndicator(paged)));
     }
 
     // the three that open a menu, to tap, the button's with a submenu last
@@ -809,6 +816,20 @@ public class SamplerPages {
         var content = new VBox(bar, contextual, row, selected, setting, swipe);
         content.getStyleClass().add("page");
         return content;
+    }
+
+    // TitledPane and Accordion as expandable sections
+    private static Region sections() {
+        var closed = new TitledPane("TitledPane, closed", new Label("Shown after a tap on the title"));
+        closed.setExpanded(false);
+        var accordion = new Accordion(
+                new TitledPane("Arm", new Label("Three modules")),
+                new TitledPane("Gripper", new Label("One module")),
+                new TitledPane("Wheels", new Label("Four modules")));
+        accordion.setExpandedPane(accordion.getPanes().get(0));
+        return column(
+                section("TitledPane"), new TitledPane("TitledPane, open", new Label("Its content under the title")), closed,
+                section("Accordion, one section open at a time"), accordion);
     }
 
     private static Region listItems() {

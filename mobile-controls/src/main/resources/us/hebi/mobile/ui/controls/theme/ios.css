@@ -7943,6 +7943,53 @@ Text {
   -fx-padding: 0 6px 0 0;
 }
 
+/* generated from mobile-styles/src/ios.scss by the build, do not edit */
+.titled-pane {
+  -fx-skin: "us.hebi.mobile.ui.controls.DisclosureTitledPaneSkin";
+  -mobile-chevron-rotate: 0;
+  -mobile-chevron-rotate-expanded: 90;
+}
+.titled-pane > .title, .titled-pane:expanded > .title, .titled-pane:collapsed > .title {
+  -fx-min-height: 44px;
+  -fx-pref-height: 44px;
+  -fx-padding: 0 16px;
+  -fx-spacing: 16px;
+  -fx-background-color: transparent;
+  -fx-background-insets: 0;
+  -fx-background-radius: 0;
+}
+.titled-pane > .title:active, .titled-pane:expanded > .title:active, .titled-pane:collapsed > .title:active {
+  -fx-background-color: -color-bg-pressed;
+}
+.titled-pane > .title > .text, .titled-pane:expanded > .title > .text, .titled-pane:collapsed > .title > .text {
+  -fx-text-fill: -color-fg-default;
+}
+.titled-pane > .title > .text, .titled-pane:expanded > .title > .text, .titled-pane:collapsed > .title > .text, .type-body {
+  -fx-font-size: 17px;
+}
+
+.titled-pane > .title > .arrow-button, .titled-pane:expanded > .title > .arrow-button, .titled-pane:collapsed > .title > .arrow-button {
+  -fx-background-color: transparent;
+  -fx-padding: 0;
+}
+.titled-pane > .title > .arrow-button > .icon, .titled-pane:expanded > .title > .arrow-button > .icon, .titled-pane:collapsed > .title > .arrow-button > .icon {
+  -fx-border-color: -color-accent-fg;
+}
+.titled-pane > .content {
+  -fx-border-width: 0;
+  -fx-background-color: transparent;
+  -fx-background-radius: 0;
+  -fx-padding: 0 16px 8px 16px;
+}
+
+.accordion {
+  -fx-skin: "us.hebi.mobile.ui.controls.DisclosureAccordionSkin";
+}
+.accordion > .titled-pane {
+  -fx-border-color: -color-border-muted;
+  -fx-border-width: 0 0 0.3333333333px 0;
+}
+
 .button.fab {
   -color-fab-bg: -color-accent-subtle;
   -color-fab-fg: -color-accent-fg;
@@ -8211,6 +8258,32 @@ Text {
   -fx-pref-width: 186px;
   -fx-background-color: -color-carousel-item-bg;
   -fx-background-radius: 18px;
+}
+
+.page-indicator {
+  -color-page-indicator-dot: -color-fg-subtle;
+  -color-page-indicator-current: -color-fg-default;
+  -color-page-indicator-capsule: -color-neutral-muted;
+  -mobile-max-dots: 7;
+  -fx-min-height: 26px;
+  -fx-pref-height: 26px;
+  -fx-padding: 0 6px;
+  -fx-background-color: transparent;
+  -fx-background-radius: 999px;
+  transition: -fx-background-color 200ms ease-out;
+}
+.page-indicator:scrubbing {
+  -fx-background-color: -color-page-indicator-capsule;
+}
+.page-indicator > .dot {
+  -fx-pref-width: 16px;
+  -fx-pref-height: 16px;
+  -fx-background-color: -color-page-indicator-dot;
+  -fx-background-insets: 4.5px;
+  -fx-background-radius: 999px;
+}
+.page-indicator > .dot:selected {
+  -fx-background-color: -color-page-indicator-current;
 }
 
 .progress-bar {

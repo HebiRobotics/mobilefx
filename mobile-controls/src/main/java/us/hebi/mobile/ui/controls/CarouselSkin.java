@@ -122,6 +122,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
         this.width = width;
         this.height = height;
         arrange();
+        getSkinnable().setPageCount(items.isEmpty() ? 0 : (int) Math.round(maxPosition) + 1);
         if (!tracking && !isMoving()) {
             double rest = clamp(position);
             if (rest != position) {

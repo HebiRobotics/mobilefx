@@ -1,8 +1,11 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.beans.DefaultProperty;
+import javafx.beans.InvalidationListener;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyIntegerProperty;
+import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
@@ -50,6 +53,7 @@ public class Carousel extends Control {
     public Carousel() {
         getStyleClass().add("carousel");
         setAccessibleRole(AccessibleRole.LIST_VIEW);
+        items.addListener((InvalidationListener) obs -> pageCount.set(items.size()));
     }
 
     public Carousel(Collection<? extends Node> items) {
@@ -92,6 +96,22 @@ public class Carousel extends Control {
         index.set(value);
     }
 
+    /**
+     * How many indexes it comes to rest on, e.g. the dots of a {@link PageIndicator}: fewer than items where the last
+     * ones rest at the end together. The skin counts them at its layout, the items until then.
+     */
+    public final ReadOnlyIntegerProperty pageCountProperty() {
+        return pageCount.getReadOnlyProperty();
+    }
+
+    public final int getPageCount() {
+        return pageCount.get();
+    }
+
+    final void setPageCount(int value) {
+        pageCount.set(value);
+    }
+
     @Override
     public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
         switch (action) {
@@ -113,5 +133,6 @@ public class Carousel extends Control {
     private final ObservableList<Node> items = FXCollections.observableArrayList();
     private final ObjectProperty<Layout> layout = new SimpleObjectProperty<>(this, "layout", Layout.MULTI_BROWSE);
     private final IntegerProperty index = new SimpleIntegerProperty(this, "index", 0);
+    private final ReadOnlyIntegerWrapper pageCount = new ReadOnlyIntegerWrapper(this, "pageCount");
 
 }
