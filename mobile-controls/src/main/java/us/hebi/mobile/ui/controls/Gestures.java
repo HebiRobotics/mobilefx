@@ -210,7 +210,7 @@ public class Gestures {
         claimed = null;
     }
 
-    // Lets go without the fade of a release: :canceled until the next press, whose rules leave the fade out, as
+    // Lets go without the fade of a release: :canceled for the next CSS pass, whose rules leave the fade out, as
     // _list-item.scss on iOS. A fade that has started runs on, so a finger that leaves the slop cancels it too.
     private void cancelPressed() {
         if (!pressed) {
@@ -218,6 +218,11 @@ public class Gestures {
         }
         node.pseudoClassStateChanged(CANCELED_STATE, true);
         setPressed(false);
+        // at rest after that pass, so no fade starts and a later deselect fades; without a root until the next press
+        var root = MobileRoot.of(node);
+        if (root != null) {
+            root.afterNextCss(() -> node.pseudoClassStateChanged(CANCELED_STATE, false));
+        }
     }
 
     private static Optional<Swipe> swipe(Point2D delta) {
@@ -257,7 +262,7 @@ public class Gestures {
     public static final String TAPPABLE = "tappable";
     // not :pressed, which JavaFX sets on every node of the press chain, so the row lit up under its bulb
     public static final PseudoClass ACTIVE = PseudoClass.getPseudoClass("active");
-    // only while a canceled press lets go
+    // only for the CSS pass in which a canceled press lets go
     private static final PseudoClass CANCELED_STATE = PseudoClass.getPseudoClass("canceled");
     public static final Duration LONG_PRESS = Duration.millis(450);
     // the platforms use about 8 dp before a touch counts as a drag

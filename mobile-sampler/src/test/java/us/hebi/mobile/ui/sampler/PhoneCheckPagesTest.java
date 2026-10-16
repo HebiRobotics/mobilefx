@@ -42,7 +42,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobile.ui.controls.FxPlatform;
-import us.hebi.mobile.ui.controls.KeyboardLift;
 import us.hebi.mobile.ui.controls.ListItem;
 import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
@@ -640,7 +639,6 @@ public class PhoneCheckPagesTest {
                     .filter(control -> value.equals(control.getText())).findFirst().orElseThrow());
             var scene = FxPlatform.runAndWait(field::getScene);
             var scroll = FxPlatform.runAndWait(() -> (ScrollPane) scene.lookup(".scroll-pane"));
-            var lift = new KeyboardLift(scroll);
             var picked = new ArrayList<Node>();
             EventHandler<MouseEvent> onPressed = event -> picked.add(event.getPickResult().getIntersectedNode());
             try {
@@ -651,7 +649,6 @@ public class PhoneCheckPagesTest {
                     scroll.setVvalue(50 / (scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight()));
                     // the phone sampler's keyboard, about the iPhone's with its bar of words
                     field.focusedProperty().addListener((obs, old, focused) -> {
-                        lift.setKeyboard(focused ? KEYBOARD : 0, Duration.ZERO, Interpolator.LINEAR);
                         MobileRoot.of(field).setKeyboard(focused ? KEYBOARD : 0, Duration.ZERO, Interpolator.LINEAR);
                     });
                 });

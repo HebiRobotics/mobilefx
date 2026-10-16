@@ -73,13 +73,7 @@ MobileFxPlatform.setBackHandler(shell::back);
 stage.setScene(new Scene(root));
 ```
 
-A page that is not in a shell gets the same from a `KeyboardLift` on its `ScrollPane`, which pads the scroll pane's bottom up to the keyboard and scrolls the focused text field into view, or the caret of a text area taller than the room. Its `setKeyboard` takes the keyboard's overlap of the scene as `MobileFxPlatform` reports it.
-
-```java
-var lift = new KeyboardLift(scroll);
-MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) ->
-        lift.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve()));
-```
+A page that is not in a shell gets the same from the root itself: it pads the bottom of the `ScrollPane` around the focused text field up to the keyboard and scrolls the field into view, or the caret of a text area taller than the room. The app sets the keyboard once, on the root.
 
 ### Page
 

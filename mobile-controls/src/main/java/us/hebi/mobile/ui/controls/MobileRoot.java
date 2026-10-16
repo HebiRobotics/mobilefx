@@ -26,6 +26,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Control;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.ContextMenuEvent;
@@ -93,6 +94,7 @@ public class MobileRoot extends Region {
             Platform.requestNextPulse();
         });
         preLayoutHooks.add(this::layKeyboardOut);
+        postLayoutHooks.add(this::runAfterCss);
         // before Control's own handler, which shows the menu in a window
         addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, this::onContextMenuRequested);
         // on the scene, since without a focus owner the key event targets the scene and never reaches the root
@@ -195,8 +197,9 @@ public class MobileRoot extends Region {
     }
 
     /**
-     * Tells the overlays about the keyboard in step with the system's own animation, on iOS with UIKit's spring
-     * whatever the duration and curve, as {@link KeyboardLift#setKeyboard} does
+     * Tells the overlays, shells and the ScrollPane around a focused field of the content about the keyboard in step
+     * with the system's own animation: on Android with the duration and curve, on iOS with UIKit's spring for the
+     * keyboard, which the notification's duration and curve do not describe
      *
      * @param height [px] the keyboard's overlap of the scene from its bottom edge, 0 when it hides
      */
@@ -269,6 +272,20 @@ public class MobileRoot extends Region {
 
     public void removePostLayoutHook(Runnable hook) {
         postLayoutHooks.remove(hook);
+    }
+
+    // Runs once after the next CSS pass, to take back a state that pass had to see, e.g. Gestures' :canceled. From an
+    // event or before the CSS pass only.
+    void afterNextCss(Runnable action) {
+        afterCss.add(action);
+    }
+
+    private void runAfterCss() {
+        if (!afterCss.isEmpty()) {
+            var actions = List.copyOf(afterCss);
+            afterCss.clear();
+            actions.forEach(Runnable::run);
+        }
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -378,21 +395,13 @@ public class MobileRoot extends Region {
         }
     }
 
-    // the lift's keyboard changed, for the next pre-layout
-    void keyboardChanged(KeyboardLift lift) {
-        if (!keyboardLifts.contains(lift)) {
-            keyboardLifts.add(lift);
-        }
-    }
-
     // A frame of the keyboard after the pulse's animations: the paddings of the overlays, shells and lifts, one
     // layout, then the scroll positions. Before CSS, as StickyHeader and TopAppBar's :scrolled follow those.
     private void layKeyboardOut() {
-        if (!keyboardChanged && keyboardShells.isEmpty() && keyboardLifts.isEmpty()) {
+        if (!keyboardChanged && keyboardShells.isEmpty() && !liftChanged) {
             return;
         }
         boolean overlays = keyboardChanged && moveOverlays();
-        keyboardChanged = false;
         var shells = new ArrayList<Shell>();
         for (Shell shell : keyboardShells) {
             // one that moved to another root was laid out there, one that changed otherwise measures after its layout
@@ -400,14 +409,10 @@ public class MobileRoot extends Region {
                 shells.add(shell);
             }
         }
-        var lifts = new ArrayList<KeyboardLift>();
-        for (KeyboardLift lift : keyboardLifts) {
-            if (lift.pad()) {
-                lifts.add(lift);
-            }
-        }
+        var lifts = keyboardChanged || liftChanged ? padScroll() : List.<KeyboardLift>of();
+        keyboardChanged = false;
+        liftChanged = false;
         keyboardShells.clear();
-        keyboardLifts.clear();
         if (!overlays && shells.isEmpty() && lifts.isEmpty()) {
             return;
         }
@@ -417,6 +422,50 @@ public class MobileRoot extends Region {
         if (overlays) {
             revealFocusOwner();
         }
+    }
+
+    // The ScrollPane around the focused field of the content pads up to the keyboard, one it left drops its lift in
+    // the same frame. While the keyboard hides after the field lost the focus, the lifted one follows it down. The
+    // lifts that changed, for their reveal after the layout.
+    private List<KeyboardLift> padScroll() {
+        double height = keyboard.get();
+        var focused = getScene() == null ? null : getScene().getFocusOwner();
+        var scroll = height <= 0 ? null
+                : KeyboardLift.takesText(focused) ? scrollOf(focused)
+                : lift == null ? null : lift.scroll();
+        var lifts = new ArrayList<KeyboardLift>(2);
+        if (lift != null && lift.scroll() != scroll) {
+            // one that left the root keeps no lift either, but is not laid out with it
+            if (lift.pad(0) && of(lift.scroll()) == this) {
+                lifts.add(lift);
+            }
+            lift = null;
+        }
+        if (scroll != null) {
+            if (lift == null) {
+                lift = new KeyboardLift(scroll);
+            }
+            if (lift.pad(height)) {
+                lifts.add(lift);
+            }
+        }
+        return lifts;
+    }
+
+    // The ScrollPane nearest the field in the content, null for a field of an overlay, of a shell's pages, which
+    // the shell pads, or of another root. Up from the field, a text control's own scroll pane is not on the way.
+    private ScrollPane scrollOf(Node field) {
+        ScrollPane scroll = null;
+        Node child = field;
+        for (Node node = field.getParent(); node != this; child = node, node = node.getParent()) {
+            if (node == null || node instanceof MobileRoot || node instanceof Shell shell && shell.pageOf(field) != null) {
+                return null;
+            }
+            if (scroll == null && node instanceof ScrollPane pane) {
+                scroll = pane;
+            }
+        }
+        return child == getContent() ? scroll : null;
     }
 
     // A sheet stays a gap above the keyboard and a side sheet's body ends above it. Any other overlay places
@@ -446,10 +495,17 @@ public class MobileRoot extends Region {
         }
     }
 
-    // the next field under the keyboard while it is up
+    // the next field under the keyboard while it is up, one under another scroll pane moves the lift in the pre-layout
     private void onFocusOwner() {
         if (keyboard.get() > 0) {
             revealFocusOwner();
+            var focused = getScene().getFocusOwner();
+            if (KeyboardLift.takesText(focused) && scrollOf(focused) != (lift == null ? null : lift.scroll())) {
+                liftChanged = true;
+                Platform.requestNextPulse();
+            } else if (lift != null) {
+                KeyboardLift.revealFocusOwner(lift.scroll());
+            }
         }
     }
 
@@ -681,12 +737,15 @@ public class MobileRoot extends Region {
     private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
     private final Hooks preLayoutHooks = new Hooks();
     private final Hooks postLayoutHooks = new Hooks();
+    private final List<Runnable> afterCss = new ArrayList<>();
     private Scene hookedScene;
     private Animation keyboardMotion;
     // what the keyboard changed since the last pre-layout, see layKeyboardOut
     private boolean keyboardChanged;
     private final List<Shell> keyboardShells = new ArrayList<>();
-    private final List<KeyboardLift> keyboardLifts = new ArrayList<>();
+    // the ScrollPane of the content that the keyboard pads, see padScroll
+    private KeyboardLift lift;
+    private boolean liftChanged;
     private final StyleableBooleanProperty tooltips = new SimpleStyleableBooleanProperty(TOOLTIPS, this, "tooltips", true);
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
 

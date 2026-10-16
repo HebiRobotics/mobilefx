@@ -234,7 +234,15 @@ public class Skeleton extends Region {
     private void place() {
         var lines = new ArrayList<Bounds>();
         var images = new ArrayList<Bounds>();
-        redact(collect(lines, images));
+        var before = redacted;
+        var redacting = collect(lines, images);
+        redact(redacting);
+        // text and images that came after the CSS pass, e.g. a skin's text or a list's new cells, hide in this frame
+        for (Node node : redacting.keySet()) {
+            if (!before.containsKey(node)) {
+                node.applyCss();
+            }
+        }
         placeholders.clear();
         double inset = lineInset.get();
         for (Bounds line : lines) {

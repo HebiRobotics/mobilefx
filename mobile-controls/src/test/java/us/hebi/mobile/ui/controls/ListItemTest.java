@@ -212,7 +212,8 @@ public class ListItemTest {
     public void iosHighlightFadesUnlessCanceled() throws Exception {
         var row = row("Row", null);
         FxPlatform.showScene(() -> {
-            var scene = new Scene(new VBox(row), 393, 600);
+            // under a root, which takes :canceled back after the pass that saw it
+            var scene = new Scene(new MobileRoot(new VBox(row)), 393, 600);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             scene.getPreferences().setReducedMotion(false);
             return scene;
@@ -238,7 +239,7 @@ public class ListItemTest {
             row.applyCss();
             assertEquals(rest, fill(row.getBackground()), "gone with the cancel");
         });
-        FxPlatform.waitForEvents();
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !row.getPseudoClassStates().contains(CANCELED)));
         assertEquals(rest, FxPlatform.runAndWait(() -> fill(row.getBackground())), "and stays gone");
 
         // a finger that leaves the slop sideways, before a scroll takes it
@@ -258,11 +259,43 @@ public class ListItemTest {
         // the next release fades again
         FxPlatform.runAndWait(() -> {
             press(row);
-            assertFalse(row.getPseudoClassStates().contains(CANCELED), "until the next press");
             row.applyCss();
             release(row);
             row.applyCss();
             assertNotEquals(rest, fill(row.getBackground()), "fades after a release");
+        });
+    }
+
+    // a row whose press a scroll took fades a later deselect like its neighbours, not at once
+    @TestFx
+    public void iosDeselectFadesAfterCancel() throws Exception {
+        var row = row("Row", null);
+        var neighbour = row("Neighbour", null);
+        FxPlatform.showScene(() -> {
+            var scene = new Scene(new MobileRoot(new VBox(row, neighbour)), 393, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(false);
+            return scene;
+        }, 393, 600);
+        FxPlatform.waitForEvents();
+        var rest = FxPlatform.runAndWait(() -> fill(row.getBackground()));
+        FxPlatform.runAndWait(() -> {
+            press(row);
+            row.applyCss();
+            Event.fireEvent(row, new Event(Gestures.CANCELED));
+            row.applyCss();
+            assertEquals(rest, fill(row.getBackground()), "gone with the cancel");
+            row.setSelected(true);
+            neighbour.setSelected(true);
+        });
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() ->
+                !rest.equals(fill(row.getBackground())) && fill(row.getBackground()).equals(fill(neighbour.getBackground()))));
+        FxPlatform.runAndWait(() -> {
+            row.setSelected(false);
+            neighbour.setSelected(false);
+            row.getParent().applyCss();
+            assertEquals(fill(neighbour.getBackground()), fill(row.getBackground()), "as the neighbour");
+            assertNotEquals(rest, fill(row.getBackground()), "fades the deselect");
         });
     }
 

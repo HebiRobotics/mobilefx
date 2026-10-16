@@ -24,8 +24,8 @@ import java.util.Collections;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The keyboard keeps a focused field of a page in a plain ScrollPane above it, also one focused while it is up,
- * the last one and a TextArea taller than the room by its caret, a field clear of it stays where it is, and its
+ * The root's keyboard keeps a focused field of a page in a plain ScrollPane above it, also one focused while it is
+ * up, the last one and a TextArea taller than the room by its caret, a field clear of it stays where it is, and its
  * hiding restores the padding and the scroll position
  *
  * @author Florian Enner
@@ -49,14 +49,14 @@ public class KeyboardLiftTest {
                         .filter(node -> bounds(node).getMaxY() > HEIGHT - KEYBOARD && bounds(node).getMaxY() < bounds(scroll).getMaxY())
                         .findFirst().orElseThrow();
                 field.requestFocus();
-                var lift = new KeyboardLift(scroll);
+                var root = MobileRoot.of(scroll);
 
-                lift.setKeyboard(KEYBOARD, Duration.millis(250), Motion.STANDARD);
+                root.setKeyboard(KEYBOARD, Duration.millis(250), Motion.STANDARD);
                 layOut(scroll);
                 assertTrue(bounds(field).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard at " + bounds(field));
                 assertTrue(bounds(field).getMinY() >= bounds(scroll).getMinY(), platform + " still in the viewport");
 
-                lift.setKeyboard(0, Duration.millis(250), Motion.STANDARD);
+                root.setKeyboard(0, Duration.millis(250), Motion.STANDARD);
                 layOut(scroll);
                 assertEquals(PADDING, scroll.getPadding(), platform + " restored");
             });
@@ -78,13 +78,13 @@ public class KeyboardLiftTest {
                 field.requestFocus();
                 double y = bounds(field).getMinY();
                 double offset = offset(scroll);
-                var lift = new KeyboardLift(scroll);
+                var root = MobileRoot.of(scroll);
 
-                lift.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                root.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                 layOut(scroll);
                 assertEquals(y, bounds(field).getMinY(), 0.5, platform + " unmoved with the keyboard");
 
-                lift.setKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                root.setKeyboard(0, Duration.ZERO, Motion.STANDARD);
                 layOut(scroll);
                 assertEquals(offset, offset(scroll), 0.5, platform + " scrolled as before");
                 assertEquals(y, bounds(field).getMinY(), 0.5, platform + " unmoved after the keyboard");
@@ -100,8 +100,8 @@ public class KeyboardLiftTest {
                 var scroll = page(platform, fields);
                 var first = fields.getChildren().get(0);
                 first.requestFocus();
-                var lift = new KeyboardLift(scroll);
-                lift.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                var root = MobileRoot.of(scroll);
+                root.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                 layOut(scroll);
                 // tapped while the keyboard is up, as the next field of a form
                 var next = fields.getChildren().stream()
@@ -113,7 +113,7 @@ public class KeyboardLiftTest {
                 assertTrue(bounds(next).getMaxY() + Shell.KEYBOARD_GAP <= HEIGHT - KEYBOARD + 0.5, platform + " above the keyboard at " + bounds(next));
                 double y = bounds(next).getMinY();
 
-                lift.setKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                root.setKeyboard(0, Duration.ZERO, Motion.STANDARD);
                 layOut(scroll);
                 assertEquals(y, bounds(next).getMinY(), 0.5, platform + " stays after the keyboard");
             });
@@ -127,9 +127,9 @@ public class KeyboardLiftTest {
             var scroll = page(MobileOs.ANDROID, fields);
             var last = fields.getChildren().get(fields.getChildren().size() - 1);
             last.requestFocus();
-            var lift = new KeyboardLift(scroll);
+            var root = MobileRoot.of(scroll);
 
-            lift.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+            root.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
             layOut(scroll);
             assertTrue(bounds(last).getMaxY() <= HEIGHT - KEYBOARD, "above the keyboard at " + bounds(last));
             // the safe area below the page is under the keyboard first
@@ -147,13 +147,13 @@ public class KeyboardLiftTest {
                 double end = fields.getHeight() - scroll.getViewportBounds().getHeight();
                 var last = fields.getChildren().get(fields.getChildren().size() - 1);
                 last.requestFocus();
-                var lift = new KeyboardLift(scroll);
+                var root = MobileRoot.of(scroll);
 
-                lift.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                root.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                 layOut(scroll);
                 assertTrue(offset(scroll) > end + Shell.KEYBOARD_GAP, platform + " scrolled into the keyboard's room, " + offset(scroll) + " of " + end);
 
-                lift.setKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                root.setKeyboard(0, Duration.ZERO, Motion.STANDARD);
                 layOut(scroll);
                 assertEquals(PADDING, scroll.getPadding(), platform + " restored");
                 assertEquals(end, offset(scroll), 0.5, platform + " at its end");
@@ -174,9 +174,9 @@ public class KeyboardLiftTest {
                 area.requestFocus();
                 area.positionCaret(0);
                 assertTrue(bounds(area).getMinY() > HEIGHT - KEYBOARD, "the keyboard would cover it");
-                var lift = new KeyboardLift(scroll);
+                var root = MobileRoot.of(scroll);
 
-                lift.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                root.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                 layOut(scroll);
                 var shown = bounds(area);
                 assertTrue(shown.getHeight() > HEIGHT - KEYBOARD, "taller than the room");
@@ -198,7 +198,7 @@ public class KeyboardLiftTest {
             area.requestFocus();
             area.end();
 
-            new KeyboardLift(scroll).setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+            MobileRoot.of(scroll).setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
             layOut(scroll);
             var caret = bounds(area.lookup(".caret"));
             assertTrue(caret.getMinY() >= bounds(scroll).getMinY(), "caret in the viewport at " + caret);
@@ -221,7 +221,7 @@ public class KeyboardLiftTest {
                 assertTrue(bounds(form).getMaxY() > HEIGHT - KEYBOARD, "the keyboard would cover it");
                 form.getField().requestFocus();
 
-                new KeyboardLift(scroll).setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                MobileRoot.of(scroll).setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                 layOut(scroll);
                 var line = bounds(form.lookup(".footer"));
                 assertTrue(line.getMaxY() + Shell.KEYBOARD_GAP <= HEIGHT - KEYBOARD + 0.5, platform + " supporting line above the keyboard at " + line);
@@ -238,9 +238,9 @@ public class KeyboardLiftTest {
             fields.getChildren().add(fields.getChildren().size() - 2, area);
             var scroll = page(MobileOs.IOS, fields);
             area.requestFocus();
-            var lift = new KeyboardLift(scroll);
+            var root = MobileRoot.of(scroll);
 
-            lift.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+            root.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
             layOut(scroll);
             assertTrue(bounds(area).getMaxY() <= HEIGHT - KEYBOARD, "above the keyboard at " + bounds(area));
         });
@@ -262,9 +262,9 @@ public class KeyboardLiftTest {
                 assertTrue(bounds(owner).getMaxY() > HEIGHT - KEYBOARD, "the keyboard would cover it");
                 // the control takes the focus for its editor
                 owner.requestFocus();
-                var lift = new KeyboardLift(scroll);
+                var root = MobileRoot.of(scroll);
 
-                lift.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                root.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                 layOut(scroll);
                 assertTrue(bounds(owner).getMaxY() <= HEIGHT - KEYBOARD, owner.getClass().getSimpleName() + " above the keyboard at " + bounds(owner));
             });
@@ -295,16 +295,17 @@ public class KeyboardLiftTest {
         return fields;
     }
 
-    // as the sampler's phone host: the root padded by the safe area, under reduced motion so the keyboard jumps
-    // on the test stage, where the focused text area shows its caret
+    // as the sampler's phone host: the app in a root, padded by the safe area, under reduced motion so the keyboard
+    // jumps on the test stage, where the focused text area shows its caret
     private static ScrollPane page(MobileOs platform, VBox fields) {
         var scroll = new ScrollPane(fields);
         scroll.setFitToWidth(true);
         scroll.setPadding(PADDING);
         var top = new Region();
         top.setPrefHeight(80);
-        var root = new BorderPane(scroll, top, null, null, null);
-        root.setPadding(new Insets(0, 0, SAFE_BOTTOM, 0));
+        var frame = new BorderPane(scroll, top, null, null, null);
+        frame.setPadding(new Insets(0, 0, SAFE_BOTTOM, 0));
+        var root = new MobileRoot(frame);
         try {
             FxPlatform.showScene(() -> {
                 var scene = new Scene(root, WIDTH, HEIGHT);

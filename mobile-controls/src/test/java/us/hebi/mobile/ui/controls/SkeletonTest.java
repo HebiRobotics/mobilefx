@@ -101,6 +101,19 @@ public class SkeletonTest {
                 placeholders(skeleton, "line").get(0).getWidth(), 0.5));
     }
 
+    // the text a label's skin creates in the CSS pass of the frame its label arrives in
+    @TestFx
+    public void lateTextHiddenInItsFirstFrame() throws Exception {
+        var skeleton = FxPlatform.runAndWait(() -> new Skeleton(new Content().box));
+        FxPlatform.runAndWait(() -> skeleton.setLoading(true));
+        show(MobileOs.IOS, true, skeleton);
+        var label = new Label("Arm");
+        skeleton.setContent(label);
+        FxPlatform.advance(Duration.millis(1));
+        assertTrue(text(label).getPseudoClassStates().contains(REDACTED));
+        assertEquals(0, text(label).getOpacity(), "hidden in the first frame");
+    }
+
     @Test
     public void shimmerOnAndroidOnly() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

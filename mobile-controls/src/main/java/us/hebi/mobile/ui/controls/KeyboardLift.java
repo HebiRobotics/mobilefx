@@ -5,10 +5,7 @@ import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
-import javafx.application.Platform;
 import javafx.beans.property.DoubleProperty;
-import javafx.beans.property.SimpleDoubleProperty;
-import javafx.beans.value.ChangeListener;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -21,81 +18,21 @@ import javafx.util.Duration;
 import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 /**
- * The keyboard of a page that is not in a {@link Shell}, e.g. a form in the app's own ScrollPane: pads the
- * scroll pane's bottom up to the keyboard, so its end scrolls above it, and scrolls the focused text field
- * into view, as a shell does for its pages.
+ * The keyboard of a page that is not in a {@link Shell}, e.g. a form in the app's own ScrollPane: the root pads the
+ * scroll pane's bottom up to the keyboard, so its end scrolls above it, and scrolls the focused text field into
+ * view, as a shell does for its pages.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
  */
-public final class KeyboardLift {
+final class KeyboardLift {
 
-    public KeyboardLift(ScrollPane scroll) {
+    KeyboardLift(ScrollPane scroll) {
         this.scroll = scroll;
-        keyboard.addListener(obs -> keyboardChanged());
-        scroll.sceneProperty().addListener((obs, previous, scene) -> {
-            if (previous != null) {
-                previous.focusOwnerProperty().removeListener(focus);
-                previous.removePreLayoutPulseListener(beforeLayout);
-            }
-            if (scene != null) {
-                scene.focusOwnerProperty().addListener(focus);
-                scene.addPreLayoutPulseListener(beforeLayout);
-            }
-        });
-        if (scroll.getScene() != null) {
-            scroll.getScene().focusOwnerProperty().addListener(focus);
-            scroll.getScene().addPreLayoutPulseListener(beforeLayout);
-        }
     }
 
-    // laid out in the pre-layout of the root above, with its shells and overlays, a direct set from an event still
-    // gets a pulse
-    private void keyboardChanged() {
-        var root = MobileRoot.of(scroll);
-        if (root != null) {
-            root.keyboardChanged(this);
-        } else {
-            unrooted = true;
-        }
-        Platform.requestNextPulse();
-    }
-
-    // a scroll pane without a root lays itself out
-    private void beforeLayout() {
-        if (unrooted) {
-            unrooted = false;
-            if (pad()) {
-                scroll.layout();
-                reveal();
-            }
-        }
-    }
-
-    // the next field under the keyboard while it is up
-    private void onFocusOwner() {
-        if (keyboard.get() > 0) {
-            revealFocusOwner(scroll);
-        }
-    }
-
-    /**
-     * Moves the padding in step with the system's own animation: on Android with the duration and curve, on iOS
-     * with UIKit's spring for the keyboard, which the notification's duration and curve do not describe
-     *
-     * @param height [px] the keyboard's overlap of the scene from its bottom edge, 0 when it hides
-     */
-    public void setKeyboard(double height, Duration duration, Interpolator curve) {
-        if (motion != null) {
-            motion.stop();
-            motion = null;
-        }
-        if (!Motion.isOn(scroll) || duration.lessThanOrEqualTo(Duration.ZERO)) {
-            keyboard.set(height);
-            return;
-        }
-        motion = animate(keyboard, height, duration, curve);
-        motion.setOnFinished(e -> motion = null);
+    ScrollPane scroll() {
+        return scroll;
     }
 
     // plays the keyboard's move to the height, the duration only counts on Android
@@ -111,17 +48,9 @@ public final class KeyboardLift {
         return spring;
     }
 
-    /**
-     * [px] how far the keyboard covers the scene right now, also during its animation
-     */
-    public double getKeyboard() {
-        return keyboard.get();
-    }
-
     // The keyboard covers the scene below the scroll pane first, e.g. the safe area the app pads its root by. False
     // when there is no keyboard and nothing of it to undo.
-    boolean pad() {
-        double height = keyboard.get();
+    boolean pad(double height) {
         var scene = scroll.getScene();
         if (lift == 0 && (height <= 0 || scene == null)) {
             return false;
@@ -215,16 +144,10 @@ public final class KeyboardLift {
     }
 
     private final ScrollPane scroll;
-    private final DoubleProperty keyboard = new SimpleDoubleProperty();
-    private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
-    private final Runnable beforeLayout = this::beforeLayout;
-    private Animation motion;
     // [px] what pad added to the bottom padding
     private double lift;
     // [px] the content's scroll position before pad
     private double offset;
-    // the keyboard changed while no root was above the scroll pane
-    private boolean unrooted;
 
     private static final double KEYBOARD_PRECISION = 0.5;
 

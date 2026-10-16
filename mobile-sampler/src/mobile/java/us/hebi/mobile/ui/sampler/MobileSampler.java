@@ -22,7 +22,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import us.hebi.mobile.platform.MobilePlatform;
-import us.hebi.mobile.ui.controls.KeyboardLift;
 import us.hebi.mobile.ui.controls.MobileFXML;
 import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
@@ -118,9 +117,7 @@ public class MobileSampler extends Application {
         stage.setScene(scene);
         stage.show();
         MobileFxPlatform.setBackHandler(() -> Sampler.back(area));
-        var lift = new KeyboardLift(scroll);
         MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) -> {
-            lift.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve());
             area.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve());
             // a page whose overlays show from the start has a root of its own
             if (area.lookup(".shell") instanceof Shell shell && MobileRoot.of(shell) != area) {
