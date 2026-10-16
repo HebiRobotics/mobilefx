@@ -64,6 +64,7 @@ import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Touch editing on the text skins with the events JavaFX synthesizes from touch: a long press moves the caret
@@ -2013,6 +2014,55 @@ public class TextTouchTest {
         }
     }
 
+    // The same from inside the field beside its text (F.3, MotionRef s3/s4 under scratch/parity/ios): the drag scrolls
+    // the page and the selection stays, its menu comes back once the page rests. A tap there still ends it. With touch
+    // input only, where the behaviour puts the caret at the release and not at the press.
+    @Test
+    public void dragFromBesideTheTextKeepsTheSelection() throws Exception {
+        assumeTrue(FxPlatform.isTouch(), "the desktop's behaviour puts the caret at the press");
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var scroll = FxPlatform.runAndWait(() -> {
+                var box = new VBox(field);
+                box.setPadding(new Insets(100, 20, 20, 20));
+                box.setMinHeight(1200);
+                var pane = new ScrollPane(box);
+                pane.setFitToWidth(true);
+                return pane;
+            });
+            var scene = showInRoot(platform, scroll);
+            select(field, 4, 12);
+            FxPlatform.runAndWait(() -> {
+                Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
+                touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                touch(scene, MouseEvent.MOUSE_RELEASED, grab);
+            });
+            awaitMenu();
+            Point2D beside = FxPlatform.runAndWait(() -> field.localToScene(field.getWidth() - 20, field.getHeight() / 2));
+            FxPlatform.runAndWait(() -> {
+                touch(scene, MouseEvent.MOUSE_PRESSED, beside);
+                for (int dy = 10; dy <= 100; dy += 10) {
+                    touch(scene, MouseEvent.MOUSE_DRAGGED, beside.add(0, -dy));
+                }
+                touch(scene, MouseEvent.MOUSE_RELEASED, beside.add(0, -100));
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertTrue(Scrolling.getOffset(scroll) > 50, platform + " the page scrolled to " + Scrolling.getOffset(scroll));
+                assertSame(field, scene.getFocusOwner(), platform + " keeps the focus");
+                assertEquals(new IndexRange(4, 12), field.getSelection(), platform + " keeps the selection");
+                // the fling may have taken the field off the screen, where iOS waits for it to come back
+                ((Scrolling) scroll.getProperties().get(Scrolling.class)).stop();
+                scroll.setVvalue(0);
+                scroll.layout();
+            });
+            awaitMenu();
+            tap(field, FxPlatform.runAndWait(() -> field.localToScene(field.getWidth() - 20, field.getHeight() / 2)));
+            assertEquals(0, FxPlatform.runAndWait(() -> field.getSelection().getLength()), platform + " a tap ends it");
+            hidePopups();
+        }
+    }
+
     @Test
     public void handlesLeaveTheLayerWithTheFocus() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -2531,12 +2581,11 @@ public class TextTouchTest {
     }
 
     // The S20's floating toolbar (Android 13, scratch/parity/android/f34-native) hides while the page moves and comes back
-    // above the selection once it rests, also after a drag that started beside the field. UIKit's edit menu stays hidden
-    // until a tap (iOS 27, scratch/parity/ios/editmenu).
+    // above the selection once it rests, also after a drag that started beside the field. UIKit's edit menu the same
+    // (the iPhone's round df1d783 found ours gone for good, UIKit's return from memory).
     @Test
     public void editMenuAfterAScroll() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            boolean ios = platform == MobileOs.IOS;
             var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
             var label = FxPlatform.runAndWait(() -> new Label("Label"));
             var scroll = FxPlatform.runAndWait(() -> {
@@ -2555,23 +2604,21 @@ public class TextTouchTest {
                 touch(scene, MouseEvent.MOUSE_RELEASED, grab);
             });
             assertFalse(menuItems().isEmpty(), platform + " menu shown");
+            double above = FxPlatform.runAndWait(() -> {
+                ((MobileRoot) scene.getRoot()).finishTransitions();
+                return sceneBounds(field.lookup(".text")).getMinY() - sceneBounds(textMenu()).getMaxY();
+            });
 
             assertNull(FxPlatform.runAndWait(() -> {
                 scroll.setVvalue(60 / (1200 - scroll.getViewportBounds().getHeight()));
                 scroll.layout();
                 return textMenu();
             }), platform + " hidden while the page moves");
-            if (ios) {
-                FxPlatform.waitOut(Duration.millis(300));
-                assertTrue(menuItems().isEmpty(), platform + " until a tap");
-                hidePopups();
-                continue;
-            }
             awaitMenu();
             FxPlatform.runAndWait(() -> {
                 ((MobileRoot) scene.getRoot()).finishTransitions();
                 var line = sceneBounds(field.lookup(".text"));
-                assertEquals(line.getMinY() - 8, sceneBounds(textMenu()).getMaxY(), 0.51, platform + " back above the selection where it rests");
+                assertEquals(line.getMinY() - above, sceneBounds(textMenu()).getMaxY(), 0.51, platform + " back above the selection where it rests");
             });
 
             FxPlatform.runAndWait(() -> {
@@ -2588,6 +2635,58 @@ public class TextTouchTest {
             assertEquals(new IndexRange(4, 12), FxPlatform.runAndWait(field::getSelection), platform + " with the selection");
             hidePopups();
         }
+    }
+
+    // UIKit's edit menu comes back only once the finger let go of the page, and only with the selection on the screen,
+    // else at the rest that brought it back
+    @Test
+    public void iosEditMenuAfterAScrollWaitsForTheLiftAndTheSelection() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var label = FxPlatform.runAndWait(() -> new Label("Label"));
+        var scroll = FxPlatform.runAndWait(() -> {
+            var box = new VBox(40, field, label);
+            box.setPadding(new Insets(150, 20, 20, 20));
+            box.setMinHeight(1200);
+            var pane = new ScrollPane(box);
+            pane.setFitToWidth(true);
+            return pane;
+        });
+        var scene = showInRoot(MobileOs.IOS, scroll);
+        select(field, 4, 12);
+        FxPlatform.runAndWait(() -> {
+            Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
+            touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+            touch(scene, MouseEvent.MOUSE_RELEASED, grab);
+        });
+        awaitMenu();
+
+        Point2D from = FxPlatform.runAndWait(() -> center(label));
+        FxPlatform.runAndWait(() -> {
+            touch(scene, MouseEvent.MOUSE_PRESSED, from);
+            for (int dy = 10; dy <= 60; dy += 10) {
+                touch(scene, MouseEvent.MOUSE_DRAGGED, from.add(0, -dy));
+            }
+        });
+        FxPlatform.waitOut(Duration.millis(300));
+        assertTrue(menuItems().isEmpty(), "hidden while the finger holds the page");
+        FxPlatform.runAndWait(() -> touch(scene, MouseEvent.MOUSE_RELEASED, from.add(0, -60)));
+        awaitMenu();
+        assertEquals(new IndexRange(4, 12), FxPlatform.runAndWait(field::getSelection), "back with the selection after the lift");
+
+        // the page scrolled the field out above its top and back
+        double range = FxPlatform.runAndWait(() -> 1200 - scroll.getViewportBounds().getHeight());
+        FxPlatform.runAndWait(() -> {
+            scroll.setVvalue(400 / range);
+            scroll.layout();
+        });
+        FxPlatform.waitOut(Duration.millis(300));
+        assertTrue(menuItems().isEmpty(), "not for a selection off the screen");
+        FxPlatform.runAndWait(() -> {
+            scroll.setVvalue(0);
+            scroll.layout();
+        });
+        awaitMenu();
+        hidePopups();
     }
 
     // Android's back ahead of the keyboard ends the selection at its end (TextInput in mobile-platform-jfx), which

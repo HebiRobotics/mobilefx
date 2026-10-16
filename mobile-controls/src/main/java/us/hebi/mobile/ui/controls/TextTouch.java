@@ -78,11 +78,7 @@ final class TextTouch {
             }
         });
         insertionTimeout = new Delay(() -> handles.setInsertionShown(false));
-        menuRest = new Delay(() -> {
-            if (mode == Mode.NONE && control.getSelection().equals(menuSelection) && Objects.equals(control.getText(), shownText)) {
-                showMenu();
-            }
-        });
+        menuRest = new Delay(this::rested);
         edgeScroll.setCycleCount(Animation.INDEFINITE);
         control.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         control.addEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
@@ -230,6 +226,7 @@ final class TextTouch {
         }
         stop();
         liftedByTouch = false;
+        taken = false;
         stopTakingClick();
         tap = false;
         menuWasShowing = menu.isShowing();
@@ -322,6 +319,9 @@ final class TextTouch {
             liftedByTouch = false;
             event.consume();
             takeClick();
+        } else if (taken && areaContent == null) {
+            // an area's own scroll pane below still needs it, and its behaviour leaves the selection
+            event.consume();
         } else if (mode == Mode.LONG_PRESS || mode == Mode.WORDS || mode == Mode.HANDLE) {
             event.consume();
             takeClick();
@@ -783,6 +783,7 @@ final class TextTouch {
                 if (typed || mode == Mode.NONE && !control.getSelection().equals(menuSelection)) {
                     menu.hide();
                     menuRest.stop();
+                    menuOffScreen = false;
                 }
                 if (typed || control.getSelection().getLength() > 0) {
                     showInsertion(false);
@@ -792,12 +793,45 @@ final class TextTouch {
     }
 
     // Android's FloatingActionMode hides the toolbar while the text moves and shows it again once it rests (the S20 in
-    // scratch/parity/android/f34-native), UIKit's edit menu stays hidden until a tap (iOS 27, scratch/parity/ios/editmenu)
+    // scratch/parity/android/f34-native), UIKit's edit menu the same once the finger let go of the page
     private void scrolled() {
-        if (isMaterial() && (menu.isShowing() || menuRest.isPending())) {
-            menuRest.start(ANDROID_MENU_REST);
+        if (menu.isShowing() || menuRest.isPending() || menuOffScreen) {
+            menuOffScreen = false;
+            menuRest.start(isMaterial() ? ANDROID_MENU_REST : IOS_MENU_REST);
         }
         menu.hide();
+    }
+
+    // UIKit's only for a selection on the screen, else at the rest that brings it back. Not measured: editmenu sel on
+    // iOS 27 scrolled by a tap on a bar button, which itself ends the menu.
+    private void rested() {
+        if (mode != Mode.NONE || !control.getSelection().equals(menuSelection) || !Objects.equals(control.getText(), shownText)) {
+            return;
+        }
+        if (!isMaterial()) {
+            if (menuSelection.getLength() == 0) {
+                return;
+            }
+            if (isScrollDragged()) {
+                menuRest.start(IOS_MENU_REST);
+                return;
+            }
+            if (handles.lines() == null) {
+                menuOffScreen = true;
+                return;
+            }
+        }
+        showMenu();
+    }
+
+    // a finger on a scroller around the text that holds it still
+    private boolean isScrollDragged() {
+        for (Node node = handles.text(); node != null; node = node.getParent()) {
+            if (node.getProperties().get(Scrolling.class) instanceof Scrolling scrolling && scrolling.isDragged()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void focused() {
@@ -809,11 +843,17 @@ final class TextTouch {
         }
     }
 
-    // another gesture took the finger, e.g. the edge swipe back
+    // another gesture took the finger, e.g. the edge swipe back or the page's scroll, whose release the behaviour
+    // would take for a tap that puts the caret there (F.3 on iOS: native keeps the selection)
     private void canceled() {
         if (!canceling) {
+            taken = mode != Mode.NONE;
             stop();
             mode = Mode.NONE;
+            // the menu that the press hid comes back once the text rests, as after a drag from beside the field
+            if (menuWasShowing) {
+                menuRest.start(isMaterial() ? ANDROID_MENU_REST : IOS_MENU_REST);
+            }
         }
     }
 
@@ -845,6 +885,7 @@ final class TextTouch {
         longPress.stop();
         caretMenu.stop();
         menuRest.stop();
+        menuOffScreen = false;
         edgeScroll.stop();
         insertionTimeout.stop();
     }
@@ -888,6 +929,8 @@ final class TextTouch {
     private boolean menuWasShowing;
     // a gesture that ended with the touch, whose late mouse release the behaviour would take for a tap
     private boolean liftedByTouch;
+    // a press that another gesture took, see canceled
+    private boolean taken;
     // the one whose next click is taken
     private Window clickWindow;
     private boolean canceling;
@@ -907,6 +950,8 @@ final class TextTouch {
     // System.nanoTime, a test's own clock in its place
     LongSupplier nanoTime = System::nanoTime;
     private IndexRange menuSelection;
+    // UIKit's edit menu for a selection that a scroll took off the screen, see rested
+    private boolean menuOffScreen;
     private String shownText;
     private boolean checking;
 
@@ -938,6 +983,8 @@ final class TextTouch {
     private static final Duration INSERTION_SHOWN = Duration.seconds(4);
     // FloatingActionMode's MOVING_HIDE_DELAY, from the AOSP source (not timed on the S20)
     private static final Duration ANDROID_MENU_REST = Duration.millis(50);
+    // a pause past a frame, not measured
+    private static final Duration IOS_MENU_REST = Duration.millis(50);
     private static final Duration EDGE_SCROLL_STEP = Duration.millis(50);
     // Android's double tap timeout, about UIKit's, and our own radius between the taps on iOS, not measured
     private static final long DOUBLE_TAP_NANOS = 300_000_000L;

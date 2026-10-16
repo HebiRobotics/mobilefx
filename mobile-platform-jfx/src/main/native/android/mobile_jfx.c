@@ -120,9 +120,10 @@ void mobile_jfx_frames(int on) {
     callActivity("frames", "(Z)V", on != 0);
 }
 
-// Presents and pulses since FxActivity's frame counter last read them
+// Presents and pulses since FxActivity's frame counter last read them, counted only while it shows
 static atomic_int presents;
 static atomic_int pulses;
+static atomic_bool counting;
 
 // Glass's EGL.c links against this definition before libEGL's, so every present of JavaFX's renderer counts
 __attribute__((visibility("hidden"))) unsigned int eglSwapBuffers(void *display, void *surface) {
@@ -130,7 +131,9 @@ __attribute__((visibility("hidden"))) unsigned int eglSwapBuffers(void *display,
     if (swap == NULL) {
         swap = (unsigned int (*)(void *, void *)) dlsym(dlopen("libEGL.so", RTLD_NOW), "eglSwapBuffers");
     }
-    atomic_fetch_add(&presents, 1);
+    if (atomic_load_explicit(&counting, memory_order_relaxed)) {
+        atomic_fetch_add(&presents, 1);
+    }
     return swap(display, surface);
 }
 
@@ -140,6 +143,7 @@ void mobile_jfx_pulsed(void) {
 }
 
 void mobile_jfx_frame_counter(int on) {
+    atomic_store(&counting, on != 0);
     callActivity("frameCounter", "(Z)V", on != 0);
 }
 

@@ -299,6 +299,13 @@ public class Scrolling {
         return scrolled;
     }
 
+    /**
+     * Whether a finger drags the content now, also one that holds it still
+     */
+    boolean isDragged() {
+        return dragging;
+    }
+
     private void pressed(MouseEvent event) {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;

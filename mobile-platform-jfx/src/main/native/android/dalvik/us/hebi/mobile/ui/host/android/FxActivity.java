@@ -499,18 +499,27 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                         PixelFormat.TRANSLUCENT);
                 attributes.token = decor.getWindowToken();
                 attributes.gravity = Gravity.TOP | Gravity.END;
-                double[] safe = lastSafeArea != null ? lastSafeArea : new double[4];
-                int[] location = new int[2];
-                content.getLocationInWindow(location);
-                attributes.x = decor.getWidth() - location[0] - content.getWidth() + (int) Math.round((safe[1] + COUNTER_RIGHT) * density);
-                attributes.y = location[1] + (int) Math.round((safe[0] + COUNTER_TOP) * density);
+                placeFrameCounter(attributes);
                 getWindowManager().addView(frameCounter, attributes);
                 nativeFrames();
                 framesMillis = SystemClock.uptimeMillis();
                 frameCounter.setText("- fps, - pulses/s");
-                frameCounter.postDelayed(countFrames, 1000);
+                frameCounter.postDelayed(countFrames, COUNT_MILLIS);
             }
         });
+    }
+
+    // Whether the frame counter's place changed, which follows the safe area and the content after a rotation
+    private boolean placeFrameCounter(WindowManager.LayoutParams attributes) {
+        double[] safe = lastSafeArea != null ? lastSafeArea : new double[4];
+        int[] location = new int[2];
+        content.getLocationInWindow(location);
+        int x = getWindow().getDecorView().getWidth() - location[0] - content.getWidth() + (int) Math.round((safe[1] + COUNTER_RIGHT) * density);
+        int y = location[1] + (int) Math.round((safe[0] + COUNTER_TOP) * density);
+        boolean moved = x != attributes.x || y != attributes.y;
+        attributes.x = x;
+        attributes.y = y;
+        return moved;
     }
 
     // MobileFxPlatform in the image, from its FX thread, when a system back found the app at its root
@@ -659,6 +668,12 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             lastSafeArea = values;
             logSafeArea(insets, values);
             nativeSafeArea(values[0], values[1], values[2], values[3]);
+        }
+        if (frameCounter != null && frameCounter.getParent() != null) {
+            WindowManager.LayoutParams attributes = (WindowManager.LayoutParams) frameCounter.getLayoutParams();
+            if (placeFrameCounter(attributes)) {
+                getWindowManager().updateViewLayout(frameCounter, attributes);
+            }
         }
     }
 
@@ -1487,7 +1502,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private OnBackInvokedCallback selectionBack; // while the editor has a selection, Android 13 and later
     private TextView frameCounter; // UI thread only, while shown
     private long framesMillis;
-    // Presented frames and JavaFX's pulses per second, once a second
+    // Presented frames and JavaFX's pulses per second, twice a second. setText invalidates the label also for the same text
     private final Runnable countFrames = new Runnable() {
         @Override
         public void run() {
@@ -1495,9 +1510,12 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             long now = SystemClock.uptimeMillis();
             double seconds = Math.max(1, now - framesMillis) / 1000.0;
             framesMillis = now;
-            frameCounter.setText(Math.round((counts >>> 32) / seconds) + " fps, "
-                    + Math.round((counts & 0xFFFFFFFFL) / seconds) + " pulses/s");
-            frameCounter.postDelayed(this, 1000);
+            String text = Math.round((counts >>> 32) / seconds) + " fps, "
+                    + Math.round((counts & 0xFFFFFFFFL) / seconds) + " pulses/s";
+            if (!text.contentEquals(frameCounter.getText())) {
+                frameCounter.setText(text);
+            }
+            frameCounter.postDelayed(this, COUNT_MILLIS);
         }
     };
 
@@ -1516,6 +1534,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     // Android's) and in line with its settings button, the same as mobile_jfx.m
     private static final double COUNTER_TOP = 72;
     private static final double COUNTER_RIGHT = 12;
+    private static final long COUNT_MILLIS = 500;
 
     // MobileFxPlatform in the image
     private static final int TOUCH_PRESS = 0;

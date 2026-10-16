@@ -85,9 +85,12 @@ static void sendKeyboard(NSNotification *notification) {
 // UIKit changes the safe area in the rotation's own layout pass, so glass's controller is the one to tell
 static IMP glassSafeAreaChange;
 
+static void placeFrameCounter(void);
+
 static void safeAreaInsetsDidChange(UIViewController *controller, SEL _cmd) {
     ((void (*)(id, SEL)) glassSafeAreaChange)(controller, _cmd);
     sendSafeArea(NO);
+    placeFrameCounter();
 }
 
 static void watchSafeArea(void) {
@@ -1090,7 +1093,7 @@ void mobile_jfx_writing_tools_show(void) {
 // Presents and pulses since the label last read them
 static atomic_int presents;
 static atomic_int pulses;
-static IMP eaglPresent;
+static IMP eaglPresent; // the original, back in place while the label is hidden
 static UIWindow *counterWindow; // main thread only, while shown
 static UILabel *counterLabel;
 static NSTimer *counterTimer;
@@ -1107,11 +1110,28 @@ void mobile_jfx_pulsed(void) {
     atomic_fetch_add(&pulses, 1);
 }
 
+// Below the sampler's bar (62 pt with the iOS skin, 72 with Android's) and in line with its settings button, the
+// same as FxActivity, also after a rotation
+static void placeFrameCounter(void) {
+    UIWindow *glass = glassWindow();
+    if (counterWindow == nil || glass == nil) {
+        return;
+    }
+    counterWindow.frame = CGRectMake(CGRectGetMaxX(glass.bounds) - glass.safeAreaInsets.right - 12 - 160,
+                                     glass.safeAreaInsets.top + 72, 160, 22);
+}
+
 // In a window of its own over glass's, so a new count redraws the label and never JavaFX's layer
 void mobile_jfx_frame_counter(int on) {
     dispatch_async(dispatch_get_main_queue(), ^{
         UIWindow *glass = glassWindow();
+        Method present = class_getInstanceMethod(EAGLContext.class, @selector(presentRenderbuffer:));
         if (!on || glass == nil) {
+            if (counterWindow == nil) {
+                return;
+            }
+            // eaglPresent stays, the renderer may still be in countPresent
+            method_setImplementation(present, eaglPresent);
             [counterTimer invalidate];
             counterTimer = nil;
             counterWindow.hidden = YES;
@@ -1122,17 +1142,11 @@ void mobile_jfx_frame_counter(int on) {
         if (counterWindow != nil) {
             return;
         }
-        if (eaglPresent == NULL) {
-            Method present = class_getInstanceMethod(EAGLContext.class, @selector(presentRenderbuffer:));
-            eaglPresent = method_setImplementation(present, (IMP) countPresent);
-        }
+        eaglPresent = method_setImplementation(present, (IMP) countPresent);
         counterWindow = [[UIWindow alloc] initWithWindowScene:glass.windowScene];
         counterWindow.windowLevel = UIWindowLevelNormal + 1;
         counterWindow.userInteractionEnabled = NO;
-        // below the sampler's bar (62 pt with the iOS skin, 72 with Android's) and in line with its settings button,
-        // the same as FxActivity
-        counterWindow.frame = CGRectMake(CGRectGetMaxX(glass.bounds) - glass.safeAreaInsets.right - 12 - 160,
-                                         glass.safeAreaInsets.top + 72, 160, 22);
+        placeFrameCounter();
         counterWindow.rootViewController = [[UIViewController alloc] init];
         counterLabel = [[UILabel alloc] initWithFrame:counterWindow.bounds];
         counterLabel.font = [UIFont monospacedDigitSystemFontOfSize:12 weight:UIFontWeightRegular];
@@ -1145,12 +1159,16 @@ void mobile_jfx_frame_counter(int on) {
         atomic_exchange(&presents, 0);
         atomic_exchange(&pulses, 0);
         counterSince = CACurrentMediaTime();
-        counterTimer = [NSTimer timerWithTimeInterval:1 repeats:YES block:^(NSTimer *timer) {
+        // twice a second, a label redraws only for a new text
+        counterTimer = [NSTimer timerWithTimeInterval:0.5 repeats:YES block:^(NSTimer *timer) {
             CFTimeInterval now = CACurrentMediaTime();
             double seconds = MAX(0.001, now - counterSince);
             counterSince = now;
-            counterLabel.text = [NSString stringWithFormat:@"%.0f fps, %.0f pulses/s",
-                                 atomic_exchange(&presents, 0) / seconds, atomic_exchange(&pulses, 0) / seconds];
+            NSString *text = [NSString stringWithFormat:@"%.0f fps, %.0f pulses/s",
+                              atomic_exchange(&presents, 0) / seconds, atomic_exchange(&pulses, 0) / seconds];
+            if (![text isEqualToString:counterLabel.text]) {
+                counterLabel.text = text;
+            }
         }];
         [NSRunLoop.mainRunLoop addTimer:counterTimer forMode:NSRunLoopCommonModes];
     });

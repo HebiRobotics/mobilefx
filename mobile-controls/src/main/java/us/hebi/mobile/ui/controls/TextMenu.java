@@ -273,19 +273,15 @@ final class TextMenu {
     }
 
     // A tap elsewhere closes the menu and goes on to what it hit. One on the text or on a handle is TextTouch's,
-    // which closes the menu itself and knows that it was showing. Android's toolbar goes at the lift, a drag there
-    // that scrolls the text hides it only while the text moves (TextTouch).
+    // which closes the menu itself and knows that it was showing. It goes at the lift, a drag there that scrolls the
+    // text hides it only while the text moves (TextTouch).
     private void pressedInScene(MouseEvent event) {
         for (Node node = event.getTarget() instanceof Node target ? target : null; node != null; node = node.getParent()) {
             if (node == bar || node == owner || node.getStyleClass().contains("text-handle")) {
                 return;
             }
         }
-        if (ios) {
-            hide();
-        } else {
-            tapping = true;
-        }
+        tapping = true;
     }
 
     private void releasedInScene(MouseEvent event) {
@@ -346,7 +342,7 @@ final class TextMenu {
     private TextInputControl owner;
     private Scene filtered;
     private boolean ios;
-    // a press elsewhere that closes Android's toolbar at its lift
+    // a press elsewhere that closes the menu at its lift
     private boolean tapping;
 
     // between the window and the text or a handle
