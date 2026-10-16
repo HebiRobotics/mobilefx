@@ -112,11 +112,17 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         return leftInset + (width + checkRoom()) * getSkinnable().getSegments().size() + rightInset;
     }
 
+    // SkinBase's would count where the last layout put the segments, 2 px more after the first frame
+    @Override
+    protected double computeMinHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
+        return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
+    }
+
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         double height = 0;
         for (ToggleButton segment : getSkinnable().getSegments()) {
-            height = Math.max(height, segment.prefHeight(-1));
+            height = Math.max(height, Math.max(segment.minHeight(-1), segment.prefHeight(-1)));
         }
         return topInset + height + bottomInset;
     }

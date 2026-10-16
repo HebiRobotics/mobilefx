@@ -2,6 +2,8 @@ package us.hebi.mobile.ui.sampler;
 
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
+import javafx.beans.binding.Bindings;
+import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -42,6 +44,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Background;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
@@ -94,6 +97,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
@@ -232,6 +236,22 @@ public class SamplerPages {
         screen.setAccessibleRoleDescription("pane");
         screen.setAccessibleText(page.getName());
         return screen;
+    }
+
+    /**
+     * The phone sampler's frame between the system's bars. A page with a shell reaches the screen's bottom, its shell
+     * takes that inset below its tab bar, as UITabBarController and Compose's Scaffold do
+     */
+    static void padPhoneFrame(BorderPane frame, Region content, ObservableValue<Insets> safeArea) {
+        var shell = content.lookup(".shell") instanceof Shell found ? found : null;
+        frame.paddingProperty().bind(Bindings.createObjectBinding(() -> {
+            var insets = Objects.requireNonNullElse(safeArea.getValue(), Insets.EMPTY);
+            return shell == null ? insets : new Insets(insets.getTop(), insets.getRight(), 0, insets.getLeft());
+        }, safeArea));
+        if (shell != null) {
+            shell.safeAreaProperty().bind(Bindings.createObjectBinding(() -> safeArea.getValue() == null ? Insets.EMPTY
+                    : new Insets(0, 0, safeArea.getValue().getBottom(), 0), safeArea));
+        }
     }
 
     private static Region part(String name, Region content) {
@@ -1271,14 +1291,19 @@ public class SamplerPages {
                 rows.getChildren().add(row);
             }
             content = rows;
+            // as a table view's rows, which also scroll on a phone in landscape
+            scroll = new ScrollPane(rows);
+            scroll.setFitToWidth(true);
+            scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         }
 
         @Override
         public Node getContent() {
-            return content;
+            return scroll;
         }
 
         private final VBox content;
+        private final ScrollPane scroll;
 
     }
 

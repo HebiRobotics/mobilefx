@@ -80,7 +80,9 @@ public class PhoneKeyboardOverlaysTest {
             FxPlatform.runAndWait(() -> {
                 sampler.assertRootsAndPageInPlace();
                 var sheet = bounds(sampler.root.lookup(".overlay .sheet-scroll"));
-                assertTrue(sheet.getMinY() >= phone.pageTop && sheet.getMaxY() <= phone.keyboardTop(),
+                // its padding for the home indicator goes under the keyboard
+                double homeIndicator = ((Region) sampler.root.lookup(".overlay .bottom-sheet")).snappedBottomInset();
+                assertTrue(sheet.getMinY() >= phone.pageTop && sheet.getMaxY() - homeIndicator <= phone.keyboardTop(),
                         phone + " sheet between the sampler's bar and the keyboard " + sheet);
                 var field = bounds(sampler.field(".overlay"));
                 assertTrue(field.getMinY() >= sheet.getMinY() && field.getMaxY() <= phone.keyboardTop(),
@@ -402,7 +404,7 @@ public class PhoneKeyboardOverlaysTest {
                 shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
                 root.setMinHeight(0);
                 var frame = new BorderPane();
-                frame.setPadding(phone.safeArea);
+                SamplerPages.padPhoneFrame(frame, root, new SimpleObjectProperty<>(phone.safeArea));
                 frame.setTop(bar);
                 frame.setCenter(root);
                 area.setContent(frame);
@@ -424,7 +426,7 @@ public class PhoneKeyboardOverlaysTest {
             FxPlatform.waitForEvents();
             return FxPlatform.runAndWait(() -> {
                 assertEquals(phone.pageTop, bounds(root).getMinY(), phone + " page below the sampler's bar");
-                assertEquals(phone.height - phone.safeArea.getBottom(), bounds(root).getMaxY(), phone + " to the system's bar");
+                assertEquals(phone.height, bounds(root).getMaxY(), phone + " to the screen's bottom");
                 root.lookup(selector).getParent().lookup(".text-field").requestFocus();
                 return bounds(root.lookup(selector));
             });
@@ -440,7 +442,7 @@ public class PhoneKeyboardOverlaysTest {
 
         // as MobileSampler passes the system's animation on to both roots, until it is over
         private void moveKeyboard(double height) throws Exception {
-            double covered = Math.max(0, height - phone.safeArea.getBottom());
+            double covered = height;
             FxPlatform.runAndWait(() -> {
                 area.setKeyboard(height, KEYBOARD_DURATION, phone.keyboardCurve);
                 root.setKeyboard(height, KEYBOARD_DURATION, phone.keyboardCurve);
@@ -474,14 +476,13 @@ public class PhoneKeyboardOverlaysTest {
 
         // neither root grows below the scene for the page, which cannot shrink above the keyboard
         void assertRootsInPlace() {
-            double bottom = phone.height - phone.safeArea.getBottom();
             assertEquals(0, bounds(area).getMinY(), phone + " sampler's root from the screen's top");
             assertEquals(phone.height, bounds(area).getMaxY(), phone + " to its end");
             assertEquals(phone.keyboard, area.getKeyboard(), phone + " keyboard over the sampler's root");
             assertEquals(phone.pageTop, bounds(root).getMinY(), phone + " page's root below the sampler's bar");
-            assertEquals(bottom, bounds(root).getMaxY(), phone + " page's root to the system's bar");
-            assertEquals(phone.keyboard - phone.safeArea.getBottom(), root.getKeyboard(), phone + " keyboard over the page's root");
-            assertEquals(bottom, bounds(shell).getMaxY(), phone + " shell to the system's bar");
+            assertEquals(phone.height, bounds(root).getMaxY(), phone + " page's root to the screen's bottom");
+            assertEquals(phone.keyboard, root.getKeyboard(), phone + " keyboard over the page's root");
+            assertEquals(phone.height, bounds(shell).getMaxY(), phone + " shell to the screen's bottom");
         }
 
         final Phone phone;

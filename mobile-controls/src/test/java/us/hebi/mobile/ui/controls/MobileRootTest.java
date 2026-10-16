@@ -471,6 +471,53 @@ public class MobileRootTest {
         }
     }
 
+    // The same for a page that a shell pushes: the S20's labelled field 56 px high in its first frame, then 64, with the
+    // stock black text
+    @Test
+    public void pushedPageIsSettledInItsFirstFrame() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
+            var shell = FxPlatform.runAndWait(() -> {
+                var created = new Shell();
+                created.addTab("First", Icons.CHECK, page("First", new VBox()));
+                return created;
+            });
+            var scene = FxPlatform.showScene(() -> {
+                var created = new Scene(new MobileRoot(shell), 300, 400);
+                created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                created.getPreferences().setColorScheme(ColorScheme.LIGHT);
+                return created;
+            }, 300, 400);
+            // without the slide, which moves the texts
+            FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, MobileTheme.Animations.OFF));
+            FxPlatform.waitForEvents();
+            var content = FxPlatform.runAndWait(() -> {
+                var labelled = new TextField("Ada Lovelace");
+                labelled.setPromptText("Name");
+                var password = new PasswordField();
+                password.setText("secret");
+                return new VBox(labelled, password, new TextArea("Several lines\nof text"));
+            });
+            var frames = new CopyOnWriteArrayList<List<String>>();
+            Runnable pulsed = () -> frames.add(drawn(content));
+            FxPlatform.runAndWait(() -> {
+                scene.addPostLayoutPulseListener(pulsed);
+                shell.push(page("Pushed", content));
+            });
+            FxPlatform.waitOut(Duration.millis(500));
+            FxPlatform.runAndWait(() -> scene.removePostLayoutPulseListener(pulsed));
+            assertEquals(FxPlatform.runAndWait(() -> drawn(content)), frames.getFirst(), platform + " first frame");
+        }
+    }
+
+    private static Page page(String title, Node content) {
+        return new Page(title) {
+            @Override
+            public Node getContent() {
+                return content;
+            }
+        };
+    }
+
     // The root as the scene's, or in a frame smaller than the scene as a sampler page's, after the first pulses
     private static CountingRoot show(Counting content, boolean nested) throws Exception {
         var root = FxPlatform.runAndWait(() -> new CountingRoot(content));

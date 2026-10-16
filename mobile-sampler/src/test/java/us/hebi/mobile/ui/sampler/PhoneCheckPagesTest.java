@@ -52,6 +52,7 @@ import us.hebi.mobile.ui.controls.Shell;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -107,8 +108,13 @@ public class PhoneCheckPagesTest {
             FxPlatform.runAndWait(() -> {
                 var shell = (Shell) content.lookup(".shell");
                 var first = shell.getCurrentPage();
-                assertEquals(phone.height - phone.safeArea.getBottom(), shell.localToScene(shell.getLayoutBounds()).getMaxY(),
-                        phone + " with the row the shell still ends at the system's bar");
+                assertEquals(phone.height, shell.localToScene(shell.getLayoutBounds()).getMaxY(),
+                        phone + " with the row the shell still reaches the screen's bottom");
+                // UITabBar's capsule floats over the home indicator where the stylesheet puts it
+                for (Node tab : phone.platform == MobileOs.ANDROID ? shell.lookupAll(".tab-bar .tab") : Set.<Node>of()) {
+                    assertTrue(tab.localToScene(tab.getLayoutBounds()).getMaxY() <= phone.height - phone.safeArea.getBottom(),
+                            phone + " its tabs above the system's bar");
+                }
                 tap(row(content, "Push a page"));
                 shell.finishTransitions();
                 var pushed = shell.getCurrentPage();
@@ -448,6 +454,31 @@ public class PhoneCheckPagesTest {
         }
     }
 
+    // The iPhone and the S20 in landscape (iPhone round df1d783: no tab bar and rows cut off): the shell keeps its tab
+    // bar or rail on the screen as UITabBarController and Scaffold do, and its rows scroll
+    @Test
+    public void shellKeepsItsBarAndScrollsInLandscape() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            boolean ios = platform == MobileOs.IOS;
+            double width = ios ? 852 : 800;
+            double height = ios ? 393 : 360;
+            var safeArea = ios ? new Insets(0, 59, 21, 59) : new Insets(24, 48, 0, 24);
+            var content = showInThePhoneSampler(platform, width, height, safeArea, safeArea.getTop() + (ios ? 60 : 74), "Shell");
+            FxPlatform.runAndWait(() -> {
+                var shell = (Shell) content.lookup(".shell");
+                var bar = shell.lookup(ios ? ".tab-bar" : ".rail");
+                assertTrue(bar.isVisible(), platform + " bar shows");
+                var barBounds = sceneBounds(bar);
+                assertTrue(barBounds.getMinY() < height && barBounds.getMaxY() <= height, platform + " bar on the screen " + barBounds);
+                assertEquals(height, sceneBounds(shell).getMaxY(), platform + " shell to the screen's bottom");
+                var rows = (ScrollPane) shell.getCurrentPage().getContent();
+                assertTrue(rows.getContent().getLayoutBounds().getHeight() > rows.getViewportBounds().getHeight(),
+                        platform + " more rows than fit, which scroll");
+                assertTrue(sceneBounds(rows).getMaxY() <= (ios ? barBounds.getMinY() : height), platform + " rows end above the bar");
+            });
+        }
+    }
+
     // The S20 in landscape, the navigation bar on the right and the cutout on the left (inset read off the
     // sampler's shot): the rows are taller than the area below the bar, the snackbar still shows above the screen's end
     @Test
@@ -710,7 +741,7 @@ public class PhoneCheckPagesTest {
             // the phone sampler's root is the scene's and holds its bar and the page between the system's bars, the
             // page after the bar
             var frame = new BorderPane();
-            frame.setPadding(safeArea);
+            SamplerPages.padPhoneFrame(frame, content, new SimpleObjectProperty<>(safeArea));
             frame.setTop(bar);
             frame.setCenter(area);
             return new Scene(new MobileRoot(frame));

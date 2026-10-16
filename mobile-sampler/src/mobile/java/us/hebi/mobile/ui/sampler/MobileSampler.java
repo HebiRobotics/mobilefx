@@ -61,10 +61,7 @@ public class MobileSampler extends Application {
     @Override
     public void start(Stage stage) {
         MobileTheme.setSystemDark(MobileFxPlatform.darkProperty());
-        // iOS's status bar follows the app by itself
-        if (MobileOs.family() == MobileOs.ANDROID) {
-            MobileTheme.setSystemAppDark(MobileFxPlatform::setAppDark);
-        }
+        MobileTheme.setSystemAppDark(MobileFxPlatform::setAppDark);
         MobileTheme.setSystemReducedMotion(MobileFxPlatform.reducedMotionProperty());
         MobileTheme.setSystemCrossFade(MobileFxPlatform.crossFadeProperty());
         MobileTheme.setSystemSafeArea(MobileFxPlatform.safeAreaProperty());
@@ -168,6 +165,7 @@ public class MobileSampler extends Application {
     // phone-sized one in the scrolling page, whose tab bar would end below the screen
     private static void show(Region content, StackPane page, ScrollPane scroll, BorderPane frame) {
         logMenuItems(content);
+        SamplerPages.padPhoneFrame(frame, content, MobileFxPlatform.safeAreaProperty());
         if (content.lookup(".shell") instanceof Shell shell) {
             shell.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
             shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);

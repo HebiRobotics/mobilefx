@@ -5,6 +5,7 @@ import javafx.geometry.Pos;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
@@ -314,6 +315,59 @@ public class SamplerPagesTest {
             }
         }
         assertEquals(List.of(), pulsing, "pages that pulse at rest");
+    }
+
+    // A page's controls are where they settle from its first frame on (MobileRoot.setContent): iOS's SegmentedControl was
+    // 32 px high in it and 34 after, Android's DatePicker 213 px wide and 249 after, and the Popover page's tabs were laid
+    // out as the rail's of the tablet-wide shell before it narrowed
+    @Test
+    public void pagesAreSettledInTheirFirstFrame() throws Exception {
+        var jumps = new ArrayList<String>();
+        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
+            var root = FxPlatform.runAndWait(() -> new MobileRoot());
+            var scene = FxPlatform.showScene(() -> new Scene(root), 393, 852);
+            FxPlatform.waitForEvents();
+            for (String name : List.of("Selection", "Pickers", "Calendar", "Popover")) {
+                var frames = new ArrayList<List<String>>();
+                var content = FxPlatform.runAndWait(() -> SamplerPages.all().stream()
+                        .filter(page -> page.getName().equals(name)).findFirst().orElseThrow().create());
+                Runnable pulsed = () -> frames.add(controls(content));
+                FxPlatform.runAndWait(() -> {
+                    scene.addPostLayoutPulseListener(pulsed);
+                    if (content.lookup(".shell") == null) {
+                        var scroll = new ScrollPane(new StackPane(content));
+                        scroll.setFitToWidth(true);
+                        root.setContent(scroll);
+                    } else {
+                        root.setContent(content);
+                    }
+                });
+                FxPlatform.waitOut(Duration.millis(300));
+                FxPlatform.runAndWait(() -> scene.removePostLayoutPulseListener(pulsed));
+                var settled = FxPlatform.runAndWait(() -> controls(content));
+                if (!frames.getFirst().equals(settled)) {
+                    var first = new ArrayList<>(frames.getFirst());
+                    first.removeAll(settled);
+                    jumps.add(platform + " " + name + " " + first);
+                }
+            }
+            FxPlatform.runAndWait(() -> scene.getWindow().hide());
+        }
+        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.SYSTEM));
+        assertEquals(List.of(), jumps, "controls that moved after the first frame");
+    }
+
+    // every control's place and size on the screen
+    private static List<String> controls(Node content) {
+        var lines = new ArrayList<String>();
+        for (Node node : content.lookupAll("*")) {
+            if (node instanceof Control control && control.isVisible()) {
+                lines.add(control.getClass().getSimpleName() + control.getStyleClass() + " " + control.localToScene(control.getLayoutBounds()));
+            }
+        }
+        return lines;
     }
 
     // past the pages' own motion when they show, then the pulses for 300 ms, about 18 with a running animation

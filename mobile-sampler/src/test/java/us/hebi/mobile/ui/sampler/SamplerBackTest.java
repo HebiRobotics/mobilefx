@@ -108,26 +108,39 @@ public class SamplerBackTest {
         });
     }
 
+    // on the sampler's root, as the Overlays page's button opens it
     @Test
     public void cancelsTheAlertInTheSceneOfAPageWithoutShell() throws Exception {
-        // a root of its own, as the Overlays page's sample
-        var host = FxPlatform.runAndWait(() -> new MobileRoot());
         var first = FxPlatform.runAndWait(() -> new TextField());
         var opener = FxPlatform.runAndWait(() -> new Button("Delete"));
-        var page = FxPlatform.runAndWait(() -> new StackPane(new VBox(first, opener, host)));
-        show(page);
+        var area = FxPlatform.runAndWait(() -> new MobileRoot(new VBox(first, opener)));
+        show(new StackPane(area));
         FxPlatform.runAndWait(() -> {
             var results = new ArrayList<ButtonType>();
             opener.requestFocus();
-            SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), host, results::add);
-            assertNotSame(opener, page.getScene().getFocusOwner(), "in the alert");
-            assertTrue(Sampler.back(page));
+            SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), opener, results::add);
+            assertNotSame(opener, area.getScene().getFocusOwner(), "in the alert");
+            assertTrue(Sampler.back(area));
             assertEquals(List.of(ButtonType.CANCEL), results);
-            assertNull(host.lookup(".scene-dialog"));
-            assertFalse(Sampler.back(page), "nothing left, the app leaves");
+            assertNull(area.lookup(".scene-dialog"));
+            assertFalse(Sampler.back(area), "nothing left, the app leaves");
         });
         FxPlatform.waitForEvents();
-        assertSame(opener, FxPlatform.runAndWait(() -> page.getScene().getFocusOwner()), "the focus is back, not on the page's first field");
+        assertSame(opener, FxPlatform.runAndWait(() -> area.getScene().getFocusOwner()), "the focus is back, not on the page's first field");
+    }
+
+    // its dialogs on roots of their own are samples on the page, which back leaves as they are (S20 round df1d783)
+    @Test
+    public void leavesTheOverlaysPagesSamples() throws Exception {
+        var area = FxPlatform.runAndWait(() -> new MobileRoot(SamplerPages.all().stream()
+                .filter(page -> page.getName().equals("Overlays")).findFirst().orElseThrow().create()));
+        show(new StackPane(area));
+        FxPlatform.runAndWait(() -> {
+            int samples = area.lookupAll(".scene-dialog").size();
+            assertTrue(samples > 0, "with its samples");
+            assertFalse(Sampler.back(area), "the app leaves");
+            assertEquals(samples, area.lookupAll(".scene-dialog").size(), "the samples stay");
+        });
     }
 
     @Test

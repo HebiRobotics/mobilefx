@@ -18,7 +18,6 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
-import us.hebi.mobile.ui.controls.SceneDialog;
 import us.hebi.mobile.ui.controls.SearchBar;
 import us.hebi.mobile.ui.controls.Shell;
 import us.hebi.mobile.ui.sampler.SamplerPages.SamplerPage;
@@ -119,8 +118,8 @@ public class Sampler extends Application {
         pages.getSelectionModel().select(shown);
     }
 
-    // Android's back on the phone: an open popup closes, then a menu in the scene, then the page's shell goes back,
-    // otherwise a SceneDialog closes
+    // Android's back on the phone: an open popup closes, then a menu or a dialog in the scene, then the page's shell
+    // goes back. The Overlays page's dialogs on roots of their own are samples on the page, not open.
     static boolean back(Parent page) {
         if (page.getScene() != null && MobileTheme.hidePopup(page.getScene().getWindow())) {
             return true;
@@ -131,10 +130,6 @@ public class Sampler extends Application {
         }
         if (page.lookup(".shell") instanceof Shell shell) {
             return shell.back();
-        }
-        if (page.lookup(".scene-dialog") instanceof SceneDialog dialog) {
-            dialog.cancel();
-            return true;
         }
         return false;
     }

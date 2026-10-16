@@ -112,9 +112,12 @@ public class Shell extends StackPane {
         pages.addEventFilter(Gestures.CANCELED, this::drawerEdgeCanceled);
         pages.addEventFilter(MouseEvent.MOUSE_PRESSED, this::fieldPressed);
         pages.addEventHandler(MouseEvent.MOUSE_RELEASED, this::besideTapped);
+        // A resize sets these in the layout pass, after the frame's CSS pass: styled at once, so the bars are not drawn
+        // in the old state's styles for a frame (the tabs moved from the rail to the tab bar of a page shown narrow)
         compact.addListener((obs, old, value) -> {
             pseudoClassStateChanged(COMPACT, value);
             applyChrome();
+            applyCss();
         });
         // Not before the first layout, whose height of 0 is no screen. One binding of the height, as two combined
         // with and() are true for a moment while it goes from 0 to a portrait screen's.
@@ -130,6 +133,7 @@ public class Shell extends StackPane {
             pseudoClassStateChanged(MEDIUM, value == WidthClass.MEDIUM);
             pseudoClassStateChanged(EXPANDED, value == WidthClass.EXPANDED);
             applyChrome();
+            applyCss();
         });
 
         // Escape goes back, Android's system back comes through MobilePlatform's back handler. On the
@@ -655,6 +659,8 @@ public class Shell extends StackPane {
             }
             springPages(move, view, outgoing, Motion.PAGE, 0, 0, true);
         }
+        // styled now, so what its skins add in a second CSS pass is in its first frame, as MobileRoot.setContent does
+        view.applyCss();
         arrive(page);
     }
 
