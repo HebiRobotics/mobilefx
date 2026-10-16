@@ -29,7 +29,9 @@ enum TextRole {
     DISPLAY(22, 24),
     LARGE_TITLE(34, 28),
     WHEEL(21, 24),
-    HEADLINE(28, 32);
+    HEADLINE(28, 32),
+    TIME(57, 57),
+    TIME_INPUT(45, 45);
 
     TextRole(int iosPx, int androidPx) {
         this.iosPx = iosPx;

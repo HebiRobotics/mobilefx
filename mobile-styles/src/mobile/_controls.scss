@@ -120,6 +120,8 @@ $date-picker-radius: shape.$radius-medium !default;
 $date-picker-padding-x: 11px !default;
 // Material's outlined text field, and with a label the half of it above the outline inside the field
 $outlined-field-height: 56px !default;
+// the DatePicker's field at least TextFieldDefaults.MinWidth, as the TimePicker's ($field-min-width of _time-dial)
+$date-field-min-width: 280px !default;
 $label-overhang: 0 !default;
 // its label's and outline's colour and the outline's width as the focus comes or goes, where no motion scheme sets them
 $outlined-field-fade: 150ms !default;
@@ -843,6 +845,10 @@ $badge-offset-y: 9px !default;
   // or Spinner has around its editor and buttons. The exposed dropdown is the same field, its height not measured.
   .text-field, .password-field, .combo-box-base, .choice-box, .spinner {
     -fx-min-height: $outlined-field-height;
+  }
+
+  .date-picker {
+    -fx-min-width: $date-field-min-width;
   }
 
   .text-input:focused, .combo-box:editable:focused, .date-picker:focused {

@@ -27,6 +27,8 @@ $type-ios: (
   large-title: 34px, // Large Title, the navigation bar's large title
   wheel: 21px, // UIPickerView's rows, measured on iOS 27
   headline: 28px, // Title 1
+  time: 57px, // Compose's Display Large, the time picker dialog's hour and minute
+  time-input: 45px, // Display Medium, its text fields
 );
 
 $type-android: (
@@ -48,6 +50,8 @@ $type-android: (
   large-title: 28px, // Headline Medium, the large top app bar's title
   wheel: 24px, // Headline Small as display
   headline: 32px, // Headline Large, the date picker dialog's date
+  time: 57px, // Display Large, the time picker dialog's hour and minute
+  time-input: 45px, // Display Medium, its text fields
 );
 
 @function size($role) {

@@ -272,7 +272,7 @@ final class TextInput {
         boolean ios = org.graalvm.nativeimage.Platform.includedIn(org.graalvm.nativeimage.Platform.IOS.class);
         editable.predicted(selectionEnd, ios ? predictedEnd(typeOf(node), selectionStart, selectionEnd, composingStart, composingEnd) : selectionEnd);
         apply(target, composingStart, composingEnd);
-        if (selectionStart != editable.getSelectionStart() || selectionEnd != editable.getSelectionEnd()) {
+        if (takesSelection(editable, target, selectionStart, selectionEnd)) {
             select(selectionStart, selectionEnd);
         }
         read();
@@ -310,6 +310,14 @@ final class TextInput {
         if (composes && composed.isEmpty()) {
             replace(composingStart, composingEnd, "", target.substring(composingStart, composingEnd));
         }
+    }
+
+    // The keyboard's selection counts in its own text. Where a formatter changed that, as a mask's separators, the
+    // caret stays where the formatter put it
+    static boolean takesSelection(EditableText editable, String target, int selectionStart, int selectionEnd) {
+        String now = editable.getText();
+        return target.equals(now == null ? "" : now)
+                && (selectionStart != editable.getSelectionStart() || selectionEnd != editable.getSelectionEnd());
     }
 
     // iOS's inline prediction: the rest of the word that the keyboard composes after the caret, which a space accepts

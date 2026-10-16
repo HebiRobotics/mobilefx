@@ -354,6 +354,11 @@
 // iOS has no date picker dialog, Compose's DatePickerDialog for an app that shows one, the DatePicker keeps the
 // compact calendar
 @use "mobile/date-picker-dialog";
+// iOS has no time picker dialog either, Compose's TimePickerDialog for an app that shows one, the TimePicker keeps
+// UIDatePicker's wheels
+@use "mobile/time-dial" with (
+  $skin: "us.hebi.mobile.ui.controls.WheelTimePickerSkin"
+);
 // SwiftUI's DisclosureGroup in a list: a row of 44 pt with the tint's chevron at its end, right and then down,
 // separators of a hairline, from memory, not measured
 @use "mobile/titled-pane" with (

@@ -5,6 +5,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.IndexRange;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
 import javafx.scene.input.InputMethodEvent;
 import javafx.scene.input.InputMethodHighlight;
 import javafx.scene.input.InputMethodTextRun;
@@ -129,6 +130,58 @@ public class ControlTextTest {
         assertEquals(perMove, first[0], "the first listener is replaced");
         assertEquals(perMove, second[0], "once, not once per listener set");
         run(() -> text.setOnChanged(null));
+    }
+
+    // Digit by digit as TextInput.edited applies the keyboard's states, with the keyboard sent the node's state after
+    // each, as InputMasks.card() typed on the S20: the keyboard's caret counts in its text without the new separator
+    @Test
+    public void formatterKeepsItsCaretOverTheKeyboards() {
+        var field = field("");
+        var text = EditableText.of(field);
+        run(() -> field.setTextFormatter(new TextFormatter<String>(ControlTextTest::groupsOfFour)));
+        String keyboard = "";
+        int caret = 0;
+        for (char digit : "3782822463100052".toCharArray()) {
+            String target = keyboard.substring(0, caret) + digit + keyboard.substring(caret);
+            int at = caret;
+            run(() -> {
+                text.replace(at, at, String.valueOf(digit), "");
+                if (TextInput.takesSelection(text, target, at + 1, at + 1)) {
+                    text.select(at + 1, at + 1);
+                }
+            });
+            keyboard = fx(text::getText);
+            caret = fx(text::getSelectionEnd);
+        }
+        assertEquals("3782 8224 6310 0052", keyboard);
+        assertEquals(keyboard.length(), caret, "after the last digit");
+        String all = keyboard;
+        assertTrue(fx(() -> TextInput.takesSelection(text, all, 0, 4)), "a selection of text the node took as it is");
+    }
+
+    // Digits in groups of four, the whole text again with the caret after the same digit, as InputMasks does it
+    private static TextFormatter.Change groupsOfFour(TextFormatter.Change change) {
+        if (!change.isContentChange()) {
+            return change;
+        }
+        String now = change.getControlNewText();
+        int digitsBeforeCaret = now.substring(0, change.getCaretPosition()).replaceAll("\\D", "").length();
+        String digits = now.replaceAll("\\D", "");
+        var grouped = new StringBuilder();
+        int caret = 0;
+        for (int i = 0; i < digits.length(); i++) {
+            if (i > 0 && i % 4 == 0) {
+                grouped.append(' ');
+            }
+            grouped.append(digits.charAt(i));
+            if (i + 1 == digitsBeforeCaret) {
+                caret = grouped.length();
+            }
+        }
+        change.setRange(0, change.getControlText().length());
+        change.setText(grouped.toString());
+        change.selectRange(caret, caret);
+        return change;
     }
 
     @Test

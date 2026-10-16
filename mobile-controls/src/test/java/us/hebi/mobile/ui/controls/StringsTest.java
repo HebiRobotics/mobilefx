@@ -42,6 +42,9 @@ public class StringsTest {
             assertTrue(String.format(words.getProperty("chip.remove"), "Arm").contains("Arm"), language.getKey());
             assertTrue(String.format(words.getProperty("color.swatch"), "red", 30).contains("30"), language.getKey());
             assertTrue(String.format(words.getProperty("field.counter"), 3, 20).contains("20"), language.getKey());
+            for (String key : List.of("time.hour-suffix", "time.hour-24h-suffix", "time.minute-suffix")) {
+                assertTrue(String.format(words.getProperty(key), 17).contains("17"), language.getKey() + " " + key);
+            }
             String position = String.format(words.getProperty("step.position"), 2, 40);
             int step = position.indexOf("2");
             assertTrue(step >= 0 && step < position.indexOf("40"), language.getKey() + " the step before the total");

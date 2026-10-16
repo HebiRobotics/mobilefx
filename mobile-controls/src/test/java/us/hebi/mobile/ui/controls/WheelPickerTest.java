@@ -1070,6 +1070,7 @@ public class WheelPickerTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 var time = new TimePicker(LocalTime.of(9, 10));
+                time.setStyle(WHEELS);
                 time.setUse24Hour(true);
                 layOut(platform, time, true);
                 var minutes = TimePickerTest.wheels(time).get(1);
@@ -1101,6 +1102,7 @@ public class WheelPickerTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 var time = new TimePicker(LocalTime.of(10, 30));
+                time.setStyle(WHEELS);
                 time.setUse24Hour(false);
                 layOut(platform, time, true);
                 var hours = TimePickerTest.wheels(time).get(0);
@@ -1308,5 +1310,7 @@ public class WheelPickerTest {
     private static final long UPTIME_NANOS = 123_456_789_000_000L;
     // drags of 0.8 px at 200 px/s that lift 0.31, 0.47, 0.54, 0.71, 1.11, 1.46 and 1.53 rows from the start
     private static final int[] SLOW_DRAGS = {13, 20, 23, 30, 47, 62, 65};
+    // a TimePicker on wheels in either theme, the Android theme's own opens the dial
+    private static final String WHEELS = "-fx-skin: \"us.hebi.mobile.ui.controls.WheelTimePickerSkin\";";
 
 }

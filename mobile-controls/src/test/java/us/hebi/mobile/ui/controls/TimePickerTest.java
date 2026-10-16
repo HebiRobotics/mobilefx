@@ -25,7 +25,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The wheels show the value and a wheel at rest sets it, on a 12 and a 24 hour clock and in minute
- * steps, under the one band of the picker, and AM/PM changes where the hour wheel passes 12
+ * steps, under the one band of the picker, and AM/PM changes where the hour wheel passes 12. The iOS theme's,
+ * Android's dial is {@link TimePickerDialogTest}'s.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -39,32 +40,31 @@ public class TimePickerTest {
 
     @Test
     public void oneBandOverAllWheels() {
-        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
-                var picker = new TimePicker(LocalTime.of(9, 41));
-                layOut(platform, picker);
-                var band = (Region) picker.getChildrenUnmodifiable().get(0);
-                assertTrue(band.getStyleClass().contains("selection"), platform.name());
-                assertTrue(band.isVisible(), platform.name());
-                assertEquals(34, band.getHeight(), platform.name());
-                // UIDatePicker's band ends 9 pt inside the picker's sides
-                assertEquals(picker.getWidth(), band.getWidth(), 0, platform.name());
-                var drawn = band.getBackground().getFills().get(0).getInsets();
-                assertEquals(platform == MobileOs.IOS ? 9 : 0, drawn.getLeft(), 0, platform.name());
-                assertEquals(platform == MobileOs.IOS ? 9 : 0, drawn.getRight(), 0, platform.name());
-                assertEquals(0, drawn.getTop() + drawn.getBottom(), 0, platform.name());
-                // and is a capsule like UIPickerView's
-                double radius = band.getBackground().getFills().get(0).getRadii().getTopLeftVerticalRadius();
-                assertEquals(platform == MobileOs.IOS, radius >= band.getHeight() / 2, platform + " band radius " + radius);
-                for (var wheel : wheels(picker)) {
-                    var own = wheel.lookup(".selection");
-                    assertFalse(own.isVisible(), platform.name());
-                    // UIDatePicker's rows are 32 pt under its band of 34 pt
-                    assertEquals(32, own.getLayoutBounds().getHeight(), 0, platform.name());
-                    assertEquals(band.getLayoutY() + 1, wheel.getLayoutY() + own.getLayoutY(), 0.5, platform.name());
-                }
-            });
-        }
+        var platform = MobileOs.IOS;
+        FxPlatform.runAndWait(() -> {
+            var picker = new TimePicker(LocalTime.of(9, 41));
+            layOut(platform, picker);
+            var band = (Region) picker.getChildrenUnmodifiable().get(0);
+            assertTrue(band.getStyleClass().contains("selection"), platform.name());
+            assertTrue(band.isVisible(), platform.name());
+            assertEquals(34, band.getHeight(), platform.name());
+            // UIDatePicker's band ends 9 pt inside the picker's sides
+            assertEquals(picker.getWidth(), band.getWidth(), 0, platform.name());
+            var drawn = band.getBackground().getFills().get(0).getInsets();
+            assertEquals(9, drawn.getLeft(), 0, platform.name());
+            assertEquals(9, drawn.getRight(), 0, platform.name());
+            assertEquals(0, drawn.getTop() + drawn.getBottom(), 0, platform.name());
+            // and is a capsule like UIPickerView's
+            double radius = band.getBackground().getFills().get(0).getRadii().getTopLeftVerticalRadius();
+            assertTrue(radius >= band.getHeight() / 2, platform + " band radius " + radius);
+            for (var wheel : wheels(picker)) {
+                var own = wheel.lookup(".selection");
+                assertFalse(own.isVisible(), platform.name());
+                // UIDatePicker's rows are 32 pt under its band of 34 pt
+                assertEquals(32, own.getLayoutBounds().getHeight(), 0, platform.name());
+                assertEquals(band.getLayoutY() + 1, wheel.getLayoutY() + own.getLayoutY(), 0.5, platform.name());
+            }
+        });
     }
 
     @Test
@@ -99,7 +99,7 @@ public class TimePickerTest {
         FxPlatform.runAndWait(() -> {
             var picker = new TimePicker(LocalTime.of(21, 41));
             picker.setUse24Hour(true);
-            layOut(MobileOs.ANDROID, picker);
+            layOut(MobileOs.IOS, picker);
             var wheels = wheels(picker);
             assertEquals(2, wheels.size(), "no AM/PM");
             assertEquals(24, wheels.get(0).getItems().size());
@@ -137,84 +137,82 @@ public class TimePickerTest {
 
     @Test
     public void hoursAndMinutesGoAround() {
-        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
-                // 00 follows 23 and 59 as on UIDatePicker and NumberPicker, here each wheel by itself
-                var picker = new TimePicker(LocalTime.of(23, 59));
-                picker.setUse24Hour(true);
-                layOut(platform, picker);
-                var hours = wheels(picker).get(0);
-                var minutes = wheels(picker).get(1);
-                assertTrue(hours.isWrapAround() && minutes.isWrapAround(), platform.name());
-                minutes.executeAccessibleAction(AccessibleAction.INCREMENT);
-                assertEquals(LocalTime.of(23, 0), picker.getValue(), platform + ", the hour stays");
-                hours.executeAccessibleAction(AccessibleAction.INCREMENT);
-                assertEquals(LocalTime.of(0, 0), picker.getValue(), platform.name());
-                minutes.executeAccessibleAction(AccessibleAction.DECREMENT);
-                assertEquals(LocalTime.of(0, 59), picker.getValue(), platform.name());
+        var platform = MobileOs.IOS;
+        FxPlatform.runAndWait(() -> {
+            // 00 follows 23 and 59 as on UIDatePicker and NumberPicker, here each wheel by itself
+            var picker = new TimePicker(LocalTime.of(23, 59));
+            picker.setUse24Hour(true);
+            layOut(platform, picker);
+            var hours = wheels(picker).get(0);
+            var minutes = wheels(picker).get(1);
+            assertTrue(hours.isWrapAround() && minutes.isWrapAround(), platform.name());
+            minutes.executeAccessibleAction(AccessibleAction.INCREMENT);
+            assertEquals(LocalTime.of(23, 0), picker.getValue(), platform + ", the hour stays");
+            hours.executeAccessibleAction(AccessibleAction.INCREMENT);
+            assertEquals(LocalTime.of(0, 0), picker.getValue(), platform.name());
+            minutes.executeAccessibleAction(AccessibleAction.DECREMENT);
+            assertEquals(LocalTime.of(0, 59), picker.getValue(), platform.name());
 
-                // on a 12 hour clock 12 follows 11 in the other half of the day, whose wheel has ends
-                picker.setUse24Hour(false);
-                picker.setValue(LocalTime.of(23, 30));
-                var period = wheels(picker).get(2);
-                assertFalse(period.isWrapAround(), platform.name());
-                wheels(picker).get(0).executeAccessibleAction(AccessibleAction.INCREMENT);
-                assertEquals(LocalTime.of(0, 30), picker.getValue(), platform.name());
-                period.executeAccessibleAction(AccessibleAction.INCREMENT);
-                period.executeAccessibleAction(AccessibleAction.INCREMENT);
-                assertEquals(LocalTime.of(12, 30), picker.getValue(), platform + ", PM is the last row");
-            });
-        }
+            // on a 12 hour clock 12 follows 11 in the other half of the day, whose wheel has ends
+            picker.setUse24Hour(false);
+            picker.setValue(LocalTime.of(23, 30));
+            var period = wheels(picker).get(2);
+            assertFalse(period.isWrapAround(), platform.name());
+            wheels(picker).get(0).executeAccessibleAction(AccessibleAction.INCREMENT);
+            assertEquals(LocalTime.of(0, 30), picker.getValue(), platform.name());
+            period.executeAccessibleAction(AccessibleAction.INCREMENT);
+            period.executeAccessibleAction(AccessibleAction.INCREMENT);
+            assertEquals(LocalTime.of(12, 30), picker.getValue(), platform + ", PM is the last row");
+        });
     }
 
     // as remembered of UIDatePicker and of TimePickerSpinnerDelegate's hour spinner, not measured
     @Test
     public void hourWheelPastTwelveChangesThePeriod() {
-        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
-                var picker = new TimePicker(LocalTime.of(11, 59));
-                picker.setUse24Hour(false);
-                layOut(platform, picker);
-                var hours = wheels(picker).get(0);
-                var minutes = wheels(picker).get(1);
-                var period = wheels(picker).get(2);
-                double y = drag(platform, hours, 1);
-                assertEquals("PM", text(period), platform + " under the finger");
-                assertEquals(LocalTime.of(11, 59), picker.getValue(), platform + " not 11 PM under the finger");
-                lift(hours, y);
-                assertEquals(LocalTime.of(12, 59), picker.getValue(), platform + " 11 AM to 12");
-                lift(hours, drag(platform, hours, -1));
-                assertEquals(LocalTime.of(11, 59), picker.getValue(), platform + " 12 PM to 11");
-                lift(hours, drag(platform, hours, -1));
-                assertEquals(LocalTime.of(10, 59), picker.getValue(), platform + " 11 AM to 10");
-                lift(minutes, drag(platform, minutes, 1));
-                assertEquals(LocalTime.of(10, 0), picker.getValue(), platform + " the minutes carry nothing");
+        var platform = MobileOs.IOS;
+        FxPlatform.runAndWait(() -> {
+            var picker = new TimePicker(LocalTime.of(11, 59));
+            picker.setUse24Hour(false);
+            layOut(platform, picker);
+            var hours = wheels(picker).get(0);
+            var minutes = wheels(picker).get(1);
+            var period = wheels(picker).get(2);
+            double y = drag(platform, hours, 1);
+            assertEquals("PM", text(period), platform + " under the finger");
+            assertEquals(LocalTime.of(11, 59), picker.getValue(), platform + " not 11 PM under the finger");
+            lift(hours, y);
+            assertEquals(LocalTime.of(12, 59), picker.getValue(), platform + " 11 AM to 12");
+            lift(hours, drag(platform, hours, -1));
+            assertEquals(LocalTime.of(11, 59), picker.getValue(), platform + " 12 PM to 11");
+            lift(hours, drag(platform, hours, -1));
+            assertEquals(LocalTime.of(10, 59), picker.getValue(), platform + " 11 AM to 10");
+            lift(minutes, drag(platform, minutes, 1));
+            assertEquals(LocalTime.of(10, 0), picker.getValue(), platform + " the minutes carry nothing");
 
-                // twice around under one finger, past 12 three times
-                picker.setValue(LocalTime.of(23, 30));
-                var periods = new ArrayList<String>();
-                period.selectedIndexProperty().addListener(obs -> periods.add(text(period)));
-                lift(hours, drag(platform, hours, 25));
-                assertEquals(List.of("AM", "PM", "AM"), periods, platform.name());
-                assertEquals(LocalTime.of(0, 30), picker.getValue(), platform + " 11 PM to 12, twice around");
-                lift(hours, drag(platform, hours, -1));
-                assertEquals(LocalTime.of(23, 30), picker.getValue(), platform + " 12 AM to 11");
-                hours.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DOWN, false, false, false, false));
-                assertEquals(LocalTime.of(0, 30), picker.getValue(), platform + " a key");
-                // once around back onto 12, which only the other half of the day changes
-                lift(hours, drag(platform, hours, 12));
-                assertEquals(LocalTime.of(12, 30), picker.getValue(), platform + " once around");
+            // twice around under one finger, past 12 three times
+            picker.setValue(LocalTime.of(23, 30));
+            var periods = new ArrayList<String>();
+            period.selectedIndexProperty().addListener(obs -> periods.add(text(period)));
+            lift(hours, drag(platform, hours, 25));
+            assertEquals(List.of("AM", "PM", "AM"), periods, platform.name());
+            assertEquals(LocalTime.of(0, 30), picker.getValue(), platform + " 11 PM to 12, twice around");
+            lift(hours, drag(platform, hours, -1));
+            assertEquals(LocalTime.of(23, 30), picker.getValue(), platform + " 12 AM to 11");
+            hours.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DOWN, false, false, false, false));
+            assertEquals(LocalTime.of(0, 30), picker.getValue(), platform + " a key");
+            // once around back onto 12, which only the other half of the day changes
+            lift(hours, drag(platform, hours, 12));
+            assertEquals(LocalTime.of(12, 30), picker.getValue(), platform + " once around");
 
-                picker.setUse24Hour(true);
-                picker.getParent().applyCss();
-                picker.getParent().layout();
-                picker.setValue(LocalTime.of(11, 30));
-                lift(wheels(picker).get(0), drag(platform, wheels(picker).get(0), 1));
-                assertEquals(LocalTime.of(12, 30), picker.getValue(), platform + " 24 hours");
-                lift(wheels(picker).get(0), drag(platform, wheels(picker).get(0), 12));
-                assertEquals(LocalTime.of(0, 30), picker.getValue(), platform + " 24 hours");
-            });
-        }
+            picker.setUse24Hour(true);
+            picker.getParent().applyCss();
+            picker.getParent().layout();
+            picker.setValue(LocalTime.of(11, 30));
+            lift(wheels(picker).get(0), drag(platform, wheels(picker).get(0), 1));
+            assertEquals(LocalTime.of(12, 30), picker.getValue(), platform + " 24 hours");
+            lift(wheels(picker).get(0), drag(platform, wheels(picker).get(0), 12));
+            assertEquals(LocalTime.of(0, 30), picker.getValue(), platform + " 24 hours");
+        });
     }
 
     /**
@@ -332,21 +330,20 @@ public class TimePickerTest {
                 assertEquals("21", text(wheels(picker).get(0)));
             });
             Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("de-AT-u-hc-h12"));
-            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-                FxPlatform.runAndWait(() -> {
-                    var picker = new TimePicker(LocalTime.of(11, 59));
-                    layOut(platform, picker);
-                    var wheels = wheels(picker);
-                    assertEquals(List.of("Hour", "Minute", "AM/PM"), wheels.stream().map(Node::getAccessibleText).toList());
-                    var hours = wheels.get(0);
-                    assertEquals(12, hours.getItems().size());
-                    assertEquals("AM", text(wheels.get(2)));
-                    lift(hours, drag(platform, hours, 1));
-                    assertEquals(1, hours.turns.get(), platform.name());
-                    assertEquals("PM", text(wheels.get(2)), platform.name());
-                    assertEquals(LocalTime.of(12, 59), picker.getValue(), platform + " 11 AM to 12");
-                });
-            }
+            var platform = MobileOs.IOS;
+            FxPlatform.runAndWait(() -> {
+                var picker = new TimePicker(LocalTime.of(11, 59));
+                layOut(platform, picker);
+                var wheels = wheels(picker);
+                assertEquals(List.of("Hour", "Minute", "AM/PM"), wheels.stream().map(Node::getAccessibleText).toList());
+                var hours = wheels.get(0);
+                assertEquals(12, hours.getItems().size());
+                assertEquals("AM", text(wheels.get(2)));
+                lift(hours, drag(platform, hours, 1));
+                assertEquals(1, hours.turns.get(), platform.name());
+                assertEquals("PM", text(wheels.get(2)), platform.name());
+                assertEquals(LocalTime.of(12, 59), picker.getValue(), platform + " 11 AM to 12");
+            });
             // h11 and h24 number the same two clocks from 0 and to 24
             Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("de-AT-u-hc-h11"));
             assertFalse(FxPlatform.runAndWait(() -> new TimePicker().isUse24Hour()), "h11");

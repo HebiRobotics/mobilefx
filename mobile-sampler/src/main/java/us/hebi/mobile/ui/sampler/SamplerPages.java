@@ -102,6 +102,7 @@ import us.hebi.mobile.ui.controls.StepIndicator;
 import us.hebi.mobile.ui.controls.SwipeRow;
 import us.hebi.mobile.ui.controls.Switch;
 import us.hebi.mobile.ui.controls.TimePicker;
+import us.hebi.mobile.ui.controls.TimePickerDialog;
 import us.hebi.mobile.ui.controls.TopAppBar;
 import us.hebi.mobile.ui.controls.WheelDatePicker;
 import us.hebi.mobile.ui.controls.WheelPicker;
@@ -560,13 +561,23 @@ public class SamplerPages {
         clock12.setUse24Hour(false);
         var date = new DatePicker();
         date.setValue(LocalDate.of(2026, 12, 31));
+        // Compose's dialog of Android's TimePicker by itself, on both platforms
+        var dial = new Button("Pick a time");
+        dial.setOnAction(event -> {
+            var dialog = new TimePickerDialog(LocalTime.of(21, 45));
+            dialog.setUse24Hour(true);
+            dialog.show(dial, result -> {
+            });
+            closeWithPage(dial, dialog);
+        });
         return column(
                 section("TimePicker, the locale's clock"), new TimePicker(LocalTime.of(9, 41)),
                 section("TimePicker, 24 hours in steps of 5 minutes"), clock24,
                 section("WheelDatePicker"), new WheelDatePicker(LocalDate.of(2026, 10, 12)),
                 section("WheelDatePicker, Mar 15 to Feb 10 next year"), range,
                 section("TimePicker, 12 hours"), clock12,
-                section("DatePicker, a value set later"), date);
+                section("DatePicker, a value set later"), date,
+                section("TimePickerDialog, 24 hours"), dial);
     }
 
     // on a page of its own, where the phone checks open the DatePicker's calendar whole on the screen, as the snapshots do

@@ -71,6 +71,14 @@
   -fx-font-size: 32px;
 }
 
+.type-time {
+  -fx-font-size: 57px;
+}
+
+.type-time-input {
+  -fx-font-size: 45px;
+}
+
 /* generated from mobile-styles/src/android.scss by the build, do not edit */
 .root {
   -color-dark: #000000;
@@ -5874,6 +5882,10 @@ Text {
   -fx-min-height: 56px;
 }
 
+.date-picker {
+  -fx-min-width: 280px;
+}
+
 .text-input:focused, .combo-box:editable:focused, .date-picker:focused {
   -fx-background-insets: 0, 2px;
 }
@@ -8052,6 +8064,271 @@ Text {
 }
 .scene-dialog.date-picker-dialog > .dialog-pane > .button-bar > .container {
   -fx-padding: 0 6px 0 0;
+}
+
+/* generated from mobile-styles/src/android.scss by the build, do not edit */
+.time-picker {
+  -fx-skin: "us.hebi.mobile.ui.controls.DialTimePickerSkin";
+}
+
+.time-picker > .field {
+  -fx-min-width: 280px;
+  -fx-min-height: 56px;
+  -fx-pref-height: 56px;
+  -fx-padding: 0 12px 0 16px;
+  -fx-spacing: 16px;
+  -fx-background-color: -color-border-default, -color-bg-default;
+  -fx-background-insets: 0, 1px;
+  -fx-background-radius: 4px, 3px;
+}
+.time-picker > .field > .text {
+  -fx-text-fill: -color-fg-default;
+}
+.time-picker > .field > .text, .type-body {
+  -fx-font-size: 16px;
+}
+
+.time-picker > .field > .icon {
+  -fx-border-color: -color-fg-muted;
+}
+
+.scene-dialog.time-picker-dialog > .dialog-pane {
+  -color-time-selector-bg: -color-card-bg;
+  -color-time-selected-bg: -color-accent-muted;
+  -color-time-dial-bg: -color-card-bg;
+  -color-time-handle: -color-accent-emphasis;
+  -color-time-on-handle: -color-fg-emphasis;
+  -color-time-period-bg: -color-bg-default;
+  -fx-min-width: -1;
+  -fx-pref-width: -1;
+  -fx-max-width: -1;
+  -fx-padding: 24px 0 24px 0;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane > .time-header {
+  -fx-padding: 0 24px 20px 24px;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane > .time-header > .title, .scene-dialog.time-picker-dialog > .dialog-pane .side > .title {
+  -fx-text-fill: -color-fg-muted;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane > .time-header > .title, .scene-dialog.time-picker-dialog > .dialog-pane .side > .title, .type-caption {
+  -fx-font-size: 12px;
+}
+
+.scene-dialog.time-picker-dialog > .dialog-pane > .content {
+  -fx-padding: 0 24px;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .display {
+  -fx-alignment: top-center;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .selector {
+  -fx-min-width: 96px;
+  -fx-pref-width: 96px;
+  -fx-max-width: 96px;
+  -fx-min-height: 80px;
+  -fx-pref-height: 80px;
+  -fx-max-height: 80px;
+  -fx-padding: 0;
+  -fx-alignment: center;
+  -fx-background-color: -color-time-selector-bg;
+  -fx-background-insets: 0;
+  -fx-background-radius: 8px;
+  -fx-border-width: 0;
+  -fx-text-fill: -color-fg-default;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .selector, .type-time {
+  -fx-font-size: 57px;
+}
+
+.scene-dialog.time-picker-dialog > .dialog-pane .selector:selected {
+  -fx-background-color: -color-time-selected-bg;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .separator {
+  -fx-min-width: 24px;
+  -fx-pref-width: 24px;
+  -fx-min-height: 80px;
+  -fx-alignment: center;
+  -fx-padding: 0 0 8px 0;
+  -fx-text-fill: -color-fg-default;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .separator, .type-time {
+  -fx-font-size: 57px;
+}
+
+.scene-dialog.time-picker-dialog > .dialog-pane .period {
+  -fx-min-width: 56px;
+  -fx-pref-width: 56px;
+  -fx-max-width: 56px;
+  -fx-pref-height: 80px;
+  -fx-max-height: 80px;
+  -fx-spacing: 4px;
+  -fx-padding: 0 0 0 4px;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .period > .half {
+  -fx-min-height: 0;
+  -fx-padding: 0;
+  -fx-alignment: center;
+  -fx-background-color: -color-time-period-bg;
+  -fx-background-insets: 0;
+  -fx-background-radius: 999px;
+  -fx-border-width: 0;
+  -fx-text-fill: -color-fg-muted;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .period > .half, .type-label {
+  -fx-font-size: 14px;
+}
+
+.scene-dialog.time-picker-dialog > .dialog-pane .period > .half:selected {
+  -fx-background-color: -color-time-selected-bg;
+  -fx-background-radius: 12px;
+  -fx-text-fill: -color-fg-default;
+  -fx-font-weight: bold;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .clock {
+  -fx-spacing: 36px;
+  -fx-padding: 0 0 24px 0;
+  -fx-alignment: top-center;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .clock-dial > .face {
+  -fx-pref-width: 256px;
+  -fx-pref-height: 256px;
+  -fx-background-color: -color-time-dial-bg;
+  -fx-background-radius: 999px;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .clock-dial .number {
+  -fx-min-width: 48px;
+  -fx-min-height: 48px;
+  -fx-text-fill: -color-fg-default;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .clock-dial .number, .type-body {
+  -fx-font-size: 16px;
+}
+
+.scene-dialog.time-picker-dialog > .dialog-pane .clock-dial > .selected-numbers > .number {
+  -fx-text-fill: -color-time-on-handle;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .clock-dial > .handle {
+  -fx-pref-width: 48px;
+  -fx-background-color: -color-time-handle;
+  -fx-background-radius: 999px;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .clock-dial > .center {
+  -fx-pref-width: 8px;
+  -fx-background-color: -color-time-handle;
+  -fx-background-radius: 999px;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .clock-dial > .track {
+  -fx-stroke: -color-time-handle;
+  -fx-stroke-width: 2px;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .time-input {
+  -fx-alignment: top-center;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .time-input > .separator {
+  -fx-min-height: 72px;
+  -fx-pref-height: 72px;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .time-input > .period {
+  -fx-pref-height: 72px;
+  -fx-max-height: 72px;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .field-column > .time-field {
+  -fx-min-width: 96px;
+  -fx-pref-width: 96px;
+  -fx-max-width: 96px;
+  -fx-min-height: 72px;
+  -fx-pref-height: 72px;
+  -fx-max-height: 72px;
+  -fx-padding: 0;
+  -fx-alignment: center;
+  -fx-background-color: -color-time-selector-bg;
+  -fx-background-insets: 0;
+  -fx-background-radius: 8px;
+  -fx-text-fill: -color-fg-default;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .field-column > .time-field, .type-time-input {
+  -fx-font-size: 45px;
+}
+
+.scene-dialog.time-picker-dialog > .dialog-pane .field-column > .time-field:focused {
+  -fx-background-color: -color-time-handle, -color-time-selected-bg;
+  -fx-background-insets: 0, 2px;
+  -fx-background-radius: 8px, 6px;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .field-column > .support {
+  -fx-min-height: 39px;
+  -fx-max-width: 96px;
+  -fx-padding: 7px 0 0 0;
+  -fx-alignment: top-left;
+  -fx-wrap-text: true;
+  -fx-text-fill: -color-fg-muted;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .field-column > .support, .type-caption {
+  -fx-font-size: 12px;
+}
+
+.scene-dialog.time-picker-dialog > .dialog-pane .field-column:error > .time-field, .scene-dialog.time-picker-dialog > .dialog-pane .field-column:error > .time-field:focused {
+  -fx-background-color: -color-danger-fg, -color-time-selector-bg;
+  -fx-background-insets: 0, 2px;
+  -fx-text-fill: -color-danger-fg;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane .field-column:error > .support {
+  -fx-text-fill: -color-danger-fg;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane > .button-bar {
+  -fx-padding: 0 0 0 24px;
+}
+.scene-dialog.time-picker-dialog > .dialog-pane > .button-bar > .container {
+  -fx-padding: 0 24px 0 56px;
+}
+
+.scene-dialog.time-picker-dialog:horizontal > .dialog-pane {
+  -fx-padding: 16px 0 8px 0;
+}
+.scene-dialog.time-picker-dialog:horizontal > .dialog-pane > .time-header {
+  -fx-padding: 0;
+}
+.scene-dialog.time-picker-dialog:horizontal > .dialog-pane > .content {
+  -fx-padding: 0 24px 4px 24px;
+}
+.scene-dialog.time-picker-dialog:horizontal > .dialog-pane .landscape {
+  -fx-spacing: 36px;
+  -fx-alignment: center-left;
+}
+.scene-dialog.time-picker-dialog:horizontal > .dialog-pane .side {
+  -fx-alignment: center-left;
+}
+.scene-dialog.time-picker-dialog:horizontal > .dialog-pane .side > .title {
+  -fx-padding: 8px 0 0 0;
+}
+.scene-dialog.time-picker-dialog:horizontal > .dialog-pane .display-column {
+  -fx-spacing: 16px;
+  -fx-alignment: center-left;
+}
+.scene-dialog.time-picker-dialog:horizontal > .dialog-pane .display-column > .period {
+  -fx-min-width: 216px;
+  -fx-pref-width: 216px;
+  -fx-max-width: 216px;
+  -fx-min-height: 38px;
+  -fx-pref-height: 38px;
+  -fx-max-height: 38px;
+  -fx-padding: 0;
+}
+.scene-dialog.time-picker-dialog:horizontal > .dialog-pane .display-column > .period > .half {
+  -fx-pref-width: 106px;
+}
+
+.scene-dialog.time-picker-dialog:mid-dial > .dialog-pane .clock-dial > .face {
+  -fx-pref-width: 238px;
+  -fx-pref-height: 238px;
+}
+
+.scene-dialog.time-picker-dialog:min-dial > .dialog-pane .clock-dial > .face {
+  -fx-pref-width: 200px;
+  -fx-pref-height: 200px;
 }
 
 /* generated from mobile-styles/src/android.scss by the build, do not edit */

@@ -11,9 +11,10 @@ import java.time.LocalDate;
 
 /**
  * A date on wheels for the month, the day and the year under one band, in the order of the format
- * locale, like UIDatePicker's wheels, on both platforms ({@link WheelDatePickerSkin}). The compact
- * alternative to the calendar of the stock DatePicker. The value changes when a wheel comes to rest,
- * a day past the end of the month moves to its last day and a date outside the range to its bound.
+ * locale, UIDatePicker's wheels, the iOS form ({@link WheelDatePickerSkin}). On Android prefer DatePicker,
+ * which opens Material 3's date picker. The compact alternative to the calendar of the stock DatePicker.
+ * The value changes when a wheel comes to rest, a day past the end of the month moves to its last day
+ * and a date outside the range to its bound.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

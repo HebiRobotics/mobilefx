@@ -46,7 +46,10 @@ public enum Icons implements Icon {
             + "M12 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM4 4l16 16"),
     // Material's edit and calendar_today, the switches of the date picker dialog's display mode
     EDIT("edit", "M4 20h4L18.5 9.5l-4-4L4 16zM12.5 7.5l4 4"),
-    CALENDAR("calendar", "M5 6h14v14H5zM5 10h14M9 3.5V7M15 3.5V7");
+    CALENDAR("calendar", "M5 6h14v14H5zM5 10h14M9 3.5V7M15 3.5V7"),
+    // Material's keyboard and schedule, the switches of the time picker dialog's display mode
+    KEYBOARD("keyboard", "M3 6h18v12H3zM6.5 9.5h1M10 9.5h1M13 9.5h1M16.5 9.5h1M6.5 12.5h1M10 12.5h1M13 12.5h1M16.5 12.5h1M8 15.5h8"),
+    SCHEDULE("clock", "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 7v5l3.5 2");
 
     Icons(String textKey, String path) {
         this.textKey = textKey;

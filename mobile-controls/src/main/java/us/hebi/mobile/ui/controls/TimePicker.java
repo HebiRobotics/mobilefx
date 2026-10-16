@@ -20,9 +20,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 
 /**
- * A time of day on wheels for the hour, the minute and, on a 12 hour clock, AM or PM, under one band
- * like UIDatePicker's wheels, on both platforms ({@link TimePickerSkin}). The value changes when a
- * wheel comes to rest, without seconds.
+ * TimePicker as UIDatePicker's time wheels on iOS and as a field that opens Compose Material 3's TimePickerDialog
+ * on Android. The iOS theme shows wheels for the hour, the minute and, on a 12 hour clock, AM or PM, under one
+ * band ({@link WheelTimePickerSkin}), whose value changes when a wheel comes to rest. The Android theme shows the
+ * time in a field, a tap on it opens the clock dial, and OK takes the time ({@link DialTimePickerSkin}). No seconds.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -76,7 +77,7 @@ public class TimePicker extends Control {
     /**
      * The minutes between two rows of the minute wheel, 1 by default. As UIDatePicker's minuteInterval it
      * must divide 60 and be at most 30, other values count as 1. A minute between two steps shows on the
-     * step below.
+     * step below. On Android's dial the steps of a drag ({@link TimePickerDialog#minuteStepProperty}).
      */
     public final IntegerProperty minuteStepProperty() {
         return minuteStep;
@@ -92,7 +93,7 @@ public class TimePicker extends Control {
 
     @Override
     protected Skin<?> createDefaultSkin() {
-        return new TimePickerSkin(this);
+        return new WheelTimePickerSkin(this);
     }
 
     /**
@@ -122,7 +123,7 @@ public class TimePicker extends Control {
     }
 
     // The hc extension is the phone's 24 hour setting, which the JDK's patterns do not follow
-    private static boolean localeUses24Hour() {
+    static boolean localeUses24Hour() {
         var hourCycle = Locale.getDefault(Locale.Category.FORMAT).getUnicodeLocaleType("hc");
         if ("h23".equals(hourCycle) || "h24".equals(hourCycle)) {
             return true;

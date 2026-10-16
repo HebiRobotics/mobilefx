@@ -58,6 +58,7 @@ public class DatePickerDialogTest {
     @Test
     public void androidOpensTheModalPicker() throws Exception {
         var page = page(MobileOs.ANDROID);
+        FxPlatform.runAndWait(() -> assertEquals(280, page.date.getWidth(), 0.5, "Compose's TextFieldDefaults.MinWidth, as the TimePicker's field"));
         FxPlatform.runAndWait(page.date::show);
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {

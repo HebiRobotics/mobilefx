@@ -373,6 +373,10 @@
 );
 // Compose's DatePickerDialog, the DatePicker's on Android, from Compose's tokens (the partial's defaults)
 @use "mobile/date-picker-dialog";
+// Compose's TimePickerDialog, which the TimePicker's field opens, from Compose's tokens (the partial's defaults)
+@use "mobile/time-dial" with (
+  $skin: "us.hebi.mobile.ui.controls.DialTimePickerSkin"
+);
 // Compose's expandable list item: a one-line ListItem of 56 dp with the trailing expand_more in onSurfaceVariant that
 // turns to expand_less, from memory, not measured
 @use "mobile/titled-pane" with (

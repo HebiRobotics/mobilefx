@@ -25,9 +25,9 @@ import java.util.stream.IntStream;
  * @since 12 Oct 2026
  */
 @Reachable(condition = TimePicker.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class TimePickerSkin extends WheelsSkin<TimePicker> {
+public class WheelTimePickerSkin extends WheelsSkin<TimePicker> {
 
-    public TimePickerSkin(TimePicker control) {
+    public WheelTimePickerSkin(TimePicker control) {
         super(control);
         hours.setAccessibleText(Strings.get("picker.hour"));
         minutes.setAccessibleText(Strings.get("picker.minute"));

@@ -221,6 +221,8 @@ public class FxmlTest {
             assertEquals(2, pane.getButtonTypes().size());
             assertNotNull(((Button) pane.lookupButton(ButtonType.OK)).getOnAction(), "closes the dialog");
             assertEquals(DatePickerDialog.DisplayMode.INPUT, controller.datePickerDialog.getDisplayMode());
+            assertEquals(TimePickerDialog.DisplayMode.INPUT, controller.timePickerDialog.getDisplayMode());
+            assertTrue(controller.timePickerDialog.isUse24Hour());
         });
     }
 
@@ -362,6 +364,7 @@ public class FxmlTest {
         public SwipeRow swipeRow;
         public SceneDialog sceneDialog;
         public DatePickerDialog datePickerDialog;
+        public TimePickerDialog timePickerDialog;
 
         final List<String> actions = new ArrayList<>();
 
