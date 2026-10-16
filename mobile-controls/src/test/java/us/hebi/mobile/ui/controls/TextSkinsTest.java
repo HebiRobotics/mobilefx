@@ -94,7 +94,7 @@ public class TextSkinsTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
             var area = FxPlatform.runAndWait(() -> new TextArea("Several lines\nof text"));
-            show(platform, field, area);
+            showInRoot(platform, field, area);
             for (TextInputControl control : new TextInputControl[]{field, area}) {
                 String name = platform + " " + control.getClass().getSimpleName();
                 FxPlatform.runAndWait(() -> {
@@ -173,7 +173,7 @@ public class TextSkinsTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
             var area = FxPlatform.runAndWait(() -> new TextArea("Several lines\nof text"));
-            show(platform, field, area);
+            showInRoot(platform, field, area);
             FxPlatform.runAndWait(() -> {
                 field.requestFocus();
                 field.selectRange(8, 4);
@@ -220,10 +220,11 @@ public class TextSkinsTest {
                 var start = handle(area, "start");
                 var end = handle(area, "end");
                 assertTrue(start.isVisible() && end.isVisible(), name);
-                assertFalse(handle(field, "start").isVisible() || handle(field, "end").isVisible(), name + " the field lost the focus");
+                assertEquals(3, area.getScene().getRoot().lookupAll(".text-handle").size(), name + " the field lost the focus: one set of handles");
                 double lineHeight = part(start, "stem").getHeight();
                 assertEquals(lineHeight, end.getLayoutY() - start.getLayoutY(), 0.5, name + " the end on the second line");
-                assertTrue(end.getLayoutX() < start.getLayoutX(), name + " \"of t\" ends left of where \"eral\" starts");
+                // on the layer's whole pixels, where the two meet
+                assertTrue(end.getLayoutX() <= start.getLayoutX(), name + " \"of t\" ends left of where \"eral\" starts");
             });
         }
     }
@@ -231,7 +232,7 @@ public class TextSkinsTest {
     @TestFx
     public void handlesFollowTheScrolledText() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("A rather long text that scrolls inside the field"));
-        show(MobileOs.IOS, field);
+        showInRoot(MobileOs.IOS, field);
         int length = field.getLength();
         FxPlatform.runAndWait(() -> {
             field.requestFocus();
@@ -256,7 +257,7 @@ public class TextSkinsTest {
     public void handlesStayOnTheTextInAMovedParent() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
         var parent = FxPlatform.runAndWait(() -> new VBox(field));
-        show(MobileOs.IOS, parent);
+        showInRoot(MobileOs.IOS, parent);
         FxPlatform.runAndWait(() -> {
             field.requestFocus();
             field.selectRange(4, 8);
@@ -266,16 +267,16 @@ public class TextSkinsTest {
             parent.setTranslateX(40);
             parent.setTranslateY(60);
             field.setPrefWidth(200);
-            parent.applyCss();
-            parent.layout();
+            // the handles on the root's layer follow in the post-layout
+            FxPlatform.layoutPulse(field.getScene());
             var start = handle(field, "start");
             var end = handle(field, "end");
             assertTrue(start.isVisible() && end.isVisible());
             Node highlight = field.lookup(".selection-highlight");
             Bounds selection = field.sceneToLocal(highlight.localToScene(highlight.getLayoutBounds()));
-            assertEquals(selection.getMinX(), start.getLayoutX(), 1, "start");
-            assertEquals(selection.getMaxX(), end.getLayoutX(), 1, "end");
-            assertEquals(selection.getMinY(), start.getLayoutY(), 1, "on the line");
+            assertEquals(selection.getMinX(), field.sceneToLocal(start.localToScene(0, 0)).getX(), 1, "start");
+            assertEquals(selection.getMaxX(), field.sceneToLocal(end.localToScene(0, 0)).getX(), 1, "end");
+            assertEquals(selection.getMinY(), field.sceneToLocal(start.localToScene(0, 0)).getY(), 1, "on the line");
         });
     }
 
@@ -290,7 +291,7 @@ public class TextSkinsTest {
             control.setPrefRowCount(4);
             return control;
         });
-        show(MobileOs.IOS, area);
+        showInRoot(MobileOs.IOS, area);
         FxPlatform.runAndWait(() -> {
             area.requestFocus();
             area.selectRange(0, 5);
@@ -318,7 +319,7 @@ public class TextSkinsTest {
             var other = FxPlatform.runAndWait(() -> new TextField("other"));
             var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
             var area = FxPlatform.runAndWait(() -> new TextArea("Several lines\nof text"));
-            show(platform, other, field, area);
+            showInRoot(platform, other, field, area);
             FxPlatform.runAndWait(() -> {
                 other.requestFocus();
                 field.selectRange(4, 8);
@@ -326,10 +327,14 @@ public class TextSkinsTest {
             });
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
+                // the root's one set of handles, which the focused other shows on its own text
+                var onOther = other.localToScene(other.getLayoutBounds());
                 for (TextInputControl control : new TextInputControl[]{field, area}) {
                     String name = platform + " " + control.getClass().getSimpleName();
-                    assertFalse(handle(control, "start").isVisible(), name);
-                    assertFalse(handle(control, "end").isVisible(), name);
+                    for (String end : new String[]{"start", "end"}) {
+                        var handle = handle(control, end);
+                        assertFalse(handle.isVisible() && !onOther.contains(handle.localToScene(0, 0)), name + " " + end);
+                    }
                 }
             });
         }
@@ -505,7 +510,7 @@ public class TextSkinsTest {
         var spinner = FxPlatform.runAndWait(() -> new Spinner<Integer>(0, 10, 3));
         var plainForm = FxPlatform.runAndWait(() -> new FormField("Name", "Ada"));
         var form = FxPlatform.runAndWait(() -> new FormField("Address", "10.0.0."));
-        show(MobileOs.IOS, FxPlatform.runAndWait(() -> {
+        showInRoot(MobileOs.IOS, FxPlatform.runAndWait(() -> {
             combo.setEditable(true);
             spinner.setEditable(true);
             form.setProblem("Not an IP address");
@@ -601,8 +606,9 @@ public class TextSkinsTest {
         return (Path) control.lookup(".caret");
     }
 
+    // the root's, which the focused control places
     private static Region handle(TextInputControl control, String end) {
-        return (Region) control.lookup(".text-handle." + end);
+        return (Region) control.getScene().getRoot().lookup(".text-handle." + end);
     }
 
     private static Region part(Node handle, String styleClass) {
@@ -612,6 +618,11 @@ public class TextSkinsTest {
     // shown, a control has the focus only in a showing window
     private static void show(MobileOs platform, TextInputControl... controls) throws Exception {
         show(platform, FxPlatform.runAndWait(() -> new VBox(controls)));
+    }
+
+    // under a root, which has the text handles
+    private static void showInRoot(MobileOs platform, Node... nodes) throws Exception {
+        show(platform, FxPlatform.runAndWait(() -> new MobileRoot(new VBox(nodes))));
     }
 
     private static void show(MobileOs platform, Parent root) throws Exception {

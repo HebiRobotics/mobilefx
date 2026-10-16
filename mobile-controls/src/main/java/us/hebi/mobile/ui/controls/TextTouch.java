@@ -98,11 +98,7 @@ final class TextTouch {
         control.addEventFilter(TouchEvent.TOUCH_RELEASED, onLifted);
         control.addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, onMenuRequested);
         control.addEventFilter(Gestures.CANCELED, onCanceled);
-        for (Node handle : handles.panes()) {
-            handle.addEventFilter(MouseEvent.ANY, onHandle);
-            handle.addEventFilter(TouchEvent.TOUCH_RELEASED, onHandle);
-            handle.addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, onHandle);
-        }
+        handles.setOnHandle(onHandle);
         control.textProperty().addListener(edited);
         control.selectionProperty().addListener(edited);
         control.focusedProperty().addListener(focused);
@@ -179,11 +175,7 @@ final class TextTouch {
         control.removeEventFilter(TouchEvent.TOUCH_RELEASED, onLifted);
         control.removeEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, onMenuRequested);
         control.removeEventFilter(Gestures.CANCELED, onCanceled);
-        for (Node handle : handles.panes()) {
-            handle.removeEventFilter(MouseEvent.ANY, onHandle);
-            handle.removeEventFilter(TouchEvent.TOUCH_RELEASED, onHandle);
-            handle.removeEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, onHandle);
-        }
+        handles.setOnHandle(null);
         control.textProperty().removeListener(edited);
         control.selectionProperty().removeListener(edited);
         control.focusedProperty().removeListener(focused);

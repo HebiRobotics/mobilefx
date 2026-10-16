@@ -466,6 +466,9 @@ public class ShellKeyboardTest {
                     var scene = new Scene(root, PHONE_WIDTH, HEIGHT);
                     scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                     scene.getPreferences().setReducedMotion(true);
+                    // the layouts of the keyboard's frame, which end with the root's pre-layout
+                    var frameLayouts = new AtomicInteger();
+                    scene.addPreLayoutPulseListener(() -> frameLayouts.set(layouts.get()));
                     root.resize(PHONE_WIDTH, HEIGHT);
                     root.applyCss();
                     root.layout();
@@ -476,9 +479,9 @@ public class ShellKeyboardTest {
                     for (double keyboard : PULSES) {
                         layouts.set(0);
                         MobileRoot.of(shell).setKeyboard(keyboard, Duration.ZERO, Motion.STANDARD);
-                        String pulse = platform + " " + page + " " + keyboard;
-                        assertTrue(layouts.get() <= (page.equals("tall") ? 2 : 1), pulse + ": " + layouts.get() + " layouts of the shell");
                         layOut(shell);
+                        String pulse = platform + " " + page + " " + keyboard;
+                        assertTrue(frameLayouts.get() <= (page.equals("tall") ? 2 : 1), pulse + ": " + frameLayouts.get() + " layouts of the shell");
                         lifts.append(pulse).append(" padding ").append(pages.getPadding().getBottom())
                                 .append(" pan ").append(frame.getTranslateY())
                                 .append(" field ").append(bounds(field).getMaxY()).append('\n');
@@ -558,8 +561,7 @@ public class ShellKeyboardTest {
     }
 
     private static void layOut(Shell shell) {
-        MobileRoot.of(shell).applyCss();
-        MobileRoot.of(shell).layout();
+        FxPlatform.layoutPulse(shell.getScene());
     }
 
     private static Bounds bounds(Node node) {

@@ -5,6 +5,7 @@ import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ChangeListener;
@@ -31,17 +32,43 @@ public final class KeyboardLift {
 
     public KeyboardLift(ScrollPane scroll) {
         this.scroll = scroll;
-        keyboard.addListener(obs -> apply());
+        keyboard.addListener(obs -> keyboardChanged());
         scroll.sceneProperty().addListener((obs, previous, scene) -> {
             if (previous != null) {
                 previous.focusOwnerProperty().removeListener(focus);
+                previous.removePreLayoutPulseListener(beforeLayout);
             }
             if (scene != null) {
                 scene.focusOwnerProperty().addListener(focus);
+                scene.addPreLayoutPulseListener(beforeLayout);
             }
         });
         if (scroll.getScene() != null) {
             scroll.getScene().focusOwnerProperty().addListener(focus);
+            scroll.getScene().addPreLayoutPulseListener(beforeLayout);
+        }
+    }
+
+    // laid out in the pre-layout of the root above, with its shells and overlays, a direct set from an event still
+    // gets a pulse
+    private void keyboardChanged() {
+        var root = MobileRoot.of(scroll);
+        if (root != null) {
+            root.keyboardChanged(this);
+        } else {
+            unrooted = true;
+        }
+        Platform.requestNextPulse();
+    }
+
+    // a scroll pane without a root lays itself out
+    private void beforeLayout() {
+        if (unrooted) {
+            unrooted = false;
+            if (pad()) {
+                scroll.layout();
+                reveal();
+            }
         }
     }
 
@@ -91,21 +118,26 @@ public final class KeyboardLift {
         return keyboard.get();
     }
 
-    // The keyboard covers the scene below the scroll pane first, e.g. the safe area the app pads its root by
-    private void apply() {
+    // The keyboard covers the scene below the scroll pane first, e.g. the safe area the app pads its root by. False
+    // when there is no keyboard and nothing of it to undo.
+    boolean pad() {
         double height = keyboard.get();
         var scene = scroll.getScene();
         if (lift == 0 && (height <= 0 || scene == null)) {
-            return;
+            return false;
         }
         double below = scene == null ? 0 : scene.getHeight() - scroll.localToScene(scroll.getLayoutBounds()).getMaxY();
         var padding = scroll.getPadding();
         double bottom = padding.getBottom() - lift;
         lift = height <= 0 || scene == null ? 0 : Math.max(0, height - below);
         // the vvalue is a fraction of the range, which the padding changes, so the content would move
-        double offset = scroll.getVvalue() * range(scroll);
+        offset = scroll.getVvalue() * range(scroll);
         scroll.setPadding(new Insets(padding.getTop(), padding.getRight(), bottom + lift, padding.getLeft()));
-        scroll.layout();
+        return true;
+    }
+
+    // after the layout of pad
+    void reveal() {
         double range = range(scroll);
         scroll.setVvalue(range <= 0 ? 0 : Math.min(1, offset / range));
         revealFocusOwner(scroll);
@@ -185,9 +217,14 @@ public final class KeyboardLift {
     private final ScrollPane scroll;
     private final DoubleProperty keyboard = new SimpleDoubleProperty();
     private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
+    private final Runnable beforeLayout = this::beforeLayout;
     private Animation motion;
-    // [px] what apply added to the bottom padding
+    // [px] what pad added to the bottom padding
     private double lift;
+    // [px] the content's scroll position before pad
+    private double offset;
+    // the keyboard changed while no root was above the scroll pane
+    private boolean unrooted;
 
     private static final double KEYBOARD_PRECISION = 0.5;
 

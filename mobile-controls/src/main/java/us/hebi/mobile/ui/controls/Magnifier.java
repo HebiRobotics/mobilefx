@@ -18,7 +18,8 @@ import us.hebi.mobile.ui.controls.motion.SpringTransition;
  * {@link TextTouch} shows it: UIKit's loupe, which rises out of the line, or Android's Magnifier (style class
  * "text-magnifier", pseudo-class "handle" over a dragged handle, parts "highlight" and "caret").
  * It draws the text again, larger, with its selection and caret, so a move of the finger is a move of that
- * text and nothing is rendered twice. It takes no touch and there is none without a root.
+ * text and nothing is rendered twice. It takes no touch and there is none without a root. A root has one
+ * lens ({@link Lens}), which the control under the finger draws and places.
  *
  * @author Florian Enner
  * @since 14 Oct 2026
@@ -31,17 +32,6 @@ final class Magnifier {
     Magnifier(TextInputControl control, Text text) {
         this.control = control;
         this.text = text;
-        lens.getStyleClass().add("text-magnifier");
-        highlight.getStyleClass().add("highlight");
-        highlight.setStroke(null);
-        caret.getStyleClass().add("caret");
-        page.getChildren().addAll(highlight, copy, caret);
-        page.getTransforms().addAll(middle, new Scale(Motion.MAGNIFIER_ZOOM, Motion.MAGNIFIER_ZOOM), shown);
-        content.getChildren().add(page);
-        content.setManaged(false);
-        content.setClip(clip);
-        lens.getChildren().add(content);
-        LayoutHooks.install(lens, null, this::afterLayout);
     }
 
     /**
@@ -56,20 +46,24 @@ final class Magnifier {
         if (root == null) {
             return;
         }
-        var host = root.getLayer(MobileRoot.Layer.MAGNIFIER);
-        boolean appears = layer != host;
+        var shared = root.magnifier();
+        boolean appears = lens != shared;
         if (appears) {
             hide();
-            layer = host;
-            lens.pseudoClassStateChanged(HANDLE, handle);
-            layer.children().add(lens);
+            if (shared.owner != null) {
+                shared.owner.hide();
+            }
+            shared.owner = this;
+            lens = shared;
+            lens.pane.pseudoClassStateChanged(HANDLE, handle);
+            lens.pane.setVisible(true);
         }
         draw();
         this.line = line;
         this.at = at;
         // sized by the layer and placed once the text is laid out, which may scroll it
         placing = true;
-        lens.requestLayout();
+        lens.pane.requestLayout();
         if (!appears) {
             return;
         }
@@ -88,51 +82,40 @@ final class Magnifier {
 
     // the line under the lens and its place, from the text as it was laid out in this pulse
     private void afterLayout() {
-        if (!placing || layer == null) {
+        if (!placing || lens == null) {
             return;
         }
         placing = false;
-        width = lens.getWidth();
-        height = lens.getHeight();
+        var pane = lens.pane;
+        var layer = lens.layer;
+        width = pane.getWidth();
+        height = pane.getHeight();
         Point2D lineInScene = control.localToScene(line);
         Point2D inText = text.sceneToLocal(lineInScene);
-        shown.setX(-inText.getX());
-        shown.setY(-inText.getY());
+        lens.shown.setX(-inText.getX());
+        lens.shown.setY(-inText.getY());
         Point2D onLayer = layer.sceneToLocal(control.localToScene(at));
         x = Math.max(0, Math.min(onLayer.getX() - width / 2, layer.getWidth() - width));
         // below the status bar, as Android's Magnifier stays inside the window's insets
-        double top = layer.sceneToLocal(0, MobileTheme.getSafeArea(control).getTop()).getY() - lens.getTranslateY();
+        double top = layer.sceneToLocal(0, MobileTheme.getSafeArea(control).getTop()).getY() - pane.getTranslateY();
         y = Math.max(top, onLayer.getY() - height);
         start = layer.sceneToLocal(lineInScene);
         place();
     }
 
-    // the text's window at the lens's size, which the layer gives it
-    private void sizeContent() {
-        double width = lens.getWidth();
-        double height = lens.getHeight();
-        var fills = lens.getBackground() == null ? null : lens.getBackground().getFills();
-        double radius = fills == null || fills.isEmpty() ? 0 : fills.get(0).getRadii().getTopLeftHorizontalRadius();
-        content.resize(width, height);
-        clip.setWidth(width);
-        clip.setHeight(height);
-        clip.setArcWidth(2 * radius);
-        clip.setArcHeight(2 * radius);
-        middle.setX(width / 2);
-        middle.setY(height / 2);
-    }
-
     void hide() {
         rise.stop();
         growth.stop();
-        if (layer != null) {
-            layer.children().remove(lens);
-            layer = null;
+        if (lens != null) {
+            lens.pane.setVisible(false);
+            lens.owner = null;
+            lens = null;
         }
     }
 
     // the skin's text as it is now, in the same coordinates
     private void draw() {
+        var copy = lens.copy;
         copy.setText(text.getText());
         copy.setFont(text.getFont());
         copy.setFill(text.getFill());
@@ -153,44 +136,95 @@ final class Magnifier {
         copy.setCaretBias(text.isCaretBias());
         PathElement[] selection = copy.getSelectionShape();
         boolean ranged = selection != null && selection.length > 0;
-        highlight.getElements().setAll(ranged ? selection : NONE);
-        caret.getElements().setAll(ranged || copy.getCaretShape() == null ? NONE : copy.getCaretShape());
+        lens.highlight.getElements().setAll(ranged ? selection : NONE);
+        lens.caret.getElements().setAll(ranged || copy.getCaretShape() == null ? NONE : copy.getCaretShape());
     }
 
     // from its middle on the line point up to its place, wider than its width for a while
     private void place() {
-        double risen = rise.getValue();
-        lens.setScaleX(growth.getValue());
-        lens.setScaleY(START + (1 - START) * risen);
-        lens.setOpacity(Math.min(1, risen / OPAQUE));
-        if (layer != null) {
-            double fromX = start.getX() - width / 2;
-            double fromY = start.getY() - height / 2 - lens.getTranslateY();
-            lens.relocate(layer.snapPositionX(fromX + (x - fromX) * risen), layer.snapPositionY(fromY + (y - fromY) * risen));
+        if (lens == null) {
+            return;
         }
+        var pane = lens.pane;
+        double risen = rise.getValue();
+        pane.setScaleX(growth.getValue());
+        pane.setScaleY(START + (1 - START) * risen);
+        pane.setOpacity(Math.min(1, risen / OPAQUE));
+        double fromX = start.getX() - width / 2;
+        double fromY = start.getY() - height / 2 - pane.getTranslateY();
+        pane.relocate(lens.layer.snapPositionX(fromX + (x - fromX) * risen), lens.layer.snapPositionY(fromY + (y - fromY) * risen));
+    }
+
+    /**
+     * The nodes of the lens on the magnifier layer of a {@link MobileRoot}, one for all its text controls, which the
+     * one under the finger draws and places. It stays on the layer and is hidden while no control shows it.
+     */
+    static final class Lens {
+
+        Lens(MobileRoot.LayerRegion layer) {
+            this.layer = layer;
+            pane.getStyleClass().add("text-magnifier");
+            highlight.getStyleClass().add("highlight");
+            highlight.setStroke(null);
+            caret.getStyleClass().add("caret");
+            page.getChildren().addAll(highlight, copy, caret);
+            page.getTransforms().addAll(middle, new Scale(Motion.MAGNIFIER_ZOOM, Motion.MAGNIFIER_ZOOM), shown);
+            content.getChildren().add(page);
+            content.setManaged(false);
+            content.setClip(clip);
+            pane.getChildren().add(content);
+            pane.setVisible(false);
+            layer.children().add(pane);
+            LayoutHooks.install(pane, null, () -> {
+                if (owner != null) {
+                    owner.afterLayout();
+                }
+            });
+        }
+
+        // the text's window at the lens's size, which the layer gives it
+        private void sizeContent() {
+            double width = pane.getWidth();
+            double height = pane.getHeight();
+            var fills = pane.getBackground() == null ? null : pane.getBackground().getFills();
+            double radius = fills == null || fills.isEmpty() ? 0 : fills.get(0).getRadii().getTopLeftHorizontalRadius();
+            content.resize(width, height);
+            clip.setWidth(width);
+            clip.setHeight(height);
+            clip.setArcWidth(2 * radius);
+            clip.setArcHeight(2 * radius);
+            middle.setX(width / 2);
+            middle.setY(height / 2);
+        }
+
+        final MobileRoot.LayerRegion layer;
+        final Pane pane = new Pane() {
+            @Override
+            protected void layoutChildren() {
+                sizeContent();
+            }
+        };
+        private final Pane content = new Pane();
+        private final Rectangle clip = new Rectangle();
+        private final Group page = new Group();
+        final Path highlight = new Path();
+        final Text copy = new Text();
+        final Path caret = new Path();
+        // the lens's middle, and the text's point that is on it
+        private final Translate middle = new Translate();
+        final Translate shown = new Translate();
+        // the control that shows it, else null
+        Magnifier owner;
+
     }
 
     private final TextInputControl control;
     private final Text text;
-    private final Pane lens = new Pane() {
-        @Override
-        protected void layoutChildren() {
-            sizeContent();
-        }
-    };
-    private final Pane content = new Pane();
-    private final Rectangle clip = new Rectangle();
-    private final Group page = new Group();
-    private final Path highlight = new Path();
-    private final Text copy = new Text();
-    private final Path caret = new Path();
-    // the lens's middle, and the text's point that is on it
-    private final Translate middle = new Translate();
-    private final Translate shown = new Translate();
     // the way up and the height, and the width, also for the tests
     final SpringTransition rise = new SpringTransition(0.001, value -> place());
     final SpringTransition growth = new SpringTransition(0.001, value -> place());
-    private MobileRoot.LayerRegion layer;
+    // the root's while this control shows it, else null
+    private Lens lens;
     // [control px] the line point in the lens's middle and the lens's place, see show
     private Point2D line = Point2D.ZERO;
     private Point2D at = Point2D.ZERO;

@@ -30,7 +30,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.concurrent.TimeUnit;
@@ -183,7 +182,7 @@ public class ShellNavigationTest {
 
     // Compose's NavigationBar: the indicator 56 x 32 dp, grown from its middle on FastSpatial for the selected item with
     // the standard and expressive schemes, the Views scheme only fades it
-    @Test
+    @TestFx
     public void androidIndicatorGrowsFromTheMiddle() throws Exception {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
             var shell = FxPlatform.runAndWait(() -> {
@@ -208,6 +207,7 @@ public class ShellNavigationTest {
             double collapsed = scheme == MobileTheme.AndroidMotion.VIEWS ? 0 : 28;
             FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(
                     () -> Math.abs(two.getBackground().getFills().getLast().getInsets().getLeft() - collapsed) < 0.01));
+            FxPlatform.finishTransitions();
             FxPlatform.runAndWait(() -> {
                 var one = (Region) shell.lookup("#tab-one .pill");
                 assertEquals(56, one.getWidth(), scheme.name());
@@ -276,7 +276,7 @@ public class ShellNavigationTest {
         }
     }
 
-    @Test
+    @TestFx
     public void drawerByButtonScrimBackAndSwipes() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -306,8 +306,11 @@ public class ShellNavigationTest {
                 var item = drawer.lookup("#drawer-second");
                 var start = item.localToScene(100, 10);
                 Event.fireEvent(item, mouse(MouseEvent.MOUSE_PRESSED, start.getX(), start.getY()));
+                FxPlatform.advance(Duration.millis(16));
                 Event.fireEvent(item, mouse(MouseEvent.MOUSE_DRAGGED, start.getX() - 30, start.getY()));
+                FxPlatform.advance(Duration.millis(16));
                 Event.fireEvent(item, mouse(MouseEvent.MOUSE_DRAGGED, start.getX() - 30 - panel.getWidth(), start.getY()));
+                FxPlatform.advance(Duration.millis(16));
                 Event.fireEvent(item, mouse(MouseEvent.MOUSE_RELEASED, start.getX() - 30 - panel.getWidth(), start.getY()));
                 assertClosed(shell, drawer);
                 assertEquals("First", shell.getCurrentTab(), "the item under the finger let go");
@@ -316,13 +319,17 @@ public class ShellNavigationTest {
                 var content = page.getContent();
                 double y = content.localToScene(0, 20).getY();
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_PRESSED, 5, y));
+                FxPlatform.advance(Duration.millis(16));
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_DRAGGED, 40, y));
                 // Compose's drawer leaves the first drag to the controls under the finger
                 assertEquals(platform == MobileOs.IOS, drawer.getParent() != null, platform.name());
+                FxPlatform.advance(Duration.millis(16));
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_DRAGGED, 60, y));
                 assertNotNull(drawer.getParent());
+                FxPlatform.advance(Duration.millis(16));
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_DRAGGED, 200, y));
                 assertTrue(panel.getTranslateX() < 0, "follows the finger");
+                FxPlatform.advance(Duration.millis(16));
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_RELEASED, 200, y));
                 assertTrue(drawer.isShowing());
                 assertEquals(0, panel.getTranslateX(), 1e-9);
@@ -480,7 +487,7 @@ public class ShellNavigationTest {
     // Compose's ModalNavigationDrawer opens by a drag from anywhere on the page, unless a control under the finger takes
     // it, e.g. a sideways scroller or a swipe row, and never from a text, whose drag selects; Views' DrawerLayout of the
     // Views scheme and iOS from the edge only
-    @Test
+    @TestFx
     public void drawerFromAnywhereWithComposesSchemes() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (var scheme : MobileTheme.AndroidMotion.values()) {
@@ -535,8 +542,10 @@ public class ShellNavigationTest {
         double y = node.localToScene(0, 20).getY();
         Event.fireEvent(node, mouse(MouseEvent.MOUSE_PRESSED, sceneX, y, picked));
         for (int i = 1; i <= 10; i++) {
+            FxPlatform.advance(Duration.millis(16));
             Event.fireEvent(node, mouse(MouseEvent.MOUSE_DRAGGED, sceneX + i * 15, y, picked));
         }
+        FxPlatform.advance(Duration.millis(16));
         Event.fireEvent(node, mouse(MouseEvent.MOUSE_RELEASED, sceneX + 150, y, picked));
         return drawer.isShowing();
     }

@@ -2,6 +2,7 @@ package us.hebi.mobile.ui.controls;
 
 import javafx.animation.Animation;
 import javafx.animation.Interpolator;
+import javafx.application.Platform;
 import javafx.beans.DefaultProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
@@ -51,7 +52,8 @@ import java.util.Objects;
  * that is shown from a node without one throws. Escape closes the overlay that was shown last as {@link #back}
  * does, and a sheet or a dialog gives the focus back when it closes. The handles of the focused text control
  * have a layer between the snackbars and the menus ({@link SelectionHandles}), the lens over its text one above
- * all others ({@link Magnifier}). With -mobile-tooltips false a long press shows no tooltip below it.
+ * all others ({@link Magnifier}), each with one set of nodes for the root. With -mobile-tooltips false a long
+ * press shows no tooltip below it.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -85,7 +87,12 @@ public class MobileRoot extends Region {
                 node.applyCss();
             }
         });
-        keyboard.addListener(obs -> applyKeyboard());
+        // laid out in the pre-layout, a direct set from an event still gets a pulse
+        keyboard.addListener(obs -> {
+            keyboardChanged = true;
+            Platform.requestNextPulse();
+        });
+        preLayoutHooks.add(this::layKeyboardOut);
         // before Control's own handler, which shows the menu in a window
         addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, this::onContextMenuRequested);
         // on the scene, since without a focus owner the key event targets the scene and never reaches the root
@@ -275,6 +282,8 @@ public class MobileRoot extends Region {
 
     void show(Layer layer, Node overlay) {
         layers.get(layer).show(overlay);
+        // styled as it joins, as setContent does: a keyboard frame in the same event lays it out before the CSS pass
+        overlay.applyCss();
     }
 
     void hide(Layer layer, Node overlay) {
@@ -283,6 +292,21 @@ public class MobileRoot extends Region {
 
     LayerRegion getLayer(Layer layer) {
         return layers.get(layer);
+    }
+
+    // one of each for the text controls, which have at most one selection or caret at a time, made on first use
+    SelectionHandles.Panes textHandles() {
+        if (textHandles == null) {
+            textHandles = new SelectionHandles.Panes(layers.get(Layer.TEXT_HANDLE));
+        }
+        return textHandles;
+    }
+
+    Magnifier.Lens magnifier() {
+        if (magnifier == null) {
+            magnifier = new Magnifier.Lens(layers.get(Layer.MAGNIFIER));
+        }
+        return magnifier;
     }
 
     // The layer of the root above the node. An overlay in the scene has no window to fall back on, so none is the
@@ -347,9 +371,57 @@ public class MobileRoot extends Region {
         }
     }
 
+    // the shell's keyboard changed, for the next pre-layout
+    void keyboardChanged(Shell shell) {
+        if (!keyboardShells.contains(shell)) {
+            keyboardShells.add(shell);
+        }
+    }
+
+    // the lift's keyboard changed, for the next pre-layout
+    void keyboardChanged(KeyboardLift lift) {
+        if (!keyboardLifts.contains(lift)) {
+            keyboardLifts.add(lift);
+        }
+    }
+
+    // A frame of the keyboard after the pulse's animations: the paddings of the overlays, shells and lifts, one
+    // layout, then the scroll positions. Before CSS, as StickyHeader and TopAppBar's :scrolled follow those.
+    private void layKeyboardOut() {
+        if (!keyboardChanged && keyboardShells.isEmpty() && keyboardLifts.isEmpty()) {
+            return;
+        }
+        boolean overlays = keyboardChanged && moveOverlays();
+        keyboardChanged = false;
+        var shells = new ArrayList<Shell>();
+        for (Shell shell : keyboardShells) {
+            // one that moved to another root was laid out there, one that changed otherwise measures after its layout
+            if (of(shell) == this && shell.padPages(!shell.isNeedsLayout())) {
+                shells.add(shell);
+            }
+        }
+        var lifts = new ArrayList<KeyboardLift>();
+        for (KeyboardLift lift : keyboardLifts) {
+            if (lift.pad()) {
+                lifts.add(lift);
+            }
+        }
+        keyboardShells.clear();
+        keyboardLifts.clear();
+        if (!overlays && shells.isEmpty() && lifts.isEmpty()) {
+            return;
+        }
+        layout();
+        lifts.forEach(KeyboardLift::reveal);
+        shells.forEach(Shell::revealPageField);
+        if (overlays) {
+            revealFocusOwner();
+        }
+    }
+
     // A sheet stays a gap above the keyboard and a side sheet's body ends above it. Any other overlay places
-    // itself by the keyboard, and its layer would not lay it out again at the same size.
-    private void applyKeyboard() {
+    // itself by the keyboard, and its layer would not lay it out again at the same size. False without one.
+    private boolean moveOverlays() {
         double height = getKeyboard();
         var overlays = overlays();
         for (Node overlay : overlays) {
@@ -361,10 +433,7 @@ public class MobileRoot extends Region {
                 parent.requestLayout();
             }
         }
-        if (!overlays.isEmpty()) {
-            layout();
-            revealFocusOwner();
-        }
+        return !overlays.isEmpty();
     }
 
     // the focused field of an overlay, the content looks after its own
@@ -604,6 +673,8 @@ public class MobileRoot extends Region {
 
     private final ObjectProperty<Node> content = new SimpleObjectProperty<>(this, "content");
     private final Map<Layer, LayerRegion> layers = new EnumMap<>(Layer.class);
+    private SelectionHandles.Panes textHandles;
+    private Magnifier.Lens magnifier;
     private final DoubleProperty keyboard = new SimpleDoubleProperty();
     private final ContextMenuPress contextMenuPress = ContextMenuPress.follow(this);
     private final EventHandler<KeyEvent> escape = this::onKeyReleased;
@@ -612,6 +683,10 @@ public class MobileRoot extends Region {
     private final Hooks postLayoutHooks = new Hooks();
     private Scene hookedScene;
     private Animation keyboardMotion;
+    // what the keyboard changed since the last pre-layout, see layKeyboardOut
+    private boolean keyboardChanged;
+    private final List<Shell> keyboardShells = new ArrayList<>();
+    private final List<KeyboardLift> keyboardLifts = new ArrayList<>();
     private final StyleableBooleanProperty tooltips = new SimpleStyleableBooleanProperty(TOOLTIPS, this, "tooltips", true);
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
 

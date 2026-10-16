@@ -948,14 +948,15 @@ public class TouchHoldTest {
     @TestFx
     public void selectionHandleDragsAfterTheHold() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
-        var scene = show(MobileOs.IOS, field);
+        // under a root, which has the text handles
+        var scene = show(MobileOs.IOS, FxPlatform.runAndWait(() -> new MobileRoot(field)));
         FxPlatform.runAndWait(() -> {
             field.requestFocus();
             field.selectRange(4, 8);
         });
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
-            Point2D grab = center(field.lookup(".text-handle.end").lookup(".target"));
+            Point2D grab = center(scene.getRoot().lookup(".text-handle.end").lookup(".target"));
             var finger = new Finger(scene);
             finger.down(grab);
             finger.longPress();
@@ -1038,9 +1039,12 @@ public class TouchHoldTest {
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
+    // in a Popup, or on the menu layer of a root
     private static boolean isTextMenuShowing() {
         return Window.getWindows().stream().anyMatch(window -> window instanceof Popup popup && popup.isShowing()
-                && !popup.getContent().isEmpty() && popup.getContent().get(0).getStyleClass().contains("text-menu"));
+                && !popup.getContent().isEmpty() && popup.getContent().get(0).getStyleClass().contains("text-menu")
+                || window.isShowing() && window.getScene().getRoot().lookup(".mobile-root") != null
+                && window.getScene().getRoot().lookup(".text-menu") != null);
     }
 
     private static Point2D center(Node node) {

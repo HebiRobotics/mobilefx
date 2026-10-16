@@ -782,7 +782,7 @@ public class TextTouchTest {
     public void handlesDragTheEnds() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
-            show(platform, field);
+            showInRoot(platform, FxPlatform.runAndWait(() -> new VBox(16, field)));
             FxPlatform.runAndWait(() -> {
                 field.requestFocus();
                 field.selectRange(4, 8);
@@ -1050,7 +1050,7 @@ public class TextTouchTest {
     public void handleTargetsAreTouchSized() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
-            show(platform, field);
+            showInRoot(platform, FxPlatform.runAndWait(() -> new VBox(16, field)));
             FxPlatform.runAndWait(() -> {
                 field.requestFocus();
                 field.selectRange(4, 8);
@@ -1059,7 +1059,7 @@ public class TextTouchTest {
             FxPlatform.runAndWait(() -> {
                 for (String end : List.of("start", "end")) {
                     String name = platform + " " + end;
-                    var handle = field.lookup(".text-handle." + end);
+                    var handle = field.getScene().getRoot().lookup(".text-handle." + end);
                     var target = handle.lookup(".target").getBoundsInParent();
                     var knob = handle.lookup(".knob").getBoundsInParent();
                     assertEquals(knob.getCenterX(), target.getCenterX(), 0.5, name + " beside the knob");
@@ -1091,11 +1091,11 @@ public class TextTouchTest {
     @TestFx
     public void androidInsertionHandleIsSmaller() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
-        show(MobileOs.ANDROID, field);
+        showInRoot(MobileOs.ANDROID, FxPlatform.runAndWait(() -> new VBox(16, field)));
         focus(field, 0);
         tap(field, at(field, 4));
         FxPlatform.runAndWait(() -> {
-            var handle = field.lookup(".text-handle.insertion");
+            var handle = field.getScene().getRoot().lookup(".text-handle.insertion");
             assertTrue(handle.isVisible());
             var knob = (Region) handle.lookup(".knob");
             assertEquals(20, knob.getWidth());
@@ -1227,7 +1227,12 @@ public class TextTouchTest {
     @TestFx
     public void nearerKnobTakesAPressOnBothTargets() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
-        var scene = show(MobileOs.IOS, FxPlatform.runAndWait(() -> new Label("above")), field);
+        // away from the scene's left edge, where UIKit cuts the handle on the root's layer
+        var scene = showInRoot(MobileOs.IOS, FxPlatform.runAndWait(() -> {
+            var box = new VBox(16, new Label("above"), field);
+            box.setPadding(new Insets(0, 0, 0, 40));
+            return box;
+        }));
         FxPlatform.runAndWait(field::requestFocus);
         FxPlatform.waitForEvents();
         int[] contested = new int[2];
@@ -1237,8 +1242,8 @@ public class TextTouchTest {
                 FxPlatform.runAndWait(() -> {
                     field.selectRange(0, 3);
                     FxPlatform.layoutPulse(scene);
-                    Node[] knobs ={field.lookup(".text-handle.start > .knob"), field.lookup(".text-handle.end > .knob")};
-                    Node[] targets = {field.lookup(".text-handle.start > .target"), field.lookup(".text-handle.end > .target")};
+                    Node[] knobs ={scene.getRoot().lookup(".text-handle.start > .knob"), scene.getRoot().lookup(".text-handle.end > .knob")};
+                    Node[] targets = {scene.getRoot().lookup(".text-handle.start > .target"), scene.getRoot().lookup(".text-handle.end > .target")};
                     Point2D finger = center(knobs[0]).add(offset);
                     boolean onStart = targets[0].localToScene(targets[0].getBoundsInLocal()).contains(finger);
                     boolean onEnd = targets[1].localToScene(targets[1].getBoundsInLocal()).contains(finger);
@@ -1273,13 +1278,13 @@ public class TextTouchTest {
             control.setMaxWidth(160);
             return control;
         });
-        show(MobileOs.IOS, field);
+        showInRoot(MobileOs.IOS, FxPlatform.runAndWait(() -> new VBox(16, field)));
         FxPlatform.runAndWait(() -> {
             field.requestFocus();
             field.selectRange(2, 8);
         });
         FxPlatform.waitForEvents();
-        var handle = FxPlatform.runAndWait(() -> field.lookup(".text-handle.end").lookup(".target"));
+        var handle = FxPlatform.runAndWait(() -> field.getScene().getRoot().lookup(".text-handle.end").lookup(".target"));
         Point2D grab = FxPlatform.runAndWait(() -> center(handle));
         Point2D past = FxPlatform.runAndWait(() -> field.localToScene(field.getWidth() + 20, field.getHeight() / 2));
         FxPlatform.runAndWait(() -> fire(handle, MouseEvent.MOUSE_PRESSED, grab));
@@ -1297,11 +1302,11 @@ public class TextTouchTest {
     @TestFx
     public void androidInsertionHandleAfterATap() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
-        show(MobileOs.ANDROID, field);
+        showInRoot(MobileOs.ANDROID, FxPlatform.runAndWait(() -> new VBox(16, field)));
         long[] nanos = clock(field);
         focus(field, 0);
         tap(field, at(field, 4));
-        var insertion = FxPlatform.runAndWait(() -> field.lookup(".text-handle.insertion"));
+        var insertion = FxPlatform.runAndWait(() -> field.getScene().getRoot().lookup(".text-handle.insertion"));
         assertTrue(FxPlatform.runAndWait(insertion::isVisible), "after the tap");
         assertTrue(menuItems().isEmpty(), "without the menu");
         FxPlatform.runAndWait(() -> assertEquals(field.sceneToLocal(at(field, 4)).getX(), insertion.getLayoutX(), 1, "under the caret"));
@@ -1326,10 +1331,10 @@ public class TextTouchTest {
     @Test
     public void androidInsertionHandleRestsUntilItGoes() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
-        var scene = show(MobileOs.ANDROID, field);
+        var scene = showInRoot(MobileOs.ANDROID, FxPlatform.runAndWait(() -> new VBox(16, field)));
         focus(field, 0);
         tap(field, at(field, 4));
-        var insertion = FxPlatform.runAndWait(() -> field.lookup(".text-handle.insertion"));
+        var insertion = FxPlatform.runAndWait(() -> field.getScene().getRoot().lookup(".text-handle.insertion"));
         FxPlatform.waitForRest(scene);
         int pulses = FxPlatform.countPulses(scene, Duration.millis(300));
         assertTrue(FxPlatform.runAndWait(insertion::isVisible), "still shown");
@@ -1342,10 +1347,10 @@ public class TextTouchTest {
     @TestFx
     public void androidDoubleTapOnTheInsertionHandleSelectsTheWord() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
-        var scene = show(MobileOs.ANDROID, field);
+        var scene = showInRoot(MobileOs.ANDROID, FxPlatform.runAndWait(() -> new VBox(16, field)));
         long[] nanos = clock(field);
         focus(field, 0);
-        var insertion = FxPlatform.runAndWait(() -> field.lookup(".text-handle.insertion"));
+        var insertion = FxPlatform.runAndWait(() -> field.getScene().getRoot().lookup(".text-handle.insertion"));
         var target = FxPlatform.runAndWait(() -> insertion.lookup(".target"));
         tap(field, at(field, 9));
         assertTrue(FxPlatform.runAndWait(insertion::isVisible), "after the first tap");
@@ -1374,10 +1379,10 @@ public class TextTouchTest {
     public void noInsertionHandleInATextThatCannotBeTyped() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
         FxPlatform.runAndWait(() -> field.setEditable(false));
-        show(MobileOs.ANDROID, field);
+        showInRoot(MobileOs.ANDROID, FxPlatform.runAndWait(() -> new VBox(16, field)));
         focus(field, 0);
         tap(field, at(field, 4));
-        var insertion = FxPlatform.runAndWait(() -> field.lookup(".text-handle.insertion"));
+        var insertion = FxPlatform.runAndWait(() -> field.getScene().getRoot().lookup(".text-handle.insertion"));
         assertFalse(FxPlatform.runAndWait(insertion::isVisible), "e.g. a spinner's value");
         FxPlatform.runAndWait(() -> {
             field.setEditable(true);
@@ -1390,14 +1395,14 @@ public class TextTouchTest {
     public void handlesAndLongPressAreNoTap() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
-            show(platform, field);
+            showInRoot(platform, FxPlatform.runAndWait(() -> new VBox(16, field)));
             FxPlatform.runAndWait(() -> {
                 field.requestFocus();
                 field.selectRange(4, 8);
             });
             FxPlatform.waitForEvents();
             dragHandle(field, "end", at(field, 8), at(field, 12));
-            var handle = FxPlatform.runAndWait(() -> field.lookup(".text-handle.end").lookup(".target"));
+            var handle = FxPlatform.runAndWait(() -> field.getScene().getRoot().lookup(".text-handle.end").lookup(".target"));
             assertFalse(clickReachesScene(handle, FxPlatform.runAndWait(() -> center(handle))), platform + " handle drag");
             hidePopups();
             longPress(field, 2);
@@ -1434,7 +1439,7 @@ public class TextTouchTest {
             String all = platform == MobileOs.IOS ? "Select All" : "Select all";
             var from = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
             var to = FxPlatform.runAndWait(() -> new TextField());
-            show(platform, from, to);
+            showInRoot(platform, FxPlatform.runAndWait(() -> new VBox(16, from, to)));
             clock(from);
             long[] nanos = clock(to);
             focus(from, 0);
@@ -1456,7 +1461,7 @@ public class TextTouchTest {
             FxPlatform.runAndWait(() -> to.positionCaret(caret));
             tap(to, at(to, caret));
             if (platform == MobileOs.ANDROID) {
-                var target = FxPlatform.runAndWait(() -> to.lookup(".text-handle.insertion").lookup(".target"));
+                var target = FxPlatform.runAndWait(() -> to.getScene().getRoot().lookup(".text-handle.insertion").lookup(".target"));
                 Point2D on = FxPlatform.runAndWait(() -> center(target));
                 FxPlatform.runAndWait(() -> {
                     fire(target, MouseEvent.MOUSE_PRESSED, on);
@@ -1544,7 +1549,7 @@ public class TextTouchTest {
     @TestFx
     public void textAreaSelectsAndDragsAcrossLines() throws Exception {
         var area = FxPlatform.runAndWait(() -> new TextArea("Several lines\nof text"));
-        show(MobileOs.ANDROID, area);
+        showInRoot(MobileOs.ANDROID, FxPlatform.runAndWait(() -> new VBox(16, area)));
         focus(area, 0);
         longPress(area, 2);
         assertEquals(new IndexRange(0, 7), FxPlatform.runAndWait(area::getSelection));
@@ -1660,12 +1665,12 @@ public class TextTouchTest {
     public void caretOnAnEmptyLastLine() throws Exception {
         String text = "Ada Lovelace wrote\nd\n";
         var android = FxPlatform.runAndWait(() -> new TextArea(text));
-        show(MobileOs.ANDROID, android);
+        showInRoot(MobileOs.ANDROID, FxPlatform.runAndWait(() -> new VBox(16, android)));
         focus(android, 0);
         double lineHeight = at(android, 19).getY() - at(android, 0).getY();
         tap(android, at(android, 0).add(4, 2 * lineHeight));
         assertEquals(text.length(), FxPlatform.runAndWait(android::getCaretPosition), "Android tap on the empty line");
-        var handle = FxPlatform.runAndWait(() -> android.lookup(".text-handle.insertion"));
+        var handle = FxPlatform.runAndWait(() -> android.getScene().getRoot().lookup(".text-handle.insertion"));
         assertTrue(FxPlatform.runAndWait(() -> handle.isVisible() && handle.localToScene(0, 0).getY() > at(android, 19).getY()),
                 "Android insertion handle under the empty line");
         hidePopups();
@@ -1698,7 +1703,7 @@ public class TextTouchTest {
                 Control owner = FxPlatform.runAndWait(() -> spinner ? editableSpinner() : editableComboBox());
                 TextField editor = FxPlatform.runAndWait(() -> owner instanceof Spinner<?> stepper ? stepper.getEditor()
                         : ((ComboBox<?>) owner).getEditor());
-                var scene = show(platform, FxPlatform.runAndWait(() -> new TextField("other")), owner);
+                var scene = showInRoot(platform, FxPlatform.runAndWait(() -> new VBox(16, new TextField("other"), owner)));
                 clock(editor);
                 tap(editor, at(editor, 9));
                 assertSame(owner, FxPlatform.runAndWait(scene::getFocusOwner), name + " has the focus");
@@ -2081,8 +2086,8 @@ public class TextTouchTest {
             // off the field, which the scene focused as its first
             FxPlatform.runAndWait(other::requestFocus);
             FxPlatform.waitForEvents();
-            assertTrue(FxPlatform.runAndWait(() -> layer.children().isEmpty()), platform + " empty without a focused text");
-            assertNotNull(FxPlatform.runAndWait(() -> field.lookup(".text-handle.start")), platform + " with the skin's nodes");
+            assertTrue(FxPlatform.runAndWait(() -> layer.children().stream().noneMatch(Node::isVisible)), platform + " empty without a focused text");
+            assertNull(FxPlatform.runAndWait(() -> field.lookup(".text-handle")), platform + " none below the field");
 
             select(field, 4, 12);
             FxPlatform.runAndWait(() -> {
@@ -2101,8 +2106,8 @@ public class TextTouchTest {
             FxPlatform.runAndWait(other::requestFocus);
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
-                assertTrue(layer.children().isEmpty(), platform + " gone with the focus");
-                assertFalse(field.lookup(".text-handle.start").isVisible(), platform.name());
+                assertTrue(layer.children().stream().noneMatch(Node::isVisible), platform + " gone with the focus");
+                assertFalse(layer.lookup(".text-handle.start").isVisible(), platform.name());
             });
 
             // a page that leaves with its focused field, e.g. popped
@@ -2110,7 +2115,7 @@ public class TextTouchTest {
             assertEquals(3, FxPlatform.runAndWait(() -> layer.children().size()), platform.name());
             FxPlatform.runAndWait(() -> page.getChildren().remove(field));
             FxPlatform.waitForEvents();
-            assertTrue(FxPlatform.runAndWait(() -> layer.children().isEmpty()), platform + " gone with the field");
+            assertTrue(FxPlatform.runAndWait(() -> layer.children().stream().noneMatch(Node::isVisible)), platform + " gone with the field");
             hidePopups();
         }
     }
@@ -2246,7 +2251,7 @@ public class TextTouchTest {
             FxPlatform.waitForEvents();
             hidePopups();
             // with the focus, which the dialog gives back when it has closed
-            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> layer.children().isEmpty()));
+            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> layer.children().stream().noneMatch(Node::isVisible)));
 
             var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
             var sheet = FxPlatform.runAndWait(() -> ModalSheet.show(opener, new VBox(field), null));
@@ -2321,7 +2326,9 @@ public class TextTouchTest {
             var plain = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
             show(platform, plain);
             select(plain, 4, 8);
-            dragHandle(plain, "end", at(plain, 8), at(plain, 12));
+            // no handles without a root, the menu as the glass's long press requests it
+            FxPlatform.runAndWait(() -> Event.fireEvent(plain, new ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED,
+                    0, 0, 0, 0, true, null)));
             assertFalse(menuItems().isEmpty(), platform + " menu without a root");
             assertTrue(FxPlatform.runAndWait(() -> Window.getWindows().stream().anyMatch(window -> window instanceof Popup popup
                     && popup.isShowing() && popup.getScene().getRoot().lookup(".text-menu") != null)), platform + " in a Popup");
@@ -3357,8 +3364,7 @@ public class TextTouchTest {
             drag(field, at(field, 2));
             release(field, at(field, 2));
             select(field, 4, 8);
-            dragHandle(field, "end", at(field, 8), at(field, 12));
-            assertEquals(new IndexRange(4, 12), FxPlatform.runAndWait(field::getSelection), platform.name());
+            assertTrue(FxPlatform.runAndWait(() -> scene.getRoot().lookup(".text-handle") == null), platform + " nor handles to drag");
             assertTrue(FxPlatform.runAndWait(() -> scene.getRoot().lookup(".text-magnifier") == null), platform.name());
             hidePopups();
         }
@@ -3454,10 +3460,10 @@ public class TextTouchTest {
         return scene.getRoot().lookupAll(".text-handle." + end).stream().filter(Node::isVisible).findFirst().orElseThrow();
     }
 
-    // the lens over the text, null while there is none
+    // the lens over the text, null while it is hidden
     private static Region lens(Scene scene) {
         var lenses = ((MobileRoot) scene.getRoot()).getLayer(MobileRoot.Layer.MAGNIFIER).children();
-        return lenses.isEmpty() ? null : (Region) lenses.get(0);
+        return lenses.isEmpty() || !lenses.get(0).isVisible() ? null : (Region) lenses.get(0);
     }
 
     // the lens as it is drawn in its layer, without its shadow
@@ -3544,7 +3550,7 @@ public class TextTouchTest {
     // takes the handle by its knob and moves it by as much as from one end to the other
     private static void dragHandle(TextInputControl control, String end, Point2D from, Point2D to) {
         FxPlatform.runAndWait(() -> {
-            var handle = control.lookup(".text-handle." + end);
+            var handle = control.getScene().getRoot().lookup(".text-handle." + end);
             assertTrue(handle.isVisible(), end + " handle shown");
             var target = handle.lookup(".target");
             Point2D grab = center(target);

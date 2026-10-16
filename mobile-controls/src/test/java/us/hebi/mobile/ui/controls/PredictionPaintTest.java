@@ -161,11 +161,12 @@ public class PredictionPaintTest {
     }
 
     private static Region handle(TextInputControl control, String end) {
-        return (Region) control.lookup(".text-handle." + end);
+        return (Region) control.getScene().getRoot().lookup(".text-handle." + end);
     }
 
+    // under a root, which has the text handles
     private static void show(TextInputControl... controls) throws Exception {
-        var root = FxPlatform.runAndWait(() -> new VBox(controls));
+        var root = FxPlatform.runAndWait(() -> new MobileRoot(new VBox(controls)));
         FxPlatform.showScene(() -> {
             var scene = new Scene(root, 300, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));

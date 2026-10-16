@@ -495,11 +495,13 @@ public class RootOverlaysTest {
                 assertEquals(HEIGHT, bounds(scroll).getMaxY(), 0.5, platform + " at the bottom");
 
                 root.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                FxPlatform.layoutPulse(root.getScene());
                 layOut(root);
                 assertTrue(bounds(scroll).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard at " + bounds(scroll));
                 assertEquals(HEIGHT, sheet.getHeight(), platform + " the scrim's node keeps the root's height");
 
                 root.setKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                FxPlatform.layoutPulse(root.getScene());
                 layOut(root);
                 assertEquals(HEIGHT, bounds(scroll).getMaxY(), 0.5, platform + " back down");
             });

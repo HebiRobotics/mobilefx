@@ -17,8 +17,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.motion.Fling;
 
 import java.util.ArrayList;
@@ -97,7 +97,7 @@ public class CarouselTest {
         });
     }
 
-    @Test
+    @TestFx
     public void snapsAfterRelease() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var carousel = FxPlatform.runAndWait(() -> {
@@ -109,7 +109,7 @@ public class CarouselTest {
                 fire(created, MouseEvent.MOUSE_DRAGGED, 225, 50);
                 return created;
             });
-            Thread.sleep(150);
+            FxPlatform.advance(Duration.millis(150));
             FxPlatform.runAndWait(() -> {
                 fire(carousel, MouseEvent.MOUSE_RELEASED, 225, 50);
                 assertEquals(0, carousel.getIndex(), platform.name());
@@ -119,7 +119,7 @@ public class CarouselTest {
                 fire(carousel, MouseEvent.MOUSE_DRAGGED, 290, 50);
                 fire(carousel, MouseEvent.MOUSE_DRAGGED, 160, 50);
             });
-            Thread.sleep(150);
+            FxPlatform.advance(Duration.millis(150));
             FxPlatform.runAndWait(() -> {
                 fire(carousel, MouseEvent.MOUSE_RELEASED, 160, 50);
                 assertEquals(1, carousel.getIndex(), platform.name());
@@ -191,14 +191,17 @@ public class CarouselTest {
         });
     }
 
-    @Test
+    @TestFx
     public void springsOntoTheItem() throws Exception {
         var carousel = FxPlatform.runAndWait(() -> carousel(Carousel.Layout.MULTI_BROWSE));
         FxPlatform.showScene(() -> scene(MobileOs.IOS, new StackPane(carousel)), 393, 400);
         FxPlatform.runAndWait(() -> {
             fire(carousel, MouseEvent.MOUSE_PRESSED, 300, 50);
+            FxPlatform.advance(Duration.millis(16));
             fire(carousel, MouseEvent.MOUSE_DRAGGED, 290, 50);
+            FxPlatform.advance(Duration.millis(16));
             fire(carousel, MouseEvent.MOUSE_DRAGGED, 270, 50);
+            FxPlatform.advance(Duration.millis(16));
             fire(carousel, MouseEvent.MOUSE_RELEASED, 270, 50);
             assertEquals(0, carousel.getIndex(), "still moving");
         });
@@ -260,7 +263,7 @@ public class CarouselTest {
         FxPlatform.runAndWait(() -> assertEquals(0, left(carousel, 2), 0.5));
     }
 
-    @Test
+    @TestFx
     public void verticalDragsGoToThePage() throws Exception {
         var carousel = FxPlatform.runAndWait(() -> carousel(Carousel.Layout.MULTI_BROWSE));
         var scroll = FxPlatform.runAndWait(() -> {
@@ -281,7 +284,7 @@ public class CarouselTest {
             }
         });
         // held still, so neither flings
-        Thread.sleep(150);
+        FxPlatform.advance(Duration.millis(150));
         FxPlatform.runAndWait(() -> {
             fire(item, MouseEvent.MOUSE_RELEASED, 252, 20);
             assertTrue(Scrolling.getOffset(scroll) > 50, "the page scrolled");
@@ -295,7 +298,7 @@ public class CarouselTest {
                 fire(item, MouseEvent.MOUSE_DRAGGED, x, 103);
             }
         });
-        Thread.sleep(150);
+        FxPlatform.advance(Duration.millis(150));
         FxPlatform.runAndWait(() -> {
             fire(item, MouseEvent.MOUSE_RELEASED, 40, 103);
             assertEquals(0, scroll.getVvalue());

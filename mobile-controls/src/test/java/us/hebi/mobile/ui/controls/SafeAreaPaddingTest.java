@@ -8,7 +8,6 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -138,7 +137,7 @@ public class SafeAreaPaddingTest {
         });
     }
 
-    @Test
+    @TestFx
     public void safeAreaBeforeTheScene() throws Exception {
         // as on a phone whose insets arrived before the app's first page
         var ios = FxPlatform.runAndWait(() -> {

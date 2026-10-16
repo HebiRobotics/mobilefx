@@ -686,7 +686,8 @@ public class Shell extends StackPane {
     }
 
     // What the floating bar covers of the current page, less the keyboard's lift, which takes the page off the bar. The
-    // snackbars over the bars, whose layer is laid out after the shell.
+    // snackbars over the bars, whose layer is laid out after the shell. Both set only what changed, and a snackbar
+    // has its :safe-area from its show, so the layout changes no style.
     @Override
     protected void layoutChildren() {
         var page = getCurrentPage();
@@ -920,12 +921,23 @@ public class Shell extends StackPane {
     // Pads the pages from the bottom up to the keyboard, which covers the tab bar. The root moves the overlays. Not a
     // page without a scroller, which keeps its height: a UIStackView's rows keep their frames under the keyboard
     // (iPhone 14 Pro, iOS 27), and Android resizes a window with a scroll container anywhere in it, else it pans.
+    // A height or chrome change comes during a layout and pads at once, a frame of the keyboard in the root's
+    // pre-layout with all others.
     private void applyKeyboard() {
+        if (padPages(false)) {
+            layout();
+            revealPageField();
+        }
+    }
+
+    // False when there is no keyboard and nothing of it to undo. Laid out means only the keyboard changed since
+    // the last layout, whose geometry still holds.
+    boolean padPages(boolean laidOut) {
         double height = getKeyboard();
         var frame = chrome.getFrame();
         if (height <= 0 && pages.getPadding().getBottom() == 0 && panTo == 0 && frame.getTranslateY() == 0) {
             keyboardCovers = false;
-            return;
+            return false;
         }
         var focused = getScene() == null ? null : getScene().getFocusOwner();
         if (height <= 0) {
@@ -935,12 +947,12 @@ public class Shell extends StackPane {
         }
         if (keyboardCovers) {
             pages.setPadding(Insets.EMPTY);
+            return true;
+        }
+        if (!laidOut) {
             layout();
-            pan(isPageField(focused) ? focused : null, false);
-            return;
         }
         // at their minimum the pages moved the tab bar with the last lift, so it is measured without it
-        layout();
         var body = chrome.getBody();
         if (pages.getPadding().getBottom() > 0 && (body.getHeight() <= body.minHeight(-1) || frame.getHeight() <= frame.minHeight(-1))) {
             pages.setPadding(Insets.EMPTY);
@@ -948,8 +960,17 @@ public class Shell extends StackPane {
         }
         double belowPages = getHeight() - frame.getLayoutY() - body.getBoundsInParent().getMaxY();
         pages.setPadding(new Insets(0, 0, Math.max(0, height - belowPages), 0));
-        layout();
-        pan(KeyboardLift.revealFocusOwner(this), false);
+        return true;
+    }
+
+    // after the layout of padPages
+    void revealPageField() {
+        if (keyboardCovers) {
+            var focused = getScene() == null ? null : getScene().getFocusOwner();
+            pan(isPageField(focused) ? focused : null, false);
+        } else {
+            pan(KeyboardLift.revealFocusOwner(this), false);
+        }
     }
 
     private boolean isPageField(Node focused) {
@@ -1167,7 +1188,8 @@ public class Shell extends StackPane {
     private final ObjectProperty<Insets> safeArea = new SimpleObjectProperty<>();
     private final ObjectBinding<Insets> appliedSafeArea = Bindings.createObjectBinding(
             () -> safeArea.get() != null ? safeArea.get() : MobileTheme.systemSafeArea().get(), safeArea, MobileTheme.systemSafeArea());
-    private final InvalidationListener keyboardChanged = obs -> applyKeyboard();
+    // the root's own listener asks for the pulse
+    private final InvalidationListener keyboardChanged = obs -> this.keyboardRoot.keyboardChanged(this);
     // of the frame while the keyboard stays, see pan
     private final Timeline panMotion = new Timeline();
     // [px] the frame's translateY, where it is or is on its way to

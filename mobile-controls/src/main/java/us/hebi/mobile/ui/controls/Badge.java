@@ -7,7 +7,8 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * Short status label in a tinted box, e.g. a temperature warning in a device row
+ * Badge, an invented control that neither platform ships: a short status label in a tinted box, e.g. a
+ * temperature warning in a device row. Material 3's badge is the dot or count on an icon instead
  *
  * @author Florian Enner
  * @since 07 Oct 2026

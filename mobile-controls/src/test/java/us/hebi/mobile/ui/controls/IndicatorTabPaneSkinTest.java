@@ -20,8 +20,8 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.motion.SpringTransitions;
 
 import java.util.ArrayList;
@@ -425,7 +425,7 @@ public class IndicatorTabPaneSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void swipeLeavesOthersAlone() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var taps = new AtomicInteger();
@@ -448,8 +448,11 @@ public class IndicatorTabPaneSkinTest {
                 for (Node node : box.getChildren()) {
                     var at = node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
                     fire(node, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
+                    FxPlatform.advance(Duration.millis(16));
                     fire(node, MouseEvent.MOUSE_DRAGGED, at.getX() - 20, at.getY());
+                    FxPlatform.advance(Duration.millis(16));
                     fire(node, MouseEvent.MOUSE_DRAGGED, at.getX() - 150, at.getY());
+                    FxPlatform.advance(Duration.millis(16));
                     fire(node, MouseEvent.MOUSE_RELEASED, at.getX() - 150, at.getY());
                     int expected = platform == MobileOs.ANDROID && node == button ? 1 : 0;
                     assertEquals(expected, tabs.getSelectionModel().getSelectedIndex(), platform + " " + node);
@@ -463,8 +466,11 @@ public class IndicatorTabPaneSkinTest {
                 // a vertical drag is the content's
                 var at = button.localToScene(button.getWidth() / 2, button.getHeight() / 2);
                 fire(button, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
+                FxPlatform.advance(Duration.millis(16));
                 fire(button, MouseEvent.MOUSE_DRAGGED, at.getX() - 5, at.getY() + 20);
+                FxPlatform.advance(Duration.millis(16));
                 fire(button, MouseEvent.MOUSE_DRAGGED, at.getX() - 150, at.getY() + 20);
+                FxPlatform.advance(Duration.millis(16));
                 fire(button, MouseEvent.MOUSE_RELEASED, at.getX() - 150, at.getY() + 20);
                 assertEquals(0, tabs.getSelectionModel().getSelectedIndex(), platform + " vertical");
             });

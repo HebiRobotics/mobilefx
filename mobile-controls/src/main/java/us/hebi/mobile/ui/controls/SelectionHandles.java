@@ -9,6 +9,8 @@ import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ObservableBooleanValue;
 import javafx.beans.value.ObservableValue;
+import javafx.event.Event;
+import javafx.event.EventHandler;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
@@ -16,6 +18,9 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextInputControl;
+import javafx.scene.input.ContextMenuEvent;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.TouchEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.LineTo;
@@ -35,10 +40,11 @@ import java.util.List;
  * Material's insertion handle, a drop under the caret ("insertion"), while {@link TextTouch} shows it. A
  * finger takes them by their "target", a touch-sized area around the knob, which the theme moves along the
  * stem. A knob with a maximum size in the theme grows to it under the finger that drags it, as Android's selection
- * handles. They follow the text as it scrolls and hide with their end out of view. While they show they are on
- * the text handle layer of the control's {@link MobileRoot}, as the platforms' are in windows above the app:
- * drawn over a neighbour of the control and taken there whatever lies under them. Without a root they stay
- * with the skin's nodes. The highlight under the selected text gets the style class "selection-highlight".
+ * handles. They follow the text as it scrolls and hide with their end out of view. They are on the text handle
+ * layer of the control's {@link MobileRoot}, as the platforms' are in windows above the app: drawn over a
+ * neighbour of the control and taken there whatever lies under them. A root has one set of them ({@link Panes}),
+ * which the focused control places, and there are none without a root. The highlight under the selected text
+ * gets the style class "selection-highlight".
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -53,13 +59,11 @@ final class SelectionHandles {
      */
     static SelectionHandles find(TextInputControl control, List<Node> skinNodes, ObservableValue<Motion.Style> motion) {
         Text text = findText(skinNodes);
-        return text == null ? null : new SelectionHandles(control, skinNodes, text, motion);
+        return text == null ? null : new SelectionHandles(control, text, motion);
     }
 
-    private SelectionHandles(TextInputControl control, List<Node> skinNodes, Text text, ObservableValue<Motion.Style> motion) {
+    private SelectionHandles(TextInputControl control, Text text, ObservableValue<Motion.Style> motion) {
         this.control = control;
-        this.skinNodes = skinNodes;
-        this.hosts = skinNodes;
         this.text = text;
         this.motion = motion;
         this.displayed = Caret.displayCaret(control);
@@ -68,7 +72,6 @@ final class SelectionHandles {
         if (highlight != null) {
             highlight.getStyleClass().add("selection-highlight");
         }
-        skinNodes.addAll(panes);
         // also for the caret's moves: TextInputControl.doSelectRange sets a new range after the caret
         control.selectionProperty().addListener(update);
         control.focusedProperty().addListener(update);
@@ -87,8 +90,8 @@ final class SelectionHandles {
         if (displayed != null) {
             displayed.addListener(update);
         }
-        // the panes follow the handles between the skin's nodes and the layer, in the control's scene
-        LayoutHooks.install(start.pane, null, this::placeIfDirty);
+        // to take the root's panes, whose own hook places them while this control has them
+        LayoutHooks.install(text, null, this::placeIfDirty);
     }
 
     void dispose() {
@@ -112,7 +115,8 @@ final class SelectionHandles {
         for (Handle handle : handles) {
             handle.growth.stop();
         }
-        hosts.removeAll(panes);
+        release();
+        dirty = false;
         if (highlight != null) {
             highlight.getStyleClass().remove("selection-highlight");
         }
@@ -144,7 +148,7 @@ final class SelectionHandles {
         text.getLocalToSceneTransform();
         Bounds visible = shown ? visibleBox(text) : null;
         // UIKit cuts a handle flat at the edge of the scroll view around its field, Android's is a window of its own
-        cut = shown && !material && layer != null ? visibleBox(control) : null;
+        cut = shown && !material && panes != null ? visibleBox(control) : null;
         // the leading edge of the first character and the trailing edge of the last, on their lines
         start.place(ranged ? lineBounds(text.caretShape(selection.getStart(), true)) : null, material, visible);
         end.place(ranged ? lineBounds(text.caretShape(selection.getEnd() - 1, false)) : null, material, visible);
@@ -153,16 +157,36 @@ final class SelectionHandles {
                 ? lineBounds(caretShape(control.getCaretPosition())) : null, material, visible);
     }
 
-    // On the root's layer while they show, back with the skin's nodes when they hide, so a root without a focused
-    // text has an empty layer
+    // the root's panes while they show, taken from another control that still has them
     private void host(MobileRoot root) {
-        layer = root == null ? null : root.getLayer(MobileRoot.Layer.TEXT_HANDLE);
-        var to = layer == null ? skinNodes : layer.children();
-        if (to != hosts) {
-            hosts.removeAll(panes);
-            to.addAll(panes);
-            hosts = to;
+        var to = root == null ? null : root.textHandles();
+        if (to == panes) {
+            return;
         }
+        release();
+        if (to != null) {
+            if (to.owner != null) {
+                to.owner.release();
+            }
+            to.owner = this;
+            panes = to;
+            start.parts = to.start;
+            end.parts = to.end;
+            insertion.parts = to.insertion;
+        }
+    }
+
+    // hidden for the next control that shows its handles
+    private void release() {
+        if (panes == null) {
+            return;
+        }
+        for (Handle handle : handles) {
+            handle.parts.pane.setVisible(false);
+            handle.parts = null;
+        }
+        panes.owner = null;
+        panes = null;
     }
 
     /**
@@ -170,11 +194,14 @@ final class SelectionHandles {
      */
     boolean isOnLayer() {
         placeIfDirty();
-        return layer != null;
+        return panes != null;
     }
 
-    List<Node> panes() {
-        return panes;
+    /**
+     * Takes the events on the handles while this control shows them, or none with null
+     */
+    void setOnHandle(EventHandler<Event> handler) {
+        onHandle = handler;
     }
 
     /**
@@ -253,14 +280,14 @@ final class SelectionHandles {
      * @param local the finger in the control's coordinates
      */
     Kind handleAt(Node picked, Point2D local) {
-        if (!isWithin(picked, start.pane) && !isWithin(picked, end.pane) && !isWithin(picked, insertion.pane)) {
+        if (panes == null || !isWithin(picked, panes.layer)) {
             return null;
         }
         placeIfDirty();
         Handle nearest = null;
         for (Handle handle : handles) {
             // the scene picks only the topmost of the targets over the finger
-            if (handle.pane.isVisible() && (isWithin(picked, handle.pane) || handle.isOnTarget(local))
+            if (handle.isShown() && (isWithin(picked, handle.parts.pane) || handle.isOnTarget(local))
                     && (nearest == null || handle.knobCenter().distance(local) < nearest.knobCenter().distance(local))) {
                 nearest = handle;
             }
@@ -330,7 +357,7 @@ final class SelectionHandles {
         placeIfDirty();
         Bounds bounds = lines();
         for (Handle handle : handles) {
-            if (handle.pane.isVisible()) {
+            if (handle.isShown()) {
                 bounds = union(bounds, handle.bounds());
             }
         }
@@ -339,33 +366,27 @@ final class SelectionHandles {
 
     private final class Handle {
 
-        Handle(Kind kind, String styleClass) {
+        Handle(Kind kind) {
             this.kind = kind;
-            pane.getStyleClass().addAll("text-handle", styleClass);
-            stem.getStyleClass().add("stem");
-            knob.getStyleClass().add("knob");
-            target.getStyleClass().add("target");
-            for (Region part : List.of(stem, knob, target)) {
-                part.setManaged(false);
-            }
-            stem.setMouseTransparent(true);
-            knob.setMouseTransparent(true);
-            pane.setPickOnBounds(false);
-            // the edge swipe back leaves a handle to the finger
-            Drag.mark(target);
-            pane.getChildren().addAll(stem, knob, target);
-            pane.setManaged(false);
-            pane.setVisible(false);
             grown.addListener(obs -> scale());
         }
 
         void place(Bounds line, boolean material, Bounds visible) {
             if (line == null) {
-                pane.setVisible(false);
+                if (parts != null) {
+                    parts.pane.setVisible(false);
+                }
                 return;
             }
             origin = new Point2D(line.getMinX(), line.getMinY());
             lineHeight = line.getHeight();
+            if (parts == null) {
+                return;
+            }
+            var pane = parts.pane;
+            var stem = parts.stem;
+            var knob = parts.knob;
+            var target = parts.target;
             double stemWidth = Skins.width(stem);
             double knobWidth = Skins.width(knob);
             double knobHeight = Skins.height(knob);
@@ -379,13 +400,11 @@ final class SelectionHandles {
             double targetWidth = Skins.width(target);
             double targetHeight = Skins.height(target);
             target.resizeRelocate(knobX + (knobWidth - targetWidth) / 2, knobY + (knobHeight - targetHeight) / 2, targetWidth, targetHeight);
-            if (layer == null) {
-                pane.relocate(origin.getX(), origin.getY());
-            } else {
-                // the layer's pixels are not the control's
-                Point2D onLayer = layer.sceneToLocal(control.localToScene(origin));
-                pane.relocate(layer.snapPositionX(onLayer.getX()), layer.snapPositionY(onLayer.getY()));
-            }
+            // the layer's pixels are not the control's
+            var layer = panes.layer;
+            Point2D onLayer = layer.sceneToLocal(control.localToScene(origin));
+            pane.relocate(layer.snapPositionX(onLayer.getX()), layer.snapPositionY(onLayer.getY()));
+            var clip = parts.clip;
             if (cut != null) {
                 var onPane = pane.sceneToLocal(cut);
                 clip.setX(onPane.getMinX());
@@ -401,10 +420,14 @@ final class SelectionHandles {
             scale();
         }
 
+        boolean isShown() {
+            return parts != null && parts.pane.isVisible();
+        }
+
         // to the knob's maximum size and back, at once without motion
         void grow(boolean on) {
             growth.stop();
-            double to = on && knob.getMaxWidth() > 0 ? 1 : 0;
+            double to = on && parts != null && parts.knob.getMaxWidth() > 0 ? 1 : 0;
             if (grown.get() == to) {
                 return;
             }
@@ -419,6 +442,10 @@ final class SelectionHandles {
 
         // about its point on the end of the line, which stays there
         void scale() {
+            if (parts == null) {
+                return;
+            }
+            var knob = parts.knob;
             double size = Skins.width(knob);
             double factor = 1 + grown.get() * Math.max(0, knob.getMaxWidth() / size - 1);
             double out = (factor - 1) * size / 2;
@@ -429,32 +456,96 @@ final class SelectionHandles {
         }
 
         Point2D knobCenter() {
-            var knobBounds = knob.getBoundsInParent();
+            var knobBounds = parts.knob.getBoundsInParent();
             return origin.add(knobBounds.getCenterX(), knobBounds.getCenterY());
         }
 
         boolean isOnTarget(Point2D local) {
-            return target.getBoundsInParent().contains(local.subtract(origin));
+            return parts.target.getBoundsInParent().contains(local.subtract(origin));
         }
 
         // in the control's coordinates, also on the layer
         Bounds bounds() {
-            var drawn = pane.getBoundsInLocal();
+            var drawn = parts.pane.getBoundsInLocal();
             return new BoundingBox(origin.getX() + drawn.getMinX(), origin.getY() + drawn.getMinY(), drawn.getWidth(), drawn.getHeight());
         }
 
         final Kind kind;
-        final Pane pane = new Pane();
-        final Region stem = new Region();
-        final Region knob = new Region();
-        final Region target = new Region();
-        final Rectangle clip = new Rectangle();
+        // the root's while this control shows the handles, else null
+        Parts parts;
         // 0 at the knob's own size, 1 at its maximum
         final DoubleProperty grown = new SimpleDoubleProperty();
         final Timeline growth = new Timeline();
         // [control px] the top of the line at the handle's end
         Point2D origin = Point2D.ZERO;
         double lineHeight;
+
+    }
+
+    /**
+     * The nodes of the handles on the text handle layer of a {@link MobileRoot}, one set for all its text controls,
+     * which the focused one places. They stay on the layer and are hidden while no control shows its handles.
+     */
+    static final class Panes {
+
+        Panes(MobileRoot.LayerRegion layer) {
+            this.layer = layer;
+            for (Parts parts : List.of(start, end, insertion)) {
+                parts.pane.addEventFilter(MouseEvent.ANY, onHandle);
+                parts.pane.addEventFilter(TouchEvent.TOUCH_RELEASED, onHandle);
+                parts.pane.addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, onHandle);
+                layer.children().add(parts.pane);
+                // styled as they join: the first control places them in the post-layout, after this pulse's CSS pass
+                parts.pane.applyCss();
+            }
+            // also after the control left the scene, e.g. with its page
+            LayoutHooks.install(layer, null, () -> {
+                if (owner != null) {
+                    owner.placeIfDirty();
+                }
+            });
+        }
+
+        final MobileRoot.LayerRegion layer;
+        final Parts start = new Parts("start");
+        final Parts end = new Parts("end");
+        final Parts insertion = new Parts("insertion");
+        // the control that shows its handles, else null
+        SelectionHandles owner;
+        // to the owner's touch, which sees nothing of a finger on the layer
+        private final EventHandler<Event> onHandle = event -> {
+            if (owner != null && owner.onHandle != null) {
+                owner.onHandle.handle(event);
+            }
+        };
+
+    }
+
+    private static final class Parts {
+
+        Parts(String styleClass) {
+            pane.getStyleClass().addAll("text-handle", styleClass);
+            stem.getStyleClass().add("stem");
+            knob.getStyleClass().add("knob");
+            target.getStyleClass().add("target");
+            for (Region part : List.of(stem, knob, target)) {
+                part.setManaged(false);
+            }
+            stem.setMouseTransparent(true);
+            knob.setMouseTransparent(true);
+            pane.setPickOnBounds(false);
+            // the edge swipe back leaves a handle to the finger
+            Drag.mark(target);
+            pane.getChildren().addAll(stem, knob, target);
+            pane.setManaged(false);
+            pane.setVisible(false);
+        }
+
+        final Pane pane = new Pane();
+        final Region stem = new Region();
+        final Region knob = new Region();
+        final Region target = new Region();
+        final Rectangle clip = new Rectangle();
 
     }
 
@@ -583,21 +674,19 @@ final class SelectionHandles {
     }
 
     private final TextInputControl control;
-    private final List<Node> skinNodes;
     private final Text text;
     private final ObservableValue<Motion.Style> motion;
     private final ObservableBooleanValue displayed;
     private final List<Node> moving;
     private final Node highlight;
-    private final Handle start = new Handle(Kind.START, "start");
-    private final Handle end = new Handle(Kind.END, "end");
-    private final Handle insertion = new Handle(Kind.INSERTION, "insertion");
+    private final Handle start = new Handle(Kind.START);
+    private final Handle end = new Handle(Kind.END);
+    private final Handle insertion = new Handle(Kind.INSERTION);
     private final List<Handle> handles = List.of(start, end, insertion);
-    private final List<Node> panes = List.of(start.pane, end.pane, insertion.pane);
     private Handle dragged;
-    // the skin's nodes or the layer's
-    private List<Node> hosts;
-    private MobileRoot.LayerRegion layer;
+    // the root's while this control shows its handles, else null
+    private Panes panes;
+    private EventHandler<Event> onHandle;
     // [scene px] where the handles are drawn, null for all of them
     private Bounds cut;
     private boolean insertionShown;

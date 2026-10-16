@@ -358,8 +358,7 @@ public class ShellContentInsetTest {
     }
 
     private static void layOut(Shell shell) {
-        MobileRoot.of(shell).applyCss();
-        MobileRoot.of(shell).layout();
+        FxPlatform.layoutPulse(shell.getScene());
     }
 
     private static Page page(Node content) {

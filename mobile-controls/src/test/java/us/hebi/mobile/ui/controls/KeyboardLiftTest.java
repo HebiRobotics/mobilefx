@@ -322,9 +322,7 @@ public class KeyboardLiftTest {
     }
 
     private static void layOut(Node node) {
-        var root = node.getScene().getRoot();
-        root.applyCss();
-        root.layout();
+        FxPlatform.layoutPulse(node.getScene());
     }
 
     // [px] how far the content is scrolled

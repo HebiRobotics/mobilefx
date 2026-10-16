@@ -1,6 +1,5 @@
 package us.hebi.mobile.ui.controls;
 
-import javafx.animation.AnimationTimer;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.NodeOrientation;
@@ -11,12 +10,11 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -37,7 +35,7 @@ public class SwipeRowTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void settlesByTheTheme() throws Exception {
         var row = FxPlatform.runAndWait(() -> {
             var created = new ListItem();
@@ -60,11 +58,7 @@ public class SwipeRowTest {
 
             // a flick to the left opens it
             FxPlatform.runAndWait(() -> {
-                fire(row, MouseEvent.MOUSE_PRESSED, 300);
-                for (double x = 290; x >= 270; x -= 10) {
-                    fire(row, MouseEvent.MOUSE_DRAGGED, x);
-                }
-                fire(row, MouseEvent.MOUSE_RELEASED, 270);
+                flick(row);
                 assertTrue(swipe.isOpen(), platform + " open after the flick");
             });
             FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> row.getTranslateX() == -width));
@@ -81,7 +75,7 @@ public class SwipeRowTest {
 
     // UIKit closes the open row from the touch down anywhere else and that touch does nothing more. Android has no
     // such modal touch outside of a scrim, so there the touch also taps, scrolls or swipes what it hit.
-    @Test
+    @TestFx
     public void touchElsewhereCloses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             boolean ios = platform == MobileOs.IOS;
@@ -474,33 +468,18 @@ public class SwipeRowTest {
     private static void flick(Region row) {
         fire(row, MouseEvent.MOUSE_PRESSED, 300);
         for (double x = 290; x >= 270; x -= 10) {
+            FxPlatform.advance(Duration.millis(16));
             fire(row, MouseEvent.MOUSE_DRAGGED, x);
         }
+        FxPlatform.advance(Duration.millis(16));
         fire(row, MouseEvent.MOUSE_RELEASED, 270);
     }
 
-    // where the row is a little after Material's timeline has ended, by the clock of the pulses that the animations run on
-    private static double closeAndSample(SwipeRow swipe, Region row) throws Exception {
-        var sampled = new CompletableFuture<Double>();
-        FxPlatform.runAndWait(() -> {
-            swipe.close();
-            new AnimationTimer() {
-
-                @Override
-                public void handle(long now) {
-                    if (start == 0) {
-                        start = now;
-                    } else if (now - start >= SAMPLE_MILLIS * 1_000_000L) {
-                        stop();
-                        sampled.complete(row.getTranslateX());
-                    }
-                }
-
-                private long start;
-
-            }.start();
-        });
-        return sampled.get(10, TimeUnit.SECONDS);
+    // where the row is a little after Material's timeline has ended, by the stepped time of the pulses
+    private static double closeAndSample(SwipeRow swipe, Region row) {
+        swipe.close();
+        FxPlatform.advance(Duration.millis(SAMPLE_MILLIS));
+        return row.getTranslateX();
     }
 
     // synthesized, as JavaFX makes them from touch
