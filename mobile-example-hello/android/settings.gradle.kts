@@ -16,7 +16,3 @@ dependencyResolutionManagement {
 }
 rootProject.name = "hello-host"
 include(":app")
-
-// The one module that compiles its native code with Gradle, everything else is in the library from target/repo
-include(":mobile-example-natives-hostlib")
-project(":mobile-example-natives-hostlib").projectDir = file("../../mobile-example-natives-hostlib/android")

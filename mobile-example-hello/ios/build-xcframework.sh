@@ -8,11 +8,6 @@ T=mobile-example-hello/target
 OUT=$T/ios
 rm -rf "$OUT" $T/Hello.xcframework
 
-# Xcode compiles mobile-example-natives-hostlib's Swift package, which has no JDK to take the JNI headers from
-JNI=mobile-example-natives-hostlib/ios/Sources/mobile_stub_hostlib/jni
-mkdir -p $JNI
-cp "$JAVA_HOME/include/jni.h" "$JAVA_HOME/include/darwin/jni_md.h" $JNI/
-
 for SDK in iphoneos iphonesimulator; do
     if [ $SDK = iphoneos ]; then PROFILE=ios; PLATFORM=iPhoneOS; else PROFILE=ios-simulator; PLATFORM=iPhoneSimulator; fi
     mvn -q -B package -P$PROFILE -pl mobile-example-hello -am "$@"
@@ -40,7 +35,7 @@ MAP
     <key>CFBundleExecutable</key>
     <string>Hello</string>
     <key>CFBundleIdentifier</key>
-    <string>us.hebi.graalvm.mobile.tryout.Hello</string>
+    <string>us.hebi.mobile.example.hello.Hello</string>
     <key>CFBundleName</key>
     <string>Hello</string>
     <key>CFBundlePackageType</key>

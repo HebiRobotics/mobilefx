@@ -1,8 +1,0 @@
-[
-  {
-    "name" : "us.hebi.mobile.example.natives.inimage.InImageStub",
-    "methods" : [
-      {"name" : "onTick", "parameterTypes" : ["int", "java.lang.String"]}
-    ]
-  }
-]

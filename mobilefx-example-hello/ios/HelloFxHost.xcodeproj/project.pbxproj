@@ -11,18 +11,7 @@
 		B10000000000000000000002 /* HelloFx.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002 /* HelloFx.xcframework */; };
 		B10000000000000000000003 /* HelloFx.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002 /* HelloFx.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		B10000000000000000000004 /* MobileFxHost in Frameworks */ = {isa = PBXBuildFile; productRef = B90000000000000000000002 /* MobileFxHost */; };
-		B10000000000000000000005 /* TapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000004 /* TapTests.swift */; };
 /* End PBXBuildFile section */
-
-/* Begin PBXContainerItemProxy section */
-		BA0000000000000000000001 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = B60000000000000000000001 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = B50000000000000000000001;
-			remoteInfo = HelloFxHost;
-		};
-/* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
 		B30000000000000000000001 /* Embed Frameworks */ = {
@@ -42,8 +31,6 @@
 		B20000000000000000000001 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		B20000000000000000000002 /* HelloFx.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = HelloFx.xcframework; path = ../target/HelloFx.xcframework; sourceTree = SOURCE_ROOT; };
 		B20000000000000000000003 /* HelloFxHost.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HelloFxHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		B20000000000000000000004 /* TapTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TapTests.swift; sourceTree = "<group>"; };
-		B20000000000000000000005 /* HelloFxHostUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HelloFxHostUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -56,13 +43,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		B30000000000000000000005 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -70,7 +50,6 @@
 			isa = PBXGroup;
 			children = (
 				B40000000000000000000002 /* HelloFxHost */,
-				B40000000000000000000005 /* HelloFxHostUITests */,
 				B40000000000000000000003 /* Frameworks */,
 				B40000000000000000000004 /* Products */,
 			);
@@ -96,17 +75,8 @@
 			isa = PBXGroup;
 			children = (
 				B20000000000000000000003 /* HelloFxHost.app */,
-				B20000000000000000000005 /* HelloFxHostUITests.xctest */,
 			);
 			name = Products;
-			sourceTree = "<group>";
-		};
-		B40000000000000000000005 /* HelloFxHostUITests */ = {
-			isa = PBXGroup;
-			children = (
-				B20000000000000000000004 /* TapTests.swift */,
-			);
-			path = HelloFxHostUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -133,23 +103,6 @@
 			productReference = B20000000000000000000003 /* HelloFxHost.app */;
 			productType = "com.apple.product-type.application";
 		};
-		B50000000000000000000002 /* HelloFxHostUITests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = B70000000000000000000003 /* Build configuration list for PBXNativeTarget "HelloFxHostUITests" */;
-			buildPhases = (
-				B30000000000000000000004 /* Sources */,
-				B30000000000000000000005 /* Frameworks */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				BA0000000000000000000002 /* PBXTargetDependency */,
-			);
-			name = HelloFxHostUITests;
-			productName = HelloFxHostUITests;
-			productReference = B20000000000000000000005 /* HelloFxHostUITests.xctest */;
-			productType = "com.apple.product-type.bundle.ui-testing";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -159,11 +112,6 @@
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1600;
 				LastUpgradeCheck = 1600;
-				TargetAttributes = {
-					B50000000000000000000002 = {
-						TestTargetID = B50000000000000000000001;
-					};
-				};
 			};
 			buildConfigurationList = B70000000000000000000001 /* Build configuration list for PBXProject "HelloFxHost" */;
 			compatibilityVersion = "Xcode 14.0";
@@ -182,7 +130,6 @@
 			projectRoot = "";
 			targets = (
 				B50000000000000000000001 /* HelloFxHost */,
-				B50000000000000000000002 /* HelloFxHostUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -215,23 +162,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		B30000000000000000000004 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				B10000000000000000000005 /* TapTests.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXSourcesBuildPhase section */
-
-/* Begin PBXTargetDependency section */
-		BA0000000000000000000002 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = B50000000000000000000001 /* HelloFxHost */;
-			targetProxy = BA0000000000000000000001 /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		B80000000000000000000001 /* Debug */ = {
@@ -272,8 +203,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = HelloFxHost/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Platform Tryout FX";
+				INFOPLIST_KEY_CFBundleDisplayName = "Hello FX";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -282,7 +212,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = us.hebi.graalvm.mobile.tryout.fx;
+				PRODUCT_BUNDLE_IDENTIFIER = us.hebi.mobile.ui.example.hello;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
@@ -297,8 +227,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = HelloFxHost/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Platform Tryout FX";
+				INFOPLIST_KEY_CFBundleDisplayName = "Hello FX";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -307,45 +236,11 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = us.hebi.graalvm.mobile.tryout.fx;
+				PRODUCT_BUNDLE_IDENTIFIER = us.hebi.mobile.ui.example.hello;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Release;
-		};
-		B80000000000000000000005 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = us.hebi.graalvm.mobile.tryout.fx.uitests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = HelloFxHost;
-			};
-			name = Debug;
-		};
-		B80000000000000000000006 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = us.hebi.graalvm.mobile.tryout.fx.uitests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = HelloFxHost;
 			};
 			name = Release;
 		};
@@ -366,15 +261,6 @@
 			buildConfigurations = (
 				B80000000000000000000003 /* Debug */,
 				B80000000000000000000004 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		B70000000000000000000003 /* Build configuration list for PBXNativeTarget "HelloFxHostUITests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				B80000000000000000000005 /* Debug */,
-				B80000000000000000000006 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -35,7 +35,7 @@ MAP
     <key>CFBundleExecutable</key>
     <string>HelloFx</string>
     <key>CFBundleIdentifier</key>
-    <string>us.hebi.graalvm.mobile.tryout.fx.HelloFx</string>
+    <string>us.hebi.mobile.ui.example.hello.HelloFx</string>
     <key>CFBundleName</key>
     <string>HelloFx</string>
     <key>CFBundlePackageType</key>

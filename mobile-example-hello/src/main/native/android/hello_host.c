@@ -9,7 +9,7 @@ char *hello_string(void *thread);
 void hello_free(void *thread, char *string);
 int hello_callers(void *thread);
 
-JNIEXPORT jstring JNICALL Java_us_hebi_graalvm_mobile_tryout_NativeHello_hello(JNIEnv *env, jclass type) {
+JNIEXPORT jstring JNICALL Java_us_hebi_mobile_example_hello_NativeHello_hello(JNIEnv *env, jclass type) {
     void *thread = mobile_platform_thread();
     char *text = hello_string(thread);
     jstring result = (*env)->NewStringUTF(env, text);
@@ -17,6 +17,6 @@ JNIEXPORT jstring JNICALL Java_us_hebi_graalvm_mobile_tryout_NativeHello_hello(J
     return result;
 }
 
-JNIEXPORT jint JNICALL Java_us_hebi_graalvm_mobile_tryout_NativeHello_callers(JNIEnv *env, jclass type) {
+JNIEXPORT jint JNICALL Java_us_hebi_mobile_example_hello_NativeHello_callers(JNIEnv *env, jclass type) {
     return hello_callers(mobile_platform_thread());
 }

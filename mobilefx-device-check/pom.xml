@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>us.hebi.mobile</groupId>
+        <artifactId>mobile-platform-parent</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <groupId>us.hebi.mobile.ui</groupId>
+    <artifactId>mobilefx-device-check</artifactId>
+    <name>mobilefx-device-check</name>
+    <description>Checks of mobilefx-host and the base on a phone, hosted by the apps in android/ and ios/</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>us.hebi.mobile.ui</groupId>
+            <artifactId>mobilefx-host</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${javafx.group}</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <classifier>${javafx.classifier}</classifier>
+        </dependency>
+        <dependency>
+            <groupId>us.hebi.graalvm</groupId>
+            <artifactId>graalvm-static-mobile</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.graalvm.buildtools</groupId>
+                <artifactId>native-maven-plugin</artifactId>
+                <configuration>
+                    <imageName>libdevicecheck</imageName>
+                    <mainClass>us.hebi.mobile.ui.devicecheck.DeviceCheck</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

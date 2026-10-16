@@ -13,16 +13,12 @@
     <groupId>us.hebi.mobile.ui</groupId>
     <artifactId>mobilefx-example-hello</artifactId>
     <name>mobilefx-example-hello</name>
-    <description>The JavaFX hello on mobilefx-host and the in-image stub module, hosted by the apps in android/ and ios/</description>
+    <description>The smallest MobileFX app, hosted by the apps in android/ and ios/</description>
 
     <dependencies>
         <dependency>
             <groupId>us.hebi.mobile.ui</groupId>
             <artifactId>mobilefx-host</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-example-natives-inimage</artifactId>
         </dependency>
         <dependency>
             <groupId>${javafx.group}</groupId>

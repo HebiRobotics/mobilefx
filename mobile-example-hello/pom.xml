@@ -12,20 +12,12 @@
 
     <artifactId>mobile-example-hello</artifactId>
     <name>mobile-example-hello</name>
-    <description>The hello library on mobile-platform and both stub modules, shown by the apps in android/ and ios/</description>
+    <description>The hello library on mobile-platform, shown by the apps in android/ and ios/</description>
 
     <dependencies>
         <dependency>
             <groupId>us.hebi.mobile</groupId>
             <artifactId>mobile-platform</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-example-natives-inimage</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-example-natives-hostlib</artifactId>
         </dependency>
         <dependency>
             <groupId>org.graalvm.sdk</groupId>

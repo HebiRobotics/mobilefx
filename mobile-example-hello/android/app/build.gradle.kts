@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace = "us.hebi.graalvm.mobile.tryout"
+    namespace = "us.hebi.mobile.example.hello"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "us.hebi.graalvm.mobile.tryout"
+        applicationId = "us.hebi.mobile.example.hello"
         minSdk = 26 // android.api in the Maven pom
         targetSdk = 36
         versionCode = 1
@@ -26,13 +26,6 @@ android {
         }
     }
 
-    // mobile-example-natives-hostlib's library has to be a file the image can load, AGP leaves libraries in the APK otherwise
-    packaging {
-        jniLibs {
-            useLegacyPackaging = true
-        }
-    }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -41,5 +34,4 @@ android {
 
 dependencies {
     implementation("us.hebi.mobile:mobile-example-hello:1.0-SNAPSHOT")
-    implementation(project(":mobile-example-natives-hostlib"))
 }

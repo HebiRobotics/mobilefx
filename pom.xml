@@ -14,8 +14,6 @@
 
     <modules>
         <module>mobile-platform</module>
-        <module>mobile-example-natives-inimage</module>
-        <module>mobile-example-natives-hostlib</module>
         <module>mobile-example-hello</module>
         <module>mobilefx-host</module>
         <module>mobile-network</module>
@@ -25,6 +23,7 @@
         <module>mobile-camera</module>
         <module>mobile-pictures</module>
         <module>mobilefx-example-hello</module>
+        <module>mobilefx-device-check</module>
         <module>mobilefx-example-services</module>
         <module>mobilefx-styles</module>
         <module>mobilefx-controls</module>
@@ -85,16 +84,6 @@
             <dependency>
                 <groupId>us.hebi.mobile</groupId>
                 <artifactId>mobile-platform</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>us.hebi.mobile</groupId>
-                <artifactId>mobile-example-natives-inimage</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>us.hebi.mobile</groupId>
-                <artifactId>mobile-example-natives-hostlib</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

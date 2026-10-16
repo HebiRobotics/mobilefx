@@ -10,8 +10,6 @@
 		A10000000000000000000001 /* HelloApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* HelloApp.swift */; };
 		A10000000000000000000002 /* Hello.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* Hello.xcframework */; };
 		A10000000000000000000003 /* Hello.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* Hello.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		A10000000000000000000004 /* mobile_stub_hostlib in Frameworks */ = {isa = PBXBuildFile; productRef = A90000000000000000000002 /* mobile_stub_hostlib */; };
-		A10000000000000000000005 /* mobile_stub_hostlib in Embed Frameworks */ = {isa = PBXBuildFile; productRef = A90000000000000000000002 /* mobile_stub_hostlib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -22,7 +20,6 @@
 			dstSubfolderSpec = 10;
 			files = (
 				A10000000000000000000003 /* Hello.xcframework in Embed Frameworks */,
-				A10000000000000000000005 /* mobile_stub_hostlib in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -41,7 +38,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000002 /* Hello.xcframework in Frameworks */,
-				A10000000000000000000004 /* mobile_stub_hostlib in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -98,9 +94,6 @@
 			dependencies = (
 			);
 			name = HelloHost;
-			packageProductDependencies = (
-				A90000000000000000000002 /* mobile_stub_hostlib */,
-			);
 			productName = HelloHost;
 			productReference = A20000000000000000000003 /* HelloHost.app */;
 			productType = "com.apple.product-type.application";
@@ -124,9 +117,6 @@
 				Base,
 			);
 			mainGroup = A40000000000000000000001;
-			packageReferences = (
-				A90000000000000000000001 /* XCLocalSwiftPackageReference "../../mobile-example-natives-hostlib/ios" */,
-			);
 			productRefGroup = A40000000000000000000004 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -205,14 +195,14 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Platform Tryout";
+				INFOPLIST_KEY_CFBundleDisplayName = Hello;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = us.hebi.graalvm.mobile.tryout;
+				PRODUCT_BUNDLE_IDENTIFIER = us.hebi.mobile.example.hello;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
@@ -227,14 +217,14 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Platform Tryout";
+				INFOPLIST_KEY_CFBundleDisplayName = Hello;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = us.hebi.graalvm.mobile.tryout;
+				PRODUCT_BUNDLE_IDENTIFIER = us.hebi.mobile.example.hello;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
@@ -264,20 +254,6 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
-
-/* Begin XCLocalSwiftPackageReference section */
-		A90000000000000000000001 /* XCLocalSwiftPackageReference "../../mobile-example-natives-hostlib/ios" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = "../../mobile-example-natives-hostlib/ios";
-		};
-/* End XCLocalSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		A90000000000000000000002 /* mobile_stub_hostlib */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = mobile_stub_hostlib;
-		};
-/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A60000000000000000000001 /* Project object */;
 }
