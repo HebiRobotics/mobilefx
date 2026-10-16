@@ -75,6 +75,7 @@ import us.hebi.mobile.ui.controls.Gestures;
 import us.hebi.mobile.ui.controls.IconButton;
 import us.hebi.mobile.ui.controls.Icons;
 import us.hebi.mobile.ui.controls.InputChip;
+import us.hebi.mobile.ui.controls.Joystick;
 import us.hebi.mobile.ui.controls.ListItem;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.NavigationDrawer;
@@ -91,6 +92,7 @@ import us.hebi.mobile.ui.controls.SearchBar;
 import us.hebi.mobile.ui.controls.SegmentedControl;
 import us.hebi.mobile.ui.controls.Shell;
 import us.hebi.mobile.ui.controls.SideSheet;
+import us.hebi.mobile.ui.controls.Skeleton;
 import us.hebi.mobile.ui.controls.Snackbar;
 import us.hebi.mobile.ui.controls.SwipeRow;
 import us.hebi.mobile.ui.controls.Switch;
@@ -176,7 +178,8 @@ public class SamplerPages {
         var pages = new ArrayList<>(List.of(
                 new SamplerPage(CONTROLS, "Buttons", SamplerPages::buttons),
                 new SamplerPage(CONTROLS, "Text input", SamplerPages::textInput),
-                new SamplerPage(CONTROLS, "Selection", () -> merged(selection(), part("Values", values()))),
+                new SamplerPage(CONTROLS, "Selection", () -> merged(selection(), part("Values", values()), part("Joystick", joysticks()),
+                        part("Placeholders", placeholders()))),
                 new SamplerPage(CONTROLS, "Pickers", () -> merged(pickers(), part("Date and time", dateAndTime()))),
                 new SamplerPage(CONTROLS, "Calendar", SamplerPages::calendar),
                 new SamplerPage(MENUS, "Menus", () -> merged(menus(), part("Context menu", contextMenu()))),
@@ -421,6 +424,58 @@ public class SamplerPages {
                 section("RangeSlider"), range,
                 section("ProgressBar"), bar, indeterminateBar,
                 section("ProgressIndicator"), flow(new ProgressIndicator(0.6), new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS)));
+    }
+
+    // two thumbs at once, as a robot is driven, and a stick that comes up under the thumb anywhere in a card
+    private static Region joysticks() {
+        var drive = new Joystick();
+        var steer = new Joystick();
+        steer.setAxis(Joystick.Axis.HORIZONTAL);
+        var sticks = new HBox(24, withValues(drive), withValues(steer));
+        sticks.setAlignment(Pos.CENTER);
+        var anywhere = new Joystick();
+        anywhere.setDynamic(true);
+        anywhere.setPrefHeight(200);
+        var hint = new Label("Drag anywhere");
+        hint.getStyleClass().add("text-muted");
+        var area = new StackPane(hint, anywhere);
+        area.getStyleClass().add("card");
+        return column(
+                section("Joystick, both axes and horizontal"), sticks,
+                section("Joystick, dynamic in the card"), area, values(anywhere));
+    }
+
+    private static Node withValues(Joystick stick) {
+        var column = new VBox(8, stick, values(stick));
+        column.setAlignment(Pos.CENTER);
+        return column;
+    }
+
+    private static Label values(Joystick stick) {
+        var values = new Label();
+        values.textProperty().bind(Bindings.format("x %.2f, y %.2f", stick.xProperty(), stick.yProperty()));
+        values.getStyleClass().addAll("text-caption", "text-muted");
+        return values;
+    }
+
+    // rows that load: the placeholders stand in for their text and icons until the switch says loaded
+    private static Region placeholders() {
+        var rows = new VBox();
+        for (String[] text : new String[][]{{"Arm", "6 modules, firmware 15.2"}, {"Gripper", "1 module"}, {"Mobile base", "4 modules"}}) {
+            var row = new ListItem(false);
+            row.setTitle(text[0]);
+            row.setSubtitle(text[1]);
+            row.setLeading(Icons.CHECK.create());
+            rows.getChildren().add(row);
+        }
+        var skeleton = new Skeleton(rows);
+        skeleton.setLoading(true);
+        var loading = new ListItem(false);
+        loading.setTitle("Loading");
+        var toggle = new Switch();
+        toggle.selectedProperty().bindBidirectional(skeleton.loadingProperty());
+        loading.getTrailing().getChildren().add(toggle);
+        return column(section("Skeleton"), loading, skeleton);
     }
 
     private static Region pickers() {

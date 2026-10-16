@@ -14,9 +14,10 @@ import javafx.stage.Window;
 import javafx.util.Duration;
 
 /**
- * The endless cycle of the progress skins: runs while the control is indeterminate, visible with its
- * parents and in a showing window, also under reduced motion as UIKit's and Material's do, otherwise the
- * skin shows a still frame. A running animation holds its skin, so it stops as soon as the control leaves the scene.
+ * The endless cycle of the progress skins and of the skeleton's shimmer: runs while the control is indeterminate or
+ * the skeleton shimmers, visible with its parents and in a showing window, the progress also under reduced motion as
+ * UIKit's and Material's do, otherwise the skin shows a still frame. A running animation holds its skin, so it
+ * stops as soon as the control leaves the scene.
  * Out of sight, e.g. scrolled away, the parts stay where they are until it shows again.
  *
  * @author Florian Enner
@@ -28,7 +29,15 @@ final class ProgressLoop {
      * @param onFrame places the parts, in every pulse while running and when the state changes
      */
     ProgressLoop(ProgressIndicator control, Duration cycle, Runnable onFrame) {
+        this(control, control.indeterminateProperty(), cycle, onFrame);
+    }
+
+    /**
+     * @param running in place of a progress indicator's indeterminate state
+     */
+    ProgressLoop(Node control, ObservableValue<Boolean> running, Duration cycle, Runnable onFrame) {
         this.control = control;
+        this.running = running;
         this.onFrame = onFrame;
         transition = new Cycle() {
             {
@@ -50,7 +59,7 @@ final class ProgressLoop {
         showing.addListener(update);
         treeVisible = treeVisible(control);
         treeVisible.addListener(update);
-        control.indeterminateProperty().addListener(update);
+        running.addListener(update);
         // the skin places its parts in its first layout, it is not done constructing yet
         playOrStop();
     }
@@ -81,7 +90,7 @@ final class ProgressLoop {
         transition.stop();
         showing.removeListener(update);
         treeVisible.removeListener(update);
-        control.indeterminateProperty().removeListener(update);
+        running.removeListener(update);
     }
 
     // the node and every parent above it, the stock skins' treeShowing without NodeHelper
@@ -141,7 +150,7 @@ final class ProgressLoop {
     }
 
     private void playOrStop() {
-        if (control.isIndeterminate() && treeVisible.getValue() && showing.getValue() && !Boolean.getBoolean(STILL_PROPERTY)) {
+        if (running.getValue() && treeVisible.getValue() && showing.getValue() && !Boolean.getBoolean(STILL_PROPERTY)) {
             if (!isRunning()) {
                 transition.playFromStart();
             }
@@ -150,7 +159,8 @@ final class ProgressLoop {
         }
     }
 
-    private final ProgressIndicator control;
+    private final Node control;
+    private final ObservableValue<Boolean> running;
     private final Runnable onFrame;
     private final Cycle transition;
     // a change listener, the fluent binding would not report a second invalidation without a read

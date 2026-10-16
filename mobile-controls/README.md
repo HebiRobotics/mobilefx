@@ -298,6 +298,17 @@ var range = new RangeSlider(0, 100, 20, 70);
 range.lowProperty().addListener(obs -> filter(range.getLow(), range.getHigh()));
 ```
 
+### Joystick
+
+An on-screen stick for driving a robot with a thumb. Neither platform has one in its controls, so it looks like the thumbstick of Apple's `GCVirtualController` on both: a translucent base and a thumb disc of half its size, no outline and no text, with Material 3's colours on Android. The thumb follows the finger up to the base's rim and springs back to the middle when it lifts, under reduced motion it jumps back. `x` and `y` go from -1 to 1, with up positive as on a game controller, and drop to 0 the moment the finger lifts. A dead zone around the middle gives 0 (`deadZone`, 10 % of the reach by default), an axis lock moves the thumb only sideways or only up and down, and a dynamic stick appears where a thumb goes down anywhere in its area and is gone when it lifts. A finger feels a tick where it leaves the dead zone and at the rim, unless `hapticFeedback` is off. Each stick follows its own finger by its touch point, so two of them work at once, and a drag that starts on one never scrolls the page around it.
+
+```java
+var drive = new Joystick();
+var steer = new Joystick();
+steer.setAxis(Joystick.Axis.HORIZONTAL);
+drive.yProperty().addListener(obs -> robot.setSpeed(drive.getY()));
+```
+
 ### Spinner
 
 A plain `Spinner`. It gets `StepperSkin` with the value at the start and both buttons side by side at the end, a button disabled while the value sits at its bound. On iOS that is a UIStepper with minus and plus. Material 3 has no stepper, so on Android it stays an outlined field with its arrow buttons, each a 48 dp target. On iOS a tap steps when the finger lifts and a held button repeats with UIStepper's delays, on Android a button steps at the press and repeats with the spinner's `initialDelay` and `repeatDelay`. An editable spinner types its value on both, with the number keys it asks `MobileTheme.setSystemKeyboard` for. The editor of a spinner of integers or doubles keeps what is typed or pasted to the characters of its number, as an Android `EditText` for numbers does on both platforms: digits, for doubles one decimal separator of the format locale, for a negative minimum one minus in front. The other characters of a pasted text are left out. It does so with a `TextFormatter` on the editor that goes with the skin; an editor that has the app's own `TextFormatter` keeps it and its rules. A finger on a button leaves the focus where it is, so the keyboard comes up only for a tap on the value.
@@ -433,6 +444,16 @@ carousel.setLayout(Carousel.Layout.HERO);
 
 A plain `ProgressBar` and `ProgressIndicator`. On iOS they get `CupertinoProgressBarSkin`, a UIProgressView whose indeterminate state slides a third of the track across, and `CupertinoProgressIndicatorSkin`, UIActivityIndicatorView's eight spokes, with a ring that fills clockwise for a known progress. On Android they get `MaterialProgressBarSkin` and `MaterialProgressIndicatorSkin`, Material 3's linear and circular indicators with a gap, a track and a stop dot, indeterminate with the timing of Material Components. The indeterminate ones keep running under reduced motion, as on both systems.
 
+### Skeleton
+
+Placeholders for content that is still loading, after SwiftUI's `redacted(reason: .placeholder)`. While `loading` is true, each line of text and each image or icon of its content shows as a rounded gray fill in its place, and the rest, such as the rows, cards and separators, stays as it is. An app fills the content with stand-in data while it loads and with the real data after. On iOS the fills stay still, as SwiftUI's do. Compose has no placeholder of its own, so Android adds the shimmer of accompanist's placeholder, a highlight that sweeps across the fills, which `-mobile-shimmer` switches on or off. The shimmer stops under reduced motion and whenever the skeleton is hidden, out of the scene or loaded.
+
+```java
+var skeleton = new Skeleton(rows);
+skeleton.setLoading(true);
+load().thenRun(() -> Platform.runLater(() -> skeleton.setLoading(false)));
+```
+
 ### Badge
 
 A short status label in a tinted box, e.g. a temperature warning in a row. `Badge.Kind` is `OK`, `WARNING`, `ERROR` or `MUTED`. It looks the same on both platforms, in the monospaced font of each.
@@ -479,7 +500,7 @@ The words the controls bring along, such as the cancel button of an action sheet
 
 ## FXML
 
-Every control has a no-argument constructor and plain bean properties, so FXML and SceneBuilder build them like the stock controls. The child elements of a container go to its natural list or slot: the actions of a `TopAppBar` or a `BottomAppBar`, the items of a `Carousel` or a `WheelPicker`, the segments of a `SegmentedControl`, the content of a `MobileRoot`, a `SideSheet` or a `Popover`, the row of a `SwipeRow` and the pane of a `SceneDialog`. A button's action is `onAction` on the controller, an input chip's close `onClose`, and an icon is an `fx:constant` of `Icons` or of an app's own icon enum, `<icon><Icons fx:constant="REFRESH"/></icon>`.
+Every control has a no-argument constructor and plain bean properties, so FXML and SceneBuilder build them like the stock controls. The child elements of a container go to its natural list or slot: the actions of a `TopAppBar` or a `BottomAppBar`, the items of a `Carousel` or a `WheelPicker`, the segments of a `SegmentedControl`, the content of a `MobileRoot`, a `SideSheet`, a `Popover` or a `Skeleton`, the row of a `SwipeRow` and the pane of a `SceneDialog`. A button's action is `onAction` on the controller, an input chip's close `onClose`, and an icon is an `fx:constant` of `Icons` or of an app's own icon enum, `<icon><Icons fx:constant="REFRESH"/></icon>`.
 
 Pages are code and page bodies are FXML: a `Page` loads its file once and its `getContent()` returns what `FXMLLoader` built, and the shell's tabs stay `addTab` calls. The overlays are declared in the file like any node and shown from the controller with their `show` methods or the shell's `showSheet`, they never show where the file puts them.
 

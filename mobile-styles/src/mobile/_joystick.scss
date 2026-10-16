@@ -1,0 +1,41 @@
+// Joystick: GCVirtualController's thumbstick on iOS, a translucent base with a thumb disc of half its size, no
+// outline and no text; Android has none and gets the same anatomy in Material 3's colours. The colours are
+// -color-joystick-base and -color-joystick-thumb.
+@use "shape";
+
+$base-size: 120px !default;
+$thumb-size: 60px !default;
+$color-base: -color-neutral-muted !default;
+$color-thumb: -color-neutral-emphasis !default;
+
+.joystick {
+  -color-joystick-base: $color-base;
+  -color-joystick-thumb: $color-thumb;
+  -fx-background-color: transparent;
+
+  > .base {
+    -fx-min-width: $base-size;
+    -fx-pref-width: $base-size;
+    -fx-max-width: $base-size;
+    -fx-min-height: $base-size;
+    -fx-pref-height: $base-size;
+    -fx-max-height: $base-size;
+    -fx-background-color: -color-joystick-base;
+    -fx-background-radius: shape.$radius-full;
+  }
+
+  > .thumb {
+    -fx-min-width: $thumb-size;
+    -fx-pref-width: $thumb-size;
+    -fx-max-width: $thumb-size;
+    -fx-min-height: $thumb-size;
+    -fx-pref-height: $thumb-size;
+    -fx-max-height: $thumb-size;
+    -fx-background-color: -color-joystick-thumb;
+    -fx-background-radius: shape.$radius-full;
+  }
+
+  &:disabled {
+    -fx-opacity: 0.4;
+  }
+}

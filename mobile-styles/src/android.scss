@@ -479,3 +479,20 @@
   $ring-width: 4px,
   $ring-cap: round
 );
+// Material 3 has no joystick: iOS's anatomy, the base as the switch's off track and the thumb in the primary
+@use "mobile/joystick" with (
+  $base-size: 120px,
+  $thumb-size: 60px,
+  $color-base: -color-switch-track,
+  $color-thumb: -color-accent
+);
+// Compose has no placeholder, accompanist's with its shimmer on the switch's off track (surfaceContainerHighest), not
+// measured
+@use "mobile/skeleton" with (
+  $shimmer: true,
+  $line-inset: 3px,
+  $line-radius: 4px,
+  $image-radius: shape.$radius-small,
+  $shimmer-width: 160px,
+  $color-bg: -color-switch-track
+);

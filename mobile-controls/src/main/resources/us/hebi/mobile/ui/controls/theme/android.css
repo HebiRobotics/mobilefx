@@ -8420,3 +8420,54 @@ Text {
   -fx-background-color: -color-progress-indicator-spoke;
   -fx-background-radius: 999px;
 }
+
+.joystick {
+  -color-joystick-base: -color-switch-track;
+  -color-joystick-thumb: -color-accent;
+  -fx-background-color: transparent;
+}
+.joystick > .base {
+  -fx-min-width: 120px;
+  -fx-pref-width: 120px;
+  -fx-max-width: 120px;
+  -fx-min-height: 120px;
+  -fx-pref-height: 120px;
+  -fx-max-height: 120px;
+  -fx-background-color: -color-joystick-base;
+  -fx-background-radius: 999px;
+}
+.joystick > .thumb {
+  -fx-min-width: 60px;
+  -fx-pref-width: 60px;
+  -fx-max-width: 60px;
+  -fx-min-height: 60px;
+  -fx-pref-height: 60px;
+  -fx-max-height: 60px;
+  -fx-background-color: -color-joystick-thumb;
+  -fx-background-radius: 999px;
+}
+.joystick:disabled {
+  -fx-opacity: 0.4;
+}
+
+.skeleton {
+  -color-skeleton-bg: -color-switch-track;
+  -color-skeleton-shimmer: -color-bg-default;
+  -mobile-shimmer: true;
+}
+.skeleton > .placeholders > .placeholder {
+  -fx-background-color: -color-skeleton-bg;
+  -fx-background-radius: 8px;
+}
+.skeleton > .placeholders > .placeholder.line {
+  -fx-background-insets: 3px 0;
+  -fx-background-radius: 4px;
+}
+.skeleton > .placeholders > .shimmer {
+  -fx-pref-width: 160px;
+  -fx-background-color: linear-gradient(to right, transparent, -color-skeleton-shimmer, transparent);
+  -fx-opacity: 0.75;
+}
+.skeleton:loading *:redacted {
+  -fx-opacity: 0;
+}

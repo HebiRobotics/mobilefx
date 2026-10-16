@@ -175,6 +175,8 @@ public class Motion {
     static final Spring IOS_MAGNIFIER_RISE = new Spring(0.34, 1.0);
     // UISlider's thumb to a value set by code, measured on iOS 27 with an rms of 0.001
     static final Spring SLIDER = new Spring(0.40, 0.80);
+    // a joystick's thumb back to the middle after the lift, GCVirtualController's not measured
+    static final Spring JOYSTICK = new Spring(0.30, 0.80);
     // UIStepper while held: the first step 0.654 s after the press, five more 0.50 s apart, then one every 0.10 s,
     // measured on iOS 27 as 14 steps in a 4.0 s hold
     static final Duration STEPPER_HOLD = Duration.millis(654);
@@ -330,6 +332,10 @@ public class Motion {
     // the indeterminate progress indicators, four times grow and shrink of the circular one, two segments of the linear one
     static final Duration CIRCULAR_INDETERMINATE = Duration.millis(5400);
     static final Duration LINEAR_INDETERMINATE = Duration.millis(1800);
+    // a skeleton's highlight across it and its cycle with the pause after, linear, accompanist's
+    // PlaceholderDefaults.shimmerAnimationSpec
+    static final Duration SHIMMER = Duration.millis(1700);
+    static final Duration SHIMMER_CYCLE = Duration.millis(1900);
     // the ends of the arc and of the segments, Android's FastOutSlowInInterpolator
     static final Interpolator FAST_OUT_SLOW_IN = Interpolator.SPLINE(0.4, 0, 0.2, 1);
     // Compose's FastOutLinearInEasing, with which the medium and large top app bars take their scrolled colour

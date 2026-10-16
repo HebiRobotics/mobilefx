@@ -1,0 +1,42 @@
+// Skeleton: SwiftUI's redacted(reason: .placeholder) on iOS, rounded fills in place of the lines of text and the
+// images of its content without motion; Compose has none, on Android the same fills with accompanist's shimmer. The
+// colours are -color-skeleton-bg and -color-skeleton-shimmer, the highlight that sweeps over the fills.
+@use "shape";
+
+$shimmer: false !default;
+// of a line's fill above and below, within the line's height
+$line-inset: 3px !default;
+$line-radius: 4px !default;
+$image-radius: shape.$radius-small !default;
+$shimmer-width: 160px !default;
+// accompanist's shimmerHighlightColor, the surface at 75 %
+$shimmer-opacity: 0.75 !default;
+$color-bg: -color-neutral-muted !default;
+$color-shimmer: -color-bg-default !default;
+
+.skeleton {
+  -color-skeleton-bg: $color-bg;
+  -color-skeleton-shimmer: $color-shimmer;
+  -mobile-shimmer: $shimmer;
+
+  > .placeholders > .placeholder {
+    -fx-background-color: -color-skeleton-bg;
+    -fx-background-radius: $image-radius;
+
+    &.line {
+      -fx-background-insets: $line-inset 0;
+      -fx-background-radius: $line-radius;
+    }
+  }
+
+  > .placeholders > .shimmer {
+    -fx-pref-width: $shimmer-width;
+    -fx-background-color: linear-gradient(to right, transparent, -color-skeleton-shimmer, transparent);
+    -fx-opacity: $shimmer-opacity;
+  }
+
+  // the content's own text and images under the fills
+  &:loading *:redacted {
+    -fx-opacity: 0;
+  }
+}

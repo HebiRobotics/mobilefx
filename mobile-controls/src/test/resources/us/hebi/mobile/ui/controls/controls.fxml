@@ -27,6 +27,10 @@
         <Label text="Version 1.0"/>
     </NavigationDrawer>
     <RangeSlider fx:id="rangeSlider" min="0" max="100" low="10" high="20"/>
+    <Joystick fx:id="joystick" axis="HORIZONTAL" deadZone="0.2"/>
+    <Skeleton fx:id="skeleton" loading="true">
+        <Label text="Arm"/>
+    </Skeleton>
     <SearchBar fx:id="searchBar" promptText="Search"/>
     <SegmentedControl fx:id="segmentedControl">
         <ToggleButton text="Day"/>

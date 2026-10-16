@@ -63,6 +63,10 @@ public class FxmlTest {
             assertEquals("3 modules", controller.listItem.getSubtitleLabel().getText());
             assertEquals(10, controller.rangeSlider.getLow());
             assertEquals(20, controller.rangeSlider.getHigh());
+            assertEquals(Joystick.Axis.HORIZONTAL, controller.joystick.getAxis());
+            assertEquals(0.2, controller.joystick.getDeadZone());
+            assertTrue(controller.skeleton.isLoading());
+            assertInstanceOf(Label.class, controller.skeleton.getContent(), "the default property");
             assertEquals("Search", controller.searchBar.getPromptText());
             assertEquals(3, controller.segmentedControl.getSegments().size());
             assertSame(controller.segmentedControl.getToggleGroup(), controller.segmentedControl.getSegments().get(2).getToggleGroup());
@@ -317,6 +321,8 @@ public class FxmlTest {
         public ListItem listItem;
         public NavigationDrawer navigationDrawer;
         public RangeSlider rangeSlider;
+        public Joystick joystick;
+        public Skeleton skeleton;
         public SearchBar searchBar;
         public SegmentedControl segmentedControl;
         public Switch switchButton;

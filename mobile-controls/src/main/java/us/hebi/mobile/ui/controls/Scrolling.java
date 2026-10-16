@@ -202,6 +202,13 @@ public class Scrolling {
     }
 
     /**
+     * Drags either way that start on the node are the node's own, e.g. a joystick in a scrolling page
+     */
+    public static void leaveAlone(Node node) {
+        node.getProperties().put(Scrolling.class, Boolean.TRUE);
+    }
+
+    /**
      * Pixels the content is scrolled down
      */
     public static double getOffset(ScrollPane scroll) {
@@ -584,7 +591,7 @@ public class Scrolling {
             var own = node.getProperties().get(Scrolling.class);
             if (own instanceof Scrolling nested && nested.horizontal == horizontal && nested.target.overflows()
                     && (toward == 0 || nested.scrolled || !nested.target.atEdge(toward))
-                    || own instanceof Orientation axis && (axis == Orientation.HORIZONTAL) == horizontal) {
+                    || own instanceof Orientation axis && (axis == Orientation.HORIZONTAL) == horizontal || own == Boolean.TRUE) {
                 return true;
             }
         }
