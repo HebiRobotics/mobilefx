@@ -221,9 +221,17 @@ public final class MobileHost {
             request = ++lastActivityRequest;
             activityResults.put(request, listener);
         }
-        activity.startActivity(new Intent(activity, RequestActivity.class)
-                .putExtra(RequestActivity.INTENT, intent)
-                .putExtra(RequestActivity.REQUEST, request));
+        try {
+            activity.startActivity(new Intent(activity, RequestActivity.class)
+                    .putExtra(RequestActivity.INTENT, intent)
+                    .putExtra(RequestActivity.REQUEST, request));
+        } catch (RuntimeException e) { // e.g. no RequestActivity in the app's manifest
+            Log.e(TAG, "could not start the request for " + intent, e);
+            synchronized (activityResults) {
+                activityResults.remove(request);
+            }
+            return false;
+        }
         return true;
     }
 

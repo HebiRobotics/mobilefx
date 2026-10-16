@@ -73,7 +73,7 @@ public class TooltipPressTest {
         });
     }
 
-    // plan B.57 section 2 for the tooltip: a layer entry under a root, plain JavaFX without one
+    // the tooltip as a layer entry under a root, plain JavaFX without one
     @Test
     public void rootShowsItOnItsTooltipLayer() throws Exception {
         var plainFired = new AtomicInteger();

@@ -261,7 +261,7 @@ public final class MobilePlatform {
      * Plays the feedback from any thread. The kinds that an older Android lacks play its nearest
      */
     public static void haptic(Haptic kind) {
-        haptic(kind.ordinal());
+        hapticNative(kind.ordinal());
     }
 
     /**
@@ -270,7 +270,7 @@ public final class MobilePlatform {
      * system's touch feedback setting
      */
     public static void vibrate() {
-        haptic(VIBRATION);
+        hapticNative(VIBRATION);
     }
 
     /**
@@ -391,7 +391,7 @@ public final class MobilePlatform {
         permissionRequests.put(request, result);
         int state;
         try (CTypeConversion.CCharPointerPointerHolder names = CTypeConversion.toCStrings(permissions)) {
-            state = requestPermissions(names.get(), permissions.length, request);
+            state = requestPermissionsNative(names.get(), permissions.length, request);
         }
         if (state != 0) {
             permissionRequests.remove(request);
@@ -422,7 +422,7 @@ public final class MobilePlatform {
     public static PermissionStatus checkPermission(String permission) {
         Objects.requireNonNull(permission, "permission");
         try (CTypeConversion.CCharPointerHolder name = CTypeConversion.toCString(permission)) {
-            return PermissionStatus.values()[checkPermission(name.get())];
+            return PermissionStatus.values()[checkPermissionNative(name.get())];
         }
     }
 
@@ -545,15 +545,15 @@ public final class MobilePlatform {
 
     // mobile_platform.c: 1 all granted, -1 nobody to ask, 0 the answer comes as mobile_platform_permission_result
     @CFunction("mobile_platform_request_permissions")
-    private static native int requestPermissions(CCharPointerPointer names, int count, long request);
+    private static native int requestPermissionsNative(CCharPointerPointer names, int count, long request);
 
     // mobile_platform.c and .m: the ordinal of PermissionStatus, from any thread
     @CFunction("mobile_platform_check_permission")
-    private static native int checkPermission(CCharPointer name);
+    private static native int checkPermissionNative(CCharPointer name);
 
     // mobile_platform.c and .m: the ordinal of Haptic or VIBRATION, from any thread
     @CFunction("mobile_platform_haptic")
-    private static native void haptic(int kind);
+    private static native void hapticNative(int kind);
 
     // mobile_platform.c and .m, from any thread
     @CFunction("mobile_platform_open_app_settings")

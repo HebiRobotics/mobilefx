@@ -400,12 +400,13 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_stopNative(JNIEnv
     if (captureQueue == nil) {
         return;
     }
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [previewView removeFromSuperview];
-        previewView = nil;
-        previewLayer = nil;
-    });
     dispatch_async(sessionQueue, ^{
+        // From the session queue, so it reaches the main thread after the preview of a start that ran before
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [previewView removeFromSuperview];
+            previewView = nil;
+            previewLayer = nil;
+        });
         if (session == nil) {
             return;
         }
@@ -422,7 +423,28 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_stopNative(JNIEnv
         audioOutput = nil;
         session = nil;
         output = nil;
+        frameDelegate = nil;
         camera = nil;
+        // a recording that was not stopped gets its file finished all the same
+        dispatch_async(captureQueue, ^{
+            VideoState state = videoState;
+            videoState = VIDEO_IDLE;
+            if (state == VIDEO_RECORDING) {
+                [writerInput markAsFinished];
+                [audioWriterInput markAsFinished];
+                AVAssetWriter *finishing = writer;
+                [finishing finishWritingWithCompletionHandler:^{
+                    if (finishing.status != AVAssetWriterStatusCompleted) {
+                        NSLog(@"mobile-camera: writer ended with %@", finishing.error);
+                    }
+                }];
+            } else if (state == VIDEO_WAITING) {
+                [writer cancelWriting];
+            }
+            writer = nil;
+            writerInput = nil;
+            audioWriterInput = nil;
+        });
     });
 }
 

@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace = "us.hebi.graalvm.mobile.tryout.services"
+    namespace = "us.hebi.mobile.ui.example.services"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "us.hebi.graalvm.mobile.tryout.services"
+        applicationId = "us.hebi.mobile.ui.example.services"
         minSdk = 26 // android.api in the Maven pom
         targetSdk = 36
         versionCode = 1

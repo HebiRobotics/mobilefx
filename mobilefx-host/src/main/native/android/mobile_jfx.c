@@ -219,9 +219,16 @@ JNIEXPORT jint JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeLaun
     return status;
 }
 
+static ANativeWindow *window; // the host owns the reference ANativeWindow_fromSurface acquired, glass only borrows it
+
 JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeSetSurface(
         JNIEnv *env, jclass type, jobject surface, jfloat density) {
-    androidJfx_setNativeWindow(surface != NULL ? ANativeWindow_fromSurface(env, surface) : NULL);
+    ANativeWindow *previous = window;
+    window = surface != NULL ? ANativeWindow_fromSurface(env, surface) : NULL;
+    androidJfx_setNativeWindow(window);
+    if (previous != NULL) {
+        ANativeWindow_release(previous);
+    }
     androidJfx_setDensity(density);
 }
 

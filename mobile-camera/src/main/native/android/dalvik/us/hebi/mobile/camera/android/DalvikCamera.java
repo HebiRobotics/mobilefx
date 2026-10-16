@@ -2,6 +2,7 @@ package us.hebi.mobile.camera.android;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.Application;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.graphics.Matrix;
@@ -17,6 +18,7 @@ import android.hardware.camera2.CaptureResult;
 import android.hardware.camera2.TotalCaptureResult;
 import android.media.MediaCodec;
 import android.media.MediaRecorder;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
@@ -49,10 +51,11 @@ public final class DalvikCamera {
         return context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA);
     }
 
-    // The preview stays in the activity it started in
+    // The preview stays in the activity it started in, whose end stops the camera
     static void start(Activity activity) {
         if (instance == null) {
             instance = new DalvikCamera(activity);
+            activity.getApplication().registerActivityLifecycleCallbacks(instance.lifecycle);
         }
         // stop() may clear the instance before this runs, its removePreview is queued after it
         final DalvikCamera camera = instance;
@@ -70,6 +73,7 @@ public final class DalvikCamera {
             return;
         }
         instance = null;
+        camera.activity.getApplication().unregisterActivityLifecycleCallbacks(camera.lifecycle);
         camera.activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
@@ -167,12 +171,15 @@ public final class DalvikCamera {
             public void onSurfaceTextureAvailable(SurfaceTexture texture, int width, int height) {
                 texture.setDefaultBufferSize(WIDTH, HEIGHT);
                 final Surface surface = new Surface(texture);
-                handler.post(new Runnable() {
+                boolean posted = handler.post(new Runnable() {
                     @Override
                     public void run() {
                         open(surface);
                     }
                 });
+                if (!posted) {
+                    surface.release(); // the camera thread already quit
+                }
             }
 
             @Override
@@ -255,6 +262,7 @@ public final class DalvikCamera {
 
     private void open(Surface previewSurface) {
         if (instance != this) {
+            previewSurface.release();
             return;
         }
         this.previewSurface = previewSurface;
@@ -489,8 +497,49 @@ public final class DalvikCamera {
             recorderSurface.release();
             recorderSurface = null;
         }
+        if (previewSurface != null) {
+            previewSurface.release();
+            previewSurface = null;
+        }
         handler.getLooper().quitSafely();
     }
+
+    // A recreated activity starts without the preview, the image hears of it and can start the camera again
+    private final Application.ActivityLifecycleCallbacks lifecycle = new Application.ActivityLifecycleCallbacks() {
+
+        @Override
+        public void onActivityDestroyed(Activity destroyed) {
+            if (destroyed == activity && instance == DalvikCamera.this) {
+                stop();
+                nativeFailed("camera-interrupted");
+            }
+        }
+
+        @Override
+        public void onActivityCreated(Activity created, Bundle savedInstanceState) {
+        }
+
+        @Override
+        public void onActivityStarted(Activity started) {
+        }
+
+        @Override
+        public void onActivityResumed(Activity resumed) {
+        }
+
+        @Override
+        public void onActivityPaused(Activity paused) {
+        }
+
+        @Override
+        public void onActivityStopped(Activity stopped) {
+        }
+
+        @Override
+        public void onActivitySaveInstanceState(Activity saved, Bundle outState) {
+        }
+
+    };
 
     private void fail(String what, int code) {
         Log.e(TAG, "camera failed: " + what + " (" + code + ")");

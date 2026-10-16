@@ -443,8 +443,8 @@ final class TextMenu {
     private static final double IOS_HANDLE_ABOVE = 1;
     private static final double IOS_LINE_BELOW = 15;
     private static final double IOS_HANDLE_BELOW = 0;
-    // a UITextView's selection, Select All in iOS 27: 26 pt above its first line with the start's dot in between
-    // (scratch/parity/ios/editmenu e3), the same above the part in view where the start is scrolled out (not measured)
+    // a UITextView's selection, Select All in iOS 27: 26 pt above its first line with the start's dot in between,
+    // the same above the part in view where the start is scrolled out (not measured)
     private static final double IOS_AREA_RANGE_ABOVE = 26;
     // Android 16's toolbar on the Android 16 phone: 8 dp above the line, where the knobs hang below it, and with no room
     // above 37 dp below the line and 9.8 dp below the knobs. One UI 5.1 on the S20: 0 dp above, 38 and 16 dp below.
@@ -452,9 +452,9 @@ final class TextMenu {
     private static final double ANDROID_HANDLE_ABOVE = 0;
     private static final double ANDROID_LINE_BELOW = 37;
     private static final double ANDROID_HANDLE_BELOW = 9.8;
-    // With room neither above nor below (One UI 5.1 on the S20, a tall EditText from the top into the keyboard,
-    // scratch/parity/android/editmenu) the toolbar goes over the selection 16 dp below the window's top. UIKit
-    // puts it over the selection too, within its shown part (iOS 27, scratch/parity/ios/editmenu), ours centred
+    // With room neither above nor below (One UI 5.1 on the S20, a tall EditText from the top into the keyboard) the
+    // toolbar goes over the selection 16 dp below the window's top. UIKit puts it over the selection too, within its
+    // shown part (iOS 27), ours centred
     private static final double ANDROID_NEITHER_BELOW_TOP = 16;
 
 }

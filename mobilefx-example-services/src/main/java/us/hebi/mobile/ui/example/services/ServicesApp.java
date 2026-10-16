@@ -1,8 +1,6 @@
 package us.hebi.mobile.ui.example.services;
 
-import javafx.animation.PauseTransition;
 import javafx.application.Application;
-import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Rectangle2D;
@@ -13,15 +11,11 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
-import javafx.util.Duration;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.ui.host.MobileFxPlatform;
 
-import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.Queue;
 import java.util.function.Supplier;
 
 /**
@@ -73,37 +67,10 @@ public class ServicesApp extends Application {
         Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
         stage.setScene(new Scene(root, bounds.getWidth(), bounds.getHeight()));
         stage.show();
-
-        // Where a test cannot tap: SERVICES_PRESS=Sensors,Start 50 Hz,3,Stop in the environment presses those buttons
-        // in turn, a number waits that many seconds
-        String press = System.getenv("SERVICES_PRESS");
-        if (press != null) {
-            Platform.runLater(() -> press(new ArrayDeque<>(List.of(press.split(",")))));
-        }
     }
 
     private void show(Node content) {
         root.getChildren().setAll(content);
-    }
-
-    // One per pulse, a page's buttons exist once the press before opened it
-    private void press(Queue<String> names) {
-        String name = names.poll();
-        if (name == null) {
-            return;
-        }
-        if (name.matches("[0-9]+")) {
-            PauseTransition pause = new PauseTransition(Duration.seconds(Integer.parseInt(name)));
-            pause.setOnFinished(event -> press(names));
-            pause.play();
-            return;
-        }
-        root.lookupAll(".button").stream()
-                .map(Button.class::cast)
-                .filter(button -> name.equals(button.getText()))
-                .findFirst()
-                .ifPresent(Button::fire);
-        Platform.runLater(() -> press(names));
     }
 
     private final Map<String, Supplier<Node>> pages = new LinkedHashMap<>();

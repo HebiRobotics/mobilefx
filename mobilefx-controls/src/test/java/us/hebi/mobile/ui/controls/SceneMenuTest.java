@@ -119,7 +119,7 @@ public class SceneMenuTest {
         });
     }
 
-    // plan B.57 section 2: the two tests that pin the rule
+    // under a root a menu shows on the scene's menu layer, without one in the stock window
     @TestFx
     public void rootShowsTheMenuInTheSceneAndNoRootInAWindow() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -916,7 +916,7 @@ public class SceneMenuTest {
         }
     }
 
-    // plan B.57 section 4 (a) to (c) for a menu, on real pulses
+    // a showing menu neither lays out nor restyles the page or another layer, on real pulses
     @TestFx
     public void menuNeverLaysOutOrRestylesThePageOrAnotherLayer() throws Exception {
         for (MobileOs platform : PLATFORMS) {

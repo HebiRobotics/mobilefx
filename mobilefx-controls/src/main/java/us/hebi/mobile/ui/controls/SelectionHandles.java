@@ -338,7 +338,7 @@ final class SelectionHandles {
         var selection = control.getSelection();
         Bounds visible = visibleBox(text);
         if (selection.getLength() > 0 && control instanceof TextArea) {
-            // an area's lines in between count too: UIKit's menu (scratch/parity/ios/editmenu) and AOSP's FloatingActionMode
+            // an area's lines in between count too: UIKit's menu (the iPhone, iOS 27) and AOSP's FloatingActionMode
             // go by the part of the selection in the viewport, also with its ends scrolled out
             return cut(union(lineBounds(text.caretShape(selection.getStart(), true)),
                     lineBounds(text.caretShape(selection.getEnd() - 1, false))), visible);

@@ -784,8 +784,8 @@ final class TextTouch {
         }
     }
 
-    // Android's FloatingActionMode hides the toolbar while the text moves and shows it again once it rests (the S20 in
-    // scratch/parity/android/f34-native), UIKit's edit menu the same once the finger let go of the page
+    // Android's FloatingActionMode hides the toolbar while the text moves and shows it again once it rests (the S20,
+    // Android 13), UIKit's edit menu the same once the finger let go of the page
     private void scrolled() {
         if (menu.isShowing() || menuRest.isPending() || menuOffScreen) {
             menuOffScreen = false;

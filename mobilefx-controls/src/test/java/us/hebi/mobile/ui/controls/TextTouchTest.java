@@ -1971,9 +1971,9 @@ public class TextTouchTest {
         }
     }
 
-    // An EditText's and a selectable TextView's selection in a ScrollView on the S20 (Android 13, scratch/parity/android/
-    // f34-native): a drag from a label beside them scrolls the page and keeps the selection, the focus and the keyboard.
-    // UIKit's and SwiftUI's on the iPhone the same (scratch/parity/ios/f3-native). A tap there still takes the focus.
+    // An EditText's and a selectable TextView's selection in a ScrollView on the S20 (Android 13): a drag from a label
+    // beside them scrolls the page and keeps the selection, the focus and the keyboard. UIKit's and SwiftUI's on the
+    // iPhone the same (iOS 27). A tap there still takes the focus.
     @TestFx
     public void dragFromALabelKeepsTheSelection() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -2026,8 +2026,8 @@ public class TextTouchTest {
         }
     }
 
-    // The same from inside the field beside its text (F.3, MotionRef s3/s4 under scratch/parity/ios): the drag scrolls
-    // the page and the selection stays, its menu comes back once the page rests. A tap there still ends it. With touch
+    // The same from inside the field beside its text (UIKit on the iPhone, iOS 27): the drag scrolls the page and the
+    // selection stays, its menu comes back once the page rests. A tap there still ends it. With touch
     // input only, where the behaviour puts the caret at the release and not at the press.
     @TestFx
     public void dragFromBesideTheTextKeepsTheSelection() throws Exception {
@@ -2399,8 +2399,8 @@ public class TextTouchTest {
         }
     }
 
-    // Both platforms place the menu by the part of the selection above the keyboard (scratch/parity/<os>/editmenu,
-    // 2026-10-15). A selection that fits it neither above nor below, from the top of a notes area down into the
+    // Both platforms place the menu by the part of the selection above the keyboard (the S20 on Android 13, the iPhone
+    // on iOS 27). A selection that fits it neither above nor below, from the top of a notes area down into the
     // keyboard, gets it over the selection: One UI 5.1's toolbar 16 dp below the window's top, UIKit's within the
     // selection's shown part, ours in its middle. One under the keyboard gets it on the keyboard's top.
     @TestFx
@@ -2445,9 +2445,9 @@ public class TextTouchTest {
         }
     }
 
-    // UIKit's edit menu after Select All in a UITextView sits 26 pt above the first line (iOS 27, scratch/parity/ios/
-    // editmenu e3). With the start scrolled out of the area the menu goes by the part of the selection in the area's
-    // viewport, where it went by the end's line alone and covered the lines above it (the iPhone, 657492a i5e).
+    // UIKit's edit menu after Select All in a UITextView sits 26 pt above the first line (iOS 27). With the start
+    // scrolled out of the area the menu goes by the part of the selection in the area's viewport, where it went by the
+    // end's line alone and covered the lines above it (seen on the iPhone in an earlier build).
     @TestFx
     public void iosEditMenuAboveTheShownPartOfAnAreasSelection() throws Exception {
         for (boolean scrolled : new boolean[]{false, true}) {
@@ -2595,9 +2595,9 @@ public class TextTouchTest {
         }
     }
 
-    // The S20's floating toolbar (Android 13, scratch/parity/android/f34-native) hides while the page moves and comes back
+    // The S20's floating toolbar (Android 13) hides while the page moves and comes back
     // above the selection once it rests, also after a drag that started beside the field. UIKit's edit menu the same
-    // (the iPhone's round df1d783 found ours gone for good, UIKit's return from memory).
+    // (an earlier iPhone check found ours gone for good, UIKit's return from memory).
     @TestFx
     public void editMenuAfterAScroll() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

@@ -35,7 +35,7 @@ MAP
     <key>CFBundleExecutable</key>
     <string>ExampleServices</string>
     <key>CFBundleIdentifier</key>
-    <string>us.hebi.graalvm.mobile.tryout.services.ExampleServices</string>
+    <string>us.hebi.mobile.ui.example.services.ExampleServices</string>
     <key>CFBundleName</key>
     <string>ExampleServices</string>
     <key>CFBundlePackageType</key>

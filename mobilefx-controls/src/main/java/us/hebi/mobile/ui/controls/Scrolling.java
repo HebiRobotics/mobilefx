@@ -350,9 +350,9 @@ public class Scrolling {
     }
 
     // ScrollPaneBehavior focuses the pane at the press, which took the focus and the keyboard from a text beside a drag.
-    // Android's stay under one that scrolls the page (the S20, scratch/parity/android/f34-native), UIKit's and SwiftUI's
-    // too (the iPhone, scratch/parity/ios/f3-native): the press ends below the pane, as the behaviour would end it, and
-    // the pane takes the focus at the lift of a tap, which hides the keyboard.
+    // Android's stay under one that scrolls the page (the S20, Android 13), UIKit's and SwiftUI's too (the iPhone,
+    // iOS 27): the press ends below the pane, as the behaviour would end it, and the pane takes the focus at the lift
+    // of a tap, which hides the keyboard.
     private void keepTextFocus(MouseEvent event) {
         stopKeepingTextFocus();
         focusAtLift = false;

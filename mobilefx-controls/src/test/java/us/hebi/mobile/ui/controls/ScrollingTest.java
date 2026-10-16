@@ -1157,8 +1157,8 @@ public class ScrollingTest {
     }
 
     // A list at its top in a page with its own pull to refresh: on the S20 a drag down that starts in the list pulls the
-    // page, as Android's nested scrolling hands what the list leaves to the parent (scratch/parity/android/657492a, native
-    // e344c4c), and the list stretches only without the pull. The iPhone's page goes past its top and pulls either way.
+    // page, as Android's nested scrolling hands what the list leaves to the parent (Android 13), and the list stretches
+    // only without the pull. The iPhone's page goes past its top and pulls either way.
     // Compose's PullToRefreshBox takes it the same way (onPostScroll), and a turn of the finger takes the pull back first
     // (onPreScroll) and then scrolls the list, where the S20's Views scroll the page, on every scheme.
     @TestFx

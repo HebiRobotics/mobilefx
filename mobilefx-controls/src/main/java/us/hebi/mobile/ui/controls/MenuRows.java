@@ -283,8 +283,8 @@ final class MenuRows extends Region {
         }
     }
 
-    // TODO: UIMenu's and PopupMenu's submenu are not measured (B.57 section 7). The items replace the rows in place
-    // at their top, a cross-fade of 100 ms by the ruling of 2026-10-15 while the menu's height follows.
+    // TODO: UIMenu's and PopupMenu's submenu are not measured. The items replace the rows in place
+    // at their top, a cross-fade of 100 ms while the menu's height follows.
     private void enter(Menu menu) {
         // tells the app, which may change the items then
         menu.show();
