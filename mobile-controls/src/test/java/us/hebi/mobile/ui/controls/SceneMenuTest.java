@@ -69,6 +69,7 @@ import us.hebi.mobile.ui.controls.motion.SpringTransitions;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -687,6 +688,7 @@ public class SceneMenuTest {
     public void longPressOpensAControlsContextMenu() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var what = platform + " long press";
+            var haptics = new ArrayList<MobileTheme.Haptic>();
             var events = new ArrayList<String>();
             var fired = new ArrayList<String>();
             var button = FxPlatform.runAndWait(() -> {
@@ -703,10 +705,14 @@ public class SceneMenuTest {
                 assertEquals(List.of("action"), fired, what + ": a tap fires the button");
                 assertNull(menu(page.root), what + ": and opens no menu");
                 fired.clear();
+                MobileTheme.setSystemHaptics(haptics::add);
                 glass(page.scene, MouseEvent.MOUSE_PRESSED, at);
             });
             FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> menu(page.root) != null));
             FxPlatform.runAndWait(() -> {
+                MobileTheme.setSystemHaptics(null);
+                // UIContextMenuInteraction's and a View's long click
+                assertEquals(List.of(MobileTheme.Haptic.LONG_PRESS), haptics, what);
                 assertEquals(List.of("showing", "shown"), events, what);
                 assertTrue(Window.getWindows().stream().noneMatch(window -> window instanceof PopupWindow), what + ": no window");
                 var card = cardBounds(page.root);
@@ -1439,13 +1445,17 @@ public class SceneMenuTest {
         });
         var page = page(button, 100, 60);
         var onButton = FxPlatform.runAndWait(() -> sceneCenter(opener(button)));
+        var haptics = new ArrayList<MobileTheme.Haptic>();
         FxPlatform.runAndWait(() -> {
             glass(page.scene, MouseEvent.MOUSE_ENTERED, onButton);
             glass(page.scene, MouseEvent.MOUSE_PRESSED, onButton);
             assertTrue(button.isShowing(), "open at the press");
             var row = rows(page.root).get(2);
             var onRow = sceneCenter(row);
+            MobileTheme.setSystemHaptics(haptics::add);
             slide(page.scene, onButton, onRow);
+            MobileTheme.setSystemHaptics(null);
+            assertEquals(Collections.nCopies(3, MobileTheme.Haptic.SELECTION), haptics, "UIMenu's tick for each row the finger comes onto");
             assertTrue(row.getPseudoClassStates().contains(Gestures.ACTIVE), "the row under the finger");
             assertFalse(rows(page.root).get(1).getPseudoClassStates().contains(Gestures.ACTIVE), "the row it passed");
             glass(page.scene, MouseEvent.MOUSE_RELEASED, onRow);

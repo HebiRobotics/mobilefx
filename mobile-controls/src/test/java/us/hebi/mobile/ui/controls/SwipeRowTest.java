@@ -14,6 +14,8 @@ import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -144,6 +146,7 @@ public class SwipeRowTest {
             boolean ios = platform == MobileOs.IOS;
             var deletes = new AtomicInteger();
             var others = new AtomicInteger();
+            var haptics = new ArrayList<MobileTheme.Haptic>();
             var row = FxPlatform.runAndWait(() -> new ListItem());
             var swipe = FxPlatform.runAndWait(() -> new SwipeRow(row)
                     .action(Icons.CLOSE, "Delete", "delete", deletes::incrementAndGet)
@@ -156,6 +159,7 @@ public class SwipeRowTest {
             // after the show, where an installed MobileTheme sets the scene's preferences
             FxPlatform.runAndWait(() -> shown.getPreferences().setReducedMotion(true));
             FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> MobileTheme.setSystemHaptics(haptics::add));
             FxPlatform.runAndWait(() -> {
                 var actions = (Region) swipe.lookup(".swipe-actions");
                 var delete = (Region) swipe.lookup(".swipe-action.delete");
@@ -210,6 +214,10 @@ public class SwipeRowTest {
                 assertTrue(again.isVisible(), platform.name());
                 fire(row, MouseEvent.MOUSE_RELEASED, 160);
                 assertEquals(ios ? 1 : 0, deletes.get(), platform.name());
+                // UIKit's thud at each crossing into the full swipe, Material has none
+                assertEquals(ios ? List.of(MobileTheme.Haptic.THRESHOLD, MobileTheme.Haptic.THRESHOLD, MobileTheme.Haptic.THRESHOLD)
+                        : List.of(), haptics, platform.name());
+                MobileTheme.setSystemHaptics(null);
             });
         }
     }

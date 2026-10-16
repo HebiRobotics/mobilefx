@@ -84,7 +84,12 @@ public class PullToRefresh implements Scrolling.Pull {
         list.setTranslateY(listShift(offset));
         indicator.setTranslateY(offset - INDICATOR_SIZE);
         indicator.setRotate(offset * DEGREES_PER_PIXEL);
-        indicator.pseudoClassStateChanged(ARMED, offset >= REFRESH_PULL);
+        boolean armed = offset >= REFRESH_PULL;
+        // UIRefreshControl tells the pull that refreshes with a thud, SwipeRefreshLayout does not
+        if (armed && !indicator.getPseudoClassStates().contains(ARMED) && listShift(1) != 0) {
+            MobileTheme.haptic(MobileTheme.Haptic.THRESHOLD);
+        }
+        indicator.pseudoClassStateChanged(ARMED, armed);
         showSpokes(offset / REFRESH_PULL);
     }
 

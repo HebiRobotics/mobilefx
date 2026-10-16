@@ -464,6 +464,14 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         if (passed != 0 && !following) {
             getSkinnable().turns.set(getSkinnable().turns.get() + passed);
         }
+        // UIPickerView ticks for each row that comes into the band under the finger or in a fling, NumberPicker never
+        int band = (int) Math.round(clamp(at));
+        if (band != this.band) {
+            this.band = band;
+            if (!following && getMotion() == Motion.Style.IOS) {
+                MobileTheme.haptic(MobileTheme.Haptic.SELECTION);
+            }
+        }
         placeRows(at);
     }
 
@@ -648,6 +656,8 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     // which time around an endless wheel shows its rows, and whether it turns to a selection set from outside
     private int turn;
     private boolean following;
+    // the row in the band as the wheel shows it
+    private int band;
     private boolean dragged;
     // whether the press stopped a spinning wheel, which is then no tap on a row
     private boolean caught;

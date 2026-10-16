@@ -87,6 +87,10 @@ final class TooltipPress {
         }
         // the press is over for the others too, e.g. the lift band of an iOS button, which would arm it again
         Event.fireEvent(target, new Event(Gestures.CANCELED));
+        // a View's long click that shows its tooltip
+        if (MobileTheme.getPlatform() == MobileOs.ANDROID) {
+            MobileTheme.haptic(MobileTheme.Haptic.LONG_PRESS);
+        }
         inScene = new SceneTooltip(tooltip, owner, this::hide);
         inScene.show(root);
     }

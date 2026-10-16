@@ -88,6 +88,31 @@ public class SwitchSkinTest {
     }
 
     @Test
+    public void tapTicksOnIos() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var haptics = new ArrayList<MobileTheme.Haptic>();
+                MobileTheme.setSystemHaptics(haptics::add);
+                try {
+                    var control = new Switch();
+                    layOut(platform, control);
+                    for (int i = 0; i < 2; i++) {
+                        control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
+                        control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 10));
+                    }
+                    // the app's own change is no toggle of the user
+                    control.setSelected(true);
+                    // UISwitch's tick, MaterialSwitch plays none (S20 and the Android 16 phone, Android 13 and 16)
+                    assertEquals(platform == MobileOs.IOS ? List.of(MobileTheme.Haptic.TOGGLE_ON, MobileTheme.Haptic.TOGGLE_OFF)
+                            : List.of(), haptics, platform.name());
+                } finally {
+                    MobileTheme.setSystemHaptics(null);
+                }
+            });
+        }
+    }
+
+    @Test
     public void dragTogglesPastTheMiddle() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {

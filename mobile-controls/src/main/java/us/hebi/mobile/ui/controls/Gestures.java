@@ -141,6 +141,10 @@ public class Gestures {
             if (pressed && onLongPress != null) {
                 longPressed = true;
                 setPressed(false);
+                // a View's long click
+                if (MobileTheme.getPlatform() == MobileOs.ANDROID) {
+                    MobileTheme.haptic(MobileTheme.Haptic.LONG_PRESS);
+                }
                 onLongPress.run();
             }
         });

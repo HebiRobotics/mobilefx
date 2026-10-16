@@ -271,7 +271,12 @@ public class SwipeRow extends StackPane {
             offset = Math.min(0, offset);
         }
         if (style.get() == Motion.Style.IOS) {
+            var wasFull = full;
             setFull(offset < -fullSwipeAt ? actions : offset > leadingFullSwipeAt ? leadingActions : null);
+            // UIKit tells the threshold with a thud
+            if (full != null && full != wasFull) {
+                MobileTheme.haptic(MobileTheme.Haptic.THRESHOLD);
+            }
         } else {
             double width = actionsWidth(false);
             double leadingWidth = actionsWidth(true);

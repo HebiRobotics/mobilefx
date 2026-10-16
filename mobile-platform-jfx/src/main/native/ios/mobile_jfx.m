@@ -4,6 +4,7 @@
 
 #import <UIKit/UIKit.h>
 #import <UIKit/UIGestureRecognizerSubclass.h>
+#import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
 #import <OpenGLES/EAGL.h>
 #include <stdatomic.h>
@@ -121,6 +122,28 @@ __attribute__((constructor)) static void beginWithoutMainThread(void) {
     }
     glassBegin = method_getImplementation(onMain);
     class_replaceMethod(view, @selector(begin), (IMP) beginOnRenderer, method_getTypeEncoding(begin));
+}
+
+// Glass's, which pulses JavaFX once per frame of the display from GlassViewGL's first init on
+extern CADisplayLink *displayLink;
+
+// IosFrames in the image calls this from quantum's timer, on any thread. Glass pulses on every frame, also with
+// nothing to do, at 60 Hz since it asks for no frame rate. Paused while quantum is idle it costs nothing, so it asks
+// for ProMotion's 120 Hz while it runs, which iPhones grant with CADisableMinimumFrameDurationOnPhone in Info.plist
+void mobile_jfx_frames(int on) {
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            mobile_jfx_frames(on);
+        });
+        return;
+    }
+    if (displayLink == nil) {
+        return;
+    }
+    if (on && displayLink.preferredFrameRateRange.preferred != 120) {
+        displayLink.preferredFrameRateRange = CAFrameRateRangeMake(80, 120, 120);
+    }
+    displayLink.paused = !on;
 }
 
 /* Screen */

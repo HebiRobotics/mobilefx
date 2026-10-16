@@ -257,6 +257,31 @@ public class TooltipPressTest {
         });
     }
 
+    // A View's long click plays LONG_PRESS as it shows the tooltip (S20 and the Android 16 phone), iOS shows tooltips without one
+    @Test
+    public void longPressTicksOnAndroid() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var haptics = new ArrayList<MobileTheme.Haptic>();
+            var button = button(new AtomicInteger());
+            page(platform, 100, button);
+            var finger = FxPlatform.runAndWait(() -> new TouchHoldTest.Finger(button.getScene()));
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.setSystemHaptics(haptics::add);
+                finger.down(center(button));
+            });
+            try {
+                FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> isShown(button)));
+                FxPlatform.runAndWait(() -> {
+                    finger.lift();
+                    assertTrue(MobileRoot.of(button).back());
+                    assertEquals(platform == MobileOs.ANDROID ? List.of(MobileTheme.Haptic.LONG_PRESS) : List.of(), haptics, platform.name());
+                });
+            } finally {
+                FxPlatform.runAndWait(() -> MobileTheme.setSystemHaptics(null));
+            }
+        }
+    }
+
     // -mobile-tooltips: false on the root, from a stylesheet
     @Test
     public void noneWithTooltipsOff() throws Exception {

@@ -71,6 +71,11 @@ public class MobileSampler extends Application {
         MobileTheme.setSystemKeyboard((node, keys) -> MobileFxPlatform.setKeyboardType(node, keyboardType(keys)));
         MobileTheme.setSystemFocusWithoutKeyboard(MobileFxPlatform::focusWithoutKeyboard);
         MobileTheme.setSystemDateTimePatterns(MobilePlatform::getDateTimePattern);
+        // logged for the device scripts, which cannot feel it
+        MobileTheme.setSystemHaptics(kind -> {
+            System.out.println("sampler: haptic " + kind);
+            MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name()));
+        });
         MobileTheme.install();
         if (FxmlPage.ON) {
             MobileFXML.enableReflection();
@@ -134,6 +139,7 @@ public class MobileSampler extends Application {
 
         StallWatchdog.start();
         Smoke.start(MobilePlatform.getFilesDirectory().resolve("smoke"), pages, page);
+        StartPage.select(MobilePlatform.getFilesDirectory().resolve("page"), pages);
         var probe = PopupProbe.kinds(MobilePlatform.getFilesDirectory().resolve("popup"));
         if (probe != null && !probe.isBlank()) {
             PopupProbe.start(probe, pages, bar, area);

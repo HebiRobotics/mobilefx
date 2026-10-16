@@ -151,7 +151,12 @@ final class MenuRows extends Region {
      * @param sceneX of the finger, as sceneY
      */
     void slideOver(double sceneX, double sceneY) {
-        activate(rowAt(sceneX, sceneY));
+        Row row = rowAt(sceneX, sceneY);
+        // UIMenu ticks for each row the finger comes onto
+        if (row != null && row != active) {
+            MobileTheme.haptic(MobileTheme.Haptic.SELECTION);
+        }
+        activate(row);
     }
 
     /**

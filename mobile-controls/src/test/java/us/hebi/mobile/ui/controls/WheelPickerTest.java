@@ -22,6 +22,7 @@ import us.hebi.mobile.ui.controls.motion.SpringTransitions;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -232,6 +233,39 @@ public class WheelPickerTest {
             picker.fireEvent(mouse(picker, MouseEvent.MOUSE_RELEASED, middle - 500));
             assertEquals("f", picker.getSelectedItem());
         });
+    }
+
+    @Test
+    public void ticksForEachRowUnderTheFingerOnIos() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var haptics = new ArrayList<MobileTheme.Haptic>();
+                MobileTheme.setSystemHaptics(haptics::add);
+                try {
+                    var picker = new WheelPicker<>(List.of("a", "b", "c", "d", "e", "f"));
+                    layOut(platform, picker);
+                    long[] nanos = clock(picker);
+                    double middle = picker.getHeight() / 2;
+                    double row = picker.lookup(".item").getLayoutBounds().getHeight();
+                    picker.fireEvent(mouse(picker, MouseEvent.MOUSE_PRESSED, middle));
+                    for (int i = 1; i <= 8; i++) {
+                        nanos[0] += FRAME_NANOS;
+                        picker.fireEvent(mouse(picker, MouseEvent.MOUSE_DRAGGED, middle - i * row / 4));
+                    }
+                    nanos[0] += STILL_NANOS;
+                    picker.fireEvent(mouse(picker, MouseEvent.MOUSE_RELEASED, middle - 2 * row));
+                    assertEquals(2, picker.getSelectedIndex(), platform.name());
+                    // UIPickerView's selection feedback, none from NumberPicker
+                    var expected = platform == MobileOs.IOS ? List.of(MobileTheme.Haptic.SELECTION, MobileTheme.Haptic.SELECTION) : List.of();
+                    assertEquals(expected, haptics, platform.name());
+                    // a selection from the app turns the wheel without a tick
+                    picker.setSelectedIndex(5);
+                    assertEquals(expected, haptics, platform.name());
+                } finally {
+                    MobileTheme.setSystemHaptics(null);
+                }
+            });
+        }
     }
 
     @Test

@@ -92,6 +92,7 @@ final class ContextMenuPress {
         }
         Event.fireEvent(pressed, new Event(Gestures.CANCELED));
         shown = true;
+        MobileTheme.haptic(MobileTheme.Haptic.LONG_PRESS);
         SceneMenu.show(control.getContextMenu(), control, start.getX(), start.getY());
     }
 

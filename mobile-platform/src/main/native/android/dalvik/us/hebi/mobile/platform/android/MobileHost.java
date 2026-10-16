@@ -406,20 +406,44 @@ public final class MobileHost {
         app.getSharedPreferences(BLOCKED, Context.MODE_PRIVATE).edit().putBoolean(permission, true).apply();
     }
 
-    // MobilePlatform.tapHaptic (0) and vibrate (1) in the image, on any of its threads. A view's feedback needs no
-    // permission, which a Vibrator does
+    // MobilePlatform.haptic (the ordinal of its Haptic) and vibrate (-1) in the image, on any of its threads. A
+    // view's feedback needs no permission, which a Vibrator does
     static void haptic(int kind) {
         final Activity activity = current;
         if (activity == null) {
             return;
         }
-        final int feedback = kind == 0 ? HapticFeedbackConstants.KEYBOARD_TAP : HapticFeedbackConstants.LONG_PRESS;
+        final int feedback = feedback(kind);
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
                 activity.getWindow().getDecorView().performHapticFeedback(feedback);
             }
         });
+    }
+
+    // The constant of a Haptic, the nearest older one where it is new
+    private static int feedback(int kind) {
+        boolean android11 = Build.VERSION.SDK_INT >= 30;
+        boolean android14 = Build.VERSION.SDK_INT >= 34;
+        switch (kind) {
+            case 0: // TAP
+                return HapticFeedbackConstants.KEYBOARD_TAP;
+            case 1: // SELECTION
+                return HapticFeedbackConstants.CLOCK_TICK;
+            case 3: // THRESHOLD
+                return android14 ? HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE : HapticFeedbackConstants.CONTEXT_CLICK;
+            case 4: // TOGGLE_ON
+                return android14 ? HapticFeedbackConstants.TOGGLE_ON : HapticFeedbackConstants.CONTEXT_CLICK;
+            case 5: // TOGGLE_OFF
+                return android14 ? HapticFeedbackConstants.TOGGLE_OFF : HapticFeedbackConstants.CONTEXT_CLICK;
+            case 6: // SUCCESS
+                return android11 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY;
+            case 7: // ERROR
+                return android11 ? HapticFeedbackConstants.REJECT : HapticFeedbackConstants.LONG_PRESS;
+            default: // LONG_PRESS and the vibration
+                return HapticFeedbackConstants.LONG_PRESS;
+        }
     }
 
     // MobilePlatform.openAppSettings in the image, on any of its threads

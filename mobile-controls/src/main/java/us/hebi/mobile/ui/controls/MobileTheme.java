@@ -463,6 +463,33 @@ public final class MobileTheme {
         return systemDateTimePatterns == null ? null : systemDateTimePatterns.apply(dateStyle, timeStyle);
     }
 
+    /**
+     * What the controls tell by touch where the platform's own controls do, e.g. a tick for each row of a
+     * wheel picker on iOS. The names are those of MobilePlatform.Haptic of mobile-platform
+     */
+    public enum Haptic {
+        SELECTION,
+        LONG_PRESS,
+        THRESHOLD,
+        TOGGLE_ON,
+        TOGGLE_OFF
+    }
+
+    /**
+     * The haptic feedback of the controls (MobilePlatform.haptic of mobile-platform). Takes effect at once.
+     *
+     * @param haptics plays the feedback, asked on the FX thread. Null for none, as on the desktop
+     */
+    public static void setSystemHaptics(Consumer<Haptic> haptics) {
+        systemHaptics = haptics;
+    }
+
+    static void haptic(Haptic kind) {
+        if (systemHaptics != null) {
+            systemHaptics.accept(kind);
+        }
+    }
+
     // the node's shell's, else the system's, as the sheets and popovers have it
     static Insets getSafeArea(Node node) {
         var safeArea = Shell.safeArea(node);
@@ -619,6 +646,7 @@ public final class MobileTheme {
     private static BiConsumer<Node, Keys> systemKeyboard;
     private static Consumer<Node> systemFocusWithoutKeyboard;
     private static BiFunction<FormatStyle, FormatStyle, String> systemDateTimePatterns;
+    private static Consumer<Haptic> systemHaptics;
     private static final InvalidationListener systemListener = obs -> Window.getWindows().forEach(MobileTheme::follow);
 
     private static final PseudoClass IOS = PseudoClass.getPseudoClass("ios");

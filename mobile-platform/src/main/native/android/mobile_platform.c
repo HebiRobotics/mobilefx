@@ -194,7 +194,7 @@ int mobile_platform_check_permission(char *name) {
     return status;
 }
 
-// MobilePlatform.tapHaptic and vibrate in the image call this directly
+// MobilePlatform.haptic and vibrate in the image call this directly
 void mobile_platform_haptic(int kind) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);

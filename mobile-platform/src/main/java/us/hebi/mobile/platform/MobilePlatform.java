@@ -231,7 +231,37 @@ public final class MobilePlatform {
      * A light tick under a press. On Android it follows the system's touch feedback setting
      */
     public static void tapHaptic() {
-        haptic(0);
+        haptic(Haptic.TAP);
+    }
+
+    /**
+     * What a haptic feedback tells, played as the system plays it for its own controls. On Android
+     * they follow the system's touch feedback setting and need no VIBRATE permission
+     */
+    public enum Haptic {
+        /** a press: UIImpactFeedbackGenerator light, KEYBOARD_TAP */
+        TAP,
+        /** a value moved one step under the finger, e.g. a wheel's row: UISelectionFeedbackGenerator, CLOCK_TICK */
+        SELECTION,
+        /** a long press that opened a menu: UIImpactFeedbackGenerator medium, LONG_PRESS */
+        LONG_PRESS,
+        /** a drag went past the point where letting go acts: UIImpactFeedbackGenerator medium, GESTURE_THRESHOLD_ACTIVATE from Android 14 */
+        THRESHOLD,
+        /** a switch turned on: UIImpactFeedbackGenerator light, TOGGLE_ON from Android 14 */
+        TOGGLE_ON,
+        /** a switch turned off: UIImpactFeedbackGenerator light, TOGGLE_OFF from Android 14 */
+        TOGGLE_OFF,
+        /** something worked out: UINotificationFeedbackGenerator success, CONFIRM from Android 11 */
+        SUCCESS,
+        /** something failed: UINotificationFeedbackGenerator error, REJECT from Android 11 */
+        ERROR
+    }
+
+    /**
+     * Plays the feedback from any thread. The kinds that an older Android lacks play its nearest
+     */
+    public static void haptic(Haptic kind) {
+        haptic(kind.ordinal());
     }
 
     /**
@@ -240,7 +270,7 @@ public final class MobilePlatform {
      * system's touch feedback setting
      */
     public static void vibrate() {
-        haptic(1);
+        haptic(VIBRATION);
     }
 
     /**
@@ -521,7 +551,7 @@ public final class MobilePlatform {
     @CFunction("mobile_platform_check_permission")
     private static native int checkPermission(CCharPointer name);
 
-    // mobile_platform.c and .m: 0 the tap, 1 the vibration, from any thread
+    // mobile_platform.c and .m: the ordinal of Haptic or VIBRATION, from any thread
     @CFunction("mobile_platform_haptic")
     private static native void haptic(int kind);
 
@@ -573,5 +603,6 @@ public final class MobilePlatform {
     private static final List<String> urlsBefore = new ArrayList<>(); // as openedBefore
     private static final Map<Long, CompletableFuture<Boolean>> permissionRequests = new ConcurrentHashMap<>();
     private static final AtomicLong lastPermissionRequest = new AtomicLong();
+    private static final int VIBRATION = -1;
 
 }

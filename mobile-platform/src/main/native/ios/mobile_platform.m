@@ -152,21 +152,55 @@ static void observePower(NSNotificationName name) {
     }];
 }
 
-// Main thread only, kept prepared so the next press ticks without the engine's wake up delay
-static UIImpactFeedbackGenerator *tapGenerator;
+// MobilePlatform.Haptic's ordinals
+enum { HAPTIC_TAP, HAPTIC_SELECTION, HAPTIC_LONG_PRESS, HAPTIC_THRESHOLD, HAPTIC_TOGGLE_ON, HAPTIC_TOGGLE_OFF, HAPTIC_SUCCESS,
+    HAPTIC_ERROR };
 
-// MobilePlatform.tapHaptic (0) and vibrate (1) in the image call this directly
+// Main thread only, kept prepared so the next one plays without the engine's wake up delay
+static UIImpactFeedbackGenerator *lightGenerator;
+static UIImpactFeedbackGenerator *mediumGenerator;
+static UISelectionFeedbackGenerator *selectionGenerator;
+static UINotificationFeedbackGenerator *notificationGenerator;
+
+// MobilePlatform.haptic and vibrate (-1) in the image call this directly
 void mobile_platform_haptic(int kind) {
-    if (kind != 0) {
+    if (kind < 0) {
         AudioServicesPlaySystemSound(kSystemSoundID_Vibrate);
         return;
     }
     dispatch_async(dispatch_get_main_queue(), ^{
-        if (tapGenerator == nil) {
-            tapGenerator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
+        switch (kind) {
+            case HAPTIC_SELECTION:
+                if (selectionGenerator == nil) {
+                    selectionGenerator = [[UISelectionFeedbackGenerator alloc] init];
+                }
+                [selectionGenerator selectionChanged];
+                [selectionGenerator prepare];
+                break;
+            case HAPTIC_LONG_PRESS:
+            case HAPTIC_THRESHOLD:
+                if (mediumGenerator == nil) {
+                    mediumGenerator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
+                }
+                [mediumGenerator impactOccurred];
+                [mediumGenerator prepare];
+                break;
+            case HAPTIC_SUCCESS:
+            case HAPTIC_ERROR:
+                if (notificationGenerator == nil) {
+                    notificationGenerator = [[UINotificationFeedbackGenerator alloc] init];
+                }
+                [notificationGenerator notificationOccurred:kind == HAPTIC_SUCCESS
+                        ? UINotificationFeedbackTypeSuccess : UINotificationFeedbackTypeError];
+                break;
+            default:
+                if (lightGenerator == nil) {
+                    lightGenerator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
+                }
+                [lightGenerator impactOccurred];
+                [lightGenerator prepare];
+                break;
         }
-        [tapGenerator impactOccurred];
-        [tapGenerator prepare];
     });
 }
 

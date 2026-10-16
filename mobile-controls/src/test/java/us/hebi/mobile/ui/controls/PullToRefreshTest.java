@@ -13,6 +13,8 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -164,6 +166,36 @@ public class PullToRefreshTest {
                 assertEquals(64 - 40, indicator.getTranslateY(), 1E-9, platform + " indicator while it refreshes");
                 assertEquals(follows ? 64 : 0, rows.getTranslateY(), 1E-9, platform + " list while it refreshes");
                 pull.motion.stop();
+            });
+        }
+    }
+
+    @Test
+    public void thresholdTicksOnIos() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var haptics = new ArrayList<MobileTheme.Haptic>();
+                MobileTheme.setSystemHaptics(haptics::add);
+                try {
+                    var rows = new VBox(new Label("First"), new Label("Second"));
+                    var scroll = new ScrollPane(rows);
+                    var pull = new PullToRefresh(scroll, rows, () -> true);
+                    var scene = new Scene(pull.getArea(), 393, 600);
+                    scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                    pull.getArea().applyCss();
+                    pull.getArea().applyCss();
+                    pull.getArea().layout();
+                    // below, past and beyond the threshold of 64 px after the resistance
+                    pull.pulled(100);
+                    pull.pulled(140);
+                    pull.pulled(160);
+                    pull.released(160, 0);
+                    pull.motion.stop();
+                    // UIRefreshControl's, none from SwipeRefreshLayout (S20 and the Android 16 phone)
+                    assertEquals(platform == MobileOs.IOS ? List.of(MobileTheme.Haptic.THRESHOLD) : List.of(), haptics, platform.name());
+                } finally {
+                    MobileTheme.setSystemHaptics(null);
+                }
             });
         }
     }

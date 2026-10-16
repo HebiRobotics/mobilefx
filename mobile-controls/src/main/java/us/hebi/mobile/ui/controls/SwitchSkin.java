@@ -143,12 +143,12 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
             control.disarm();
             if (dragged) {
                 if ((position.get() >= 0.5) != control.isSelected()) {
-                    control.fire();
+                    toggle();
                 } else {
                     position.animateTo(control.isSelected() ? 1 : 0);
                 }
             } else if (!moved && control.getLayoutBounds().contains(event.getX(), event.getY())) {
-                control.fire();
+                toggle();
             }
         }
     }
@@ -181,7 +181,17 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
 
     private void handle(KeyEvent event) {
         if (event.getEventType() == KeyEvent.KEY_RELEASED && event.getCode() == KeyCode.SPACE) {
-            getSkinnable().fire();
+            toggle();
+        }
+    }
+
+    // the user's toggle, which UISwitch tells with a tick
+    private void toggle() {
+        var control = getSkinnable();
+        boolean before = control.isSelected();
+        control.fire();
+        if (control.isSelected() != before && getMotion() == Motion.Style.IOS) {
+            MobileTheme.haptic(control.isSelected() ? MobileTheme.Haptic.TOGGLE_ON : MobileTheme.Haptic.TOGGLE_OFF);
         }
     }
 
