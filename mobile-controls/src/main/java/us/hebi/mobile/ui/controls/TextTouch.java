@@ -72,13 +72,13 @@ final class TextTouch {
         this.cross = cross;
         magnifier = new Magnifier(control, handles.text());
         longPress.setOnFinished(event -> longPressed());
-        caretMenu.setOnFinished(event -> {
+        caretMenu = new Delay(() -> {
             if (mode == Mode.NONE && control.getSelection().getLength() == 0) {
                 showMenu();
             }
         });
-        insertionTimeout.setOnFinished(event -> handles.setInsertionShown(false));
-        menuRest.setOnFinished(event -> {
+        insertionTimeout = new Delay(() -> handles.setInsertionShown(false));
+        menuRest = new Delay(() -> {
             if (mode == Mode.NONE && control.getSelection().equals(menuSelection) && Objects.equals(control.getText(), shownText)) {
                 showMenu();
             }
@@ -415,7 +415,7 @@ final class TextTouch {
         } else if (wasFocused && !hadRange && !menuWasShowing && control.getCaretPosition() == caretBefore) {
             // A tap on the caret, unless a second one makes it a double tap for the word: UIKit's bar comes about
             // 0.45 s after the finger went down (part 28)
-            caretMenu.playFromStart();
+            caretMenu.start(Duration.millis(DOUBLE_TAP_NANOS / 1e6));
         }
     }
 
@@ -484,7 +484,7 @@ final class TextTouch {
             selectParagraph(index(control.sceneToLocal(start)));
             showMenu();
         } else if (was == Mode.HANDLE && dragged == SelectionHandles.Kind.INSERTION) {
-            insertionTimeout.playFromStart();
+            insertionTimeout.start(INSERTION_SHOWN);
             if (!moved && !menuWasShowing) {
                 showMenu();
             }
@@ -749,7 +749,7 @@ final class TextTouch {
         handles.setInsertionShown(shown);
         if (shown) {
             shownText = control.getText();
-            insertionTimeout.playFromStart();
+            insertionTimeout.start(INSERTION_SHOWN);
         } else {
             insertionTimeout.stop();
         }
@@ -794,8 +794,8 @@ final class TextTouch {
     // Android's FloatingActionMode hides the toolbar while the text moves and shows it again once it rests (the S20 in
     // scratch/parity/android/f34-native), UIKit's edit menu stays hidden until a tap (iOS 27, scratch/parity/ios/editmenu)
     private void scrolled() {
-        if (isMaterial() && (menu.isShowing() || menuRest.getStatus() == Animation.Status.RUNNING)) {
-            menuRest.playFromStart();
+        if (isMaterial() && (menu.isShowing() || menuRest.isPending())) {
+            menuRest.start(ANDROID_MENU_REST);
         }
         menu.hide();
     }
@@ -860,9 +860,9 @@ final class TextTouch {
     private final TextMenu menu = new TextMenu();
     private final Magnifier magnifier;
     private final PauseTransition longPress = new PauseTransition(Gestures.LONG_PRESS);
-    private final PauseTransition insertionTimeout = new PauseTransition(INSERTION_SHOWN);
-    private final PauseTransition caretMenu = new PauseTransition(Duration.millis(DOUBLE_TAP_NANOS / 1e6));
-    private final PauseTransition menuRest = new PauseTransition(ANDROID_MENU_REST);
+    private final Delay insertionTimeout;
+    private final Delay caretMenu;
+    private final Delay menuRest;
     // the text moved under a finger that holds still past the edge, so the same place is further on
     private final Timeline edgeScroll = new Timeline(new KeyFrame(EDGE_SCROLL_STEP, event -> follow()));
 

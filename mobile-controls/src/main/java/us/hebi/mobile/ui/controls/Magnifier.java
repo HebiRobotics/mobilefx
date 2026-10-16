@@ -79,7 +79,8 @@ final class Magnifier {
         clip.setArcHeight(2 * radius);
         middle.setX(width / 2);
         middle.setY(height / 2);
-        Point2D inText = text.sceneToLocal(control.localToScene(line));
+        Point2D lineInScene = control.localToScene(line);
+        Point2D inText = text.sceneToLocal(lineInScene);
         shown.setX(-inText.getX());
         shown.setY(-inText.getY());
         Point2D onLayer = layer.sceneToLocal(control.localToScene(at));
@@ -87,7 +88,7 @@ final class Magnifier {
         // below the status bar, as Android's Magnifier stays inside the window's insets
         double top = layer.sceneToLocal(0, MobileTheme.getSafeArea(control).getTop()).getY() - lens.getTranslateY();
         y = Math.max(top, onLayer.getY() - height);
-        start = layer.sceneToLocal(control.localToScene(line));
+        start = layer.sceneToLocal(lineInScene);
         if (!appears) {
             place();
         } else if (grows && Motion.isOn(control)) {

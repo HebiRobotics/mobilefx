@@ -10,6 +10,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -287,46 +288,74 @@ public class SamplerPagesTest {
     }
 
     // A page at rest asks for no pulse, a running animation or a layout in every pulse kept the phones pulsing at the
-    // display's rate with nothing to draw. Selection's indeterminate progress turns, as the platforms' do.
+    // display's rate with nothing to draw. Selection's indeterminate progress turns, as the platforms' do. All pages of
+    // a platform in one window first, page by page only to name the ones that pulse.
     @Test
     public void settledPagesRest() throws Exception {
         var pulsing = new ArrayList<String>();
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
-            for (SamplerPage sample : SamplerPages.all()) {
-                if (sample.getName().equals("Selection")) {
-                    continue;
-                }
-                // MobileSampler's bar and page in its root, which is the scene's, and its scrolling without the stock bars
-                var scene = FxPlatform.showScene(() -> {
-                    var content = sample.create();
-                    var frame = new BorderPane(content);
-                    if (content.lookup(".shell") == null) {
-                        var scroll = new ScrollPane(new StackPane(content));
-                        scroll.setFitToWidth(true);
-                        Scrolling.install(scroll);
-                        frame.setCenter(scroll);
+            var scene = FxPlatform.showScene(() -> {
+                var pages = new VBox();
+                for (SamplerPage sample : SamplerPages.all()) {
+                    if (!sample.getName().equals("Selection")) {
+                        pages.getChildren().add(sample.create());
                     }
-                    frame.setTop(new HBox(8, PagePicker.create(), SettingsMenu.create()));
-                    return new Scene(new MobileRoot(SamplerPages.screen(frame, sample)));
-                }, 393, 852);
-                // past the page's own motion when it shows
-                FxPlatform.waitOut(Duration.seconds(1));
-                var pulses = new AtomicInteger();
-                Runnable pulsed = pulses::incrementAndGet;
-                FxPlatform.runAndWait(() -> scene.addPostLayoutPulseListener(pulsed));
-                Thread.sleep(300);
-                FxPlatform.runAndWait(() -> {
-                    scene.removePostLayoutPulseListener(pulsed);
-                    scene.getWindow().hide();
-                });
-                // the one after the pause and a focused field's caret steps, where a running animation pulses about 18 times
-                if (pulses.get() > 5) {
-                    pulsing.add(platform + " " + sample.getName() + " " + pulses.get());
                 }
+                var scroll = new ScrollPane(pages);
+                scroll.setFitToWidth(true);
+                Scrolling.install(scroll);
+                var frame = new BorderPane(scroll);
+                frame.setTop(new HBox(8, PagePicker.create(), SettingsMenu.create()));
+                return new Scene(new MobileRoot(frame));
+            }, 393, 852);
+            if (pulsesAtRest(scene) > 5) {
+                pulsing.addAll(pulsingPages(platform));
             }
         }
         assertEquals(List.of(), pulsing, "pages that pulse at rest");
+    }
+
+    // past the pages' own motion when they show, then the pulses for 300 ms, about 18 with a running animation
+    private static int pulsesAtRest(Scene scene) throws Exception {
+        FxPlatform.waitOut(Duration.seconds(1));
+        var pulses = new AtomicInteger();
+        Runnable pulsed = pulses::incrementAndGet;
+        FxPlatform.runAndWait(() -> scene.addPostLayoutPulseListener(pulsed));
+        Thread.sleep(300);
+        FxPlatform.runAndWait(() -> {
+            scene.removePostLayoutPulseListener(pulsed);
+            scene.getWindow().hide();
+        });
+        return pulses.get();
+    }
+
+    private static List<String> pulsingPages(MobileOs platform) throws Exception {
+        var pulsing = new ArrayList<String>();
+        for (SamplerPage sample : SamplerPages.all()) {
+            if (sample.getName().equals("Selection")) {
+                continue;
+            }
+            // MobileSampler's bar and page in its root, which is the scene's, and its scrolling without the stock bars
+            var scene = FxPlatform.showScene(() -> {
+                var content = sample.create();
+                var frame = new BorderPane(content);
+                if (content.lookup(".shell") == null) {
+                    var scroll = new ScrollPane(new StackPane(content));
+                    scroll.setFitToWidth(true);
+                    Scrolling.install(scroll);
+                    frame.setCenter(scroll);
+                }
+                frame.setTop(new HBox(8, PagePicker.create(), SettingsMenu.create()));
+                return new Scene(new MobileRoot(SamplerPages.screen(frame, sample)));
+            }, 393, 852);
+            int pulses = pulsesAtRest(scene);
+            // the one after the pause and a focused field's caret steps, where a running animation pulses about 18 times
+            if (pulses > 5) {
+                pulsing.add(platform + " " + sample.getName() + " " + pulses);
+            }
+        }
+        return pulsing;
     }
 
     // ScreenReader.paneLine's pane in mobile-platform-jfx, which is not on the desktop's path: the nearest node above

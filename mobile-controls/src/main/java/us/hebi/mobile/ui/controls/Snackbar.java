@@ -6,7 +6,6 @@ import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.ParallelTransition;
 import javafx.animation.ScaleTransition;
-import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
@@ -32,10 +31,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 
 /**
  * A short message about something that just happened, with at most one action, that goes away by
@@ -70,7 +65,7 @@ public class Snackbar extends StackPane {
         Gestures.install(bar).onSwipe(swipe -> hide());
         // Material's pauseTimeout and restoreTimeoutIfPaused, which starts the duration over
         bar.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
-            if (timeout != null) {
+            if (timeout.isPending()) {
                 stopTimeout();
                 held = true;
             }
@@ -310,29 +305,18 @@ public class Snackbar extends StackPane {
         }.start();
     }
 
-    // From a timer of its own, a PauseTransition pulses in every frame, 120 times a second on the iPhone for the 4 s
-    // that the bar stands still
+    // From a Delay, as a PauseTransition pulses in every frame, 120 times a second on the iPhone for the 4 s that the bar
+    // stands still
     private void startTimeout() {
         stopTimeout();
-        if (getDuration().isIndefinite()) {
-            return;
+        if (!getDuration().isIndefinite()) {
+            timeout.start(getDuration());
         }
-        int started = timeoutGeneration;
-        long micros = Math.max(0, Math.round(getDuration().toMillis() * 1000));
-        timeout = TIMER.schedule(() -> Platform.runLater(() -> {
-            if (started == timeoutGeneration) {
-                hide();
-            }
-        }), micros, TimeUnit.MICROSECONDS);
     }
 
     private void stopTimeout() {
-        timeoutGeneration++;
         held = false;
-        if (timeout != null) {
-            timeout.cancel(false);
-            timeout = null;
-        }
+        timeout.stop();
     }
 
     private void stopMotion() {
@@ -351,8 +335,7 @@ public class Snackbar extends StackPane {
     private final HBox bar = new HBox();
     private final ObjectProperty<Duration> duration = new SimpleObjectProperty<>(this, "duration", Duration.seconds(4));
     // FX thread only: the pending timeout, held while a finger is on the bar
-    private ScheduledFuture<?> timeout;
-    private int timeoutGeneration;
+    private final Delay timeout = new Delay(this::hide);
     private boolean held;
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
@@ -365,11 +348,6 @@ public class Snackbar extends StackPane {
 
     // [px] of the slide
     private static final double PRECISION = 0.1;
-    private static final ScheduledExecutorService TIMER = Executors.newSingleThreadScheduledExecutor(runnable -> {
-        var thread = new Thread(runnable, "snackbar-timeout");
-        thread.setDaemon(true);
-        return thread;
-    });
     private static final CssMetaData<Snackbar, Motion.Style> MOTION = Motion.styleMetaData(snackbar -> snackbar.motion);
     private static final CssMetaData<Snackbar, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(snackbar -> snackbar.scheme);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;

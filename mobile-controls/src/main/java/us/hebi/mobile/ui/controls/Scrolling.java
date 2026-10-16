@@ -3,7 +3,6 @@ package us.hebi.mobile.ui.controls;
 import javafx.animation.Animation;
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
-import javafx.animation.PauseTransition;
 import javafx.animation.Transition;
 import javafx.beans.InvalidationListener;
 import javafx.beans.value.ChangeListener;
@@ -240,7 +239,6 @@ public class Scrolling {
         scroll.addEventFilter(MouseEvent.MOUSE_ENTERED_TARGET, onEntered);
         scroll.addEventFilter(Gestures.CANCELED, onCanceled);
         scroll.addEventFilter(ScrollEvent.ANY, onScroll);
-        hideBar.setOnFinished(e -> fade(bar(), 0, BAR_FADE_OUT));
     }
 
     /**
@@ -431,7 +429,7 @@ public class Scrolling {
         }
         var outer = outer();
         if (outer != null && outer.letGo(velocity)) {
-            hideBar.playFromStart();
+            hideBar.start(BAR_VISIBLE_AFTER);
         } else if (Math.abs(velocity) > minFling()) {
             fling.start(Math.max(-MAX_FLING, Math.min(MAX_FLING, velocity)));
         } else {
@@ -440,7 +438,7 @@ public class Scrolling {
             if (outer != null) {
                 outer.rest(velocity);
             }
-            hideBar.playFromStart();
+            hideBar.start(BAR_VISIBLE_AFTER);
         }
     }
 
@@ -640,7 +638,7 @@ public class Scrolling {
         if (dragging) {
             dragging = false;
             rest(0);
-            hideBar.playFromStart();
+            hideBar.start(BAR_VISIBLE_AFTER);
         }
     }
 
@@ -753,7 +751,7 @@ public class Scrolling {
             double slope = RUBBER_BAND / Math.pow(Math.abs(rubberBandOvershoot(overscroll, dimension)) * RUBBER_BAND / dimension + 1, 2);
             bounce(overscroll, Math.max(-MAX_BOUNCE_VELOCITY, Math.min(MAX_BOUNCE_VELOCITY, velocity * slope)));
         }
-        hideBar.playFromStart();
+        hideBar.start(BAR_VISIBLE_AFTER);
     }
 
     /**
@@ -921,7 +919,7 @@ public class Scrolling {
         hideBar.stop();
         fade(bar(), 1, BAR_FADE_IN);
         if (!dragging && !fling.running) {
-            hideBar.playFromStart();
+            hideBar.start(BAR_VISIBLE_AFTER);
         }
     }
 
@@ -1013,7 +1011,7 @@ public class Scrolling {
             super.stop();
             if (running) {
                 running = false;
-                hideBar.playFromStart();
+                hideBar.start(BAR_VISIBLE_AFTER);
             }
         }
 
@@ -1348,7 +1346,7 @@ public class Scrolling {
     private final Translate shift = new Translate();
     private final Scale stretch = new Scale();
     private final FadeTransition barFade = new FadeTransition();
-    private final PauseTransition hideBar = new PauseTransition(BAR_VISIBLE_AFTER);
+    private final Delay hideBar = new Delay(() -> fade(bar(), 0, BAR_FADE_OUT));
     private final DragVelocity finger;
     // System.nanoTime, a test's own clock in its place
     LongSupplier nanoTime = System::nanoTime;

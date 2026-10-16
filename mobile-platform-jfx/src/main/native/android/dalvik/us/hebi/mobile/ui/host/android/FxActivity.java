@@ -499,7 +499,11 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                         PixelFormat.TRANSLUCENT);
                 attributes.token = decor.getWindowToken();
                 attributes.gravity = Gravity.TOP | Gravity.END;
-                attributes.y = Math.round(48 * density);
+                double[] safe = lastSafeArea != null ? lastSafeArea : new double[4];
+                int[] location = new int[2];
+                content.getLocationInWindow(location);
+                attributes.x = decor.getWidth() - location[0] - content.getWidth() + (int) Math.round((safe[1] + COUNTER_RIGHT) * density);
+                attributes.y = location[1] + (int) Math.round((safe[0] + COUNTER_TOP) * density);
                 getWindowManager().addView(frameCounter, attributes);
                 nativeFrames();
                 framesMillis = SystemClock.uptimeMillis();
@@ -1508,6 +1512,10 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private static final long REDRAW_AGAIN_MILLIS = 100;
     private static final long NANOS_PER_MILLI = 1000000;
     private static final int SURROUNDING_CHARS = 1024; // each side of the selection, EditorInfo keeps no more for a long text
+    // [dp] from the safe area's top right to the frame counter's: below the sampler's bar (62 with the iOS skin, 72 with
+    // Android's) and in line with its settings button, the same as mobile_jfx.m
+    private static final double COUNTER_TOP = 72;
+    private static final double COUNTER_RIGHT = 12;
 
     // MobileFxPlatform in the image
     private static final int TOUCH_PRESS = 0;

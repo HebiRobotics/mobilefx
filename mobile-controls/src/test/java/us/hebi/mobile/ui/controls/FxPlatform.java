@@ -15,6 +15,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Starts JavaFX on its headless platform (JavaFX 26+) once per JVM and runs work on the FX thread,
@@ -189,6 +190,26 @@ public class FxPlatform {
             }
             Thread.sleep(POLL_INTERVAL_MILLIS);
         }
+    }
+
+    /**
+     * The pulses while the calling thread sleeps, which must therefore not be the FX thread. Any running animation
+     * pulses about 18 times in 300 ms.
+     */
+    public static int countPulses(Scene scene, Duration duration) throws InterruptedException {
+        var pulses = new AtomicInteger();
+        Runnable pulsed = pulses::incrementAndGet;
+        runAndWait(() -> scene.addPostLayoutPulseListener(pulsed));
+        Thread.sleep((long) duration.toMillis());
+        runAndWait(() -> scene.removePostLayoutPulseListener(pulsed));
+        return pulses.get();
+    }
+
+    /**
+     * Returns once 100 ms went by without a pulse, e.g. past the motion that a test class before left running
+     */
+    public static void waitForRest(Scene scene) throws Exception {
+        waitFor(5, TimeUnit.SECONDS, () -> countPulses(scene, Duration.millis(100)) == 0);
     }
 
     private static RuntimeException unchecked(Throwable error) {

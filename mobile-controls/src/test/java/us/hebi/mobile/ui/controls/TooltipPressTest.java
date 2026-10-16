@@ -1,6 +1,5 @@
 package us.hebi.mobile.ui.controls;
 
-import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
@@ -424,6 +423,20 @@ public class TooltipPressTest {
         });
     }
 
+    // The 1.5 s after the release were a PauseTransition, which pulsed in every frame while the tooltip stood still
+    @Test
+    public void restsWhileItStays() throws Exception {
+        var button = button(new AtomicInteger());
+        var page = page(MobileOs.ANDROID, 100, button);
+        FxPlatform.waitForRest(page.root.getScene());
+        longPress(button);
+        FxPlatform.waitForEvents();
+        int pulses = FxPlatform.countPulses(page.root.getScene(), Duration.millis(300));
+        assertTrue(FxPlatform.runAndWait(() -> isShown(button)), "still shown");
+        assertTrue(pulses <= 1, pulses + " pulses while it stays");
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !isShown(button)));
+    }
+
     // shown and released, so it stays for 1.5 s
     private static void longPress(Button button) throws Exception {
         FxPlatform.runAndWait(() -> button.fireEvent(mouse(button, MouseEvent.MOUSE_PRESSED)));
@@ -431,12 +444,10 @@ public class TooltipPressTest {
         FxPlatform.runAndWait(() -> button.fireEvent(mouse(button, MouseEvent.MOUSE_RELEASED)));
     }
 
-    // A pause as long as the tooltip stays, played before the release plays the tooltip's: it ends in the same pulse
-    // or an earlier one, however late they come, and completes with whether the tooltip still showed
+    // A delay as long as the tooltip stays, started before the release starts the tooltip's: the one timer runs it
+    // first, however late it comes, and it completes with whether the tooltip still showed
     private static void playStay(Button button, CompletableFuture<Boolean> shownAtEnd) {
-        var stay = new PauseTransition(SHOWN_AFTER_RELEASE);
-        stay.setOnFinished(event -> shownAtEnd.complete(isShown(button)));
-        stay.play();
+        new Delay(() -> shownAtEnd.complete(isShown(button))).start(SHOWN_AFTER_RELEASE);
     }
 
     // on the layer of the root above the button

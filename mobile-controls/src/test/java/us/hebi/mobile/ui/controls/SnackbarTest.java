@@ -58,6 +58,8 @@ public class SnackbarTest {
                 var bar = (Region) second.lookup(".bar");
                 assertEquals(platform == MobileOs.IOS ? 8 : 16, bar.getLayoutX(), platform.name());
                 assertNotNull(second.lookup(".action"));
+                // its timeout would hide it during a later test
+                second.hide();
             });
         }
     }
@@ -88,6 +90,8 @@ public class SnackbarTest {
                     var tabBar = (Region) shell.lookup(".tab-bar");
                     assertEquals(tabBar.getLayoutY() - 16, snackbar.getLayoutY() + bar.getLayoutY() + bar.getHeight(), platform.name());
                 }
+                // its timeout would play the exit during a later test, which counts the pulses of any animation
+                snackbar.hide();
             });
         }
     }
@@ -193,6 +197,26 @@ public class SnackbarTest {
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !shown(host).contains(snackbar)));
     }
 
+    // The iPhone: the timeout was a PauseTransition, which pulsed 120 times a second for the 4 s that the bar stood still
+    @Test
+    public void restsWhileItShows() throws Exception {
+        var host = FxPlatform.runAndWait(() -> new MobileRoot());
+        var scene = FxPlatform.showScene(() -> {
+            var created = new Scene(host);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            return created;
+        }, 393, 600);
+        FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+        FxPlatform.waitForRest(scene);
+        var snackbar = FxPlatform.runAndWait(() -> snackbar("Saved", Duration.seconds(1)));
+        FxPlatform.runAndWait(() -> snackbar.show(host));
+        FxPlatform.waitForEvents();
+        int pulses = FxPlatform.countPulses(scene, Duration.millis(300));
+        assertTrue(FxPlatform.runAndWait(() -> shown(host).contains(snackbar)), "still there");
+        assertTrue(pulses <= 1, pulses + " pulses while it shows");
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !shown(host).contains(snackbar)));
+    }
+
     // the S20 took longer for the snackbar's first frame than its enter lasts (round 280624c), so the bar was there at once:
     // it starts on the frame after, as ValueAnimator starts its time once its first frame is drawn
     @Test
@@ -242,7 +266,9 @@ public class SnackbarTest {
             var last = frames.get(frames.size() - 1);
             assertEquals(1, last[0], "opacity at the end: " + text);
             assertEquals(1, last[1], "scale at the end: " + text);
+            snackbar.hide();
         });
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !shown(host).contains(snackbar)));
     }
 
     // on the root's snackbar layer

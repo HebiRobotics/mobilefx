@@ -1101,9 +1101,10 @@ public class SamplerPages {
 
     // A page that cannot scroll, which Android moves up bars and all for the field that the keyboard covers and
     // UIKit leaves in place. The first field stays above the keyboard of both phones below the phone sampler's bar.
-    // The space puts Note under both keyboards and pans Name over the S20's bar, only between 120 and 130 dp.
-    // The rows open a sheet and a dialog over the focused field, which has the focus back when they close, on
-    // Android with the keyboard left down.
+    // The space puts Note under both keyboards and pans Name over the S20's bar, only between 120 and 130 dp: Note's
+    // bottom between the S20's keyboard top and its tab bar, and panned by that overlap, Name between the status bar
+    // and the sampler's bar. The rows open a sheet and a dialog over the focused field, which has the focus back when
+    // they close, on Android with the keyboard left down.
     private static Region keyboardPan() {
         var name = nameField();
         VBox.setMargin(name, new Insets(16));

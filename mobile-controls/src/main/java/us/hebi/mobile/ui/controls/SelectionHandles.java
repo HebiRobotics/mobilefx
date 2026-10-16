@@ -108,7 +108,7 @@ final class SelectionHandles {
             displayed.removeListener(update);
         }
         setDragged(null);
-        for (Handle handle : List.of(start, end, insertion)) {
+        for (Handle handle : handles) {
             handle.growth.stop();
         }
         hosts.removeAll(panes);
@@ -236,8 +236,7 @@ final class SelectionHandles {
      * @param local the finger in the control's coordinates
      */
     Kind handleAt(Node picked, Point2D local) {
-        var handles = List.of(start, end, insertion);
-        if (handles.stream().noneMatch(handle -> isWithin(picked, handle.pane))) {
+        if (!isWithin(picked, start.pane) && !isWithin(picked, end.pane) && !isWithin(picked, insertion.pane)) {
             return null;
         }
         Handle nearest = null;
@@ -309,7 +308,7 @@ final class SelectionHandles {
      */
     Bounds anchor() {
         Bounds bounds = lines();
-        for (Handle handle : List.of(start, end, insertion)) {
+        for (Handle handle : handles) {
             if (handle.pane.isVisible()) {
                 bounds = union(bounds, handle.bounds());
             }
@@ -577,6 +576,7 @@ final class SelectionHandles {
     private final Handle start = new Handle(Kind.START, "start");
     private final Handle end = new Handle(Kind.END, "end");
     private final Handle insertion = new Handle(Kind.INSERTION, "insertion");
+    private final List<Handle> handles = List.of(start, end, insertion);
     private final List<Node> panes = List.of(start.pane, end.pane, insertion.pane);
     private Handle dragged;
     // the skin's nodes or the layer's

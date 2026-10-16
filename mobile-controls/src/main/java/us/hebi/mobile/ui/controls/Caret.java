@@ -1,6 +1,5 @@
 package us.hebi.mobile.ui.controls;
 
-import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
@@ -16,12 +15,10 @@ import javafx.scene.Parent;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Path;
+import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -103,18 +100,14 @@ final class Caret {
         }
     }
 
-    // From a timer of its own, a Timeline pulses in every frame between its key frames: 120 pulses/s on the iPhone
-    // for a caret that drew twice a second. Timed from the cycle's start, so late steps do not add up
+    // From a Delay, as a Timeline pulses in every frame between its key frames: 120 pulses/s on the iPhone for a caret
+    // that drew twice a second. Timed from the cycle's start, so late steps do not add up
     private void schedule() {
         long delay = cycleStart + TimeUnit.MICROSECONDS.toNanos(Math.round(steps[step][0] * 1000)) - System.nanoTime();
-        int scheduled = generation;
-        pending = TIMER.schedule(() -> Platform.runLater(() -> stepped(scheduled)), Math.max(0, delay), TimeUnit.NANOSECONDS);
+        blinkStep.start(Duration.millis(delay / 1e6));
     }
 
-    private void stepped(int scheduled) {
-        if (scheduled != generation) {
-            return;
-        }
+    private void stepped() {
         blink.set(steps[step][1]);
         if (++step == steps.length) {
             step = 0;
@@ -124,11 +117,7 @@ final class Caret {
     }
 
     private void stopBlink() {
-        generation++;
-        if (pending != null) {
-            pending.cancel(false);
-            pending = null;
-        }
+        blinkStep.stop();
     }
 
     // TextInputControlSkin's -fx-display-caret, through the CSS that the control merges from the skin
@@ -168,18 +157,12 @@ final class Caret {
     private double[][] steps;
     private int step;
     private long cycleStart;
-    private int generation;
-    private ScheduledFuture<?> pending;
+    private final Delay blinkStep = new Delay(this::stepped);
     private final InvalidationListener restart = obs -> restart();
 
     // the time in ms from the start of a cycle and the opacity from then on, the last one ends the cycle
     private static final double[][] ANDROID_BLINK = {{500, 0}, {1000, 1}};
     private static final double[][] IOS_BLINK = iosSteps();
-    private static final ScheduledExecutorService TIMER = Executors.newSingleThreadScheduledExecutor(runnable -> {
-        var thread = new Thread(runnable, "caret-blink");
-        thread.setDaemon(true);
-        return thread;
-    });
 
     private static double[][] iosSteps() {
         double on = 500, off = 200, step = 150.0 / 4;

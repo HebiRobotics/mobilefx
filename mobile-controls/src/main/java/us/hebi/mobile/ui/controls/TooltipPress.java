@@ -40,7 +40,6 @@ final class TooltipPress {
 
     private TooltipPress() {
         longPress.setOnFinished(event -> show());
-        hideLater.setOnFinished(event -> hide());
     }
 
     private void pressed(MouseEvent event) {
@@ -70,7 +69,7 @@ final class TooltipPress {
         longPress.stop();
         owner = null;
         if (isShown()) {
-            hideLater.playFromStart();
+            hideLater.start(SHOWN_AFTER_RELEASE);
         }
     }
 
@@ -129,7 +128,7 @@ final class TooltipPress {
     }
 
     private final PauseTransition longPress = new PauseTransition(Gestures.LONG_PRESS);
-    private final PauseTransition hideLater = new PauseTransition(SHOWN_AFTER_RELEASE);
+    private final Delay hideLater = new Delay(this::hide);
     // the node with the tooltip and the one the finger went down on
     private Node owner;
     private Node target;

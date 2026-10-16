@@ -1129,7 +1129,10 @@ void mobile_jfx_frame_counter(int on) {
         counterWindow = [[UIWindow alloc] initWithWindowScene:glass.windowScene];
         counterWindow.windowLevel = UIWindowLevelNormal + 1;
         counterWindow.userInteractionEnabled = NO;
-        counterWindow.frame = CGRectMake(CGRectGetMaxX(glass.bounds) - 168, glass.safeAreaInsets.top + 48, 160, 22);
+        // below the sampler's bar (62 pt with the iOS skin, 72 with Android's) and in line with its settings button,
+        // the same as FxActivity
+        counterWindow.frame = CGRectMake(CGRectGetMaxX(glass.bounds) - glass.safeAreaInsets.right - 12 - 160,
+                                         glass.safeAreaInsets.top + 72, 160, 22);
         counterWindow.rootViewController = [[UIViewController alloc] init];
         counterLabel = [[UILabel alloc] initWithFrame:counterWindow.bounds];
         counterLabel.font = [UIFont monospacedDigitSystemFontOfSize:12 weight:UIFontWeightRegular];

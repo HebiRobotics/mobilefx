@@ -78,6 +78,9 @@ public class MobileRoot extends Region {
             }
             if (node != null) {
                 getChildren().add(0, node);
+                // styled now, so what its skins add in a second CSS pass is in the first frame instead of transitioned
+                // into, e.g. the outline and prompt of an outlined field on a new page
+                node.applyCss();
             }
         });
         keyboard.addListener(obs -> applyKeyboard());

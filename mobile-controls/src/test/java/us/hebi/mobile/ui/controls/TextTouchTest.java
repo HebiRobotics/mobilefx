@@ -1318,6 +1318,22 @@ public class TextTouchTest {
         assertTrue(menuItems().isEmpty(), "the menu too");
     }
 
+    // The 4 s that the handle stays were a PauseTransition, which pulsed in every frame while the field stood still
+    @Test
+    public void androidInsertionHandleRestsUntilItGoes() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var scene = show(MobileOs.ANDROID, field);
+        focus(field, 0);
+        tap(field, at(field, 4));
+        var insertion = FxPlatform.runAndWait(() -> field.lookup(".text-handle.insertion"));
+        FxPlatform.waitForRest(scene);
+        int pulses = FxPlatform.countPulses(scene, Duration.millis(300));
+        assertTrue(FxPlatform.runAndWait(insertion::isVisible), "still shown");
+        // at most a step of the caret's blink
+        assertTrue(pulses <= 2, pulses + " pulses while the handle stays");
+        FxPlatform.waitFor(6, TimeUnit.SECONDS, () -> !FxPlatform.runAndWait(insertion::isVisible));
+    }
+
     // The first tap puts the handle under the caret, whose touch target begins under the line
     @Test
     public void androidDoubleTapOnTheInsertionHandleSelectsTheWord() throws Exception {
@@ -2688,6 +2704,22 @@ public class TextTouchTest {
         // the caret's bar does not come later either, which waits as long as a double tap may take
         FxPlatform.waitOut(Duration.millis(300));
         assertEquals(List.of("Cut", "Copy", "Paste"), menuItems());
+    }
+
+    // The 300 ms were a PauseTransition, which pulsed in every frame while the field stood still
+    @Test
+    public void iosCaretMenuWaitsWithoutPulsing() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var scene = show(MobileOs.IOS, field);
+        clock(field);
+        Point2D caret = at(field, 4);
+        FxPlatform.waitForRest(scene);
+        focus(field, 4);
+        tap(field, caret);
+        // before the caret's first blink, 500 ms after the focus
+        int pulses = FxPlatform.countPulses(scene, Duration.millis(200));
+        assertTrue(pulses <= 1, pulses + " pulses while the menu waits");
+        awaitMenu();
     }
 
     // Material's toolbar appears at once

@@ -1,5 +1,6 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.event.Event;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.scene.Scene;
@@ -7,6 +8,7 @@ import javafx.scene.control.Control;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -120,6 +123,37 @@ public class ScrollIndicatorTest {
             FxPlatform.waitForEvents();
             stopFling(finger, new Point2D(X + 100, 50));
             assertTrue(thumbAt[1] > thumbAt[0], what + ", the thumb follows the content: " + Arrays.toString(thumbAt));
+        }
+    }
+
+    // The 600 ms before the bar fades were a PauseTransition, which pulsed in every frame after each scroll. A wheel
+    // scrolls here, a finger's drag also starts the stock skin's 1 s timeline (see comeToRest).
+    @Test
+    public void barRestsUntilItFades() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var rows = new VBox();
+            for (int i = 0; i < 40; i++) {
+                var row = new Region();
+                row.setPrefHeight(50);
+                rows.getChildren().add(row);
+            }
+            var scroll = new ScrollPane(rows);
+            scroll.setFitToWidth(true);
+            var scene = FxPlatform.showScene(() -> {
+                var created = new Scene(scroll);
+                created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                return created;
+            }, WIDTH, HEIGHT);
+            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+            FxPlatform.waitForRest(scene);
+            FxPlatform.runAndWait(() -> Event.fireEvent(scroll, new ScrollEvent(ScrollEvent.SCROLL, X, Y, X, Y,
+                    false, false, false, false, false, false, 0, -40, 0, -40, ScrollEvent.HorizontalTextScrollUnits.NONE, 0,
+                    ScrollEvent.VerticalTextScrollUnits.NONE, 0, 0, null)));
+            FxPlatform.waitForEvents();
+            int pulses = FxPlatform.countPulses(scene, Duration.millis(300));
+            assertEquals(1, FxPlatform.runAndWait(() -> bar(scroll).getOpacity()), platform + " shown");
+            assertTrue(pulses <= 1, platform + " " + pulses + " pulses until the bar fades");
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> bar(scroll).getOpacity() == 0));
         }
     }
 

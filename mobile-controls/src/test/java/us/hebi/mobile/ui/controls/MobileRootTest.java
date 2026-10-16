@@ -1,20 +1,28 @@
 package us.hebi.mobile.ui.controls;
 
 import com.sun.javafx.scene.SceneHelper;
+import javafx.application.ColorScheme;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.Styleable;
+import javafx.css.TransitionEvent;
 import javafx.event.EventType;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -22,6 +30,7 @@ import us.hebi.mobile.ui.controls.MobileRoot.Layer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -29,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * The root's content below its six layers, the sizes it takes from the content, and what the layers
  * promise, counted over the pulses of a showing scene: an overlay never lays out or restyles the content,
  * the content never lays out an overlay, an empty layer lets a press through and a scrim takes it, also
- * with a transparent fill. The keyboard and back reach the overlays only.
+ * with a transparent fill. The keyboard and back reach the overlays only. A new content shows settled in its first frame.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -425,6 +434,43 @@ public class MobileRootTest {
         });
     }
 
+    // A page set as the content drew what its fields' skins add a pulse late: Android's stock prompt under the label, the
+    // stock text fills and the box without :labelled, which then grew and moved its outline down in a transition (Android 16)
+    @Test
+    public void newContentIsSettledInItsFirstFrame() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
+            var root = FxPlatform.runAndWait(() -> new MobileRoot(new Region()));
+            var scene = FxPlatform.showScene(() -> {
+                var created = new Scene(root, 300, 400);
+                created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                created.getPreferences().setColorScheme(ColorScheme.LIGHT);
+                return created;
+            }, 300, 400);
+            FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, MobileTheme.Animations.FULL));
+            FxPlatform.waitForEvents();
+            var page = FxPlatform.runAndWait(() -> new VBox());
+            var frames = new CopyOnWriteArrayList<List<String>>();
+            var transitions = new CopyOnWriteArrayList<String>();
+            Runnable pulsed = () -> frames.add(drawn(page));
+            FxPlatform.runAndWait(() -> {
+                root.addEventHandler(TransitionEvent.RUN, event -> transitions.add(event.getPropertyName()));
+                scene.addPostLayoutPulseListener(pulsed);
+                var prompt = new TextField();
+                prompt.setPromptText("Prompt text");
+                var labelled = new TextField("Ada Lovelace");
+                labelled.setPromptText("Name");
+                var password = new PasswordField();
+                password.setText("secret");
+                page.getChildren().addAll(prompt, labelled, password, new TextArea("Several lines\nof text"));
+                root.setContent(page);
+            });
+            FxPlatform.waitOut(Duration.millis(500));
+            FxPlatform.runAndWait(() -> scene.removePostLayoutPulseListener(pulsed));
+            assertEquals(FxPlatform.runAndWait(() -> drawn(page)), frames.getFirst(), platform + " first frame");
+            assertEquals(List.of(), transitions, platform + " transitions");
+        }
+    }
+
     // The root as the scene's, or in a frame smaller than the scene as a sampler page's, after the first pulses
     private static CountingRoot show(Counting content, boolean nested) throws Exception {
         var root = FxPlatform.runAndWait(() -> new CountingRoot(content));
@@ -464,6 +510,23 @@ public class MobileRootTest {
         double screenY = scene.getWindow().getY() + scene.getY() + y;
         SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, screenX, screenY, MouseButton.PRIMARY, 1,
                 false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
+    }
+
+    // each field's box and outline, and its texts with their size, fill and place
+    private static List<String> drawn(Parent page) {
+        var lines = new ArrayList<String>();
+        for (Node child : page.getChildrenUnmodifiable()) {
+            var field = (Region) child;
+            var line = new StringBuilder(field.getClass().getSimpleName() + " " + field.getLayoutBounds() + " " + field.getPadding());
+            field.getBackground().getFills().forEach(fill -> line.append(" ").append(fill.getInsets()));
+            for (Node text : field.lookupAll("Text")) {
+                line.append(" '").append(((Text) text).getText()).append("' ").append(((Text) text).getFont().getSize())
+                        .append(" ").append(((Text) text).getFill()).append(" ").append(text.isVisible())
+                        .append(" ").append(text.localToScene(text.getLayoutBounds()));
+            }
+            lines.add(line.toString());
+        }
+        return lines;
     }
 
     private static class Counting extends Region {
