@@ -78,8 +78,8 @@ final class Magnifier {
             growth.set(START);
             rise.animateTo(Motion.IOS_MAGNIFIER_RISE, 1);
             growth.animateTo(Motion.IOS_MAGNIFIER, 1, START_VELOCITY);
-            root.play(rise);
-            root.play(growth);
+            rise.play();
+            growth.play();
         } else {
             rise.set(1);
             growth.set(1);

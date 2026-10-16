@@ -1,9 +1,11 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.beans.InvalidationListener;
+import javafx.collections.ListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.scene.control.skin.SliderSkin;
@@ -47,6 +49,7 @@ public class MaterialSliderSkin extends SliderSkin {
         track = Skins.part(this, "track");
         thumb = Skins.part(this, "thumb");
         addParts();
+        getChildren().addListener(onChildren);
         track.addEventFilter(MouseEvent.MOUSE_PRESSED, onTrackPress);
         control.addEventFilter(MouseEvent.ANY, onMouse);
         // SliderSkin moves the thumb without a layout pass when the value changes
@@ -61,6 +64,7 @@ public class MaterialSliderSkin extends SliderSkin {
 
     @Override
     public void dispose() {
+        getChildren().removeListener(onChildren);
         track.removeEventFilter(MouseEvent.MOUSE_PRESSED, onTrackPress);
         getSkinnable().removeEventFilter(MouseEvent.ANY, onMouse);
         thumb.layoutXProperty().removeListener(onThumbMoved);
@@ -74,7 +78,6 @@ public class MaterialSliderSkin extends SliderSkin {
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
         super.layoutChildren(x, y, width, height);
-        addParts();
         placeParts();
     }
 
@@ -191,6 +194,13 @@ public class MaterialSliderSkin extends SliderSkin {
         }
     }
 
+    // the clear leaves no track to go above, so the parts return with the track
+    private void childrenChanged() {
+        if (getChildren().contains(track)) {
+            addParts();
+        }
+    }
+
     private final Region track;
     private final Region thumb;
     private final Region active = new Region();
@@ -201,6 +211,7 @@ public class MaterialSliderSkin extends SliderSkin {
     private final EventHandler<MouseEvent> onTrackPress = this::pressTrack;
     private final EventHandler<MouseEvent> onMouse = this::handleMouse;
     private final InvalidationListener onThumbMoved = obs -> placeParts();
+    private final ListChangeListener<Node> onChildren = change -> childrenChanged();
     private double pressAlong;
 
     // 6 dp between the handle and either track, Compose's ThumbTrackGapSize (SliderTokens.ActiveHandleLeadingSpace)

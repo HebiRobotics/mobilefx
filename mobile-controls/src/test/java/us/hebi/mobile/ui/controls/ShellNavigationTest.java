@@ -43,7 +43,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * iPhone in portrait and the bar from edge to edge elsewhere, the drawer opened by its
  * button and the edge swipe and closed by the scrim, back and a swipe, which a fling at the speed of the
  * finger's samples decides, the side sheet that a navigation
- * closes, the order of back, the jump under reduced motion and on finishTransitions, the cached page of
+ * closes, the order of back, the jump under reduced motion, the slides and fades that end in place, the cached page of
  * Material's fade through, the drawer's close as
  * measured on Android, the tabs' badges, what a screen reader sees, and the back icon of the theme
  *
@@ -700,7 +700,7 @@ public class ShellNavigationTest {
             shell.openDrawer();
             FxPlatform.layoutPulse(shell.getScene());
             assertEquals(Motion.SIDE_SHEET_OPEN, drawer.current.getCycleDuration(), "SideSheetDialog's enter");
-            shell.finishTransitions();
+            FxPlatform.finishTransitions();
             drawer.close();
             Animation out = drawer.current;
             assertEquals(512, out.getCycleDuration().toMillis(), "ViewDragHelper's settle over the whole width");
@@ -713,13 +713,13 @@ public class ShellNavigationTest {
             }
             out.jumpTo(Duration.millis(400));
             assertEquals(panel.getWidth(), -panel.getTranslateX(), 1, "within the last pixel after 400 ms");
-            shell.finishTransitions();
+            FxPlatform.finishTransitions();
             assertNull(drawer.getParent());
 
             var side = new SideSheet("Filters", new Label("Content"));
             side.show(shell);
             FxPlatform.layoutPulse(shell.getScene());
-            shell.finishTransitions();
+            FxPlatform.finishTransitions();
             side.close();
             assertEquals(Motion.SIDE_SHEET_CLOSE, side.current.getCycleDuration(), "the side sheet");
         });
@@ -737,27 +737,27 @@ public class ShellNavigationTest {
                 shell.openDrawer();
                 FxPlatform.layoutPulse(shell.getScene());
                 assertEquals(Motion.duration(Motion.Token.DEFAULT_SPATIAL.spring(scheme, false)), drawer.current.getCycleDuration(), scheme + " in");
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 assertEquals(0, drawer.getPanel().getTranslateX(), 0, scheme + " open");
                 drawer.close();
                 assertEquals(Motion.duration(Motion.Token.FAST_EFFECTS.spring(scheme, false)), drawer.current.getCycleDuration(), scheme + " out");
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 assertNull(drawer.getParent(), scheme + " closed");
 
                 var side = new SideSheet("Filters", new Label("Content"));
                 side.show(shell);
                 FxPlatform.layoutPulse(shell.getScene());
                 assertEquals(Motion.SIDE_SHEET_OPEN, side.current.getCycleDuration(), scheme + " the side sheet");
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 side.close();
                 assertEquals(Motion.SIDE_SHEET_CLOSE, side.current.getCycleDuration(), scheme + " the side sheet");
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
             }
         });
     }
 
     @TestFx
-    public void finishTransitionsEndsTheSlides() {
+    public void slidesAndFadesEndInPlace() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 var shell = shell(platform, 393, false);
@@ -766,22 +766,22 @@ public class ShellNavigationTest {
                 shell.openDrawer();
                 FxPlatform.layoutPulse(shell.getScene());
                 assertTrue(panel.getTranslateX() < 0, platform + " on its way in");
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 assertEquals(0, panel.getTranslateX(), 1e-9, platform + " in place");
                 assertEquals(1, drawer.lookup(".scrim").getOpacity(), 1e-9, platform + " scrim");
                 drawer.close();
                 assertNotNull(drawer.getParent(), platform + " on its way out");
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 assertNull(drawer.getParent(), platform + " gone");
 
                 var side = new SideSheet("Filters", new Label("Content"));
                 side.show(shell);
                 FxPlatform.layoutPulse(shell.getScene());
                 assertTrue(side.getPanel().getTranslateX() > 0, platform + " side sheet on its way in");
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 assertEquals(0, side.getPanel().getTranslateX(), 1e-9, platform + " side sheet in place");
                 side.close();
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 assertNull(side.getParent(), platform + " side sheet gone");
 
                 // a popover's fade
@@ -789,11 +789,11 @@ public class ShellNavigationTest {
                 MobileRoot.of(shell).layout();
                 var popover = new Popover(new StackPane(new Label("Content")));
                 popover.show(shell.getCurrentPage().getTopAppBar());
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 assertEquals(1, popover.getOpacity(), 1e-9, platform + " popover shows");
                 popover.close();
                 assertNotNull(popover.getParent(), platform + " popover fades out");
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 assertNull(popover.getParent(), platform + " popover gone");
             });
         }
@@ -820,9 +820,9 @@ public class ShellNavigationTest {
             shell.select("First");
             var incoming = shell.getCurrentPage().getTopAppBar().getParent();
             assertTrue(incoming.isCache(), "a texture while it scales");
-            shell.finishTransitions();
-            assertEquals(1, incoming.getScaleX(), "jumped there");
-            assertFalse(incoming.isCache(), "not cached after finishTransitions");
+            FxPlatform.finishTransitions();
+            assertEquals(1, incoming.getScaleX(), "there");
+            assertFalse(incoming.isCache(), "not cached once there");
             assertEquals(CacheHint.DEFAULT, incoming.getCacheHint());
         });
     }

@@ -41,7 +41,6 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.FxPlatform;
 import us.hebi.mobile.ui.controls.KeyboardLift;
 import us.hebi.mobile.ui.controls.ListItem;
@@ -49,6 +48,7 @@ import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
 import us.hebi.mobile.ui.controls.Shell;
+import us.hebi.mobile.ui.controls.TestFx;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -101,7 +101,7 @@ public class PhoneCheckPagesTest {
                 .forEach(Window::hide));
     }
 
-    @Test
+    @TestFx
     public void shellPushesAPageToGoBackFrom() throws Exception {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Shell");
@@ -116,7 +116,7 @@ public class PhoneCheckPagesTest {
                             phone + " its tabs above the system's bar");
                 }
                 tap(row(content, "Push a page"));
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 var pushed = shell.getCurrentPage();
                 assertNotSame(first, pushed, phone.name());
                 assertTrue(pushed.getTopAppBar().lookupAll(".label").stream()
@@ -130,7 +130,7 @@ public class PhoneCheckPagesTest {
     }
 
     // from the bar's button a popover below it on iOS, Android's bottom sheet; without a source the sheet over the page
-    @Test
+    @TestFx
     public void shellOpensAnActionSheetOverThePage() throws Exception {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Shell");
@@ -139,7 +139,7 @@ public class PhoneCheckPagesTest {
             if (phone.platform == MobileOs.IOS) {
                 FxPlatform.runAndWait(() -> {
                     var shell = (Shell) content.lookup(".shell");
-                    shell.finishTransitions();
+                    FxPlatform.finishTransitions();
                     assertFalse(shell.isSheetShowing(), phone.name());
                     var root = MobileRoot.of(shell);
                     var sheet = (Region) root.lookup(".scene-popover .action-sheet");
@@ -163,7 +163,7 @@ public class PhoneCheckPagesTest {
     private static void assertSheetOverThePage(Phone phone, Node content) {
         FxPlatform.runAndWait(() -> {
             var shell = (Shell) content.lookup(".shell");
-            shell.finishTransitions();
+            FxPlatform.finishTransitions();
             assertTrue(shell.isSheetShowing(), phone.name());
             var sheet = (Region) MobileRoot.of(shell).lookup(".overlay .action-sheet");
             assertNotNull(sheet, phone + " over the page");
@@ -178,7 +178,7 @@ public class PhoneCheckPagesTest {
         });
     }
 
-    @Test
+    @TestFx
     public void menusSitInTheLowerHalfAndOpenUpward() throws Exception {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Menus at the bottom");
@@ -217,7 +217,7 @@ public class PhoneCheckPagesTest {
 
     // MotionRef's rows from x = 16 on the screen, Android's weights from the bundled Roboto, and a 34 row past the
     // S20's edge without a sideways scroll
-    @Test
+    @TestFx
     public void textPageHasMotionRefsRows() throws Exception {
         double[] sizes = {13, 13, 13, 17, 17, 17, 34, 34, 34, 34, 34, 34};
         for (Phone phone : Phone.values()) {
@@ -253,7 +253,7 @@ public class PhoneCheckPagesTest {
     }
 
     // at 560 px it ended below the S20's screen, 73 dp of it and of its indicator out of reach
-    @Test
+    @TestFx
     public void longListFillsThePage() throws Exception {
         for (Phone phone : Phone.values()) {
             var list = showInThePhoneSampler(phone, "Long list");
@@ -272,7 +272,7 @@ public class PhoneCheckPagesTest {
     }
 
     // the one place to see the horizontal bar of a ScrollPane on a phone
-    @Test
+    @TestFx
     public void listsHaveAStripToScrollSideways() throws Exception {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Lists");
@@ -289,7 +289,7 @@ public class PhoneCheckPagesTest {
     }
 
     // with both bars allowed its skin took it for a pane that scrolls up and down, and no finger moved it
-    @Test
+    @TestFx
     public void listsStripFollowsASidewaysFinger() throws Exception {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Lists");
@@ -322,7 +322,7 @@ public class PhoneCheckPagesTest {
     }
 
     // with a list of 200 px and lines of 160 px the strip lay below the S20's page, which a finger on either does not scroll
-    @Test
+    @TestFx
     public void listsFitThePage() throws Exception {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Lists");
@@ -334,7 +334,7 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    @Test
+    @TestFx
     public void stackedOverlaysRowsFitWithoutScrolling() throws Exception {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Stacked overlays");
@@ -355,7 +355,7 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    @Test
+    @TestFx
     public void stackedOverlaysRowsOpenOnTheirLayers() throws Exception {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Stacked overlays");
@@ -379,7 +379,7 @@ public class PhoneCheckPagesTest {
                 FxPlatform.waitForEvents();
                 FxPlatform.runAndWait(() -> {
                     var shell = (Shell) content.lookup(".shell");
-                    shell.finishTransitions();
+                    FxPlatform.finishTransitions();
                     var overlay = root.lookup(row[1]);
                     assertNotNull(overlay, at);
                     assertEquals(row[0].startsWith("Dialog") ? DIALOGS : SHEETS, layer(root, overlay), at);
@@ -388,7 +388,7 @@ public class PhoneCheckPagesTest {
                         assertEquals("Name", ((TextField) overlay.lookup(".text-field")).getPromptText(), at);
                     }
                     assertTrue(back(content), at);
-                    shell.finishTransitions();
+                    FxPlatform.finishTransitions();
                     assertNull(root.lookup(row[1]), at + " closed by back");
                     assertFalse(back(content), at + " nothing else was open");
                 });
@@ -396,7 +396,7 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    @Test
+    @TestFx
     public void stackedOverlaysSheetIsBelowItsSnackbarAndItsAlert() throws Exception {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Stacked overlays");
@@ -405,7 +405,7 @@ public class PhoneCheckPagesTest {
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
                 var shell = (Shell) content.lookup(".shell");
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 var sheet = root.lookup(".overlay .bottom-sheet");
                 button(sheet, "Snackbar").fire();
                 var snackbar = root.lookup(".snackbar");
@@ -423,14 +423,14 @@ public class PhoneCheckPagesTest {
                 assertNull(root.lookup(".scene-dialog"), phone + " back closes the alert first");
                 assertTrue(shell.isSheetShowing(), phone + " and leaves the sheet");
                 assertTrue(back(content), phone.name());
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 assertFalse(shell.isSheetShowing(), phone + " then the sheet");
                 assertFalse(back(content), phone.name());
             });
         }
     }
 
-    @Test
+    @TestFx
     public void stackedOverlaysPopoverIsBelowItsAlert() throws Exception {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Stacked overlays");
@@ -439,7 +439,7 @@ public class PhoneCheckPagesTest {
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
                 var shell = (Shell) content.lookup(".shell");
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 var popover = root.lookup(".overlay .popover-sheet");
                 button(popover, "Alert").fire();
                 assertTrue(layer(root, root.lookup(".scene-dialog")) > layer(root, popover), phone + " the alert above the popover");
@@ -447,7 +447,7 @@ public class PhoneCheckPagesTest {
                 assertNull(root.lookup(".scene-dialog"), phone + " back closes the alert first");
                 assertNotNull(root.lookup(".overlay .popover-sheet"), phone + " and leaves the popover");
                 assertTrue(back(content), phone.name());
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 assertNull(root.lookup(".overlay .popover-sheet"), phone + " then the popover");
                 assertFalse(back(content), phone.name());
             });
@@ -456,7 +456,7 @@ public class PhoneCheckPagesTest {
 
     // The iPhone and the S20 in landscape (iPhone round df1d783: no tab bar and rows cut off): the shell keeps its tab
     // bar or rail on the screen as UITabBarController and Scaffold do, and its rows scroll
-    @Test
+    @TestFx
     public void shellKeepsItsBarAndScrollsInLandscape() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             boolean ios = platform == MobileOs.IOS;
@@ -481,7 +481,7 @@ public class PhoneCheckPagesTest {
 
     // The S20 in landscape, the navigation bar on the right and the cutout on the left (inset read off the
     // sampler's shot): the rows are taller than the area below the bar, the snackbar still shows above the screen's end
-    @Test
+    @TestFx
     public void stackedOverlaysSnackbarOnTheScreenInLandscape() throws Exception {
         var safeArea = new Insets(24, 48, 0, 24);
         var content = showInThePhoneSampler(MobileOs.ANDROID, 800, 360, safeArea, 98, "Stacked overlays");
@@ -499,7 +499,7 @@ public class PhoneCheckPagesTest {
 
     // The sampler's bar is content of its root as an app's own bars, so the scrim of a calendar or a dialog covers
     // it: a press on a switch with the calendar open closes the calendar and switches nothing
-    @Test
+    @TestFx
     public void overlaysCoverTheSamplersBar() throws Exception {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Calendar");
@@ -544,7 +544,7 @@ public class PhoneCheckPagesTest {
 
     // On the S20 two presses beside the open calendar left it open (part 23): each one beside its card closes it,
     // above it, on either side, below it and on the sampler's bar. On Android the card is the dialog's.
-    @Test
+    @TestFx
     public void pressBesideTheCalendarClosesIt() throws Exception {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Calendar");
@@ -577,7 +577,7 @@ public class PhoneCheckPagesTest {
     // On the iPhone the start handle took no press more than 10 pt above its knob (part 24): the edit menu's window,
     // larger than its bar by the shadow, lay over the target. The menu is on the root's menu layer now and its shadow
     // takes no press: the scene picks a handle all over both targets.
-    @Test
+    @TestFx
     public void textHandlesTakeAPressAllOverTheirTargets() throws Exception {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Text input");
@@ -631,7 +631,7 @@ public class PhoneCheckPagesTest {
     // The iPhone showed no handles on a field's double-tapped word and took no press on one (sampler 0fcc0d7), the
     // area's on the same page worked. Not seen here: on the phone's 3x pixels, on a scrolled page above the keyboard,
     // the scene picks the end's handle and a drag moves that end.
-    @Test
+    @TestFx
     public void fieldHandlesComeWithADoubleTappedWord() throws Exception {
         var phone = Phone.IPHONE_14_PRO;
         for (String value : List.of("Text", "Ada Lovelace")) {

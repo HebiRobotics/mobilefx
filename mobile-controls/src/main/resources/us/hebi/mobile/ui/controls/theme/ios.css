@@ -7264,6 +7264,8 @@ Text {
   -fx-skin: "us.hebi.mobile.ui.controls.IndicatorTabPaneSkin";
   -mobile-tab-indicator: tab;
   -mobile-tab-mode: scrollable;
+  -mobile-tab-scrollable-padding: 0;
+  -mobile-tab-scrollable-min-width: 0;
   -color-tab-track: -color-neutral-muted;
   -color-tab-indicator: -color-bg-overlay;
 }

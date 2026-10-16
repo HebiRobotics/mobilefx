@@ -386,16 +386,6 @@ public class Popover extends StackPane implements Overlay {
         return fade;
     }
 
-    // jumps a running fade to its end, for Shell.finishTransitions
-    void finishMotion() {
-        if (current != null) {
-            stopMotion();
-            if (closing) {
-                remove();
-            }
-        }
-    }
-
     private void playMotion(Animation animation) {
         current = animation;
         animation.play();

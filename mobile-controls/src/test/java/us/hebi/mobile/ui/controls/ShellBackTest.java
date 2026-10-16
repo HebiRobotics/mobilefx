@@ -255,7 +255,7 @@ public class ShellBackTest {
         var content = new StackPane();
         var pushed = page(content);
         shell.push(pushed);
-        shell.finishTransitions();
+        FxPlatform.finishTransitions();
         layOut(shell);
         long[] nanos = {0};
         shell.nanoTime = () -> nanos[0];
@@ -269,7 +269,7 @@ public class ShellBackTest {
         nanos[0] += gapNanos;
         fire(content, MouseEvent.MOUSE_RELEASED, finger(release, drags));
         boolean back = shell.getCurrentPage() != pushed;
-        shell.finishTransitions();
+        FxPlatform.finishTransitions();
         return back;
     }
 

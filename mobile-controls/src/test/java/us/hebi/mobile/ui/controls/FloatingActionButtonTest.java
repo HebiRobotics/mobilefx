@@ -146,7 +146,7 @@ public class FloatingActionButtonTest {
             fullScreen.setFab(new FloatingActionButton(Icons.ADD, () -> {
             }));
             shell.push(fullScreen);
-            shell.finishTransitions();
+            FxPlatform.finishTransitions();
             shell.layout();
             assertEquals(700 - 34 - 16, inShell(fullScreen.getFab()).getMaxY());
         });

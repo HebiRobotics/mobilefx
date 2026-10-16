@@ -79,7 +79,7 @@ public class CaretTextFieldSkin extends TextFieldSkin {
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
         super.layoutChildren(x, y, width, height);
-        handles.layout();
+        handles.invalidate();
     }
 
     TextTouch touch() {

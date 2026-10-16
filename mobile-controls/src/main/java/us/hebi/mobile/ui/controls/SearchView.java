@@ -55,7 +55,7 @@ final class SearchView extends Region implements Overlay {
         }
         var view = new SearchView(skin, host);
         host.show(view);
-        // its motion style comes from CSS and decides its parts
+        // styled as it joins, as MobileRoot.setContent does, and its motion style decides its parts
         view.applyCss();
         view.appear();
         return view;
@@ -270,7 +270,7 @@ final class SearchView extends Region implements Overlay {
         return timeline;
     }
 
-    // jumps a running motion to its end, for MobileRoot.finishTransitions
+    // jumps a running motion to its end
     void finishMotion() {
         starting = null;
         if (motion != null) {

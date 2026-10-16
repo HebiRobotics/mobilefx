@@ -74,7 +74,7 @@ public class MotionLevelsTest {
                         assertNull(first.getParent(), "at once");
                     }
                 }
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 assertEquals(0, view.getTranslateX(), level.name());
                 assertEquals(1, view.getOpacity(), level.name());
                 assertNull(first.getParent(), level.name());
@@ -87,7 +87,7 @@ public class MotionLevelsTest {
                 } else if (level != Animations.OFF) {
                     assertTrue(back.getTranslateX() < 0, level + " back slides");
                 }
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 assertEquals(1, back.getOpacity(), level.name());
                 assertNull(view.getParent(), level.name());
             });
@@ -136,7 +136,7 @@ public class MotionLevelsTest {
                         assertEquals(1, scroll.getOpacity());
                     }
                 }
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 assertEquals(0, scroll.getTranslateY(), level.name());
                 assertEquals(1, scroll.getOpacity(), level.name());
 
@@ -150,7 +150,7 @@ public class MotionLevelsTest {
                 if (level == Animations.CROSS_FADE) {
                     assertEquals(0, scroll.getTranslateY(), "fades out in place");
                 }
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 assertNull(root.lookup(".sheet-scroll"), level.name());
             });
         }

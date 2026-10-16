@@ -16,7 +16,6 @@ import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
-import javafx.beans.value.ObservableValue;
 import javafx.collections.ListChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
@@ -506,48 +505,6 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Jumps every running slide and fade to its end, e.g. for a screenshot test
-     */
-    public void finishTransitions() {
-        finishPageMotion();
-        var root = MobileRoot.of(this);
-        if (root != null) {
-            root.finishTransitions();
-        }
-        for (Animation animation : List.copyOf(animations)) {
-            animation.jumpTo(animation.getTotalDuration());
-            animation.stop();
-        }
-        animations.clear();
-        if (Motion.isOn(this)) {
-            // a style pass without the transitions sets their end values
-            var sceneRoot = getScene().getRoot();
-            boolean off = sceneRoot.getPseudoClassStates().contains(MobileTheme.MOTION_OFF);
-            sceneRoot.pseudoClassStateChanged(MobileTheme.MOTION_OFF, true);
-            applyCss();
-            sceneRoot.pseudoClassStateChanged(MobileTheme.MOTION_OFF, off);
-        }
-    }
-
-    /**
-     * Plays a small animation within a page, e.g. a row fading in, that finishTransitions can end.
-     * Also one that is already running, e.g. a spring, which leaves once it finishes or stops.
-     */
-    public void play(Animation animation) {
-        animations.add(animation);
-        animation.statusProperty().addListener(new ChangeListener<>() {
-            @Override
-            public void changed(ObservableValue<? extends Animation.Status> status, Animation.Status before, Animation.Status now) {
-                if (now == Animation.Status.STOPPED) {
-                    animations.remove(animation);
-                    status.removeListener(this);
-                }
-            }
-        });
-        animation.play();
-    }
-
-    /**
      * The back button of a top bar, a chevron in the iOS theme and Material's arrow in the Android one
      */
     public IconButton backButton() {
@@ -1016,7 +973,7 @@ public class Shell extends StackPane {
         if (animated && Motion.isOn(this) && frame.getTranslateY() != to) {
             // the keyboard stays where it is, e.g. for the next field
             panMotion.getKeyFrames().setAll(new KeyFrame(PAN, new KeyValue(frame.translateYProperty(), to, Motion.STANDARD)));
-            play(panMotion);
+            panMotion.play();
         } else {
             frame.setTranslateY(to);
         }
@@ -1200,7 +1157,6 @@ public class Shell extends StackPane {
     // darkens the page under a slide on iOS
     private final Region pageDim = new Region();
     private final List<Tab> tabs = new ArrayList<>();
-    private final List<Animation> animations = new ArrayList<>();
     private final ReadOnlyObjectWrapper<Page> currentPage = new ReadOnlyObjectWrapper<>();
     private final ReadOnlyBooleanWrapper compact = new ReadOnlyBooleanWrapper();
     private final ReadOnlyObjectWrapper<WidthClass> widthClass = new ReadOnlyObjectWrapper<>(WidthClass.COMPACT);

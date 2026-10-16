@@ -174,7 +174,7 @@ public class PhotoViewer extends Region implements Overlay {
         state[DRAG_X] = 0;
         state[DRAG_Y] = 0;
         state[SHOWN] = 0;
-        // its motion style comes from CSS and decides the spring it opens on, the pulse lays it out
+        // styled as it joins, as MobileRoot.setContent does, and its motion style decides the spring it opens on
         applyCss();
         requestFocus();
         openFrom = Motion.isReduced(this) ? 1 : OPEN_FROM;
@@ -229,7 +229,7 @@ public class PhotoViewer extends Region implements Overlay {
         place();
     }
 
-    // jumps a running motion to where it goes, for Shell.finishTransitions
+    // jumps a running motion to where it goes
     void finishMotion() {
         chrome.set(chromeShowing ? 1 : 0);
         if (glide.getStatus() == Animation.Status.RUNNING) {

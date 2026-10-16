@@ -9,7 +9,6 @@ import javafx.beans.property.ReadOnlyDoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
-import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
@@ -81,7 +80,8 @@ public class MobileRoot extends Region {
             if (node != null) {
                 getChildren().add(0, node);
                 // styled now, so what its skins add in a second CSS pass is in the first frame instead of transitioned
-                // into, e.g. the outline and prompt of an outlined field on a new page
+                // into, e.g. the outline and prompt of an outlined field on a new page: a skin from -fx-skin is styled
+                // a pulse late, only one from createDefaultSkin gets the second pass at once (Control.doProcessCSS)
                 node.applyCss();
             }
         });
@@ -347,48 +347,6 @@ public class MobileRoot extends Region {
         }
     }
 
-    // jumps the keyboard, the running slide or fade of every sheet and popover and what play got to its end, for Shell.finishTransitions
-    void finishTransitions() {
-        if (keyboardMotion != null) {
-            keyboardMotion.jumpTo(keyboardMotion.getTotalDuration());
-            keyboardMotion.stop();
-            keyboardMotion = null;
-        }
-        for (Node overlay : overlays()) {
-            if (overlay instanceof ModalSheet sheet) {
-                sheet.finishMotion();
-            } else if (overlay instanceof SideSheet side) {
-                side.finishMotion();
-            } else if (overlay instanceof Popover popover) {
-                popover.finishMotion();
-            } else if (overlay instanceof SearchView search) {
-                search.finishMotion();
-            } else if (overlay instanceof PhotoViewer viewer) {
-                viewer.finishMotion();
-            }
-        }
-        for (Animation animation : List.copyOf(animations)) {
-            animation.jumpTo(animation.getTotalDuration());
-            animation.stop();
-        }
-        animations.clear();
-    }
-
-    // one in an overlay that finishTransitions ends, e.g. the bounce of a sheet's list, as Shell.play for a page's
-    void play(Animation animation) {
-        animations.add(animation);
-        animation.statusProperty().addListener(new ChangeListener<>() {
-            @Override
-            public void changed(ObservableValue<? extends Animation.Status> status, Animation.Status before, Animation.Status now) {
-                if (now == Animation.Status.STOPPED) {
-                    animations.remove(animation);
-                    status.removeListener(this);
-                }
-            }
-        });
-        animation.play();
-    }
-
     // A sheet stays a gap above the keyboard and a side sheet's body ends above it. Any other overlay places
     // itself by the keyboard, and its layer would not lay it out again at the same size.
     private void applyKeyboard() {
@@ -646,7 +604,6 @@ public class MobileRoot extends Region {
 
     private final ObjectProperty<Node> content = new SimpleObjectProperty<>(this, "content");
     private final Map<Layer, LayerRegion> layers = new EnumMap<>(Layer.class);
-    private final List<Animation> animations = new ArrayList<>();
     private final DoubleProperty keyboard = new SimpleDoubleProperty();
     private final ContextMenuPress contextMenuPress = ContextMenuPress.follow(this);
     private final EventHandler<KeyEvent> escape = this::onKeyReleased;

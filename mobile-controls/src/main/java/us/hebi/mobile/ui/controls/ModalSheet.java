@@ -70,7 +70,8 @@ class ModalSheet extends StackPane implements Overlay {
         var sheet = new ModalSheet(from, host, content, onClose);
         sheet.focusBefore = focusBefore;
         host.show(sheet);
-        // its motion style comes from CSS and decides what it is, where and how it comes in, and its padding
+        // styled as it joins, as MobileRoot.setContent does, and its motion style decides what it is, where and how it
+        // comes in, and its padding
         sheet.applyCss();
         sheet.appear();
         return sheet;
@@ -298,7 +299,7 @@ class ModalSheet extends StackPane implements Overlay {
         setPadding(new Insets(statusBar, 0, height <= 0 ? 0 : Math.max(0, height - sheetPadding + Shell.KEYBOARD_GAP), 0));
     }
 
-    // jumps a running slide to its end, for Shell.finishTransitions
+    // jumps a running slide to its end
     void finishMotion() {
         if (motion != null) {
             var end = motionEnd;

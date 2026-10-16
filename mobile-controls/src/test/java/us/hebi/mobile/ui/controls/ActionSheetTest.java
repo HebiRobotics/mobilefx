@@ -132,7 +132,7 @@ public class ActionSheetTest {
                     var sheet = new ActionSheet("ActionSheet", "Arm, 3 modules").action("Share", () -> {
                     });
                     sheet.showCentered(shell);
-                    shell.finishTransitions();
+                    FxPlatform.finishTransitions();
                     MobileRoot.of(shell).applyCss();
                     MobileRoot.of(shell).layout();
                     var body = (Region) sheet.lookup(".body");
@@ -146,7 +146,7 @@ public class ActionSheetTest {
                         assertEquals(393, body.getWidth(), at);
                     }
                     shell.closeSheet();
-                    shell.finishTransitions();
+                    FxPlatform.finishTransitions();
                 }
             });
         }
@@ -371,12 +371,12 @@ public class ActionSheetTest {
                 var modal = ModalSheet.of(sheet);
                 assertTrue(modal.motion instanceof SpringTransition, how + " Compose's spring with the default scheme");
                 assertTrue(modal.lookup(".sheet-scroll").getTranslateY() > 0, how + " comes up");
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 layOut(shell);
                 assertEquals(852, sceneY(sheet) + sheet.getHeight(), how + " at the bottom");
                 assertEquals(393, sheet.lookup(".body").getLayoutBounds().getWidth(), how);
                 shell.closeSheet();
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
             }
         });
     }

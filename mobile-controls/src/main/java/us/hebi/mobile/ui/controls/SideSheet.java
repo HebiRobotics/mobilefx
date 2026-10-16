@@ -257,8 +257,8 @@ public class SideSheet extends StackPane implements Overlay {
         }
         var root = MobileRoot.of(host);
         setKeyboard(root == null ? 0 : root.getKeyboard());
-        // its motion style comes from CSS and decides its motion and how the focus goes back, also for a sheet that
-        // closes before the next pulse
+        // styled as it joins, as MobileRoot.setContent does, and its motion style decides its motion and how the focus
+        // goes back, also for a sheet that closes before the next pulse
         applyCss();
     }
 
@@ -333,17 +333,6 @@ public class SideSheet extends StackPane implements Overlay {
             if (spring.getStatus() == Animation.Status.STOPPED) {
                 current = null;
                 end.run();
-            }
-        }
-    }
-
-    // jumps a running slide to where it goes, for Shell.finishTransitions
-    void finishMotion() {
-        if (current != null) {
-            stopMotion();
-            progress.set(motionTarget);
-            if (motionTarget == 0) {
-                remove();
             }
         }
     }

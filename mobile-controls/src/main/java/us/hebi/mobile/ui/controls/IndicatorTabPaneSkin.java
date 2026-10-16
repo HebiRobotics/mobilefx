@@ -4,10 +4,11 @@ import javafx.animation.Animation;
 import javafx.animation.Transition;
 import javafx.collections.FXCollections;
 import javafx.css.CssMetaData;
-import javafx.css.PseudoClass;
+import javafx.css.SimpleStyleableDoubleProperty;
 import javafx.css.SimpleStyleableObjectProperty;
 import javafx.css.StyleConverter;
 import javafx.css.Styleable;
+import javafx.css.StyleableDoubleProperty;
 import javafx.css.StyleableObjectProperty;
 import javafx.css.StyleableProperty;
 import javafx.event.Event;
@@ -43,6 +44,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 /**
@@ -54,8 +56,8 @@ import java.util.function.LongSupplier;
  * on to the next or previous tab as with ViewPager2, the indicator follows the finger and the content
  * changes once it lifts. iOS has no such swipe between segments. For -mobile-tab-mode fixed the tabs on
  * top share the header's width as Material 3's fixed tabs, for scrollable each is as wide as its label
- * (:scrollable), on Android at least the tab's -fx-min-width in a row that scrolls with the header area's
- * padding at its ends and brings the selected tab to the middle, as Compose's ScrollableTabRow.
+ * on Android at least -mobile-tab-scrollable-min-width with its padding in a row that scrolls with
+ * -mobile-tab-scrollable-padding at its ends and brings the selected tab to the middle, as Compose's ScrollableTabRow.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -104,6 +106,8 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         follow(control.getScene());
         registerChangeListener(control.sceneProperty(), obs -> follow(control.getScene()));
         registerChangeListener(mode, obs -> control.requestLayout());
+        registerChangeListener(edgePadding, obs -> control.requestLayout());
+        registerChangeListener(scrollableMinWidth, obs -> control.requestLayout());
         headerArea.addEventFilter(ScrollEvent.SCROLL, onScroll);
     }
 
@@ -125,7 +129,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         scroll.stop();
         rowWidth = 0;
         scrollRowTo(0);
-        getSkinnable().pseudoClassStateChanged(SCROLLABLE, false);
+        headers.setTranslateX(0);
         headerArea.removeEventFilter(ScrollEvent.SCROLL, onScroll);
         headers.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         headers.removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
@@ -160,7 +164,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         if (fixed) {
             shareWidth((w - headerArea.snappedLeftInset() - headerArea.snappedRightInset()) / count);
         } else if (rowScrolls) {
-            widenTo(((Region) headers.getChildrenUnmodifiable().getFirst()).getMinWidth());
+            widenTo(scrollableMinWidth.get());
         } else {
             restoreWidths();
         }
@@ -171,7 +175,10 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
             // edge, where its clip ends.
             headerArea.resize(w + HEADER_SPACER + 1 + tabsMenu.prefWidth(-1), headerArea.getHeight());
         }
-        rowWidth = rowScrolls ? snapSizeX(headerArea.snappedLeftInset() + headers.prefWidth(-1) + headerArea.snappedRightInset()) : 0;
+        // the padding at the row's ends, the tabs from after the first
+        double edge = rowScrolls ? snapSizeX(edgePadding.get()) : 0;
+        headers.setTranslateX(edge);
+        rowWidth = rowScrolls ? snapSizeX(headerArea.snappedLeftInset() + 2 * edge + headers.prefWidth(-1) + headerArea.snappedRightInset()) : 0;
         if (rowScrolls) {
             // all of the row, which never leaves TabPaneSkin's header too little room, moved under its clip
             headerArea.resize(Math.max(w, rowWidth) + HEADER_SPACER + 1 + tabsMenu.prefWidth(-1), headerArea.getHeight());
@@ -179,7 +186,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         scrollRowTo(rowScrolls ? rowScroll : 0);
     }
 
-    // Compose's minimum width of a scrollable tab, the header's -fx-min-width with its padding
+    // Compose's minimum width of a scrollable tab with its padding
     private void widenTo(double tabMinWidth) {
         TabPane pane = getSkinnable();
         if (!shared) {
@@ -269,15 +276,6 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     }
 
     private void laidOut() {
-        // after the pass that set the mode, a pseudo class set while the control's CSS is applied would stay unseen, and
-        // again before this pulse shows the tabs
-        boolean scrollable = mode.get() == Mode.SCROLLABLE;
-        if (scrollable != getSkinnable().getPseudoClassStates().contains(SCROLLABLE)) {
-            getSkinnable().pseudoClassStateChanged(SCROLLABLE, scrollable);
-            getSkinnable().applyCss();
-            getSkinnable().requestLayout();
-            getSkinnable().layout();
-        }
         int selected = selectedIndex();
         if (selected != target) {
             target = selected;
@@ -614,6 +612,9 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     private final StyleableObjectProperty<Span> span = new SimpleStyleableObjectProperty<>(SPAN, this, "span", DEFAULT_SPAN);
     private final StyleableObjectProperty<Mode> mode = new SimpleStyleableObjectProperty<>(MODE, this, "mode", DEFAULT_MODE);
+    // [px] of the scrollable row on Android at both ends, and a tab's least width there with its padding
+    private final StyleableDoubleProperty edgePadding = new SimpleStyleableDoubleProperty(EDGE_PADDING, this, "scrollablePadding", 0.0);
+    private final StyleableDoubleProperty scrollableMinWidth = new SimpleStyleableDoubleProperty(SCROLLABLE_MIN_WIDTH, this, "scrollableMinWidth", 0.0);
     // the pane's own tabMinWidth and tabMaxWidth while the fixed mode has set them
     private boolean shared;
     private double paneMinWidth;
@@ -647,7 +648,6 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     private static final double PRECISION = 0.001;
     // [px] of the row's scroll
     private static final double SCROLL_PRECISION = 0.1;
-    private static final PseudoClass SCROLLABLE = PseudoClass.getPseudoClass("scrollable");
     // [px/s] RecyclerView's minimum fling velocity, 50 dp/s
     private static final double MIN_FLING = 50;
     private static final Span DEFAULT_SPAN = Motion.ANDROID ? Span.LABEL : Span.TAB;
@@ -683,6 +683,9 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
             return control.getSkin() instanceof IndicatorTabPaneSkin skin ? skin.mode : Skins.detached(this);
         }
     };
+    private static final CssMetaData<TabPane, Number> EDGE_PADDING = sizeMetaData("-mobile-tab-scrollable-padding", skin -> skin.edgePadding);
+    private static final CssMetaData<TabPane, Number> SCROLLABLE_MIN_WIDTH = sizeMetaData("-mobile-tab-scrollable-min-width",
+            skin -> skin.scrollableMinWidth);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
@@ -691,7 +694,23 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         list.add(SCHEME);
         list.add(SPAN);
         list.add(MODE);
+        list.add(EDGE_PADDING);
+        list.add(SCROLLABLE_MIN_WIDTH);
         CSS_META_DATA = Collections.unmodifiableList(list);
+    }
+
+    private static CssMetaData<TabPane, Number> sizeMetaData(String name, Function<IndicatorTabPaneSkin, StyleableDoubleProperty> property) {
+        return new CssMetaData<>(name, StyleConverter.getSizeConverter(), 0.0) {
+            @Override
+            public boolean isSettable(TabPane control) {
+                return control.getSkin() instanceof IndicatorTabPaneSkin skin && !property.apply(skin).isBound();
+            }
+
+            @Override
+            public StyleableProperty<Number> getStyleableProperty(TabPane control) {
+                return control.getSkin() instanceof IndicatorTabPaneSkin skin ? property.apply(skin) : Skins.detached(this);
+            }
+        };
     }
 
 }

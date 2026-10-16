@@ -12,8 +12,8 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
@@ -82,15 +82,15 @@ public class LargeTitleTest {
             assertTrue(large.isVisible());
             fire(row, MouseEvent.MOUSE_RELEASED, y + 100);
             assertTrue(large.localToScene(0, 0).getY() > top, "on its way back");
-            shell.finishTransitions();
-            assertEquals(top, large.localToScene(0, 0).getY(), "the bounce ends with the shell's transitions");
+            FxPlatform.finishTransitions();
+            assertEquals(top, large.localToScene(0, 0).getY(), "back after the bounce");
         });
     }
 
     // UINavigationBar's large title shows whole or not at all once a finger lets go of the page without a fling,
     // Material's bars stay where they were let go
-    @Test
-    public void snapsOpenOrShutAtRestOnIos() throws Exception {
+    @TestFx
+    public void snapsOpenOrShutAtRestOnIos() {
         // [px] the finger drags up, of which the first step past the slop does not scroll, and where the page rests
         double[][] ios = {{30, 0}, {40, 52}, {70, 60}};
         double[][] android = {{30, 20}, {40, 30}};
@@ -112,10 +112,10 @@ public class LargeTitleTest {
                     return start;
                 });
                 // held still, so it does not fling
-                Thread.sleep(150);
+                FxPlatform.advance(Duration.millis(150));
                 FxPlatform.runAndWait(() -> {
                     fire(row, MouseEvent.MOUSE_RELEASED, y - drag[0]);
-                    shell.finishTransitions();
+                    FxPlatform.finishTransitions();
                     shell.layout();
                     var bar = page.getTopAppBar();
                     assertEquals(drag[1], Scrolling.getOffset(page.scroll), 0.5, platform + " at rest after " + drag[0]);

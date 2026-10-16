@@ -231,7 +231,7 @@ public class SearchViewTest {
         FxPlatform.runAndWait(() -> {
             bar.setExpanded(true);
             shell.push(page(new VBox()));
-            shell.finishTransitions();
+            FxPlatform.finishTransitions();
             assertFalse(bar.isExpanded());
             assertNull(view(shell.getScene()));
         });
@@ -350,9 +350,9 @@ public class SearchViewTest {
         });
     }
 
-    // Under full motion the view moves on its way, which the shell's finishTransitions ends, also on the way out
+    // Under full motion the view moves on its way, also on the way out
     @TestFx
-    public void movesAndEndsWithTheShellsTransitions() throws Exception {
+    public void movesOnItsWayInAndOut() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var bar = FxPlatform.runAndWait(SearchBar::new);
             var page = FxPlatform.runAndWait(() -> platform == MobileOs.IOS ? searchPage(bar, new Label("Below"))
@@ -369,7 +369,7 @@ public class SearchViewTest {
                 assertNotNull(view.motion, platform + " on its way");
                 scene.getRoot().layout();
                 assertEquals(before, inScene(row(bar)).getMinY(), 0.5, platform + " starts at the bar");
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 scene.getRoot().layout();
                 assertNull(view.motion, platform.name());
                 assertTrue(inScene(row(bar)).getMinY() < before, platform + " moved up");
@@ -377,7 +377,7 @@ public class SearchViewTest {
                 bar.setExpanded(false);
                 assertSame(view, view(scene), platform + " on its way out");
                 assertNotNull(view.motion, platform.name());
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 assertNull(view(scene), platform.name());
                 assertSame(bar, row(bar).getParent(), platform.name());
                 assertEquals(0, shell.pageOf(bar).getTranslateY(), platform.name());

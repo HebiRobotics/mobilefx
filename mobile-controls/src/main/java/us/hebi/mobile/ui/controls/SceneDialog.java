@@ -193,7 +193,7 @@ public class SceneDialog extends StackPane {
         this.onResult = onResult;
         focusBefore = MobileRoot.focusOwner(host);
         host.show(this);
-        // Its motion style comes from CSS and decides its motion. The stock ButtonBarSkin gives its default button the
+        // Styled as it joins, as MobileRoot.setContent does, and its motion style decides its motion. The stock ButtonBarSkin gives its default button the
         // focus as this pass makes it, which a hidden one cannot take.
         pane.setVisible(!(focusBefore instanceof TextInputControl));
         applyCss();

@@ -7371,6 +7371,8 @@ Text {
   -fx-skin: "us.hebi.mobile.ui.controls.IndicatorTabPaneSkin";
   -mobile-tab-indicator: label;
   -mobile-tab-mode: fixed;
+  -mobile-tab-scrollable-padding: 52px;
+  -mobile-tab-scrollable-min-width: 90px;
   -color-tab-track: transparent;
   -color-tab-indicator: -color-accent;
 }
@@ -7401,13 +7403,6 @@ Text {
 }
 .tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label, .type-label {
   -fx-font-size: 14px;
-}
-
-.tab-pane:scrollable > .tab-header-area {
-  -fx-padding: 0 52px;
-}
-.tab-pane:scrollable > .tab-header-area > .headers-region > .tab {
-  -fx-min-width: 90px;
 }
 
 .tab-pane.secondary {

@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The library's overlays on the root's layers: each on its own layer and none in the shell, back and Escape
  * from the top down, a navigation that leaves the dialog, the focus a sheet takes and gives back, on Android
- * without the keyboard, the focus that Android's alert leaves with a field, the bounce of a sheet's list that the shell's finishTransitions ends, the keyboard under
+ * without the keyboard, the focus that Android's alert leaves with a field, the bounce of a sheet's list, the keyboard under
  * a sheet without a shell, the drag that lets Android's sheet go and how it slides, and the error where there is no root.
  *
  * @author Florian Enner
@@ -413,9 +413,9 @@ public class RootOverlaysTest {
         }
     }
 
-    // a sheet's list is not below the shell, whose finishTransitions ends its bounce through the root
+    // a sheet's list, which is not below the shell, bounces past its end and back
     @TestFx
-    public void sheetsBounceEndsWithTheShellsTransitions() {
+    public void sheetsListBouncesBackToItsEnd() {
         FxPlatform.runAndWait(() -> {
             var shell = shell();
             var root = root(MobileOs.IOS, shell);
@@ -445,7 +445,7 @@ public class RootOverlaysTest {
             assertEquals(Animation.Status.RUNNING, bounce.getStatus(), "past its end");
             assertTrue(bounds(rows).getMinY() < rest.getMinY(), "past its end at " + bounds(rows));
 
-            shell.finishTransitions();
+            FxPlatform.finishTransitions();
             assertEquals(Animation.Status.STOPPED, bounce.getStatus());
             assertEquals(rest, bounds(rows), "back at its end");
         });

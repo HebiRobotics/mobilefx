@@ -225,15 +225,18 @@ public class FxPlatform {
     }
 
     /**
-     * The pulses while the calling thread sleeps, which must therefore not be the FX thread. Any running animation
-     * pulses about 18 times in 300 ms.
+     * The pulses while the calling thread sleeps, in a {@link TestFx} the frames of the duration that asked for one.
+     * Any running animation pulses about 18 times in 300 ms.
      */
     public static int countPulses(Scene scene, Duration duration) throws InterruptedException {
-        offFxThread();
         var pulses = new AtomicInteger();
         Runnable pulsed = pulses::incrementAndGet;
         runAndWait(() -> scene.addPostLayoutPulseListener(pulsed));
-        Thread.sleep((long) duration.toMillis());
+        if (Platform.isFxApplicationThread()) {
+            advance(duration);
+        } else {
+            Thread.sleep((long) duration.toMillis());
+        }
         runAndWait(() -> scene.removePostLayoutPulseListener(pulsed));
         return pulses.get();
     }
@@ -285,6 +288,23 @@ public class FxPlatform {
     }
 
     /**
+     * Steps frames until one asks for no pulse, past every running motion and CSS transition, in a {@link TestFx}
+     */
+    public static void finishTransitions() {
+        if (!Platform.isFxApplicationThread()) {
+            throw new IllegalStateException("steps the time of a @TestFx only");
+        }
+        long stepped = 0;
+        do {
+            if (stepped > FINISH_NANOS) {
+                throw new IllegalStateException("still moving after " + FINISH_NANOS / 1_000_000_000 + " s of stepped time");
+            }
+            frame();
+            stepped += FRAME_NANOS;
+        } while (isPulseDue());
+    }
+
+    /**
      * Whether the pulses of a {@link TestFx} run only when it steps them, not also from the toolkit's timer whenever a
      * nested loop of runQueued lets them in. On the FX thread.
      */
@@ -311,7 +331,7 @@ public class FxPlatform {
         runQueued();
         try {
             var toolkit = Toolkit.getToolkit();
-            if (ANIMATION_RUNNABLE.get(toolkit) != null || PULSE_REQUESTED.getBoolean(NEXT_PULSE_REQUESTED.get(toolkit))) {
+            if (isPulseDue()) {
                 try {
                     ANIMATION_PULSE.invoke(toolkit, false);
                 } catch (InvocationTargetException e) {
@@ -329,6 +349,16 @@ public class FxPlatform {
         runQueued();
     }
 
+    // a running animation or a scene that asked for a pulse
+    private static boolean isPulseDue() {
+        try {
+            var toolkit = Toolkit.getToolkit();
+            return ANIMATION_RUNNABLE.get(toolkit) != null || PULSE_REQUESTED.getBoolean(NEXT_PULSE_REQUESTED.get(toolkit));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     // A window that shrinks while it reaches past the headless screen of 1000 x 1000, e.g. a popup at its edge, clears its
     // old area in a frame buffer of that width without clipping it (HeadlessWindow.clearRect, JavaFX 27). The
     // toolkit's own pulses log it and go on.
@@ -342,13 +372,6 @@ public class FxPlatform {
         var key = new Object();
         Platform.runLater(() -> Platform.exitNestedEventLoop(key, null));
         Platform.enterNestedEventLoop(key);
-    }
-
-    // a wait on the clock would block the pulses it waits for
-    private static void offFxThread() {
-        if (Platform.isFxApplicationThread()) {
-            throw new IllegalStateException("waits on the wall clock, which a @TestFx cannot");
-        }
     }
 
     private static RuntimeException unchecked(Throwable error) {
@@ -366,6 +389,7 @@ public class FxPlatform {
 
     private static final int PULSE_ROUNDS = 2;
     private static final long FRAME_NANOS = 1_000_000_000L / 60;
+    private static final long FINISH_NANOS = 10_000_000_000L;
     // QuantumToolkit's pulse without the rendering: the animations, then the scenes; and whether one is due, a running
     // animation or a scene that asked for one
     private static final Method ANIMATION_PULSE;

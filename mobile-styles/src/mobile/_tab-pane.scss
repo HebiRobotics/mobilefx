@@ -44,6 +44,8 @@ $color-indicator: segment.$color-bg-selected !default;
   -fx-skin: "us.hebi.mobile.ui.controls.IndicatorTabPaneSkin";
   -mobile-tab-indicator: $indicator;
   -mobile-tab-mode: $mode;
+  -mobile-tab-scrollable-padding: $scrollable-edge-padding;
+  -mobile-tab-scrollable-min-width: $scrollable-min-width;
   -color-tab-track: $color-track;
   -color-tab-indicator: $color-indicator;
 
@@ -111,14 +113,6 @@ $color-indicator: segment.$color-bg-selected !default;
     }
   }
 } @else {
-  .tab-pane:scrollable > .tab-header-area {
-    -fx-padding: 0 $scrollable-edge-padding;
-
-    > .headers-region > .tab {
-      -fx-min-width: $scrollable-min-width;
-    }
-  }
-
   // the selected label in the text's colour, the indicator square under the whole tab
   .tab-pane.secondary {
     -mobile-tab-indicator: underline;

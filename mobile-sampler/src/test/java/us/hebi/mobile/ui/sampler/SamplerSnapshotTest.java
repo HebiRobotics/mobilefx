@@ -22,13 +22,13 @@ import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.FxPlatform;
 import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
 import us.hebi.mobile.ui.controls.MobileTheme.Appearance;
 import us.hebi.mobile.ui.controls.Shell;
+import us.hebi.mobile.ui.controls.TestFx;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -88,7 +88,7 @@ public class SamplerSnapshotTest {
         });
     }
 
-    @Test
+    @TestFx
     public void snapshotEveryPageInEveryTheme() throws Exception {
         var problems = new ArrayList<String>();
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
@@ -130,7 +130,7 @@ public class SamplerSnapshotTest {
                         FxPlatform.runAndWait(() -> {
                             var shell = (Shell) content.lookup(".shell");
                             shell.select(tab);
-                            shell.finishTransitions();
+                            FxPlatform.finishTransitions();
                         });
                         FxPlatform.waitForEvents();
                         String name = page.getName() + " - " + tab;

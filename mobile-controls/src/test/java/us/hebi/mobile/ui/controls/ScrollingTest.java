@@ -414,9 +414,9 @@ public class ScrollingTest {
         });
     }
 
-    // e.g. for a snapshot of the harness, a fling into the end rests at it
+    // a fling rests where it ends, one into the end at it
     @TestFx
-    public void finishTransitionsEndsAFling() throws Exception {
+    public void flingRestsWhereItEnds() throws Exception {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -429,7 +429,7 @@ public class ScrollingTest {
                 var scrolling = flick(scroll, 3000, 16, 1, 0);
                 double released = Scrolling.getOffset(scroll);
                 assertTrue(scrolling.fling.running, platform + " flung");
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 assertFalse(scrolling.fling.running, platform.name());
                 assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
                 assertEquals(nativeDistance(platform, 3000), Scrolling.getOffset(scroll) - released, WAY_TOLERANCE, platform + " where it ends");
@@ -439,9 +439,9 @@ public class ScrollingTest {
                 scrollTo(scroll, range - 100 - 3000 * 16 * TOUCH_NANOS * 1E-9);
                 flick(scroll, 3000, 16, 1, 0);
                 assertTrue(scrolling.fling.running, platform + " flung");
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 assertFalse(scrolling.fling.running, platform.name());
-                assertEquals(Animation.Status.STOPPED, scrolling.bounce.getStatus(), platform + " no bounce");
+                assertEquals(Animation.Status.STOPPED, scrolling.bounce.getStatus(), platform + " at rest");
                 assertEquals(range, Scrolling.getOffset(scroll), 1E-6, platform + " at the end");
                 assertEquals(0, pastTheEdge(scroll.getContent()), 0, platform.name());
             }

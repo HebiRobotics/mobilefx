@@ -696,8 +696,7 @@ public final class MobileTheme {
 
     private static final PseudoClass IOS = PseudoClass.getPseudoClass("ios");
     private static final PseudoClass ANDROID = PseudoClass.getPseudoClass("android");
-    // also for Motion.isReduced and isCrossFade, and Shell.finishTransitions, whose style pass sets the transitions'
-    // end values. CROSS_FADE sets both of the first two.
+    // also for Motion.isReduced and isCrossFade. CROSS_FADE sets both of the first two.
     static final PseudoClass MOTION_REDUCED = PseudoClass.getPseudoClass("motion-reduced");
     static final PseudoClass MOTION_CROSS_FADE = PseudoClass.getPseudoClass("motion-cross-fade");
     static final PseudoClass MOTION_OFF = PseudoClass.getPseudoClass("motion-off");

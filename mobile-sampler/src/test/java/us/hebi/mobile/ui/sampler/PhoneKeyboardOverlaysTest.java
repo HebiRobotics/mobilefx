@@ -20,13 +20,13 @@ import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.FxPlatform;
 import us.hebi.mobile.ui.controls.ListItem;
 import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
 import us.hebi.mobile.ui.controls.Shell;
+import us.hebi.mobile.ui.controls.TestFx;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -71,7 +71,7 @@ public class PhoneKeyboardOverlaysTest {
         });
     }
 
-    @Test
+    @TestFx
     public void sheetStaysAboveTheKeyboard() throws Exception {
         for (Phone phone : Phone.values()) {
             var sampler = new PhoneSampler(phone, "Stacked overlays");
@@ -93,7 +93,7 @@ public class PhoneKeyboardOverlaysTest {
         }
     }
 
-    @Test
+    @TestFx
     public void dialogStaysAboveTheKeyboard() throws Exception {
         for (Phone phone : Phone.values()) {
             var sampler = new PhoneSampler(phone, "Stacked overlays");
@@ -124,7 +124,7 @@ public class PhoneKeyboardOverlaysTest {
         }
     }
 
-    @Test
+    @TestFx
     public void sideSheetEndsAtTheKeyboard() throws Exception {
         for (Phone phone : Phone.values()) {
             var sampler = new PhoneSampler(phone, "Stacked overlays");
@@ -146,7 +146,7 @@ public class PhoneKeyboardOverlaysTest {
 
     // The S20's window pans by just enough that the focused field's bottom sits on the keyboard, top bar and tab bar
     // included, and back when the keyboard goes or a field above it takes the focus
-    @Test
+    @TestFx
     public void androidPansAPageThatCannotScroll() throws Exception {
         var phone = Phone.GALAXY_S20;
         var sampler = new PhoneSampler(phone, "Keyboard pan");
@@ -209,7 +209,7 @@ public class PhoneKeyboardOverlaysTest {
     }
 
     // a page that scrolls is lifted and scrolls its field above the keyboard, and UIKit moves nothing
-    @Test
+    @TestFx
     public void scrollingPageAndIosDoNotPan() throws Exception {
         var scrolling = new PhoneSampler(Phone.GALAXY_S20, "Bars");
         var scrolled = scrolling.focus("Note");
@@ -232,7 +232,7 @@ public class PhoneKeyboardOverlaysTest {
 
     // MaterialAlertDialog without a field leaves the IME up and the window panned (S20): the field keeps the focus
     // while the alert shows above the keyboard and after OK, and the platform library hears of no focus change
-    @Test
+    @TestFx
     public void androidAlertLeavesTheKeyboardAndThePan() throws Exception {
         var phone = Phone.GALAXY_S20;
         var sampler = new PhoneSampler(phone, "Keyboard pan");
@@ -288,7 +288,7 @@ public class PhoneKeyboardOverlaysTest {
     // A tap on a row leaves the focus with the field, the sheet or dialog takes it and gives it back when it closes:
     // on the S20 through the app's hook into the platform library, which leaves the keyboard down until a tap on the
     // field, on the iPhone as any focus, which brings the keyboard back. The S20's alert never takes it.
-    @Test
+    @TestFx
     public void focusComesBackToTheFieldUnderASheet() throws Exception {
         for (Phone phone : Phone.values()) {
             for (String overlay : phone.platform == MobileOs.ANDROID ? new String[]{"Sheet"} : new String[]{"Sheet", "Dialog"}) {
@@ -308,7 +308,7 @@ public class PhoneKeyboardOverlaysTest {
                     sampler.hideKeyboard();
                     FxPlatform.runAndWait(() -> {
                         assertTrue(sampler.root.back(), phone + " " + overlay);
-                        sampler.shell.finishTransitions();
+                        FxPlatform.finishTransitions();
                     });
                     // a dialog fades out by itself
                     FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> note.getScene().getFocusOwner() == note));
@@ -325,7 +325,7 @@ public class PhoneKeyboardOverlaysTest {
 
     // The library's dismissal where nothing scrolls (fable-decisions-5, 6a): a tap beside the controls takes the focus
     // from the field, which hides the keyboard, a drag there keeps it as a drag on a page that scrolls does
-    @Test
+    @TestFx
     public void tapBesideTheRowsHidesTheKeyboard() throws Exception {
         for (Phone phone : Phone.values()) {
             var sampler = new PhoneSampler(phone, "Keyboard pan");
@@ -354,7 +354,7 @@ public class PhoneKeyboardOverlaysTest {
     }
 
     // The "Edit menu" page in MobileSampler's scroll, whose pane takes the focus at a tap beside the field
-    @Test
+    @TestFx
     public void tapBesideAFieldInTheScrollHidesTheKeyboard() throws Exception {
         for (Phone phone : Phone.values()) {
             var scroll = FxPlatform.runAndWait(() -> {
@@ -417,7 +417,7 @@ public class PhoneKeyboardOverlaysTest {
         Bounds openAndFocus(String row, String selector) throws Exception {
             FxPlatform.runAndWait(() -> tap(row(root, row)));
             FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(shell::finishTransitions);
+            FxPlatform.finishTransitions();
             // a dialog scales and fades in by itself
             FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> {
                 var shown = root.lookup(selector);

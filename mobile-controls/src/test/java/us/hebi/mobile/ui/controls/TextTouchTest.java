@@ -1042,7 +1042,7 @@ public class TextTouchTest {
 
     // Android's knob under the finger, once it has its size
     private static boolean isGrown(Scene scene, String end) {
-        ((MobileRoot) scene.getRoot()).finishTransitions();
+        FxPlatform.finishTransitions();
         return shownHandle(scene, end).lookup(".knob").getScaleX() > 1;
     }
 
@@ -1139,7 +1139,7 @@ public class TextTouchTest {
                         touch(scene, MouseEvent.MOUSE_PRESSED, grab);
                         if (motion) {
                             assertTrue(knob.getBoundsInParent().getWidth() < 32, name + " " + end + " on its way");
-                            root.finishTransitions();
+                            FxPlatform.finishTransitions();
                         }
                         var grown = knob.getBoundsInParent();
                         if (platform == MobileOs.IOS) {
@@ -1152,7 +1152,7 @@ public class TextTouchTest {
                         }
                         touch(scene, MouseEvent.MOUSE_RELEASED, grab);
                         if (motion) {
-                            root.finishTransitions();
+                            FxPlatform.finishTransitions();
                         }
                         assertEquals(rest, knob.getBoundsInParent(), name + " " + end + " back after the lift");
                     }
@@ -1169,19 +1169,19 @@ public class TextTouchTest {
                 });
                 FxPlatform.waitForEvents();
                 FxPlatform.runAndWait(() -> {
-                    root.finishTransitions();
+                    FxPlatform.finishTransitions();
                     var knob = shownHandle(scene, "insertion").lookup(".knob");
                     var rest = knob.getBoundsInParent();
                     Point2D grab = center(knob);
                     touch(scene, MouseEvent.MOUSE_PRESSED, grab);
-                    root.finishTransitions();
+                    FxPlatform.finishTransitions();
                     assertEquals(rest, knob.getBoundsInParent(), name + " insertion keeps its size");
                     touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(at(field, 8).getX() - at(field, 4).getX(), 0));
-                    root.finishTransitions();
+                    FxPlatform.finishTransitions();
                     assertEquals(8, field.getCaretPosition());
                     assertEquals(rest, knob.getBoundsInParent(), name + " insertion while it is dragged");
                     touch(scene, MouseEvent.MOUSE_RELEASED, grab);
-                    root.finishTransitions();
+                    FxPlatform.finishTransitions();
                     assertEquals(rest, knob.getBoundsInParent(), name + " insertion back after the lift");
                 });
                 hidePopups();
@@ -1236,7 +1236,8 @@ public class TextTouchTest {
                 Point2D offset = new Point2D(dx, dy);
                 FxPlatform.runAndWait(() -> {
                     field.selectRange(0, 3);
-                    Node[] knobs = {field.lookup(".text-handle.start > .knob"), field.lookup(".text-handle.end > .knob")};
+                    FxPlatform.layoutPulse(scene);
+                    Node[] knobs ={field.lookup(".text-handle.start > .knob"), field.lookup(".text-handle.end > .knob")};
                     Node[] targets = {field.lookup(".text-handle.start > .target"), field.lookup(".text-handle.end > .target")};
                     Point2D finger = center(knobs[0]).add(offset);
                     boolean onStart = targets[0].localToScene(targets[0].getBoundsInLocal()).contains(finger);
@@ -1378,7 +1379,10 @@ public class TextTouchTest {
         tap(field, at(field, 4));
         var insertion = FxPlatform.runAndWait(() -> field.lookup(".text-handle.insertion"));
         assertFalse(FxPlatform.runAndWait(insertion::isVisible), "e.g. a spinner's value");
-        FxPlatform.runAndWait(() -> field.setEditable(true));
+        FxPlatform.runAndWait(() -> {
+            field.setEditable(true);
+            FxPlatform.layoutPulse(field.getScene());
+        });
         assertTrue(FxPlatform.runAndWait(insertion::isVisible), "once it can be typed");
     }
 
@@ -1644,6 +1648,7 @@ public class TextTouchTest {
             assertEquals(new IndexRange(7, 12), area.getSelection(), "the finger scrolls");
             double moved = at(area, 12).getY() - word;
             assertTrue(moved > 10, "past the top by " + moved);
+            FxPlatform.layoutPulse(scene);
             assertEquals(moved, center(knob).getY() - handle, 0.5, "the end's handle with the text");
             fire(content, MouseEvent.MOUSE_RELEASED, finger.add(0, 60));
         });
@@ -2253,6 +2258,7 @@ public class TextTouchTest {
                 var before = sceneBounds(knob);
                 // a frame of its slide
                 sheet.setTranslateY(sheet.getTranslateY() + 37);
+                FxPlatform.layoutPulse(sheet.getScene());
                 var moved = sceneBounds(knob);
                 assertEquals(before.getMinY() + 37, moved.getMinY(), 1, platform + " the knob slides with the sheet");
                 assertEquals(before.getMinX(), moved.getMinX(), 1e-9, platform.name());
@@ -2359,7 +2365,7 @@ public class TextTouchTest {
                     }
                     awaitMenu();
                     FxPlatform.runAndWait(() -> {
-                        ((MobileRoot) scene.getRoot()).finishTransitions();
+                        FxPlatform.finishTransitions();
                         var bar = sceneBounds(textMenu());
                         var line = sceneBounds(field.lookup(".text"));
                         double top = line.getMinY();
@@ -2414,7 +2420,7 @@ public class TextTouchTest {
                 });
                 awaitMenu();
                 FxPlatform.runAndWait(() -> {
-                    ((MobileRoot) scene.getRoot()).finishTransitions();
+                    FxPlatform.finishTransitions();
                     var bar = sceneBounds(textMenu());
                     double keyboardTop = scene.getHeight() - KEYBOARD;
                     if (area && ios) {
@@ -2457,7 +2463,7 @@ public class TextTouchTest {
             });
             awaitMenu();
             FxPlatform.runAndWait(() -> {
-                ((MobileRoot) scene.getRoot()).finishTransitions();
+                FxPlatform.finishTransitions();
                 var bar = sceneBounds(textMenu());
                 var viewport = sceneBounds(area.lookup(".viewport"));
                 double top = Math.max(viewport.getMinY(), sceneBounds(area.lookup(".text")).getMinY());
@@ -2607,7 +2613,7 @@ public class TextTouchTest {
             });
             assertFalse(menuItems().isEmpty(), platform + " menu shown");
             double above = FxPlatform.runAndWait(() -> {
-                ((MobileRoot) scene.getRoot()).finishTransitions();
+                FxPlatform.finishTransitions();
                 return sceneBounds(field.lookup(".text")).getMinY() - sceneBounds(textMenu()).getMaxY();
             });
 
@@ -2618,7 +2624,7 @@ public class TextTouchTest {
             }), platform + " hidden while the page moves");
             awaitMenu();
             FxPlatform.runAndWait(() -> {
-                ((MobileRoot) scene.getRoot()).finishTransitions();
+                FxPlatform.finishTransitions();
                 var line = sceneBounds(field.lookup(".text"));
                 assertEquals(line.getMinY() - above, sceneBounds(textMenu()).getMaxY(), 0.51, platform + " back above the selection where it rests");
             });
@@ -2779,7 +2785,7 @@ public class TextTouchTest {
         awaitMenu();
         assertEquals(List.of("Paste", "Select", "Select All"), menuItems());
         FxPlatform.runAndWait(() -> {
-            root.finishTransitions();
+            FxPlatform.finishTransitions();
             assertEquals(1, textMenu().getOpacity());
             // a tap elsewhere closes it
             touch(scene, MouseEvent.MOUSE_PRESSED, new Point2D(150, 350));
@@ -2798,7 +2804,7 @@ public class TextTouchTest {
             assertEquals(new IndexRange(4, 12), field.getSelection(), "the word");
             // the word's menu at once, fading in
             assertEquals(0, textMenu().getOpacity(), "faint at first");
-            root.finishTransitions();
+            FxPlatform.finishTransitions();
             assertEquals(1, textMenu().getOpacity());
         });
         assertEquals(List.of("Cut", "Copy", "Paste"), menuItems());
@@ -2872,7 +2878,7 @@ public class TextTouchTest {
             var first = drawn(lens);
             assertEquals(at(field, 8).getX(), first.getCenterX(), 1, "first on the dragged end");
             assertEquals(sceneBounds(text).getCenterY(), first.getCenterY(), 1, "on its line");
-            root.finishTransitions();
+            FxPlatform.finishTransitions();
             assertEquals(1, lens.getScaleX());
             assertEquals(1, lens.getOpacity());
             var bounds = drawn(lens);
@@ -2981,7 +2987,7 @@ public class TextTouchTest {
                 }
                 assertTrue(widest > 1.05 * 117, "wider than its width for a while: " + widest);
                 assertEquals(86, highest, 0.01, "not higher than its height");
-                ((MobileRoot) scene.getRoot()).finishTransitions();
+                FxPlatform.finishTransitions();
                 var rest = drawn(lens);
                 assertEquals(117, rest.getWidth(), 0.01);
                 assertEquals(86, rest.getHeight(), 0.01);
@@ -3013,7 +3019,7 @@ public class TextTouchTest {
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> lens(scene) != null));
         FxPlatform.runAndWait(() -> {
             var lens = lens(scene);
-            ((MobileRoot) scene.getRoot()).finishTransitions();
+            FxPlatform.finishTransitions();
             var text = (Text) field.lookup(".text");
             assertEquals(8, field.getCaretPosition());
             assertFalse(lens.getPseudoClassStates().contains(PseudoClass.getPseudoClass("handle")));
@@ -3139,7 +3145,7 @@ public class TextTouchTest {
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> lens(scene) != null));
         FxPlatform.runAndWait(() -> {
             var lens = lens(scene);
-            ((MobileRoot) scene.getRoot()).finishTransitions();
+            FxPlatform.finishTransitions();
             var place = drawn(lens);
             for (double offset : above) {
                 touch(scene, MouseEvent.MOUSE_DRAGGED, finger.add(0, -offset));
@@ -3326,7 +3332,7 @@ public class TextTouchTest {
                     Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
                     touch(scene, MouseEvent.MOUSE_PRESSED, grab);
                     FxPlatform.layoutPulse(scene);
-                    root.finishTransitions();
+                    FxPlatform.finishTransitions();
                     var lens = lens(scene);
                     assertNotNull(lens, platform.toString());
                     assertEquals(30, drawn(lens).getMinY(), 0.51, platform + " at the status bar's lower edge");

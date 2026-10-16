@@ -1,6 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.animation.FadeTransition;
+import javafx.application.Platform;
 import javafx.event.EventHandler;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
@@ -42,6 +43,7 @@ final class TextMenu {
         popup.setHideOnEscape(true);
         popup.setConsumeAutoHidingEvents(false);
         LayoutHooks.install(host, null, this::placeOnLayer);
+        LayoutHooks.install(bar, this::fillWindow, this::placeWindow);
     }
 
     /**
@@ -95,6 +97,12 @@ final class TextMenu {
     // UIKit's next page of items or the last one, in place
     private void turn(int pages) {
         page += pages;
+        if (root == null && popup.isShowing()) {
+            // the styled bar fills the page in the next pulse
+            windowPhase = WINDOW_FILLING;
+            Platform.requestNextPulse();
+            return;
+        }
         place();
     }
 
@@ -207,7 +215,7 @@ final class TextMenu {
             fade.setDuration(Motion.IOS_TEXT_MENU_FADE);
             fade.setFromValue(0);
             fade.setToValue(1);
-            root.play(fade);
+            fade.play();
         } else {
             bar.setOpacity(1);
         }
@@ -258,7 +266,6 @@ final class TextMenu {
         if (root != null) {
             hide();
         }
-        var scene = control.getScene();
         if (!popup.getContent().contains(bar)) {
             host.set(null);
             bar.setPickOnBounds(true);
@@ -268,10 +275,35 @@ final class TextMenu {
         if (!popup.isShowing()) {
             popup.show(control, anchor.getCenterX(), anchor.getMinY());
         }
-        // a window of its own, which is placed from the bar's size before its scene pulses
-        bar.applyCss();
-        fill(scene.getWidth() - 2 * (ios ? MARGIN : ANDROID_SIDE_MARGIN));
-        bar.autosize();
+        // A window of its own, hidden in the frame that styles the bar. The next one fills the page before its CSS pass,
+        // sizes the bar in its layout and places the window after it.
+        windowAnchor = anchor;
+        windowPhase = WINDOW_STYLING;
+        bar.setOpacity(0);
+    }
+
+    // pre-layout hook of the bar's scene
+    private void fillWindow() {
+        if (windowPhase == WINDOW_FILLING) {
+            windowPhase = WINDOW_PLACING;
+            fill(control.getScene().getWidth() - 2 * (ios ? MARGIN : ANDROID_SIDE_MARGIN));
+        }
+    }
+
+    // post-layout hook of the bar's scene
+    private void placeWindow() {
+        if (windowPhase == WINDOW_STYLING) {
+            windowPhase = WINDOW_FILLING;
+            Platform.requestNextPulse();
+        } else if (windowPhase == WINDOW_PLACING) {
+            windowPhase = WINDOW_NONE;
+            placeWindow(control, windowAnchor, ios);
+            bar.setOpacity(1);
+        }
+    }
+
+    private void placeWindow(TextInputControl control, Bounds anchor, boolean ios) {
+        var scene = control.getScene();
         var window = scene.getWindow();
         double sceneX = window.getX() + scene.getX();
         double sceneY = window.getY() + scene.getY();
@@ -291,6 +323,7 @@ final class TextMenu {
     }
 
     void hide() {
+        windowPhase = WINDOW_NONE;
         if (popup.isShowing()) {
             popup.hide();
         }
@@ -390,7 +423,14 @@ final class TextMenu {
     // a page to fill in the next layout and a place to take after it
     private boolean paging;
     private boolean placing;
+    // the Popup's way to its place, and the selection's bounds on the screen it goes by
+    private int windowPhase;
+    private Bounds windowAnchor;
 
+    private static final int WINDOW_NONE = 0;
+    private static final int WINDOW_STYLING = 1;
+    private static final int WINDOW_FILLING = 2;
+    private static final int WINDOW_PLACING = 3;
     // between the window and the text or a handle
     private static final double GAP = 8;
     // from the edges of the scene

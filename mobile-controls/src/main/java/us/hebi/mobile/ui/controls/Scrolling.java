@@ -548,26 +548,11 @@ public class Scrolling {
         } else {
             settle.animateTo(Motion.TITLE_SNAP, to, velocity);
         }
-        endWithTransitions(settle);
     }
 
     private MobileTheme.AndroidMotion scheme() {
         return scroll instanceof ScrollPane pane && pane.getSkin() instanceof ScrollingScrollPaneSkin skin
                 ? skin.getScheme() : MobileTheme.AndroidMotion.STANDARD;
-    }
-
-    // the shell above ends a running spring or fling in its finishTransitions, the root above that of a sheet's or a popover's scroller
-    private void endWithTransitions(Animation animation) {
-        if (animation.getStatus() != Animation.Status.RUNNING) {
-            return;
-        }
-        var shell = Shell.of(scroll);
-        var root = MobileRoot.of(scroll);
-        if (shell != null) {
-            shell.play(animation);
-        } else if (root != null) {
-            root.play(animation);
-        }
     }
 
     private boolean isInsideNested(MouseEvent event) {
@@ -786,7 +771,6 @@ public class Scrolling {
         bounceSide = Math.signum(from != 0 ? from : velocity);
         bounce.set(from);
         bounce.animateTo(android ? Motion.STRETCH : ios, 0, velocity);
-        endWithTransitions(bounce);
     }
 
     private void bounced(double value) {
@@ -1017,7 +1001,6 @@ public class Scrolling {
             setCycleDuration(Duration.seconds(curve.seconds(way)));
             playFromStart();
             running = true;
-            endWithTransitions(this);
         }
 
         @Override
@@ -1048,7 +1031,7 @@ public class Scrolling {
                 outer.fling.start(velocity, Scrolling.this);
                 return;
             }
-            // a jump to the end, e.g. of finishTransitions, rests at the edge, and one that goes on for a scroller inside
+            // a jump to the end rests at the edge, and one that goes on for a scroller inside
             // does not go past it (Compose's SideEffect scroll)
             if (moved && fraction < 1 && target.atEdge(way) && (handedBy != null || bouncesAt(way, false))) {
                 stop();

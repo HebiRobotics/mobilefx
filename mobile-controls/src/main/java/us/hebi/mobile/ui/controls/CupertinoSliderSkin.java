@@ -1,8 +1,10 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.beans.InvalidationListener;
+import javafx.collections.ListChangeListener;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
+import javafx.scene.Node;
 import javafx.scene.control.Slider;
 import javafx.scene.control.skin.SliderSkin;
 import javafx.scene.input.MouseEvent;
@@ -31,6 +33,7 @@ public class CupertinoSliderSkin extends SliderSkin {
         track = Skins.part(this, "track");
         thumb = Skins.part(this, "thumb");
         addActiveTrack();
+        getChildren().addListener(onChildren);
         track.addEventFilter(MouseEvent.ANY, onTrackMouse);
         control.addEventFilter(MouseEvent.ANY, onMouse);
         // SliderSkin moves the thumb without a layout pass when the value changes
@@ -41,6 +44,7 @@ public class CupertinoSliderSkin extends SliderSkin {
 
     @Override
     public void dispose() {
+        getChildren().removeListener(onChildren);
         track.removeEventFilter(MouseEvent.ANY, onTrackMouse);
         getSkinnable().removeEventFilter(MouseEvent.ANY, onMouse);
         thumb.layoutXProperty().removeListener(onThumbMoved);
@@ -62,7 +66,6 @@ public class CupertinoSliderSkin extends SliderSkin {
         } finally {
             inLayout = false;
         }
-        addActiveTrack();
         placeActiveTrack();
     }
 
@@ -105,6 +108,13 @@ public class CupertinoSliderSkin extends SliderSkin {
     private void addActiveTrack() {
         if (!getChildren().contains(active)) {
             getChildren().add(getChildren().indexOf(track) + 1, active);
+        }
+    }
+
+    // the clear leaves no track to go above, so the part returns with the track
+    private void childrenChanged() {
+        if (getChildren().contains(track)) {
+            addActiveTrack();
         }
     }
 
@@ -165,6 +175,7 @@ public class CupertinoSliderSkin extends SliderSkin {
     private final EventHandler<MouseEvent> onTrackMouse = this::handleTrack;
     private final EventHandler<MouseEvent> onMouse = this::handleMouse;
     private final InvalidationListener onThumbMoved = obs -> thumbMoved();
+    private final ListChangeListener<Node> onChildren = change -> childrenChanged();
     private boolean inLayout;
     private boolean grabbed;
     private double pressAlong;

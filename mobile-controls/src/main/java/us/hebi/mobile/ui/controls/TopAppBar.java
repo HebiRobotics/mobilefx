@@ -1,6 +1,5 @@
 package us.hebi.mobile.ui.controls;
 
-import javafx.animation.Animation;
 import javafx.animation.Interpolator;
 import javafx.animation.Transition;
 import javafx.beans.DefaultProperty;
@@ -323,7 +322,6 @@ public class TopAppBar extends HBox {
             snapBar();
         } else {
             barFling.start(way);
-            play(barFling);
         }
     }
 
@@ -345,15 +343,6 @@ public class TopAppBar extends HBox {
             barSnap.animateTo(spring, to, 0);
         } else {
             barSnap.animateTo(to, Motion.topAppBarSnap(Math.abs(to - heightOffset), getHeight()), Motion.DECELERATE);
-        }
-        play(barSnap);
-    }
-
-    // so that the shell's finishTransitions ends it
-    private void play(Animation animation) {
-        var shell = Shell.of(this);
-        if (shell != null && animation.getStatus() == Animation.Status.RUNNING) {
-            shell.play(animation);
         }
     }
 

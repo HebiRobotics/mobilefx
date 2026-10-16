@@ -280,7 +280,7 @@ public class KeyboardLiftTest {
             var motion = KeyboardLift.animate(keyboard, KEYBOARD, Duration.millis(383), Interpolator.SPLINE(0.38, 0.7, 0.125, 1));
             assertInstanceOf(SpringTransition.class, motion);
             assertEquals(Motion.KEYBOARD.settleTime(-KEYBOARD, 0, 0.5), motion.getCycleDuration().toSeconds(), 1E-9);
-            // as the shell's finishTransitions
+            // at its end
             motion.jumpTo(motion.getTotalDuration());
             motion.stop();
             assertEquals(KEYBOARD, keyboard.get());

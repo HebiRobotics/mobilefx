@@ -87,7 +87,8 @@ final class SelectionHandles {
         if (displayed != null) {
             displayed.addListener(update);
         }
-        layout();
+        // the panes follow the handles between the skin's nodes and the layer, in the control's scene
+        LayoutHooks.install(start.pane, null, this::placeIfDirty);
     }
 
     void dispose() {
@@ -117,7 +118,22 @@ final class SelectionHandles {
         }
     }
 
-    void layout() {
+    /**
+     * The skin laid out its text, the handles follow it after the layout
+     */
+    void invalidate() {
+        dirty = true;
+    }
+
+    // also before a read of the handles' places, e.g. from a gesture right after it moved the selection
+    private void placeIfDirty() {
+        if (dirty) {
+            place();
+        }
+    }
+
+    private void place() {
+        dirty = false;
         var selection = control.getSelection();
         boolean shown = control.getScene() != null && control.isFocused() && !control.isDisabled() && (displayed == null || displayed.get());
         boolean ranged = shown && !held && selection.getLength() > 0;
@@ -153,6 +169,7 @@ final class SelectionHandles {
      * Whether the handles are on a root's layer, where a press on one does not pass the control
      */
     boolean isOnLayer() {
+        placeIfDirty();
         return layer != null;
     }
 
@@ -166,7 +183,7 @@ final class SelectionHandles {
     void setInsertionShown(boolean value) {
         if (insertionShown != value) {
             insertionShown = value;
-            layout();
+            place();
         }
     }
 
@@ -176,7 +193,7 @@ final class SelectionHandles {
     void setHeld(boolean value) {
         if (held != value) {
             held = value;
-            layout();
+            place();
         }
     }
 
@@ -239,6 +256,7 @@ final class SelectionHandles {
         if (!isWithin(picked, start.pane) && !isWithin(picked, end.pane) && !isWithin(picked, insertion.pane)) {
             return null;
         }
+        placeIfDirty();
         Handle nearest = null;
         for (Handle handle : handles) {
             // the scene picks only the topmost of the targets over the finger
@@ -268,6 +286,7 @@ final class SelectionHandles {
      * The line at the handle's end, in the control's coordinates
      */
     Bounds line(Kind kind) {
+        placeIfDirty();
         Handle handle = handle(kind);
         return new BoundingBox(handle.origin.getX(), handle.origin.getY(), 0, handle.lineHeight);
     }
@@ -276,6 +295,7 @@ final class SelectionHandles {
      * The middle of the line at the handle's end, in the control's coordinates
      */
     Point2D point(Kind kind) {
+        placeIfDirty();
         Handle handle = handle(kind);
         return handle.origin.add(0, handle.lineHeight / 2);
     }
@@ -307,6 +327,7 @@ final class SelectionHandles {
      * above or below them, or null with none of them in view
      */
     Bounds anchor() {
+        placeIfDirty();
         Bounds bounds = lines();
         for (Handle handle : handles) {
             if (handle.pane.isVisible()) {
@@ -393,12 +414,7 @@ final class SelectionHandles {
             }
             growth.getKeyFrames().setAll(new KeyFrame(on ? Motion.TEXT_HANDLE_GROW : Motion.TEXT_HANDLE_SHRINK,
                     new KeyValue(grown, to, Interpolator.EASE_OUT)));
-            var root = MobileRoot.of(control);
-            if (root != null) {
-                root.play(growth);
-            } else {
-                growth.play();
-            }
+            growth.play();
         }
 
         // about its point on the end of the line, which stays there
@@ -586,7 +602,8 @@ final class SelectionHandles {
     private Bounds cut;
     private boolean insertionShown;
     private boolean held;
-    private final InvalidationListener update = obs -> layout();
+    private boolean dirty = true;
+    private final InvalidationListener update = obs -> dirty = true;
 
     // the caret at the end of a field's text sits on the edge of its clip
     private static final double SLOP = 1;

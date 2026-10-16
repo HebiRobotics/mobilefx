@@ -122,7 +122,7 @@ public class EnterAlwaysTest {
                 assertEquals(0, page.getTopAppBar().getHeightOffset(), "pulled at step " + i);
             }
             fire(row, MouseEvent.MOUSE_RELEASED, y + 150);
-            shell.finishTransitions();
+            FxPlatform.finishTransitions();
             assertEquals(0, page.getTopAppBar().getHeightOffset());
         });
     }
@@ -213,7 +213,7 @@ public class EnterAlwaysTest {
                         assertEquals(expected, moved, 0.5, at + " on its way");
                         assertEquals(snap[0] - moved, bar.getHeightOffset(), 0.5, at + " the bar with the page");
                     }
-                    shell.finishTransitions();
+                    FxPlatform.finishTransitions();
                     layOut(shell);
                     assertEquals(to, Scrolling.getOffset(page.scroll), 0.5, at + " the page");
                     assertEquals(snap[1], bar.getHeightOffset(), 0.5, at + " the bar");
@@ -233,7 +233,7 @@ public class EnterAlwaysTest {
                 var scrolling = releaseAt(shell, page, heightOffset);
                 assertNotEquals(Animation.Status.RUNNING, scrolling.settle.getStatus(), "at " + heightOffset);
                 double offset = Scrolling.getOffset(page.scroll);
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 layOut(shell);
                 assertEquals(heightOffset, page.getTopAppBar().getHeightOffset(), 0.5);
                 assertEquals(offset, Scrolling.getOffset(page.scroll), 0.5);
@@ -246,7 +246,7 @@ public class EnterAlwaysTest {
                 var scrolling = releaseAt(shell, page, 0);
                 assertNotEquals(Animation.Status.RUNNING, scrolling.settle.getStatus(), platform + " " + behavior);
                 double offset = Scrolling.getOffset(page.scroll);
-                shell.finishTransitions();
+                FxPlatform.finishTransitions();
                 layOut(shell);
                 assertEquals(0, page.getTopAppBar().getHeightOffset());
                 assertEquals(offset, Scrolling.getOffset(page.scroll), 0.5);

@@ -23,6 +23,7 @@ import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
 import us.hebi.mobile.ui.controls.MobileTheme.Animations;
 import us.hebi.mobile.ui.controls.Scrolling;
+import us.hebi.mobile.ui.controls.TestFx;
 import us.hebi.mobile.ui.sampler.SamplerPages.SamplerPage;
 
 import java.util.ArrayList;
@@ -291,7 +292,7 @@ public class SamplerPagesTest {
     // A page at rest asks for no pulse, a running animation or a layout in every pulse kept the phones pulsing at the
     // display's rate with nothing to draw. Selection's indeterminate progress turns, as the platforms' do. All pages of
     // a platform in one window first, page by page only to name the ones that pulse.
-    @Test
+    @TestFx
     public void settledPagesRest() throws Exception {
         var pulsing = new ArrayList<String>();
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -373,15 +374,9 @@ public class SamplerPagesTest {
     // past the pages' own motion when they show, then the pulses for 300 ms, about 18 with a running animation
     private static int pulsesAtRest(Scene scene) throws Exception {
         FxPlatform.waitOut(Duration.seconds(1));
-        var pulses = new AtomicInteger();
-        Runnable pulsed = pulses::incrementAndGet;
-        FxPlatform.runAndWait(() -> scene.addPostLayoutPulseListener(pulsed));
-        Thread.sleep(300);
-        FxPlatform.runAndWait(() -> {
-            scene.removePostLayoutPulseListener(pulsed);
-            scene.getWindow().hide();
-        });
-        return pulses.get();
+        int pulses = FxPlatform.countPulses(scene, Duration.millis(300));
+        FxPlatform.runAndWait(() -> scene.getWindow().hide());
+        return pulses;
     }
 
     private static List<String> pulsingPages(MobileOs platform) throws Exception {

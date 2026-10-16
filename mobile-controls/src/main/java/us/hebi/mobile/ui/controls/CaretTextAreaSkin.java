@@ -61,7 +61,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
                 prediction = new PredictionPaint(getSkinnable(), handles.text(), highlightTextFillProperty(), promptTextFillProperty());
             }
         } else {
-            handles.layout();
+            handles.invalidate();
         }
     }
 

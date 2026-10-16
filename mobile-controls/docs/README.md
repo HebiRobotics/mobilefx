@@ -2,6 +2,8 @@
 
 This folder keeps the reasons behind the motion and touch handling of mobile-controls and the numbers they were taken from. A constant in `Motion` whose comment says "measured" was measured on the phones named in one of the folders below, and `DragVelocityTest` replays the wheel swipes logged there.
 
+Where the controls do their work within a pulse, and why, is in [Architecture](architecture.md).
+
 The decisions so far:
 
 - [Springs, not interpolators](decisions/01-springs-not-interpolators.md): iOS motion runs on springs solved in every pulse, which take a finger's velocity and can be redirected while they run. Android motion uses Material 3's curves and durations, as Material Components does.
