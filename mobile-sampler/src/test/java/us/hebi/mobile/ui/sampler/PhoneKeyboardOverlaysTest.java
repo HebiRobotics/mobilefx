@@ -9,11 +9,14 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -318,6 +321,67 @@ public class PhoneKeyboardOverlaysTest {
         }
     }
 
+    // The library's dismissal where nothing scrolls (fable-decisions-5, 6a): a tap beside the controls takes the focus
+    // from the field, which hides the keyboard, a drag there keeps it as a drag on a page that scrolls does
+    @Test
+    public void tapBesideTheRowsHidesTheKeyboard() throws Exception {
+        for (Phone phone : Phone.values()) {
+            var sampler = new PhoneSampler(phone, "Keyboard pan");
+            var note = sampler.focus("Note");
+            sampler.showKeyboard();
+            FxPlatform.runAndWait(() -> {
+                var scene = note.getScene();
+                double x = phone.width / 2, y = bounds(row(sampler.root, "Dialog")).getMaxY() + 60;
+                assertTrue(y < bounds(note).getMinY() && y < phone.keyboardTop(), phone + " between the rows and Note " + y);
+                touch(scene, MouseEvent.MOUSE_PRESSED, x, y);
+                for (int dy = 10; dy <= 40; dy += 10) {
+                    touch(scene, MouseEvent.MOUSE_DRAGGED, x, y - dy);
+                }
+                touch(scene, MouseEvent.MOUSE_RELEASED, x, y - 40);
+                assertSame(note, scene.getFocusOwner(), phone + " a drag keeps the focus");
+                touch(scene, MouseEvent.MOUSE_PRESSED, x, y);
+                touch(scene, MouseEvent.MOUSE_RELEASED, x, y);
+                assertSame(sampler.shell, scene.getFocusOwner(), phone + " a tap takes it");
+                note.requestFocus();
+                var row = bounds(row(sampler.root, "Sheet"));
+                touch(scene, MouseEvent.MOUSE_PRESSED, row.getCenterX(), row.getCenterY());
+                touch(scene, MouseEvent.MOUSE_RELEASED, row.getCenterX(), row.getCenterY());
+                assertNotNull(sampler.root.lookup(".overlay .sheet-scroll"), phone + " a tap on a row is the row's");
+            });
+        }
+    }
+
+    // The "Edit menu" page in MobileSampler's scroll, whose pane takes the focus at a tap beside the field
+    @Test
+    public void tapBesideAFieldInTheScrollHidesTheKeyboard() throws Exception {
+        for (Phone phone : Phone.values()) {
+            var scroll = FxPlatform.runAndWait(() -> {
+                MobileTheme.setPlatform(phone.platform);
+                var page = new StackPane(SamplerPages.all().stream().filter(sample -> sample.getName().equals("Edit menu"))
+                        .findFirst().orElseThrow().create());
+                var pane = new ScrollPane(page);
+                pane.setFitToWidth(true);
+                return pane;
+            });
+            var scene = FxPlatform.showScene(() -> new Scene(new MobileRoot(scroll)), phone.width, phone.height);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var field = (TextField) scroll.lookup(".text-field");
+                var area = (TextArea) scroll.lookup(".text-area");
+                field.requestFocus();
+                var at = bounds(field);
+                touch(scene, MouseEvent.MOUSE_PRESSED, at.getMaxX() + 8, at.getCenterY());
+                touch(scene, MouseEvent.MOUSE_RELEASED, at.getMaxX() + 8, at.getCenterY());
+                assertSame(scroll, scene.getFocusOwner(), phone + " a tap beside the field takes the focus");
+                field.requestFocus();
+                var text = bounds(area);
+                touch(scene, MouseEvent.MOUSE_PRESSED, text.getCenterX(), text.getMinY() + 40);
+                touch(scene, MouseEvent.MOUSE_RELEASED, text.getCenterX(), text.getMinY() + 40);
+                assertSame(area, scene.getFocusOwner(), phone + " a tap on the text area focuses it");
+            });
+        }
+    }
+
     // MobileSampler's scene with the page in the phone's theme: its root as the scene's, with the bar and after it
     // the page's own root between the system's bars as that root's content
     private static final class PhoneSampler {
@@ -441,6 +505,12 @@ public class PhoneKeyboardOverlaysTest {
     private static void tap(Node node) {
         node.fireEvent(mouse(node, MouseEvent.MOUSE_PRESSED));
         node.fireEvent(mouse(node, MouseEvent.MOUSE_RELEASED));
+    }
+
+    // a finger at the scene's point, synthesized and picked as JavaFX does for touch
+    private static void touch(Scene scene, EventType<MouseEvent> type, double x, double y) {
+        SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1, false, false, false, false,
+                type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
     // synthesized, as JavaFX makes them from touch

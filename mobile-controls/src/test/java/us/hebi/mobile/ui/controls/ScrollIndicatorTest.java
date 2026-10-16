@@ -10,6 +10,8 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -30,6 +32,12 @@ public class ScrollIndicatorTest {
     @BeforeAll
     public static void startFx() throws Exception {
         FxPlatform.startOrAttach();
+    }
+
+    // the bar's hide after the last taps and the stock skins' 1 s timelines, which pulse until they end
+    @AfterAll
+    public static void comeToRest() {
+        FxPlatform.waitOut(Duration.seconds(1));
     }
 
     @Test
@@ -110,6 +118,7 @@ public class ScrollIndicatorTest {
             }
             FxPlatform.runAndWait(finger::lift);
             FxPlatform.waitForEvents();
+            stopFling(finger, new Point2D(X + 100, 50));
             assertTrue(thumbAt[1] > thumbAt[0], what + ", the thumb follows the content: " + Arrays.toString(thumbAt));
         }
     }
@@ -157,9 +166,19 @@ public class ScrollIndicatorTest {
         }
         FxPlatform.runAndWait(finger::lift);
         FxPlatform.waitForEvents();
+        stopFling(finger, new Point2D(X, Y));
         for (int i = 1; i < thumbAt.length; i++) {
             assertTrue(thumbAt[i] > thumbAt[i - 1], what + ", the thumb follows the content: " + Arrays.toString(thumbAt));
         }
+    }
+
+    // A tap stops the fling of the lift, which went on pulsing into the next test class for 2 s
+    private static void stopFling(TouchHoldTest.Finger finger, Point2D at) {
+        FxPlatform.runAndWait(() -> {
+            finger.down(at);
+            finger.lift();
+        });
+        FxPlatform.waitForEvents();
     }
 
     private static ScrollBar bar(Control scroller) {

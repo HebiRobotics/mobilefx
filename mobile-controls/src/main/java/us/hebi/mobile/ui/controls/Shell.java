@@ -110,6 +110,8 @@ public class Shell extends StackPane {
         pages.addEventFilter(MouseEvent.MOUSE_DRAGGED, this::drawerEdgeDragged);
         pages.addEventFilter(MouseEvent.MOUSE_RELEASED, this::drawerEdgeReleased);
         pages.addEventFilter(Gestures.CANCELED, this::drawerEdgeCanceled);
+        pages.addEventFilter(MouseEvent.MOUSE_PRESSED, this::fieldPressed);
+        pages.addEventHandler(MouseEvent.MOUSE_RELEASED, this::besideTapped);
         compact.addListener((obs, old, value) -> {
             pseudoClassStateChanged(COMPACT, value);
             applyChrome();
@@ -210,6 +212,30 @@ public class Shell extends StackPane {
             // return or done on the phone's keyboard, which the mobile skins hide only when the field loses the focus
             requestFocus();
         }
+    }
+
+    private void fieldPressed(MouseEvent event) {
+        var focused = getScene() == null ? null : getScene().getFocusOwner();
+        fieldPress = isPageField(focused) ? new Point2D(event.getSceneX(), event.getSceneY()) : null;
+    }
+
+    // A tap beside the controls takes the focus from the field, which hides the keyboard, as the page's scroller does
+    // (Scrolling.keepTextFocus) where there is one: the library's choice, UIKit and Compose leave it to the app
+    private void besideTapped(MouseEvent event) {
+        var press = fieldPress;
+        fieldPress = null;
+        var focused = getScene() == null ? null : getScene().getFocusOwner();
+        if (press == null || event.getButton() != MouseButton.PRIMARY || !isPageField(focused)
+                || press.distance(event.getSceneX(), event.getSceneY()) > Gestures.TOUCH_SLOP) {
+            return;
+        }
+        for (Node node = event.getTarget() instanceof Node at ? at : null; node != null && node != pages; node = node.getParent()) {
+            // a row's tap, e.g. one that shows an alert over the field
+            if (node.isFocusTraversable() || node.getProperties().containsKey(Gestures.class)) {
+                return;
+            }
+        }
+        requestFocus();
     }
 
     public void addTab(String name, Icon icon, Page root) {
@@ -1178,6 +1204,8 @@ public class Shell extends StackPane {
     // the keyboard is up over a page without a scroller, which it covers (iOS) or Android pans at its full height,
     // see applyKeyboard
     private boolean keyboardCovers;
+    // [px] where a press in the pages went down while a field of theirs had the focus, see besideTapped
+    private Point2D fieldPress;
     // null without one, the shell then has no keyboard
     private MobileRoot keyboardRoot;
     private Tab current;

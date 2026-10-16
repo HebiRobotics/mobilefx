@@ -61,6 +61,10 @@ public class MobileSampler extends Application {
     @Override
     public void start(Stage stage) {
         MobileTheme.setSystemDark(MobileFxPlatform.darkProperty());
+        // iOS's status bar follows the app by itself
+        if (MobileOs.family() == MobileOs.ANDROID) {
+            MobileTheme.setSystemAppDark(MobileFxPlatform::setAppDark);
+        }
         MobileTheme.setSystemReducedMotion(MobileFxPlatform.reducedMotionProperty());
         MobileTheme.setSystemCrossFade(MobileFxPlatform.crossFadeProperty());
         MobileTheme.setSystemSafeArea(MobileFxPlatform.safeAreaProperty());

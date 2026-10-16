@@ -274,6 +274,30 @@ public final class MobileTheme {
     }
 
     /**
+     * The appearance for what the system draws over and next to the scene: the icons of Android's status and
+     * navigation bar, which stay white on a light app under a dark system otherwise, and on iOS the style of the
+     * window, which its status bar, the keyboard and the system's sheets follow (MobileFxPlatform.setAppDark of
+     * mobile-platform-jfx). Takes effect at once and follows every change of the appearance.
+     *
+     * @param appDark gets true for DARK, false for LIGHT and null for SYSTEM, which the system follows itself, on
+     *                the FX thread. Null for none, as on the desktop
+     */
+    public static void setSystemAppDark(Consumer<Boolean> appDark) {
+        systemAppDark = appDark;
+        tellAppDark();
+    }
+
+    private static void tellAppDark() {
+        if (systemAppDark != null) {
+            systemAppDark.accept(switch (appearance.get()) {
+                case LIGHT -> false;
+                case DARK -> true;
+                case SYSTEM -> null;
+            });
+        }
+    }
+
+    /**
      * E.g. an app's Animations setting. All but FULL also set the scenes' reduced motion preference.
      */
     public static ObjectProperty<Animations> animationsProperty() {
@@ -624,6 +648,11 @@ public final class MobileTheme {
         public void set(Appearance value) {
             super.set(Objects.requireNonNull(value));
         }
+
+        @Override
+        protected void invalidated() {
+            tellAppDark();
+        }
     };
     private static final ObjectProperty<Animations> animations = new SimpleObjectProperty<>(Animations.SYSTEM) {
         @Override
@@ -638,6 +667,7 @@ public final class MobileTheme {
         }
     };
     private static ObservableBooleanValue systemDark;
+    private static Consumer<Boolean> systemAppDark;
     private static ObservableBooleanValue systemReducedMotion;
     private static ObservableBooleanValue systemCrossFade;
     private static final ObjectProperty<Insets> systemSafeArea = new SimpleObjectProperty<>();
