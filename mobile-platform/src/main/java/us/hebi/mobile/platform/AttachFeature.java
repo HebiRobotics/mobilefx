@@ -34,7 +34,7 @@ import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Reads what a jar in the Gluon Attach / Substrate layout carries under META-INF/substrate. The
+ * Reads what a jar in the Attach jar layout carries under META-INF/substrate. The
  * files in config/ (reflectionconfig.json, jniconfig.json, resourceconfig.json, resourcebundles,
  * initbuildtime, each also as &lt;name&gt;-&lt;arch&gt;-&lt;os&gt; for one target) are registered
  * with the image. What belongs to the host project is put next to the image. On Android that is

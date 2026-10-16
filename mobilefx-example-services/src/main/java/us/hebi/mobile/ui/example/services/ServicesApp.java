@@ -33,6 +33,11 @@ import java.util.function.Supplier;
  */
 public class ServicesApp extends Application {
 
+    // the native image's main class, the host launches it by name
+    public static void main(String[] args) {
+        launch(args);
+    }
+
     @Override
     public void start(Stage stage) {
         pages.put("Platform", PlatformPage::new);

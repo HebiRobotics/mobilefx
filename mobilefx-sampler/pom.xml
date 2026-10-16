@@ -89,6 +89,7 @@
                     <artifactId>native-maven-plugin</artifactId>
                     <configuration>
                         <imageName>libsampler</imageName>
+                        <mainClass>us.hebi.mobile.ui.sampler.MobileSampler</mainClass>
                         <buildArgs combine.children="append">
                             <buildArg>-H:IncludeLocales=${sampler.locales}</buildArg>
                             <buildArg>-Dmobile.sampler.fxml=${sampler.fxml}</buildArg>

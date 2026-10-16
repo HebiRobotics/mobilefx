@@ -1,16 +1,11 @@
 package us.hebi.mobile.ui.sampler;
 
 import javafx.application.Application;
-import javafx.css.CssMetaData;
-import javafx.css.CssParser;
-import javafx.css.Styleable;
 import javafx.event.ActionEvent;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.CheckMenuItem;
-import javafx.scene.control.Control;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
@@ -42,20 +37,22 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.time.temporal.WeekFields;
 import java.util.Locale;
-import java.util.Set;
-import java.util.TreeSet;
 
 /**
  * The sampler on a phone: one page at a time below the {@link PagePicker} and the {@link SettingsMenu}, the system's dark mode, reduced
- * motion and touches from the platform library, which the settings menu adds its frame counter to. At the start it logs the skin and
- * the -mobile-motion of every control of every page in both themes, the theme's CSS errors and the locale and time zone it started with,
- * then every change of the scene's colour scheme and reduced motion. A stylesheet pushed into the theme
+ * motion and touches from the platform library, which the settings menu adds its frame counter to. At the start it logs the locale and
+ * time zone it started with, then every change of the scene's colour scheme and reduced motion. A stylesheet pushed into the theme
  * directory of its files replaces the theme's ({@link CssReload}).
  *
  * @author Florian Enner
  * @since 11 Oct 2026
  */
 public class MobileSampler extends Application {
+
+    // the native image's main class, the host launches it by name
+    public static void main(String[] args) {
+        launch(args);
+    }
 
     @Override
     public void start(Stage stage) {
@@ -125,8 +122,6 @@ public class MobileSampler extends Application {
             }
         });
 
-        check(page);
-        // after the check, which switches the platform for every page
         CssReload.start(MobilePlatform.getFilesDirectory().resolve("theme"));
         pages.getSelectionModel().select(PagePicker.page(pages, 0));
 
@@ -134,14 +129,6 @@ public class MobileSampler extends Application {
         scene.getPreferences().reducedMotionProperty().addListener(obs -> log(scene));
         log(scene);
         logLocale();
-
-        StallWatchdog.start();
-        Smoke.start(MobilePlatform.getFilesDirectory().resolve("smoke"), pages, page);
-        StartPage.select(MobilePlatform.getFilesDirectory().resolve("page"), pages);
-        var probe = PopupProbe.kinds(MobilePlatform.getFilesDirectory().resolve("popup"));
-        if (probe != null && !probe.isBlank()) {
-            PopupProbe.start(probe, pages, bar, area);
-        }
     }
 
     // The platform library's keyboard for what a control takes, null for its default. A date keeps the text
@@ -219,45 +206,6 @@ public class MobileSampler extends Application {
                 + ", week starts " + WeekFields.of(format).getFirstDayOfWeek()
                 + ", short " + DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).format(now)
                 + " " + DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(now));
-    }
-
-    // Every page in both themes, in the scene so that CSS creates the skins
-    private static void check(StackPane page) {
-        var initial = MobileTheme.getPlatform();
-        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            MobileTheme.setPlatform(platform);
-            Set<String> controls = new TreeSet<>();
-            for (SamplerPages.SamplerPage sample : SamplerPages.all()) {
-                page.getChildren().setAll(sample.create());
-                // the second pass styles the properties of the skins the first one created
-                page.applyCss();
-                page.applyCss();
-                collect(page, controls);
-            }
-            controls.forEach(control -> System.out.println("sampler " + platform + ": " + control));
-        }
-        CssParser.errorsProperty().forEach(error -> System.out.println("sampler css: " + error));
-        page.getChildren().clear();
-        MobileTheme.setPlatform(initial);
-    }
-
-    @SuppressWarnings("unchecked")
-    private static void collect(Parent parent, Set<String> controls) {
-        for (Node child : parent.getChildrenUnmodifiable()) {
-            if (child instanceof Control control) {
-                var line = control.getClass().getSimpleName() + control.getStyleClass() + " "
-                        + (control.getSkin() == null ? "NO SKIN" : control.getSkin().getClass().getSimpleName());
-                for (CssMetaData<? extends Styleable, ?> metaData : control.getCssMetaData()) {
-                    if (metaData.getProperty().equals("-mobile-motion")) {
-                        line += " -mobile-motion " + ((CssMetaData<Control, ?>) metaData).getStyleableProperty(control).getValue();
-                    }
-                }
-                controls.add(line);
-            }
-            if (child instanceof Parent nested) {
-                collect(nested, controls);
-            }
-        }
     }
 
 }

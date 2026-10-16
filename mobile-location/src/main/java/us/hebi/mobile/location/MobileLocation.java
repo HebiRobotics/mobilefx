@@ -68,8 +68,8 @@ public final class MobileLocation {
          * The altitude as the system's own API reports it, which is not the same quantity on the
          * two: above mean sea level on iOS (CLLocation.altitude), above the WGS84 ellipsoid on
          * Android (Location.getAltitude). One spot reads differently by the local height of the
-         * geoid, about 45 m in the Alps and up to about 100 m elsewhere. Flutter's geolocator and
-         * Gluon Attach report this one.
+         * geoid, about 45 m in the Alps and up to about 100 m elsewhere. Flutter's geolocator reports
+         * the same.
          *
          * @return [m] above sea level on iOS, above the ellipsoid on Android
          * @see #getEllipsoidalAltitude()

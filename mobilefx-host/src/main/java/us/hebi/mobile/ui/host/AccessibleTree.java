@@ -35,7 +35,7 @@ import java.util.ResourceBundle;
  * What a screen reader gets of the showing windows: the nodes that JavaFX's own accessibility gives a role
  * a reader speaks, as a flat list in the order of the scene graph, each with what it says and where it is on
  * the screen, a list's rows in their order with their place and the scroll pane or list they scroll in. A control
- * is one element, the reader does not go into its skin. Spike of the screen reader bridge.
+ * is one element, the reader does not go into its skin.
  *
  * @author Florian Enner
  * @since 15 Oct 2026

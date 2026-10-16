@@ -44,8 +44,11 @@ public enum MobileFxHost {
             guard let thread = currentThread() else {
                 return
             }
-            applicationClass.withCString { name in
+            let status = applicationClass.withCString { name in
                 launch(thread, UnsafeMutablePointer(mutating: name))
+            }
+            if status != 0 {
+                fatalError("MobileFxHost: could not launch the JavaFX application \(applicationClass), the log has why")
             }
         }
         launcher.name = "JavaFX launcher"
@@ -83,7 +86,7 @@ public enum MobileFxHost {
     }
 
     private typealias IsolateThread = @convention(c) () -> OpaquePointer?
-    private typealias Launch = @convention(c) (OpaquePointer?, UnsafeMutablePointer<CChar>?) -> Void
+    private typealias Launch = @convention(c) (OpaquePointer?, UnsafeMutablePointer<CChar>?) -> Int32
     private typealias OpenUrl = @convention(c) (NSURL, Bool) -> Void
 
 }

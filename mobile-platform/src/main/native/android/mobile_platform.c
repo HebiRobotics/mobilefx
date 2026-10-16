@@ -26,10 +26,7 @@ void mobile_platform_display(void *thread, int widthPixels, int heightPixels, do
 static JavaVM *dalvikVM;
 static jobject context;
 static jclass hostClass; // MobileHost
-
-// Attach compatibility: the natives of Gluon Attach modules link against these two globals by name
-jobject activity;
-jclass activityClass;
+static jobject activity; // MobileHost.current
 
 // The image writes System.out/err to fds 1 and 2, which Android discards unless the host asks for them in logcat
 static int logPipe[2];
@@ -96,12 +93,9 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeApp
 JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeActivity(
         JNIEnv *env, jclass type, jobject current) {
     jobject previous = activity;
-    jclass previousClass = activityClass;
     activity = current == NULL ? NULL : (*env)->NewGlobalRef(env, current);
-    activityClass = current == NULL ? NULL : (*env)->NewGlobalRef(env, (*env)->GetObjectClass(env, current));
     if (previous != NULL) {
         (*env)->DeleteGlobalRef(env, previous);
-        (*env)->DeleteGlobalRef(env, previousClass);
     }
 }
 
@@ -311,24 +305,4 @@ jclass mobile_platform_load_dalvik_class(const char *className) {
     jclass result = (*env)->ExceptionCheck(env) ? NULL : (*env)->NewGlobalRef(env, loaded);
     mobile_platform_detach_dalvik(env, attached);
     return result;
-}
-
-/* Attach compatibility: the functions that the natives of Gluon Attach modules link against */
-
-JavaVM *substrateGetAndroidVM(void) {
-    return dalvikVM;
-}
-
-jobject substrateGetActivity(void) {
-    return activity;
-}
-
-// Substrate's MainActivity, here the class of whichever Activity is current
-jclass substrateGetActivityClass(void) {
-    return activityClass;
-}
-
-// Substrate's PermissionRequestActivity, whose methods RequestActivity does not have
-jclass substrateGetPermissionActivityClass(void) {
-    return NULL;
 }

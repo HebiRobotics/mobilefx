@@ -22,7 +22,6 @@ public final class MobileFxLauncher {
     public static void launch(Class<? extends Application> applicationClass) {
         if (Platform.includedIn(Platform.ANDROID.class)) {
             setAndroidProperties();
-            AndroidLaunchScreen.watch();
             AndroidStageBounds.watch();
             TextInput.watch();
             ScreenReader.watch();
@@ -34,14 +33,17 @@ public final class MobileFxLauncher {
         Application.launch(applicationClass);
     }
 
+    // 0 once the application exited, 1 when it could not be loaded or the launch threw
     @CEntryPoint(name = "mobile_jfx_launch")
-    static void launch(IsolateThread thread, CCharPointer applicationClass) {
+    static int launch(IsolateThread thread, CCharPointer applicationClass) {
         String name = CTypeConversion.toJavaString(applicationClass);
         try {
             launch(Class.forName(name).asSubclass(Application.class));
+            return 0;
         } catch (Throwable t) {
             System.err.println("Could not launch the JavaFX application " + name);
             t.printStackTrace();
+            return 1;
         }
     }
 
@@ -65,14 +67,15 @@ public final class MobileFxLauncher {
         System.setProperty("com.sun.javafx.gestures.scroll", "true");
         // Monocle passes a move under this radius as stationary, 20 pixels by default
         System.setProperty("monocle.input.touchRadius", "1");
-        System.setProperty("prism.useFontConfig", "false");
     }
 
-    // Glass makes its own window in the host's scene
+    // Glass makes its own window in the host's scene and always reports touch
     private static void setIosProperties() {
+        // MobileOs, JavaFX itself knows iOS from os.name
         System.setProperty("javafx.platform", "ios");
+        // PlatformUtil.isEmbedded, read by Prism's texture settings and the skins' caching
         System.setProperty("com.sun.javafx.isEmbedded", "true");
-        System.setProperty("com.sun.javafx.touch", "true");
+        // Quantum recognizes these gestures from touches only when asked
         System.setProperty("com.sun.javafx.gestures.zoom", "true");
         System.setProperty("com.sun.javafx.gestures.rotate", "true");
         System.setProperty("com.sun.javafx.gestures.scroll", "true");

@@ -39,6 +39,11 @@ import java.util.List;
  */
 public class HelloFx extends Application {
 
+    // the native image's main class, the host launches it by name
+    public static void main(String[] args) {
+        launch(args);
+    }
+
     @Override
     public void start(Stage stage) {
         Label label = new Label("Hello from JavaFX " + System.getProperty("javafx.runtime.version")

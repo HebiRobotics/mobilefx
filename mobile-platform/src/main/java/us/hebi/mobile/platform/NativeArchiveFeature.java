@@ -31,7 +31,7 @@ import java.util.zip.ZipFile;
 
 /**
  * Links the app's native shims into the shared library native-image builds for Android or iOS.
- * Every native/&lt;os&gt;/lib&lt;name&gt;.a on the class path, the layout Gluon Substrate links,
+ * Every native/&lt;os&gt;/lib&lt;name&gt;.a on the class path, as in the Attach jar layout,
  * becomes part of the image. One with a JNI_OnLoad_&lt;name&gt; is a builtin JNI library: the image
  * calls its Java_* functions directly and System.loadLibrary finds its JNI_OnLoad_&lt;name&gt;. The
  * archives are linked whole, because the host calls into them as well (JNI functions of its own,

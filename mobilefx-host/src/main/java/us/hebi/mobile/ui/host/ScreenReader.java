@@ -12,10 +12,8 @@ import org.graalvm.nativeimage.PinnedObject;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.word.PointerBase;
-import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.ui.host.AccessibleTree.Element;
 
-import java.nio.file.Files;
 import java.util.List;
 import java.util.Locale;
 import java.util.Timer;
@@ -25,7 +23,7 @@ import java.util.TimerTask;
  * Hands VoiceOver and TalkBack the {@link AccessibleTree} of the showing windows while the system's screen reader
  * runs, and runs what the reader asks of an element. The host reports when the reader starts and stops, and only
  * then are the scenes watched: after a pulse that laid them out the tree is built again a moment later, and sent
- * when it changed. Spike of the screen reader bridge, one call in MobileFxLauncher.
+ * when it changed. One call in MobileFxLauncher.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -98,17 +96,11 @@ final class ScreenReader {
         if (timer == null) {
             return;
         }
-        long start = System.nanoTime();
         List<Element> elements = tree.build();
         String encoded = encode(elements);
-        long micros = (System.nanoTime() - start) / 1000;
-        builds++;
         if (!encoded.equals(last)) {
             last = encoded;
             send(paneLine(elements) + encoded);
-            System.out.println("screen reader: " + elements.size() + " elements in " + micros + " us, sent (build " + builds + ")");
-        } else if (builds % 20 == 0) {
-            System.out.println("screen reader: " + elements.size() + " elements in " + micros + " us, unchanged (build " + builds + ")");
         }
     }
 
@@ -169,17 +161,14 @@ final class ScreenReader {
             case ESCAPE -> AccessibleTree.escape(element.node());
             default -> AccessibleTree.activate(element.node(), element.kind());
         }
-        System.out.println("screen reader: action " + action + " on " + element.kind() + " '" + element.label() + "'");
     }
 
-    // A file "reader" in the app's files keeps the tree going without a reader, for an element check with
+    // -Dmobile.ui.screenReader=true keeps the tree going without a reader, for an element check with
     // XCUITest, Accessibility Inspector or uiautomator
     @CEntryPoint(name = "mobile_jfx_reader")
     static void reader(IsolateThread thread, int on) {
-        boolean forced = Files.exists(MobilePlatform.getFilesDirectory().resolve("reader"));
         Platform.runLater(() -> {
-            System.out.println("screen reader: " + (on != 0 ? "on" : "off") + (forced ? ", forced on by the file reader" : ""));
-            if (on != 0 || forced) {
+            if (on != 0 || FORCED) {
                 start();
             } else {
                 stop();
@@ -216,6 +205,7 @@ final class ScreenReader {
     private static final int SCROLL_BACKWARD = 4;
     private static final int ESCAPE = 5; // mobile_jfx.m, VoiceOver's two-finger scrub on any element
     private static final long DELAY_MILLIS = 100;
+    private static final boolean FORCED = Boolean.getBoolean("mobile.ui.screenReader");
     private static final Runnable PULSE = ScreenReader::changed;
     private static final ListChangeListener<Window> windowsChanged = change -> {
         while (change.next()) {
@@ -229,6 +219,5 @@ final class ScreenReader {
     private static boolean scheduled;
     private static String last = "";
     private static int lastPane; // of the first element of the last tree sent, 0 for none
-    private static int builds;
 
 }

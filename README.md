@@ -14,7 +14,7 @@ This is a try-out, not a release. Its purpose is to compare two ways of deliveri
 
 `mobile-example-hello` is a hello app on top of all three. Its own JNI glue in `mobile-example-hello/src/main/native/android` goes into the image the same way as the first module's natives.
 
-`mobilefx-host` adds what a JavaFX app needs and a library without a user interface does not. Its Java part launches the `Application` and sets up glass for the phone, and it brings a feature that makes every `Application` subclass on the class path launchable by name. Its Android part is the class `FxActivity`, which owns the surface JavaFX renders into and forwards touches. The base modules stay free of JavaFX.
+`mobilefx-host` adds what a JavaFX app needs and a library without a user interface does not. Its Java part launches the `Application` and sets up glass for the phone. The app's `Application` is the image's main class (`mainClass` next to `imageName` in its pom), which keeps it and its constructor in the image for the host to launch by name. Its Android part is the class `FxActivity`, which owns the surface JavaFX renders into and forwards touches. The base modules stay free of JavaFX.
 
 `mobilefx-example-hello` is a JavaFX hello on `mobilefx-host` and the first stub module. Its Android app has no code of its own.
 
@@ -108,7 +108,7 @@ cd mobilefx-example-hello/android
 ./gradlew installDebug
 ```
 
-Other hosts call `mobile_jfx_launch` with the class name after the start, on a thread of their own. The call blocks for the lifetime of the application.
+Other hosts call `mobile_jfx_launch` with the class name after the start, on a thread of their own. The call blocks for the lifetime of the application and returns nonzero when the application could not be launched, which `FxActivity` and `MobileFxHost` turn into a crash naming the class.
 
 JavaFX for Android and iOS is not released. The poms refer to builds of the jfx fork and of jfx-static-feature that have to be installed into the local Maven repository first, under the `us.hebi.graalvm.jfx.spike` group.
 
@@ -120,7 +120,7 @@ The software keyboard comes up while a node that takes text has the focus and wo
 
 ## Screen reader deviations from native
 
-The screen reader bridge of `mobilefx-host` (`AccessibleTree` and `ScreenReader`, still a spike) reads the controls of the scene as UIKit does on iOS and as Compose Material 3 does on Android. Where one behaviour for both platforms was simpler, or the Views-era Android one was, it reads them differently:
+The screen reader bridge of `mobilefx-host` (`AccessibleTree` and `ScreenReader`) reads the controls of the scene as UIKit does on iOS and as Compose Material 3 does on Android. Where one behaviour for both platforms was simpler, or the Views-era Android one was, it reads them differently:
 
 - On Android a settings row that is not tappable and holds one switch or checkbox is one element, "Wi-Fi, switch, on", where Compose reads a `ListItem` with a bare `Switch` as two. A settings cell on iOS is one element, and so are Compose's toggleable `ListItem` and the Views `SwitchPreference`.
 - A tappable row that also holds a switch does not expose the switch, on either platform.
@@ -191,8 +191,6 @@ Beyond its native archive a module follows the jar layout of Gluon Attach and Su
 Permissions that Android grants at run time, location or the camera for example, are listed in `android-permissions.txt` like the others and asked for with `MobilePlatform.requestPermissions`. The base brings one activity for all of them, `RequestActivity`, which the manifest of the generated library declares. It has no window, so the system's question shows over whatever activity the app has in front, and the answer completes the future the call returned. The app's own activities need no code for it. The same activity runs an intent for a result, a document picker for example: a module's Android class calls `MobileHost.startForResult` with the intent and a listener. On iOS the call completes right away, because iOS asks when an API is first used and takes the wording from the `Info.plist`. `MobilePlatform.checkPermission` tells whether a permission is granted, denied with a question still to ask, or blocked, where only the app's page of the system's settings that `openAppSettings` opens can change it. On iOS it knows the camera, the microphone and the location by the same Android names.
 
 The convention has no place for an activity, a service or a provider of a module. Such a module ships an `.aar` with a manifest of its own.
-
-The base also defines the accessors that Attach's natives expect from Substrate's launcher, `substrateGetAndroidVM` and `substrateGetActivity` among them. That is not enough to run an Attach service yet. What is missing is listed in the try-out's notes.
 
 The base jar brings its own native-image arguments, so an app passes none for NativeArchiveFeature or AttachFeature. What stays in the parent pom's profiles is what a jar cannot know: the target platform, the compiler and where the unpacked archives go.
 

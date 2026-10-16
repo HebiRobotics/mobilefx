@@ -62,6 +62,7 @@
                 <artifactId>native-maven-plugin</artifactId>
                 <configuration>
                     <imageName>libservices</imageName>
+                    <mainClass>us.hebi.mobile.ui.example.services.ServicesApp</mainClass>
                 </configuration>
             </plugin>
         </plugins>

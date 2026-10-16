@@ -26,7 +26,7 @@ extern JNIEnv *javaEnv; // the image's env of the thread that delivers the event
 
 // Entry points of MobileFxLauncher.java, MobileFxPlatform.java, TextInput.java, AndroidVsync.java and ScreenReader.java,
 // whose header does not exist yet when this compiles
-void mobile_jfx_launch(void *thread, char *applicationClass);
+int mobile_jfx_launch(void *thread, char *applicationClass);
 void mobile_jfx_safe_area(void *thread, double top, double right, double bottom, double left);
 void mobile_jfx_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
 void mobile_jfx_back(void *thread);
@@ -64,11 +64,6 @@ static void callActivity(const char *method, const char *signature, jint argumen
 // MobileFxPlatform in the image calls this directly. Dalvik finds the image's thread itself
 void mobile_jfx_observe(void) {
     callActivity("observeWindow", "()V", JNI_FALSE);
-}
-
-// AndroidLaunchScreen in the image calls this directly, on JavaFX's render thread
-void mobile_jfx_hide_launch_screen(void) {
-    callActivity("hideLaunchScreen", "()V", JNI_FALSE);
 }
 
 void mobile_jfx_lock_landscape(int locked) {
@@ -124,8 +119,10 @@ void mobile_jfx_frames(int on) {
 static atomic_int presents;
 static atomic_int pulses;
 static atomic_bool counting;
+static atomic_bool presented;
 
-// Glass's EGL.c links against this definition before libEGL's, so every present of JavaFX's renderer counts
+// Glass's EGL.c links against this definition before libEGL's, so every present of JavaFX's renderer counts,
+// and the first one takes FxActivity's cover off the window
 __attribute__((visibility("hidden"))) unsigned int eglSwapBuffers(void *display, void *surface) {
     static unsigned int (*swap)(void *, void *);
     if (swap == NULL) {
@@ -134,7 +131,11 @@ __attribute__((visibility("hidden"))) unsigned int eglSwapBuffers(void *display,
     if (atomic_load_explicit(&counting, memory_order_relaxed)) {
         atomic_fetch_add(&presents, 1);
     }
-    return swap(display, surface);
+    unsigned int swapped = swap(display, surface);
+    if (swapped && !atomic_exchange(&presented, 1)) {
+        callActivity("hideLaunchScreen", "()V", JNI_FALSE);
+    }
+    return swapped;
 }
 
 // FrameCounter in the image calls these directly, on the FX thread
@@ -206,15 +207,16 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeKeyb
     mobile_jfx_keyboard(mobile_platform_thread(), height, seconds, x1, y1, x2, y2);
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeLaunch(
+JNIEXPORT jint JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeLaunch(
         JNIEnv *env, jclass type, jstring applicationClass) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
-        return;
+        return 1;
     }
     const char *chars = (*env)->GetStringUTFChars(env, applicationClass, NULL);
-    mobile_jfx_launch(thread, (char *) chars);
+    int status = mobile_jfx_launch(thread, (char *) chars);
     (*env)->ReleaseStringUTFChars(env, applicationClass, chars);
+    return status;
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeSetSurface(

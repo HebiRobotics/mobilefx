@@ -42,6 +42,7 @@
                 <artifactId>native-maven-plugin</artifactId>
                 <configuration>
                     <imageName>libhellofx</imageName>
+                    <mainClass>us.hebi.mobile.ui.example.hello.HelloFx</mainClass>
                 </configuration>
             </plugin>
         </plugins>

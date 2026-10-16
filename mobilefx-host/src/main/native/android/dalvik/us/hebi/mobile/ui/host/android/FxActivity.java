@@ -225,7 +225,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    // AndroidLaunchScreen in the image, from JavaFX's render thread after its first frame
+    // mobile_jfx.c, from JavaFX's render thread after its first frame went to the surface
     static void hideLaunchScreen() {
         instance.runOnUiThread(new Runnable() {
             @Override
@@ -734,11 +734,20 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         nativeSetSurface(holder.getSurface(), density);
         if (!launched) {
             launched = true;
+            final String name = application;
             // No lambda, android.jar has no LambdaMetafactory for javac to compile one against
             new Thread("fx-launch") {
                 @Override
                 public void run() {
-                    nativeLaunch(application);
+                    if (nativeLaunch(name) != 0) {
+                        // Crashes the app instead of leaving it on the launch cover
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                throw new RuntimeException("Could not launch the JavaFX application " + name + ", the log has why");
+                            }
+                        });
+                    }
                 }
             }.start();
         }
@@ -754,8 +763,9 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         nativeSetSurface(null, density);
     }
 
-    // After a rotation the window still says its old size and glass draws into a buffer of that size.
-    // Both are new with the next buffer, so glass is asked again
+    // Glass sizes its screen from the ANativeWindow at the time of the request (nativeBridge.c), which right
+    // after a rotation can still report the old buffer. The second request is meant to catch the new size,
+    // the delay is not measured
     @Override
     public void surfaceRedrawNeeded(SurfaceHolder holder) {
         nativeRedraw();
@@ -1107,7 +1117,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         return Build.VERSION.SDK_INT >= 34 ? event.getEventTimeNanos() : event.getEventTime() * NANOS_PER_MILLI;
     }
 
-    // Logical coordinates in whole dp
+    // Logical coordinates, as Monocle's AndroidScreen is the window's pixels over the density
     private void sendTouch(MotionEvent event) {
         if (observing) {
             sendSamples(event);
@@ -1162,7 +1172,6 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     /**
      * The nodes of the JavaFX scene that the image sent, as virtual views of the surface: TalkBack reads them,
      * moves its focus over them by swipes and touch, and its double tap runs the node's action in the image.
-     * Spike of the screen reader bridge.
      */
     private final class Reader extends AccessibilityNodeProvider {
 
@@ -1475,8 +1484,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     }
 
-    // Blocks for the lifetime of the application
-    private static native void nativeLaunch(String applicationClass);
+    // Blocks for the lifetime of the application, nonzero when it could not be launched
+    private static native int nativeLaunch(String applicationClass);
 
     private static native void nativeSetSurface(Surface surface, float density);
 
