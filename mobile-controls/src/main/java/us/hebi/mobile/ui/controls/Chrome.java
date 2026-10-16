@@ -1,6 +1,10 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
+import javafx.css.StyleOrigin;
+import javafx.css.StyleableProperty;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.layout.BorderPane;
@@ -151,7 +155,7 @@ class Chrome {
                 below += FAB_MARGIN + page.getFab().prefHeight(-1);
             }
             // its own padding above what is below it
-            padForSafeArea(snackbar, new Insets(0, insets.getRight(), below + themePadding(snackbar).getBottom(), insets.getLeft()));
+            SafeArea.of(snackbar).set(new Insets(0, insets.getRight(), 0, insets.getLeft()), below);
         } else {
             padForSafeArea(snackbar, new Insets(insets.getTop(), insets.getRight(), 0, insets.getLeft()));
         }
@@ -163,30 +167,73 @@ class Chrome {
     }
 
     // Pads the node per side with the larger of the stylesheet's padding and the inset, which takes the edge it
-    // covers. An inline style, as JavaFX CSS cannot add the platform's numbers. Null leaves the stylesheet's.
+    // covers. Null leaves the stylesheet's.
     static void padForSafeArea(Region node, Insets inset) {
-        if (inset == null) {
-            node.pseudoClassStateChanged(SAFE_AREA, false);
-            node.setStyle("");
-            return;
+        SafeArea.of(node).set(inset, 0);
+    }
+
+    // A node's safe area, kept apart from the stylesheet's padding, which follows the platform and states such as
+    // :compact. :safe-area takes off the :ios rules that stand in for the iPhone 14 Pro's safe area. Each time CSS
+    // sets the padding, which is before the layout pass, it is taken as the stylesheet's and the safe area goes back
+    // over it, with an inline style's origin so the next pass that styles the node sets the stylesheet's again.
+    private static final class SafeArea implements ChangeListener<Insets> {
+
+        static SafeArea of(Region node) {
+            return (SafeArea) node.getProperties().computeIfAbsent(SafeArea.class, key -> new SafeArea(node));
         }
-        var theme = themePadding(node);
-        node.setStyle(padding(Math.max(theme.getTop(), inset.getTop()), Math.max(theme.getRight(), inset.getRight()),
-                Math.max(theme.getBottom(), inset.getBottom()), Math.max(theme.getLeft(), inset.getLeft())));
-    }
 
-    // The stylesheet's padding of a node in a safe area, read without the inline style each time, since it
-    // follows the platform and states such as :compact. :safe-area takes off the :ios rules that stand in
-    // for the iPhone 14 Pro's safe area.
-    static Insets themePadding(Region node) {
-        node.pseudoClassStateChanged(SAFE_AREA, true);
-        node.setStyle("");
-        node.applyCss();
-        return node.getPadding();
-    }
+        @SuppressWarnings("unchecked")
+        private SafeArea(Region node) {
+            this.node = node;
+            padding = (StyleableProperty<Insets>) node.paddingProperty();
+            theme = node.getPadding();
+            themeOrigin = padding.getStyleOrigin();
+            node.paddingProperty().addListener(this);
+        }
 
-    private static String padding(double top, double right, double bottom, double left) {
-        return "-fx-padding: " + top + "px " + right + "px " + bottom + "px " + left + "px;";
+        // null for none, below adds to the bottom
+        void set(Insets inset, double below) {
+            this.inset = inset;
+            this.below = below;
+            node.pseudoClassStateChanged(SAFE_AREA, inset != null);
+            apply();
+        }
+
+        @Override
+        public void changed(ObservableValue<? extends Insets> obs, Insets old, Insets value) {
+            if (applying) {
+                return;
+            }
+            theme = value;
+            themeOrigin = padding.getStyleOrigin();
+            if (inset != null) {
+                apply();
+            }
+        }
+
+        private void apply() {
+            applying = true;
+            try {
+                if (inset == null) {
+                    padding.applyStyle(themeOrigin, theme);
+                } else {
+                    padding.applyStyle(StyleOrigin.INLINE, new Insets(Math.max(theme.getTop(), inset.getTop()),
+                            Math.max(theme.getRight(), inset.getRight()), Math.max(theme.getBottom(), inset.getBottom()) + below,
+                            Math.max(theme.getLeft(), inset.getLeft())));
+                }
+            } finally {
+                applying = false;
+            }
+        }
+
+        private final Region node;
+        private final StyleableProperty<Insets> padding;
+        private Insets theme;
+        private StyleOrigin themeOrigin;
+        private Insets inset;
+        private double below;
+        private boolean applying;
+
     }
 
     private final Shell shell;

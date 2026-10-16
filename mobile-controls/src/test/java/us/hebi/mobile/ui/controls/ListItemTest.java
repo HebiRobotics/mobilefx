@@ -235,8 +235,9 @@ public class ListItemTest {
             row.applyCss();
             assertNotEquals(rest, fill(row.getBackground()), "highlighted");
             Event.fireEvent(row, new Event(Gestures.CANCELED));
+            assertTrue(row.getPseudoClassStates().contains(CANCELED), "for the next CSS pass");
+            row.applyCss();
             assertEquals(rest, fill(row.getBackground()), "gone with the cancel");
-            assertFalse(row.getPseudoClassStates().contains(PseudoClass.getPseudoClass("canceled")), "only for that pass");
         });
         FxPlatform.waitForEvents();
         assertEquals(rest, FxPlatform.runAndWait(() -> fill(row.getBackground())), "and stays gone");
@@ -247,6 +248,7 @@ public class ListItemTest {
             row.applyCss();
             row.fireEvent(mouse(row, MouseEvent.MOUSE_DRAGGED, 10 + 2 * Gestures.TOUCH_SLOP, 10));
             assertFalse(row.getPseudoClassStates().contains(Gestures.ACTIVE));
+            row.applyCss();
             assertEquals(rest, fill(row.getBackground()), "gone as it leaves the slop");
             Event.fireEvent(row, new Event(Gestures.CANCELED));
             row.applyCss();
@@ -257,6 +259,7 @@ public class ListItemTest {
         // the next release fades again
         FxPlatform.runAndWait(() -> {
             press(row);
+            assertFalse(row.getPseudoClassStates().contains(CANCELED), "until the next press");
             row.applyCss();
             release(row);
             row.applyCss();
@@ -361,5 +364,7 @@ public class ListItemTest {
         return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
                 false, false, false, false, true, false, false, true, false, false, null);
     }
+
+    private static final PseudoClass CANCELED = PseudoClass.getPseudoClass("canceled");
 
 }

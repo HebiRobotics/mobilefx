@@ -171,6 +171,24 @@ public class SafeAreaPaddingTest {
         });
     }
 
+    // the safe area apart from the stylesheet's padding, which a later CSS pass still sets on its own
+    @Test
+    public void stylesheetsChangeWithTheSafeArea() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var shell = phone(MobileOs.ANDROID, 393, 700, null);
+            var topBar = shell.getCurrentPage().getTopAppBar();
+            assertEquals("", topBar.getStyle(), "no inline style");
+            assertEquals(59, topBar.getPadding().getTop());
+            topBar.getScene().getStylesheets().add("data:text/css;base64,"
+                    + Base64.getEncoder().encodeToString(".top-app-bar { -fx-padding: 70px 30px; }".getBytes(StandardCharsets.UTF_8)));
+            layOut(shell);
+            assertEquals(new Insets(70, 30, 70, 30), topBar.getPadding(), "the stylesheet's where it is larger");
+            topBar.getScene().getStylesheets().clear();
+            layOut(shell);
+            assertEquals(59, topBar.getPadding().getTop(), "and the safe area again");
+        });
+    }
+
     // a tab with a page on a phone's screen with the iPhone 14 Pro's safe area and the app's stylesheet if any,
     // under reduced motion, so nothing slides
     private static Shell phone(MobileOs platform, double width, double height, String css, Page... pages) {

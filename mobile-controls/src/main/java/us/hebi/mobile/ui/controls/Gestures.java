@@ -162,6 +162,7 @@ public class Gestures {
         start = new Point2D(event.getSceneX(), event.getSceneY());
         moved = false;
         longPressed = false;
+        node.pseudoClassStateChanged(CANCELED_STATE, false);
         setPressed(true);
         if (onLongPress != null) {
             longPressTimer.playFromStart();
@@ -209,7 +210,7 @@ public class Gestures {
         claimed = null;
     }
 
-    // Lets go without the fade of a release: styled once while :canceled, whose rules leave the fade out, as
+    // Lets go without the fade of a release: :canceled until the next press, whose rules leave the fade out, as
     // _list-item.scss on iOS. A fade that has started runs on, so a finger that leaves the slop cancels it too.
     private void cancelPressed() {
         if (!pressed) {
@@ -217,8 +218,6 @@ public class Gestures {
         }
         node.pseudoClassStateChanged(CANCELED_STATE, true);
         setPressed(false);
-        node.applyCss();
-        node.pseudoClassStateChanged(CANCELED_STATE, false);
     }
 
     private static Optional<Swipe> swipe(Point2D delta) {

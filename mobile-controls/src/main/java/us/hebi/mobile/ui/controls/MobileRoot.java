@@ -24,6 +24,7 @@ import javafx.geometry.Orientation;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Control;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
@@ -40,6 +41,7 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Root of the scene: the app as its content, usually a {@link Shell}, and above it one layer each for
@@ -91,10 +93,18 @@ public class MobileRoot extends Region {
             if (previous != null) {
                 previous.removeEventFilter(KeyEvent.KEY_RELEASED, escape);
                 previous.focusOwnerProperty().removeListener(focus);
+                previous.removePreLayoutPulseListener(preLayoutHooks);
+                previous.removePostLayoutPulseListener(postLayoutHooks);
             }
+            hookedScene = scene;
             if (scene != null) {
                 scene.addEventFilter(KeyEvent.KEY_RELEASED, escape);
                 scene.focusOwnerProperty().addListener(focus);
+                scene.addPreLayoutPulseListener(preLayoutHooks);
+                scene.addPostLayoutPulseListener(postLayoutHooks);
+                // a node can join a scene after this pulse's pre-layout listeners, e.g. a skin's part created in the
+                // CSS pass or a node added during the layout
+                preLayoutHooks.run();
             }
         });
     }
@@ -223,6 +233,35 @@ public class MobileRoot extends Region {
     // -mobile-motion, for an overlay that is a different control on each platform (ActionSheet)
     Motion.Style getMotion() {
         return motion.get();
+    }
+
+    /**
+     * Runs the hook in every pulse of the root's scene before its CSS pass, and once when the root gets a scene.
+     * Hooks run in the order they were added, on the FX thread, and may add or remove hooks while they run.
+     */
+    public void addPreLayoutHook(Runnable hook) {
+        preLayoutHooks.add(hook);
+    }
+
+    public void removePreLayoutHook(Runnable hook) {
+        preLayoutHooks.remove(hook);
+    }
+
+    // Whether the root already ran its hooks for the scene. A node gets its scene before the root above it, which
+    // runs them right after, so a hook added in between would run twice.
+    boolean ranHooksFor(Scene scene) {
+        return hookedScene == scene;
+    }
+
+    /**
+     * Runs the hook in every pulse of the root's scene after its layout pass, when all sizes and places are final
+     */
+    public void addPostLayoutHook(Runnable hook) {
+        postLayoutHooks.add(hook);
+    }
+
+    public void removePostLayoutHook(Runnable hook) {
+        postLayoutHooks.remove(hook);
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -558,6 +597,51 @@ public class MobileRoot extends Region {
 
     }
 
+    // One listener on the scene for many hooks, whose list the scene would copy at every change. A hook that is
+    // removed while they run is cleared and dropped after, one that is added runs from the next pulse.
+    private static final class Hooks implements Runnable {
+
+        void add(Runnable hook) {
+            hooks.add(Objects.requireNonNull(hook));
+        }
+
+        void remove(Runnable hook) {
+            int index = hooks.indexOf(hook);
+            if (index < 0) {
+                return;
+            }
+            if (running > 0) {
+                hooks.set(index, null);
+                cleared = true;
+            } else {
+                hooks.remove(index);
+            }
+        }
+
+        @Override
+        public void run() {
+            running++;
+            try {
+                for (int i = 0, count = hooks.size(); i < count; i++) {
+                    var hook = hooks.get(i);
+                    if (hook != null) {
+                        hook.run();
+                    }
+                }
+            } finally {
+                if (--running == 0 && cleared) {
+                    hooks.removeIf(Objects::isNull);
+                    cleared = false;
+                }
+            }
+        }
+
+        private final List<Runnable> hooks = new ArrayList<>();
+        private int running;
+        private boolean cleared;
+
+    }
+
     private final ObjectProperty<Node> content = new SimpleObjectProperty<>(this, "content");
     private final Map<Layer, LayerRegion> layers = new EnumMap<>(Layer.class);
     private final List<Animation> animations = new ArrayList<>();
@@ -565,6 +649,9 @@ public class MobileRoot extends Region {
     private final ContextMenuPress contextMenuPress = ContextMenuPress.follow(this);
     private final EventHandler<KeyEvent> escape = this::onKeyReleased;
     private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
+    private final Hooks preLayoutHooks = new Hooks();
+    private final Hooks postLayoutHooks = new Hooks();
+    private Scene hookedScene;
     private Animation keyboardMotion;
     private final StyleableBooleanProperty tooltips = new SimpleStyleableBooleanProperty(TOOLTIPS, this, "tooltips", true);
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);

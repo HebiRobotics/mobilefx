@@ -18,22 +18,14 @@ $color-shimmer: -color-bg-default !default;
   -color-skeleton-bg: $color-bg;
   -color-skeleton-shimmer: $color-shimmer;
   -mobile-shimmer: $shimmer;
-
-  > .placeholders > .placeholder {
-    -fx-background-color: -color-skeleton-bg;
-    -fx-background-radius: $image-radius;
-
-    &.line {
-      -fx-background-insets: $line-inset 0;
-      -fx-background-radius: $line-radius;
-    }
-  }
-
-  > .placeholders > .shimmer {
-    -fx-pref-width: $shimmer-width;
-    -fx-background-color: linear-gradient(to right, transparent, -color-skeleton-shimmer, transparent);
-    -fx-opacity: $shimmer-opacity;
-  }
+  // drawn on the skeleton's canvas, the shimmer as a gradient from transparent to the colour and back
+  -mobile-placeholder-fill: -color-skeleton-bg;
+  -mobile-line-inset: $line-inset;
+  -mobile-line-radius: $line-radius;
+  -mobile-image-radius: $image-radius;
+  -mobile-shimmer-width: $shimmer-width;
+  -mobile-shimmer-color: -color-skeleton-shimmer;
+  -mobile-shimmer-opacity: $shimmer-opacity;
 
   // the content's own text and images under the fills
   &:loading *:redacted {

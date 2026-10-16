@@ -8783,19 +8783,13 @@ Text {
   -color-skeleton-bg: -color-neutral-muted;
   -color-skeleton-shimmer: -color-bg-default;
   -mobile-shimmer: false;
-}
-.skeleton > .placeholders > .placeholder {
-  -fx-background-color: -color-skeleton-bg;
-  -fx-background-radius: 6px;
-}
-.skeleton > .placeholders > .placeholder.line {
-  -fx-background-insets: 3px 0;
-  -fx-background-radius: 4px;
-}
-.skeleton > .placeholders > .shimmer {
-  -fx-pref-width: 160px;
-  -fx-background-color: linear-gradient(to right, transparent, -color-skeleton-shimmer, transparent);
-  -fx-opacity: 0.75;
+  -mobile-placeholder-fill: -color-skeleton-bg;
+  -mobile-line-inset: 3px;
+  -mobile-line-radius: 4px;
+  -mobile-image-radius: 6px;
+  -mobile-shimmer-width: 160px;
+  -mobile-shimmer-color: -color-skeleton-shimmer;
+  -mobile-shimmer-opacity: 0.75;
 }
 .skeleton:loading *:redacted {
   -fx-opacity: 0;
