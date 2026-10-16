@@ -43,7 +43,10 @@ public enum Icons implements Icon {
     VISIBILITY("show-password", "M2.5 12C4.5 8 8 5.5 12 5.5S19.5 8 21.5 12C19.5 16 16 18.5 12 18.5S4.5 16 2.5 12z"
             + "M12 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"),
     VISIBILITY_OFF("hide-password", "M2.5 12C4.5 8 8 5.5 12 5.5S19.5 8 21.5 12C19.5 16 16 18.5 12 18.5S4.5 16 2.5 12z"
-            + "M12 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM4 4l16 16");
+            + "M12 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM4 4l16 16"),
+    // Material's edit and calendar_today, the switches of the date picker dialog's display mode
+    EDIT("edit", "M4 20h4L18.5 9.5l-4-4L4 16zM12.5 7.5l4 4"),
+    CALENDAR("calendar", "M5 6h14v14H5zM5 10h14M9 3.5V7M15 3.5V7");
 
     Icons(String textKey, String path) {
         this.textKey = textKey;

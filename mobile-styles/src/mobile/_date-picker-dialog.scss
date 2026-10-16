@@ -1,0 +1,75 @@
+// DatePickerDialog, Compose Material 3's DatePickerDialog on a phone, one set of rules for both platforms on the
+// SceneDialog's card. From the spec and Compose's DatePickerModalTokens as remembered, not measured: 360 dp wide,
+// about 568 dp tall with the 48 dp rows of the calendar, a header of 120 dp with the supporting title in Label Large
+// 16 dp below its top and 24 dp from its start, the headline in Headline Large 12 dp above its bottom, both in
+// onSurfaceVariant, a 1 dp divider, the month and year row of 56 dp, the date field 10 dp below the divider and 24 dp
+// from the sides, the buttons 8 dp above the bottom and 6 dp from the end.
+@use "type" as *;
+
+$width: 360px !default;
+$header-height: 120px !default;
+$title-padding: 16px 12px 0 24px !default;
+$headline-padding: 0 12px 12px 24px !default;
+$divider-width: 1px !default;
+$month-height: 56px !default;
+$input-padding: 10px 24px 0 24px !default;
+$pane-padding: 0 0 8px 0 !default;
+// the buttons' row without AtlantaFX's 2em above it
+$buttons-padding: 0 6px 0 0 !default;
+
+.scene-dialog.date-picker-dialog > .dialog-pane {
+  -fx-pref-width: $width;
+  -fx-max-width: $width;
+  -fx-padding: $pane-padding;
+
+  > .date-header {
+    > .header {
+      -fx-min-height: $header-height;
+      -fx-pref-height: $header-height;
+      -fx-max-height: $header-height;
+
+      > .title {
+        -fx-padding: $title-padding;
+        -fx-text-fill: -color-fg-muted;
+        @include medium;
+        @include type(label);
+      }
+
+      > .headline-row {
+        -fx-padding: $headline-padding;
+
+        > .headline {
+          -fx-text-fill: -color-fg-muted;
+          @include type(headline);
+        }
+      }
+    }
+
+    > .divider {
+      -fx-min-height: $divider-width;
+      -fx-pref-height: $divider-width;
+      -fx-max-height: $divider-width;
+      -fx-background-color: -color-border-muted;
+    }
+  }
+
+  > .content {
+    -fx-padding: 0;
+
+    > .calendar-view > .title {
+      -fx-pref-height: $month-height;
+    }
+
+    > .input {
+      -fx-padding: $input-padding;
+    }
+  }
+
+  > .button-bar {
+    -fx-padding: 0;
+
+    > .container {
+      -fx-padding: $buttons-padding;
+    }
+  }
+}

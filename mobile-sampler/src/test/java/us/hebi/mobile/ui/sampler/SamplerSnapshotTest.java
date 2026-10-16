@@ -197,9 +197,11 @@ public class SamplerSnapshotTest {
         for (var popup : popups) {
             bottom = Math.max(bottom, popup.getY() + popup.getScene().getRoot().getBoundsInParent().getMaxY() - origin.getY());
         }
-        // a menu in the scene with its shadow, which the snapshot of the scene has
-        for (Node surface : root.lookupAll(".scene-menu .menu-surface")) {
-            bottom = Math.max(bottom, root.sceneToLocal(surface.localToScene(surface.getBoundsInLocal())).getMaxY());
+        // a menu in the scene with its shadow, which the snapshot of the scene has, and a dialog's card
+        for (String selector : List.of(".scene-menu .menu-surface", ".scene-dialog > .dialog-pane")) {
+            for (Node surface : root.lookupAll(selector)) {
+                bottom = Math.max(bottom, root.sceneToLocal(surface.localToScene(surface.getBoundsInLocal())).getMaxY());
+            }
         }
         var image = toBufferedImage(snapshot(root, root.getWidth(), bottom));
         var graphics = image.createGraphics();

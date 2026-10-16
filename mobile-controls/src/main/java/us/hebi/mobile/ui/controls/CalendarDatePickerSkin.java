@@ -6,6 +6,7 @@ import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
 import javafx.event.Event;
 import javafx.scene.Node;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.SkinBase;
 import javafx.scene.control.skin.DatePickerSkin;
@@ -36,10 +37,11 @@ import java.util.Locale;
  * DatePicker's own skin with a {@link CalendarView} in its popup instead of the stock calendar. A pick
  * closes the popup as the stock calendar's does. With a {@link MobileRoot} above the field it shows in the
  * scene ({@link SceneMenu}), below the field where it fits, else above it where it fits, else on the side
- * with more room. Without one it shows in the stock popup's window, where the stock skin puts it. A
+ * with more room, in the Android theme as Compose's phone picker instead, a {@link DatePickerDialog} that
+ * takes the date on OK. Without a root it shows in the stock popup's window, where the stock skin puts it. A
  * DatePicker with a day cell factory or another chronology keeps the stock calendar in its window, which is
  * the one that knows them, and the calendar has no week numbers. The field asks for the keys of a date
- * ({@link MobileTheme#setSystemKeyboard}). In the Android theme the calendar in the scene takes the keyboard
+ * ({@link MobileTheme#setSystemKeyboard}). In the Android theme the dialog takes the keyboard
  * down ({@link MobileTheme#setSystemFocusWithoutKeyboard}). In the iOS theme the skin makes the DatePicker not
  * editable, as UIDatePicker's compact style takes no text, and editable again when it goes; one that the app made
  * not editable stays so. A tap on its text opens the calendar there. One that is not editable is as wide as
@@ -122,6 +124,9 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         if (sceneMenu != null) {
             sceneMenu.hide();
         }
+        if (dialog != null) {
+            dialog.close(null);
+        }
         if (compact) {
             var editor = ((DatePicker) getSkinnable()).getEditor();
             editor.mouseTransparentProperty().unbind();
@@ -187,8 +192,12 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
             calendar.setMinWidth(Region.USE_COMPUTED_SIZE);
             calendar.setPrefWidth(Region.USE_COMPUTED_SIZE);
             var root = MobileRoot.of(getSkinnable());
-            if (root != null) {
+            if (root != null && compact) {
                 showInScene(root);
+                return;
+            }
+            if (root != null) {
+                showDialog();
                 return;
             }
             // back from the menu in the scene, a popup that showed before no longer has the calendar
@@ -209,11 +218,14 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         if (sceneMenu != null) {
             sceneMenu.hide();
         }
+        if (dialog != null) {
+            dialog.close(null);
+        }
         super.hide();
     }
 
     // With a MobileRoot above the field the calendar shows in the scene, in place of the stock popup's window, and
-    // takes no focus there either. Below the field or above it in both themes, as its window.
+    // takes no focus there either. Below the field or above it, as its window.
     private void showInScene(MobileRoot root) {
         var control = getSkinnable();
         if (sceneMenu == null) {
@@ -221,16 +233,35 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         }
         if (!sceneMenu.isShowing()) {
             sceneMenu.show(root, calendar, false);
-            // Material's date picker is a dialog, over which no keyboard shows: the keyboard goes and the field keeps
-            // the focus. After the touch that opened it, whose click on the field's button asks for the keyboard.
-            var owner = control.getScene() == null ? null : control.getScene().getFocusOwner();
-            if (owner != null && MobileTheme.getPlatform() == MobileOs.ANDROID) {
-                Platform.runLater(() -> {
-                    if (sceneMenu.isShowing() && owner.getScene() != null && owner.getScene().getFocusOwner() == owner) {
-                        MobileTheme.focusWithoutKeyboard(owner);
-                    }
-                });
+        }
+    }
+
+    // Compose's DatePickerDialog in DisplayMode.Picker on the date of the field, which a day only selects and OK takes
+    private void showDialog() {
+        var control = (DatePicker) getSkinnable();
+        if (dialog == null) {
+            dialog = new DatePickerDialog();
+        }
+        if (dialog.getParent() != null) {
+            return;
+        }
+        dialog.setDisplayMode(DatePickerDialog.DisplayMode.PICKER);
+        dialog.setValue(control.getValue());
+        var owner = control.getScene() == null ? null : control.getScene().getFocusOwner();
+        dialog.show(control, result -> {
+            if (result == ButtonType.OK) {
+                control.setValue(dialog.getValue());
             }
+            control.hide();
+        });
+        // No keyboard shows over Material's date picker: where the field kept the focus, as while OK waits for a date,
+        // its keyboard goes. After the touch that opened it, whose click on the field's button asks for the keyboard.
+        if (owner != null) {
+            Platform.runLater(() -> {
+                if (dialog.getParent() != null && owner.getScene() != null && owner.getScene().getFocusOwner() == owner) {
+                    MobileTheme.focusWithoutKeyboard(owner);
+                }
+            });
         }
     }
 
@@ -246,6 +277,8 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
     private CalendarView calendar;
     // the menu in the scene, once the calendar showed there
     private SceneMenu sceneMenu;
+    // Material's dialog in the scene, once it showed
+    private DatePickerDialog dialog;
     // the root of the stock popup, once the calendar showed in its window
     private Pane bridge;
     private boolean fieldStyled;

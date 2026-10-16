@@ -351,6 +351,9 @@
   $chevron-rotate: 0,
   $chevron-rotate-expanded: 90
 );
+// iOS has no date picker dialog, Compose's DatePickerDialog for an app that shows one, the DatePicker keeps the
+// compact calendar
+@use "mobile/date-picker-dialog";
 // Material 3's FAB, iOS has none and Shell shows its action in a bar instead
 @use "mobile/fab" with (
   $target: 44px,

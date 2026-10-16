@@ -67,6 +67,10 @@
   -fx-font-size: 21px;
 }
 
+.type-headline {
+  -fx-font-size: 28px;
+}
+
 /* generated from mobile-styles/src/ios.scss by the build, do not edit */
 .root {
   -color-dark: #000000;
@@ -7885,6 +7889,58 @@ Text {
 .date-picker {
   -fx-skin: "us.hebi.mobile.ui.controls.CalendarDatePickerSkin";
   -mobile-width: widest;
+}
+
+/* generated from mobile-styles/src/ios.scss by the build, do not edit */
+.scene-dialog.date-picker-dialog > .dialog-pane {
+  -fx-pref-width: 360px;
+  -fx-max-width: 360px;
+  -fx-padding: 0 0 8px 0;
+}
+.scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .header {
+  -fx-min-height: 120px;
+  -fx-pref-height: 120px;
+  -fx-max-height: 120px;
+}
+.scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .header > .title {
+  -fx-padding: 16px 12px 0 24px;
+  -fx-text-fill: -color-fg-muted;
+  -fx-font-weight: bold;
+}
+.scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .header > .title, .type-label {
+  -fx-font-size: 15px;
+}
+
+.scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .header > .headline-row {
+  -fx-padding: 0 12px 12px 24px;
+}
+.scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .header > .headline-row > .headline {
+  -fx-text-fill: -color-fg-muted;
+}
+.scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .header > .headline-row > .headline, .type-headline {
+  -fx-font-size: 28px;
+}
+
+.scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .divider {
+  -fx-min-height: 1px;
+  -fx-pref-height: 1px;
+  -fx-max-height: 1px;
+  -fx-background-color: -color-border-muted;
+}
+.scene-dialog.date-picker-dialog > .dialog-pane > .content {
+  -fx-padding: 0;
+}
+.scene-dialog.date-picker-dialog > .dialog-pane > .content > .calendar-view > .title {
+  -fx-pref-height: 56px;
+}
+.scene-dialog.date-picker-dialog > .dialog-pane > .content > .input {
+  -fx-padding: 10px 24px 0 24px;
+}
+.scene-dialog.date-picker-dialog > .dialog-pane > .button-bar {
+  -fx-padding: 0;
+}
+.scene-dialog.date-picker-dialog > .dialog-pane > .button-bar > .container {
+  -fx-padding: 0 6px 0 0;
 }
 
 .button.fab {

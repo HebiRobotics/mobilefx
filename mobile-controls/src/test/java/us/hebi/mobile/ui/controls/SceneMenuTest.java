@@ -124,7 +124,7 @@ public class SceneMenuTest {
     @Test
     public void rootShowsTheMenuInTheSceneAndNoRootInAWindow() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (String kind : IN_SCENE) {
+            for (String kind : inScene(platform)) {
                 var what = platform + " " + kind;
                 var plain = control(platform, kind);
                 FxPlatform.showScene(() -> new Scene(new VBox(plain)), 393, 700);
@@ -466,6 +466,9 @@ public class SceneMenuTest {
     public void listAndCalendarMoveBetweenTheSceneAndTheirWindow() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : List.of("ComboBox", "ComboBox window first", "DatePicker", "DatePicker window first")) {
+                if (platform == MobileOs.ANDROID && kind.startsWith("DatePicker")) {
+                    continue;
+                }
                 boolean windowFirst = kind.endsWith("window first");
                 var what = platform + " " + kind;
                 var combo = (ComboBoxBase<?>) control(platform, kind.split(" ")[0]);
@@ -513,7 +516,7 @@ public class SceneMenuTest {
     // focus stays where it was.
     @Test
     public void datePickerCalendarAsInItsWindow() throws Exception {
-        for (MobileOs platform : PLATFORMS) {
+        for (MobileOs platform : COMPACT) {
             var what = platform + " DatePicker";
             var plain = (DatePicker) control(platform, "DatePicker");
             FxPlatform.showScene(() -> {
@@ -583,7 +586,7 @@ public class SceneMenuTest {
     // less the margins. A picker with a day cell factory keeps the stock calendar in its window.
     @Test
     public void datePickerCalendarKeepsItsHeight() throws Exception {
-        for (MobileOs platform : PLATFORMS) {
+        for (MobileOs platform : COMPACT) {
             var what = platform + " DatePicker";
             var date = (DatePicker) control(platform, "DatePicker");
             var page = page(date, 20, 250);
@@ -636,12 +639,10 @@ public class SceneMenuTest {
         }
     }
 
-    // Material's date picker is a dialog, over which no keyboard shows: in the Android theme the calendar takes the
-    // keyboard down through the app's hook, the field keeps the focus and the calendar has the room below it. On iOS
-    // the keyboard stays and the calendar lies above it.
+    // The keyboard stays and the calendar lies above it. Android's dialog takes it down (DatePickerDialogTest).
     @Test
-    public void androidCalendarTakesTheKeyboardDown() throws Exception {
-        for (MobileOs platform : PLATFORMS) {
+    public void calendarStaysAboveTheKeyboard() throws Exception {
+        for (MobileOs platform : COMPACT) {
             var what = platform + " DatePicker";
             var date = (DatePicker) control(platform, "DatePicker");
             var page = page(date, 20, 200);
@@ -914,7 +915,7 @@ public class SceneMenuTest {
     @Test
     public void menuNeverLaysOutOrRestylesThePageOrAnotherLayer() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (String kind : IN_SCENE) {
+            for (String kind : inScene(platform)) {
                 var what = platform + " " + kind;
                 // a list that scrolls, so the finger that leaves its row picks none
                 var control = kind.equals("ComboBox") ? tall(platform, kind, new ArrayList<>()) : control(platform, kind);
@@ -1014,7 +1015,7 @@ public class SceneMenuTest {
     @Test
     public void placedAtItsControlInsideTheRoot() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (String kind : IN_SCENE) {
+            for (String kind : inScene(platform)) {
                 boolean ios = isOver(platform, kind);
                 var what = platform + " " + kind;
                 // [px] one that leaves a calendar its height, which it keeps
@@ -1316,7 +1317,7 @@ public class SceneMenuTest {
     @Test
     public void outsideTapOnlyCloses() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (String kind : IN_SCENE) {
+            for (String kind : inScene(platform)) {
                 boolean passesOn = passesOn(platform, kind);
                 var clicks = new ArrayList<String>();
                 var control = control(platform, kind);
@@ -1374,7 +1375,7 @@ public class SceneMenuTest {
     @Test
     public void pressTenPixelsBesideTheMenu() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (String kind : IN_SCENE) {
+            for (String kind : inScene(platform)) {
                 boolean passesOn = passesOn(platform, kind);
                 var what = platform + " " + kind;
                 var control = control(platform, kind);
@@ -1411,7 +1412,7 @@ public class SceneMenuTest {
     @Test
     public void tapOnTheBoxOfAnOpenMenuCloses() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (String kind : IN_SCENE) {
+            for (String kind : inScene(platform)) {
                 var control = control(platform, kind);
                 var page = page(control, 100, 60);
                 var onBox =FxPlatform.runAndWait(() -> sceneCenter(opener(control)));
@@ -1756,7 +1757,7 @@ public class SceneMenuTest {
     @Test
     public void backEscapeAndANavigationCloseIt() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (String kind : IN_SCENE) {
+            for (String kind : inScene(platform)) {
                 var what = platform + " " + kind;
                 var control = control(platform, kind);
                 var page = page(control, 100, 60);
@@ -1787,7 +1788,7 @@ public class SceneMenuTest {
     @Test
     public void closesWhenItsControlLeavesTheScene() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (String kind : IN_SCENE) {
+            for (String kind : inScene(platform)) {
                 for (String leaves : List.of("the control", "its page")) {
                     var what = platform + " " + kind + " without " + leaves;
                     var control = control(platform, kind);
@@ -1834,7 +1835,7 @@ public class SceneMenuTest {
     @Test
     public void opensAndClosesWithMotionUnlessReduced() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (String kind : IN_SCENE) {
+            for (String kind : inScene(platform)) {
                 boolean ios = platform == MobileOs.IOS;
                 var what = platform + " " + kind;
                 var control = control(platform, kind);
@@ -2510,7 +2511,14 @@ public class SceneMenuTest {
                 down, false, false, true, false, false, null));
     }
 
+    // without Android's DatePicker, which opens a dialog
+    private static List<String> inScene(MobileOs platform) {
+        return IN_SCENE.stream().filter(kind -> platform != MobileOs.ANDROID || !kind.equals("DatePicker")).toList();
+    }
+
     private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
+    // the themes whose DatePicker shows its calendar in a menu, Android's opens a dialog (DatePickerDialogTest)
+    private static final MobileOs[] COMPACT = {MobileOs.IOS};
     // the menus of rows
     private static final List<String> KINDS = List.of("MenuButton", "SplitMenuButton", "ChoiceBox");
     // all that show on the menu layer, a ComboBox's list and a DatePicker's calendar among them

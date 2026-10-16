@@ -510,7 +510,7 @@ public class PhoneCheckPagesTest {
             FxPlatform.runAndWait(() -> {
                 var root = MobileRoot.of(picker);
                 assertSame(root, MobileRoot.of(chrome), phone + " the bar in the sampler's root");
-                assertNotNull(root.lookup(".scene-menu .calendar-view"), phone + " calendar in the scene");
+                assertNotNull(root.lookup(calendarCard(phone) + " .calendar-view"), phone + " calendar in the scene");
                 press(content.getScene(), sceneBounds(chrome).getCenterX(), sceneBounds(chrome).getCenterY());
                 assertFalse(picker.isShowing(), phone + " a press on the bar closes the calendar");
                 assertFalse(chrome.isSelected(), phone + " and goes no further");
@@ -543,7 +543,7 @@ public class PhoneCheckPagesTest {
     }
 
     // On the S20 two presses beside the open calendar left it open (part 23): each one beside its card closes it,
-    // above it, on either side, below it and on the sampler's bar
+    // above it, on either side, below it and on the sampler's bar. On Android the card is the dialog's.
     @Test
     public void pressBesideTheCalendarClosesIt() throws Exception {
         for (Phone phone : Phone.values()) {
@@ -554,8 +554,10 @@ public class PhoneCheckPagesTest {
                 FxPlatform.runAndWait(picker::show);
                 FxPlatform.waitForEvents();
                 FxPlatform.runAndWait(() -> {
-                    var card = sceneBounds(MobileRoot.of(picker).lookup(".scene-menu .combo-box-popup"));
-                    assertTrue(card.getMinY() > phone.pageTop && card.getMaxY() <= phone.height - phone.safeArea.getBottom(),
+                    var card = sceneBounds(MobileRoot.of(picker).lookup(calendarCard(phone)));
+                    // the dialog over the sampler's bar as well
+                    double top = phone.platform == MobileOs.IOS ? phone.pageTop : phone.safeArea.getTop();
+                    assertTrue(card.getMinY() > top && card.getMaxY() <= phone.height - phone.safeArea.getBottom(),
                             phone + " calendar whole on the page " + card);
                     double[][] beside = {
                             // as on the S20: on the sampler's bar, and 13 dp above the card near its right edge
@@ -796,6 +798,11 @@ public class PhoneCheckPagesTest {
     }
 
     // a touch that goes down and lifts at the point, picked by the scene as the glass sends it
+    // iOS's compact calendar in a menu, Android's DatePickerDialog
+    private static String calendarCard(Phone phone) {
+        return phone.platform == MobileOs.IOS ? ".scene-menu .combo-box-popup" : ".date-picker-dialog > .dialog-pane";
+    }
+
     private static void press(Scene scene, double x, double y) {
         for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
             SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1,

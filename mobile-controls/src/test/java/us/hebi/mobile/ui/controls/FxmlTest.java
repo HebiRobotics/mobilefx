@@ -204,6 +204,7 @@ public class FxmlTest {
             assertSame(controller.sceneDialog, pane.getParent());
             assertEquals(2, pane.getButtonTypes().size());
             assertNotNull(((Button) pane.lookupButton(ButtonType.OK)).getOnAction(), "closes the dialog");
+            assertEquals(DatePickerDialog.DisplayMode.INPUT, controller.datePickerDialog.getDisplayMode());
         });
     }
 
@@ -336,6 +337,7 @@ public class FxmlTest {
         public Popover popover;
         public SwipeRow swipeRow;
         public SceneDialog sceneDialog;
+        public DatePickerDialog datePickerDialog;
 
         final List<String> actions = new ArrayList<>();
 

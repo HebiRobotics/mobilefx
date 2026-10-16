@@ -87,6 +87,7 @@
             </buttonTypes>
         </DialogPane>
     </SceneDialog>
+    <DatePickerDialog fx:id="datePickerDialog" displayMode="INPUT"/>
     <TimePicker fx:id="timePicker" use24Hour="true" minuteStep="5"/>
     <WheelDatePicker fx:id="wheelDatePicker"/>
     <WheelPicker fx:id="wheelPicker">

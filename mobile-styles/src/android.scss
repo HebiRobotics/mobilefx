@@ -371,6 +371,8 @@
   $year-grid-padding: 0 22px,
   $year-role: body
 );
+// Compose's DatePickerDialog, the DatePicker's on Android, from Compose's tokens (the partial's defaults)
+@use "mobile/date-picker-dialog";
 // Material 3's FAB, the regular one's 16 dp between the shape scale's medium and large, elevation level 3
 @use "mobile/fab" with (
   $target: 48px,
