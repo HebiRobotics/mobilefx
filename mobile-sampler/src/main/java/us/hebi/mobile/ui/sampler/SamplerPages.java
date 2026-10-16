@@ -2,7 +2,6 @@ package us.hebi.mobile.ui.sampler;
 
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
-import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -581,11 +580,11 @@ public class SamplerPages {
         }
         list.setPrefHeight(560);
         list.sceneProperty().addListener((obs, old, scene) -> {
-            list.prefHeightProperty().unbind();
             for (Node above = list.getParent(); above != null; above = above.getParent()) {
                 if (above instanceof ScrollPane scroll) {
-                    list.prefHeightProperty().bind(Bindings.createDoubleBinding(
-                            () -> scroll.getViewportBounds().getHeight(), scroll.viewportBoundsProperty()));
+                    // by the height alone, the skin sets new bounds in every layout and a binding laid the page out in every pulse
+                    list.setPrefHeight(scroll.getViewportBounds().getHeight());
+                    scroll.viewportBoundsProperty().addListener((bounds, before, now) -> list.setPrefHeight(now.getHeight()));
                     return;
                 }
             }

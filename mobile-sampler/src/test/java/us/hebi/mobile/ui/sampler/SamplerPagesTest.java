@@ -6,9 +6,11 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -18,11 +20,13 @@ import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
 import us.hebi.mobile.ui.controls.MobileTheme.Animations;
+import us.hebi.mobile.ui.controls.Scrolling;
 import us.hebi.mobile.ui.sampler.SamplerPages.SamplerPage;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -258,6 +262,71 @@ public class SamplerPagesTest {
             return sent;
         });
         assertEquals(List.of("pane\tButtons", "pane\tForms", "", "pane\tShell", "pane\tButtons"), lines, "a line per new page");
+    }
+
+    // The long list laid itself out in every pulse in the phone sampler's scroll pane, which kept the Android 16 phone at 60 pulses/s
+    @Test
+    public void longListRestsInThePhoneSamplersScroll() throws Exception {
+        var list = FxPlatform.runAndWait(() -> SamplerPages.all().stream().filter(page -> page.getName().equals("Long list"))
+                .findFirst().orElseThrow().create());
+        var scroll = FxPlatform.runAndWait(() -> new ScrollPane(new StackPane(list)));
+        var scene = FxPlatform.showScene(() -> {
+            scroll.setFitToWidth(true);
+            return new Scene(new MobileRoot(scroll));
+        }, 393, 852);
+        FxPlatform.waitForEvents();
+        var layouts = new AtomicInteger();
+        FxPlatform.runAndWait(() -> scene.getRoot().needsLayoutProperty().addListener((obs, old, needs) -> {
+            if (needs) {
+                layouts.incrementAndGet();
+            }
+        }));
+        FxPlatform.waitForEvents();
+        assertEquals(0, layouts.get(), "layouts requested at rest");
+        FxPlatform.runAndWait(() -> assertEquals(scroll.getViewportBounds().getHeight(), list.getPrefHeight(), "as tall as the viewport"));
+    }
+
+    // A page at rest asks for no pulse, a running animation or a layout in every pulse kept the phones pulsing at the
+    // display's rate with nothing to draw. Selection's indeterminate progress turns, as the platforms' do.
+    @Test
+    public void settledPagesRest() throws Exception {
+        var pulsing = new ArrayList<String>();
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
+            for (SamplerPage sample : SamplerPages.all()) {
+                if (sample.getName().equals("Selection")) {
+                    continue;
+                }
+                // MobileSampler's bar and page in its root, which is the scene's, and its scrolling without the stock bars
+                var scene = FxPlatform.showScene(() -> {
+                    var content = sample.create();
+                    var frame = new BorderPane(content);
+                    if (content.lookup(".shell") == null) {
+                        var scroll = new ScrollPane(new StackPane(content));
+                        scroll.setFitToWidth(true);
+                        Scrolling.install(scroll);
+                        frame.setCenter(scroll);
+                    }
+                    frame.setTop(new HBox(8, PagePicker.create(), SettingsMenu.create()));
+                    return new Scene(new MobileRoot(SamplerPages.screen(frame, sample)));
+                }, 393, 852);
+                // past the page's own motion when it shows
+                FxPlatform.waitOut(Duration.seconds(1));
+                var pulses = new AtomicInteger();
+                Runnable pulsed = pulses::incrementAndGet;
+                FxPlatform.runAndWait(() -> scene.addPostLayoutPulseListener(pulsed));
+                Thread.sleep(300);
+                FxPlatform.runAndWait(() -> {
+                    scene.removePostLayoutPulseListener(pulsed);
+                    scene.getWindow().hide();
+                });
+                // the one after the pause and a focused field's caret steps, where a running animation pulses about 18 times
+                if (pulses.get() > 5) {
+                    pulsing.add(platform + " " + sample.getName() + " " + pulses.get());
+                }
+            }
+        }
+        assertEquals(List.of(), pulsing, "pages that pulse at rest");
     }
 
     // ScreenReader.paneLine's pane in mobile-platform-jfx, which is not on the desktop's path: the nearest node above

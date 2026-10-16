@@ -20,6 +20,7 @@ import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.IndexRange;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.Clipboard;
@@ -90,6 +91,13 @@ final class TextTouch {
         for (Node node = handles.text().getParent(); node != null && node != control; node = node.getParent()) {
             node.addEventHandler(MouseEvent.MOUSE_RELEASED, onTappedBelow);
             below.add(node);
+        }
+        // an area's content in its scroll pane, where its behaviour takes the mouse
+        areaContent = below.stream().filter(ScrollPane.class::isInstance).map(pane -> ((ScrollPane) pane).getContent())
+                .findFirst().orElse(null);
+        if (areaContent != null) {
+            areaContent.addEventFilter(MouseEvent.MOUSE_PRESSED, onKeptFromBehaviour);
+            areaContent.addEventFilter(MouseEvent.MOUSE_DRAGGED, onKeptFromBehaviour);
         }
         control.addEventFilter(TouchEvent.TOUCH_RELEASED, onLifted);
         control.addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, onMenuRequested);
@@ -167,6 +175,10 @@ final class TextTouch {
         control.removeEventHandler(MouseEvent.MOUSE_RELEASED, onTapped);
         for (Node node : below) {
             node.removeEventHandler(MouseEvent.MOUSE_RELEASED, onTappedBelow);
+        }
+        if (areaContent != null) {
+            areaContent.removeEventFilter(MouseEvent.MOUSE_PRESSED, onKeptFromBehaviour);
+            areaContent.removeEventFilter(MouseEvent.MOUSE_DRAGGED, onKeptFromBehaviour);
         }
         control.removeEventFilter(TouchEvent.TOUCH_RELEASED, onLifted);
         control.removeEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, onMenuRequested);
@@ -252,9 +264,10 @@ final class TextTouch {
         caretBefore = control.getCaretPosition();
         hadRange = control.getSelection().getLength() > 0;
         // The behaviour focuses the control at the press, also at one that goes on to scroll the page. A finger's
-        // press is kept from it, the tap focuses. An area's own scroll pane needs the press.
-        unfocused = event.isSynthesized() && !wasFocused && !(control instanceof TextArea);
-        if (unfocused) {
+        // press is kept from it, the tap focuses. An area's own scroll pane needs the press, its content below
+        // the pane keeps it from the behaviour there.
+        unfocused = event.isSynthesized() && !wasFocused;
+        if (unfocused && !(control instanceof TextArea)) {
             event.consume();
         }
         // a second tap that stays down may go on by words, which a scroller that saw its drag first would take
@@ -270,7 +283,7 @@ final class TextTouch {
 
     private void dragged(MouseEvent event) {
         // without its press the behaviour would select with them
-        if (unfocused) {
+        if (unfocused && !(control instanceof TextArea)) {
             event.consume();
         }
         if (mode == Mode.NONE) {
@@ -843,6 +856,7 @@ final class TextTouch {
     private final ObservableValue<Boolean> cross;
     // the text's parents inside the control
     private final List<Node> below = new ArrayList<>();
+    private final Node areaContent; // null but in an area
     private final TextMenu menu = new TextMenu();
     private final Magnifier magnifier;
     private final PauseTransition longPress = new PauseTransition(Gestures.LONG_PRESS);
@@ -903,6 +917,12 @@ final class TextTouch {
     private final EventHandler<MouseEvent> onTappedBelow = event -> {
         if (event.isConsumed()) {
             tapped(event);
+        }
+    };
+    // an area's press and drags while unfocused, on its content after its scroll pane saw them
+    private final EventHandler<MouseEvent> onKeptFromBehaviour = event -> {
+        if (unfocused) {
+            event.consume();
         }
     };
     private final EventHandler<MouseEvent> onClicked = this::clicked;

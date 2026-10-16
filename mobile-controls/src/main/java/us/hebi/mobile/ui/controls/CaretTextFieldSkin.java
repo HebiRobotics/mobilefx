@@ -61,6 +61,13 @@ public class CaretTextFieldSkin extends TextFieldSkin {
         return CSS_META_DATA;
     }
 
+    // Caret blinks instead. TextInputControlSkin's own Timeline started with every move of the caret, also without the
+    // focus, and pulsed in every frame for a caret that Caret draws
+    @Override
+    public void setCaretAnimating(boolean value) {
+        super.setCaretAnimating(false);
+    }
+
     // UIKit's secure text entry and Android's PasswordTransformationMethod both mask with U+2022, the
     // stock U+25CF is tofu in Android's fonts
     @Override

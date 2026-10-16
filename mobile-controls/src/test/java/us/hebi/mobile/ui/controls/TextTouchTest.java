@@ -1808,6 +1808,77 @@ public class TextTouchTest {
         }
     }
 
+    // The Android 16 phone: an area focused at the press, so a drag in it brought up the keyboard, which covered its end
+    @Test
+    public void fingerFocusesAnAreaWithATapNotADrag() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            String text = lines(40);
+            var area = FxPlatform.runAndWait(() -> {
+                var created = new TextArea(text);
+                created.setPrefHeight(200);
+                return created;
+            });
+            var other = FxPlatform.runAndWait(() -> new TextField("other"));
+            var scene = showInRoot(platform, FxPlatform.runAndWait(() -> new VBox(16, other, area)));
+            long[] nanos = clock(area);
+            FxPlatform.runAndWait(() -> ((Scrolling) area.lookup(".scroll-pane").getProperties().get(Scrolling.class)).nanoTime = () -> nanos[0]);
+            FxPlatform.runAndWait(other::requestFocus);
+            // beside the line's text, on the area's content
+            Point2D finger = at(area, text.indexOf("\n", text.indexOf("line 3 "))).add(40, 0);
+            Runnable scroll = () -> FxPlatform.runAndWait(() -> {
+                var before = scene.getFocusOwner();
+                touch(scene, MouseEvent.MOUSE_PRESSED, finger);
+                assertSame(before, scene.getFocusOwner(), platform + " at the press");
+                for (double dy = 10; dy <= 60; dy += 10) {
+                    nanos[0] += 8_000_000;
+                    touch(scene, MouseEvent.MOUSE_DRAGGED, finger.subtract(0, dy));
+                }
+                touch(scene, MouseEvent.MOUSE_RELEASED, finger.subtract(0, 60));
+            });
+            scroll.run();
+            FxPlatform.waitForEvents();
+            assertSame(other, FxPlatform.runAndWait(scene::getFocusOwner), platform + " after the drag");
+            assertEquals(0, FxPlatform.runAndWait(() -> area.getSelection().getLength()), platform + " the drag selects nothing");
+            assertTrue(FxPlatform.runAndWait(area::getScrollTop) > 0, platform + " the drag scrolls the area");
+
+            nanos[0] += LATER_TAP_NANOS;
+            int beta = text.indexOf("beta", text.indexOf("line 5 "));
+            FxPlatform.runAndWait(() -> {
+                Point2D on = at(area, beta - 1);
+                touch(scene, MouseEvent.MOUSE_PRESSED, on);
+                touch(scene, MouseEvent.MOUSE_RELEASED, on);
+            });
+            FxPlatform.waitForEvents();
+            assertSame(area, FxPlatform.runAndWait(scene::getFocusOwner), platform + " a tap focuses the area itself");
+            // on the space before the word, where UIKit's caret goes to the word's start
+            int caret = platform == MobileOs.IOS ? beta : beta - 1;
+            assertEquals(new IndexRange(caret, caret), FxPlatform.runAndWait(area::getSelection), platform + " and puts the caret");
+
+            FxPlatform.runAndWait(other::requestFocus);
+            FxPlatform.waitForEvents();
+            nanos[0] += LATER_TAP_NANOS;
+            Point2D held = at(area, beta + 2);
+            FxPlatform.runAndWait(() -> touch(scene, MouseEvent.MOUSE_PRESSED, held));
+            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> scene.getFocusOwner() == area));
+            assertEquals(platform == MobileOs.ANDROID ? new IndexRange(beta, beta + 4) : new IndexRange(beta + 2, beta + 2),
+                    FxPlatform.runAndWait(area::getSelection), platform + " a long press focuses, Android's selects the word");
+            if (platform == MobileOs.IOS) {
+                assertNull(FxPlatform.runAndWait(TextTouchTest::textMenu), platform + " no menu");
+            }
+            FxPlatform.runAndWait(() -> touch(scene, MouseEvent.MOUSE_RELEASED, held));
+            hidePopups();
+
+            select(area, beta, beta + 4);
+            nanos[0] += LATER_TAP_NANOS;
+            double top = FxPlatform.runAndWait(area::getScrollTop);
+            scroll.run();
+            FxPlatform.waitForEvents();
+            assertEquals(new IndexRange(beta, beta + 4), FxPlatform.runAndWait(area::getSelection), platform + " a focused area keeps its selection");
+            assertTrue(FxPlatform.runAndWait(area::getScrollTop) > top, platform + " and scrolls");
+            hidePopups();
+        }
+    }
+
     // The author's S20: a later neighbour of the field lay over the knob that hangs out of it and took the finger.
     // Under a root the handle is above the app.
     @Test

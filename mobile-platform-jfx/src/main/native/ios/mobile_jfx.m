@@ -5,6 +5,8 @@
 #import <UIKit/UIKit.h>
 #import <UIKit/UIGestureRecognizerSubclass.h>
 #import <objc/runtime.h>
+#import <OpenGLES/EAGL.h>
+#include <stdatomic.h>
 #include "mobile_platform.h"
 
 // Entry points of MobileFxPlatform.java, whose header does not exist yet when this compiles
@@ -1058,4 +1060,72 @@ void mobile_jfx_writing_tools_show(void) {
             [textInput showWritingTools:nil];
         }
     }
+}
+
+/* Frame counter */
+
+// Presents and pulses since the label last read them
+static atomic_int presents;
+static atomic_int pulses;
+static IMP eaglPresent;
+static UIWindow *counterWindow; // main thread only, while shown
+static UILabel *counterLabel;
+static NSTimer *counterTimer;
+static CFTimeInterval counterSince;
+
+// Every present of JavaFX's renderer, on its thread
+static BOOL countPresent(id context, SEL _cmd, NSUInteger target) {
+    atomic_fetch_add(&presents, 1);
+    return ((BOOL (*)(id, SEL, NSUInteger)) eaglPresent)(context, _cmd, target);
+}
+
+// FrameCounter in the image calls these directly, on the FX thread
+void mobile_jfx_pulsed(void) {
+    atomic_fetch_add(&pulses, 1);
+}
+
+// In a window of its own over glass's, so a new count redraws the label and never JavaFX's layer
+void mobile_jfx_frame_counter(int on) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIWindow *glass = glassWindow();
+        if (!on || glass == nil) {
+            [counterTimer invalidate];
+            counterTimer = nil;
+            counterWindow.hidden = YES;
+            counterWindow = nil;
+            counterLabel = nil;
+            return;
+        }
+        if (counterWindow != nil) {
+            return;
+        }
+        if (eaglPresent == NULL) {
+            Method present = class_getInstanceMethod(EAGLContext.class, @selector(presentRenderbuffer:));
+            eaglPresent = method_setImplementation(present, (IMP) countPresent);
+        }
+        counterWindow = [[UIWindow alloc] initWithWindowScene:glass.windowScene];
+        counterWindow.windowLevel = UIWindowLevelNormal + 1;
+        counterWindow.userInteractionEnabled = NO;
+        counterWindow.frame = CGRectMake(CGRectGetMaxX(glass.bounds) - 168, glass.safeAreaInsets.top + 48, 160, 22);
+        counterWindow.rootViewController = [[UIViewController alloc] init];
+        counterLabel = [[UILabel alloc] initWithFrame:counterWindow.bounds];
+        counterLabel.font = [UIFont monospacedDigitSystemFontOfSize:12 weight:UIFontWeightRegular];
+        counterLabel.textColor = UIColor.whiteColor;
+        counterLabel.backgroundColor = [UIColor colorWithWhite:0 alpha:0.6];
+        counterLabel.textAlignment = NSTextAlignmentCenter;
+        counterLabel.text = @"- fps, - pulses/s";
+        [counterWindow.rootViewController.view addSubview:counterLabel];
+        counterWindow.hidden = NO;
+        atomic_exchange(&presents, 0);
+        atomic_exchange(&pulses, 0);
+        counterSince = CACurrentMediaTime();
+        counterTimer = [NSTimer timerWithTimeInterval:1 repeats:YES block:^(NSTimer *timer) {
+            CFTimeInterval now = CACurrentMediaTime();
+            double seconds = MAX(0.001, now - counterSince);
+            counterSince = now;
+            counterLabel.text = [NSString stringWithFormat:@"%.0f fps, %.0f pulses/s",
+                                 atomic_exchange(&presents, 0) / seconds, atomic_exchange(&pulses, 0) / seconds];
+        }];
+        [NSRunLoop.mainRunLoop addTimer:counterTimer forMode:NSRunLoopCommonModes];
+    });
 }

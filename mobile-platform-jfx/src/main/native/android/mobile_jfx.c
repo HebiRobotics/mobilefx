@@ -3,6 +3,8 @@
 // the JavaFX application on the launch thread.
 
 #include <jni.h>
+#include <dlfcn.h>
+#include <stdatomic.h>
 #include <android/log.h>
 #include <android/native_window_jni.h>
 #include "mobile_platform.h"
@@ -116,6 +118,34 @@ void mobile_jfx_text_state(int version, const jchar *chars, int length, int sele
 // AndroidVsync in the image calls this directly, from JavaFX's threads
 void mobile_jfx_frames(int on) {
     callActivity("frames", "(Z)V", on != 0);
+}
+
+// Presents and pulses since FxActivity's frame counter last read them
+static atomic_int presents;
+static atomic_int pulses;
+
+// Glass's EGL.c links against this definition before libEGL's, so every present of JavaFX's renderer counts
+__attribute__((visibility("hidden"))) unsigned int eglSwapBuffers(void *display, void *surface) {
+    static unsigned int (*swap)(void *, void *);
+    if (swap == NULL) {
+        swap = (unsigned int (*)(void *, void *)) dlsym(dlopen("libEGL.so", RTLD_NOW), "eglSwapBuffers");
+    }
+    atomic_fetch_add(&presents, 1);
+    return swap(display, surface);
+}
+
+// FrameCounter in the image calls these directly, on the FX thread
+void mobile_jfx_pulsed(void) {
+    atomic_fetch_add(&pulses, 1);
+}
+
+void mobile_jfx_frame_counter(int on) {
+    callActivity("frameCounter", "(Z)V", on != 0);
+}
+
+JNIEXPORT jlong JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeFrames(JNIEnv *env, jclass type) {
+    jlong presented = atomic_exchange(&presents, 0);
+    return presented << 32 | (jlong) atomic_exchange(&pulses, 0);
 }
 
 void mobile_jfx_move_to_back(void) {

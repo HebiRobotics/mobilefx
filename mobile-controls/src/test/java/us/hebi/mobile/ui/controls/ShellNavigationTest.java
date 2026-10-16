@@ -160,6 +160,27 @@ public class ShellNavigationTest {
         });
     }
 
+    // A system safe area whose bottom changes after the first layout, which the host sends on every insets dispatch
+    @Test
+    public void tabBarFollowsALaterSystemBottom() {
+        FxPlatform.runAndWait(() -> {
+            var system = new SimpleObjectProperty<>(new Insets(41, 0, 0, 0));
+            try {
+                MobileTheme.setSystemSafeArea(system);
+                var shell = phone(MobileOs.ANDROID, 393, 862, null);
+                var bar = (Region) shell.lookup(".tab-bar");
+                assertEquals(8, bar.getPadding().getBottom(), "the theme's without it");
+                system.set(new Insets(41, 0, 42, 0));
+                MobileRoot.of(shell).applyCss();
+                MobileRoot.of(shell).layout();
+                assertEquals(42, bar.getPadding().getBottom(), "the navigation bar's");
+                assertEquals(862 - 42, inScene(bar).getMaxY() - bar.getPadding().getBottom(), "its items above it");
+            } finally {
+                MobileTheme.setSystemSafeArea(null);
+            }
+        });
+    }
+
     // Compose's NavigationBar: the indicator 56 x 32 dp, grown from its middle on FastSpatial for the selected item with
     // the standard and expressive schemes, the Views scheme only fades it
     @Test

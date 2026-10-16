@@ -2,10 +2,12 @@ package us.hebi.mobile.ui.host;
 
 import javafx.animation.Interpolator;
 import javafx.application.Platform;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.util.Duration;
@@ -189,6 +191,14 @@ public final class MobileFxPlatform {
         TextInput.focusWithoutKeyboard(node);
     }
 
+    /**
+     * Shows the presented frames and JavaFX's pulses per second over the app, which the host counts and draws
+     * outside JavaFX. A debug aid, off unless -Dmobile.ui.frameCounter=true was set before the first use
+     */
+    public static BooleanProperty frameCounterProperty() {
+        return frameCounter;
+    }
+
     @CEntryPoint(name = "mobile_jfx_safe_area")
     static void safeArea(IsolateThread thread, double top, double right, double bottom, double left) {
         Insets insets = new Insets(top, right, bottom, left);
@@ -295,6 +305,7 @@ public final class MobileFxPlatform {
     private static final ReadOnlyBooleanWrapper landscape = new ReadOnlyBooleanWrapper(MobilePlatform.isLandscape());
     private static final ReadOnlyObjectWrapper<Insets> safeArea = new ReadOnlyObjectWrapper<>(Insets.EMPTY);
     private static final ReadOnlyObjectWrapper<Keyboard> keyboard = new ReadOnlyObjectWrapper<>(Keyboard.HIDDEN);
+    private static final BooleanProperty frameCounter = new SimpleBooleanProperty(Boolean.getBoolean("mobile.ui.frameCounter"));
     private static volatile BooleanSupplier backHandler;
 
     // FxActivity and mobile_jfx.m, a move is 1
@@ -316,6 +327,8 @@ public final class MobileFxPlatform {
         MobilePlatform.addAppStateListener(state -> Platform.runLater(() -> appState.set(state)));
         MobilePlatform.addDisplayListener(() -> Platform.runLater(MobileFxPlatform::readDisplay));
         observe();
+        frameCounter.addListener((property, old, on) -> FrameCounter.show(on));
+        FrameCounter.show(frameCounter.get());
     }
 
 }

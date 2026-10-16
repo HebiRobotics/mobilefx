@@ -1,10 +1,6 @@
 package us.hebi.mobile.ui.controls;
 
-import javafx.animation.Animation;
-import javafx.animation.Interpolator;
-import javafx.animation.KeyFrame;
-import javafx.animation.KeyValue;
-import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
@@ -20,10 +16,13 @@ import javafx.scene.Parent;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Path;
-import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 /**
  * The caret of a text skin as the themes style it (style class "caret", fill and stroke in the
@@ -69,7 +68,6 @@ final class Caret {
         path.opacityProperty().bind(Bindings.createDoubleBinding(() -> control.isFocused()
                 && control.getCaretPosition() == control.getAnchor() && !control.isDisabled() && control.isEditable()
                 && (displayed == null || displayed.get()) ? blink.get() : 0, dependencies.toArray(Observable[]::new)));
-        cycle.setCycleCount(Animation.INDEFINITE);
         motion.addListener(restart);
         control.focusedProperty().addListener(restart);
         control.caretPositionProperty().addListener(restart);
@@ -79,7 +77,7 @@ final class Caret {
     }
 
     void dispose() {
-        cycle.stop();
+        stopBlink();
         control.focusedProperty().removeListener(restart);
         control.caretPositionProperty().removeListener(restart);
         control.anchorProperty().removeListener(restart);
@@ -95,13 +93,41 @@ final class Caret {
     }
 
     private void restart() {
-        cycle.stop();
-        cycle.getKeyFrames().setAll(motion.getValue() == Motion.Style.ANDROID ? androidBlink : iosBlink);
+        stopBlink();
         blink.set(1);
         if (control.isFocused()) {
-            cycle.playFromStart();
-        } else {
-            cycle.stop();
+            steps = motion.getValue() == Motion.Style.ANDROID ? ANDROID_BLINK : IOS_BLINK;
+            step = 0;
+            cycleStart = System.nanoTime();
+            schedule();
+        }
+    }
+
+    // From a timer of its own, a Timeline pulses in every frame between its key frames: 120 pulses/s on the iPhone
+    // for a caret that drew twice a second. Timed from the cycle's start, so late steps do not add up
+    private void schedule() {
+        long delay = cycleStart + TimeUnit.MICROSECONDS.toNanos(Math.round(steps[step][0] * 1000)) - System.nanoTime();
+        int scheduled = generation;
+        pending = TIMER.schedule(() -> Platform.runLater(() -> stepped(scheduled)), Math.max(0, delay), TimeUnit.NANOSECONDS);
+    }
+
+    private void stepped(int scheduled) {
+        if (scheduled != generation) {
+            return;
+        }
+        blink.set(steps[step][1]);
+        if (++step == steps.length) {
+            step = 0;
+            cycleStart += TimeUnit.MICROSECONDS.toNanos(Math.round(steps[steps.length - 1][0] * 1000));
+        }
+        schedule();
+    }
+
+    private void stopBlink() {
+        generation++;
+        if (pending != null) {
+            pending.cancel(false);
+            pending = null;
         }
     }
 
@@ -138,22 +164,31 @@ final class Caret {
     private final Path path;
     private final ObservableValue<Motion.Style> motion;
     private final DoubleProperty blink = new SimpleDoubleProperty(1);
-    private final Timeline cycle = new Timeline();
+    // FX thread only, the blink's steps of the platform and where it is in them
+    private double[][] steps;
+    private int step;
+    private long cycleStart;
+    private int generation;
+    private ScheduledFuture<?> pending;
     private final InvalidationListener restart = obs -> restart();
 
-    private final List<KeyFrame> iosBlink = iosFrames();
-    private final List<KeyFrame> androidBlink = List.of(
-            new KeyFrame(Duration.millis(500), new KeyValue(blink, 0, Interpolator.DISCRETE)),
-            new KeyFrame(Duration.millis(1000), new KeyValue(blink, 1, Interpolator.DISCRETE)));
+    // the time in ms from the start of a cycle and the opacity from then on, the last one ends the cycle
+    private static final double[][] ANDROID_BLINK = {{500, 0}, {1000, 1}};
+    private static final double[][] IOS_BLINK = iosSteps();
+    private static final ScheduledExecutorService TIMER = Executors.newSingleThreadScheduledExecutor(runnable -> {
+        var thread = new Thread(runnable, "caret-blink");
+        thread.setDaemon(true);
+        return thread;
+    });
 
-    private List<KeyFrame> iosFrames() {
+    private static double[][] iosSteps() {
         double on = 500, off = 200, step = 150.0 / 4;
-        var frames = new ArrayList<KeyFrame>();
+        var steps = new double[10][];
         for (int i = 0; i <= 4; i++) {
-            frames.add(new KeyFrame(Duration.millis(on + step * i), new KeyValue(blink, 1 - i / 4.0, Interpolator.DISCRETE)));
-            frames.add(new KeyFrame(Duration.millis(on + 4 * step + off + step * i), new KeyValue(blink, i / 4.0, Interpolator.DISCRETE)));
+            steps[i] = new double[]{on + step * i, 1 - i / 4.0};
+            steps[5 + i] = new double[]{on + 4 * step + off + step * i, i / 4.0};
         }
-        return frames;
+        return steps;
     }
 
 }

@@ -6,6 +6,7 @@ import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
@@ -22,6 +23,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Path;
 import javafx.scene.text.Text;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobile.ui.controls.motion.SpringTransitions;
 import org.junit.jupiter.api.Test;
@@ -29,7 +31,9 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -108,6 +112,59 @@ public class TextSkinsTest {
                 assertFalse(FxPlatform.runAndWait(() -> handle(control, "start").isVisible() || handle(control, "end").isVisible()),
                         name + " without handles");
             }
+        }
+    }
+
+    // TextInputControlSkin started its own blink with every move of the caret, also without the focus, which pulsed
+    // in every frame with nothing to draw
+    @Test
+    public void unfocusedTextRestsAfterACaretMove() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var area = FxPlatform.runAndWait(() -> new TextArea("Several lines\nof text"));
+            var other = FxPlatform.runAndWait(() -> new Button("Other"));
+            show(platform, FxPlatform.runAndWait(() -> new VBox(other, field, area)));
+            FxPlatform.runAndWait(() -> {
+                other.requestFocus();
+                field.positionCaret(4);
+                area.positionCaret(4);
+            });
+            // past what showing the scene runs
+            FxPlatform.waitOut(Duration.seconds(1));
+            var pulses = new AtomicInteger();
+            Runnable pulsed = pulses::incrementAndGet;
+            FxPlatform.runAndWait(() -> field.getScene().addPostLayoutPulseListener(pulsed));
+            Thread.sleep(300);
+            FxPlatform.runAndWait(() -> field.getScene().removePostLayoutPulseListener(pulsed));
+            // at most the one after the pause that let it settle, where the blink pulsed about 18 times
+            assertTrue(pulses.get() <= 1, platform + " " + pulses.get() + " pulses at rest");
+        }
+    }
+
+    // The iPhone: the blink was a Timeline, which pulses in every frame, so a focused field at rest pulsed 120 times a
+    // second for 2 presents
+    @Test
+    public void caretBlinksWithoutPulsingInBetween() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            show(platform, field);
+            FxPlatform.runAndWait(() -> {
+                field.requestFocus();
+                field.positionCaret(4);
+            });
+            FxPlatform.waitOut(Duration.seconds(1));
+            var pulses = new AtomicInteger();
+            var opacities = new CopyOnWriteArrayList<Double>();
+            Runnable pulsed = pulses::incrementAndGet;
+            FxPlatform.runAndWait(() -> {
+                field.getScene().addPostLayoutPulseListener(pulsed);
+                caret(field).opacityProperty().addListener((obs, old, opacity) -> opacities.add(opacity.doubleValue()));
+            });
+            // off and on again, one cycle
+            FxPlatform.waitFor(3, TimeUnit.SECONDS, () -> opacities.contains(0.0) && opacities.get(opacities.size() - 1) == 1);
+            FxPlatform.runAndWait(() -> field.getScene().removePostLayoutPulseListener(pulsed));
+            // a pulse per step, iOS fades in four steps each way, where a running animation pulses about 60 times
+            assertTrue(pulses.get() <= 20, platform + " " + pulses.get() + " pulses for " + opacities);
         }
     }
 

@@ -9,10 +9,12 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Control;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -28,6 +30,7 @@ import us.hebi.mobile.ui.controls.MobileTheme;
 import us.hebi.mobile.ui.controls.MobileTheme.Keys;
 import us.hebi.mobile.ui.controls.Motion;
 import us.hebi.mobile.ui.controls.PullToRefresh;
+import us.hebi.mobile.ui.controls.SceneMenu;
 import us.hebi.mobile.ui.controls.Scrolling;
 import us.hebi.mobile.ui.controls.Shell;
 import us.hebi.mobile.ui.controls.TouchSamples;
@@ -45,8 +48,8 @@ import java.util.TreeSet;
 
 /**
  * The sampler on a phone: one page at a time below the {@link PagePicker} and the {@link SettingsMenu}, the system's dark mode, reduced
- * motion and touches from the platform library. At the start it logs the skin and the -mobile-motion of every
- * control of every page in both themes, the theme's CSS errors and the locale and time zone it started with,
+ * motion and touches from the platform library, which the settings menu adds its frame counter to. At the start it logs the skin and
+ * the -mobile-motion of every control of every page in both themes, the theme's CSS errors and the locale and time zone it started with,
  * then every change of the scene's colour scheme and reduced motion. A stylesheet pushed into the theme
  * directory of its files replaces the theme's ({@link CssReload}).
  *
@@ -93,7 +96,12 @@ public class MobileSampler extends Application {
         });
         var spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        var bar = new HBox(8, pages, spacer, SettingsMenu.create());
+        var settings = SettingsMenu.create();
+        // the host's, which only a phone has
+        var frameCounter = new CheckMenuItem("Frame counter");
+        frameCounter.selectedProperty().bindBidirectional(MobileFxPlatform.frameCounterProperty());
+        settings.getItems().addAll(new SeparatorMenuItem(), SceneMenu.title("Debug"), frameCounter);
+        var bar = new HBox(8, pages, spacer, settings);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.setStyle("-fx-padding: 8 12 8 12");
         // the page after the bar, so that one that pans up with the keyboard lies over it as a window's top leaves the screen

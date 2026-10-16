@@ -40,6 +40,13 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         return CSS_META_DATA;
     }
 
+    // Caret blinks instead. TextInputControlSkin's own Timeline started with every move of the caret, also without the
+    // focus, and pulsed in every frame for a caret that Caret draws
+    @Override
+    public void setCaretAnimating(boolean value) {
+        super.setCaretAnimating(false);
+    }
+
     // the caret and the text are inside the scroll pane, which has its nodes once it has a skin
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {

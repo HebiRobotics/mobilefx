@@ -13,11 +13,14 @@ import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.Selection;
+import android.util.Log;
 import android.view.Choreographer;
 import android.view.DisplayCutout;
+import android.view.Gravity;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -45,6 +48,7 @@ import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.TextView;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import us.hebi.mobile.platform.android.MobileHost;
@@ -450,6 +454,61 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         });
     }
 
+    // FrameCounter in the image, from its FX thread
+    static void frameCounter(final boolean on) {
+        final FxActivity activity = instance;
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                activity.showFrameCounter(on);
+            }
+        });
+    }
+
+    // In a window of its own over the activity's, so a new count redraws the label and never JavaFX's surface.
+    // Added once the decor view is attached, whose window is the label's parent
+    private void showFrameCounter(boolean on) {
+        if (!on) {
+            if (frameCounter != null) {
+                frameCounter.removeCallbacks(countFrames);
+                getWindowManager().removeView(frameCounter);
+                frameCounter = null;
+            }
+            return;
+        }
+        if (frameCounter != null) {
+            return;
+        }
+        frameCounter = new TextView(this);
+        frameCounter.setTextColor(Color.WHITE);
+        frameCounter.setBackgroundColor(0x99000000);
+        frameCounter.setTextSize(12);
+        int padding = Math.round(4 * density);
+        frameCounter.setPadding(2 * padding, padding, 2 * padding, padding);
+        final View decor = getWindow().getDecorView();
+        decor.post(new Runnable() {
+            @Override
+            public void run() {
+                if (frameCounter == null || frameCounter.getParent() != null) {
+                    return;
+                }
+                WindowManager.LayoutParams attributes = new WindowManager.LayoutParams(
+                        WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                        WindowManager.LayoutParams.TYPE_APPLICATION_PANEL,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                        PixelFormat.TRANSLUCENT);
+                attributes.token = decor.getWindowToken();
+                attributes.gravity = Gravity.TOP | Gravity.END;
+                attributes.y = Math.round(48 * density);
+                getWindowManager().addView(frameCounter, attributes);
+                nativeFrames();
+                framesMillis = SystemClock.uptimeMillis();
+                frameCounter.setText("- fps, - pulses/s");
+                frameCounter.postDelayed(countFrames, 1000);
+            }
+        });
+    }
+
     // MobileFxPlatform in the image, from its FX thread, when a system back found the app at its root
     static void moveToBack() {
         final FxActivity activity = instance;
@@ -487,11 +546,21 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             }
         });
 
+        // The safe area again on every insets dispatch, also one without a layout of the content. The decor's own
+        // handling runs first, a listener that replaced it lost the navigation bar's inset on Android 16
+        final View decor = getWindow().getDecorView();
+        decor.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            public WindowInsets onApplyWindowInsets(View view, WindowInsets insets) {
+                WindowInsets applied = view.onApplyWindowInsets(insets);
+                sendSafeArea(false);
+                return applied;
+            }
+        });
+
         // The keyboard as it starts to move. On the decor view, as its content root consumes the insets
-        // before they reach the content view, and without an OnApplyWindowInsetsListener there, which
-        // lost the navigation bar's inset on Android 16.
+        // before they reach the content view
         if (Build.VERSION.SDK_INT >= 30) {
-            final View decor = getWindow().getDecorView();
             decor.setWindowInsetsAnimationCallback(new WindowInsetsAnimation.Callback(WindowInsetsAnimation.Callback.DISPATCH_MODE_STOP) {
                 @Override
                 public void onPrepare(WindowInsetsAnimation animation) {
@@ -537,10 +606,17 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     // Top, right, bottom, left of the system bars and cutout that overlap the content view, in dp,
     // which are JavaFX px on Android
-    private void sendSafeArea(boolean always) {
+    private void sendSafeArea(final boolean always) {
         View decor = getWindow().getDecorView();
         WindowInsets insets = decor.getRootWindowInsets();
         if (insets == null) {
+            // not attached yet, a posted runnable waits for it
+            decor.post(new Runnable() {
+                @Override
+                public void run() {
+                    sendSafeArea(always);
+                }
+            });
             return;
         }
         int top;
@@ -577,8 +653,20 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         };
         if (always || !Arrays.equals(values, lastSafeArea)) {
             lastSafeArea = values;
+            logSafeArea(insets, values);
             nativeSafeArea(values[0], values[1], values[2], values[3]);
         }
+    }
+
+    private static void logSafeArea(WindowInsets insets, double[] values) {
+        String bottoms = "";
+        if (Build.VERSION.SDK_INT >= 30) {
+            bottoms = ", bottom px of systemBars " + insets.getInsets(WindowInsets.Type.systemBars()).bottom
+                    + " navigationBars " + insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+                    + " tappableElement " + insets.getInsets(WindowInsets.Type.tappableElement()).bottom
+                    + " mandatorySystemGestures " + insets.getInsets(WindowInsets.Type.mandatorySystemGestures()).bottom;
+        }
+        Log.i(TAG, "safe area dp top, right, bottom, left " + Arrays.toString(values) + bottoms);
     }
 
     // The keyboard's overlap of the content view in dp, the seconds and the control points of the
@@ -1350,6 +1438,9 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     private static native void nativeVsync();
 
+    // presents in the upper half, pulses in the lower, each since the last call
+    private static native long nativeFrames();
+
     private static native void nativeReader(boolean on);
 
     // The action as in ScreenReader of the image
@@ -1390,6 +1481,21 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private boolean landscapeLocked;
     private int sampledPointer = MotionEvent.INVALID_POINTER_ID; // the id of the finger whose samples go to the image
     private OnBackInvokedCallback selectionBack; // while the editor has a selection, Android 13 and later
+    private TextView frameCounter; // UI thread only, while shown
+    private long framesMillis;
+    // Presented frames and JavaFX's pulses per second, once a second
+    private final Runnable countFrames = new Runnable() {
+        @Override
+        public void run() {
+            long counts = nativeFrames();
+            long now = SystemClock.uptimeMillis();
+            double seconds = Math.max(1, now - framesMillis) / 1000.0;
+            framesMillis = now;
+            frameCounter.setText(Math.round((counts >>> 32) / seconds) + " fps, "
+                    + Math.round((counts & 0xFFFFFFFFL) / seconds) + " pulses/s");
+            frameCounter.postDelayed(this, 1000);
+        }
+    };
 
     private static final Choreographer.FrameCallback FRAME = new Choreographer.FrameCallback() {
         @Override
@@ -1398,6 +1504,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             nativeVsync();
         }
     };
+    private static final String TAG = "mobile-platform";
     private static final long REDRAW_AGAIN_MILLIS = 100;
     private static final long NANOS_PER_MILLI = 1000000;
     private static final int SURROUNDING_CHARS = 1024; // each side of the selection, EditorInfo keeps no more for a long text
