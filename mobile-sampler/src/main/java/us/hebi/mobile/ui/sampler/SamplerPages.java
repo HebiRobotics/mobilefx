@@ -61,6 +61,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import us.hebi.mobile.ui.controls.ActionSheet;
 import us.hebi.mobile.ui.controls.AssistChip;
+import us.hebi.mobile.ui.controls.Avatar;
+import us.hebi.mobile.ui.controls.AvatarGroup;
 import us.hebi.mobile.ui.controls.Badge;
 import us.hebi.mobile.ui.controls.BottomAppBar;
 import us.hebi.mobile.ui.controls.BottomSheet;
@@ -75,10 +77,12 @@ import us.hebi.mobile.ui.controls.Gestures;
 import us.hebi.mobile.ui.controls.IconButton;
 import us.hebi.mobile.ui.controls.Icons;
 import us.hebi.mobile.ui.controls.InputChip;
+import us.hebi.mobile.ui.controls.InputMasks;
 import us.hebi.mobile.ui.controls.Joystick;
 import us.hebi.mobile.ui.controls.ListItem;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.NavigationDrawer;
+import us.hebi.mobile.ui.controls.OneTimeCodeField;
 import us.hebi.mobile.ui.controls.Page;
 import us.hebi.mobile.ui.controls.PageIndicator;
 import us.hebi.mobile.ui.controls.PhotoViewer;
@@ -94,6 +98,7 @@ import us.hebi.mobile.ui.controls.Shell;
 import us.hebi.mobile.ui.controls.SideSheet;
 import us.hebi.mobile.ui.controls.Skeleton;
 import us.hebi.mobile.ui.controls.Snackbar;
+import us.hebi.mobile.ui.controls.StepIndicator;
 import us.hebi.mobile.ui.controls.SwipeRow;
 import us.hebi.mobile.ui.controls.Switch;
 import us.hebi.mobile.ui.controls.TimePicker;
@@ -184,7 +189,7 @@ public class SamplerPages {
                 new SamplerPage(CONTROLS, "Calendar", SamplerPages::calendar),
                 new SamplerPage(MENUS, "Menus", () -> merged(menus(), part("Context menu", contextMenu()))),
                 new SamplerPage(LISTS, "Lists", () -> refreshing(merged(lists(), part("List items", listItems()), part("Library rows", libraryRows()),
-                        part("Sections", sections())))),
+                        part("Sections", sections()), part("Avatars", avatars())))),
                 new SamplerPage(LISTS, "Long list", SamplerPages::longList),
                 new SamplerPage(LISTS, "Cards", () -> merged(cards(), part("Carousel", carousels()))),
                 new SamplerPage(LISTS, "Forms", () -> refreshing(forms())),
@@ -359,13 +364,25 @@ public class SamplerPages {
         var secret = FormField.secure();
         secret.setName("Password");
         secret.setText("secret");
+        // after the rows above too
+        var code = new OneTimeCodeField();
+        code.setAccessibleText("Verification code");
+        code.setOnComplete(event -> code.setInvalid(code.getCode().equals("000000")));
+        var card = new FormField("Card number", "");
+        InputMasks.install(card.getField(), InputMasks.card());
+        var iban = new FormField("IBAN", "DE89370400440532013000");
+        InputMasks.install(iban.getField(), InputMasks.iban());
+        var phone = new FormField("Phone", "");
+        InputMasks.install(phone.getField(), InputMasks.pattern("(###) ###-####"));
         return column(
                 section("TextField"), new TextField("Text"), prompt, labelled, disabled,
                 section("PasswordField"), password,
                 section("TextArea"), area,
                 section("SearchBar"), new SearchBar(), query,
                 section("Read only"), readOnly, readOnlyArea,
-                section("FormField slots"), search, clearable, price, weight, description, secret);
+                section("FormField slots"), search, clearable, price, weight, description, secret,
+                section("OneTimeCodeField, 000000 is wrong"), code,
+                section("InputMasks: card, IBAN, a phone pattern"), card, iban, phone);
     }
 
     private static Region selection() {
@@ -894,6 +911,33 @@ public class SamplerPages {
                 section("Accordion, one section open at a time"), accordion);
     }
 
+    // the sizes with initials and a picture, a contact's row, and a stack of more people than it shows
+    private static Region avatars() {
+        var small = new Avatar("Ada Lovelace");
+        small.setSize(Avatar.Size.SMALL);
+        var large = new Avatar("Grace Hopper");
+        large.setSize(Avatar.Size.LARGE);
+        var picture = new Avatar("Alan Turing", SamplePhotos.all().get(1));
+        picture.setSize(Avatar.Size.LARGE);
+        var sizes = new HBox(16, small, new Avatar("Ada Lovelace"), large, picture);
+        sizes.setAlignment(Pos.CENTER_LEFT);
+        var contact = listItem("Edsger Dijkstra", "edsger@example.com", ListItem.Accessory.DISCLOSURE);
+        contact.setLeading(new Avatar("Edsger Dijkstra"));
+        var group = new AvatarGroup(new Avatar("Ada Lovelace"), new Avatar("Grace Hopper", SamplePhotos.all().get(0)),
+                new Avatar("Alan Turing"), new Avatar("Barbara Liskov"), new Avatar("Donald Knuth"), new Avatar("Margaret Hamilton"));
+        var toned = new HBox(12);
+        for (String name : List.of("Ada Lovelace", "Grace Hopper", "Alan Turing", "Edsger Dijkstra", "Barbara Liskov", "Donald Knuth")) {
+            var avatar = new Avatar(name);
+            avatar.getStyleClass().add("by-name");
+            toned.getChildren().add(avatar);
+        }
+        return column(
+                section("Avatar, small, medium, large and a picture"), sizes,
+                section("Avatar, a tone by the name (by-name)"), toned,
+                section("Avatar in a ListItem"), contact,
+                section("AvatarGroup, six people"), group);
+    }
+
     private static Region listItems() {
         var wifi = listItem("Wi-Fi", null, ListItem.Accessory.DISCLOSURE);
         wifi.setLeading(Icons.SEARCH.create());
@@ -936,8 +980,16 @@ public class SamplerPages {
         var icon = new IconButton(Icons.REFRESH, () -> {
         });
         var empty = new EmptyState(Icons.REFRESH, "EmptyState", "Nothing to show yet, pull to refresh.");
+        // a wizard's steps with its buttons, after the empty state
+        var steps = new StepIndicator("Account", "Robot", "Network", "Done");
+        steps.setCurrentStep(1);
+        var back = new Button("Back");
+        back.setOnAction(event -> steps.setCurrentStep(Math.max(0, steps.getCurrentStep() - 1)));
+        var next = new Button("Next");
+        next.setOnAction(event -> steps.setCurrentStep(Math.min(steps.getSteps().size(), steps.getCurrentStep() + 1)));
         var content = new VBox(16, column(section("FormField"), new FormField("Name", "Arm"), field,
-                section("IconButton"), icon), empty);
+                section("IconButton"), icon), empty,
+                column(section("StepIndicator, with and without names"), steps, flow(back, next), new StepIndicator(5)));
         content.getStyleClass().add("page");
         return content;
     }

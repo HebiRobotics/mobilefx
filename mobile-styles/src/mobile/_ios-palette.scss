@@ -101,3 +101,9 @@ $dark: map.merge((
   danger-muted: rgba(255, 69, 58, 0.4),
   danger-subtle: rgba(255, 69, 58, 0.15),
 ), palette.$accent-dark);
+
+// Avatar's "by-name" tones in both schemes: white initials on the Increase Contrast variants of systemRed, Orange,
+// Green, Teal, Blue, Indigo, Purple and Pink
+@each $i, $tone in (1: #d70015, 2: #c93400, 3: #248a3d, 4: #008299, 5: #0040dd, 6: #3634a3, 7: #8944ab, 8: #d30f45) {
+  $light: map.merge($light, (avatar-#{$i}: $tone, avatar-#{$i}-fg: #ffffff));
+}

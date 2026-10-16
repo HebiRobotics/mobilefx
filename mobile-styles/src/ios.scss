@@ -474,3 +474,26 @@
   $image-radius: shape.$radius-small,
   $color-bg: -color-neutral-muted
 );
+// the iOS Contacts monogram: a grey disc with white initials (Contacts draws a grey gradient), sizes not measured
+@use "mobile/avatar" with (
+  $small-size: 24px,
+  $medium-size: 40px,
+  $large-size: 64px,
+  $small-role: caption,
+  $medium-role: body,
+  $large-role: display,
+  $color-bg: -color-neutral-emphasis,
+  $color-fg: -color-fg-emphasis
+);
+// UIKit has no code field, the boxes of Apple's two-factor sign-in: grey fills without an outline, not measured
+@use "mobile/one-time-code-field" with (
+  $box-width: 44px,
+  $box-height: 52px,
+  $gap: 8px,
+  $radius: shape.$radius-medium,
+  $caret-height: 28px,
+  $color-bg: -color-neutral-muted,
+  $color-border: -color-neutral-muted
+);
+// UIKit has no stepper of steps, Material 2's as on Android
+@use "mobile/step-indicator";

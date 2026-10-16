@@ -427,13 +427,23 @@ public final class MobileTheme {
         /**
          * Digits and the separators of a date
          */
-        DATE
+        DATE,
+        /**
+         * Digits of a code sent by message, which the system offers to fill in: iOS's one-time code content type,
+         * Android's SMS OTP autofill hint
+         */
+        ONE_TIME_CODE,
+        /**
+         * Letters and digits without corrections, in upper case, as a code or IBAN
+         */
+        CHARACTERS
     }
 
     /**
-     * The software keyboard for the controls whose text is a number or a date, an editable Spinner and a
-     * DatePicker, which get the keyboard for text otherwise (MobileFxPlatform.setKeyboardType of
-     * mobile-platform-jfx). Read when a skin is made, so set it before {@link #install} and the first scene.
+     * The software keyboard for the controls whose text is a number, a date or a code, an editable Spinner, a
+     * DatePicker, a OneTimeCodeField and a field with one of the InputMasks, which get the keyboard for text otherwise
+     * (MobileFxPlatform.setKeyboardType of mobile-platform-jfx). Read when a skin is made, so set it before
+     * {@link #install} and the first scene.
      *
      * @param keyboard gets the control, which is the node that has the focus while its editor is typed in,
      *                 and its keys, null for text. Null for none, as on the desktop

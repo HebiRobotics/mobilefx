@@ -158,6 +158,8 @@ public class MobileSampler extends Application {
             case DECIMAL -> KeyboardType.DECIMAL;
             case SIGNED_DECIMAL -> KeyboardType.SIGNED_DECIMAL;
             case DATE -> MobileOs.family() == MobileOs.IOS ? KeyboardType.DATE : null;
+            case ONE_TIME_CODE -> KeyboardType.ONE_TIME_CODE;
+            case CHARACTERS -> KeyboardType.CHARACTERS;
         };
     }
 

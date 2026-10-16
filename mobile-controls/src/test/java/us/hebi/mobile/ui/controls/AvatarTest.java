@@ -1,0 +1,175 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.image.ImageView;
+import javafx.scene.image.WritableImage;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.Paint;
+import javafx.scene.shape.Circle;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Initials from a name, a picture cut to a circle in their place, the theme's sizes, a tone by the name when asked
+ * for, the name for a screen reader, and a group that overlaps its avatars and counts the rest
+ *
+ * @author Florian Enner
+ * @since 16 Oct 2026
+ */
+public class AvatarTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @Test
+    public void initialsOfTheFirstAndLastWord() {
+        assertEquals("AL", Avatar.initials("Ada Lovelace"));
+        assertEquals("AL", Avatar.initials("  ada  King   lovelace "));
+        assertEquals("A", Avatar.initials("Ada"));
+        assertEquals("ÉZ", Avatar.initials("Émile Zola"));
+        assertEquals("GH", Avatar.initials("Grace (Navy) Hopper"), "a word without a letter in front is left out");
+        assertEquals("", Avatar.initials(""));
+        assertEquals("", Avatar.initials(null));
+    }
+
+    @Test
+    public void sizesFromTheTheme() throws Exception {
+        for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            var small = FxPlatform.runAndWait(() -> new Avatar("Ada Lovelace"));
+            var medium = FxPlatform.runAndWait(() -> new Avatar("Ada Lovelace"));
+            var large = FxPlatform.runAndWait(() -> new Avatar("Ada Lovelace"));
+            FxPlatform.runAndWait(() -> {
+                small.setSize(Avatar.Size.SMALL);
+                large.setSize(Avatar.Size.LARGE);
+            });
+            show(platform, new VBox(small, medium, large));
+            FxPlatform.runAndWait(() -> {
+                assertEquals(24, small.getWidth(), platform.toString());
+                assertEquals(24, small.getHeight(), platform.toString());
+                assertEquals(40, medium.getWidth(), platform.toString());
+                assertEquals(platform == MobileOs.IOS ? 64 : 56, large.getWidth(), platform.toString());
+                assertTrue(large.getStyleClass().contains("large"));
+                assertFalse(large.getStyleClass().contains("medium"), "one size at a time");
+                assertTrue(initials(small).getFont().getSize() < initials(medium).getFont().getSize());
+                assertTrue(initials(medium).getFont().getSize() < initials(large).getFont().getSize());
+                assertEquals("AL", initials(medium).getText());
+                assertEquals(medium.getWidth(), initials(medium).getWidth(), "centred in the circle");
+            });
+        }
+    }
+
+    @Test
+    public void toneByNameOnlyWhenAsked() throws Exception {
+        for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            var avatars = FxPlatform.runAndWait(() -> List.of(new Avatar("Ada Lovelace"), new Avatar("Grace Hopper"),
+                    byName("Ada Lovelace"), byName("Ada Lovelace"), byName("Grace Hopper"), byName("Ada Lovelace")));
+            FxPlatform.runAndWait(() -> avatars.get(5).setStyle("-color-avatar-bg: #123456;"));
+            show(platform, new VBox(avatars.toArray(Node[]::new)));
+            FxPlatform.runAndWait(() -> {
+                String on = platform.toString();
+                assertEquals(fill(avatars.get(0)), fill(avatars.get(1)), on + " one tint without by-name");
+                assertEquals(fill(avatars.get(2)), fill(avatars.get(3)), on + " the same name, the same tone");
+                assertNotEquals(fill(avatars.get(2)), fill(avatars.get(4)), on);
+                assertNotEquals(fill(avatars.get(0)), fill(avatars.get(2)), on);
+                assertEquals(Color.web("#123456"), fill(avatars.get(5)), on + " the app's colour first");
+
+                avatars.get(2).setName("Grace Hopper");
+                avatars.get(2).applyCss();
+                assertEquals(fill(avatars.get(4)), fill(avatars.get(2)), on + " with the name");
+            });
+        }
+        assertEquals(2, Avatar.tone("Ada Lovelace"));
+        assertEquals(6, Avatar.tone("Grace Hopper"));
+        assertEquals(1, Avatar.tone(null));
+    }
+
+    @Test
+    public void pictureInsteadOfTheInitials() throws Exception {
+        var avatar = FxPlatform.runAndWait(() -> new Avatar("Ada Lovelace", new WritableImage(80, 40)));
+        show(MobileOs.IOS, new StackPane(avatar));
+        FxPlatform.runAndWait(() -> {
+            var view = (ImageView) avatar.lookup(".image");
+            assertTrue(view.isVisible());
+            assertFalse(initials(avatar).isVisible());
+            assertEquals(40, view.getFitWidth());
+            assertEquals(40, view.getViewport().getWidth(), "a square of the shorter side");
+            assertEquals(20, view.getViewport().getMinX(), "from the middle");
+            var clip = (Circle) view.getClip();
+            assertEquals(20, clip.getRadius());
+
+            avatar.setImage(null);
+            assertFalse(view.isVisible());
+            assertTrue(initials(avatar).isVisible(), "back without one");
+        });
+    }
+
+    @Test
+    public void readsTheName() {
+        FxPlatform.runAndWait(() -> {
+            var avatar = new Avatar("Ada Lovelace");
+            assertEquals("Ada Lovelace", avatar.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            avatar.setAccessibleText("Ada, online");
+            assertEquals("Ada, online", avatar.queryAccessibleAttribute(AccessibleAttribute.TEXT), "the app's own words first");
+        });
+    }
+
+    @Test
+    public void groupOverlapsAndCountsTheRest() throws Exception {
+        var group = FxPlatform.runAndWait(() -> new AvatarGroup(new Avatar("Ada Lovelace"), new Avatar("Grace Hopper"),
+                new Avatar("Alan Turing"), new Avatar("Edsger Dijkstra"), new Avatar("Barbara Liskov"), new Avatar("Donald Knuth")));
+        show(MobileOs.ANDROID, new StackPane(group));
+        FxPlatform.runAndWait(() -> {
+            var shown = group.getChildren();
+            assertEquals(4, shown.size(), "three and the count");
+            assertSame(group.getAvatars().get(2), shown.get(2));
+            var overflow = (Avatar) shown.get(3);
+            assertTrue(overflow.getStyleClass().contains("overflow"));
+            assertEquals("+3", initials(overflow).getText());
+            assertEquals("+3", overflow.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            Node first = shown.get(0);
+            assertTrue(shown.get(1).getBoundsInParent().getMinX() < first.getBoundsInParent().getMaxX() - 1, "over the one before");
+
+            group.setMaxShown(0);
+            assertEquals(6, group.getChildren().size(), "all");
+            group.getAvatars().remove(3, 6);
+            group.setMaxShown(4);
+            assertEquals(3, group.getChildren().size(), "no count while all fit");
+        });
+    }
+
+    private static Avatar byName(String name) {
+        var avatar = new Avatar(name);
+        avatar.getStyleClass().add("by-name");
+        return avatar;
+    }
+
+    private static Paint fill(Avatar avatar) {
+        return avatar.getBackground().getFills().get(0).getFill();
+    }
+
+    private static Label initials(Avatar avatar) {
+        return (Label) avatar.lookup(".initials");
+    }
+
+    private static void show(MobileOs platform, Parent content) throws Exception {
+        FxPlatform.showScene(() -> {
+            var themed = new Scene(new MobileRoot(content));
+            themed.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+            return themed;
+        }, 393, 600);
+        FxPlatform.waitForEvents();
+    }
+
+}

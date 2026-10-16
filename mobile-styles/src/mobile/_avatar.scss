@@ -1,0 +1,85 @@
+// Avatar, the iOS Contacts monogram on iOS and Material 3's avatar on Android, one set of rules: a circle of the size's
+// diameter, the picture or the initials on -color-avatar-bg in -color-avatar-fg. AvatarGroup overlaps them by
+// $group-overlap, each with a ring of $group-ring in -color-avatar-ring, the background they sit on.
+@use "type" as *;
+@use "shape";
+
+$small-size: 24px !default;
+$medium-size: 40px !default;
+$large-size: 64px !default;
+$small-role: caption !default;
+$medium-role: body !default;
+$large-role: display !default;
+$font-weight: bold !default;
+$group-overlap: 8px !default;
+$group-ring: 2px !default;
+$color-bg: -color-neutral-emphasis !default;
+$color-fg: -color-fg-emphasis !default;
+$color-ring: -color-bg-default !default;
+
+@mixin size($size) {
+  -fx-min-width: $size;
+  -fx-pref-width: $size;
+  -fx-max-width: $size;
+  -fx-min-height: $size;
+  -fx-pref-height: $size;
+  -fx-max-height: $size;
+}
+
+.avatar {
+  -color-avatar-bg: $color-bg;
+  -color-avatar-fg: $color-fg;
+  -color-avatar-ring: $color-ring;
+  -fx-background-color: -color-avatar-bg;
+  -fx-background-radius: shape.$radius-full;
+
+  > .initials {
+    -fx-alignment: center;
+    -fx-text-fill: -color-avatar-fg;
+    -fx-font-weight: $font-weight;
+  }
+
+  &.small {
+    @include size($small-size);
+
+    > .initials {
+      @include type($small-role);
+    }
+  }
+
+  &.medium {
+    @include size($medium-size);
+
+    > .initials {
+      @include type($medium-role);
+    }
+  }
+
+  &.large {
+    @include size($large-size);
+
+    > .initials {
+      @include type($large-role);
+    }
+  }
+}
+
+// the "by-name" style class: one of the theme's eight tones (-color-avatar-1 to 8 with their -fg) that Avatar picks by
+// the name, under a colour of the app's own
+@for $i from 1 through 8 {
+  .avatar.by-name:tone-#{$i} {
+    -color-avatar-bg: -color-avatar-#{$i};
+    -color-avatar-fg: -color-avatar-#{$i}-fg;
+  }
+}
+
+.avatar-group {
+  -fx-alignment: center-left;
+  -fx-spacing: -$group-overlap;
+
+  > .avatar {
+    -fx-padding: $group-ring;
+    -fx-background-color: -color-avatar-ring, -color-avatar-bg;
+    -fx-background-insets: 0, $group-ring;
+  }
+}

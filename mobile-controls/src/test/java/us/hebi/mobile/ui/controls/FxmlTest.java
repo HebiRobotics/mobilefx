@@ -61,6 +61,9 @@ public class FxmlTest {
             assertEquals(ListItem.Accessory.DISCLOSURE, controller.listItem.getAccessory());
             assertEquals("Arm", controller.listItem.getTitleLabel().getText());
             assertEquals("3 modules", controller.listItem.getSubtitleLabel().getText());
+            assertEquals(Avatar.Size.LARGE, controller.avatar.getSize());
+            assertEquals(3, controller.avatarGroup.getAvatars().size(), "the default property");
+            assertEquals(2, controller.avatarGroup.getChildren().size(), "one and the count");
             assertEquals(10, controller.rangeSlider.getLow());
             assertEquals(20, controller.rangeSlider.getHigh());
             assertEquals(Joystick.Axis.HORIZONTAL, controller.joystick.getAxis());
@@ -71,6 +74,8 @@ public class FxmlTest {
             assertEquals(3, controller.segmentedControl.getSegments().size());
             assertSame(controller.segmentedControl.getToggleGroup(), controller.segmentedControl.getSegments().get(2).getToggleGroup());
             assertTrue(controller.switchButton.isSelected());
+            assertEquals(List.of("Account", "Robot", "Done"), controller.stepIndicator.getSteps(), "the default property");
+            assertEquals(1, controller.stepIndicator.getCurrentStep());
             assertTrue(controller.timePicker.isUse24Hour());
             assertEquals(5, controller.timePicker.getMinuteStep());
             assertEquals(List.of("Small", "Medium", "Large"), controller.wheelPicker.getItems());
@@ -165,6 +170,10 @@ public class FxmlTest {
             assertEquals("Address", controller.formField.getField().getPromptText());
             assertEquals(" 10.0.0.2 ", controller.formField.getField().getText());
             assertEquals("10.0.0.2", controller.formField.getText(), "trimmed");
+
+            assertEquals(4, controller.oneTimeCodeField.lookupAll(".box").size());
+            controller.oneTimeCodeField.setCode("1234");
+            assertEquals(List.of("complete"), controller.actions);
 
             assertEquals("Saved", ((Label) controller.snackbar.lookup(".message")).getText());
             assertEquals(Duration.seconds(10), controller.snackbar.getDuration());
@@ -319,6 +328,8 @@ public class FxmlTest {
         public PageIndicator pageIndicator;
         public ColorGrid colorGrid;
         public ListItem listItem;
+        public Avatar avatar;
+        public AvatarGroup avatarGroup;
         public NavigationDrawer navigationDrawer;
         public RangeSlider rangeSlider;
         public Joystick joystick;
@@ -326,6 +337,7 @@ public class FxmlTest {
         public SearchBar searchBar;
         public SegmentedControl segmentedControl;
         public Switch switchButton;
+        public StepIndicator stepIndicator;
         public TimePicker timePicker;
         public WheelDatePicker wheelDatePicker;
         public WheelPicker<String> wheelPicker;
@@ -340,6 +352,7 @@ public class FxmlTest {
         public FilterChip chip;
         public EmptyState emptyState;
         public FormField formField;
+        public OneTimeCodeField oneTimeCodeField;
         public Snackbar snackbar;
         public ActionSheet actionSheet;
         public BottomSheet bottomSheet;
@@ -366,6 +379,10 @@ public class FxmlTest {
 
         public void close() {
             actions.add("close");
+        }
+
+        public void complete() {
+            actions.add("complete");
         }
     }
 

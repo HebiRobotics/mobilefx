@@ -496,3 +496,26 @@
   $shimmer-width: 160px,
   $color-bg: -color-switch-track
 );
+// Material 3's avatar of its list items, 40 dp in primaryContainer with onPrimaryContainer, the other sizes not measured
+@use "mobile/avatar" with (
+  $small-size: 24px,
+  $medium-size: 40px,
+  $large-size: 56px,
+  $small-role: caption,
+  $medium-role: body,
+  $large-role: display,
+  $color-bg: -color-accent-subtle,
+  $color-fg: -color-accent-fg
+);
+// Compose has no code field, a row of Material 3's outlined text fields: 4 dp corners, the 48 dp target, not measured
+@use "mobile/one-time-code-field" with (
+  $box-width: 48px,
+  $box-height: 56px,
+  $gap: 8px,
+  $radius: 4px,
+  $caret-height: 28px,
+  $color-bg: -color-bg-default,
+  $color-border: -color-border-default
+);
+// M3 has no stepper, Material 2's: 24 dp circles, a 1 dp connector, the labels under the circles
+@use "mobile/step-indicator";

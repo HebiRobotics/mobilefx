@@ -259,6 +259,25 @@ var address = new FormField("Address", "10.0.0.");
 address.setProblem("Not an IP address");
 ```
 
+### OneTimeCodeField
+
+A box per digit of a code sent by message, six by default (`length`), as Apple's two-factor sign-in shows them. Neither UIKit nor Compose has one. The boxes show one text field laid over them, so the keyboard, paste and the edit menu work as in any field: a digit goes after the last one wherever the caret was, backspace takes the last one, and a whole code pasted or filled in replaces the digits there. It asks `MobileTheme.setSystemKeyboard` for `Keys.ONE_TIME_CODE`, the number pad with the code that iOS (`textContentType` `oneTimeCode`) and Android (the autofill hint `smsOTPCode`) offer from a message, as far as the platform library's host passes it on. Reading the SMS itself needs Google Play services and is not part of the library. `onComplete` is called once the last box is filled, and `setInvalid(true)` marks a wrong code until the next edit.
+
+```java
+var code = new OneTimeCodeField();
+code.setOnComplete(event -> verify(code.getCode()));
+```
+
+### Input masks
+
+`InputMasks` makes `TextFormatter`s that put a pattern's separators into a field while it is typed in, for card numbers, IBANs or a phone number in one country's form. In a pattern `#` takes a digit, `A` a letter and `*` either, letters in upper case, and anything else is a separator that shows once a character after it is typed. Pasted text keeps what fits, a backspace over a separator takes the character before it, and the formatter's value is the text without separators. `install` sets one on a field, a `FormField`'s too, keeps the text that is there and asks for the number keyboard where the pattern takes digits only, and for `Keys.CHARACTERS` (upper case letters and digits without corrections) where it takes letters. `card()` switches to American Express' groups of four, six and five digits for a number that starts with 34 or 37.
+
+```java
+var card = new FormField("Card number", "");
+InputMasks.install(card.getField(), InputMasks.card());
+InputMasks.install(phone.getField(), InputMasks.pattern("(###) ###-####"));
+```
+
 ### SearchBar
 
 A field for a search query with a magnifying-glass icon in front and a clear button behind the text, which expands into a search view over the `MobileRoot` while the search is active. A tap on the field or typing into it starts the search, the focus alone does not, since JavaFX focuses a scene's first control when its window shows. On Android it is Compose Material 3's SearchBar: the view grows from the bar to the whole screen with the field at the top, a back arrow in place of the magnifying glass, a divider and the results below it, on Compose's motion scheme springs or with Views' timings under the Views scheme. On iOS it is UISearchController with the UISearchBar of iOS 27: the field moves to the top of the bar, the shell's page goes up with it, a round close button labelled Close appears beside the field, and the results show over the page once there is text. Without results the page stays live under the field, for a page that filters itself. Back, Escape and a navigation end the search and keep the text, the close button also clears it. The app listens to the text, to Enter through the editor's action and to `expandedProperty()`, and may set it itself.
@@ -438,6 +457,15 @@ var carousel = new Carousel(cards);
 carousel.setLayout(Carousel.Layout.HERO);
 ```
 
+### Avatar
+
+A person's picture in a circle, or without one the initials of their name on a tint, after Material 3's avatar and the iOS Contacts monogram: grey with white initials on iOS, Material's primary container on Android. The initials are those of the first and the last word of the name, and a screen reader says the name. The tint is `-color-avatar-bg` with initials in `-color-avatar-fg`, which an app sets in its stylesheet or on one avatar. The style class `by-name` picks one of the theme's eight tones by the name instead (`-color-avatar-1` to `-color-avatar-8` and their `-fg`), the same for the same name, while an app's own `-color-avatar-bg` still wins. `Avatar.Size` is `SMALL`, `MEDIUM` or `LARGE`, which the theme sizes. An `AvatarGroup` overlaps its avatars, each with a ring of the background, and shows a "+N" avatar for the people past `maxShown`.
+
+```java
+row.setLeading(new Avatar("Ada Lovelace", photo));
+var people = new AvatarGroup(new Avatar("Ada Lovelace"), new Avatar("Grace Hopper"), new Avatar("Alan Turing"));
+```
+
 ## Feedback
 
 ### Progress
@@ -452,6 +480,15 @@ Placeholders for content that is still loading, after SwiftUI's `redacted(reason
 var skeleton = new Skeleton(rows);
 skeleton.setLoading(true);
 load().thenRun(() -> Platform.runLater(() -> skeleton.setLoading(false)));
+```
+
+### StepIndicator
+
+The steps of a wizard in a row, after the horizontal stepper of Material Design 1 and 2 with its labels under the circles, since neither Material 3 nor UIKit has one. Each step is a numbered circle, filled in the accent for the current step and with a check once it is done, joined to the next by a line, with an optional name under it. A screen reader says "Step 2 of 4" and the name.
+
+```java
+var steps = new StepIndicator("Account", "Robot", "Network", "Done");
+next.setOnAction(event -> steps.setCurrentStep(steps.getCurrentStep() + 1));
 ```
 
 ### Badge
@@ -500,7 +537,7 @@ The words the controls bring along, such as the cancel button of an action sheet
 
 ## FXML
 
-Every control has a no-argument constructor and plain bean properties, so FXML and SceneBuilder build them like the stock controls. The child elements of a container go to its natural list or slot: the actions of a `TopAppBar` or a `BottomAppBar`, the items of a `Carousel` or a `WheelPicker`, the segments of a `SegmentedControl`, the content of a `MobileRoot`, a `SideSheet`, a `Popover` or a `Skeleton`, the row of a `SwipeRow` and the pane of a `SceneDialog`. A button's action is `onAction` on the controller, an input chip's close `onClose`, and an icon is an `fx:constant` of `Icons` or of an app's own icon enum, `<icon><Icons fx:constant="REFRESH"/></icon>`.
+Every control has a no-argument constructor and plain bean properties, so FXML and SceneBuilder build them like the stock controls. The child elements of a container go to its natural list or slot: the actions of a `TopAppBar` or a `BottomAppBar`, the items of a `Carousel` or a `WheelPicker`, the segments of a `SegmentedControl`, the avatars of an `AvatarGroup`, the names of a `StepIndicator`'s steps, the content of a `MobileRoot`, a `SideSheet`, a `Popover` or a `Skeleton`, the row of a `SwipeRow` and the pane of a `SceneDialog`. A button's action is `onAction` on the controller, an input chip's close `onClose`, a code field's `onComplete`, and an icon is an `fx:constant` of `Icons` or of an app's own icon enum, `<icon><Icons fx:constant="REFRESH"/></icon>`.
 
 Pages are code and page bodies are FXML: a `Page` loads its file once and its `getContent()` returns what `FXMLLoader` built, and the shell's tabs stay `addTab` calls. The overlays are declared in the file like any node and shown from the controller with their `show` methods or the shell's `showSheet`, they never show where the file puts them.
 

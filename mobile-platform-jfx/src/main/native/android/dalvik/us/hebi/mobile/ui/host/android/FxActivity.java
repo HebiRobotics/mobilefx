@@ -40,6 +40,8 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
+import android.view.autofill.AutofillManager;
+import android.view.autofill.AutofillValue;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.CompletionInfo;
 import android.view.inputmethod.CorrectionInfo;
@@ -296,6 +298,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             public void run() {
                 textKind = kind;
                 activity.backEndsSelection();
+                activity.offerSmsCode();
                 InputMethodManager keyboards = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
                 if (kind == TEXT_NONE) {
                     keyboards.hideSoftInputFromWindow(activity.view.getWindowToken(), 0);
@@ -361,6 +364,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             case TEXT_PASSWORD:
                 return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
             case TEXT_NUMBER:
+            case TEXT_ONE_TIME_CODE:
                 return InputType.TYPE_CLASS_NUMBER;
             case TEXT_DECIMAL:
                 return InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
@@ -374,6 +378,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI;
             case TEXT_DATE:
                 return InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_DATE;
+            case TEXT_CHARACTERS:
+                return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS;
             default:
                 return InputType.TYPE_CLASS_TEXT;
         }
@@ -399,6 +405,21 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 Math.min(composingStart, composingEnd), Math.max(composingStart, composingEnd));
         tellKeyboard((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE));
         backEndsSelection();
+    }
+
+    // The autofill service's code from a message for a one-time code. The view keeps the focus from field to field,
+    // so it enters and leaves autofill itself
+    private void offerSmsCode() {
+        AutofillManager autofill = getSystemService(AutofillManager.class);
+        if (autofill == null) {
+            return;
+        }
+        if (textKind == TEXT_ONE_TIME_CODE) {
+            view.setAutofillHints(AUTOFILL_HINT_SMS_OTP);
+            autofill.notifyViewEntered(view);
+        } else {
+            autofill.notifyViewExited(view);
+        }
     }
 
     // onKeyPreIme's on Android 13 and later, whose back reaches no key handler with enableOnBackInvokedCallback.
@@ -822,6 +843,28 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             TextConnection connection = new TextConnection(this);
             attributes.initialCapsMode = connection.getCursorCapsMode(attributes.inputType);
             return connection;
+        }
+
+        // Autofill only for a one-time code, nothing else of the app is offered or saved
+        @Override
+        public int getAutofillType() {
+            return textKind == TEXT_ONE_TIME_CODE ? AUTOFILL_TYPE_TEXT : AUTOFILL_TYPE_NONE;
+        }
+
+        @Override
+        public AutofillValue getAutofillValue() {
+            return textKind == TEXT_ONE_TIME_CODE ? AutofillValue.forText(text.toString()) : null;
+        }
+
+        @Override
+        public void autofill(AutofillValue value) {
+            if (textKind == TEXT_ONE_TIME_CODE && value.isText()) {
+                text.replace(0, text.length(), value.getTextValue());
+                BaseInputConnection.removeComposingSpans(text);
+                Selection.setSelection(text, text.length());
+                sendText();
+                ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE)).restartInput(this);
+            }
         }
 
     }
@@ -1551,6 +1594,9 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private static final int TEXT_EMAIL = 7;
     private static final int TEXT_URL = 8;
     private static final int TEXT_DATE = 9;
+    private static final int TEXT_ONE_TIME_CODE = 10;
+    private static final int TEXT_CHARACTERS = 11;
+    private static final String AUTOFILL_HINT_SMS_OTP = "smsOTPCode"; // androidx HintConstants', the platform has none
 
     // com.sun.glass.events.KeyEvent
     private static final int KEY_PRESS = 111;

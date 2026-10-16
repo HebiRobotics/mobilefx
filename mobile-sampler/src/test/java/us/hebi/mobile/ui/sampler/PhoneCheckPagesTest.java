@@ -647,7 +647,8 @@ public class PhoneCheckPagesTest {
                 FxPlatform.runAndWait(() -> {
                     stage.setRenderScaleX(3);
                     stage.setRenderScaleY(3);
-                    scroll.setVvalue(0.07);
+                    // 50 px, by pixels as the page grows (0.07 of it until c9e82cb, which hid the first field's handle)
+                    scroll.setVvalue(50 / (scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight()));
                     // the phone sampler's keyboard, about the iPhone's with its bar of words
                     field.focusedProperty().addListener((obs, old, focused) -> {
                         lift.setKeyboard(focused ? KEYBOARD : 0, Duration.ZERO, Interpolator.LINEAR);

@@ -23,6 +23,12 @@
     <PageIndicator fx:id="pageIndicator" carousel="$carousel"/>
     <ColorGrid fx:id="colorGrid"/>
     <ListItem fx:id="listItem" title="Arm" subtitle="3 modules" accessory="DISCLOSURE"/>
+    <Avatar fx:id="avatar" name="Ada Lovelace" size="LARGE"/>
+    <AvatarGroup fx:id="avatarGroup" maxShown="2">
+        <Avatar name="Ada Lovelace"/>
+        <Avatar name="Grace Hopper"/>
+        <Avatar name="Alan Turing"/>
+    </AvatarGroup>
     <NavigationDrawer fx:id="navigationDrawer" title="Destinations">
         <Label text="Version 1.0"/>
     </NavigationDrawer>
@@ -38,6 +44,11 @@
         <ToggleButton text="Month"/>
     </SegmentedControl>
     <Switch fx:id="switchButton" selected="true"/>
+    <StepIndicator fx:id="stepIndicator" currentStep="1">
+        <String fx:value="Account"/>
+        <String fx:value="Robot"/>
+        <String fx:value="Done"/>
+    </StepIndicator>
     <IconButton fx:id="iconButton" onAction="#refresh">
         <icon><Icons fx:constant="REFRESH"/></icon>
     </IconButton>
@@ -68,6 +79,7 @@
         <icon><Icons fx:constant="SEARCH"/></icon>
     </EmptyState>
     <FormField fx:id="formField" name="Address" text=" 10.0.0.2 "/>
+    <OneTimeCodeField fx:id="oneTimeCodeField" length="4" onComplete="#complete"/>
     <Snackbar fx:id="snackbar" message="Saved">
         <duration><Duration fx:value="10s"/></duration>
     </Snackbar>

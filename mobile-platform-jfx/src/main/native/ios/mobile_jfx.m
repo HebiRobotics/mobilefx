@@ -497,6 +497,8 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
 #define TEXT_EMAIL 7
 #define TEXT_URL 8
 #define TEXT_DATE 9
+#define TEXT_ONE_TIME_CODE 10
+#define TEXT_CHARACTERS 11
 #define KEY_ENTER 1
 #define KEY_BACKSPACE 2
 
@@ -782,12 +784,14 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
 - (UIKeyboardType)keyboardType {
     switch (self.kind) {
         case TEXT_NUMBER: return UIKeyboardTypeNumberPad;
+        case TEXT_ONE_TIME_CODE: return UIKeyboardTypeNumberPad;
         case TEXT_DECIMAL: return UIKeyboardTypeDecimalPad;
         case TEXT_SIGNED_DECIMAL: return UIKeyboardTypeNumbersAndPunctuation;
         case TEXT_PHONE: return UIKeyboardTypePhonePad;
         case TEXT_EMAIL: return UIKeyboardTypeEmailAddress;
         case TEXT_URL: return UIKeyboardTypeURL;
         case TEXT_DATE: return UIKeyboardTypeNumbersAndPunctuation;
+        case TEXT_CHARACTERS: return UIKeyboardTypeASCIICapable;
         default: return UIKeyboardTypeDefault;
     }
 }
@@ -797,16 +801,21 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
 }
 
 - (UITextAutocapitalizationType)autocapitalizationType {
-    return self.kind == TEXT_TEXT ? UITextAutocapitalizationTypeSentences : UITextAutocapitalizationTypeNone;
+    switch (self.kind) {
+        case TEXT_TEXT: return UITextAutocapitalizationTypeSentences;
+        case TEXT_CHARACTERS: return UITextAutocapitalizationTypeAllCharacters;
+        default: return UITextAutocapitalizationTypeNone;
+    }
 }
 
-// What the system fills in from the user's passwords and contact card
+// What the system fills in from the user's passwords, contact card and messages
 - (UITextContentType)textContentType {
     switch (self.kind) {
         case TEXT_PASSWORD: return UITextContentTypePassword;
         case TEXT_PHONE: return UITextContentTypeTelephoneNumber;
         case TEXT_EMAIL: return UITextContentTypeEmailAddress;
         case TEXT_URL: return UITextContentTypeURL;
+        case TEXT_ONE_TIME_CODE: return UITextContentTypeOneTimeCode;
         default: return nil;
     }
 }
