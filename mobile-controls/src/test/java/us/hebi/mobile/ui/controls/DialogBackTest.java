@@ -16,7 +16,6 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
@@ -46,7 +45,7 @@ public class DialogBackTest {
                 .forEach(Window::hide));
     }
 
-    @Test
+    @TestFx
     public void closesADialogWithItsCancelButton() throws Exception {
         var window = show(new StackPane());
         FxPlatform.runAndWait(() -> {
@@ -60,7 +59,7 @@ public class DialogBackTest {
         });
     }
 
-    @Test
+    @TestFx
     public void closesADialogShownAgainWithItsCancelButton() throws Exception {
         var window = show(new StackPane());
         FxPlatform.runAndWait(() -> {
@@ -112,7 +111,7 @@ public class DialogBackTest {
         });
     }
 
-    @Test
+    @TestFx
     public void staysWithADialogWithoutCancelButton() throws Exception {
         var window = show(new StackPane());
         FxPlatform.runAndWait(() -> {
@@ -129,7 +128,7 @@ public class DialogBackTest {
         });
     }
 
-    @Test
+    @TestFx
     public void closesWhatIsOpenInsideTheDialogFirst() throws Exception {
         var window = show(new StackPane());
         var combo = FxPlatform.runAndWait(() -> {
@@ -158,7 +157,7 @@ public class DialogBackTest {
         });
     }
 
-    @Test
+    @TestFx
     public void closesAlertsWithoutOwnerTheTopmostFirst() throws Exception {
         var window = show(new StackPane());
         FxPlatform.runAndWait(() -> {
@@ -176,7 +175,7 @@ public class DialogBackTest {
         });
     }
 
-    @Test
+    @TestFx
     public void closesADialogOverADialogFirst() throws Exception {
         var window = show(new StackPane());
         FxPlatform.runAndWait(() -> {
@@ -194,7 +193,7 @@ public class DialogBackTest {
         });
     }
 
-    @Test
+    @TestFx
     public void leavesPopupsOfTheWindowAndOtherStagesAsBefore() throws Exception {
         var combo = FxPlatform.runAndWait(() -> {
             var created = new ComboBox<String>();
@@ -225,7 +224,7 @@ public class DialogBackTest {
         });
     }
 
-    @Test
+    @TestFx
     public void shellClosesTheDialogBeforeThePage() throws Exception {
         var shell = FxPlatform.runAndWait(Shell::new);
         var page = FxPlatform.runAndWait(() -> page(new StackPane()));

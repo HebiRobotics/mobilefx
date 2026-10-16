@@ -17,7 +17,6 @@ import javafx.scene.layout.Background;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -45,7 +44,7 @@ public class ThemesTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void parsesWithoutErrors() throws Exception {
         for (String name : THEMES) {
             var errors = FxPlatform.runAndWait(() -> {
@@ -66,7 +65,7 @@ public class ThemesTest {
         }
     }
 
-    @Test
+    @TestFx
     public void colorSchemeRestylesLive() throws Exception {
         for (String name : THEMES) {
             var url = ThemesTest.class.getResource(PATH + name).toExternalForm();
@@ -93,7 +92,7 @@ public class ThemesTest {
         }
     }
 
-    @Test
+    @TestFx
     public void lookupsResolve() throws Exception {
         var warnings = new ArrayList<String>();
         var handler = new Handler() {
@@ -138,7 +137,7 @@ public class ThemesTest {
         assertEquals(List.of(), warnings);
     }
 
-    @Test
+    @TestFx
     public void motionReachesSkinsInsideControls() throws Exception {
         for (String name : THEMES) {
             var url = ThemesTest.class.getResource(PATH + name).toExternalForm();

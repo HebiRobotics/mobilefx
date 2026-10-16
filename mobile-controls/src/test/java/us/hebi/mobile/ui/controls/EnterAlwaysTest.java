@@ -17,7 +17,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,7 +38,7 @@ public class EnterAlwaysTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void followsTheScrollOnAndroid() {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
@@ -80,7 +79,7 @@ public class EnterAlwaysTest {
         });
     }
 
-    @Test
+    @TestFx
     public void followsTheFingerOneToOne() {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
@@ -109,7 +108,7 @@ public class EnterAlwaysTest {
         });
     }
 
-    @Test
+    @TestFx
     public void pullPastTheTopLeavesTheBar() {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
@@ -128,7 +127,7 @@ public class EnterAlwaysTest {
         });
     }
 
-    @Test
+    @TestFx
     public void pinnedAndIosStay() {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
@@ -157,7 +156,7 @@ public class EnterAlwaysTest {
     }
 
     // a bar that hid goes back in place when the page turns pinned, and follows again from there
-    @Test
+    @TestFx
     public void behaviorChangesInPlace() {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
@@ -178,7 +177,7 @@ public class EnterAlwaysTest {
 
     // a release with the bar part way springs the page, and the bar with it 1:1, to the bar's nearer end, from rest on
     // the scheme's effects spring, with the Views scheme as Views' AppBarLayout, and jumps there without motion
-    @Test
+    @TestFx
     public void snapsToTheNearerEndAtRest() {
         FxPlatform.runAndWait(() -> {
             for (var scheme : new String[]{"standard", "views", "off"}) {
@@ -224,7 +223,7 @@ public class EnterAlwaysTest {
     }
 
     // a bar at an end, pinned and iOS's stay where the release left them, with full motion
-    @Test
+    @TestFx
     public void restsAtAnEnd() {
         FxPlatform.runAndWait(() -> {
             for (double heightOffset : new double[]{0, -64}) {
@@ -286,7 +285,7 @@ public class EnterAlwaysTest {
 
     // :scrolled for Material's container colour once the content is under the bar, pinned or not, also with the bar
     // scrolled away
-    @Test
+    @TestFx
     public void tellsScrolledUnder() {
         FxPlatform.runAndWait(() -> {
             var scrolled = PseudoClass.getPseudoClass("scrolled");
@@ -307,7 +306,7 @@ public class EnterAlwaysTest {
 
     // a fling that the page's end stops with the bar part way, here after the window grew taller, hands the speed it
     // had left to the bar, which goes on alone over the content and stops hidden
-    @Test
+    @TestFx
     public void takesOnAFlingThatTheEndStopped() {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
@@ -341,7 +340,7 @@ public class EnterAlwaysTest {
 
     // the bar alone: as far as the spline takes the speed, then to the nearer end from rest, or at once without motion,
     // and a scroll of the content takes it over again
-    @Test
+    @TestFx
     public void settlesTheBarAlone() {
         FxPlatform.runAndWait(() -> {
             for (double velocity : new double[]{0.5, 300, -300, 3000}) {
@@ -385,7 +384,7 @@ public class EnterAlwaysTest {
     }
 
     // Views' AppBarLayout snaps in (distance / height + 1) * 150 ms, at most 600, the bar alone too
-    @Test
+    @TestFx
     public void snapsInViewsTimeWithTheViewsScheme() {
         FxPlatform.runAndWait(() -> {
             assertEquals(150, Motion.topAppBarSnap(0, 90).toMillis());

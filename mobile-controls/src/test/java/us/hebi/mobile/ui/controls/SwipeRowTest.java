@@ -140,7 +140,7 @@ public class SwipeRowTest {
 
     // UIKit's full swipe: the row goes on with the finger, past 0.53 of its width the action at the edge takes the
     // place of the others and runs at the release. Material's row holds back past its actions and only opens.
-    @Test
+    @TestFx
     public void fullSwipeRunsTheEdgeActionOnIos() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             boolean ios = platform == MobileOs.IOS;
@@ -224,7 +224,7 @@ public class SwipeRowTest {
 
     // The leading actions come out from the start edge by a drag toward the trailing one, which is to the left under
     // RIGHT_TO_LEFT, and a full swipe there runs the first of them on iOS. One side is open at a time.
-    @Test
+    @TestFx
     public void leadingActionsFromTheStartEdge() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (NodeOrientation orientation : new NodeOrientation[]{NodeOrientation.LEFT_TO_RIGHT, NodeOrientation.RIGHT_TO_LEFT}) {
@@ -312,7 +312,7 @@ public class SwipeRowTest {
     }
 
     // let go short of half of the actions, a flick of more than 600 px/s opens the row and a slower finger leaves it shut
-    @Test
+    @TestFx
     public void flickDecidesByTheSpeedOfTheRelease() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -330,7 +330,7 @@ public class SwipeRowTest {
     }
 
     // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
-    @Test
+    @TestFx
     public void queuedDragsFlickAsOneAFrame() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -346,7 +346,7 @@ public class SwipeRowTest {
         });
     }
 
-    @Test
+    @TestFx
     public void flicksAtTheSpeedOfTheSystemsSamples() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {

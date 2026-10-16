@@ -86,7 +86,7 @@ public class TouchHoldTest {
         });
     }
 
-    @Test
+    @TestFx
     public void buttonFiresOnceAtTheLift() throws Exception {
         var fired = new AtomicInteger();
         var button = button(fired);
@@ -106,7 +106,7 @@ public class TouchHoldTest {
         });
     }
 
-    @Test
+    @TestFx
     public void noRightClickAndNoContextMenu() throws Exception {
         var rightPresses = new AtomicInteger();
         var requests = new AtomicInteger();
@@ -136,7 +136,7 @@ public class TouchHoldTest {
 
     // the release is the pressed button's wherever the finger lifts, which then fires only on the button or close to
     // it: the other one lies beyond UIControl's band
-    @Test
+    @TestFx
     public void firesWhereItLifts() throws Exception {
         var fired = new AtomicInteger();
         var releases = new AtomicInteger();
@@ -166,7 +166,7 @@ public class TouchHoldTest {
     }
 
     // the scene has no press-drag-release of its own for the touch after one that glass did not release
-    @Test
+    @TestFx
     public void nextTouchStaysWithItsButton() throws Exception {
         var fired = new AtomicInteger();
         var otherFired = new AtomicInteger();
@@ -197,7 +197,7 @@ public class TouchHoldTest {
     }
 
     // without a long press the scene's targets stand, e.g. after a press whose release went to another window
-    @Test
+    @TestFx
     public void leavesOtherTouchesAlone() throws Exception {
         var drags = new AtomicInteger();
         var releases = new AtomicInteger();
@@ -226,7 +226,7 @@ public class TouchHoldTest {
     }
 
     // the scene stays without its press-drag-release over a second hold, until the tap's release from glass
-    @Test
+    @TestFx
     public void twoHoldsThenATap() throws Exception {
         var fired = new AtomicInteger();
         var otherFired = new AtomicInteger();
@@ -264,7 +264,7 @@ public class TouchHoldTest {
         });
     }
 
-    @Test
+    @TestFx
     public void toggleButtonAndChipToggleAtTheLift() throws Exception {
         var toggle = FxPlatform.runAndWait(() -> new ToggleButton("Toggle"));
         var chip = FxPlatform.runAndWait(() -> new FilterChip("Chip"));
@@ -284,7 +284,7 @@ public class TouchHoldTest {
         });
     }
 
-    @Test
+    @TestFx
     public void switchTogglesAtTheLift() throws Exception {
         var control = FxPlatform.runAndWait(Switch::new);
         var scene = show(MobileOs.IOS, control);
@@ -300,7 +300,7 @@ public class TouchHoldTest {
     }
 
     // the finger leaves the switch on its way, as a finger does
-    @Test
+    @TestFx
     public void switchKnobDragAfterTheHoldCommits() throws Exception {
         var control = FxPlatform.runAndWait(Switch::new);
         var scene = show(MobileOs.IOS, control);
@@ -322,7 +322,7 @@ public class TouchHoldTest {
         });
     }
 
-    @Test
+    @TestFx
     public void segmentSelectsAtTheLift() throws Exception {
         var control = FxPlatform.runAndWait(() -> new SegmentedControl("One", "Two", "Three"));
         var scene = show(MobileOs.IOS, control);
@@ -494,7 +494,7 @@ public class TouchHoldTest {
 
     // UIControl's band: a button shows its press and acts while the finger is within about 70 pt of it, the one
     // under the finger does not. At once and after glass's long press, whose drags and release TouchHold sends on.
-    @Test
+    @TestFx
     public void buttonActsAtALiftInTheBand() throws Exception {
         for (boolean held : new boolean[]{false, true}) {
             var fired = new ArrayList<String>();
@@ -580,7 +580,7 @@ public class TouchHoldTest {
 
     // A row that swipes takes the touch as a scroller does. A stock button in it moves along under the finger, and
     // on iOS the finger stays in the band around it wherever it goes on.
-    @Test
+    @TestFx
     public void swipeFromAButtonInARowFiresNothing() throws Exception {
         for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
             var fired = new ArrayList<String>();
@@ -627,7 +627,7 @@ public class TouchHoldTest {
 
     // The band is the stock buttons': a switch and a segmented control follow the finger in their skins, a
     // MenuButton has MenuTouch, and a text field takes a tap only
-    @Test
+    @TestFx
     public void bandLeavesTheOtherControlsAlone() throws Exception {
         var fired = new ArrayList<String>();
         var first = button(new AtomicInteger());
@@ -679,7 +679,7 @@ public class TouchHoldTest {
     }
 
     // the close is a target of its own, the chip that the scene keeps pressed under it stays unarmed
-    @Test
+    @TestFx
     public void inputChipCloseLeavesTheChipAlone() throws Exception {
         var closes = new AtomicInteger();
         var chip = FxPlatform.runAndWait(() -> new InputChip("Ada", closes::incrementAndGet));
@@ -697,7 +697,7 @@ public class TouchHoldTest {
     }
 
     // a View's press is gone once the finger leaves it
-    @Test
+    @TestFx
     public void androidButtonLetsGoAtItsEdge() throws Exception {
         var fired = new ArrayList<String>();
         var controls = stockButtons(fired);
@@ -834,7 +834,7 @@ public class TouchHoldTest {
     }
 
     // the library's own tap, and its long press, which comes before glass's and is no tap
-    @Test
+    @TestFx
     public void gesturesTapAtTheLift() throws Exception {
         var taps = new AtomicInteger();
         var longPresses = new AtomicInteger();
@@ -863,7 +863,7 @@ public class TouchHoldTest {
     }
 
     // StepperSkin's hold starts over on a press and stops only on a release, on the skin's clock, which is the test's
-    @Test
+    @TestFx
     public void stepperRepeatsUntilTheLift() throws Exception {
         var spinner = FxPlatform.runAndWait(() -> new Spinner<Integer>(0, 1_000_000, 0));
         var scene = show(MobileOs.IOS, spinner);
@@ -894,7 +894,7 @@ public class TouchHoldTest {
     }
 
     // the release that glass leaves out after its long press is the tap's, which UIStepper steps on
-    @Test
+    @TestFx
     public void stepperStepsAtTheLiftOfAHeldTap() throws Exception {
         var spinner = FxPlatform.runAndWait(() -> new Spinner<Integer>(0, 10, 3));
         var scene = show(MobileOs.IOS, spinner);
@@ -912,7 +912,7 @@ public class TouchHoldTest {
     }
 
     // TextTouch's own long press comes first, its menu comes up at the lift and takes the click that follows
-    @Test
+    @TestFx
     public void textLongPressKeepsItsMenu() throws Exception {
         var clicks = new AtomicInteger();
         var longPresses = new AtomicInteger();
@@ -945,7 +945,7 @@ public class TouchHoldTest {
     }
 
     // a finger that rests on a selection handle before it drags, and leaves the field on its way
-    @Test
+    @TestFx
     public void selectionHandleDragsAfterTheHold() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
         var scene = show(MobileOs.IOS, field);
@@ -969,7 +969,7 @@ public class TouchHoldTest {
     }
 
     // an iPhone that shows the Android theme
-    @Test
+    @TestFx
     public void tooltipStaysThroughTheLongPress() throws Exception {
         var fired = new AtomicInteger();
         var button = button(fired);

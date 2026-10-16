@@ -12,7 +12,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -34,7 +33,7 @@ public class FloatingActionButtonTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void sizesAndRipple() {
         FxPlatform.runAndWait(() -> {
             var small = new FloatingActionButton(Icons.ADD, () -> {
@@ -67,7 +66,7 @@ public class FloatingActionButtonTest {
         });
     }
 
-    @Test
+    @TestFx
     public void accessibleText() {
         FxPlatform.runAndWait(() -> {
             var taps = new AtomicInteger();
@@ -88,7 +87,7 @@ public class FloatingActionButtonTest {
         });
     }
 
-    @Test
+    @TestFx
     public void toolbarAndRailButtonsFollowTheFab() {
         FxPlatform.runAndWait(() -> {
             var fab = new FloatingActionButton(Icons.ADD, "Record", () -> {
@@ -113,7 +112,7 @@ public class FloatingActionButtonTest {
         });
     }
 
-    @Test
+    @TestFx
     public void overThePageClearOfTabBarAndSafeArea() {
         FxPlatform.runAndWait(() -> {
             var page = page();
@@ -153,7 +152,7 @@ public class FloatingActionButtonTest {
         });
     }
 
-    @Test
+    @TestFx
     public void snackbarAboveTheFabOnAndroid() {
         FxPlatform.runAndWait(() -> {
             var page = page();
@@ -166,7 +165,7 @@ public class FloatingActionButtonTest {
         });
     }
 
-    @Test
+    @TestFx
     public void topBarActionOnIos() {
         FxPlatform.runAndWait(() -> {
             var taps = new AtomicInteger();
@@ -193,7 +192,7 @@ public class FloatingActionButtonTest {
         });
     }
 
-    @Test
+    @TestFx
     public void bottomAppBarInPlaceOfTheTabBar() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -230,7 +229,7 @@ public class FloatingActionButtonTest {
     }
 
     // UIToolbar of iOS 27 as measured on an iPhone 14 Pro, whose points the JVM lays out on whole pixels
-    @Test
+    @TestFx
     public void toolbarItemsOnDiscsOnIos() {
         FxPlatform.runAndWait(() -> {
             var page = page();

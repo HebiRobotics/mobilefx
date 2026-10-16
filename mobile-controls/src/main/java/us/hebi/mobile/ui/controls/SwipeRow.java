@@ -506,8 +506,8 @@ public class SwipeRow extends StackPane {
     private int dir = 1;
     private long pressNanos;
     private final DragVelocity finger = new DragVelocity(Orientation.HORIZONTAL);
-    // System.nanoTime, a test's own clock in its place
-    LongSupplier nanoTime = System::nanoTime;
+    // the Clock's, a test's own clock in its place
+    LongSupplier nanoTime = Clock::nanos;
 
     private static final PseudoClass OPEN = PseudoClass.getPseudoClass("open");
     private static final PseudoClass SWIPEABLE = PseudoClass.getPseudoClass("swipeable");

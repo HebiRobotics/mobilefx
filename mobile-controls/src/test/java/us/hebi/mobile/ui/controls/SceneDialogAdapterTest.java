@@ -15,7 +15,6 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -48,7 +47,7 @@ public class SceneDialogAdapterTest {
                 .forEach(Window::hide));
     }
 
-    @Test
+    @TestFx
     public void buttonsGiveTheConvertedResult() throws Exception {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID);
@@ -81,7 +80,7 @@ public class SceneDialogAdapterTest {
         });
     }
 
-    @Test
+    @TestFx
     public void backAndScrimTakeTheCancelButton() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -112,7 +111,7 @@ public class SceneDialogAdapterTest {
         });
     }
 
-    @Test
+    @TestFx
     public void backAfterAnEarlierResult() throws Exception {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID);
@@ -136,7 +135,7 @@ public class SceneDialogAdapterTest {
         });
     }
 
-    @Test
+    @TestFx
     public void staysWithoutCancelButton() throws Exception {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID);
@@ -174,7 +173,7 @@ public class SceneDialogAdapterTest {
         });
     }
 
-    @Test
+    @TestFx
     public void staysWhereTheAppRefuses() throws Exception {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID);
@@ -214,7 +213,7 @@ public class SceneDialogAdapterTest {
         });
     }
 
-    @Test
+    @TestFx
     public void givesThePaneBack() throws Exception {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID);
@@ -252,7 +251,7 @@ public class SceneDialogAdapterTest {
         });
     }
 
-    @Test
+    @TestFx
     public void givesThePaneBackAfterTheFade() throws Exception {
         var shell = FxPlatform.runAndWait(Shell::new);
         FxPlatform.showScene(() -> {
@@ -282,7 +281,7 @@ public class SceneDialogAdapterTest {
         });
     }
 
-    @Test
+    @TestFx
     public void anotherDialogReplacesIt() throws Exception {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID);

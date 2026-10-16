@@ -243,8 +243,8 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
             held();
         }
     };
-    // System.nanoTime, a test's own clock in its place
-    LongSupplier nanoTime = System::nanoTime;
+    // the Clock's, a test's own clock in its place
+    LongSupplier nanoTime = Clock::nanos;
     private boolean holding;
     private boolean incrementing;
     // [ns] the press on the clock, and from the press to the next step

@@ -19,7 +19,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
@@ -42,7 +41,7 @@ public class SearchViewTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void tapExpandsWithTheFieldStillFocused() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var bar = FxPlatform.runAndWait(SearchBar::new);
@@ -64,7 +63,7 @@ public class SearchViewTest {
         }
     }
 
-    @Test
+    @TestFx
     public void androidIsComposesFullScreenSearchBar() throws Exception {
         var bar = FxPlatform.runAndWait(SearchBar::new);
         var results = FxPlatform.runAndWait(() -> new VBox(new Label("Arm")));
@@ -92,7 +91,7 @@ public class SearchViewTest {
         });
     }
 
-    @Test
+    @TestFx
     public void backEndsTheSearchAndKeepsTheTextOnAndroid() throws Exception {
         var bar = FxPlatform.runAndWait(SearchBar::new);
         var scene = showInRoot(MobileOs.ANDROID, new VBox(bar));
@@ -122,7 +121,7 @@ public class SearchViewTest {
         }
     }
 
-    @Test
+    @TestFx
     public void cancelEndsTheSearchAndClearsTheTextOnIos() throws Exception {
         var bar = FxPlatform.runAndWait(SearchBar::new);
         var scene = showInRoot(MobileOs.IOS, new VBox(bar));
@@ -141,7 +140,7 @@ public class SearchViewTest {
     }
 
     // UIKit's results controller shows once there is text, Compose's content whenever the bar is expanded
-    @Test
+    @TestFx
     public void resultsOnIosOnlyWithText() throws Exception {
         var bar = FxPlatform.runAndWait(SearchBar::new);
         var scene = showInShell(MobileOs.IOS, FxPlatform.runAndWait(() -> searchPage(bar))).getScene();
@@ -158,7 +157,7 @@ public class SearchViewTest {
     }
 
     // a screen reader reads only the search view on Android, on iOS once its results cover the page
-    @Test
+    @TestFx
     public void modalForAScreenReader() throws Exception {
         for (var os : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var bar = FxPlatform.runAndWait(SearchBar::new);
@@ -178,7 +177,7 @@ public class SearchViewTest {
         }
     }
 
-    @Test
+    @TestFx
     public void iosLiftsTheShellsPageUnderTheField() throws Exception {
         var bar = FxPlatform.runAndWait(SearchBar::new);
         var page = FxPlatform.runAndWait(() -> searchPage(bar, new Label("Below")));
@@ -209,7 +208,7 @@ public class SearchViewTest {
         });
     }
 
-    @Test
+    @TestFx
     public void enterKeepsTheSearchActive() throws Exception {
         var bar = FxPlatform.runAndWait(SearchBar::new);
         var page = FxPlatform.runAndWait(() -> page(new VBox(bar)));
@@ -224,7 +223,7 @@ public class SearchViewTest {
         });
     }
 
-    @Test
+    @TestFx
     public void navigationEndsTheSearch() throws Exception {
         var bar = FxPlatform.runAndWait(SearchBar::new);
         var page = FxPlatform.runAndWait(() -> searchPage(bar));
@@ -239,7 +238,7 @@ public class SearchViewTest {
     }
 
     // without a root the search only shows as the open cancel button, an expanded bar shows its view once it has one
-    @Test
+    @TestFx
     public void withoutARootTheBarStays() throws Exception {
         var bar = FxPlatform.runAndWait(SearchBar::new);
         var holder = FxPlatform.runAndWait(() -> new StackPane(bar));
@@ -263,7 +262,7 @@ public class SearchViewTest {
     }
 
     // UIKit's inline UISearchBar in a page's content: the cancel button opens, nothing moves
-    @Test
+    @TestFx
     public void iosInlineBarsStay() throws Exception {
         var upper = FxPlatform.runAndWait(SearchBar::new);
         var lower = FxPlatform.runAndWait(SearchBar::new);
@@ -292,7 +291,7 @@ public class SearchViewTest {
     }
 
     // Compose's SearchBar expands to the full screen wherever it sits
-    @Test
+    @TestFx
     public void androidInlineBarShowsTheView() throws Exception {
         var upper = FxPlatform.runAndWait(SearchBar::new);
         var lower = FxPlatform.runAndWait(SearchBar::new);
@@ -305,7 +304,7 @@ public class SearchViewTest {
     }
 
     // JavaFX focuses the scene's first control when its window shows, which must not start the search
-    @Test
+    @TestFx
     public void focusAloneDoesNotExpandTypingDoes() throws Exception {
         var bar = FxPlatform.runAndWait(SearchBar::new);
         var scene = showInRoot(MobileOs.ANDROID, new VBox(bar));
@@ -322,7 +321,7 @@ public class SearchViewTest {
     }
 
     // TextFieldBehavior selects all on the window's focus, which comes after a search expanded before the window showed
-    @Test
+    @TestFx
     public void caretAtTheEndWhenTheWindowFocusesLater() throws Exception {
         var bar = FxPlatform.runAndWait(() -> {
             var result = new SearchBar();
@@ -340,7 +339,7 @@ public class SearchViewTest {
         });
     }
 
-    @Test
+    @TestFx
     public void screenReaderLabels() throws Exception {
         var bar = FxPlatform.runAndWait(SearchBar::new);
         showInRoot(MobileOs.ANDROID, new VBox(bar));
@@ -352,7 +351,7 @@ public class SearchViewTest {
     }
 
     // Under full motion the view moves on its way, which the shell's finishTransitions ends, also on the way out
-    @Test
+    @TestFx
     public void movesAndEndsWithTheShellsTransitions() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var bar = FxPlatform.runAndWait(SearchBar::new);
@@ -388,7 +387,7 @@ public class SearchViewTest {
 
     // Compose's SlowSpatial in and DefaultSpatial out of the scheme, Views' 300 and 250 ms with the Views scheme,
     // UISearchController's spring on iOS
-    @Test
+    @TestFx
     public void motionPerScheme() throws Exception {
         var bar = FxPlatform.runAndWait(SearchBar::new);
         var scene = showInRoot(MobileOs.ANDROID, new VBox(bar));
@@ -422,7 +421,7 @@ public class SearchViewTest {
     }
 
     // UIKit's spring passes the field's place by about 1.5 % of the travel and settles onto it, Compose's container must not
-    @Test
+    @TestFx
     public void iosPageSpringsPastItsPlace() throws Exception {
         var bar = FxPlatform.runAndWait(SearchBar::new);
         var shell = showInShell(MobileOs.IOS, FxPlatform.runAndWait(() -> searchPage(bar, new Label("Below"))));
@@ -452,7 +451,7 @@ public class SearchViewTest {
     }
 
     // the row's style and layout cost is before the motion's clock starts, so the first pulse does not skip ahead
-    @Test
+    @TestFx
     public void iosStylesAndLaysOutBeforeTheClockStarts() throws Exception {
         var bar = FxPlatform.runAndWait(SearchBar::new);
         var shell = showInShell(MobileOs.IOS, FxPlatform.runAndWait(() -> searchPage(bar, new Label("Below"))));
@@ -476,7 +475,7 @@ public class SearchViewTest {
         });
     }
 
-    @Test
+    @TestFx
     public void jumpsWithoutAnimations() throws Exception {
         var bar = FxPlatform.runAndWait(SearchBar::new);
         var scene = showInRoot(MobileOs.ANDROID, new VBox(new Label("Above"), bar));
@@ -494,7 +493,7 @@ public class SearchViewTest {
     }
 
     // a search started again while the last one leaves takes the row from it at once
-    @Test
+    @TestFx
     public void startedAgainOnTheWayOut() throws Exception {
         var bar = FxPlatform.runAndWait(SearchBar::new);
         var scene = showInRoot(MobileOs.ANDROID, new VBox(bar));
@@ -514,7 +513,7 @@ public class SearchViewTest {
 
     // UISearchBar's scope bar below the field on iOS, single-choice filter chips above the results on Android, from
     // two titles on, the selection both ways
-    @Test
+    @TestFx
     public void scopes() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var bar = FxPlatform.runAndWait(SearchBar::new);
@@ -564,7 +563,7 @@ public class SearchViewTest {
     }
 
     // the clear button and an app's trailing node do their own, as Compose's trailing icons
-    @Test
+    @TestFx
     public void tapOnTheClearButtonOrATrailingNodeKeepsItCollapsed() throws Exception {
         var mic = FxPlatform.runAndWait(() -> new IconButton(Icons.MORE, () -> {
         }));
@@ -591,7 +590,7 @@ public class SearchViewTest {
     }
 
     // Compose's InputField expands when the text grew, not on the app's own reset of the query
-    @Test
+    @TestFx
     public void appResettingTheQueryKeepsItCollapsed() throws Exception {
         var bar = FxPlatform.runAndWait(() -> {
             var result = new SearchBar();
@@ -609,7 +608,7 @@ public class SearchViewTest {
     }
 
     // A view that left before its window gave the field the focus moves no caret afterwards
-    @Test
+    @TestFx
     public void viewThatLeftUnfocusedLeavesNoListener() throws Exception {
         var bar = FxPlatform.runAndWait(() -> {
             var result = new SearchBar();
@@ -641,7 +640,7 @@ public class SearchViewTest {
     }
 
     // UIKit's overlays drop what overshoots under Reduce Motion
-    @Test
+    @TestFx
     public void reducedMotionWithoutTheOvershootOnIos() throws Exception {
         var bar = FxPlatform.runAndWait(SearchBar::new);
         var scene = showInShell(MobileOs.IOS, FxPlatform.runAndWait(() -> searchPage(bar))).getScene();

@@ -15,7 +15,6 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +36,7 @@ public class RippleButtonSkinTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void onlyAndroidRipples() throws Exception {
         FxPlatform.runAndWait(() -> {
             var android = new Button("Android");
@@ -49,7 +48,7 @@ public class RippleButtonSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void pressLayerWithoutMotion() throws Exception {
         FxPlatform.runAndWait(() -> {
             var button = new Button("Button");
@@ -64,7 +63,7 @@ public class RippleButtonSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void idleRippleIsNotRendered() throws Exception {
         FxPlatform.runAndWait(() -> {
             var button = new Button("Button");
@@ -81,7 +80,7 @@ public class RippleButtonSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void pressLayerRendersAtItsOpacity() throws Exception {
         FxPlatform.runAndWait(() -> {
             var filled = new Button("Filled");
@@ -105,7 +104,7 @@ public class RippleButtonSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void staysBehindTheLabel() throws Exception {
         FxPlatform.runAndWait(() -> {
             var button = new Button("Button");
@@ -119,7 +118,7 @@ public class RippleButtonSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void tapWithMotion() throws Exception {
         var button = new Button("Button");
         var samples = new ArrayList<double[]>();

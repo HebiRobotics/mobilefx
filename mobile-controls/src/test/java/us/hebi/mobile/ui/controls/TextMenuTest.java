@@ -12,7 +12,6 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -48,7 +47,7 @@ public class TextMenuTest {
         });
     }
 
-    @Test
+    @TestFx
     public void itemsThatDoNotFitGoToTheNextPage() throws Exception {
         var fired = new ArrayList<String>();
         var shown = show(MobileOs.IOS, 300, fired);
@@ -87,7 +86,7 @@ public class TextMenuTest {
         });
     }
 
-    @Test
+    @TestFx
     public void allItemsWhereTheyFitAndNeverOnAndroid() throws Exception {
         var wide = show(MobileOs.IOS, 400, new ArrayList<>());
         FxPlatform.runAndWait(() -> {

@@ -18,7 +18,6 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -58,7 +57,7 @@ public class MobileThemeTest {
     }
 
     // the menus' safe area is the sheets' and popovers': the shell's, else the system's, also for an empty one outside a frame
-    @Test
+    @TestFx
     public void menusShareTheShellsSafeArea() {
         FxPlatform.runAndWait(() -> {
             var shell = new Shell();
@@ -83,7 +82,7 @@ public class MobileThemeTest {
         });
     }
 
-    @Test
+    @TestFx
     public void appearanceSwitchesLive() throws Exception {
         var label = new Label("plain");
         var scene = FxPlatform.showScene(() -> new Scene(new StackPane(label)), 300, 200);
@@ -116,7 +115,7 @@ public class MobileThemeTest {
     }
 
     // the icons of Android's system bars on a light app under a dark system were white on white
-    @Test
+    @TestFx
     public void appearanceTellsTheSystem() {
         var told = new ArrayList<Boolean>();
         FxPlatform.runAndWait(() -> {
@@ -136,7 +135,7 @@ public class MobileThemeTest {
         FxPlatform.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM));
     }
 
-    @Test
+    @TestFx
     public void animationsBecomeReducedMotion() throws Exception {
         var label = new Label("plain");
         var scene = FxPlatform.showScene(() -> new Scene(new StackPane(label)), 300, 200);
@@ -172,7 +171,7 @@ public class MobileThemeTest {
     // FULL moves, REDUCED leaves out stretches and zooms, CROSS_FADE also fades pages and sheets, OFF changes at once,
     // each also as the root's pseudo-classes for the stylesheets. SYSTEM is iOS's Reduce Motion, with Prefer
     // Cross-Fade Transitions or without, or Android's Remove animations by the theme's platform.
-    @Test
+    @TestFx
     public void levelsOfTheAnimations() throws Exception {
         var label = new Label("plain");
         var scene = FxPlatform.showScene(() -> new Scene(new StackPane(label)), 300, 200);
@@ -232,7 +231,7 @@ public class MobileThemeTest {
 
     // STANDARD by default, each scheme as one pseudo-class on the root and as -mobile-motion-scheme on every node,
     // which an app's stylesheet sets for a part of the scene. The levels of the animations stay as they were.
-    @Test
+    @TestFx
     public void androidMotionSchemes() throws Exception {
         var outer = new Switch();
         var inner = new Switch();
@@ -279,7 +278,7 @@ public class MobileThemeTest {
         assertThrows(NullPointerException.class, () -> MobileTheme.androidMotionProperty().set(null));
     }
 
-    @Test
+    @TestFx
     public void platformSwapsTheStylesheet() throws Exception {
         var button = new Button("plain");
         var scene = FxPlatform.showScene(() -> new Scene(new StackPane(button)), 300, 200);
@@ -301,7 +300,7 @@ public class MobileThemeTest {
     }
 
     // a text of the body role follows the system's text size through the scene's FontScaleSheet, swapped in place
-    @Test
+    @TestFx
     public void fontScaleSizesTheRoles() throws Exception {
         var row = new ListItem();
         row.setTitle("title");
@@ -333,7 +332,7 @@ public class MobileThemeTest {
 
     // On a system without Roboto the Android theme's text is in the bundled one, bold text in its Bold, and
     // Medium is a family of its own since JavaFX knows a regular and a bold font per family
-    @Test
+    @TestFx
     public void androidThemeBringsRoboto() throws Exception {
         var plain = new Label("plain");
         var bold = new Label("bold");

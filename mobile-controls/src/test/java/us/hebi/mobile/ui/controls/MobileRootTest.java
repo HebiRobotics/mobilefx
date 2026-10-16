@@ -30,7 +30,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.MobileRoot.Layer;
 
 import java.util.ArrayList;
@@ -57,7 +56,7 @@ public class MobileRootTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void contentBelowTheLayers() {
         FxPlatform.runAndWait(() -> {
             var content = new Counting();
@@ -99,7 +98,7 @@ public class MobileRootTest {
         });
     }
 
-    @Test
+    @TestFx
     public void sizesAreTheContents() {
         FxPlatform.runAndWait(() -> {
             var content = new Region() {
@@ -147,7 +146,7 @@ public class MobileRootTest {
     }
 
     // a text handle and the lens over a text keep the size and place their control gave them, and no overlay code sees them
-    @Test
+    @TestFx
     public void textLayersLeaveTheirNodesAlone() {
         FxPlatform.runAndWait(() -> {
             for (Layer layer : new Layer[]{Layer.TEXT_HANDLE, Layer.MAGNIFIER}) {
@@ -165,7 +164,7 @@ public class MobileRootTest {
         });
     }
 
-    @Test
+    @TestFx
     public void nearestRootAboveTheNode() {
         FxPlatform.runAndWait(() -> {
             var node = new Region();
@@ -183,12 +182,12 @@ public class MobileRootTest {
         });
     }
 
-    @Test
+    @TestFx
     public void overlayNeverLaysOutTheContentAsSceneRoot() throws Exception {
         overlayNeverLaysOutTheContent(false);
     }
 
-    @Test
+    @TestFx
     public void overlayNeverLaysOutTheContentInAFrame() throws Exception {
         overlayNeverLaysOutTheContent(true);
     }
@@ -230,12 +229,12 @@ public class MobileRootTest {
         }
     }
 
-    @Test
+    @TestFx
     public void contentNeverLaysOutAnOverlayAsSceneRoot() throws Exception {
         contentNeverLaysOutAnOverlay(false);
     }
 
-    @Test
+    @TestFx
     public void contentNeverLaysOutAnOverlayInAFrame() throws Exception {
         contentNeverLaysOutAnOverlay(true);
     }
@@ -286,7 +285,7 @@ public class MobileRootTest {
         });
     }
 
-    @Test
+    @TestFx
     public void overlayNeverRestylesTheContent() throws Exception {
         var label = FxPlatform.runAndWait(() -> new CountingRegion());
         var content = FxPlatform.runAndWait(Counting::new);
@@ -325,7 +324,7 @@ public class MobileRootTest {
         }
     }
 
-    @Test
+    @TestFx
     public void pressGoesThroughEmptyLayersAndStopsAtAScrim() throws Exception {
         var content = FxPlatform.runAndWait(Counting::new);
         var root = show(content, false);
@@ -381,7 +380,7 @@ public class MobileRootTest {
         assertEquals(List.of(menu.card), pressed);
     }
 
-    @Test
+    @TestFx
     public void keyboardReachesTheOverlaysOnly() throws Exception {
         var content = FxPlatform.runAndWait(Counting::new);
         var root = show(content, true);
@@ -414,7 +413,7 @@ public class MobileRootTest {
         assertEquals(rootLayouts, root.layouts);
     }
 
-    @Test
+    @TestFx
     public void backClosesTheTopmostOverlay() {
         FxPlatform.runAndWait(() -> {
             var root = new MobileRoot(new Region());
@@ -443,7 +442,7 @@ public class MobileRootTest {
 
     // A page set as the content drew what its fields' skins add a pulse late: Android's stock prompt under the label, the
     // stock text fills and the box without :labelled, which then grew and moved its outline down in a transition (Android 16)
-    @Test
+    @TestFx
     public void newContentIsSettledInItsFirstFrame() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
             var root = FxPlatform.runAndWait(() -> new MobileRoot(new Region()));
@@ -480,7 +479,7 @@ public class MobileRootTest {
 
     // The same for a page that a shell pushes: the S20's labelled field 56 px high in its first frame, then 64, with the
     // stock black text
-    @Test
+    @TestFx
     public void pushedPageIsSettledInItsFirstFrame() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
             var shell = FxPlatform.runAndWait(() -> {
@@ -527,7 +526,7 @@ public class MobileRootTest {
 
     // An overlay shown over a page that shows is in its place from its first frame on: sized in the layout pass and
     // placed in it or right after it, in the same pulse
-    @Test
+    @TestFx
     public void overlaysAreInPlaceInTheirFirstFrame() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
             var button = FxPlatform.runAndWait(() -> new Button("Anchor"));

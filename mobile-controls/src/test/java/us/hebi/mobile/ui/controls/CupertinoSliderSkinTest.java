@@ -11,7 +11,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -32,7 +31,7 @@ public class CupertinoSliderSkinTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void tapOnTheTrackDoesNothing() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
@@ -46,7 +45,7 @@ public class CupertinoSliderSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void grabBesideTheThumbDragsFromThere() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
@@ -68,7 +67,7 @@ public class CupertinoSliderSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void sceneFiltersSeeAGrabOnce() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
@@ -85,7 +84,7 @@ public class CupertinoSliderSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void valueByCodeSprings() throws Exception {
         var slider = FxPlatform.runAndWait(() -> {
             var created = new Slider(0, 100, 40);
@@ -102,7 +101,7 @@ public class CupertinoSliderSkinTest {
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> thumb.getTranslateX() == 0));
     }
 
-    @Test
+    @TestFx
     public void reducedMotionJumps() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
@@ -113,7 +112,7 @@ public class CupertinoSliderSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void trackIsTintedUpToTheThumb() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
@@ -136,7 +135,7 @@ public class CupertinoSliderSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void tintFollowsTheSpringingThumb() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
@@ -150,7 +149,7 @@ public class CupertinoSliderSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void draggedThumbKeepsThePageStill() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new Slider(0, 100, 20);

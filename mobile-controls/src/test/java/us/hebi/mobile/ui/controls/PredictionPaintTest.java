@@ -18,7 +18,6 @@ import javafx.scene.shape.Line;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,7 +39,7 @@ public class PredictionPaintTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void predictionLikeThePlaceholder() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField());
         var area = FxPlatform.runAndWait(() -> new TextArea());
@@ -109,7 +108,7 @@ public class PredictionPaintTest {
         }
     }
 
-    @Test
+    @TestFx
     public void disposeGivesTheSkinsFillBack() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField());
         show(field);

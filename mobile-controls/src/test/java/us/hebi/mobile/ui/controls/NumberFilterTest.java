@@ -16,7 +16,6 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.StackPane;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Locale;
@@ -38,7 +37,7 @@ public class NumberFilterTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void integersTakeDigits() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -70,7 +69,7 @@ public class NumberFilterTest {
         });
     }
 
-    @Test
+    @TestFx
     public void negativeMinimumTakesOneMinusInFront() throws Exception {
         FxPlatform.runAndWait(() -> {
             var spinner = new Spinner<Integer>(-10, 10, 3);
@@ -102,7 +101,7 @@ public class NumberFilterTest {
         });
     }
 
-    @Test
+    @TestFx
     public void doublesTakeTheLocalesSeparator() throws Exception {
         FxPlatform.runAndWait(() -> {
             Locale before = Locale.getDefault(Locale.Category.FORMAT);
@@ -143,7 +142,7 @@ public class NumberFilterTest {
         });
     }
 
-    @Test
+    @TestFx
     public void appsFormatterStays() throws Exception {
         FxPlatform.runAndWait(() -> {
             var formatter = new TextFormatter<>(change -> change);
@@ -172,7 +171,7 @@ public class NumberFilterTest {
         });
     }
 
-    @Test
+    @TestFx
     public void onlyForNumbers() throws Exception {
         FxPlatform.runAndWait(() -> {
             var spinner = new Spinner<String>(FXCollections.observableArrayList("Low", "Mid", "High"));
@@ -199,7 +198,7 @@ public class NumberFilterTest {
     }
 
     // the spinner writes its value through the filter
-    @Test
+    @TestFx
     public void appsConverterWritesItsText() throws Exception {
         FxPlatform.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 10, 3);
@@ -228,7 +227,7 @@ public class NumberFilterTest {
     }
 
     // the phones' keyboards write with the events of an input method (ControlText of mobile-platform-jfx)
-    @Test
+    @TestFx
     public void composedTextPassesUntilItIsCommitted() throws Exception {
         FxPlatform.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 100, 3);
@@ -250,7 +249,7 @@ public class NumberFilterTest {
         });
     }
 
-    @Test
+    @TestFx
     public void undoSkipsWhatWasKeptOut() throws Exception {
         FxPlatform.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 100, 3);

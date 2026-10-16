@@ -1244,8 +1244,8 @@ public class Shell extends StackPane {
     // of the press
     private long edgeNanos;
     private final DragVelocity edgeFinger = new DragVelocity(Orientation.HORIZONTAL);
-    // System.nanoTime, a test's own clock in its place
-    LongSupplier nanoTime = System::nanoTime;
+    // the Clock's, a test's own clock in its place
+    LongSupplier nanoTime = Clock::nanos;
 
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
     private static final PseudoClass COMPACT = PseudoClass.getPseudoClass("compact");

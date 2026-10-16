@@ -5,7 +5,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Pagination;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -18,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class PageDotsTest {
 
-    @Test
+    @TestFx
     public void dotsWithoutArrowsOrNumbers() throws Exception {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {

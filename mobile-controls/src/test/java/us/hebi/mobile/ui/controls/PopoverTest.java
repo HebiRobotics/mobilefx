@@ -15,7 +15,6 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
@@ -36,7 +35,7 @@ public class PopoverTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void placementAndArrow() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
@@ -97,7 +96,7 @@ public class PopoverTest {
         });
     }
 
-    @Test
+    @TestFx
     public void tallContentScrolls() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
@@ -131,7 +130,7 @@ public class PopoverTest {
         });
     }
 
-    @Test
+    @TestFx
     public void menuSurfaceWithoutArrowOnAndroid() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, TABLET_WIDTH);
@@ -148,7 +147,7 @@ public class PopoverTest {
         });
     }
 
-    @Test
+    @TestFx
     public void tapOutsideBackAndScreenReaderClose() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
@@ -187,7 +186,7 @@ public class PopoverTest {
     }
 
     // e.g. a list that makes its rows anew
-    @Test
+    @TestFx
     public void anchorLeavingTheRootClosesIt() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
@@ -206,7 +205,7 @@ public class PopoverTest {
         });
     }
 
-    @Test
+    @TestFx
     public void navigationClosesIt() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
@@ -228,7 +227,7 @@ public class PopoverTest {
         });
     }
 
-    @Test
+    @TestFx
     public void sheetAtTheCompactWidth() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 393);
@@ -251,7 +250,7 @@ public class PopoverTest {
         });
     }
 
-    @Test
+    @TestFx
     public void adaptsToAWidthChange() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
@@ -290,7 +289,7 @@ public class PopoverTest {
         });
     }
 
-    @Test
+    @TestFx
     public void leavingSheetKeepsItsHeight() {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

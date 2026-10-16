@@ -947,8 +947,8 @@ final class TextTouch {
     private int taps;
     private Point2D lastTap;
     private long lastTapNanos;
-    // System.nanoTime, a test's own clock in its place
-    LongSupplier nanoTime = System::nanoTime;
+    // the Clock's, a test's own clock in its place
+    LongSupplier nanoTime = Clock::nanos;
     private IndexRange menuSelection;
     // UIKit's edit menu for a selection that a scroll took off the screen, see rested
     private boolean menuOffScreen;

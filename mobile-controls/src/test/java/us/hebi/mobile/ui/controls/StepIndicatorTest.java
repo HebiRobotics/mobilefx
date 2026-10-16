@@ -8,7 +8,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Locale;
@@ -29,7 +28,7 @@ public class StepIndicatorTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void doneCurrentAndUpcoming() {
         FxPlatform.runAndWait(() -> {
             var steps = new StepIndicator("Account", "Robot", "Network", "Done");
@@ -58,7 +57,7 @@ public class StepIndicatorTest {
         });
     }
 
-    @Test
+    @TestFx
     public void readsTheStep() {
         var locale = Locale.getDefault();
         try {
@@ -79,7 +78,7 @@ public class StepIndicatorTest {
         }
     }
 
-    @Test
+    @TestFx
     public void themedColumnsLinesAndNames() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
             var steps = FxPlatform.runAndWait(() -> new StepIndicator("Account", "Robot", "Network"));

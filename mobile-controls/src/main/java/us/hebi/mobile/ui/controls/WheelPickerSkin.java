@@ -646,8 +646,8 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     private final EventHandler<Event> onCanceled = event -> canceled();
     private final EventHandler<ScrollEvent> onScroll = this::handle;
     private final EventHandler<KeyEvent> onKey = this::handle;
-    // System.nanoTime, a test's own clock in its place
-    LongSupplier nanoTime = System::nanoTime;
+    // the Clock's, a test's own clock in its place
+    LongSupplier nanoTime = Clock::nanos;
     private boolean settling;
     // whether the wheel is endless, which an empty one is not
     private boolean wraps;

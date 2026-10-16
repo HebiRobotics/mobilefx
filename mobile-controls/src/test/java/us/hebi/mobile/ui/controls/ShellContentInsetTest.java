@@ -23,7 +23,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,7 +45,7 @@ public class ShellContentInsetTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void scrollPaneRunsOnUnderTheCapsule() {
         FxPlatform.runAndWait(() -> {
             var rows = rows(40);
@@ -71,7 +70,7 @@ public class ShellContentInsetTest {
         });
     }
 
-    @Test
+    @TestFx
     public void listViewRunsOnUnderTheCapsule() {
         FxPlatform.runAndWait(() -> {
             var list = list(100);
@@ -112,7 +111,7 @@ public class ShellContentInsetTest {
         });
     }
 
-    @Test
+    @TestFx
     public void pushedPageAndToolbar() {
         FxPlatform.runAndWait(() -> {
             var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page(new ScrollPane(rows(40))));
@@ -151,7 +150,7 @@ public class ShellContentInsetTest {
         });
     }
 
-    @Test
+    @TestFx
     public void otherPagesKeepTheirLayout() {
         FxPlatform.runAndWait(() -> {
             // content that does not scroll ends above the capsule
@@ -184,7 +183,7 @@ public class ShellContentInsetTest {
         });
     }
 
-    @Test
+    @TestFx
     public void materialBarsStayBelowThePage() {
         FxPlatform.runAndWait(() -> {
             var rows = rows(40);
@@ -229,7 +228,7 @@ public class ShellContentInsetTest {
     }
 
     // the keyboard covers the capsule, so the page ends at the keyboard and comes back to rest above the capsule
-    @Test
+    @TestFx
     public void keyboardTakesTheInset() {
         FxPlatform.runAndWait(() -> {
             var fields = new VBox(8);
@@ -266,7 +265,7 @@ public class ShellContentInsetTest {
     }
 
     // UITabBar's capsule takes the taps on its tabs, the 21 pt beside and below it belong to the page that shows there
-    @Test
+    @TestFx
     public void pressBesideTheCapsuleGoesToThePage() {
         FxPlatform.runAndWait(() -> {
             var rows = rows(40);
@@ -293,7 +292,7 @@ public class ShellContentInsetTest {
 
     // UIToolbar's discs take the taps, the rest of the bar's row belongs to the page that shows there. Material's
     // bar is a surface and takes them all.
-    @Test
+    @TestFx
     public void pressBesideTheToolbarDiscsGoesToThePage() {
         FxPlatform.runAndWait(() -> {
             var rows = rows(40);

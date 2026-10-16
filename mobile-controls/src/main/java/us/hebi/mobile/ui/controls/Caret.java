@@ -95,7 +95,7 @@ final class Caret {
         if (control.isFocused()) {
             steps = motion.getValue() == Motion.Style.ANDROID ? ANDROID_BLINK : IOS_BLINK;
             step = 0;
-            cycleStart = System.nanoTime();
+            cycleStart = Clock.nanos();
             schedule();
         }
     }
@@ -103,7 +103,7 @@ final class Caret {
     // From a Delay, as a Timeline pulses in every frame between its key frames: 120 pulses/s on the iPhone for a caret
     // that drew twice a second. Timed from the cycle's start, so late steps do not add up
     private void schedule() {
-        long delay = cycleStart + TimeUnit.MICROSECONDS.toNanos(Math.round(steps[step][0] * 1000)) - System.nanoTime();
+        long delay = cycleStart + TimeUnit.MICROSECONDS.toNanos(Math.round(steps[step][0] * 1000)) - Clock.nanos();
         blinkStep.start(Duration.millis(delay / 1e6));
     }
 

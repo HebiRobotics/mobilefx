@@ -12,7 +12,6 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -38,7 +37,7 @@ public class TimePickerTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void oneBandOverAllWheels() {
         var platform = MobileOs.IOS;
         FxPlatform.runAndWait(() -> {
@@ -67,7 +66,7 @@ public class TimePickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void twelveHourClock() {
         FxPlatform.runAndWait(() -> {
             var picker = new TimePicker(LocalTime.of(21, 41));
@@ -94,7 +93,7 @@ public class TimePickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void twentyFourHourClock() {
         FxPlatform.runAndWait(() -> {
             var picker = new TimePicker(LocalTime.of(21, 41));
@@ -115,7 +114,7 @@ public class TimePickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void minuteStep() {
         FxPlatform.runAndWait(() -> {
             var picker = new TimePicker(LocalTime.of(9, 43, 20));
@@ -135,7 +134,7 @@ public class TimePickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void hoursAndMinutesGoAround() {
         var platform = MobileOs.IOS;
         FxPlatform.runAndWait(() -> {
@@ -167,7 +166,7 @@ public class TimePickerTest {
     }
 
     // as remembered of UIDatePicker and of TimePickerSpinnerDelegate's hour spinner, not measured
-    @Test
+    @TestFx
     public void hourWheelPastTwelveChangesThePeriod() {
         var platform = MobileOs.IOS;
         FxPlatform.runAndWait(() -> {
@@ -250,7 +249,7 @@ public class TimePickerTest {
                 false, false, false, false, true, false, false, true, false, false, null);
     }
 
-    @Test
+    @TestFx
     public void localeClock() {
         var format = Locale.getDefault(Locale.Category.FORMAT);
         try {
@@ -270,7 +269,7 @@ public class TimePickerTest {
         }
     }
 
-    @Test
+    @TestFx
     public void periodOfA24HourLocale() {
         var format = Locale.getDefault(Locale.Category.FORMAT);
         try {
@@ -291,7 +290,7 @@ public class TimePickerTest {
     }
 
     // UIDatePicker under English / Austria showed "AM" and "PM", where CLDR has "am" and "pm"
-    @Test
+    @TestFx
     public void periodInCapitalsForEnglish() {
         var format = Locale.getDefault(Locale.Category.FORMAT);
         try {
@@ -317,7 +316,7 @@ public class TimePickerTest {
     }
 
     // the phone's 24 hour setting, which the hosts pass as the hc extension of the locale
-    @Test
+    @TestFx
     public void localeHourCycle() {
         var format = Locale.getDefault(Locale.Category.FORMAT);
         try {
@@ -359,7 +358,7 @@ public class TimePickerTest {
     }
 
     // iOS's own table of the styles, which the host passes through the theme
-    @Test
+    @TestFx
     public void systemPatterns() {
         var format = Locale.getDefault(Locale.Category.FORMAT);
         try {

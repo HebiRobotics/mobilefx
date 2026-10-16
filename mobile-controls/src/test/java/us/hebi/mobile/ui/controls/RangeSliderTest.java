@@ -18,7 +18,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.TimeUnit;
 
@@ -39,7 +38,7 @@ public class RangeSliderTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void lowStaysUnderHigh() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
@@ -66,7 +65,7 @@ public class RangeSliderTest {
         });
     }
 
-    @Test
+    @TestFx
     public void materialTracks() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
@@ -96,7 +95,7 @@ public class RangeSliderTest {
         });
     }
 
-    @Test
+    @TestFx
     public void cupertinoThumbs() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
@@ -115,7 +114,7 @@ public class RangeSliderTest {
         });
     }
 
-    @Test
+    @TestFx
     public void pressTakesTheNearerThumb() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
@@ -132,7 +131,7 @@ public class RangeSliderTest {
     }
 
     // Material's handle is a bar of 4 x 44 dp across the 16 dp track, which a finger takes by its top beside the bar
-    @Test
+    @TestFx
     public void pressAtAHandlesTopTakesIt() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
@@ -149,7 +148,7 @@ public class RangeSliderTest {
         });
     }
 
-    @Test
+    @TestFx
     public void thumbsDoNotCross() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
@@ -172,7 +171,7 @@ public class RangeSliderTest {
         });
     }
 
-    @Test
+    @TestFx
     public void cupertinoGrabsOnlyNearAThumb() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
@@ -190,7 +189,7 @@ public class RangeSliderTest {
         });
     }
 
-    @Test
+    @TestFx
     public void snapsOnTheRelease() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
@@ -215,7 +214,7 @@ public class RangeSliderTest {
         });
     }
 
-    @Test
+    @TestFx
     public void noBubbleOnIos() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
@@ -228,7 +227,7 @@ public class RangeSliderTest {
         });
     }
 
-    @Test
+    @TestFx
     public void keysMoveTheFocusedThumb() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
@@ -245,7 +244,7 @@ public class RangeSliderTest {
         });
     }
 
-    @Test
+    @TestFx
     public void homeAndEndStopAtTheOtherThumb() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
@@ -263,7 +262,7 @@ public class RangeSliderTest {
         });
     }
 
-    @Test
+    @TestFx
     public void thumbsAreSliders() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
@@ -292,7 +291,7 @@ public class RangeSliderTest {
         });
     }
 
-    @Test
+    @TestFx
     public void dragInASideSheetStaysWithTheThumb() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
@@ -315,7 +314,7 @@ public class RangeSliderTest {
         });
     }
 
-    @Test
+    @TestFx
     public void grabbedThumbFollowsAFingerOffTheSlider() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -356,7 +355,7 @@ public class RangeSliderTest {
         });
     }
 
-    @Test
+    @TestFx
     public void valueByCodeSpringsOnIos() throws Exception {
         var slider = FxPlatform.runAndWait(() -> {
             var created = new RangeSlider(0, 100, 20, 70);
@@ -373,7 +372,7 @@ public class RangeSliderTest {
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> Math.abs(centre(high) - target) < 0.5));
     }
 
-    @Test
+    @TestFx
     public void reducedMotionJumps() throws Exception {
         FxPlatform.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);

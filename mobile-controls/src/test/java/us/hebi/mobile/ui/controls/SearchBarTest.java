@@ -8,7 +8,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.TimeUnit;
 
@@ -28,7 +27,7 @@ public class SearchBarTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void partsAndSizesFromTheThemes() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -55,7 +54,7 @@ public class SearchBarTest {
         }
     }
 
-    @Test
+    @TestFx
     public void clearTargetFromTheThemes() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -79,7 +78,7 @@ public class SearchBarTest {
         }
     }
 
-    @Test
+    @TestFx
     public void clearOnlyWithText() throws Exception {
         FxPlatform.runAndWait(() -> {
             var control = new SearchBar();
@@ -94,7 +93,7 @@ public class SearchBarTest {
         });
     }
 
-    @Test
+    @TestFx
     public void cancelOpensWithATapOnIos() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var control = FxPlatform.runAndWait(SearchBar::new);
@@ -120,7 +119,7 @@ public class SearchBarTest {
         }
     }
 
-    @Test
+    @TestFx
     public void cancelDropsTheFocusUnderARootThatRefusesIt() throws Exception {
         var control = FxPlatform.runAndWait(SearchBar::new);
         var scene = FxPlatform.showScene(() -> {

@@ -459,8 +459,8 @@ public class SideSheet extends StackPane implements Overlay {
     private double dragOrigin;
     private double dragFrom;
     private final DragVelocity finger = new DragVelocity(Orientation.HORIZONTAL);
-    // System.nanoTime, a test's own clock in its place
-    LongSupplier nanoTime = System::nanoTime;
+    // the Clock's, a test's own clock in its place
+    LongSupplier nanoTime = Clock::nanos;
 
     private static final double PRECISION = 0.001;
     // the minimum fling of Compose's drawer (DrawerVelocityThreshold) and DrawerLayout's, in dp/s

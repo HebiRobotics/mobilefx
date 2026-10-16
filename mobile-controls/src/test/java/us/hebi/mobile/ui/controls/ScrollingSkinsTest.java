@@ -25,7 +25,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -48,7 +47,7 @@ public class ScrollingSkinsTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void scrollPaneScrollsByFinger() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -62,7 +61,7 @@ public class ScrollingSkinsTest {
         });
     }
 
-    @Test
+    @TestFx
     public void scrollPaneKeepsItsOwnScrolling() throws Exception {
         FxPlatform.runAndWait(() -> {
             var sheet = new ScrollPane(rows(40));
@@ -82,7 +81,7 @@ public class ScrollingSkinsTest {
     }
 
     // with the theme's -mobile-motion and -mobile-motion-scheme, also when the sampler switches them
-    @Test
+    @TestFx
     public void textAreaScrollsOnEveryMotion() throws Exception {
         FxPlatform.runAndWait(() -> {
             var area = new TextArea("text");
@@ -108,7 +107,7 @@ public class ScrollingSkinsTest {
     }
 
     // a strip or a plot in a page, with the bar policies a ScrollPane comes with
-    @Test
+    @TestFx
     public void paneThatOverflowsSidewaysScrollsSidewaysInAPage() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -143,7 +142,7 @@ public class ScrollingSkinsTest {
         });
     }
 
-    @Test
+    @TestFx
     public void listViewScrollsByFinger() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -162,7 +161,7 @@ public class ScrollingSkinsTest {
         });
     }
 
-    @Test
+    @TestFx
     public void shortListLeavesTheDragToThePage() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -182,7 +181,7 @@ public class ScrollingSkinsTest {
     // and the S20: the iPhone's page goes past its end, the S20's list. Compose's keeps the drag it got and hands what it
     // leaves to the page, also on the way back to its end, and goes past it only for what the page cannot take, which
     // Android's Views scheme follows as well.
-    @Test
+    @TestFx
     public void nestedScrollerAtItsEndLeavesTheDragToThePage() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -329,7 +328,7 @@ public class ScrollingSkinsTest {
 
     }
 
-    @Test
+    @TestFx
     public void listViewBouncesPastTheTop() throws Exception {
         FxPlatform.runAndWait(() -> {
             var list = list(100);
@@ -353,7 +352,7 @@ public class ScrollingSkinsTest {
 
     // The stretch in the Android theme and the rubber band in the iOS one, whatever the system, in the same scene
     // from the next gesture after the theme changed. Only the iOS theme moves a pane that does not overflow.
-    @Test
+    @TestFx
     public void overscrollFollowsTheTheme() throws Exception {
         var scroll = FxPlatform.runAndWait(() -> new ScrollPane(rows(40)));
         var list = FxPlatform.runAndWait(() -> list(100));
@@ -392,7 +391,7 @@ public class ScrollingSkinsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void listCellsAreTouchTargets() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -406,7 +405,7 @@ public class ScrollingSkinsTest {
     }
 
     // a plain UITableView: no frame, a 1 pt line under each row and the text, both 16 pt from the edges
-    @Test
+    @TestFx
     public void iosListHasSeparatorsAndNoFrame() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -436,7 +435,7 @@ public class ScrollingSkinsTest {
 
     // UIScrollView's indicator of iOS 27 as measured on an iPhone 14 Pro: a thumb of 3 pt with round ends and
     // nothing behind it, 3 pt from the edge and from the ends. Android keeps AtlantaFX's bar, which is not measured.
-    @Test
+    @TestFx
     public void scrollBarIsThePlatformsIndicator() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -479,7 +478,7 @@ public class ScrollingSkinsTest {
         });
     }
 
-    @Test
+    @TestFx
     public void tapSelectsDespiteJitter() throws Exception {
         FxPlatform.runAndWait(() -> {
             var list = list(10);
@@ -503,7 +502,7 @@ public class ScrollingSkinsTest {
         });
     }
 
-    @Test
+    @TestFx
     public void sliderInACellGetsItsFirstDrag() throws Exception {
         FxPlatform.runAndWait(() -> {
             var list = list(3);
@@ -528,7 +527,7 @@ public class ScrollingSkinsTest {
 
     // A plain UITableView's section header and Compose's stickyHeader stay at the top while their rows scroll under
     // them, until the next header pushes them up. Only a header with the style class sticky does.
-    @Test
+    @TestFx
     public void stickyHeaderPinsAtTheTop() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {

@@ -19,7 +19,6 @@ import javafx.stage.Window;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -55,7 +54,7 @@ public class DatePickerDialogTest {
         FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
     }
 
-    @Test
+    @TestFx
     public void androidOpensTheModalPicker() throws Exception {
         var page = page(MobileOs.ANDROID);
         FxPlatform.runAndWait(() -> assertEquals(280, page.date.getWidth(), 0.5, "Compose's TextFieldDefaults.MinWidth, as the TimePicker's field"));
@@ -82,7 +81,7 @@ public class DatePickerDialogTest {
         });
     }
 
-    @Test
+    @TestFx
     public void dayTapSelectsAndOkCommits() throws Exception {
         var page = page(MobileOs.ANDROID);
         FxPlatform.runAndWait(page.date::show);
@@ -104,7 +103,7 @@ public class DatePickerDialogTest {
         });
     }
 
-    @Test
+    @TestFx
     public void cancelBackAndScrimDiscard() throws Exception {
         var page = page(MobileOs.ANDROID);
         for (String way : List.of("Cancel", "back", "scrim")) {
@@ -129,7 +128,7 @@ public class DatePickerDialogTest {
         }
     }
 
-    @Test
+    @TestFx
     public void inputModeParsesAndRejects() throws Exception {
         var dateKeys = new ArrayList<Node>();
         FxPlatform.runAndWait(() -> MobileTheme.setSystemKeyboard((node, kind) -> {
@@ -204,7 +203,7 @@ public class DatePickerDialogTest {
     // No keyboard shows over the dialog: it takes the focus from the field, which gets it back without the keyboard,
     // or while OK waits for a date the field keeps the focus and the keyboard goes through the app's hook. A day cell
     // factory keeps the stock calendar in its window.
-    @Test
+    @TestFx
     public void androidKeyboardGoesAndAFactoryKeepsTheWindow() throws Exception {
         var page = page(MobileOs.ANDROID);
         var withoutKeyboard = new ArrayList<Node>();
@@ -252,7 +251,7 @@ public class DatePickerDialogTest {
         }
     }
 
-    @Test
+    @TestFx
     public void inputPatternOfTheLocale() {
         assertEquals("MM/dd/yyyy", DatePickerDialog.inputPattern("M/d/yy"));
         assertEquals("dd.MM.yyyy", DatePickerDialog.inputPattern("dd.MM.yy"));
@@ -260,7 +259,7 @@ public class DatePickerDialogTest {
         assertEquals("yyyy.MM.dd", DatePickerDialog.inputPattern("yy. M. d."));
     }
 
-    @Test
+    @TestFx
     public void iosKeepsTheCompactCalendar() throws Exception {
         var page = page(MobileOs.IOS);
         FxPlatform.runAndWait(page.date::show);
@@ -310,7 +309,7 @@ public class DatePickerDialogTest {
 
     // Android's DatePicker was 213 px wide in its first frame, then 249 (9c5e4e73), here added to a page that shows and
     // not as a root's new content, which the root styles at once
-    @Test
+    @TestFx
     public void addedPickerIsSettledInItsFirstFrame() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
             var page = page(platform);

@@ -48,7 +48,7 @@ public class IndicatorTabPaneSkinTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void androidIndicatorUnderTheLabel() throws Exception {
         var tabs = tabPane();
         show(MobileOs.ANDROID, true, tabs);
@@ -77,7 +77,7 @@ public class IndicatorTabPaneSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void followsARenamedAndANewTab() throws Exception {
         var tabs = tabPane();
         show(MobileOs.ANDROID, true, tabs);
@@ -98,7 +98,7 @@ public class IndicatorTabPaneSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void iosIndicatorOverTheTab() throws Exception {
         var tabs = tabPane();
         show(MobileOs.IOS, true, tabs);
@@ -114,7 +114,7 @@ public class IndicatorTabPaneSkinTest {
     }
 
     // Material's fixed tabs, which TabPaneSkin's header must not take as too many for its width
-    @Test
+    @TestFx
     public void androidTabsShareTheWidth() throws Exception {
         var tabs = tabPane();
         FxPlatform.runAndWait(() -> tabs.setMaxWidth(360));
@@ -148,7 +148,7 @@ public class IndicatorTabPaneSkinTest {
         FxPlatform.runAndWait(() -> assertShares(tabs, 150));
     }
 
-    @Test
+    @TestFx
     public void scrollableTabsKeepTheirWidths() throws Exception {
         var segments = tabPane();
         show(MobileOs.IOS, true, segments);
@@ -172,7 +172,7 @@ public class IndicatorTabPaneSkinTest {
     }
 
     // Compose's ScrollableTabRow scrolls the selected tab to the middle as far as the row goes, on DefaultSpatial
-    @Test
+    @TestFx
     public void androidScrollableRowCentresTheSelection() throws Exception {
         var tabs = manyTabs();
         show(MobileOs.ANDROID, true, tabs);
@@ -221,7 +221,7 @@ public class IndicatorTabPaneSkinTest {
     }
 
     // Compose's SecondaryTabRow: the indicator 3 dp tall under the whole tab
-    @Test
+    @TestFx
     public void androidSecondaryIndicatorUnderTheTab() throws Exception {
         var tabs = tabPane();
         FxPlatform.runAndWait(() -> tabs.getStyleClass().add("secondary"));
@@ -251,7 +251,7 @@ public class IndicatorTabPaneSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void givesTheWidthsBack() throws Exception {
         var tabs = tabPane();
         FxPlatform.runAndWait(() -> {
@@ -281,7 +281,7 @@ public class IndicatorTabPaneSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void slidesWithTheEmphasizedCurve() throws Exception {
         var tabs = tabPane();
         show(MobileOs.ANDROID, false, tabs);
@@ -296,7 +296,7 @@ public class IndicatorTabPaneSkinTest {
         assertTrue(onItsWay(samples), "on its way");
     }
 
-    @Test
+    @TestFx
     public void springsOnIos() throws Exception {
         var tabs = tabPane();
         show(MobileOs.IOS, false, tabs);
@@ -306,7 +306,7 @@ public class IndicatorTabPaneSkinTest {
         assertTrue(onItsWay(samples), "on its way");
     }
 
-    @Test
+    @TestFx
     public void jumpsUnderReducedMotion() throws Exception {
         var tabs = tabPane();
         show(MobileOs.ANDROID, true, tabs);
@@ -314,7 +314,7 @@ public class IndicatorTabPaneSkinTest {
         assertEquals(2, samples.size(), "from the start to the end in one pulse");
     }
 
-    @Test
+    @TestFx
     public void rippleOnAndroidOnly() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var tabs = tabPane();
@@ -337,7 +337,7 @@ public class IndicatorTabPaneSkinTest {
     }
 
     // TabLayout's tab is selected when the finger lifts on it, not where it slid off it or a scroller took the finger
-    @Test
+    @TestFx
     public void androidTabIsSelectedAtTheLift() throws Exception {
         var tabs = tabPane();
         show(MobileOs.ANDROID, true, tabs);
@@ -371,7 +371,7 @@ public class IndicatorTabPaneSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void androidSwipeGoesToTheNeighbour() throws Exception {
         var tabs = tabPane();
         show(MobileOs.ANDROID, true, tabs);
@@ -472,7 +472,7 @@ public class IndicatorTabPaneSkinTest {
     }
 
     // PagerSnapHelper goes on in the direction of a fling of 50 dp/s or more, a slower finger leaves the nearer tab
-    @Test
+    @TestFx
     public void androidSwipeDecidesByTheSpeedOfTheRelease() throws Exception {
         for (double[] release : RELEASES) {
             assertEquals(release[2], swipe(release[0], (int) release[1], 1, 0), release[0] + " px/s");
@@ -480,7 +480,7 @@ public class IndicatorTabPaneSkinTest {
     }
 
     // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
-    @Test
+    @TestFx
     public void queuedDragsSwipeAsOneAFrame() throws Exception {
         for (double[] release : RELEASES) {
             for (long gapNanos : new long[]{0, 20_000}) {
@@ -490,7 +490,7 @@ public class IndicatorTabPaneSkinTest {
         }
     }
 
-    @Test
+    @TestFx
     public void swipesAtTheSpeedOfTheSystemsSamples() throws Exception {
         double[] slow = RELEASES[0];
         double[] fast = RELEASES[1];

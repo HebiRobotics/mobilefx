@@ -16,7 +16,6 @@ import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -45,7 +44,7 @@ public class FxmlTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void loadsEachControl() throws Exception {
         var controller = FxPlatform.runAndWait(FxmlTest::load);
         for (Field field : Controller.class.getFields()) {
@@ -82,7 +81,7 @@ public class FxmlTest {
         });
     }
 
-    @Test
+    @TestFx
     public void buttonsCallTheController() {
         var controller = FxPlatform.runAndWait(FxmlTest::load);
         FxPlatform.runAndWait(() -> {
@@ -104,7 +103,7 @@ public class FxmlTest {
         });
     }
 
-    @Test
+    @TestFx
     public void takesAnAppsOwnIcons() {
         var controller = FxPlatform.runAndWait(FxmlTest::load);
         FxPlatform.runAndWait(() -> {
@@ -125,7 +124,7 @@ public class FxmlTest {
         });
     }
 
-    @Test
+    @TestFx
     public void barsTakeTheirActions() {
         var controller = FxPlatform.runAndWait(FxmlTest::load);
         FxPlatform.runAndWait(() -> {
@@ -150,7 +149,7 @@ public class FxmlTest {
         });
     }
 
-    @Test
+    @TestFx
     public void textHoldersShowTheirText() {
         var controller = FxPlatform.runAndWait(FxmlTest::load);
         FxPlatform.runAndWait(() -> {
@@ -180,7 +179,7 @@ public class FxmlTest {
         });
     }
 
-    @Test
+    @TestFx
     public void overlaysTakeTheirContent() {
         var controller = FxPlatform.runAndWait(FxmlTest::load);
         FxPlatform.runAndWait(() -> {
@@ -226,7 +225,7 @@ public class FxmlTest {
         });
     }
 
-    @Test
+    @TestFx
     public void declaresEveryControl() throws Exception {
         var loader = FxPlatform.runAndWait(() -> loader(new Controller()));
         var declared = new TreeSet<String>();
@@ -242,7 +241,7 @@ public class FxmlTest {
         assertEquals(controls, declared, "a new control is declared in controls.fxml too");
     }
 
-    @Test
+    @TestFx
     public void styledAndLaidOutByTheTheme() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             Parent root = FxPlatform.runAndWait(() -> loader(new Controller()).getRoot());
@@ -261,7 +260,7 @@ public class FxmlTest {
         }
     }
 
-    @Test
+    @TestFx
     public void registeredForNativeImage() throws Exception {
         String metadata;
         try (var in = MobileRoot.class.getResourceAsStream("/META-INF/native-image/reachability-generated/us.hebi.mobile.ui/mobile-controls/reflect-config.json")) {

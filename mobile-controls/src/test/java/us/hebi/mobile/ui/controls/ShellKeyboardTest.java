@@ -13,7 +13,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -34,7 +33,7 @@ public class ShellKeyboardTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void sideSheetScrollsTheFieldAboveIt() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -73,7 +72,7 @@ public class ShellKeyboardTest {
         }
     }
 
-    @Test
+    @TestFx
     public void nextFieldUnderTheKeyboardRises() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -104,7 +103,7 @@ public class ShellKeyboardTest {
         }
     }
 
-    @Test
+    @TestFx
     public void bubbleMovesUpAndShrinks() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
@@ -151,7 +150,7 @@ public class ShellKeyboardTest {
         });
     }
 
-    @Test
+    @TestFx
     public void compactSheetRises() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, PHONE_WIDTH);
@@ -177,7 +176,7 @@ public class ShellKeyboardTest {
     }
 
     // a page's own scroll pane gets its height back with the scroll it had, no farther than its end
-    @Test
+    @TestFx
     public void pageRestsAtItsEndAfterTheKeyboard() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -223,7 +222,7 @@ public class ShellKeyboardTest {
 
     // Android's window pans for a field that nothing scrolls above the keyboard, top bar included, UIKit moves
     // nothing. Under reduced motion the frame is there at once, also for the next field.
-    @Test
+    @TestFx
     public void pageThatCannotScrollPansOnAndroid() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -288,7 +287,7 @@ public class ShellKeyboardTest {
     // A UIStackView of six rows of 60 pt with a UITextField last keeps every frame while the keyboard covers the field
     // (iPhone 14 Pro, iOS 27), and the S20's window pans at its full height. So rows that could shrink keep their
     // heights, also while the keyboard leaves after the field lost the focus.
-    @Test
+    @TestFx
     public void pageThatCannotScrollKeepsItsRows() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -351,7 +350,7 @@ public class ShellKeyboardTest {
 
     // A scroller anywhere in the page keeps the padding, also for a field outside it: a search field over a table
     // ends its rows above the keyboard on both platforms
-    @Test
+    @TestFx
     public void fieldAboveAListKeepsThePadding() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -393,7 +392,7 @@ public class ShellKeyboardTest {
     }
 
     // the keyboard's height is its overlap of the scene, which a shell above the scene's bottom edge sees less of
-    @Test
+    @TestFx
     public void shellAboveTheSceneBottomLiftsByLess() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (double below : new double[]{0, 34}) {
@@ -440,7 +439,7 @@ public class ShellKeyboardTest {
     // Each pulse of the keyboard's animation lifts the pages and the frame where the reset to no padding before each
     // pulse did (keyboard-pulses.txt, recorded on c0cac00), with one layout of the shell instead of two. A page that
     // cannot shrink by the padding still takes the reset.
-    @Test
+    @TestFx
     public void keyboardPulsesLayTheShellOutOnce() throws Exception {
         var lifts = new StringBuilder();
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

@@ -14,7 +14,6 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -37,7 +36,7 @@ public class TitledPaneTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void tapOpensAndCloses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var pane = FxPlatform.runAndWait(() -> new TitledPane("Arm", block(200)));
@@ -86,7 +85,7 @@ public class TitledPaneTest {
         }
     }
 
-    @Test
+    @TestFx
     public void jumpsWithoutMotionNoOvershootReduced() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var pane = FxPlatform.runAndWait(() -> new TitledPane("Arm", block(200)));
@@ -116,7 +115,7 @@ public class TitledPaneTest {
         }
     }
 
-    @Test
+    @TestFx
     public void accordionKeepsOneOpen() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var panes = FxPlatform.runAndWait(() -> List.of(new TitledPane("One", block(100)), new TitledPane("Two", block(120)),

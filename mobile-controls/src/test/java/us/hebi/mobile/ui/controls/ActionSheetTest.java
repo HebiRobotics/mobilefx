@@ -13,7 +13,6 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.motion.Spring;
 import us.hebi.mobile.ui.controls.motion.SpringTransition;
 import us.hebi.mobile.ui.controls.motion.SpringTransitions;
@@ -40,7 +39,7 @@ public class ActionSheetTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void cancelOnlyOnIos() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -65,7 +64,7 @@ public class ActionSheetTest {
 
     // UIAlertController's action sheet of iOS 27 (gallery-Present-05.txt): the alert's card, 320 pt with a radius of
     // 34, the title 22 pt below the top and 30 pt from the sides, capsules of 288 x 48 pt 8 pt apart, Cancel last
-    @Test
+    @TestFx
     public void iosCardAsUIAlertController() throws Exception {
         FxPlatform.runAndWait(() -> {
             var sheet = new ActionSheet("ActionSheet", "Arm, 3 modules").action("Share", () -> {
@@ -112,7 +111,7 @@ public class ActionSheetTest {
         });
     }
 
-    @Test
+    @TestFx
     public void iosCardInTheMiddleOfTheSafeArea() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -153,7 +152,7 @@ public class ActionSheetTest {
         }
     }
 
-    @Test
+    @TestFx
     public void actionClosesAndRuns() throws Exception {
         var runs = new AtomicInteger();
         var shell = FxPlatform.runAndWait(Shell::new);
@@ -182,7 +181,7 @@ public class ActionSheetTest {
         });
     }
 
-    @Test
+    @TestFx
     public void clearOfTheShellsSafeArea() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -211,7 +210,7 @@ public class ActionSheetTest {
 
     // UIAlertController's action sheet with a sourceView on iOS 27 (round-280624c item 12): a popover 240 pt wide
     // pointing at the source, without Cancel and without a dim
-    @Test
+    @TestFx
     public void iosFromASourceIsAPopoverAtIt() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, MobileTheme.Animations.OFF);
@@ -246,7 +245,7 @@ public class ActionSheetTest {
 
     // the popover as measured on iOS 27: alpha and scale on spring(0.345, 0.80) out of the arrow's tip at the source,
     // back into it on spring(0.373, 0.85)
-    @Test
+    @TestFx
     public void iosFromASourceGrowsOutOfItsArrow() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, MobileTheme.Animations.FULL);
@@ -283,7 +282,7 @@ public class ActionSheetTest {
 
     // UIAlertController's action sheet without a source on iOS 27: the alert's spring(0.275, 1.0) for the dim, the
     // alpha and the zoom from 1.2, no slide, and the dim and the alpha on the way out
-    @Test
+    @TestFx
     public void iosWithoutASourceZoomsAsTheAlert() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, MobileTheme.Animations.FULL);
@@ -319,7 +318,7 @@ public class ActionSheetTest {
     }
 
     // Reduce Motion on iOS 27 left the alpha alone on the same springs, also with Prefer Cross-Fade Transitions
-    @Test
+    @TestFx
     public void iosReducedOnlyFades() {
         for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.REDUCED, MobileTheme.Animations.CROSS_FADE}) {
             FxPlatform.runAndWait(() -> {
@@ -353,7 +352,7 @@ public class ActionSheetTest {
     }
 
     // Compose's modal bottom sheet from a source and without one alike, coming up from the bottom
-    @Test
+    @TestFx
     public void androidBottomSheetEitherWay() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, MobileTheme.Animations.FULL);

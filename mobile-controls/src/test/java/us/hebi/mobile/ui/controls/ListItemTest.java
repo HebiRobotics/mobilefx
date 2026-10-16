@@ -15,7 +15,6 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Circle;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -37,7 +36,7 @@ public class ListItemTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void heightsByLines() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -63,7 +62,7 @@ public class ListItemTest {
         }
     }
 
-    @Test
+    @TestFx
     public void accessories() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -95,7 +94,7 @@ public class ListItemTest {
         }
     }
 
-    @Test
+    @TestFx
     public void detailIsItsOwnTarget() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -117,7 +116,7 @@ public class ListItemTest {
         }
     }
 
-    @Test
+    @TestFx
     public void separators() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -148,7 +147,7 @@ public class ListItemTest {
     }
 
     // UITableViewCell's title is Body in the regular weight
-    @Test
+    @TestFx
     public void iosTitleIsRegular() throws Exception {
         FxPlatform.runAndWait(() -> {
             var row = row("Row", "A subtitle");
@@ -160,7 +159,7 @@ public class ListItemTest {
     }
 
     // Material 3's list item headline is Body Large in the regular weight
-    @Test
+    @TestFx
     public void androidTitleIsRegular() throws Exception {
         FxPlatform.runAndWait(() -> {
             var row = row("Row", "A subtitle");
@@ -173,7 +172,7 @@ public class ListItemTest {
 
     // UITableView's header of a section in a plain list, Headline in a 28 pt band, and Material's list subheader,
     // Title Small in Medium in a 48 dp band
-    @Test
+    @TestFx
     public void listHeader() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -189,7 +188,7 @@ public class ListItemTest {
         }
     }
 
-    @Test
+    @TestFx
     public void iosHighlight() throws Exception {
         FxPlatform.runAndWait(() -> {
             var row = row("Row", null);
@@ -209,7 +208,7 @@ public class ListItemTest {
     }
 
     // UITableView's deselect fades the highlight after a release, a scroll that takes the press drops it at once
-    @Test
+    @TestFx
     public void iosHighlightFadesUnlessCanceled() throws Exception {
         var row = row("Row", null);
         FxPlatform.showScene(() -> {
@@ -267,7 +266,7 @@ public class ListItemTest {
         });
     }
 
-    @Test
+    @TestFx
     public void androidRipple() throws Exception {
         FxPlatform.runAndWait(() -> {
             var row = row("Row", "Two lines");
@@ -286,7 +285,7 @@ public class ListItemTest {
         });
     }
 
-    @Test
+    @TestFx
     public void tapsSurviveJitter() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {

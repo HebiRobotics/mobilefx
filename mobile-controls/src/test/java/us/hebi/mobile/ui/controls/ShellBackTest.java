@@ -21,7 +21,6 @@ import javafx.scene.layout.VBox;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -44,7 +43,7 @@ public class ShellBackTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void popupsBeforeThePage() throws Exception {
         var combo = FxPlatform.runAndWait(() -> new ComboBox<String>());
         var choice = FxPlatform.runAndWait(() -> new ChoiceBox<String>());
@@ -67,7 +66,7 @@ public class ShellBackTest {
         }
     }
 
-    @Test
+    @TestFx
     public void firstTapAfterBackOpens() throws Exception {
         var combo = FxPlatform.runAndWait(() -> new ComboBox<String>());
         var date = FxPlatform.runAndWait(() -> new DatePicker());
@@ -94,7 +93,7 @@ public class ShellBackTest {
         }
     }
 
-    @Test
+    @TestFx
     public void innermostPopupFirst() throws Exception {
         var target = FxPlatform.runAndWait(() -> new StackPane());
         var page = FxPlatform.runAndWait(() -> page(target));
@@ -120,7 +119,7 @@ public class ShellBackTest {
         });
     }
 
-    @Test
+    @TestFx
     public void shellOutOfTheSceneLeavesPopupsAlone() throws Exception {
         var page = FxPlatform.runAndWait(() -> page(new StackPane()));
         var menu = FxPlatform.runAndWait(() -> new ContextMenu(new MenuItem("One")));
@@ -140,7 +139,7 @@ public class ShellBackTest {
     }
 
     // e.g. an app that adds its tabs once it loaded
-    @Test
+    @TestFx
     public void shellWithoutATab() throws Exception {
         var shell = FxPlatform.runAndWait(Shell::new);
         var scene = FxPlatform.showScene(() -> new Scene(new MobileRoot(shell)), 393, 700);
@@ -158,7 +157,7 @@ public class ShellBackTest {
         });
     }
 
-    @Test
+    @TestFx
     public void actionSheetBeforeThePageSnackbarStays() throws Exception {
         var page = FxPlatform.runAndWait(() -> page(new StackPane()));
         var shell = show();
@@ -180,7 +179,7 @@ public class ShellBackTest {
     }
 
     // UIKit's edge swipe goes back when the page would coast past half: where it is plus 0.15 s at the finger's speed
-    @Test
+    @TestFx
     public void edgeSwipeDecidesByTheSpeedOfTheRelease() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
         FxPlatform.runAndWait(() -> {
@@ -191,7 +190,7 @@ public class ShellBackTest {
     }
 
     // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
-    @Test
+    @TestFx
     public void queuedDragsSwipeBackAsOneAFrame() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
         FxPlatform.runAndWait(() -> {
@@ -204,7 +203,7 @@ public class ShellBackTest {
         });
     }
 
-    @Test
+    @TestFx
     public void edgeSwipeGoesAtTheSpeedOfTheSystemsSamples() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
         FxPlatform.runAndWait(() -> {

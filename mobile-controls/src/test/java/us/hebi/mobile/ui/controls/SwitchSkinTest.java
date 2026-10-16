@@ -14,7 +14,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.MobileTheme.Animations;
 
 import java.util.ArrayList;
@@ -38,7 +37,7 @@ public class SwitchSkinTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void themesSelectTheSkin() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -54,7 +53,7 @@ public class SwitchSkinTest {
         }
     }
 
-    @Test
+    @TestFx
     public void thumbCrossesTheTrack() throws Exception {
         FxPlatform.runAndWait(() -> {
             var off = new Switch();
@@ -69,7 +68,7 @@ public class SwitchSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void tapToggles() throws Exception {
         FxPlatform.runAndWait(() -> {
             var control = new Switch();
@@ -87,7 +86,7 @@ public class SwitchSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void tapTicksOnIos() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -112,7 +111,7 @@ public class SwitchSkinTest {
         }
     }
 
-    @Test
+    @TestFx
     public void dragTogglesPastTheMiddle() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -143,7 +142,7 @@ public class SwitchSkinTest {
         }
     }
 
-    @Test
+    @TestFx
     public void verticalMoveDoesNotDrag() throws Exception {
         FxPlatform.runAndWait(() -> {
             var control = new Switch();
@@ -158,7 +157,7 @@ public class SwitchSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void scrollEndingOnTheSwitchDoesNotToggle() throws Exception {
         FxPlatform.runAndWait(() -> {
             var control = new Switch();
@@ -172,7 +171,7 @@ public class SwitchSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void canceledDragGoesBack() throws Exception {
         FxPlatform.runAndWait(() -> {
             var control = new Switch();
@@ -190,7 +189,7 @@ public class SwitchSkinTest {
     }
 
     // a scroller disarms the buttons under the finger before it cancels them, a carousel only disarms them
-    @Test
+    @TestFx
     public void disarmedDragGoesBack() throws Exception {
         FxPlatform.runAndWait(() -> {
             var control = new Switch();
@@ -216,7 +215,7 @@ public class SwitchSkinTest {
     }
 
     // the knob's drag is the switch's, a scroller around it hears of it once and the switch does not cancel itself
-    @Test
+    @TestFx
     public void knobDragCancelsTheOthers() throws Exception {
         FxPlatform.runAndWait(() -> {
             var control = new Switch();
@@ -238,7 +237,7 @@ public class SwitchSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void iosKnobStretchesWhileHeld() throws Exception {
         FxPlatform.runAndWait(() -> {
             var off = new Switch();
@@ -262,7 +261,7 @@ public class SwitchSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void androidThumbGrowsInItsStateLayerWhileHeld() throws Exception {
         FxPlatform.runAndWait(() -> {
             var off = new Switch();
@@ -291,7 +290,7 @@ public class SwitchSkinTest {
 
     // A transition fades fill by fill: a track with one fill when on started the way there as its outline's colour
     // all over, and a handle without its state layer's fill would start in that layer's colour after a press
-    @Test
+    @TestFx
     public void androidStatesHaveTheSameFills() throws Exception {
         FxPlatform.runAndWait(() -> {
             var off = new Switch();
@@ -312,7 +311,7 @@ public class SwitchSkinTest {
 
     // MaterialSwitch as measured on the S20, Android's Views scheme: the handle changes its size in about 70 ms where it
     // is and its colour with the track on the thumb's 250 ms across
-    @Test
+    @TestFx
     public void androidHandleChangesOnItsWay() throws Exception {
         var control = new Switch();
         for (boolean reducedMotion : new boolean[]{false, true}) {
@@ -359,7 +358,7 @@ public class SwitchSkinTest {
 
     // Compose's Switch: colours at once, the handle's size on FastSpatial as the thumb across, which overshoots with
     // the expressive scheme only. The size snaps while pressed (androidThumbGrowsInItsStateLayerWhileHeld).
-    @Test
+    @TestFx
     public void androidSchemesSpringTheThumb() throws Exception {
         for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
             var control = FxPlatform.runAndWait(() -> new Switch());
@@ -400,7 +399,7 @@ public class SwitchSkinTest {
 
     // UISwitch under Reduce Motion as measured on iOS 27: the knob slides as without it, settled about 0.39 s after
     // the tap, only its stretch goes. MaterialSwitch has no such setting and slides as with full motion.
-    @Test
+    @TestFx
     public void knobSlidesUnderReducedMotion() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var control = FxPlatform.runAndWait(() -> new Switch());

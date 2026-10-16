@@ -99,6 +99,10 @@
                     <excludes>
                         <exclude>**/AndroidStretchTest.java</exclude>
                     </excludes>
+                    <systemPropertyVariables>
+                        <!-- animations in steps of 1/60 s per pulse, which a @TestFx steps without the wall clock -->
+                        <com.sun.scenario.animation.fixed.pulse.length>true</com.sun.scenario.animation.fixed.pulse.length>
+                    </systemPropertyVariables>
                 </configuration>
                 <executions>
                     <execution>

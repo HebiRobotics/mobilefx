@@ -1,0 +1,83 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.application.Platform;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * The time of the controls' own timers, Delay and the caret's blink: System.nanoTime and one timer thread, or the
+ * stepped time of a test, which runs them only when it steps past them. FX thread only, apart from the timer thread.
+ *
+ * @author Florian Enner
+ * @since 16 Oct 2026
+ */
+final class Clock {
+
+    static long nanos() {
+        return stepped ? steppedNanos : System.nanoTime();
+    }
+
+    /**
+     * Runs the action on the FX thread once the delay has passed, and returns what cancels it
+     */
+    static Runnable schedule(Runnable action, long delayNanos) {
+        if (stepped) {
+            var timer = new Timer(steppedNanos + Math.max(0, delayNanos), action, sequence++);
+            timers.add(timer);
+            return () -> timers.remove(timer);
+        }
+        var future = TIMER.schedule(() -> Platform.runLater(action), Math.max(0, delayNanos), TimeUnit.NANOSECONDS);
+        return () -> future.cancel(false);
+    }
+
+    /**
+     * A test's time from now on, standing still until {@link #advance}, or the system's again. The timers of the
+     * other time are dropped.
+     */
+    static void step(boolean on) {
+        stepped = on;
+        steppedNanos = System.nanoTime();
+        timers.clear();
+    }
+
+    /**
+     * Moves the stepped time on and runs the timers it passes, in their order, each at its own time
+     */
+    static void advance(long nanos) {
+        long end = steppedNanos + nanos;
+        while (true) {
+            var next = timers.stream().filter(timer -> timer.due <= end).min(ORDER).orElse(null);
+            if (next == null) {
+                break;
+            }
+            timers.remove(next);
+            steppedNanos = Math.max(steppedNanos, next.due);
+            next.action.run();
+        }
+        steppedNanos = end;
+    }
+
+    private Clock() {
+    }
+
+    private record Timer(long due, Runnable action, long sequence) {
+    }
+
+    private static boolean stepped;
+    private static long steppedNanos;
+    private static long sequence;
+    private static final List<Timer> timers = new ArrayList<>();
+    private static final Comparator<Timer> ORDER = Comparator.comparingLong(Timer::due).thenComparingLong(Timer::sequence);
+
+    private static final ScheduledExecutorService TIMER = Executors.newSingleThreadScheduledExecutor(runnable -> {
+        var thread = new Thread(runnable, "mobile-delay");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+}

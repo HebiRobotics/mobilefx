@@ -1362,8 +1362,8 @@ public class Scrolling {
     private final FadeTransition barFade = new FadeTransition();
     private final Delay hideBar = new Delay(() -> fade(bar(), 0, BAR_FADE_OUT));
     private final DragVelocity finger;
-    // System.nanoTime, a test's own clock in its place
-    LongSupplier nanoTime = System::nanoTime;
+    // the Clock's, a test's own clock in its place
+    LongSupplier nanoTime = Clock::nanos;
     private long pressNanos;
     private ScrollBar bar;
     private Skin<?> barSkin;

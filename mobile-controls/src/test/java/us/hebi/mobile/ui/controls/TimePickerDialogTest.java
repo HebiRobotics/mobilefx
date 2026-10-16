@@ -66,7 +66,7 @@ public class TimePickerDialogTest {
         });
     }
 
-    @Test
+    @TestFx
     public void androidFieldOpensTheDialog() throws Exception {
         var page = page(MobileOs.ANDROID, false);
         FxPlatform.runAndWait(() -> {
@@ -103,7 +103,7 @@ public class TimePickerDialogTest {
         });
     }
 
-    @Test
+    @TestFx
     public void hourTapTurnsToMinutesAndOkCommits() throws Exception {
         var page = page(MobileOs.ANDROID, false);
         var dialog = open(page);
@@ -125,7 +125,7 @@ public class TimePickerDialogTest {
         });
     }
 
-    @Test
+    @TestFx
     public void dragPicksAnyMinuteInTheStepWithoutTicks() throws Exception {
         var page = page(MobileOs.ANDROID, false);
         var ticks = new ArrayList<MobileTheme.Haptic>();
@@ -152,7 +152,7 @@ public class TimePickerDialogTest {
         });
     }
 
-    @Test
+    @TestFx
     public void inner24HourRing() throws Exception {
         var page = page(MobileOs.ANDROID, true);
         var dialog = open(page);
@@ -181,7 +181,7 @@ public class TimePickerDialogTest {
     }
 
     // as the sampler's row shows it, without a TimePicker
-    @Test
+    @TestFx
     public void shownByItself() throws Exception {
         var page = page(MobileOs.ANDROID, false);
         var dialog = FxPlatform.runAndWait(() -> {
@@ -201,7 +201,7 @@ public class TimePickerDialogTest {
         });
     }
 
-    @Test
+    @TestFx
     public void periodToggleAndScreenReaderNumbers() throws Exception {
         var page = page(MobileOs.ANDROID, false);
         var dialog = open(page);
@@ -231,7 +231,7 @@ public class TimePickerDialogTest {
         });
     }
 
-    @Test
+    @TestFx
     public void inputModeRoundTrip() throws Exception {
         var page = page(MobileOs.ANDROID, false);
         var dialog = open(page);
@@ -281,7 +281,7 @@ public class TimePickerDialogTest {
         FxPlatform.runAndWait(() -> assertEquals(LocalTime.of(5, 7), page.time.getValue(), "OK takes the typed time"));
     }
 
-    @Test
+    @TestFx
     public void cancelBackAndScrimDiscard() throws Exception {
         var page = page(MobileOs.ANDROID, false);
         for (String way : List.of("Cancel", "back", "scrim")) {
@@ -302,7 +302,7 @@ public class TimePickerDialogTest {
         }
     }
 
-    @Test
+    @TestFx
     public void landscapePutsTheSelectorsBesideTheDial() throws Exception {
         var page = page(MobileOs.ANDROID, false, 800, 360);
         var dialog = open(page);
@@ -356,7 +356,7 @@ public class TimePickerDialogTest {
         FxPlatform.runAndWait(() -> page.root.back());
     }
 
-    @Test
+    @TestFx
     public void iosKeepsTheWheels() throws Exception {
         var page = page(MobileOs.IOS, false);
         FxPlatform.runAndWait(() -> {

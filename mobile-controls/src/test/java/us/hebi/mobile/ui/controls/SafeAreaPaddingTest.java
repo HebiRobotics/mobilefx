@@ -29,7 +29,7 @@ public class SafeAreaPaddingTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void barsKeepTheAppsPadding() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -42,7 +42,7 @@ public class SafeAreaPaddingTest {
         }
     }
 
-    @Test
+    @TestFx
     public void bottomBarAndRailKeepTheAppsPadding() throws Exception {
         FxPlatform.runAndWait(() -> {
             var page = page();
@@ -57,7 +57,7 @@ public class SafeAreaPaddingTest {
         });
     }
 
-    @Test
+    @TestFx
     public void snackbarKeepsTheAppsPadding() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -79,7 +79,7 @@ public class SafeAreaPaddingTest {
         }
     }
 
-    @Test
+    @TestFx
     public void sheetsKeepTheAppsPadding() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -105,7 +105,7 @@ public class SafeAreaPaddingTest {
         }
     }
 
-    @Test
+    @TestFx
     public void themesOwnPaddingWithTheInset() throws Exception {
         FxPlatform.runAndWait(() -> {
             // the theme's top bar in place of the iPhone 14 Pro's safe area, which the :ios rule holds
@@ -157,7 +157,7 @@ public class SafeAreaPaddingTest {
         });
     }
 
-    @Test
+    @TestFx
     public void stylesheetsOwnWithoutASafeArea() throws Exception {
         FxPlatform.runAndWait(() -> {
             var ios = phone(MobileOs.IOS, 393, 700, null);
@@ -172,7 +172,7 @@ public class SafeAreaPaddingTest {
     }
 
     // the safe area apart from the stylesheet's padding, which a later CSS pass still sets on its own
-    @Test
+    @TestFx
     public void stylesheetsChangeWithTheSafeArea() throws Exception {
         FxPlatform.runAndWait(() -> {
             var shell = phone(MobileOs.ANDROID, 393, 700, null);

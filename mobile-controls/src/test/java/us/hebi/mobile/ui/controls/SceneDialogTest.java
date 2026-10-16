@@ -26,7 +26,6 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.motion.Spring;
 import us.hebi.mobile.ui.controls.motion.SpringTransition;
 import us.hebi.mobile.ui.controls.motion.SpringTransitions;
@@ -58,7 +57,7 @@ public class SceneDialogTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void buttonsBackAndScrim() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -98,7 +97,7 @@ public class SceneDialogTest {
         }
     }
 
-    @Test
+    @TestFx
     public void androidEndsInTextButtonsTheConfirmingOneLast() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -140,7 +139,7 @@ public class SceneDialogTest {
         }
     }
 
-    @Test
+    @TestFx
     public void androidButtonsHugTheirLabelsAtTheTrailingEdge() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -184,7 +183,7 @@ public class SceneDialogTest {
 
     // Compose's AlertDialog puts its buttons in a FlowRow: what does not fit side by side goes below, the confirming
     // button on top, each row at the trailing edge, the rows' 48 dp targets without a gap
-    @Test
+    @TestFx
     public void androidButtonsStackWhenTheyDoNotFit() throws Exception {
         FxPlatform.runAndWait(() -> {
             var keep = new ButtonType("Keep editing the arm's settings", ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -226,7 +225,7 @@ public class SceneDialogTest {
     // The row's own padding and the gap from the button order leave the buttons less than the bar: the sampler's
     // two actions in cards of 280 to 312 dp each keep their whole label, also on two rows 24 dp from the card's
     // trailing edge as Compose's, and OK and Cancel stay side by side in the narrowest
-    @Test
+    @TestFx
     public void androidButtonsKeepTheirLabels() throws Exception {
         for (double hostWidth = 320; hostWidth <= 440; hostWidth += 8) {
             var delete = new ButtonType("Delete all downloaded files", ButtonBar.ButtonData.OK_DONE);
@@ -266,7 +265,7 @@ public class SceneDialogTest {
 
     // UIAlertController of iOS 27 (gallery-Present-03.txt and -04.txt): 320 pt with a radius of 34, the title 22 pt
     // below the top and 30 pt from the sides, the actions as capsules of 48 pt 16 pt from the sides and the bottom
-    @Test
+    @TestFx
     public void iosCardAsUIAlertController() throws Exception {
         FxPlatform.runAndWait(() -> {
             var two = new MobileRoot();
@@ -371,7 +370,7 @@ public class SceneDialogTest {
     }
 
     // UIAlertController puts two actions side by side only while both titles fit their halves
-    @Test
+    @TestFx
     public void iosStacksTwoActionsThatDoNotFitSideBySide() throws Exception {
         FxPlatform.runAndWait(() -> {
             var host = new MobileRoot();
@@ -415,7 +414,7 @@ public class SceneDialogTest {
         });
     }
 
-    @Test
+    @TestFx
     public void dialogsAndAlertsWithoutHeaderBandAndIcon() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -471,7 +470,7 @@ public class SceneDialogTest {
         }
     }
 
-    @Test
+    @TestFx
     public void messageShowsWholeAtAnyLength() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -536,7 +535,7 @@ public class SceneDialogTest {
     }
 
     // a DialogPane placed in a page, which neither a Dialog nor a SceneDialog gives its header's padding
-    @Test
+    @TestFx
     public void plainPaneTitleOverItsContent() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -559,7 +558,7 @@ public class SceneDialogTest {
         }
     }
 
-    @Test
+    @TestFx
     public void backWithoutCancelButton() throws Exception {
         FxPlatform.runAndWait(() -> {
             var shell = new Shell();
@@ -590,7 +589,7 @@ public class SceneDialogTest {
         });
     }
 
-    @Test
+    @TestFx
     public void cancelsWithTheButtonADialogWould() throws Exception {
         FxPlatform.runAndWait(() -> {
             var shell = new Shell();
@@ -607,7 +606,7 @@ public class SceneDialogTest {
         });
     }
 
-    @Test
+    @TestFx
     public void showAgainWhileClosing() throws Exception {
         var shell = FxPlatform.runAndWait(Shell::new);
         FxPlatform.showScene(() -> {
@@ -629,7 +628,7 @@ public class SceneDialogTest {
     }
 
     // e.g. an error that comes up while a Delete's dialog is on its way out
-    @Test
+    @TestFx
     public void replacedWhileClosingKeepsItsChoice() throws Exception {
         var shell = FxPlatform.runAndWait(Shell::new);
         FxPlatform.showScene(() -> {
@@ -654,7 +653,7 @@ public class SceneDialogTest {
     }
 
     // an app that keeps its pane and shows it in a new dialog each time, each closed one would set the buttons again
-    @Test
+    @TestFx
     public void closedDialogLeavesThePane() throws Exception {
         FxPlatform.runAndWait(() -> {
             var shell = new Shell();
@@ -689,7 +688,7 @@ public class SceneDialogTest {
 
     // MaterialAlertDialog as measured on the S20 (motion-reference.md): the dim, the card's alpha and its scale
     // each have their time, the card is within 1 % of its size after 166 ms, card and dim leave together
-    @Test
+    @TestFx
     public void androidMovesAsMeasured() throws Exception {
         FxPlatform.runAndWait(() -> {
             var host = new MobileRoot();
@@ -726,7 +725,7 @@ public class SceneDialogTest {
 
     // UIAlertController as measured on iOS 27: one spring(0.275, 1.0) for the dim, the alpha and the scale from 1.2,
     // the same spring for the dim and the alpha on the way out
-    @Test
+    @TestFx
     public void iosMovesOnTheAlertSpring() throws Exception {
         var results = new ArrayList<ButtonType>();
         FxPlatform.runAndWait(() -> {
@@ -767,7 +766,7 @@ public class SceneDialogTest {
     }
 
     // JavaFX gives a focus that left the scene with the dialog to the scene's first control in the next pulse
-    @Test
+    @TestFx
     public void givesTheFocusBackHoweverItCloses() throws Exception {
         var first = FxPlatform.runAndWait(() -> new TextField());
         var opener = FxPlatform.runAndWait(() -> new Button("Delete"));
@@ -824,7 +823,7 @@ public class SceneDialogTest {
     }
 
     // UIAlertController's first text field takes the focus with the alert, Compose leaves it on the default button
-    @Test
+    @TestFx
     public void iosFocusesTheFirstTextField() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var host = FxPlatform.runAndWait(() -> new MobileRoot());
@@ -854,7 +853,7 @@ public class SceneDialogTest {
     }
 
     // a dialog that the app keeps for its next show does not keep the page's node with it
-    @Test
+    @TestFx
     public void closedDialogForgetsTheNodeThatHadTheFocus() throws Exception {
         var opener = FxPlatform.runAndWait(() -> new Button("Delete"));
         var host = FxPlatform.runAndWait(() -> new MobileRoot());
@@ -884,7 +883,7 @@ public class SceneDialogTest {
     }
 
     // The page as a phone scrolls it, with a text field as its first control
-    @Test
+    @TestFx
     public void scrolledPageStaysAndItsFirstFieldGetsNoFocus() throws Exception {
         var first = FxPlatform.runAndWait(() -> new TextField());
         var opener = FxPlatform.runAndWait(() -> new Button("Delete"));

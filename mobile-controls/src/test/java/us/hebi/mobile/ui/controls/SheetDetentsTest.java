@@ -12,7 +12,6 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.BottomSheet.Detent;
 
 import java.util.EnumSet;
@@ -36,7 +35,7 @@ public class SheetDetentsTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void wholeSheetAloneByDefault() {
         for (var kind : Kind.values()) {
             FxPlatform.runAndWait(() -> {
@@ -62,7 +61,7 @@ public class SheetDetentsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void opensAtTheSmallestAtThePlatformsMediumHeight() {
         for (var kind : Kind.values()) {
             FxPlatform.runAndWait(() -> {
@@ -79,7 +78,7 @@ public class SheetDetentsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void dragUpExpandsBeforeTheContentScrolls() {
         for (var kind : Kind.values()) {
             FxPlatform.runAndWait(() -> {
@@ -115,7 +114,7 @@ public class SheetDetentsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void dragBetweenDetentsAndAwayFromTheSmallest() {
         for (var kind : Kind.values()) {
             FxPlatform.runAndWait(() -> {
@@ -150,7 +149,7 @@ public class SheetDetentsTest {
     }
 
     // [px] at the release of a sheet whose detents rest at 0 and 300 of 700
-    @Test
+    @TestFx
     public void releasedAsThePlatform() {
         double[] rests = {0, 300};
         for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
@@ -179,7 +178,7 @@ public class SheetDetentsTest {
         assertEquals(0, ModalSheet.settles(null, rests, 700, 140, 0), "iOS: the nearest");
     }
 
-    @Test
+    @TestFx
     public void backStepsDownWithComposesSchemes() {
         for (var kind : Kind.values()) {
             FxPlatform.runAndWait(() -> {
@@ -202,7 +201,7 @@ public class SheetDetentsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void appAndScreenReaderMoveIt() {
         for (var kind : Kind.values()) {
             FxPlatform.runAndWait(() -> {
@@ -240,7 +239,7 @@ public class SheetDetentsTest {
     }
 
     // as Compose's show(), also for a sheet that closed at another detent
-    @Test
+    @TestFx
     public void reopensAtTheSmallest() {
         for (var kind : Kind.values()) {
             FxPlatform.runAndWait(() -> {
@@ -261,7 +260,7 @@ public class SheetDetentsTest {
     }
 
     // the finger keeps the sheet, and the release takes it to the app's detent rather than the nearest
-    @Test
+    @TestFx
     public void appsDetentWhileAFingerHoldsItWinsOnRelease() {
         for (var kind : Kind.values()) {
             FxPlatform.runAndWait(() -> {
@@ -286,7 +285,7 @@ public class SheetDetentsTest {
     }
 
     // a finger that catches it while it comes up takes it from there, up to its largest detent
-    @Test
+    @TestFx
     public void caughtOnItsWay() {
         for (var kind : Kind.values()) {
             FxPlatform.runAndWait(() -> {
@@ -312,7 +311,7 @@ public class SheetDetentsTest {
     }
 
     // e.g. a rotation, or the keyboard that shortens the sheet
-    @Test
+    @TestFx
     public void mediumFollowsTheScreensHeight() {
         for (var kind : Kind.values()) {
             FxPlatform.runAndWait(() -> {
@@ -333,7 +332,7 @@ public class SheetDetentsTest {
     }
 
     // UIKit's sheet that fades in with Prefer Cross-Fade Transitions and is moved while it does shows whole
-    @Test
+    @TestFx
     public void crossFadeMovedWhileItFadesInShowsWhole() {
         FxPlatform.runAndWait(() -> {
             var content = new StackPane();
@@ -352,7 +351,7 @@ public class SheetDetentsTest {
         });
     }
 
-    @Test
+    @TestFx
     public void needsADetent() {
         assertThrows(IllegalArgumentException.class, () -> FxPlatform.runAndWait(() -> new BottomSheet().detents()));
         assertEquals(EnumSet.of(Detent.MEDIUM), FxPlatform.runAndWait(() -> new BottomSheet().detents(Detent.MEDIUM).getDetents()));

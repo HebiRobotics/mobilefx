@@ -16,7 +16,6 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -34,7 +33,7 @@ public class FormFieldTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void withoutSlotsTheFieldDrawsTheOutline() {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -47,7 +46,7 @@ public class FormFieldTest {
         });
     }
 
-    @Test
+    @TestFx
     public void slotsInsideTheOutline() {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -80,7 +79,7 @@ public class FormFieldTest {
     }
 
     // Compose's text 16 dp from the outline, 4 dp after an icon's target, 2 dp after a prefix
-    @Test
+    @TestFx
     public void androidTextFromTheSlots() {
         FxPlatform.runAndWait(() -> {
             var plain = new FormField("Name", "Ada");
@@ -106,7 +105,7 @@ public class FormFieldTest {
         });
     }
 
-    @Test
+    @TestFx
     public void slotsRemoved() {
         FxPlatform.runAndWait(() -> {
             var form = new FormField("Name", "Ada");
@@ -125,7 +124,7 @@ public class FormFieldTest {
     }
 
     // the box draws the outline in the primary while the field has the focus
-    @Test
+    @TestFx
     public void androidOutlineFocusedWithTheField() throws Exception {
         var form = FxPlatform.runAndWait(() -> {
             var created = new FormField("Name", "Ada");
@@ -142,7 +141,7 @@ public class FormFieldTest {
         });
     }
 
-    @Test
+    @TestFx
     public void slotsMirroredRightToLeft() {
         FxPlatform.runAndWait(() -> {
             var form = new FormField("Name", "Ada");
@@ -159,7 +158,7 @@ public class FormFieldTest {
         });
     }
 
-    @Test
+    @TestFx
     public void counterOfTheMaxLength() {
         FxPlatform.runAndWait(() -> {
             var form = new FormField("Name", "Ada");
@@ -181,7 +180,7 @@ public class FormFieldTest {
     }
 
     // Compose's supporting text and counter on one line 16 dp from the outline's ends, the error text in its place
-    @Test
+    @TestFx
     public void supportingTextGivesWayToTheProblem() {
         FxPlatform.runAndWait(() -> {
             var form = new FormField("Address", "10.0.0.");
@@ -210,7 +209,7 @@ public class FormFieldTest {
 
     // Compose's OutlinedTextField keeps the half of its label above the outline inside its bounds
     // (topPaddingForLabelCutout), so the next field's label clears a supporting line as it clears a plain outline
-    @Test
+    @TestFx
     public void androidLabelOnTheOutlineInsideTheField() {
         FxPlatform.runAndWait(() -> {
             var plain = new FormField("Name", "Ada");
@@ -236,7 +235,7 @@ public class FormFieldTest {
     }
 
     // the box that draws the outline keeps the overhang, its field none
-    @Test
+    @TestFx
     public void androidLabelOverhangInsideTheBox() {
         FxPlatform.runAndWait(() -> {
             var form = new FormField("Name", "Ada");
@@ -254,7 +253,7 @@ public class FormFieldTest {
     }
 
     // Compose's OutlinedTextFieldMeasurePolicy places the floated label at the start padding, past a leading icon
-    @Test
+    @TestFx
     public void androidLabelFloatsToTheOutlinesStart() {
         FxPlatform.runAndWait(() -> {
             var plain = new FormField("Name", "Ada");
@@ -279,7 +278,7 @@ public class FormFieldTest {
         });
     }
 
-    @Test
+    @TestFx
     public void noLineUnderAPlainField() {
         FxPlatform.runAndWait(() -> {
             var form = new FormField("Name", "Ada");
@@ -291,7 +290,7 @@ public class FormFieldTest {
     }
 
     // Compose's visibility toggle of a password field, which Material's content descriptions name
-    @Test
+    @TestFx
     public void eyeButtonRevealsThePassword() {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {

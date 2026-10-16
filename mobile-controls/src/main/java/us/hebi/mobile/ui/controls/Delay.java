@@ -1,16 +1,11 @@
 package us.hebi.mobile.ui.controls;
 
-import javafx.application.Platform;
 import javafx.util.Duration;
 
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
-
 /**
- * A pause while nothing moves, e.g. before a scroll bar fades or a caret blinks. From one timer thread of its own,
- * as a running PauseTransition or Timeline pulses in every frame, 120 times a second on the iPhone. FX thread only.
+ * A pause while nothing moves, e.g. before a scroll bar fades or a caret blinks. From the {@link Clock}'s timer
+ * thread, as a running PauseTransition or Timeline pulses in every frame, 120 times a second on the iPhone. FX thread
+ * only.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -27,36 +22,30 @@ final class Delay {
     void start(Duration duration) {
         stop();
         int started = generation;
-        long micros = Math.max(0, Math.round(duration.toMillis() * 1000));
-        pending = TIMER.schedule(() -> Platform.runLater(() -> {
+        long nanos = Math.round(duration.toMillis() * 1000) * 1000;
+        cancel = Clock.schedule(() -> {
             if (started == generation) {
-                pending = null;
+                cancel = null;
                 action.run();
             }
-        }), micros, TimeUnit.MICROSECONDS);
+        }, nanos);
     }
 
     void stop() {
         generation++;
-        if (pending != null) {
-            pending.cancel(false);
-            pending = null;
+        if (cancel != null) {
+            cancel.run();
+            cancel = null;
         }
     }
 
     boolean isPending() {
-        return pending != null;
+        return cancel != null;
     }
 
     private final Runnable action;
     // against a run that was already queued when it stopped
     private int generation;
-    private ScheduledFuture<?> pending;
-
-    private static final ScheduledExecutorService TIMER = Executors.newSingleThreadScheduledExecutor(runnable -> {
-        var thread = new Thread(runnable, "mobile-delay");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private Runnable cancel;
 
 }

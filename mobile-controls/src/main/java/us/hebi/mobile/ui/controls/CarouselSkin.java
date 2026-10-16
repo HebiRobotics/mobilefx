@@ -641,8 +641,8 @@ public class CarouselSkin extends MotionSkin<Carousel> {
     private double pressPosition;
     private long pressNanos;
     private final DragVelocity finger = new DragVelocity(Orientation.HORIZONTAL);
-    // System.nanoTime, a test's own clock in its place
-    LongSupplier nanoTime = System::nanoTime;
+    // the Clock's, a test's own clock in its place
+    LongSupplier nanoTime = Clock::nanos;
     private double x;
     private double y;
     private double width;

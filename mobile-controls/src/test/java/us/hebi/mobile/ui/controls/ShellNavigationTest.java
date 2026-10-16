@@ -57,7 +57,7 @@ public class ShellNavigationTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void railFromTheMediumWidthOnAndroid() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (double width : new double[]{393, 700, 1000}) {
@@ -96,7 +96,7 @@ public class ShellNavigationTest {
     }
 
     // UITabBar of iOS 27 as measured on an iPhone 14 Pro, whose points the JVM lays out on whole pixels
-    @Test
+    @TestFx
     public void tabBarFloatsAsCapsuleOnIos() {
         FxPlatform.runAndWait(() -> {
             var shell = phone(MobileOs.IOS, 393, 852, new Insets(59, 0, 34, 0));
@@ -137,7 +137,7 @@ public class ShellNavigationTest {
     }
 
     // Material's bar and the bar of an iPhone in landscape, from edge to edge above the safe area
-    @Test
+    @TestFx
     public void tabBarFromEdgeToEdge() {
         FxPlatform.runAndWait(() -> {
             var android = phone(MobileOs.ANDROID, 393, 852, new Insets(59, 0, 34, 0));
@@ -161,7 +161,7 @@ public class ShellNavigationTest {
     }
 
     // A system safe area whose bottom changes after the first layout, which the host sends on every insets dispatch
-    @Test
+    @TestFx
     public void tabBarFollowsALaterSystemBottom() {
         FxPlatform.runAndWait(() -> {
             var system = new SimpleObjectProperty<>(new Insets(41, 0, 0, 0));
@@ -239,7 +239,7 @@ public class ShellNavigationTest {
 
     // A shell has no height before its first layout, which is no phone in landscape: the theme would fade
     // the bars from their landscape look into the portrait one at every start
-    @Test
+    @TestFx
     public void compactOnlyOnceLaidOutInLandscape() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (boolean landscape : new boolean[]{false, true}) {
@@ -340,7 +340,7 @@ public class ShellNavigationTest {
     }
 
     // DrawerLayout: a release of 400 dp/s or more goes on that way, a slower one to the nearer end
-    @Test
+    @TestFx
     public void sideSheetSwipesDecideByTheSpeedOfTheRelease() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -375,7 +375,7 @@ public class ShellNavigationTest {
     }
 
     // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
-    @Test
+    @TestFx
     public void queuedDragsSwipeTheDrawerAsOneAFrame() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -389,7 +389,7 @@ public class ShellNavigationTest {
         }
     }
 
-    @Test
+    @TestFx
     public void drawerSwipesAtTheSpeedOfTheSystemsSamples() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -541,7 +541,7 @@ public class ShellNavigationTest {
         return drawer.isShowing();
     }
 
-    @Test
+    @TestFx
     public void edgeSwipeLeavesASliderAlone() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
@@ -562,7 +562,7 @@ public class ShellNavigationTest {
         });
     }
 
-    @Test
+    @TestFx
     public void backOrder() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
@@ -597,7 +597,7 @@ public class ShellNavigationTest {
     }
 
     // e.g. a deep link to the page that shows, or a second tap that lands before the first push took the row away
-    @Test
+    @TestFx
     public void pushOfThePageThatShowsChangesNothing() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 393, true);
@@ -613,7 +613,7 @@ public class ShellNavigationTest {
     }
 
     // a page pushed again or swapped back in keeps the back button of its first push
-    @Test
+    @TestFx
     public void pushReusesThePagesBackButton() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 393, true);
@@ -634,7 +634,7 @@ public class ShellNavigationTest {
         });
     }
 
-    @Test
+    @TestFx
     public void navigationClosesTheSideSheet() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
@@ -654,7 +654,7 @@ public class ShellNavigationTest {
         });
     }
 
-    @Test
+    @TestFx
     public void slidesUnlessReducedMotion() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -691,7 +691,7 @@ public class ShellNavigationTest {
 
     // DrawerLayout as measured on the S20 (findings of the Android survey, part 3): closing decelerates like a
     // released drawer, the last pixel after about 400 ms, where the side sheet keeps SideSheetDialog's exit
-    @Test
+    @TestFx
     public void androidDrawerClosesAsMeasured() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, false);
@@ -727,7 +727,7 @@ public class ShellNavigationTest {
 
     // Compose's ModalNavigationDrawer with the spring schemes: DefaultSpatial in, FastEffects out by a tap, while
     // the side sheet, which Compose does not have, keeps SideSheetDialog's
-    @Test
+    @TestFx
     public void androidDrawerSpringsWithComposeSchemes() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, false);
@@ -756,7 +756,7 @@ public class ShellNavigationTest {
         });
     }
 
-    @Test
+    @TestFx
     public void finishTransitionsEndsTheSlides() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -800,7 +800,7 @@ public class ShellNavigationTest {
     }
 
     // Material's fade through scales the incoming tab from a texture, which it draws live again once it is there
-    @Test
+    @TestFx
     public void fadeThroughScalesACachedPage() throws Exception {
         var shell = FxPlatform.runAndWait(() -> shell(MobileOs.ANDROID, 393, false));
         var view = FxPlatform.runAndWait(() -> {
@@ -829,7 +829,7 @@ public class ShellNavigationTest {
 
     // UITabBarItem's badgeValue and Compose's BadgedBox in NavigationBarItem at the icon's top trailing corner, a dot
     // for "", also under RTL, and the tab's reader text with it
-    @Test
+    @TestFx
     public void tabBadges() {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -871,7 +871,7 @@ public class ShellNavigationTest {
         });
     }
 
-    @Test
+    @TestFx
     public void accessibility() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
@@ -911,7 +911,7 @@ public class ShellNavigationTest {
         });
     }
 
-    @Test
+    @TestFx
     public void safeAreaPadsThePanel() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
@@ -924,7 +924,7 @@ public class ShellNavigationTest {
         });
     }
 
-    @Test
+    @TestFx
     public void systemSafeAreaWithoutTheShellsOwn() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
@@ -954,7 +954,7 @@ public class ShellNavigationTest {
 
     // UIKit's chevron in the iOS theme and Material's arrow in the Android one, also for a shell that is not the
     // scene's root and after the theme of its scene changed
-    @Test
+    @TestFx
     public void backIconFollowsTheTheme() {
         FxPlatform.runAndWait(() -> {
             var shell = new Shell();

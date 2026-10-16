@@ -45,7 +45,7 @@ public class CarouselTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void multiBrowseKeylines() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -65,7 +65,7 @@ public class CarouselTest {
         }
     }
 
-    @Test
+    @TestFx
     public void widthsBetweenKeylines() throws Exception {
         FxPlatform.runAndWait(() -> {
             var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
@@ -83,7 +83,7 @@ public class CarouselTest {
         });
     }
 
-    @Test
+    @TestFx
     public void heroAndUncontained() throws Exception {
         FxPlatform.runAndWait(() -> {
             var hero = carousel(Carousel.Layout.HERO);
@@ -135,7 +135,7 @@ public class CarouselTest {
         }
     }
 
-    @Test
+    @TestFx
     public void buttonInAnItemLetsGo() throws Exception {
         FxPlatform.runAndWait(() -> {
             var taps = new AtomicInteger();
@@ -159,7 +159,7 @@ public class CarouselTest {
     }
 
     // as in a UIScrollView, see ScrollingTest
-    @Test
+    @TestFx
     public void restedPressStaysWithAButtonOnIos() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -206,7 +206,7 @@ public class CarouselTest {
         FxPlatform.runAndWait(() -> assertEquals(0, left(carousel, 1), 0.5));
     }
 
-    @Test
+    @TestFx
     public void reducedMotionJumps() throws Exception {
         var carousel = FxPlatform.runAndWait(() -> carousel(Carousel.Layout.MULTI_BROWSE));
         FxPlatform.showScene(() -> scene(MobileOs.ANDROID, new StackPane(carousel)), 393, 400);
@@ -222,7 +222,7 @@ public class CarouselTest {
         });
     }
 
-    @Test
+    @TestFx
     public void keysAndASidewaysWheelStepAnItem() throws Exception {
         FxPlatform.runAndWait(() -> {
             var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
@@ -246,7 +246,7 @@ public class CarouselTest {
         });
     }
 
-    @Test
+    @TestFx
     public void keysStepFromWhereItIsHeading() throws Exception {
         var carousel = FxPlatform.runAndWait(() -> carousel(Carousel.Layout.MULTI_BROWSE));
         FxPlatform.showScene(() -> scene(MobileOs.IOS, new StackPane(carousel)), 393, 400);
@@ -305,7 +305,7 @@ public class CarouselTest {
 
     // a paged scroll view goes to where 0.099 s at the speed of the release end, CarouselSnapHelper on in the
     // direction of a fling of 50 dp/s or more
-    @Test
+    @TestFx
     public void snapsByTheSpeedOfTheRelease() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -319,7 +319,7 @@ public class CarouselTest {
     }
 
     // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
-    @Test
+    @TestFx
     public void queuedDragsSnapAsOneAFrame() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -335,7 +335,7 @@ public class CarouselTest {
         });
     }
 
-    @Test
+    @TestFx
     public void snapsAtTheSpeedOfTheSystemsSamples() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -380,7 +380,7 @@ public class CarouselTest {
 
     // as a page of the platform, see ScrollingTest: from 1000 px/s UIScrollView's decay goes 494.5 px in 2.30 s
     // and OverScroller's spline 194.3 px in 0.555 s. The glide is played by hand.
-    @Test
+    @TestFx
     public void uncontainedGlidesAsFarAsAPage() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -417,7 +417,7 @@ public class CarouselTest {
 
     // An uncontained UICollectionView is a UIScrollView, whose table was measured to stop with the finger at
     // 250 pt/s, a RecyclerView flings from ViewConfiguration's 50 dp/s
-    @Test
+    @TestFx
     public void uncontainedGlidesFromThePagesSpeed() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {

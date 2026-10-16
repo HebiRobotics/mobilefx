@@ -11,7 +11,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Arc;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -32,7 +31,7 @@ public class ProgressSkinsTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void themesSelectTheSkins() throws Exception {
         FxPlatform.runAndWait(() -> {
             var iosBar = new ProgressBar(0.5);
@@ -55,7 +54,7 @@ public class ProgressSkinsTest {
         });
     }
 
-    @Test
+    @TestFx
     public void progressFillsTheBar() throws Exception {
         FxPlatform.runAndWait(() -> {
             var ios = bar(0.4);
@@ -84,7 +83,7 @@ public class ProgressSkinsTest {
         });
     }
 
-    @Test
+    @TestFx
     public void progressFillsTheArc() throws Exception {
         FxPlatform.runAndWait(() -> {
             var ios = new ProgressIndicator(0.25);
@@ -113,7 +112,7 @@ public class ProgressSkinsTest {
 
     // Compose's LinearProgressIndicator and CircularProgressIndicator with the standard and expressive schemes, Views'
     // cycles of Material Components 1.13 with the Views scheme
-    @Test
+    @TestFx
     public void indeterminateCyclesByScheme() throws Exception {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
             FxPlatform.runAndWait(() -> {
@@ -155,7 +154,7 @@ public class ProgressSkinsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void indeterminateRunsOnlyWhileShown() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var bar = FxPlatform.runAndWait(() -> new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS));
@@ -183,7 +182,7 @@ public class ProgressSkinsTest {
     }
 
     // e.g. on a tab that is not selected, whose content TabPaneSkin hides
-    @Test
+    @TestFx
     public void pausesWhileAnAncestorIsHidden() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var bar = FxPlatform.runAndWait(() -> new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS));
@@ -217,7 +216,7 @@ public class ProgressSkinsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void standsStillOutOfSight() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var bar = FxPlatform.runAndWait(() -> bar(ProgressBar.INDETERMINATE_PROGRESS));
@@ -242,7 +241,7 @@ public class ProgressSkinsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void runsUnderReducedMotion() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var bar = FxPlatform.runAndWait(() -> bar(ProgressBar.INDETERMINATE_PROGRESS));
@@ -257,7 +256,7 @@ public class ProgressSkinsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void stillFramesForSnapshots() throws Exception {
         System.setProperty(ProgressLoop.STILL_PROPERTY, "true");
         try {

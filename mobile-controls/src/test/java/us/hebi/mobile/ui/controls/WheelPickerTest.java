@@ -17,7 +17,6 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.motion.SpringTransitions;
 
 import java.time.LocalDate;
@@ -45,7 +44,7 @@ public class WheelPickerTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void rowsAndBand() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -69,7 +68,7 @@ public class WheelPickerTest {
         }
     }
 
-    @Test
+    @TestFx
     public void turnMovesOnlyTheRowsThatShow() {
         FxPlatform.runAndWait(() -> {
             var picker = wheel(MobileOs.IOS, 200, 100);
@@ -127,7 +126,7 @@ public class WheelPickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void bandShowsItsRowsLargerAndCutsThemAtItsEdgesOnIos() {
         FxPlatform.runAndWait(() -> {
             // UIPickerView: 23.5 pt in the band, 21 pt at alpha 0.35 outside of it, lighter toward the edges
@@ -205,7 +204,7 @@ public class WheelPickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void dragAndTap() throws Exception {
         FxPlatform.runAndWait(() -> {
             var picker = new WheelPicker<>(List.of("a", "b", "c", "d", "e", "f"));
@@ -235,7 +234,7 @@ public class WheelPickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void ticksForEachRowUnderTheFingerOnIos() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -268,7 +267,7 @@ public class WheelPickerTest {
         }
     }
 
-    @Test
+    @TestFx
     public void tapOnARowTurnsToItWhereverItShows() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -299,7 +298,7 @@ public class WheelPickerTest {
         }
     }
 
-    @Test
+    @TestFx
     public void fewerItemsKeepASelection() throws Exception {
         FxPlatform.runAndWait(() -> {
             var picker = new WheelPicker<>(List.of("a", "b", "c", "d", "e", "f"));
@@ -310,7 +309,7 @@ public class WheelPickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void selectsAtRest() throws Exception {
         var picker = FxPlatform.runAndWait(() -> new WheelPicker<>(List.of("a", "b", "c", "d", "e", "f")));
         FxPlatform.showScene(() -> {
@@ -328,7 +327,7 @@ public class WheelPickerTest {
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> picker.getSelectedIndex() == 2));
     }
 
-    @Test
+    @TestFx
     public void queuedDragsFlingAsFar() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -346,7 +345,7 @@ public class WheelPickerTest {
         }
     }
 
-    @Test
+    @TestFx
     public void flingsAtTheSpeedOfTheSystemsSamples() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -395,7 +394,7 @@ public class WheelPickerTest {
         }
     }
 
-    @Test
+    @TestFx
     public void flickLandsOnTheProjectedRow() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -439,7 +438,7 @@ public class WheelPickerTest {
         }
     }
 
-    @Test
+    @TestFx
     public void fartherTakesLonger() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -466,7 +465,7 @@ public class WheelPickerTest {
         }
     }
 
-    @Test
+    @TestFx
     public void slowReleaseSnapsOnIos() {
         FxPlatform.runAndWait(() -> {
             // UIPickerView below about 270 pt/s: onto the row under the band, at rest 0.24 to 0.32 s after the lift
@@ -494,7 +493,7 @@ public class WheelPickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void slowReleaseGoesOnOnAndroid() {
         FxPlatform.runAndWait(() -> {
             // Scroller flings from any speed, 11.9 px at 200 px/s, and NumberPicker goes on from there onto the nearest
@@ -524,7 +523,7 @@ public class WheelPickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void androidFollowsFromTheSlopAndAdjustsOntoTheRow() {
         FxPlatform.runAndWait(() -> {
             var picker = wheel(MobileOs.ANDROID, 200, 20);
@@ -596,7 +595,7 @@ public class WheelPickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void androidSlopForAFingerInStepsOfTwoPixels() {
         FxPlatform.runAndWait(() -> {
             // The S20's held finger, moved 2 dp at a time: the move onto the 8 dp has not left the touch slop, so the
@@ -618,7 +617,7 @@ public class WheelPickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void slowDragFollowsTheFinger() throws Exception {
         var picker = FxPlatform.runAndWait(() -> new WheelPicker<>(IntStream.range(0, 60).boxed().toList()));
         FxPlatform.showScene(() -> {
@@ -648,7 +647,7 @@ public class WheelPickerTest {
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> picker.getSelectedIndex() == 2));
     }
 
-    @Test
+    @TestFx
     public void flickRestsInThePulses() throws Exception {
         var picker = FxPlatform.runAndWait(() -> new WheelPicker<>(IntStream.range(0, 60).boxed().toList()));
         FxPlatform.showScene(() -> {
@@ -671,7 +670,7 @@ public class WheelPickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void stopsAtTheEndAndUnderAFinger() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -716,7 +715,7 @@ public class WheelPickerTest {
     }
 
     // e.g. a swipe between tabs or the edge swipe that starts on the wheel and takes the drags and the release
-    @Test
+    @TestFx
     public void settlesWhenAnotherGestureTakesTheFinger() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -756,7 +755,7 @@ public class WheelPickerTest {
         }
     }
 
-    @Test
+    @TestFx
     public void dragPastAnEndRubberBandsOnIos() {
         FxPlatform.runAndWait(() -> {
             // UIPickerView: 42.3 pt for 90 pt of finger, and from 42 pt back at 19, 8 and 3 pt 0.1, 0.2 and 0.3 s after the lift
@@ -810,7 +809,7 @@ public class WheelPickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void flingIntoAnEndBouncesOnIos() {
         FxPlatform.runAndWait(() -> {
             // UIPickerView at 3113 pt/s into an end 928 to 960 pt away: there after about 0.5 s, 35 to 49 pt past it,
@@ -848,7 +847,7 @@ public class WheelPickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void nothingRunsOnceItRests() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             // a fling cut by the last row, a free one and a slow release, each played by the pulses
@@ -881,7 +880,7 @@ public class WheelPickerTest {
         }
     }
 
-    @Test
+    @TestFx
     public void tapTakesAsLongForAnyDistanceOnIos() {
         FxPlatform.runAndWait(() -> {
             // UIPickerView to a row one or two away: 300 ms, at these parts of the way 25 to 250 ms into it
@@ -934,7 +933,7 @@ public class WheelPickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void endlessWheelShowsTheFirstRowAfterTheLast() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -958,7 +957,7 @@ public class WheelPickerTest {
         }
     }
 
-    @Test
+    @TestFx
     public void endlessWheelTurnsAcrossTheSeam() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -1031,7 +1030,7 @@ public class WheelPickerTest {
         }
     }
 
-    @Test
+    @TestFx
     public void fingersScrollEventsAreNoMouseWheel() {
         FxPlatform.runAndWait(() -> {
             var picker = wheel(MobileOs.IOS, 60, 10);
@@ -1050,7 +1049,7 @@ public class WheelPickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void reducedMotionJumps() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -1065,7 +1064,7 @@ public class WheelPickerTest {
         }
     }
 
-    @Test
+    @TestFx
     public void wheelsOfTimeAndDateFlingAlike() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -1097,7 +1096,7 @@ public class WheelPickerTest {
     }
 
     // as remembered of UIDatePicker and of TimePickerSpinnerDelegate's hour spinner, not measured
-    @Test
+    @TestFx
     public void hourWheelFlungPastTwelveChangesThePeriodEachTime() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {

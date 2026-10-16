@@ -20,7 +20,6 @@ import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.MobileTheme.Animations;
 
 import java.util.ArrayList;
@@ -47,7 +46,7 @@ public class PressStatesTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void hyperlink() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -69,7 +68,7 @@ public class PressStatesTest {
         }
     }
 
-    @Test
+    @TestFx
     public void iosToggleDimsAndFills() throws Exception {
         FxPlatform.runAndWait(() -> {
             var off = new ToggleButton("off");
@@ -85,7 +84,7 @@ public class PressStatesTest {
         });
     }
 
-    @Test
+    @TestFx
     public void androidToggleRipples() throws Exception {
         FxPlatform.runAndWait(() -> {
             var toggle = new ToggleButton("toggle");
@@ -105,7 +104,7 @@ public class PressStatesTest {
         });
     }
 
-    @Test
+    @TestFx
     public void androidStateLayerAroundCheckBoxAndRadioButton() throws Exception {
         FxPlatform.runAndWait(() -> {
             var checked = new CheckBox("checked");
@@ -131,7 +130,7 @@ public class PressStatesTest {
 
     // A transition fades fill by fill, so the box has its state layer, outline and fill in every state. The radio's
     // dot waits unseen and as large as the ring's inside, from where it shrinks to its size when selected.
-    @Test
+    @TestFx
     public void androidFillsOfCheckBoxAndRadioButtonForTheirTransitions() throws Exception {
         FxPlatform.runAndWait(() -> {
             var checked = new CheckBox("checked");
@@ -164,7 +163,7 @@ public class PressStatesTest {
 
     // Material's CheckBox as measured on the S20, Android's Views scheme: the fill fades in about 50 ms, the mark
     // comes in about 65 ms and goes with the fill, a press shows at once
-    @Test
+    @TestFx
     public void androidCheckBoxFades() throws Exception {
         var check = new CheckBox("check");
         var scene = showAndroid(check);
@@ -209,7 +208,7 @@ public class PressStatesTest {
 
     // Compose's Checkbox and RadioButton with its springs, in the themes' transitions: the box in on DefaultEffects and
     // out on FastEffects, the mark with it, the radio's colour on DefaultEffects and its dot on FastSpatial
-    @Test
+    @TestFx
     public void androidCheckBoxAndRadioButtonOnSprings() throws Exception {
         for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
             var check = new CheckBox("check");
@@ -250,7 +249,7 @@ public class PressStatesTest {
     // Material's RadioButton as measured on the S20, Android's Views scheme: the ring thickens until it is solid in about 110 ms, here by
     // a fade of its inside, holds, and the gap between ring and dot opens in about 125 ms, about 330 ms in all.
     // The one that loses the selection changes at once.
-    @Test
+    @TestFx
     public void androidRadioButtonFillsUpBeforeItsGapOpens() throws Exception {
         var first = new RadioButton("first");
         first.setSelected(true);
@@ -267,10 +266,10 @@ public class PressStatesTest {
             scene.getRoot().addEventHandler(TransitionEvent.ANY, event -> {
                 events.add(event);
                 if (event.getEventType() == TransitionEvent.START && event.getPropertyName().equals("-fx-scale-x")) {
-                    gapOpens[0] = System.nanoTime();
+                    gapOpens[0] = Clock.nanos();
                 }
             });
-            long now = System.nanoTime();
+            long now = Clock.nanos();
             first.setSelected(false);
             second.setSelected(true);
             // starts the transitions
@@ -309,7 +308,7 @@ public class PressStatesTest {
     }
 
     // a touch held past iOS's long press leaves :hover on the box
-    @Test
+    @TestFx
     public void iosCheckBoxHasNoHoverLook() throws Exception {
         FxPlatform.runAndWait(() -> {
             var checked = new CheckBox("checked");
@@ -326,7 +325,7 @@ public class PressStatesTest {
         });
     }
 
-    @Test
+    @TestFx
     public void iosRadioMarkAtTheTrailingEdge() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -354,7 +353,7 @@ public class PressStatesTest {
         }
     }
 
-    @Test
+    @TestFx
     public void androidStateLayerOnSplitMenuButtonLabel() throws Exception {
         FxPlatform.runAndWait(() -> {
             var split = new SplitMenuButton();
@@ -370,7 +369,7 @@ public class PressStatesTest {
         });
     }
 
-    @Test
+    @TestFx
     public void menuButtonGlyphFollowsThePlatform() throws Exception {
         var glyphs = new ArrayList<String>();
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
@@ -398,7 +397,7 @@ public class PressStatesTest {
     }
 
     // AtlantaFX's button-icon on a MenuButton without a text
-    @Test
+    @TestFx
     public void iconMenuButtonIsAnIconButtonsTarget() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -421,7 +420,7 @@ public class PressStatesTest {
         }
     }
 
-    @Test
+    @TestFx
     public void iosDimFadesBackAfterTheRelease() throws Exception {
         var controls = new ButtonBase[]{new Button("button"), new ToggleButton("toggle"), new Hyperlink("link")};
         for (boolean reducedMotion : new boolean[]{false, true}) {

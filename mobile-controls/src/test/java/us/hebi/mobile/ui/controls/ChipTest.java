@@ -13,7 +13,6 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -33,7 +32,7 @@ public class ChipTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void targetAndCheck() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -52,7 +51,7 @@ public class ChipTest {
         }
     }
 
-    @Test
+    @TestFx
     public void inputChipClosesOnItsOwn() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -85,7 +84,7 @@ public class ChipTest {
         }
     }
 
-    @Test
+    @TestFx
     public void assistChipHasNoSelection() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {

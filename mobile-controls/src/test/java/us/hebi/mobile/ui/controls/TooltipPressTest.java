@@ -181,7 +181,7 @@ public class TooltipPressTest {
         });
     }
 
-    @Test
+    @TestFx
     public void staysInsideItsRoot() throws Exception {
         var button = button(new AtomicInteger());
         FxPlatform.runAndWait(() -> button.getTooltip().setText("A tooltip that is much wider than its button"));
@@ -257,7 +257,7 @@ public class TooltipPressTest {
     }
 
     // A View's long click plays LONG_PRESS as it shows the tooltip (S20 and the Android 16 phone), iOS shows tooltips without one
-    @Test
+    @TestFx
     public void longPressTicksOnAndroid() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var haptics = new ArrayList<MobileTheme.Haptic>();
@@ -282,7 +282,7 @@ public class TooltipPressTest {
     }
 
     // -mobile-tooltips: false on the root, from a stylesheet
-    @Test
+    @TestFx
     public void noneWithTooltipsOff() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var fired = new AtomicInteger();
@@ -317,7 +317,7 @@ public class TooltipPressTest {
 
     // As a View's tooltip, which shows on a long click that nothing else handled: none where the long press
     // opens a ContextMenu, edits a text control or runs a Gestures' long press
-    @Test
+    @TestFx
     public void noneWhereTheLongPressIsAnothers() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var longPresses = new AtomicInteger();
@@ -382,7 +382,7 @@ public class TooltipPressTest {
         }
     }
 
-    @Test
+    @TestFx
     public void backHidesItBeforeThePage() throws Exception {
         var button = button(new AtomicInteger());
         FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));

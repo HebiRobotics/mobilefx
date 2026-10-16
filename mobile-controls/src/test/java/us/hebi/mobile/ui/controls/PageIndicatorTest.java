@@ -11,7 +11,6 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +32,7 @@ public class PageIndicatorTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void followsAndMovesACarousel() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var carousel = FxPlatform.runAndWait(() -> {
@@ -66,7 +65,7 @@ public class PageIndicatorTest {
         }
     }
 
-    @Test
+    @TestFx
     public void fingerAlongTheDotsMovesPageByPage() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var indicator = FxPlatform.runAndWait(() -> {
@@ -103,7 +102,7 @@ public class PageIndicatorTest {
         }
     }
 
-    @Test
+    @TestFx
     public void manyPagesShowAWindowThatFollows() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var indicator = FxPlatform.runAndWait(() -> {
@@ -129,7 +128,7 @@ public class PageIndicatorTest {
         }
     }
 
-    @Test
+    @TestFx
     public void adjustableForAScreenReader() throws Exception {
         FxPlatform.runAndWait(() -> {
             var indicator = new PageIndicator();

@@ -100,7 +100,7 @@ public class PopupsTest {
         });
     }
 
-    @Test
+    @TestFx
     public void choiceBoxOpensAboveWithoutRoomBelow() throws Exception {
         var choice = choiceBox();
         var spacer = FxPlatform.runAndWait(Region::new);
@@ -122,7 +122,7 @@ public class PopupsTest {
         hidePopups();
     }
 
-    @Test
+    @TestFx
     public void choiceBoxKeepsItsWidthWhenItOpens() throws Exception {
         var choice = FxPlatform.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.IOS);
@@ -145,7 +145,7 @@ public class PopupsTest {
         assertEquals(closed, FxPlatform.runAndWait(choice::getWidth), 1E-6, "closed again");
     }
 
-    @Test
+    @TestFx
     public void comboBoxKeepsItsWidthWhenItOpens() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             // a row much wider than the box, and rows about as wide as it
@@ -177,7 +177,7 @@ public class PopupsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void boxWidthFollowsThePlatform() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (boolean combo : new boolean[]{true, false}) {
@@ -267,7 +267,7 @@ public class PopupsTest {
 
     // UIDatePicker's compact style on iOS: no text entry and no arrow, as wide as the date. Android's docked picker
     // keeps its outlined text field.
-    @Test
+    @TestFx
     public void datePickerFollowsThePlatform() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var date = FxPlatform.runAndWait(() -> {
@@ -311,7 +311,7 @@ public class PopupsTest {
     }
 
     // UIDatePicker's compact style shows the medium date, Android's field the short one
-    @Test
+    @TestFx
     public void datePickerTextFollowsThePlatform() throws Exception {
         var locale = Locale.getDefault(Locale.Category.FORMAT);
         Locale.setDefault(Locale.Category.FORMAT, Locale.US);
@@ -355,7 +355,7 @@ public class PopupsTest {
 
     // UIDatePicker's compact text in English / Austria is iOS's own medium date, "14.10.2026", where the JDK's CLDR
     // has "14 Oct 2026"
-    @Test
+    @TestFx
     public void datePickerTextFromTheSystem() {
         var locale = Locale.getDefault(Locale.Category.FORMAT);
         Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("en-AT"));
@@ -383,7 +383,7 @@ public class PopupsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void choiceBoxArrowClearsALongLabel() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (double maxWidth : new double[]{Region.USE_COMPUTED_SIZE, 120}) {
@@ -416,7 +416,7 @@ public class PopupsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void splitMenuButtonArrowClearsAfterItsMenu() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var split = FxPlatform.runAndWait(() -> {
@@ -462,7 +462,7 @@ public class PopupsTest {
 
     // A SplitMenuButton's label is a button: it fires the action at the lift and opens no menu. The arrow opens the
     // menu, without a MobileRoot in the stock menu's window, and fires nothing.
-    @Test
+    @TestFx
     public void splitMenuButtonLabelFiresItsAction() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var fired = new ArrayList<String>();
@@ -497,7 +497,7 @@ public class PopupsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void noCssWarningsInsidePopups() throws Exception {
         var warnings = new ArrayList<String>();
         var handler = new Handler() {
@@ -568,7 +568,7 @@ public class PopupsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void comboBoxRowLitUnderTheFingerOnly() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var combo = comboBox(platform);
@@ -602,7 +602,7 @@ public class PopupsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void comboBoxTapPicksAndCloses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var combo = comboBox(platform);
@@ -621,7 +621,7 @@ public class PopupsTest {
     }
 
     // a screen reader's double tap on a row selects it and fires the list, as the reader bridge's AccessibleTree does
-    @Test
+    @TestFx
     public void comboBoxReaderChoiceCloses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (boolean editable : new boolean[]{false, true}) {
@@ -647,7 +647,7 @@ public class PopupsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void comboBoxListOpensOnTheSelectedItem() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var combo = comboBox(platform);
@@ -671,7 +671,7 @@ public class PopupsTest {
     }
 
     // The list and the calendar have no owner node, so a press on their own box hides them like one beside it
-    @Test
+    @TestFx
     public void tapOnTheBoxOfAnOpenPopupCloses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (String kind : List.of("MenuButton", "DatePicker", "ChoiceBox", "ComboBox")) {
@@ -697,7 +697,7 @@ public class PopupsTest {
 
     // UIMenu opens at the press and takes that finger: the page stays and a lift beside the menu leaves it open.
     // The rows of the stock window do not follow that finger, those of a menu in the scene do (SceneMenuTest).
-    @Test
+    @TestFx
     public void iosMenuTakesTheFingerThatOpenedIt() throws Exception {
         for (String kind : List.of("MenuButton", "SplitMenuButton")) {
             var fired = new ArrayList<String>();
@@ -744,7 +744,7 @@ public class PopupsTest {
 
     // UIMenu of iOS 27 has 42 pt rows with no line between them and 10 pt above the first and below the last,
     // Material's menu 48 dp rows in 8 dp, in the menus and in a ComboBox's list alike
-    @Test
+    @TestFx
     public void menuRowsAndPaddingFollowThePlatform() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             double rowHeight = platform == MobileOs.IOS ? 42 : 48;
@@ -849,7 +849,7 @@ public class PopupsTest {
     }
 
     // the stock behavior opens a closed menu at any release on the box
-    @Test
+    @TestFx
     public void choiceBoxClosedUnderTheFingerStaysClosed() throws Exception {
         var choice = choiceBox();
         FxPlatform.showScene(() -> new Scene(new VBox(choice)), 393, 600);
@@ -942,7 +942,7 @@ public class PopupsTest {
         return node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
     }
 
-    @Test
+    @TestFx
     public void datePickerOpensWithoutTheKeyboard() throws Exception {
         var date = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
         var other = FxPlatform.runAndWait(() -> new Button("Other"));
@@ -963,7 +963,7 @@ public class PopupsTest {
         hidePopups();
     }
 
-    @Test
+    @TestFx
     public void editableComboBoxOpensWithoutTheKeyboard() throws Exception {
         var combo = FxPlatform.runAndWait(() -> {
             var created = new ComboBox<String>();
@@ -998,7 +998,7 @@ public class PopupsTest {
     }
 
     // the editor's setText leaves the caret before the text
-    @Test
+    @TestFx
     public void editableComboBoxPickLeavesTheCaretAtTheEnd() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var combo = comboBox(platform);
@@ -1017,7 +1017,7 @@ public class PopupsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void datePickerAsksForTheKeysOfADate() throws Exception {
         var asked = new HashMap<Node, MobileTheme.Keys>();
         FxPlatform.runAndWait(() -> MobileTheme.setSystemKeyboard(asked::put));
@@ -1031,7 +1031,7 @@ public class PopupsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void datePickerShowsACalendarThatAPickCloses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var date = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
@@ -1056,7 +1056,7 @@ public class PopupsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void datePickerWithDayCellsKeepsTheStockCalendar() throws Exception {
         var date = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
         FxPlatform.runAndWait(() -> date.setDayCellFactory(picker -> new DateCell()));

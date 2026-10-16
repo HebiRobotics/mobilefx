@@ -23,7 +23,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
-import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -43,7 +42,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class MotionSkinTest {
 
-    @Test
+    @TestFx
     public void skinPropertyFromStylesheet() throws Exception {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
@@ -58,7 +57,7 @@ public class MotionSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void skinPropertyWithSkinFromCss() throws Exception {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
@@ -75,7 +74,7 @@ public class MotionSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void motionInheritedFromTheRoot() throws Exception {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
@@ -91,7 +90,7 @@ public class MotionSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void themesSetTheMotion() throws Exception {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
@@ -116,7 +115,7 @@ public class MotionSkinTest {
         return ((CssMetaData<Shell, Motion.Style>) metaData).getStyleableProperty(shell).getValue();
     }
 
-    @Test
+    @TestFx
     public void valueJumpsWithReducedMotion() throws Exception {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
@@ -130,7 +129,7 @@ public class MotionSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void disposeStopsTheMotion() throws Exception {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
@@ -149,7 +148,7 @@ public class MotionSkinTest {
     }
 
     // e.g. a switch that the Android curve slid on, then a tap in the iOS theme
-    @Test
+    @TestFx
     public void springStartsWhereTheCurveLeftTheValue() throws Exception {
         FxPlatform.startOrAttach();
         var skin = FxPlatform.runAndWait(() -> {
@@ -181,7 +180,7 @@ public class MotionSkinTest {
 
     // Material's springs by -mobile-motion-scheme: a spatial value overshoots with the expressive scheme only, and not
     // under reduced motion, an effects value never, and the Views scheme keeps the value's own curve, here none
-    @Test
+    @TestFx
     public void androidSchemesPickTheSprings() throws Exception {
         FxPlatform.startOrAttach();
         for (var scheme : MobileTheme.AndroidMotion.values()) {
@@ -218,7 +217,7 @@ public class MotionSkinTest {
     }
 
     // the stylesheet change resets the old skin's properties through its metadata
-    @Test
+    @TestFx
     public void otherSkinSurvivesAStylesheetChange() throws Exception {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {

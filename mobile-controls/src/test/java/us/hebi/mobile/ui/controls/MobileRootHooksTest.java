@@ -70,7 +70,7 @@ public class MobileRootHooksTest {
         FxPlatform.runAndWait(() -> assertEquals(List.of("pre", "pre", "css", "layout"), events.subList(0, 4), "and in the pulse before its CSS pass"));
     }
 
-    @Test
+    @TestFx
     public void hooksChangeWhileTheyRun() {
         FxPlatform.runAndWait(() -> {
             var events = new ArrayList<String>();

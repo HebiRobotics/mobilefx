@@ -13,7 +13,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Circle;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
@@ -33,7 +32,7 @@ public class AvatarTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void initialsOfTheFirstAndLastWord() {
         assertEquals("AL", Avatar.initials("Ada Lovelace"));
         assertEquals("AL", Avatar.initials("  ada  King   lovelace "));
@@ -44,7 +43,7 @@ public class AvatarTest {
         assertEquals("", Avatar.initials(null));
     }
 
-    @Test
+    @TestFx
     public void sizesFromTheTheme() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
             var small = FxPlatform.runAndWait(() -> new Avatar("Ada Lovelace"));
@@ -70,7 +69,7 @@ public class AvatarTest {
         }
     }
 
-    @Test
+    @TestFx
     public void toneByNameOnlyWhenAsked() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
             var avatars = FxPlatform.runAndWait(() -> List.of(new Avatar("Ada Lovelace"), new Avatar("Grace Hopper"),
@@ -95,7 +94,7 @@ public class AvatarTest {
         assertEquals(1, Avatar.tone(null));
     }
 
-    @Test
+    @TestFx
     public void pictureInsteadOfTheInitials() throws Exception {
         var avatar = FxPlatform.runAndWait(() -> new Avatar("Ada Lovelace", new WritableImage(80, 40)));
         show(MobileOs.IOS, new StackPane(avatar));
@@ -115,7 +114,7 @@ public class AvatarTest {
         });
     }
 
-    @Test
+    @TestFx
     public void readsTheName() {
         FxPlatform.runAndWait(() -> {
             var avatar = new Avatar("Ada Lovelace");
@@ -125,7 +124,7 @@ public class AvatarTest {
         });
     }
 
-    @Test
+    @TestFx
     public void groupOverlapsAndCountsTheRest() throws Exception {
         var group = FxPlatform.runAndWait(() -> new AvatarGroup(new Avatar("Ada Lovelace"), new Avatar("Grace Hopper"),
                 new Avatar("Alan Turing"), new Avatar("Edsger Dijkstra"), new Avatar("Barbara Liskov"), new Avatar("Donald Knuth")));

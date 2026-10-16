@@ -11,7 +11,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +36,7 @@ public class PullToRefreshTest {
     }
 
     // UIRefreshControl of iOS 27 (r2-check/r2-184644-001.txt): a spoke of 3.67 x 10 pt that ends 15 pt from the middle
-    @Test
+    @TestFx
     public void iosIndicatorIsThePlainSpinner() throws Exception {
         var pull = shown(MobileOs.IOS);
         FxPlatform.runAndWait(() -> {
@@ -76,7 +75,7 @@ public class PullToRefreshTest {
 
     // UIRefreshControl's spokes come one by one with the pull, clockwise from the top, and stand still until
     // the last one is there. Here that is at the pull that refreshes, UIRefreshControl's is not measured.
-    @Test
+    @TestFx
     public void iosSpokesComeWithThePull() throws Exception {
         var pull = shown(MobileOs.IOS);
         FxPlatform.runAndWait(() -> {
@@ -110,7 +109,7 @@ public class PullToRefreshTest {
         });
     }
 
-    @Test
+    @TestFx
     public void androidIndicatorIsTheDiscWithTheArrow() throws Exception {
         var pull = shown(MobileOs.ANDROID);
         FxPlatform.runAndWait(() -> {
@@ -130,7 +129,7 @@ public class PullToRefreshTest {
         });
     }
 
-    @Test
+    @TestFx
     public void listFollowsOnIosAndStaysOnAndroid() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -170,7 +169,7 @@ public class PullToRefreshTest {
         }
     }
 
-    @Test
+    @TestFx
     public void thresholdTicksOnIos() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -201,7 +200,7 @@ public class PullToRefreshTest {
     }
 
     // Motion: everything but the progress indicators only while the scene does not prefer reduced motion
-    @Test
+    @TestFx
     public void listJumpsWithReducedMotion() {
         FxPlatform.runAndWait(() -> {
             var rows = new VBox(new Label("First"), new Label("Second"));
@@ -235,7 +234,7 @@ public class PullToRefreshTest {
         });
     }
 
-    @Test
+    @TestFx
     public void stopsTurningOffTheScene() {
         FxPlatform.runAndWait(() -> {
             var rows = new VBox(new Label("First"), new Label("Second"));

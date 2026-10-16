@@ -7,7 +7,6 @@ import javafx.scene.Scene;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -30,7 +29,7 @@ public class CubicBezierTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void splineOvershoots() {
         var overshoot = Interpolator.SPLINE(0.3, 1.4, 0.6, 1);
         double max = 0;
@@ -42,13 +41,13 @@ public class CubicBezierTest {
         assertThrows(IllegalArgumentException.class, () -> Interpolator.SPLINE(1.2, 0, 0.6, 1));
     }
 
-    @Test
+    @TestFx
     public void cssParsesYOutsideTheUnitRange() {
         assertEquals(List.of(), parseErrors(".a { transition: -fx-translate-x 300ms cubic-bezier(0.3, 1.4, 0.6, 1); }"));
         assertEquals(List.of(), parseErrors(".a { transition-timing-function: cubic-bezier(0.3, -0.5, 0.6, 1.4); }"));
     }
 
-    @Test
+    @TestFx
     public void cssRejectsXOutsideTheUnitRange() {
         // reported twice, by the argument and by the declaration, which is dropped with a warning in the log
         var errors = parseErrors(".a { transition: -fx-translate-x 300ms cubic-bezier(1.2, 0, 0.6, 1); }");
@@ -59,7 +58,7 @@ public class CubicBezierTest {
         assertTrue(errors.get(1).contains("Expected '<number [0,1]>' while parsing 'transition-timing-function'"), errors.toString());
     }
 
-    @Test
+    @TestFx
     public void cssTransitionOvershoots() throws Exception {
         var overshoot = new Region();
         overshoot.getStyleClass().addAll("box", "overshoot");

@@ -38,7 +38,7 @@ public class PhotoViewerTest {
     }
 
     // UIScrollView's limits: three times the fit for photos that have fewer pixels, the fit at the other end
-    @Test
+    @TestFx
     public void pinchPastTheLimitsSpringsBack() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var viewer = shown(platform);
@@ -60,7 +60,7 @@ public class PhotoViewerTest {
         }
     }
 
-    @Test
+    @TestFx
     public void pinchKeepsThePointUnderTheFingers() {
         FxPlatform.runAndWait(() -> {
             var viewer = still(MobileOs.IOS);
@@ -79,7 +79,7 @@ public class PhotoViewerTest {
     }
 
     // fills the height for the landscape photo, 852 / 294.75 = 2.89 times, more than 2.5
-    @Test
+    @TestFx
     public void doubleTapZoomsIntoThePointAndBack() throws Exception {
         var viewer = shown(MobileOs.IOS);
         FxPlatform.runAndWait(() -> {
@@ -127,7 +127,7 @@ public class PhotoViewerTest {
 
     // The portrait photo at 2.5 times is 982.5 x 1310 px, its middle moves 294.75 px sideways and 229 px up or down.
     // UIScrollView's rubber band past them on iOS while the finger holds it.
-    @Test
+    @TestFx
     public void panStaysInsideTheEdges() {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -151,7 +151,7 @@ public class PhotoViewerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void panHandsOverToThePager() {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
@@ -190,7 +190,7 @@ public class PhotoViewerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void dragDownClosesOrSpringsBack() {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {

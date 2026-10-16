@@ -13,7 +13,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.MobileTheme.Animations;
 
 import java.util.ArrayList;
@@ -49,7 +48,7 @@ public class MotionLevelsTest {
         });
     }
 
-    @Test
+    @TestFx
     public void pushSlidesFadesOrJumps() throws Exception {
         for (Animations level : LEVELS) {
             var shell = showShell(level);
@@ -96,7 +95,7 @@ public class MotionLevelsTest {
     }
 
     // UITabBarController swaps the content in one frame at every level
-    @Test
+    @TestFx
     public void tabSwitchesAtOnce() throws Exception {
         for (Animations level : LEVELS) {
             var shell = showShell(level);
@@ -114,7 +113,7 @@ public class MotionLevelsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void sheetSlidesFadesOrJumps() throws Exception {
         for (Animations level : LEVELS) {
             var shell = showShell(level);
@@ -158,7 +157,7 @@ public class MotionLevelsTest {
     }
 
     // UIAlertController comes in from 1.2 times its size, under Reduce Motion it only fades in
-    @Test
+    @TestFx
     public void alertZoomsOnlyWithFullMotion() throws Exception {
         for (Animations level : LEVELS) {
             var shell = showShell(level);
@@ -176,7 +175,7 @@ public class MotionLevelsTest {
     // UIButton's dim fades back with reduced motion too, the knob neither stretches nor moves its stretch, and without
     // motion nothing fades. JavaFX 27 asks only a simple selector for an @media, so the levels are pseudo-classes of
     // the root.
-    @Test
+    @TestFx
     public void stylesheetsKeepTheFadesWithReducedMotion() throws Exception {
         for (Animations level : LEVELS) {
             var button = new Button("button");

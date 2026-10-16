@@ -34,7 +34,7 @@ public class LargeTitleTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void collapsesIntoTheBarOnIos() {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
@@ -62,7 +62,7 @@ public class LargeTitleTest {
         });
     }
 
-    @Test
+    @TestFx
     public void followsThePullPastTheTop() {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
@@ -128,7 +128,7 @@ public class LargeTitleTest {
         }
     }
 
-    @Test
+    @TestFx
     public void materialBarHeights() {
         FxPlatform.runAndWait(() -> {
             for (var size : new TopAppBar.TitleSize[]{TopAppBar.TitleSize.MEDIUM, TopAppBar.TitleSize.LARGE}) {
@@ -150,7 +150,7 @@ public class LargeTitleTest {
 
     // Compose's medium and large bars take the scrolled container colour 1:1 with their title's collapse, on
     // FastOutLinearInEasing, here as the layer over the whole bar. The small bar keeps :scrolled, iOS neither.
-    @Test
+    @TestFx
     public void blendsTheScrolledColourWithTheCollapse() {
         FxPlatform.runAndWait(() -> {
             var scrolled = PseudoClass.getPseudoClass("scrolled");
@@ -189,7 +189,7 @@ public class LargeTitleTest {
     }
 
     // UINavigationBar's titles are semibold and bold, Material's regular. JavaFX has one heavier weight to ask for.
-    @Test
+    @TestFx
     public void titleWeights() {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -209,7 +209,7 @@ public class LargeTitleTest {
         });
     }
 
-    @Test
+    @TestFx
     public void smallAndOtherContentStayAsTheyWere() {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
@@ -234,7 +234,7 @@ public class LargeTitleTest {
     }
 
     // UINavigationBar's title is centred in the bar, which must not make each layout of the bar ask for the next one
-    @Test
+    @TestFx
     public void barRestsAfterItsLayout() {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -266,7 +266,7 @@ public class LargeTitleTest {
         });
     }
 
-    @Test
+    @TestFx
     public void screenReaderSeesOneTitle() {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
@@ -282,7 +282,7 @@ public class LargeTitleTest {
         });
     }
 
-    @Test
+    @TestFx
     public void contentSetLaterKeepsTheTitle() {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);

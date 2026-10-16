@@ -52,7 +52,7 @@ public class TextSkinsTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void caretInTheTint() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -71,7 +71,7 @@ public class TextSkinsTest {
         });
     }
 
-    @Test
+    @TestFx
     public void selectionInTheTint() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -89,7 +89,7 @@ public class TextSkinsTest {
         });
     }
 
-    @Test
+    @TestFx
     public void caretHiddenWithARange() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -143,7 +143,7 @@ public class TextSkinsTest {
 
     // The iPhone: the blink was a Timeline, which pulses in every frame, so a focused field at rest pulsed 120 times a
     // second for 2 presents
-    @Test
+    @TestFx
     public void caretBlinksWithoutPulsingInBetween() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -168,7 +168,7 @@ public class TextSkinsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void handlesAtBothEndsOfASelection() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -228,7 +228,7 @@ public class TextSkinsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void handlesFollowTheScrolledText() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("A rather long text that scrolls inside the field"));
         show(MobileOs.IOS, field);
@@ -252,7 +252,7 @@ public class TextSkinsTest {
         });
     }
 
-    @Test
+    @TestFx
     public void handlesStayOnTheTextInAMovedParent() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
         var parent = FxPlatform.runAndWait(() -> new VBox(field));
@@ -279,7 +279,7 @@ public class TextSkinsTest {
         });
     }
 
-    @Test
+    @TestFx
     public void areaHandlesFollowTheScrolledText() throws Exception {
         var area = FxPlatform.runAndWait(() -> {
             var lines = new StringBuilder("first");
@@ -312,7 +312,7 @@ public class TextSkinsTest {
         });
     }
 
-    @Test
+    @TestFx
     public void noHandlesWithoutFocus() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var other = FxPlatform.runAndWait(() -> new TextField("other"));
@@ -335,7 +335,7 @@ public class TextSkinsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void labelFloatsOnFocusAndText() throws Exception {
         FxPlatform.runAndWait(() -> {
             var field = new TextField();
@@ -358,7 +358,7 @@ public class TextSkinsTest {
 
     // Compose's TextField floats the label on FastSpatial, there 0.2 s in, the Views scheme on Views' 400 ms
     // emphasized curve, still moving then
-    @Test
+    @TestFx
     public void labelFloatsOnTheSchemesMotion() throws Exception {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
             FxPlatform.runAndWait(() -> {
@@ -391,7 +391,7 @@ public class TextSkinsTest {
 
     // Compose's OutlinedTextField fades the label's colour and the outline's on FastEffects and widens the outline on
     // FastSpatial, the Views scheme fades both in 150 ms. A JavaFX transition runs on a showing node only.
-    @Test
+    @TestFx
     public void labelAndOutlineFadeOnFocus() throws Exception {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
             var field = showFloating(scheme, MobileTheme.Animations.FULL);
@@ -416,7 +416,7 @@ public class TextSkinsTest {
         }
     }
 
-    @Test
+    @TestFx
     public void labelAndOutlineAtOnceWithoutAnimations() throws Exception {
         var field = showFloating(MobileTheme.AndroidMotion.STANDARD, MobileTheme.Animations.OFF);
         FxPlatform.runAndWait(() -> {
@@ -430,7 +430,7 @@ public class TextSkinsTest {
 
     // Compose's OutlinedTextField with a label is the 56 dp field and the label's upper half above it
     // (topPaddingForLabelCutout), so nothing of the label lies outside the field
-    @Test
+    @TestFx
     public void androidLabelOverhangInsideTheField() throws Exception {
         FxPlatform.runAndWait(() -> {
             var labelled = new TextField("Ada");
@@ -455,7 +455,7 @@ public class TextSkinsTest {
     }
 
     // Material's outlined field, which the pickers have around their text and buttons
-    @Test
+    @TestFx
     public void androidFieldsAreAsTallAsTheTextField() throws Exception {
         FxPlatform.runAndWait(() -> {
             var controls = new Control[]{new TextField(), new PasswordField(), new ComboBox<String>(), new ChoiceBox<String>(),
@@ -468,7 +468,7 @@ public class TextSkinsTest {
     }
 
     // a FormField's field is the plain outlined field, its text as far in
-    @Test
+    @TestFx
     public void androidFormFieldIsThePlainField() throws Exception {
         var plain = FxPlatform.runAndWait(() -> new TextField("Ada"));
         var form = FxPlatform.runAndWait(() -> new FormField("Name", "Ada"));
@@ -482,7 +482,7 @@ public class TextSkinsTest {
         });
     }
 
-    @Test
+    @TestFx
     public void iosKeepsThePrompt() throws Exception {
         FxPlatform.runAndWait(() -> {
             var field = new TextField();
@@ -496,7 +496,7 @@ public class TextSkinsTest {
 
     // UITextField's rounded rect of iOS 27: 34 pt inside the 44 pt target, radius 5, an outline of one pixel at 3x,
     // the text 7 pt in
-    @Test
+    @TestFx
     public void iosRectInsideTheTarget() throws Exception {
         var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
         var password = FxPlatform.runAndWait(PasswordField::new);
@@ -558,7 +558,7 @@ public class TextSkinsTest {
     }
 
     // UIDatePicker's compact date: a rect of 36 pt in the target around the text, 11 pt beside it, without an arrow
-    @Test
+    @TestFx
     public void iosDatePickerIsACompactDate() throws Exception {
         FxPlatform.runAndWait(() -> {
             var date = new DatePicker(LocalDate.of(2026, 10, 11));
@@ -583,7 +583,7 @@ public class TextSkinsTest {
         });
     }
 
-    @Test
+    @TestFx
     public void passwordMaskedWithThePhonesDot() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

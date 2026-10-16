@@ -3,7 +3,6 @@ package us.hebi.mobile.ui.controls;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.time.Month;
@@ -28,7 +27,7 @@ public class WheelDatePickerTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void wheelsInLocaleOrder() {
         FxPlatform.runAndWait(() -> {
             var picker = new WheelDatePicker(LocalDate.of(2026, 10, 12));
@@ -54,7 +53,7 @@ public class WheelDatePickerTest {
     }
 
     // the system's medium date in place of the JDK's, here the US's with the month first
-    @Test
+    @TestFx
     public void wheelsInSystemOrder() {
         var format = Locale.getDefault(Locale.Category.FORMAT);
         try {
@@ -71,7 +70,7 @@ public class WheelDatePickerTest {
         }
     }
 
-    @Test
+    @TestFx
     public void dayClampsToMonth() {
         FxPlatform.runAndWait(() -> {
             var picker = new WheelDatePicker(LocalDate.of(2024, 1, 30));
@@ -93,7 +92,7 @@ public class WheelDatePickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void monthsAndDaysGoAround() {
         FxPlatform.runAndWait(() -> {
             // UIDatePicker: January follows December and 1 follows 31, the years end
@@ -124,7 +123,7 @@ public class WheelDatePickerTest {
         });
     }
 
-    @Test
+    @TestFx
     public void minAndMax() {
         FxPlatform.runAndWait(() -> {
             var picker = new WheelDatePicker(LocalDate.of(2026, 10, 12));

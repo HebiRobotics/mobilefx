@@ -1,6 +1,5 @@
 package us.hebi.mobile.ui.controls;
 
-import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -25,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class TextRoleTest {
 
-    @Test
+    @TestFx
     public void cssAgreesWithTextRole() throws IOException {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
             var seen = EnumSet.noneOf(TextRole.class);
@@ -47,7 +46,7 @@ public class TextRoleTest {
 
     // An absolute font size only in a rule that also has the role's style class, as the type mixin of _type.scss
     // writes it. A relative one (em, %) follows the role of the text it is in.
-    @Test
+    @TestFx
     public void cssSizesTextByRole() throws IOException {
         var problems = new ArrayList<String>();
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
@@ -64,7 +63,7 @@ public class TextRoleTest {
 
     // No font size in Java but the role sizes of FontScaleSheet, the copies of a node's font and the font loader's
     // nominal size
-    @Test
+    @TestFx
     public void javaSizesNoText() throws IOException {
         var problems = new ArrayList<String>();
         var sources = Path.of("src", "main", "java");

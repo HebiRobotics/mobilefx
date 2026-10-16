@@ -52,7 +52,7 @@ public class JoystickTest {
         FxPlatform.runAndWait(() -> MobileTheme.setSystemHaptics(null));
     }
 
-    @Test
+    @TestFx
     public void sizesFromTheStylesheet() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var stick = FxPlatform.runAndWait(Joystick::new);
@@ -147,7 +147,7 @@ public class JoystickTest {
         }
     }
 
-    @Test
+    @TestFx
     public void axisLockIsAPill() throws Exception {
         var stick = FxPlatform.runAndWait(Joystick::new);
         FxPlatform.runAndWait(() -> stick.setAxis(Joystick.Axis.HORIZONTAL));
@@ -190,7 +190,7 @@ public class JoystickTest {
         });
     }
 
-    @Test
+    @TestFx
     public void sizeClasses() throws Exception {
         var small = FxPlatform.runAndWait(Joystick::new);
         var large = FxPlatform.runAndWait(Joystick::new);
@@ -237,7 +237,7 @@ public class JoystickTest {
         FxPlatform.runAndWait(() -> assertEquals(new Point2D(0, 0), thumbOffset(stick), "at the lift"));
     }
 
-    @Test
+    @TestFx
     public void dynamicStickAppearsUnderTheFinger() throws Exception {
         var stick = FxPlatform.runAndWait(Joystick::new);
         FxPlatform.runAndWait(() -> {

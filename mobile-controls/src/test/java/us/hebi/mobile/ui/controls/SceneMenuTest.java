@@ -62,7 +62,6 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.MobileRoot.Layer;
 import us.hebi.mobile.ui.controls.motion.SpringTransition;
 import us.hebi.mobile.ui.controls.motion.SpringTransitions;
@@ -121,7 +120,7 @@ public class SceneMenuTest {
     }
 
     // plan B.57 section 2: the two tests that pin the rule
-    @Test
+    @TestFx
     public void rootShowsTheMenuInTheSceneAndNoRootInAWindow() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
@@ -165,7 +164,7 @@ public class SceneMenuTest {
     }
 
     // the container as large as the stock menu's, with the same rows at the same places in it
-    @Test
+    @TestFx
     public void sameSizeAndRowsAsTheStockMenu() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : KINDS) {
@@ -222,7 +221,7 @@ public class SceneMenuTest {
 
     // A ComboBox's list under a root is the list of its window, as large and with the same rows. The container's
     // fill and shadow are the menu's, and the box keeps the focus, which it would hide its list without.
-    @Test
+    @TestFx
     public void comboBoxListAsInItsWindow() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var what = platform + " ComboBox";
@@ -271,7 +270,7 @@ public class SceneMenuTest {
     }
 
     // A tap on a row picks it and closes the list. The list takes no focus, from the box, an editor or another control.
-    @Test
+    @TestFx
     public void comboBoxTapPicksWithoutTheFocus() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (boolean editable : new boolean[]{false, true}) {
@@ -309,7 +308,7 @@ public class SceneMenuTest {
 
     // A list longer than its ten rows opens on the selected item, scrolls under a finger that picks nothing, and is
     // as tall as the room that the keyboard leaves
-    @Test
+    @TestFx
     public void comboBoxListScrollsInItsRoom() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var what = platform + " ComboBox";
@@ -353,7 +352,7 @@ public class SceneMenuTest {
     }
 
     // A finger on a list that a fling took past its end catches it there and picks nothing, the next tap picks
-    @Test
+    @TestFx
     public void comboBoxListCaughtPastItsEndPicksNothing() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var what = platform + " ComboBox";
@@ -423,7 +422,7 @@ public class SceneMenuTest {
     }
 
     // PopupsTest.comboBoxKeepsItsWidthWhenItOpens for a list in the scene, which the box does not measure itself by
-    @Test
+    @TestFx
     public void comboBoxKeepsItsWidthWhenItOpens() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             // a row much wider than the box, and rows about as wide as it
@@ -462,7 +461,7 @@ public class SceneMenuTest {
 
     // A box that moves out from under its root shows the same list or calendar in the stock window, and in the
     // scene again when it is back, whichever of the two showed it first
-    @Test
+    @TestFx
     public void listAndCalendarMoveBetweenTheSceneAndTheirWindow() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : List.of("ComboBox", "ComboBox window first", "DatePicker", "DatePicker window first")) {
@@ -514,7 +513,7 @@ public class SceneMenuTest {
     // A DatePicker's calendar under a root is the calendar of its window, as large and at the same place from the
     // field, with the menu's fill and shadow. A chevron keeps it open, a pick sets the date and closes it, and the
     // focus stays where it was.
-    @Test
+    @TestFx
     public void datePickerCalendarAsInItsWindow() throws Exception {
         for (MobileOs platform : COMPACT) {
             var what = platform + " DatePicker";
@@ -584,7 +583,7 @@ public class SceneMenuTest {
     // A calendar cannot shrink: without room on either side of its field it keeps its height and lies over the
     // field, inside the root and above the keyboard. In a root narrower than it its days shrink to the root's width
     // less the margins. A picker with a day cell factory keeps the stock calendar in its window.
-    @Test
+    @TestFx
     public void datePickerCalendarKeepsItsHeight() throws Exception {
         for (MobileOs platform : COMPACT) {
             var what = platform + " DatePicker";
@@ -640,7 +639,7 @@ public class SceneMenuTest {
     }
 
     // The keyboard stays and the calendar lies above it. Android's dialog takes it down (DatePickerDialogTest).
-    @Test
+    @TestFx
     public void calendarStaysAboveTheKeyboard() throws Exception {
         for (MobileOs platform : COMPACT) {
             var what = platform + " DatePicker";
@@ -685,7 +684,7 @@ public class SceneMenuTest {
     // A finger that rests on a control with a ContextMenu opens it in the scene at the finger, once, also when the
     // glass asks for it too, and its lift fires nothing. A tap fires the control and opens nothing, and a text
     // field keeps the long press for its own menu.
-    @Test
+    @TestFx
     public void longPressOpensAControlsContextMenu() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var what = platform + " long press";
@@ -749,7 +748,7 @@ public class SceneMenuTest {
     // An app's ContextMenu on a control below a root: a request shows its items in the scene at the request's point
     // and opens no window, the menu's own onShowing, onShown, onHiding and onHidden run in that order, back and a
     // chosen row close it, and its control leaving the scene takes it along. Without a root the stock window shows.
-    @Test
+    @TestFx
     public void contextMenuOfAControlShowsInTheScene() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var what = platform + " ContextMenu";
@@ -865,7 +864,7 @@ public class SceneMenuTest {
 
     // What an app calls in place of menu.show(node, x, y): any node below a root, at a point of the scene. An empty
     // menu shows nothing, as the stock one, and without a root the stock window shows.
-    @Test
+    @TestFx
     public void appShowsAContextMenuInTheScene() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var what = platform + " SceneMenu.show";
@@ -918,7 +917,7 @@ public class SceneMenuTest {
     }
 
     // plan B.57 section 4 (a) to (c) for a menu, on real pulses
-    @Test
+    @TestFx
     public void menuNeverLaysOutOrRestylesThePageOrAnotherLayer() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
@@ -1018,7 +1017,7 @@ public class SceneMenuTest {
     // UIMenu over the capsule that the iOS theme draws 5 pt inside the control, down from its top in the upper half
     // of the root and up from its bottom in the lower half. Material's below the control, above it without room.
     // 8 px from the root's sides, inside the safe area and above the keyboard, and it follows its control.
-    @Test
+    @TestFx
     public void placedAtItsControlInsideTheRoot() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
@@ -1113,7 +1112,7 @@ public class SceneMenuTest {
     }
 
     // taller than its room it fills the room, scrolls with a finger that picks nothing, and opens on the selected item
-    @Test
+    @TestFx
     public void tallMenuScrollsInItsRoom() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : KINDS) {
@@ -1171,7 +1170,7 @@ public class SceneMenuTest {
 
     // A flick goes on after the lift as far as the same flick takes a page of the theme, UIScrollView's decay or
     // OverScroller's spline, also under reduced motion as a page's. A slow lift leaves the rows where they are.
-    @Test
+    @TestFx
     public void flickCoastsAsFarAsAPage() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : KINDS) {
@@ -1218,7 +1217,7 @@ public class SceneMenuTest {
     }
 
     // A press on rows that are on their way stops them where they are and chooses nothing, the next tap chooses
-    @Test
+    @TestFx
     public void pressCatchesAFlingAndChoosesNothing() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : KINDS) {
@@ -1264,7 +1263,7 @@ public class SceneMenuTest {
 
     // A fling that reaches an end carries its speed past it: UIScrollView's bounce on iOS, EdgeEffect's stretch on
     // Android, and back to the end
-    @Test
+    @TestFx
     public void flingIntoAnEndBouncesOrStretches() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : KINDS) {
@@ -1320,7 +1319,7 @@ public class SceneMenuTest {
 
     // A tap beside the menu closes it and goes no further, nor does a drag from there scroll the page. A ChoiceBox's
     // in the Android theme passes the tap on, as the exposed dropdown menu does (PopupsTest.outsideTapOnlyCloses).
-    @Test
+    @TestFx
     public void outsideTapOnlyCloses() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
@@ -1378,7 +1377,7 @@ public class SceneMenuTest {
 
     // 10 px beside the container, over a button of the page: the press acts on the button or closes the menu,
     // never both and never neither (plan section 4 (d))
-    @Test
+    @TestFx
     public void pressTenPixelsBesideTheMenu() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
@@ -1415,7 +1414,7 @@ public class SceneMenuTest {
     }
 
     // The box under a menu without a scrim closes it with its own tap, and opens it with the next
-    @Test
+    @TestFx
     public void tapOnTheBoxOfAnOpenMenuCloses() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
@@ -1436,7 +1435,7 @@ public class SceneMenuTest {
     // UIMenu opens at the press and takes that finger: the row it slides over is lit and the one it lifts on chosen,
     // and a lift beside the menu leaves it open. Android's opens at the lift on the button. A SplitMenuButton's arrow
     // is that button.
-    @Test
+    @TestFx
     public void menuButtonTouchTakesTheFinger() throws Exception {
         for (String kind : List.of("MenuButton", "SplitMenuButton")) {
             menuButtonTouchTakesTheFinger(kind);
@@ -1511,7 +1510,7 @@ public class SceneMenuTest {
 
     // A SplitMenuButton's label is a button: armed under the finger, it fires the action at the lift and opens no
     // menu, and lets go of a finger that leaves it. The arrow opens the menu and fires nothing.
-    @Test
+    @TestFx
     public void splitMenuButtonLabelFiresItsAction() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var fired = new ArrayList<String>();
@@ -1559,7 +1558,7 @@ public class SceneMenuTest {
     }
 
     // a tap on a row acts once and closes, on a ChoiceBox it selects, and a disabled row does nothing
-    @Test
+    @TestFx
     public void tapOnARowChoosesOnce() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var fired = new ArrayList<String>();
@@ -1607,7 +1606,7 @@ public class SceneMenuTest {
     }
 
     // a section's title is a lower row in smaller type that is a text to a screen reader, and a tap chooses nothing
-    @Test
+    @TestFx
     public void titleIsACaptionAboveItsRows() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var fired = new ArrayList<String>();
@@ -1643,7 +1642,7 @@ public class SceneMenuTest {
     // a checked item's mark: UIMenu's checkmark 23 pt into the row before the text, Material's radio button and check
     // box ending 37 dp before the row's end after it; the text where the title's starts. A ChoiceBox's choice on
     // Android has no mark.
-    @Test
+    @TestFx
     public void marksBeforeTheTextOnIosAndAtTheEndOnAndroid() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var button = (MenuButton) control(platform, "MenuButton");
@@ -1693,7 +1692,7 @@ public class SceneMenuTest {
     // a ChoiceBox's titled groups break as a menu's: the line, then the title as a menu's section title. Without
     // titles (-mobile-group-titles false) only the line parts them, in Material's 4 + 1 + 4 dp band on Android and
     // UIMenu's 10 + 1 + 10 pt on iOS.
-    @Test
+    @TestFx
     public void choiceBoxGroupsBreakAsAMenusOrByTheLineAlone() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var button = (MenuButton) control(platform, "MenuButton");
@@ -1764,7 +1763,7 @@ public class SceneMenuTest {
     }
 
     // back and Escape through the root, and a navigation
-    @Test
+    @TestFx
     public void backEscapeAndANavigationCloseIt() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
@@ -1795,7 +1794,7 @@ public class SceneMenuTest {
     }
 
     // a control that leaves the scene takes its menu along, by itself or with the page it is on
-    @Test
+    @TestFx
     public void closesWhenItsControlLeavesTheScene() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
@@ -1824,7 +1823,7 @@ public class SceneMenuTest {
     }
 
     // a root that is in no scene has none to watch for a press beside an Android dropdown
-    @Test
+    @TestFx
     public void showsOnARootWithoutAScene() {
         FxPlatform.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.ANDROID);
@@ -1842,7 +1841,7 @@ public class SceneMenuTest {
 
     // UIMenu's spring from its control and back, Material's expansion from the control's edge and its fade out,
     // none under reduced motion
-    @Test
+    @TestFx
     public void opensAndClosesWithMotionUnlessReduced() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
@@ -1911,7 +1910,7 @@ public class SceneMenuTest {
     }
 
     // a Menu's row shows its items in place, under a row that leads back
-    @Test
+    @TestFx
     public void submenuShowsInPlace() throws Exception {
         var fired = new ArrayList<String>();
         var more = new Menu("More", null, new MenuItem("Inner"), new MenuItem("Other"));
@@ -1952,7 +1951,7 @@ public class SceneMenuTest {
 
     // the row that leads back is first, a button with the submenu's title after the theme's back glyph, and a Menu
     // without items is dimmed and opens nothing, as UIMenu's
-    @Test
+    @TestFx
     public void submenuUnderAHeaderThatLeadsBack() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             boolean ios = platform == MobileOs.IOS;
@@ -2000,7 +1999,7 @@ public class SceneMenuTest {
     }
 
     // UIMenu's spring takes the card from its height to the submenu's while the rows cross-fade
-    @Test
+    @TestFx
     public void submenuRowsCrossFadeAndTheCardFollows() throws Exception {
         var more = new Menu("More", null, IntStream.rangeClosed(1, 6).mapToObj(i -> new MenuItem("Inner " + i)).toArray(MenuItem[]::new));
         var button = (MenuButton) control(MobileOs.IOS, "MenuButton");
@@ -2030,7 +2029,7 @@ public class SceneMenuTest {
         });
     }
 
-    @Test
+    @TestFx
     public void rolesForAScreenReader() throws Exception {
         var choice = control(MobileOs.IOS, "ChoiceBox");
         var page = page(choice, 100, 60);
@@ -2055,7 +2054,7 @@ public class SceneMenuTest {
     }
 
     // a screen reader's double tap (FIRE) on a row chooses it as a tap, on the scrim closes the menu
-    @Test
+    @TestFx
     public void readerChoosesARowAndDismissesThePopup() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var fired = new ArrayList<String>();
@@ -2102,7 +2101,7 @@ public class SceneMenuTest {
     }
 
     // a disabled item reads dimmed, a section's caption, which is a disabled item, does not
-    @Test
+    @TestFx
     public void disabledRowForAScreenReader() throws Exception {
         var button = (MenuButton) control(MobileOs.IOS, "MenuButton");
         FxPlatform.runAndWait(() -> {
@@ -2430,9 +2429,14 @@ public class SceneMenuTest {
         return ((javafx.scene.control.Label) row.lookup(".label")).getText();
     }
 
-    // relative to the box
+    // relative to the box, without the sign of a zero that a window's place in the screen leaves
     private static String describe(Bounds bounds, Bounds box) {
-        return String.format("%.1f,%.1f %.1fx%.1f", bounds.getMinX() - box.getMinX(), bounds.getMinY() - box.getMinY(), bounds.getWidth(), bounds.getHeight());
+        return String.format("%.1f,%.1f %.1fx%.1f", tenths(bounds.getMinX() - box.getMinX()), tenths(bounds.getMinY() - box.getMinY()),
+                bounds.getWidth(), bounds.getHeight());
+    }
+
+    private static double tenths(double value) {
+        return Math.round(value * 10) / 10.0 + 0.0;
     }
 
     private static boolean isInside(Node node, Node parent) {

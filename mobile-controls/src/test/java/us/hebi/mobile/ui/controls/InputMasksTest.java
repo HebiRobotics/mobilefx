@@ -4,7 +4,6 @@ import javafx.scene.Node;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
 
@@ -25,7 +24,7 @@ public class InputMasksTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void separatorsComeWithTheNextCharacter() {
         FxPlatform.runAndWait(() -> {
             var field = masked(InputMasks.card());
@@ -41,7 +40,7 @@ public class InputMasksTest {
         });
     }
 
-    @Test
+    @TestFx
     public void pasteFillsTheSlots() {
         FxPlatform.runAndWait(() -> {
             var field = masked(InputMasks.card());
@@ -53,7 +52,7 @@ public class InputMasksTest {
         });
     }
 
-    @Test
+    @TestFx
     public void amexInItsOwnGroups() {
         FxPlatform.runAndWait(() -> {
             var field = masked(InputMasks.card());
@@ -68,7 +67,7 @@ public class InputMasksTest {
         });
     }
 
-    @Test
+    @TestFx
     public void groupsChangeWithThePrefix() {
         FxPlatform.runAndWait(() -> {
             var field = masked(InputMasks.card());
@@ -87,7 +86,7 @@ public class InputMasksTest {
         });
     }
 
-    @Test
+    @TestFx
     public void caretStaysAfterTheSameCharacter() {
         FxPlatform.runAndWait(() -> {
             var field = masked(InputMasks.card());
@@ -103,7 +102,7 @@ public class InputMasksTest {
         });
     }
 
-    @Test
+    @TestFx
     public void backspaceOverASeparatorTakesTheCharacterBefore() {
         FxPlatform.runAndWait(() -> {
             var field = masked(InputMasks.card());
@@ -122,7 +121,7 @@ public class InputMasksTest {
         });
     }
 
-    @Test
+    @TestFx
     public void ibanTakesLettersAndDigitsWhereTheyFit() {
         FxPlatform.runAndWait(() -> {
             var field = masked(InputMasks.iban());
@@ -137,7 +136,7 @@ public class InputMasksTest {
         });
     }
 
-    @Test
+    @TestFx
     public void patternWithDigitsInItsSeparators() {
         FxPlatform.runAndWait(() -> {
             var field = masked(InputMasks.pattern("+1 (###) ###-####"));
@@ -150,7 +149,7 @@ public class InputMasksTest {
         });
     }
 
-    @Test
+    @TestFx
     public void valueWithoutSeparators() {
         FxPlatform.runAndWait(() -> {
             var form = new FormField("Card", "4111111111111111");
@@ -164,7 +163,7 @@ public class InputMasksTest {
         });
     }
 
-    @Test
+    @TestFx
     public void phoneTakesWhatThePhonePadTypes() {
         FxPlatform.runAndWait(() -> {
             var field = masked(InputMasks.phone());
@@ -188,7 +187,7 @@ public class InputMasksTest {
         });
     }
 
-    @Test
+    @TestFx
     public void phonePasteLandsUnchanged() {
         FxPlatform.runAndWait(() -> {
             var field = masked(InputMasks.phone());
@@ -204,7 +203,7 @@ public class InputMasksTest {
         });
     }
 
-    @Test
+    @TestFx
     public void phoneCutAfterFifteenDigits() {
         FxPlatform.runAndWait(() -> {
             var field = masked(InputMasks.phone());
@@ -215,7 +214,7 @@ public class InputMasksTest {
         });
     }
 
-    @Test
+    @TestFx
     public void phoneValueIsThePlusAndTheDigits() {
         FxPlatform.runAndWait(() -> {
             var form = new FormField("Phone", "+41 79 123 45 67");
@@ -233,7 +232,7 @@ public class InputMasksTest {
         });
     }
 
-    @Test
+    @TestFx
     public void keyboardForTheSlots() {
         var asked = new HashMap<Node, MobileTheme.Keys>();
         try {

@@ -1,5 +1,6 @@
 package us.hebi.mobile.ui.controls;
 
+import com.sun.javafx.tk.Toolkit;
 import javafx.animation.AnimationTimer;
 import javafx.animation.PauseTransition;
 import javafx.application.ConditionalFeature;
@@ -8,6 +9,11 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
+import java.lang.reflect.AccessibleObject;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Callable;
@@ -16,6 +22,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -71,6 +78,9 @@ public class FxPlatform {
             stage.setScene(scene);
             stage.setWidth(width);
             stage.setHeight(height);
+            // in the headless screen of 1000 x 1000, whose window draws past its edge into an IndexOutOfBoundsException
+            stage.setX(0);
+            stage.setY(0);
             stage.show();
             return scene;
         });
@@ -109,9 +119,16 @@ public class FxPlatform {
     }
 
     /**
-     * Returns once the queued events have been handled and the pulses they caused have run
+     * Returns once the queued events have been handled and the pulses they caused have run. In a {@link TestFx} it
+     * steps that many frames at once.
      */
     public static void waitForEvents() {
+        if (Platform.isFxApplicationThread()) {
+            for (int i = 0; i < PULSE_ROUNDS; i++) {
+                frame();
+            }
+            return;
+        }
         runAndWait(() -> {
         });
         var done = new CompletableFuture<Void>();
@@ -142,6 +159,11 @@ public class FxPlatform {
      * before it has outlasted, however late the pulses come
      */
     public static void waitOut(Duration duration) {
+        if (Platform.isFxApplicationThread()) {
+            advance(duration);
+            frame();
+            return;
+        }
         var done = new CompletableFuture<Void>();
         runAndWait(() -> {
             var pause = new PauseTransition(duration);
@@ -184,6 +206,15 @@ public class FxPlatform {
      * Polls the condition on the calling thread, which must therefore not be the FX thread
      */
     public static void waitFor(long timeout, TimeUnit unit, Callable<Boolean> condition) throws Exception {
+        if (Platform.isFxApplicationThread()) {
+            for (long stepped = 0; !Boolean.TRUE.equals(condition.call()); stepped += FRAME_NANOS) {
+                if (stepped > unit.toNanos(timeout)) {
+                    throw new TimeoutException("condition not met within " + timeout + " " + unit.toString().toLowerCase() + " of stepped time");
+                }
+                frame();
+            }
+            return;
+        }
         long deadline = System.nanoTime() + unit.toNanos(timeout);
         while (!Boolean.TRUE.equals(condition.call())) {
             if (System.nanoTime() > deadline) {
@@ -198,6 +229,7 @@ public class FxPlatform {
      * pulses about 18 times in 300 ms.
      */
     public static int countPulses(Scene scene, Duration duration) throws InterruptedException {
+        offFxThread();
         var pulses = new AtomicInteger();
         Runnable pulsed = pulses::incrementAndGet;
         runAndWait(() -> scene.addPostLayoutPulseListener(pulsed));
@@ -239,6 +271,86 @@ public class FxPlatform {
         }
     }
 
+    /**
+     * Steps the frames of the duration at once, in a {@link TestFx}: each moves the controls' timers on by 1/60 s, runs
+     * the actions queued so far and then the pulse that was asked for, which moves the animations on by as much
+     */
+    public static void advance(Duration duration) {
+        if (!Platform.isFxApplicationThread()) {
+            throw new IllegalStateException("steps the time of a @TestFx only");
+        }
+        for (long stepped = 0; stepped < Math.round(duration.toMillis() * 1e6); stepped += FRAME_NANOS) {
+            frame();
+        }
+    }
+
+    /**
+     * Whether the pulses of a {@link TestFx} run only when it steps them, not also from the toolkit's timer whenever a
+     * nested loop of runQueued lets them in. On the FX thread.
+     */
+    static void holdPulses(boolean hold) {
+        if (hold) {
+            // a pulse already queued would let go of the hold as it ends
+            runQueued();
+        }
+        held = hold;
+        hold();
+    }
+
+    // the toolkit posts no pulse while it believes one is running
+    private static void hold() {
+        try {
+            ((AtomicBoolean) PULSE_RUNNING.get(Toolkit.getToolkit())).set(held);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void frame() {
+        Clock.advance(FRAME_NANOS);
+        runQueued();
+        try {
+            var toolkit = Toolkit.getToolkit();
+            if (ANIMATION_RUNNABLE.get(toolkit) != null || PULSE_REQUESTED.getBoolean(NEXT_PULSE_REQUESTED.get(toolkit))) {
+                try {
+                    ANIMATION_PULSE.invoke(toolkit, false);
+                } catch (InvocationTargetException e) {
+                    if (!isHeadlessClearRect(e.getCause())) {
+                        throw e;
+                    }
+                    // the window kept its old bounds in this pulse, as with the toolkit's own, the next one tries again
+                    toolkit.requestNextPulse();
+                }
+            }
+            hold();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        runQueued();
+    }
+
+    // A window that shrinks while it reaches past the headless screen of 1000 x 1000, e.g. a popup at its edge, clears its
+    // old area in a frame buffer of that width without clipping it (HeadlessWindow.clearRect, JavaFX 27). The
+    // toolkit's own pulses log it and go on.
+    private static boolean isHeadlessClearRect(Throwable error) {
+        return error instanceof IndexOutOfBoundsException && Arrays.stream(error.getStackTrace())
+                .anyMatch(frame -> frame.getClassName().equals("com.sun.glass.ui.headless.HeadlessWindow") && frame.getMethodName().equals("clearRect"));
+    }
+
+    // the actions that runLater queued so far, in a nested loop that ends with the one queued last
+    private static void runQueued() {
+        var key = new Object();
+        Platform.runLater(() -> Platform.exitNestedEventLoop(key, null));
+        Platform.enterNestedEventLoop(key);
+    }
+
+    // a wait on the clock would block the pulses it waits for
+    private static void offFxThread() {
+        if (Platform.isFxApplicationThread()) {
+            throw new IllegalStateException("waits on the wall clock, which a @TestFx cannot");
+        }
+    }
+
     private static RuntimeException unchecked(Throwable error) {
         if (error instanceof RuntimeException runtime) {
             return runtime;
@@ -253,6 +365,31 @@ public class FxPlatform {
     private static Stage stage;
 
     private static final int PULSE_ROUNDS = 2;
+    private static final long FRAME_NANOS = 1_000_000_000L / 60;
+    // QuantumToolkit's pulse without the rendering: the animations, then the scenes; and whether one is due, a running
+    // animation or a scene that asked for one
+    private static final Method ANIMATION_PULSE;
+    private static final Field ANIMATION_RUNNABLE;
+    private static final Field NEXT_PULSE_REQUESTED;
+    private static final Field PULSE_REQUESTED;
+    private static final Field PULSE_RUNNING;
+    private static boolean held;
+
+    static {
+        try {
+            var quantum = Class.forName("com.sun.javafx.tk.quantum.QuantumToolkit");
+            ANIMATION_PULSE = quantum.getDeclaredMethod("pulse", boolean.class);
+            ANIMATION_RUNNABLE = quantum.getDeclaredField("animationRunnable");
+            NEXT_PULSE_REQUESTED = quantum.getDeclaredField("nextPulseRequested");
+            PULSE_REQUESTED = Class.forName("com.sun.javafx.tk.quantum.QuantumToolkit$PulseTask").getDeclaredField("isRunning");
+            PULSE_RUNNING = quantum.getDeclaredField("pulseRunning");
+            for (var member : new AccessibleObject[]{ANIMATION_PULSE, ANIMATION_RUNNABLE, NEXT_PULSE_REQUESTED, PULSE_REQUESTED, PULSE_RUNNING}) {
+                member.setAccessible(true);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
     private static final int POLL_INTERVAL_MILLIS = 50;
     private static final int FX_TIMEOUT_MILLIS = 10_000;
 

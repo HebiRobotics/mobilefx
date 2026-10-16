@@ -42,7 +42,7 @@ public class SkeletonTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void fillsStandInForTextAndImages() throws Exception {
         var content = new Content();
         var skeleton = FxPlatform.runAndWait(() -> new Skeleton(content.box));
@@ -74,7 +74,7 @@ public class SkeletonTest {
         });
     }
 
-    @Test
+    @TestFx
     public void loadedRestoresTheContent() throws Exception {
         var content = new Content();
         var skeleton = FxPlatform.runAndWait(() -> new Skeleton(content.box));
@@ -158,7 +158,7 @@ public class SkeletonTest {
         assertTrue(FxPlatform.countPulses(scene, Duration.millis(300)) > 0, "with motion again");
     }
 
-    @Test
+    @TestFx
     public void tapsReachTheContent() throws Exception {
         var content = new Content();
         var skeleton = FxPlatform.runAndWait(() -> new Skeleton(content.box));
@@ -182,7 +182,7 @@ public class SkeletonTest {
     }
 
     // a canvas over the viewport and not the whole list, which keeps its size while it scrolls
-    @Test
+    @TestFx
     public void canvasCoversTheViewportOnly() throws Exception {
         var skeleton = FxPlatform.runAndWait(() -> new Skeleton(rows(40)));
         FxPlatform.runAndWait(() -> skeleton.setLoading(true));
@@ -212,7 +212,7 @@ public class SkeletonTest {
     }
 
     // what the canvas shows after a scroll, which moves the skeleton without laying it out
-    @Test
+    @TestFx
     public void fillsFollowAScroll() throws Exception {
         var skeleton = FxPlatform.runAndWait(() -> new Skeleton(rows(40)));
         FxPlatform.runAndWait(() -> skeleton.setLoading(true));

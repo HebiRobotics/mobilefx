@@ -9,7 +9,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -26,7 +25,7 @@ public class ColorGridTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void tapPicks() throws Exception {
         FxPlatform.runAndWait(() -> {
             var grid = new ColorGrid();

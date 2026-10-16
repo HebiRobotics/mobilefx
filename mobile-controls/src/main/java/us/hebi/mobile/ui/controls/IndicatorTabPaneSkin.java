@@ -640,8 +640,8 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     private final DragVelocity finger = new DragVelocity(Orientation.HORIZONTAL);
     private boolean swiping;
     private int swipeFrom;
-    // System.nanoTime, a test's own clock in its place
-    LongSupplier nanoTime = System::nanoTime;
+    // the Clock's, a test's own clock in its place
+    LongSupplier nanoTime = Clock::nanos;
 
     // of the index, about 0.1 px of a 100 px tab
     private static final double PRECISION = 0.001;

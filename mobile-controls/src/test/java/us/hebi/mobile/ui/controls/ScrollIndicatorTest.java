@@ -43,7 +43,7 @@ public class ScrollIndicatorTest {
         FxPlatform.waitOut(Duration.seconds(1));
     }
 
-    @Test
+    @TestFx
     public void scrollPaneShowsItDuringADrag() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var rows = new VBox();
@@ -58,7 +58,7 @@ public class ScrollIndicatorTest {
         }
     }
 
-    @Test
+    @TestFx
     public void listViewShowsItDuringADrag() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var list = new ListView<String>();
@@ -70,7 +70,7 @@ public class ScrollIndicatorTest {
     }
 
     // a pane that scrolls sideways, e.g. a row of chips: its bar lies along the bottom edge, the finger goes left
-    @Test
+    @TestFx
     public void horizontalScrollPaneShowsItDuringADrag() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             String what = platform + " sideways";

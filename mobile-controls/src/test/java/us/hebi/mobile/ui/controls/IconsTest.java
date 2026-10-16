@@ -12,7 +12,6 @@ import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.shape.StrokeType;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
@@ -32,7 +31,7 @@ public class IconsTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void oneRegionSizedAndStrokedByTheTheme() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -56,7 +55,7 @@ public class IconsTest {
     }
 
     // M5 12.5l4.5 4.5L19 7.5 with half the stroke around it, not stretched to the box
-    @Test
+    @TestFx
     public void glyphKeepsItsMarginAndItsAspect() {
         FxPlatform.runAndWait(() -> {
             var icon = (Region) Icons.CHECK.create();
@@ -74,7 +73,7 @@ public class IconsTest {
     }
 
     // the circles of INFO and SEARCH are arcs, whose rotation and flags are no lengths
-    @Test
+    @TestFx
     public void arcsScaleWithTheirBox() {
         FxPlatform.runAndWait(() -> {
             var info = (Region) Icons.INFO.create();
@@ -88,7 +87,7 @@ public class IconsTest {
     }
 
     // what is drawn, e.g. the two lines of ADD enclose no area and an inner stroke would leave nothing of them
-    @Test
+    @TestFx
     public void everyGlyphIsDrawnWhereItsBoundsAre() {
         for (Icons glyph : Icons.values()) {
             for (double size : new double[]{24, 30}) {
@@ -120,7 +119,7 @@ public class IconsTest {
     }
 
     // UITabBar's round symbol is 24.3 pt across (iOS 27, iPhone 14 Pro), Material's icon a box of 24 dp
-    @Test
+    @TestFx
     public void tabBarSizes() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {

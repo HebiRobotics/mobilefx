@@ -36,7 +36,7 @@ public class SnackbarTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void edgeByPlatformOnePerHost() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -64,7 +64,7 @@ public class SnackbarTest {
         }
     }
 
-    @Test
+    @TestFx
     public void clearOfTheShellsSafeAreaAndTabBar() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -97,7 +97,7 @@ public class SnackbarTest {
     }
 
     // Views' SnackbarManager with the Views scheme
-    @Test
+    @TestFx
     public void newestWaitsUntilTheOneShowingHasGone() throws Exception {
         var host = FxPlatform.runAndWait(() -> new MobileRoot());
         var scene = FxPlatform.showScene(() -> {
@@ -128,7 +128,7 @@ public class SnackbarTest {
     }
 
     // Compose's SnackbarHostState with its motion schemes, and the banner on iOS
-    @Test
+    @TestFx
     public void eachWaitsItsTurnBehindTheOneShowing() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -183,7 +183,7 @@ public class SnackbarTest {
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !shown(host).contains(snackbar)));
     }
 
-    @Test
+    @TestFx
     public void goesAwayByItself() throws Exception {
         var host = FxPlatform.runAndWait(() -> new MobileRoot());
         FxPlatform.showScene(() -> {

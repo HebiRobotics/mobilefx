@@ -20,7 +20,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -43,7 +42,7 @@ public class AccessibilityTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void iconButton() {
         FxPlatform.runAndWait(() -> {
             var taps = new AtomicInteger();
@@ -62,7 +61,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void listItems() {
         FxPlatform.runAndWait(() -> {
             var taps = new AtomicInteger();
@@ -82,7 +81,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void settingRowsReadAsTheirSwitch() {
         FxPlatform.runAndWait(() -> {
             var wifi = new ListItem(false);
@@ -116,7 +115,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void menuButtonText() {
         FxPlatform.runAndWait(() -> {
             var menu = new MenuButton("_Menu");
@@ -132,7 +131,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void formFieldNamedByItsLabel() {
         FxPlatform.runAndWait(() -> {
             var address = new FormField("Address", "10.0.0.");
@@ -143,7 +142,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void tabsBeforeTheirContent() {
         FxPlatform.runAndWait(() -> {
             var tabs = new TabPane(new Tab("First", new Label("The first tab")), new Tab("Second", new Label("The second")));
@@ -157,7 +156,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void barTitlesAreHeadings() {
         FxPlatform.runAndWait(() -> {
             var bar = new TopAppBar();
@@ -173,7 +172,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void actionSheet() {
         FxPlatform.runAndWait(() -> {
             var runs = new AtomicInteger();
@@ -199,7 +198,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void snackbarAction() {
         FxPlatform.runAndWait(() -> {
             var runs = new AtomicInteger();
@@ -219,7 +218,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void searchBarClearAndCancel() {
         FxPlatform.runAndWait(() -> {
             var search = new SearchBar();
@@ -239,7 +238,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void swipeRowActions() {
         FxPlatform.runAndWait(() -> {
             var runs = new AtomicInteger();
@@ -252,7 +251,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void bottomSheet() {
         FxPlatform.runAndWait(() -> {
             var runs = new AtomicInteger();
@@ -291,7 +290,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void shellTabsAndBack() {
         FxPlatform.runAndWait(() -> {
             var shell = new Shell();
@@ -318,7 +317,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void segmentsChipAndSwitch() {
         FxPlatform.runAndWait(() -> {
             var segments = new SegmentedControl("Day", "Week");
@@ -352,7 +351,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void wheelPicker() {
         FxPlatform.runAndWait(() -> {
             var wheel = new WheelPicker<>(List.of("one", "two", "three"));
@@ -372,7 +371,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void carousel() {
         FxPlatform.runAndWait(() -> {
             var cards = new ArrayList<Node>();
@@ -405,7 +404,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void colorGridSwatches() {
         FxPlatform.runAndWait(() -> {
             var grid = new ColorGrid();
@@ -426,7 +425,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void textOnlyParts() {
         FxPlatform.runAndWait(() -> {
             var badge = new Badge(Badge.Kind.WARNING, "Hot");
@@ -444,7 +443,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void sceneDialog() {
         FxPlatform.runAndWait(() -> {
             var results = new ArrayList<ButtonType>();
@@ -461,7 +460,7 @@ public class AccessibilityTest {
         });
     }
 
-    @Test
+    @TestFx
     public void modalOverlaysHideWhatIsBelow() {
         FxPlatform.runAndWait(() -> {
             var shell = shell();
@@ -496,7 +495,7 @@ public class AccessibilityTest {
     }
 
     // what TalkBack says as a pane appears, its title else Compose's pane title
-    @Test
+    @TestFx
     public void panesAndTheirTitles() {
         FxPlatform.runAndWait(() -> {
             var shell = shell();

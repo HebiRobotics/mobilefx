@@ -6,7 +6,6 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
@@ -27,7 +26,7 @@ public class TopAppBarSearchTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void inPlaceOfTheTitleOnAndroid() {
         FxPlatform.runAndWait(() -> {
             for (var size : TopAppBar.TitleSize.values()) {
@@ -48,7 +47,7 @@ public class TopAppBarSearchTest {
     }
 
     // SearchBarAsTopBarPadding: 8 dp beside the navigation icon and the actions
-    @Test
+    @TestFx
     public void besideTheNavigationAndTheActionsOnAndroid() {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
@@ -72,7 +71,7 @@ public class TopAppBarSearchTest {
         });
     }
 
-    @Test
+    @TestFx
     public void stackedBelowTheLargeTitleOnIos() {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
@@ -93,7 +92,7 @@ public class TopAppBarSearchTest {
     }
 
     // hidesSearchBarWhenScrolling: title and search bar show whole or not at all at rest
-    @Test
+    @TestFx
     public void snapsWithTheTitleOnIos() {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
@@ -106,7 +105,7 @@ public class TopAppBarSearchTest {
         });
     }
 
-    @Test
+    @TestFx
     public void leftOutBelowASmallTitleOnIos() {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
@@ -116,7 +115,7 @@ public class TopAppBarSearchTest {
         });
     }
 
-    @Test
+    @TestFx
     public void scrollsAwayWithTheEnterAlwaysBarOnAndroid() {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
@@ -130,7 +129,7 @@ public class TopAppBarSearchTest {
         });
     }
 
-    @Test
+    @TestFx
     public void removedGivesTheTitleBack() {
         FxPlatform.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);

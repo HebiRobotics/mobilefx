@@ -15,7 +15,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,7 +38,7 @@ public class StepperSkinTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void bothPlatforms() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -50,7 +49,7 @@ public class StepperSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void androidButtonsInsideTheField() throws Exception {
         FxPlatform.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 10, 3);
@@ -69,7 +68,7 @@ public class StepperSkinTest {
     }
 
     // the buttons are smaller than a finger's target, which reaches over their top and bottom edges
-    @Test
+    @TestFx
     public void buttonsAreTakenByTheMinimumTarget() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             double min = platform == MobileOs.IOS ? 44 : 48;
@@ -98,7 +97,7 @@ public class StepperSkinTest {
         }
     }
 
-    @Test
+    @TestFx
     public void buttonsSideBySideAtTheEnd() throws Exception {
         FxPlatform.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 10, 3);
@@ -118,7 +117,7 @@ public class StepperSkinTest {
     }
 
     // UIStepper's minus and plus, Material's remove and add
-    @Test
+    @TestFx
     public void glyphsAreMinusAndPlus() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -134,7 +133,7 @@ public class StepperSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void editablePseudoClass() throws Exception {
         FxPlatform.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 10, 3);
@@ -145,7 +144,7 @@ public class StepperSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void disabledAtABound() throws Exception {
         FxPlatform.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 10, 10);
@@ -167,7 +166,7 @@ public class StepperSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void followsTheRange() throws Exception {
         FxPlatform.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 10, 5);
@@ -196,7 +195,7 @@ public class StepperSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void listBounds() throws Exception {
         FxPlatform.runAndWait(() -> {
             var spinner = new Spinner<String>(FXCollections.observableArrayList("Low", "Mid", "High"));
@@ -209,7 +208,7 @@ public class StepperSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void iosTapStepsWhenItLifts() throws Exception {
         FxPlatform.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 10, 3);
@@ -233,7 +232,7 @@ public class StepperSkinTest {
     }
 
     // UIStepper as measured: 0.654 s to the first step, five more 0.50 s apart, then every 0.10 s, 14 in 4.0 s
-    @Test
+    @TestFx
     public void iosHoldStepsLikeUIStepper() throws Exception {
         FxPlatform.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 1000, 0);
@@ -250,7 +249,7 @@ public class StepperSkinTest {
     }
 
     // as SpinnerSkin does: a step at the press, then after the spinner's initial delay with its repeat delay
-    @Test
+    @TestFx
     public void androidStepsAtThePressAndRepeats() throws Exception {
         FxPlatform.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 1000, 0);
@@ -269,7 +268,7 @@ public class StepperSkinTest {
     }
 
     // the focus would bring up the keyboard of an editable spinner, UIStepper never takes it
-    @Test
+    @TestFx
     public void fingerOnAButtonLeavesTheFocus() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
@@ -301,7 +300,7 @@ public class StepperSkinTest {
     }
 
     // a touch leaves :hover on the button it lifted from
-    @Test
+    @TestFx
     public void androidButtonLooksPressedOnlyWhilePressed() throws Exception {
         FxPlatform.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 10, 3);
@@ -323,7 +322,7 @@ public class StepperSkinTest {
         });
     }
 
-    @Test
+    @TestFx
     public void asksForTheKeysOfItsValues() throws Exception {
         FxPlatform.runAndWait(() -> {
             var asked = new HashMap<Node, MobileTheme.Keys>();

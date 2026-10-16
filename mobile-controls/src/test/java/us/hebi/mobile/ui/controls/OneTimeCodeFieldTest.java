@@ -7,7 +7,6 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,7 +29,7 @@ public class OneTimeCodeFieldTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void digitsGoAfterTheLastOne() {
         FxPlatform.runAndWait(() -> {
             var code = new OneTimeCodeField();
@@ -50,7 +49,7 @@ public class OneTimeCodeFieldTest {
         });
     }
 
-    @Test
+    @TestFx
     public void wholeCodeReplacesTheDigits() {
         FxPlatform.runAndWait(() -> {
             var code = new OneTimeCodeField();
@@ -62,7 +61,7 @@ public class OneTimeCodeFieldTest {
         });
     }
 
-    @Test
+    @TestFx
     public void backspaceTakesTheLastDigit() {
         FxPlatform.runAndWait(() -> {
             var code = new OneTimeCodeField();
@@ -77,7 +76,7 @@ public class OneTimeCodeFieldTest {
         });
     }
 
-    @Test
+    @TestFx
     public void completesOncePerCode() {
         FxPlatform.runAndWait(() -> {
             var code = new OneTimeCodeField(4);
@@ -95,7 +94,7 @@ public class OneTimeCodeFieldTest {
         });
     }
 
-    @Test
+    @TestFx
     public void invalidUntilTheNextEdit() {
         FxPlatform.runAndWait(() -> {
             var code = new OneTimeCodeField();
@@ -108,7 +107,7 @@ public class OneTimeCodeFieldTest {
         });
     }
 
-    @Test
+    @TestFx
     public void fewerBoxesCutTheCode() {
         FxPlatform.runAndWait(() -> {
             var code = new OneTimeCodeField();
@@ -119,7 +118,7 @@ public class OneTimeCodeFieldTest {
         });
     }
 
-    @Test
+    @TestFx
     public void asksForTheCodeKeyboard() {
         var asked = new HashMap<Node, MobileTheme.Keys>();
         try {
@@ -131,7 +130,7 @@ public class OneTimeCodeFieldTest {
         }
     }
 
-    @Test
+    @TestFx
     public void screenReaderGetsTheField() {
         FxPlatform.runAndWait(() -> {
             var code = new OneTimeCodeField();
@@ -141,7 +140,7 @@ public class OneTimeCodeFieldTest {
         });
     }
 
-    @Test
+    @TestFx
     public void themedBoxesWithTheCaretInTheNext() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
             var code = FxPlatform.runAndWait(() -> new OneTimeCodeField());

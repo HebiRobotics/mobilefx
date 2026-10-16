@@ -17,7 +17,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,7 +38,7 @@ public class IconButtonTest {
         FxPlatform.startOrAttach();
     }
 
-    @Test
+    @TestFx
     public void badge() {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -98,7 +97,7 @@ public class IconButtonTest {
     }
 
     // the badge's leading edge in the icon from its trailing side, which is the left one under RTL
-    @Test
+    @TestFx
     public void badgeMirrorsUnderRtl() {
         FxPlatform.runAndWait(() -> {
             var button = new IconButton(Icons.REFRESH, () -> {
@@ -116,7 +115,7 @@ public class IconButtonTest {
     }
 
     // Compose's IconToggleButton: a tap flips selected before the action, a plain icon button stays as it is
-    @Test
+    @TestFx
     public void toggle() {
         FxPlatform.runAndWait(() -> {
             var actions = new AtomicInteger();
@@ -149,7 +148,7 @@ public class IconButtonTest {
 
     // the selected one and the variants on the button's capsule in the target, 40 dp on Android and 34 pt on iOS, the
     // outlined one with an outline there
-    @Test
+    @TestFx
     public void containers() {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

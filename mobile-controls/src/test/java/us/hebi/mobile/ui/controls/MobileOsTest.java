@@ -1,6 +1,5 @@
 package us.hebi.mobile.ui.controls;
 
-import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -12,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class MobileOsTest {
 
-    @Test
+    @TestFx
     public void desktopPlaysAPhone() {
         withProperties(null, null, () -> {
             assertEquals(MobileOs.DESKTOP, MobileOs.current());
