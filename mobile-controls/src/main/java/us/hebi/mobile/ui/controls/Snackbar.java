@@ -165,6 +165,7 @@ public class Snackbar extends StackPane {
         if (shell != null) {
             shell.padSnackbar(this);
         }
+        // its motion style comes from CSS and decides its edge and motion, and the banner slides by its styled height
         applyCss();
         boolean material = motion.get() == Motion.Style.ANDROID;
         // the bar's edge of the layer

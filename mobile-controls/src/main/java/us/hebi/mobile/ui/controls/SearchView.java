@@ -55,6 +55,7 @@ final class SearchView extends Region implements Overlay {
         }
         var view = new SearchView(skin, host);
         host.show(view);
+        // its motion style comes from CSS and decides its parts
         view.applyCss();
         view.appear();
         return view;
@@ -111,12 +112,10 @@ final class SearchView extends Region implements Overlay {
         }
         showResults();
         showScopes();
-        // the style and layout of the moved row and the new parts are before the clock starts, not in its first pulse
-        applyCss();
-        // the second pass lays out the row that the first one resized
-        layout();
-        layout();
-        animate(1, null);
+        // its clock starts in the layout, after the moved row and the new parts are styled and laid out in this pulse,
+        // so its first frames do not skip ahead
+        starting = motionTo(1, null);
+        requestLayout();
     }
 
     // after TextFieldBehavior, which selects all later on a focus that a click did not give
@@ -231,6 +230,15 @@ final class SearchView extends Region implements Overlay {
     // (rememberSearchBarState), with the Views scheme as Views' SearchView; iOS on UISearchController's spring, which
     // fades the view in place with Prefer Cross-Fade Transitions
     private void animate(double target, Runnable end) {
+        var timeline = motionTo(target, end);
+        if (timeline != null) {
+            timeline.play();
+        }
+    }
+
+    // the motion to play, null where there is none
+    private Timeline motionTo(double target, Runnable end) {
+        starting = null;
         if (motion != null) {
             motion.stop();
             motion = null;
@@ -240,7 +248,7 @@ final class SearchView extends Region implements Overlay {
             progress.set(target);
             content.set(target);
             finishMotion();
-            return;
+            return null;
         }
         boolean in = target == 1;
         fades = !material && Motion.isCrossFade(this);
@@ -259,11 +267,12 @@ final class SearchView extends Region implements Overlay {
         }
         motion = timeline;
         timeline.setOnFinished(e -> finishMotion());
-        timeline.play();
+        return timeline;
     }
 
     // jumps a running motion to its end, for MobileRoot.finishTransitions
     void finishMotion() {
+        starting = null;
         if (motion != null) {
             motion.stop();
             motion = null;
@@ -290,6 +299,15 @@ final class SearchView extends Region implements Overlay {
 
     @Override
     protected void layoutChildren() {
+        place();
+        if (starting != null) {
+            var timeline = starting;
+            starting = null;
+            timeline.play();
+        }
+    }
+
+    private void place() {
         var row = skin.getRow();
         if (row.getParent() != this) {
             return;
@@ -420,6 +438,8 @@ final class SearchView extends Region implements Overlay {
     private boolean fades;
     // on the way in or out, also for the tests
     Animation motion;
+    // the way in until the first layout starts it
+    private Timeline starting;
     private Runnable motionEnd;
     // the shell's page that iOS's header lifted, null for none
     private Node lifted;

@@ -728,7 +728,8 @@ public class Shell extends StackPane {
         }
     }
 
-    // What the floating bar covers of the current page, less the keyboard's lift, which takes the page off the bar
+    // What the floating bar covers of the current page, less the keyboard's lift, which takes the page off the bar. The
+    // snackbars over the bars, whose layer is laid out after the shell.
     @Override
     protected void layoutChildren() {
         var page = getCurrentPage();
@@ -736,6 +737,14 @@ public class Shell extends StackPane {
         if (page != null && page.getContentInset() != inset) {
             page.setContentInset(inset);
             inset(shownView, page);
+        }
+        var root = MobileRoot.of(this);
+        if (root != null) {
+            for (Node overlay : root.overlays()) {
+                if (overlay instanceof Snackbar snackbar) {
+                    chrome.padSnackbar(snackbar);
+                }
+            }
         }
         super.layoutChildren();
     }

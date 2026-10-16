@@ -773,6 +773,9 @@ public class SceneMenuTest {
                 assertTrue(Window.getWindows().stream().noneMatch(window -> window instanceof PopupWindow), what + ": no window");
                 assertNotNull(menu(page.root), what + ": on the menu layer");
                 assertEquals(List.of("Copy", "Share", "Delete"), rows(page.root).stream().map(SceneMenuTest::text).toList(), what);
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
                 var card = cardBounds(page.root);
                 assertEquals(at.getX(), card.getMinX(), 1, what + ": from the request's point");
                 assertEquals(at.getY(), card.getMinY(), 1, what + ": down in the upper half");
@@ -878,6 +881,9 @@ public class SceneMenuTest {
                 // a node that is no control
                 var node = holder.lookup(".text");
                 SceneMenu.show(menu, node, 90, 200);
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
                 var card = cardBounds(page.root);
                 assertEquals(90, card.getMinX(), 0.5, what + ": at the point");
                 assertEquals(200, card.getMinY(), 0.5, what);
@@ -1451,6 +1457,10 @@ public class SceneMenuTest {
             glass(page.scene, MouseEvent.MOUSE_ENTERED, onButton);
             glass(page.scene, MouseEvent.MOUSE_PRESSED, onButton);
             assertTrue(button.isShowing(), "open at the press");
+        });
+        // placed in the pulse after the press
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
             var row = rows(page.root).get(2);
             var onRow = sceneCenter(row);
             MobileTheme.setSystemHaptics(haptics::add);

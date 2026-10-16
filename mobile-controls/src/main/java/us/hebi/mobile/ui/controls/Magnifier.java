@@ -41,7 +41,7 @@ final class Magnifier {
         content.setManaged(false);
         content.setClip(clip);
         lens.getChildren().add(content);
-        lens.setManaged(false);
+        LayoutHooks.install(lens, null, this::afterLayout);
     }
 
     /**
@@ -63,35 +63,17 @@ final class Magnifier {
             layer = host;
             lens.pseudoClassStateChanged(HANDLE, handle);
             layer.children().add(lens);
-            // for its size at once
-            lens.applyCss();
         }
         draw();
-        width = Skins.width(lens);
-        height = Skins.height(lens);
-        var fills = lens.getBackground() == null ? null : lens.getBackground().getFills();
-        double radius = fills == null || fills.isEmpty() ? 0 : fills.get(0).getRadii().getTopLeftHorizontalRadius();
-        lens.resize(width, height);
-        content.resize(width, height);
-        clip.setWidth(width);
-        clip.setHeight(height);
-        clip.setArcWidth(2 * radius);
-        clip.setArcHeight(2 * radius);
-        middle.setX(width / 2);
-        middle.setY(height / 2);
-        Point2D lineInScene = control.localToScene(line);
-        Point2D inText = text.sceneToLocal(lineInScene);
-        shown.setX(-inText.getX());
-        shown.setY(-inText.getY());
-        Point2D onLayer = layer.sceneToLocal(control.localToScene(at));
-        x = Math.max(0, Math.min(onLayer.getX() - width / 2, layer.getWidth() - width));
-        // below the status bar, as Android's Magnifier stays inside the window's insets
-        double top = layer.sceneToLocal(0, MobileTheme.getSafeArea(control).getTop()).getY() - lens.getTranslateY();
-        y = Math.max(top, onLayer.getY() - height);
-        start = layer.sceneToLocal(lineInScene);
+        this.line = line;
+        this.at = at;
+        // sized by the layer and placed once the text is laid out, which may scroll it
+        placing = true;
+        lens.requestLayout();
         if (!appears) {
-            place();
-        } else if (grows && Motion.isOn(control)) {
+            return;
+        }
+        if (grows && Motion.isOn(control)) {
             rise.set(0);
             growth.set(START);
             rise.animateTo(Motion.IOS_MAGNIFIER_RISE, 1);
@@ -102,6 +84,42 @@ final class Magnifier {
             rise.set(1);
             growth.set(1);
         }
+    }
+
+    // the line under the lens and its place, from the text as it was laid out in this pulse
+    private void afterLayout() {
+        if (!placing || layer == null) {
+            return;
+        }
+        placing = false;
+        width = lens.getWidth();
+        height = lens.getHeight();
+        Point2D lineInScene = control.localToScene(line);
+        Point2D inText = text.sceneToLocal(lineInScene);
+        shown.setX(-inText.getX());
+        shown.setY(-inText.getY());
+        Point2D onLayer = layer.sceneToLocal(control.localToScene(at));
+        x = Math.max(0, Math.min(onLayer.getX() - width / 2, layer.getWidth() - width));
+        // below the status bar, as Android's Magnifier stays inside the window's insets
+        double top = layer.sceneToLocal(0, MobileTheme.getSafeArea(control).getTop()).getY() - lens.getTranslateY();
+        y = Math.max(top, onLayer.getY() - height);
+        start = layer.sceneToLocal(lineInScene);
+        place();
+    }
+
+    // the text's window at the lens's size, which the layer gives it
+    private void sizeContent() {
+        double width = lens.getWidth();
+        double height = lens.getHeight();
+        var fills = lens.getBackground() == null ? null : lens.getBackground().getFills();
+        double radius = fills == null || fills.isEmpty() ? 0 : fills.get(0).getRadii().getTopLeftHorizontalRadius();
+        content.resize(width, height);
+        clip.setWidth(width);
+        clip.setHeight(height);
+        clip.setArcWidth(2 * radius);
+        clip.setArcHeight(2 * radius);
+        middle.setX(width / 2);
+        middle.setY(height / 2);
     }
 
     void hide() {
@@ -154,7 +172,12 @@ final class Magnifier {
 
     private final TextInputControl control;
     private final Text text;
-    private final Pane lens = new Pane();
+    private final Pane lens = new Pane() {
+        @Override
+        protected void layoutChildren() {
+            sizeContent();
+        }
+    };
     private final Pane content = new Pane();
     private final Rectangle clip = new Rectangle();
     private final Group page = new Group();
@@ -168,6 +191,10 @@ final class Magnifier {
     final SpringTransition rise = new SpringTransition(0.001, value -> place());
     final SpringTransition growth = new SpringTransition(0.001, value -> place());
     private MobileRoot.LayerRegion layer;
+    // [control px] the line point in the lens's middle and the lens's place, see show
+    private Point2D line = Point2D.ZERO;
+    private Point2D at = Point2D.ZERO;
+    private boolean placing;
     // [layer px] the lens at its full size, before the theme's gap, and the line point it rises from
     private double x, y, width, height;
     private Point2D start = Point2D.ZERO;

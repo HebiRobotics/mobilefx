@@ -137,7 +137,7 @@ class Chrome {
     }
 
     // Under the status bar on iOS, above the tab bar or the gesture area on Android and above a FAB as
-    // Material anchors it, also without a safe area
+    // Material anchors it, also without a safe area. Again in the shell's layout, with the sizes of its pulse.
     void padSnackbar(Snackbar snackbar) {
         var insets = Objects.requireNonNullElse(Shell.safeArea(shell), Insets.EMPTY);
         if (shell.isMaterial()) {
@@ -145,13 +145,10 @@ class Chrome {
             // Material's bar never floats
             var bottom = (Region) frame.getBottom();
             if (bottom.isVisible()) {
-                // with the padding applyChrome may have set a moment ago
-                bottom.applyCss();
                 below = bottom.prefHeight(-1);
             }
             var page = shell.getCurrentPage();
             if (page != null && page.getFab() != null && page.getFab().isVisible() && page.getBottomBar() == null) {
-                page.getFab().applyCss();
                 below += FAB_MARGIN + page.getFab().prefHeight(-1);
             }
             // its own padding above what is below it
@@ -193,6 +190,9 @@ class Chrome {
 
         // null for none, below adds to the bottom
         void set(Insets inset, double below) {
+            if (Objects.equals(inset, this.inset) && below == this.below) {
+                return;
+            }
             this.inset = inset;
             this.below = below;
             node.pseudoClassStateChanged(SAFE_AREA, inset != null);

@@ -124,10 +124,9 @@ public class Popover extends StackPane implements Overlay {
         anchor.sceneProperty().addListener(anchorMoved);
         host.show(this);
         adaptToWidth();
-        applyCss();
-        // also when it was laid out at the same size for another anchor
+        // placed in the pulse's layout, also when it was laid out at the same size for another anchor, and grows from
+        // the arrow's tip that the layout sets
         requestLayout();
-        host.layout();
         stopMotion();
         if (grows && Motion.isOn(this)) {
             current = grow(0, 1, Motion.POPOVER_GROW, null);

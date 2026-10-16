@@ -257,9 +257,9 @@ public class SideSheet extends StackPane implements Overlay {
         }
         var root = MobileRoot.of(host);
         setKeyboard(root == null ? 0 : root.getKeyboard());
-        // at once, so the motion and the first drag know the panel's width
+        // its motion style comes from CSS and decides its motion and how the focus goes back, also for a sheet that
+        // closes before the next pulse
         applyCss();
-        host.layout();
     }
 
     // [px] towards the side that opens it
@@ -278,7 +278,8 @@ public class SideSheet extends StackPane implements Overlay {
         };
         double way = Math.abs(target - progress.get()) * panel.getWidth();
         boolean fades = Motion.isCrossFade(this) && Double.isNaN(pixelsPerSecond);
-        if (!Motion.isOn(this) || progress.get() == target || panel.getWidth() <= 0) {
+        // one that the pulse has not laid out yet leaves at once, its way in needs no width
+        if (!Motion.isOn(this) || progress.get() == target || panel.getWidth() <= 0 && target == 0) {
             progress.set(target);
             end.run();
             return;

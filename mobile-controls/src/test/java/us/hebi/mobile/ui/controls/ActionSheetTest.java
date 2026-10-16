@@ -253,6 +253,8 @@ public class ActionSheetTest {
             var source = source(shell, 300, 120);
             new ActionSheet("Title", "Message").action("Share", () -> {
             }).show(source);
+            // placed by the pulse's layout
+            FxPlatform.layoutPulse(shell.getScene());
             var popover = popover(shell);
             var bubble = popover.getBubble();
             double tipX = bounds(source).getCenterX();
@@ -325,6 +327,7 @@ public class ActionSheetTest {
                 var source = source(shell, 300, 120);
                 new ActionSheet("Title", null).action("Share", () -> {
                 }).show(source);
+                FxPlatform.layoutPulse(shell.getScene());
                 var popover = popover(shell);
                 var in = (SpringTransition) popover.current;
                 SpringTransitions.interpolate(in, 0.1 / in.getCycleDuration().toSeconds());

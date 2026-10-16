@@ -185,12 +185,9 @@ public final class SceneMenu extends Region implements Overlay {
         android = MobileTheme.getPlatform() == MobileOs.ANDROID;
         // Android's exposed dropdown menu passes a tap beside it on, a scrim would take it
         scrim.setVisible(!(android && dropDown));
+        // placed in the next layout pass, after the opener, well before a finger travels the slop onto a row
         requestLayout();
         root.show(MobileRoot.Layer.MENU, this);
-        var layer = root.getLayer(MobileRoot.Layer.MENU);
-        // placed now, for a finger that slides from the opener onto a row in the same touch
-        layer.applyCss();
-        layer.layout();
         opener.localToSceneTransformProperty().addListener(openerMoved);
         opener.layoutBoundsProperty().addListener(openerMoved);
         opener.sceneProperty().addListener(openerMoved);

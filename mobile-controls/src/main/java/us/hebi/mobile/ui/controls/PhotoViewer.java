@@ -174,8 +174,8 @@ public class PhotoViewer extends Region implements Overlay {
         state[DRAG_X] = 0;
         state[DRAG_Y] = 0;
         state[SHOWN] = 0;
+        // its motion style comes from CSS and decides the spring it opens on, the pulse lays it out
         applyCss();
-        host.layout();
         requestFocus();
         openFrom = Motion.isReduced(this) ? 1 : OPEN_FROM;
         target(SHOWN, 1);

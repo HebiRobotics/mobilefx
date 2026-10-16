@@ -551,7 +551,8 @@ public class MobileRoot extends Region {
     static final class LayerRegion extends Region {
 
         /**
-         * @param fills false for a layer of nodes that keep their own size and place, e.g. a text handle
+         * @param fills false for a layer of nodes that keep their own size and place, e.g. a text handle, or take
+         *              their preferred size where they are managed, e.g. the magnifier's lens
          */
         LayerRegion(boolean fills) {
             this.fills = fills;
@@ -579,6 +580,7 @@ public class MobileRoot extends Region {
         @Override
         protected void layoutChildren() {
             if (!fills) {
+                super.layoutChildren();
                 return;
             }
             double x = snappedLeftInset();

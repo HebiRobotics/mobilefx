@@ -308,6 +308,38 @@ public class DatePickerDialogTest {
 
     }
 
+    // Android's DatePicker was 213 px wide in its first frame, then 249 (9c5e4e73), here added to a page that shows and
+    // not as a root's new content, which the root styles at once
+    @Test
+    public void addedPickerIsSettledInItsFirstFrame() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
+            var page = page(platform);
+            var frames = new ArrayList<String>();
+            var pickers = new ArrayList<DatePicker>();
+            Runnable pulsed = () -> frames.add(widths(pickers));
+            FxPlatform.runAndWait(() -> {
+                page.scene.addPostLayoutPulseListener(pulsed);
+                var readOnly = new DatePicker(LocalDate.of(2026, 10, 12));
+                readOnly.setEditable(false);
+                pickers.addAll(List.of(readOnly, new DatePicker(LocalDate.of(2026, 10, 12))));
+                readOnly.relocate(20, 400);
+                pickers.get(1).relocate(20, 460);
+                ((Pane) page.root.getContent()).getChildren().addAll(pickers);
+            });
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> page.scene.removePostLayoutPulseListener(pulsed));
+            assertEquals(FxPlatform.runAndWait(() -> widths(pickers)), frames.getFirst(), platform + " first frame");
+        }
+    }
+
+    private static String widths(List<DatePicker> pickers) {
+        var widths = new StringBuilder();
+        for (DatePicker picker : pickers) {
+            widths.append(picker.getWidth()).append(" ").append(picker.getEditor().getFont()).append(" ");
+        }
+        return widths.toString();
+    }
+
     private static DatePickerDialog dialog(Page page) {
         return (DatePickerDialog) page.root.lookup(".date-picker-dialog");
     }

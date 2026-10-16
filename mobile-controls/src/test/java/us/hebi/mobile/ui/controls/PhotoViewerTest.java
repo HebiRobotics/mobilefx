@@ -282,6 +282,7 @@ public class PhotoViewerTest {
                 FxPlatform.setAnimations(root.getScene(), level);
                 var viewer = new PhotoViewer(photos());
                 viewer.show(root);
+                FxPlatform.layoutPulse(root.getScene());
                 assertEquals(0, viewer.current().getOpacity(), level.name());
                 assertEquals(level == MobileTheme.Animations.FULL ? 0.92 : 1, viewer.current().getScaleX(), 1E-9, level.name());
             });
@@ -307,11 +308,14 @@ public class PhotoViewerTest {
         var root = FxPlatform.runAndWait(() -> new MobileRoot(new Region()));
         FxPlatform.showScene(() -> scene(platform, root), 393, 852);
         FxPlatform.waitForEvents();
-        return FxPlatform.runAndWait(() -> {
+        var shown = FxPlatform.runAndWait(() -> {
             var viewer = new PhotoViewer(photos());
             viewer.show(root);
             return viewer;
         });
+        // laid out by the pulse
+        FxPlatform.waitForEvents();
+        return shown;
     }
 
     private static Scene scene(MobileOs platform, MobileRoot root) {

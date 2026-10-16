@@ -89,9 +89,6 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         double stock = super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
-        if (styleNewField()) {
-            stock = super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
-        }
         var control = (DatePicker) getSkinnable();
         if (control.isEditable() || width.get() != BoxWidth.SELECTED) {
             return stock;
@@ -103,20 +100,6 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         // TextFieldSkin keeps half its caret's width, 1 px, beside the text on either side
         double field = editor.snappedLeftInset() + Math.ceil(measure.getLayoutBounds().getWidth()) + 2 + editor.snappedRightInset();
         return stock - getDisplayNode().prefWidth(height) + snapSizeX(field);
-    }
-
-    // The stock skin adds its field at the first measure, after the frame's CSS pass: styled at once, so the first frame
-    // has the field's font and width (Android's DatePicker was 213 px wide in its first frame, then 249). Twice, the
-    // second pass styles what its -fx-skin skin added.
-    private boolean styleNewField() {
-        var field = getDisplayNode();
-        if (fieldStyled || field.getScene() == null) {
-            return false;
-        }
-        fieldStyled = true;
-        field.applyCss();
-        field.applyCss();
-        return true;
     }
 
     @Override
@@ -281,7 +264,6 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
     private DatePickerDialog dialog;
     // the root of the stock popup, once the calendar showed in its window
     private Pane bridge;
-    private boolean fieldStyled;
 
     // the property is the skin's, which only the current skin of a control has
     private static final CssMetaData<DatePicker, BoxWidth> WIDTH = BoxWidth.metaData(

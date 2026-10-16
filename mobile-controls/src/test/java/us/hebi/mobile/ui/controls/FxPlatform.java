@@ -8,6 +8,7 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
@@ -210,6 +211,32 @@ public class FxPlatform {
      */
     public static void waitForRest(Scene scene) throws Exception {
         waitFor(5, TimeUnit.SECONDS, () -> countPulses(scene, Duration.millis(100)) == 0);
+    }
+
+    /**
+     * The scene phases of a pulse at once on the FX thread, its pre-layout listeners, CSS and layout passes and its
+     * post-layout listeners, for checks between the events of one touch that the next pulse would show. No
+     * animations run.
+     */
+    public static void layoutPulse(Scene scene) {
+        runListeners(scene, "preLayoutPulseListeners");
+        scene.getRoot().applyCss();
+        scene.getRoot().layout();
+        runListeners(scene, "postLayoutPulseListeners");
+    }
+
+    private static void runListeners(Scene scene, String field) {
+        try {
+            var listeners = Scene.class.getDeclaredField(field);
+            listeners.setAccessible(true);
+            if (listeners.get(scene) instanceof List<?> list) {
+                for (Object listener : List.copyOf(list)) {
+                    ((Runnable) listener).run();
+                }
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 
     private static RuntimeException unchecked(Throwable error) {

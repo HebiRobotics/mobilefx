@@ -41,6 +41,7 @@ final class TextMenu {
         popup.setAutoHide(true);
         popup.setHideOnEscape(true);
         popup.setConsumeAutoHidingEvents(false);
+        LayoutHooks.install(host, null, this::placeOnLayer);
     }
 
     /**
@@ -66,11 +67,19 @@ final class TextMenu {
             });
             this.items.add(label);
         }
+        // on iOS a hairline after the chevron back and before each further item and the chevron on
+        hairlines.clear();
+        if (ios) {
+            for (int i = 0; i <= this.items.size(); i++) {
+                hairlines.add(hairline());
+            }
+        }
         this.control = control;
         this.line = line;
         this.around = around;
         this.ios = ios;
         page = 0;
+        setChildren();
         place();
     }
 
@@ -79,7 +88,7 @@ final class TextMenu {
         if (root == null) {
             showInWindow(control, control.localToScreen(around), ios);
         } else {
-            showOnLayer(root, control, line, around, ios);
+            showOnLayer(root, control);
         }
     }
 
@@ -89,20 +98,37 @@ final class TextMenu {
         place();
     }
 
+    // the items, and on iOS the chevrons and hairlines, of which fill shows a page
+    private void setChildren() {
+        if (!ios) {
+            bar.getChildren().setAll(items);
+            return;
+        }
+        var children = new ArrayList<Node>();
+        children.add(previous);
+        children.add(hairlines.get(0));
+        for (int i = 0; i < items.size(); i++) {
+            if (i > 0) {
+                children.add(hairlines.get(i));
+            }
+            children.add(items.get(i));
+        }
+        children.add(hairlines.get(items.size()));
+        children.add(next);
+        bar.getChildren().setAll(children);
+    }
+
     /**
-     * Lays the items into the bar, on iOS as many as fit with UIKit's chevron to the next page at the end, after
-     * the first page from the one back at the start
+     * Shows the items in the bar, on iOS as many as fit with UIKit's chevron to the next page at the end, after
+     * the first page from the one back at the start. From the sizes of the CSS pass, so in the layout.
      *
      * @param available [px] the width the bar may take
      */
     private void fill(double available) {
-        bar.getChildren().setAll(items);
         if (!ios) {
             return;
         }
-        bar.getChildren().addAll(hairline(), next, previous);
-        bar.applyCss();
-        double hairline = bar.getChildren().get(items.size()).prefWidth(-1);
+        double hairline = hairlines.get(0).prefWidth(-1);
         double pager = Math.max(next.prefWidth(-1), previous.prefWidth(-1));
         double insets = bar.snappedLeftInset() + bar.snappedRightInset();
         double[] widths = items.stream().mapToDouble(item -> item.prefWidth(-1)).toArray();
@@ -121,19 +147,21 @@ final class TextMenu {
         page = Math.max(0, Math.min(page, starts.size() - 1));
         int from = starts.get(page);
         int to = page + 1 < starts.size() ? starts.get(page + 1) : items.size();
-        bar.getChildren().clear();
-        if (page > 0) {
-            bar.getChildren().add(previous);
-        }
-        for (int i = from; i < to; i++) {
-            if (!bar.getChildren().isEmpty()) {
-                bar.getChildren().add(hairline());
+        shown(previous, page > 0);
+        shown(hairlines.get(0), page > 0);
+        for (int i = 0; i < items.size(); i++) {
+            shown(items.get(i), i >= from && i < to);
+            if (i > 0) {
+                shown(hairlines.get(i), i > from && i < to);
             }
-            bar.getChildren().add(items.get(i));
         }
-        if (to < items.size()) {
-            bar.getChildren().addAll(hairline(), next);
-        }
+        shown(hairlines.get(items.size()), to < items.size());
+        shown(next, to < items.size());
+    }
+
+    private static void shown(Node node, boolean shown) {
+        node.setVisible(shown);
+        node.setManaged(shown);
     }
 
     private static Region hairline() {
@@ -153,7 +181,7 @@ final class TextMenu {
         return pager;
     }
 
-    private void showOnLayer(MobileRoot root, TextInputControl control, Bounds line, Bounds around, boolean ios) {
+    private void showOnLayer(MobileRoot root, TextInputControl control) {
         boolean appears = this.root != root;
         if (appears) {
             hide();
@@ -168,12 +196,30 @@ final class TextMenu {
             filtered.addEventFilter(MouseEvent.MOUSE_PRESSED, pressedInScene);
             filtered.addEventFilter(MouseEvent.MOUSE_RELEASED, releasedInScene);
         }
-        this.ios = ios;
         tapping = false;
+        // a page that fits in the host's layout and the place by the selection after it, once the text is laid out
+        paging = true;
+        placing = true;
+        host.requestLayout();
+        fade.stop();
+        if (appears && this.ios && Motion.isOn(control)) {
+            bar.setOpacity(0);
+            fade.setDuration(Motion.IOS_TEXT_MENU_FADE);
+            fade.setFromValue(0);
+            fade.setToValue(1);
+            root.play(fade);
+        } else {
+            bar.setOpacity(1);
+        }
+    }
+
+    // above or below the selection, in the post-layout hook
+    private void placeOnLayer() {
+        if (!placing || root == null) {
+            return;
+        }
+        placing = false;
         var layer = root.getLayer(MobileRoot.Layer.MENU);
-        fill(layer.getWidth() - 2 * MARGIN);
-        bar.applyCss();
-        bar.autosize();
         double width = bar.getWidth();
         double height = bar.getHeight();
         var safe = MobileTheme.getSafeArea(control);
@@ -198,16 +244,6 @@ final class TextMenu {
         double side = ios ? MARGIN : ANDROID_SIDE_MARGIN;
         double x = Math.max(side, Math.min(handles.getCenterX() - width / 2, layer.getWidth() - side - width));
         bar.relocate(layer.snapPositionX(x), layer.snapPositionY(y));
-        fade.stop();
-        if (appears && ios && Motion.isOn(control)) {
-            bar.setOpacity(0);
-            fade.setDuration(Motion.IOS_TEXT_MENU_FADE);
-            fade.setFromValue(0);
-            fade.setToValue(1);
-            root.play(fade);
-        } else {
-            bar.setOpacity(1);
-        }
     }
 
     // [layer px] the bounds cut to the band from the safe area's top to the keyboard, a line outside it as the edge
@@ -232,8 +268,9 @@ final class TextMenu {
         if (!popup.isShowing()) {
             popup.show(control, anchor.getCenterX(), anchor.getMinY());
         }
-        fill(scene.getWidth() - 2 * (ios ? MARGIN : ANDROID_SIDE_MARGIN));
+        // a window of its own, which is placed from the bar's size before its scene pulses
         bar.applyCss();
+        fill(scene.getWidth() - 2 * (ios ? MARGIN : ANDROID_SIDE_MARGIN));
         bar.autosize();
         var window = scene.getWindow();
         double sceneX = window.getX() + scene.getX();
@@ -305,9 +342,14 @@ final class TextMenu {
             }
         }
 
-        // the bar is placed with the menu
+        // the page that fits, from the sizes of this pulse's CSS pass, the bar is placed after the layout
         @Override
         protected void layoutChildren() {
+            if (paging) {
+                paging = false;
+                fill(getWidth() - 2 * MARGIN);
+                bar.autosize();
+            }
         }
 
         @Override
@@ -329,6 +371,7 @@ final class TextMenu {
     private final EventHandler<MouseEvent> pressedInScene = this::pressedInScene;
     private final EventHandler<MouseEvent> releasedInScene = this::releasedInScene;
     private final List<Label> items = new ArrayList<>();
+    private final List<Region> hairlines = new ArrayList<>();
     private final Label next;
     private final Label previous;
     // what the menu shows for, again on a turn of the page
@@ -344,6 +387,9 @@ final class TextMenu {
     private boolean ios;
     // a press elsewhere that closes the menu at its lift
     private boolean tapping;
+    // a page to fill in the next layout and a place to take after it
+    private boolean paging;
+    private boolean placing;
 
     // between the window and the text or a handle
     private static final double GAP = 8;

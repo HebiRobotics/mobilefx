@@ -70,6 +70,7 @@ class ModalSheet extends StackPane implements Overlay {
         var sheet = new ModalSheet(from, host, content, onClose);
         sheet.focusBefore = focusBefore;
         host.show(sheet);
+        // its motion style comes from CSS and decides what it is, where and how it comes in, and its padding
         sheet.applyCss();
         sheet.appear();
         return sheet;
@@ -207,6 +208,12 @@ class ModalSheet extends StackPane implements Overlay {
         }
         scroll.heightProperty().addListener(resized);
         host.heightProperty().addListener(new WeakInvalidationListener(resized));
+        // the safe area that pad sets and the stylesheet's padding, which the scroll pane's skin styles in its CSS pass
+        content.insetsProperty().addListener(obs -> {
+            if (showing) {
+                setKeyboard(keyboard);
+            }
+        });
         getChildren().addAll(scrim, scroll);
     }
 
@@ -284,10 +291,7 @@ class ModalSheet extends StackPane implements Overlay {
         if (height <= 0 && getPadding().getTop() == 0 && getPadding().getBottom() == 0) {
             return;
         }
-        if (showing) {
-            // the padding that pad styled a moment ago, the skin adds its content to the scene
-            scroll.applyCss();
-        }
+        // the content's padding as it is now, a restyle of it lifts the sheet again (constructor)
         double sheetPadding = showing ? content.snappedBottomInset() : 0;
         var safe = Shell.safeArea(from);
         double statusBar = height <= 0 || safe == null ? 0 : safe.getTop();

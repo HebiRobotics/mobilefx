@@ -59,21 +59,29 @@ public class TextMenuTest {
             assertEquals(List.of("Cut", "Copy", "Paste", "next"), items(bar));
             var next = (Label) bar.lookup(".pager.next");
             assertEquals("More", next.getAccessibleText());
-            bar.layout();
             assertEquals(bar.getHeight(), next.getHeight(), 0, "as tall as the bar");
             next.executeAccessibleAction(AccessibleAction.FIRE);
-            assertSame(bar, bar(shown.root), "the same bar, in place");
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var bar = bar(shown.root);
             assertEquals(List.of("previous", "Select All Text"), items(bar));
             assertEquals("Previous", bar.lookup(".pager.previous").getAccessibleText());
             assertTrue(bounds(bar).getMinX() >= TextMenu.MARGIN && bounds(bar).getMaxX() <= 300 - TextMenu.MARGIN, "placed again");
             bar.lookup(".pager.previous").executeAccessibleAction(AccessibleAction.FIRE);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var bar = bar(shown.root);
             assertEquals(List.of("Cut", "Copy", "Paste", "next"), items(bar));
             assertEquals(List.of(), fired, "a chevron chooses nothing");
             bar.lookup(".pager.next").executeAccessibleAction(AccessibleAction.FIRE);
         });
+        FxPlatform.waitForEvents();
         // a new show starts at the first page
+        FxPlatform.runAndWait(() -> shown.menu.show(shown.field, shown.field.getLayoutBounds(), shown.field.getLayoutBounds(), shown.items, true));
+        FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
-            shown.menu.show(shown.field, shown.field.getLayoutBounds(), shown.field.getLayoutBounds(), shown.items, true);
             assertEquals(List.of("Cut", "Copy", "Paste", "next"), items(bar(shown.root)));
             shown.menu.hide();
         });
@@ -113,6 +121,7 @@ public class TextMenuTest {
         }
         var menu = new TextMenu();
         FxPlatform.runAndWait(() -> menu.show(field, field.getLayoutBounds(), field.getLayoutBounds(), items, platform == MobileOs.IOS));
+        FxPlatform.waitForEvents();
         return new Shown(root, field, menu, items);
     }
 
@@ -120,10 +129,10 @@ public class TextMenuTest {
         return (Region) root.lookup(".text-menu");
     }
 
-    // the items' text, a chevron by its direction
+    // the shown items' text, a chevron by its direction
     private static List<String> items(Parent bar) {
         return bar.getChildrenUnmodifiable().stream()
-                .filter(node -> node.getStyleClass().contains("item"))
+                .filter(node -> node.isVisible() && node.getStyleClass().contains("item"))
                 .map(node -> node.getStyleClass().contains("pager") ? node.getStyleClass().contains("next") ? "next" : "previous" : ((Label) node).getText())
                 .toList();
     }

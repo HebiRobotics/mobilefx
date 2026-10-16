@@ -9,9 +9,14 @@ import javafx.css.TransitionEvent;
 import javafx.event.EventType;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
@@ -29,7 +34,9 @@ import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.MobileRoot.Layer;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -516,6 +523,70 @@ public class MobileRootTest {
                 return content;
             }
         };
+    }
+
+    // An overlay shown over a page that shows is in its place from its first frame on: sized in the layout pass and
+    // placed in it or right after it, in the same pulse
+    @Test
+    public void overlaysAreInPlaceInTheirFirstFrame() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
+            var button = FxPlatform.runAndWait(() -> new Button("Anchor"));
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var page = FxPlatform.runAndWait(() -> new VBox(16, button, field));
+            var root = FxPlatform.runAndWait(() -> new MobileRoot(page));
+            var scene = FxPlatform.showScene(() -> {
+                var created = new Scene(root, 840, 700);
+                created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                return created;
+            }, 840, 700);
+            FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, MobileTheme.Animations.OFF));
+            FxPlatform.waitForEvents();
+            var popover = FxPlatform.runAndWait(() -> new Popover(new StackPane(new Label("Content"))));
+            var side = FxPlatform.runAndWait(() -> new SideSheet("Filters", new Label("Content")));
+            var menu = FxPlatform.runAndWait(() -> new ContextMenu(new MenuItem("One"), new MenuItem("Two")));
+            var textMenu = FxPlatform.runAndWait(TextMenu::new);
+            var lens = FxPlatform.runAndWait(() -> new Magnifier(field, (Text) field.lookup(".text")));
+            Map<String, Runnable> shows = new LinkedHashMap<>();
+            shows.put("popover", () -> popover.show(button));
+            shows.put("side sheet", () -> side.show(page));
+            shows.put("menu", () -> SceneMenu.show(menu, button, 60, 80));
+            shows.put("edit menu", () -> textMenu.show(field, field.getLayoutBounds(), field.getLayoutBounds(),
+                    Map.of("Copy", () -> {
+                    }), platform == MobileOs.IOS));
+            shows.put("lens", () -> lens.show(new Point2D(40, field.getHeight() / 2), new Point2D(40, 0), false, false));
+            for (var show : shows.entrySet()) {
+                var frames = new CopyOnWriteArrayList<String>();
+                Runnable pulsed = () -> frames.add(overlays(root));
+                FxPlatform.runAndWait(() -> {
+                    scene.addPostLayoutPulseListener(pulsed);
+                    show.getValue().run();
+                });
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> scene.removePostLayoutPulseListener(pulsed));
+                var settled = FxPlatform.runAndWait(() -> overlays(root));
+                assertEquals(settled, frames.getFirst(), platform + " " + show.getKey());
+                FxPlatform.runAndWait(() -> {
+                    root.closeForNavigation();
+                    root.back();
+                    textMenu.hide();
+                    lens.hide();
+                });
+                FxPlatform.waitForEvents();
+            }
+        }
+    }
+
+    // each layer's overlays and their parts in the scene
+    private static String overlays(MobileRoot root) {
+        var drawn = new StringBuilder();
+        for (Layer layer : Layer.values()) {
+            for (Node node : root.getLayer(layer).lookupAll("*")) {
+                if (node instanceof Region region && region.isVisible()) {
+                    drawn.append(region.getStyleClass()).append(' ').append(region.localToScene(region.getLayoutBounds())).append('\n');
+                }
+            }
+        }
+        return drawn.toString();
     }
 
     // The root as the scene's, or in a frame smaller than the scene as a sampler page's, after the first pulses

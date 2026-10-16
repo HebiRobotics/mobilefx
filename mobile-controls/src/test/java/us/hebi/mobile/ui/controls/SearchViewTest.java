@@ -435,6 +435,8 @@ public class SearchViewTest {
             var top = Shell.safeArea(bar) == null ? 0 : Shell.safeArea(bar).getTop();
             double travel = top - before;
             bar.setExpanded(true);
+            // whose layout starts the motion
+            FxPlatform.layoutPulse(scene);
             var view = (SearchView) view(scene);
             var pageView = shell.pageOf(bar);
             view.motion.jumpTo(Duration.seconds(0.25));
@@ -464,8 +466,9 @@ public class SearchViewTest {
             double travel = top - before;
             bar.setExpanded(true);
             var view = (SearchView) view(scene);
-            assertEquals(Animation.Status.RUNNING, view.motion.getStatus());
-            assertFalse(view.isNeedsLayout());
+            assertNotEquals(Animation.Status.RUNNING, view.motion.getStatus(), "not before the pulse");
+            FxPlatform.layoutPulse(scene);
+            assertEquals(Animation.Status.RUNNING, view.motion.getStatus(), "after its layout");
             // the page is where the spring has it after the first frame
             view.motion.jumpTo(Duration.millis(33));
             scene.getRoot().layout();

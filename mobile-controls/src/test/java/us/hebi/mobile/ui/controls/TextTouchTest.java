@@ -561,6 +561,7 @@ public class TextTouchTest {
                 fire(field, MouseEvent.MOUSE_PRESSED, down);
                 assertNull(lens(scene), platform + " none at the press");
                 fire(field, MouseEvent.MOUSE_DRAGGED, finger);
+                FxPlatform.layoutPulse(scene);
                 assertEquals(new IndexRange(4, 18), field.getSelection(), platform.name());
                 var lens = lens(scene);
                 assertNotNull(lens, platform + " with the first move");
@@ -572,6 +573,7 @@ public class TextTouchTest {
                     assertEquals(at(field, 18).getX(), drawn(lens).getCenterX(), 1, "over the end that moves");
                     assertEquals(line.getMinY() - 20.8, drawn(lens).getMaxY(), 0.51, "above the line");
                     fire(field, MouseEvent.MOUSE_DRAGGED, at(field, 1).add(0, 9));
+                    FxPlatform.layoutPulse(scene);
                     assertEquals(new IndexRange(0, 12), field.getSelection());
                     assertEquals(at(field, 0).getX(), drawn(lens).getCenterX(), 1, "over the start that moves");
                     assertEquals(line.getMinY() - 20.8, drawn(lens).getMaxY(), 0.51, "not the finger's height");
@@ -2861,6 +2863,7 @@ public class TextTouchTest {
         assertNull(FxPlatform.runAndWait(() -> lens(scene)), "none before a press");
         FxPlatform.runAndWait(() -> {
             touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+            FxPlatform.layoutPulse(scene);
             var lens = lens(scene);
             assertNotNull(lens, "at the press of a knob");
             assertTrue(lens.getParent().isMouseTransparent(), "takes no touch");
@@ -2902,6 +2905,7 @@ public class TextTouchTest {
             var copy = (Text) lens.lookup("Text");
             // with the finger
             touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(at(field, 11).getX() - at(field, 8).getX(), 6));
+            FxPlatform.layoutPulse(scene);
             assertEquals(new IndexRange(4, 11), field.getSelection());
             var bounds = drawn(lens);
             assertEquals(at(field, 11).getX(), bounds.getCenterX(), 1, "follows the end");
@@ -2941,6 +2945,7 @@ public class TextTouchTest {
                 Point2D point = field.sceneToLocal(end.getX(), line.getCenterY());
                 Point2D at = field.sceneToLocal(end.getX(), ios ? line.getMinY() : line.getCenterY());
                 magnifier.show(point, at, true, ios);
+                FxPlatform.layoutPulse(scene);
                 var lens = lens(scene);
                 var first = drawn(lens);
                 if (!ios) {
@@ -3024,11 +3029,13 @@ public class TextTouchTest {
             // the caret follows the finger under it
             Point2D moved = at(field, 11).add(0, 9);
             touch(scene, MouseEvent.MOUSE_DRAGGED, moved);
+            FxPlatform.layoutPulse(scene);
             assertEquals(11, field.getCaretPosition());
             assertEquals(moved.getX(), drawn(lens).getCenterX(), 1);
             assertEquals(sceneBounds(text).getMinY() - 20.8, drawn(lens).getMaxY(), 0.51);
             // at the root's side
             touch(scene, MouseEvent.MOUSE_DRAGGED, new Point2D(scene.getWidth() - 4, moved.getY()));
+            FxPlatform.layoutPulse(scene);
             assertEquals(scene.getWidth(), drawn(lens).getMaxX(), 0.01, "kept inside the root");
             // another gesture took the finger
             Event.fireEvent(field, new Event(Gestures.CANCELED));
@@ -3068,9 +3075,11 @@ public class TextTouchTest {
         FxPlatform.runAndWait(() -> {
             Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
             touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+            FxPlatform.layoutPulse(scene);
             assertEquals(line.getMinY() - 20.8, drawn(lens(scene)).getMaxY(), 0.51, "at the press of the knob");
             for (double offset : offsets) {
                 touch(scene, MouseEvent.MOUSE_DRAGGED, new Point2D(grab.getX(), line.getCenterY() + offset));
+                FxPlatform.layoutPulse(scene);
                 assertEquals(new IndexRange(4, 8), field.getSelection());
                 assertEquals(line.getMinY() - 20.8, drawn(lens(scene)).getMaxY(), 0.51, "a dragged end with the finger at " + offset);
             }
@@ -3085,6 +3094,7 @@ public class TextTouchTest {
         FxPlatform.runAndWait(() -> {
             for (double offset : offsets) {
                 touch(scene, MouseEvent.MOUSE_DRAGGED, finger.add(0, offset));
+                FxPlatform.layoutPulse(scene);
                 assertEquals(8, field.getCaretPosition());
                 assertEquals(line.getMinY() - 20.8, drawn(lens(scene)).getMaxY(), 0.51, "a held finger at " + offset);
             }
@@ -3161,6 +3171,7 @@ public class TextTouchTest {
         FxPlatform.runAndWait(() -> {
             Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
             touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+            FxPlatform.layoutPulse(scene);
             var lens = lens(scene);
             assertNotNull(lens, "at the press of a knob");
             assertTrue(lens.getPseudoClassStates().contains(PseudoClass.getPseudoClass("handle")));
@@ -3176,6 +3187,7 @@ public class TextTouchTest {
             // the finger goes on past the end of the text and off the line
             Point2D moved = grab.add(at(field, 12).getX() - at(field, 8).getX() + 60, 12);
             touch(scene, MouseEvent.MOUSE_DRAGGED, moved);
+            FxPlatform.layoutPulse(scene);
             assertEquals(new IndexRange(4, 12), field.getSelection());
             assertEquals(at(field, 12).getX(), drawn(lens).getCenterX(), 1, "on the end, not on the finger");
             assertEquals(line - 19, drawn(lens).getMaxY(), 1, "on the line");
@@ -3194,6 +3206,7 @@ public class TextTouchTest {
         FxPlatform.runAndWait(() -> {
             Point2D grab = center(shownHandle(scene, "insertion").lookup(".knob"));
             touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+            FxPlatform.layoutPulse(scene);
             var lens = lens(scene);
             assertNotNull(lens, "over the insertion handle that is held still");
             assertEquals(at(field, 4).getX(), drawn(lens).getCenterX(), 1, "over the caret");
@@ -3203,6 +3216,7 @@ public class TextTouchTest {
             assertTrue(lens.lookupAll(".knob").isEmpty(), "no knob");
             Point2D moved = grab.add(at(field, 8).getX() - at(field, 4).getX(), 12);
             touch(scene, MouseEvent.MOUSE_DRAGGED, moved);
+            FxPlatform.layoutPulse(scene);
             assertEquals(8, field.getCaretPosition());
             assertEquals(at(field, 8).getX(), drawn(lens).getCenterX(), 1, "follows the caret");
             assertEquals(line - 19, drawn(lens).getMaxY(), 1, "on the line");
@@ -3234,6 +3248,7 @@ public class TextTouchTest {
             touch(scene, MouseEvent.MOUSE_DRAGGED, down.add(2, 1));
             assertNull(lens(scene), "nor one that only shakes");
             touch(scene, MouseEvent.MOUSE_DRAGGED, finger);
+            FxPlatform.layoutPulse(scene);
             var lens = lens(scene);
             assertNotNull(lens, "with the first move");
             var text = (Text) field.lookup(".text");
@@ -3259,6 +3274,7 @@ public class TextTouchTest {
             // the finger leaves the line, the lens stays above it
             Point2D moved = at(field, 2).add(0, 40);
             touch(scene, MouseEvent.MOUSE_DRAGGED, moved);
+            FxPlatform.layoutPulse(scene);
             assertEquals(moved.getX(), drawn(lens).getCenterX(), 1, "with the finger sideways");
             assertEquals(line - 19, drawn(lens).getMaxY(), 1, "on the line");
             // it stays over a finger that rests after its move, and goes over the empty space after the text
@@ -3309,6 +3325,7 @@ public class TextTouchTest {
                 FxPlatform.runAndWait(() -> {
                     Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
                     touch(scene, MouseEvent.MOUSE_PRESSED, grab);
+                    FxPlatform.layoutPulse(scene);
                     root.finishTransitions();
                     var lens = lens(scene);
                     assertNotNull(lens, platform.toString());
@@ -3564,7 +3581,7 @@ public class TextTouchTest {
     private static List<String> menuItems() {
         FxPlatform.waitForEvents();
         return FxPlatform.runAndWait(() -> textMenu() instanceof Parent bar ? bar.getChildrenUnmodifiable().stream()
-                .filter(node -> node instanceof Label)
+                .filter(node -> node instanceof Label && node.isVisible())
                 .map(node -> ((Label) node).getText())
                 .toList() : List.<String>of());
     }
@@ -3572,6 +3589,8 @@ public class TextTouchTest {
     // until the menu shows, e.g. iOS's after a tap on the caret, which waits out a double tap
     private static void awaitMenu() throws Exception {
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> textMenu() != null));
+        // placed after the layout of the pulse that shows it
+        FxPlatform.waitForEvents();
     }
 
     private static void tapItem(String text) {
@@ -3583,7 +3602,7 @@ public class TextTouchTest {
         var item = FxPlatform.runAndWait(() -> {
             if (textMenu() instanceof Parent bar) {
                 for (Node node : bar.getChildrenUnmodifiable()) {
-                    if (node instanceof Label label && label.getText().equals(text)) {
+                    if (node instanceof Label label && label.isVisible() && text.equals(label.getText())) {
                         return label;
                     }
                 }

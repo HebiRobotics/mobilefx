@@ -287,6 +287,7 @@ public class ShellNavigationTest {
                 assertEquals("Menu", menu.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 
                 fire(menu);
+                FxPlatform.layoutPulse(shell.getScene());
                 assertTrue(drawer.isShowing(), platform.name());
                 var panel = drawer.getPanel();
                 assertTrue(panel.getWidth() <= 393 - 56 && panel.getWidth() >= 300, platform + " at " + panel.getWidth());
@@ -301,6 +302,7 @@ public class ShellNavigationTest {
 
                 // a swipe towards the start edge on the panel, all the way so it closes also without a speed
                 shell.openDrawer();
+                FxPlatform.layoutPulse(shell.getScene());
                 var item = drawer.lookup("#drawer-second");
                 var start = item.localToScene(100, 10);
                 Event.fireEvent(item, mouse(MouseEvent.MOUSE_PRESSED, start.getX(), start.getY()));
@@ -351,6 +353,7 @@ public class ShellNavigationTest {
                     var shell = shell(platform, 393, true);
                     var drawer = drawer(shell);
                     shell.openDrawer();
+                    FxPlatform.layoutPulse(shell.getScene());
                     long[] nanos = {0};
                     drawer.nanoTime = () -> nanos[0];
                     var item = drawer.lookup("#drawer-second");
@@ -361,6 +364,7 @@ public class ShellNavigationTest {
                     // and away from the start edge on a side sheet, which is at the end
                     var side = new SideSheet("Filters", new Label("Content"));
                     side.show(shell);
+                    FxPlatform.layoutPulse(shell.getScene());
                     side.nanoTime = () -> nanos[0];
                     var at = side.getPanel().localToScene(20, 100);
                     swipe(side.getPanel(), nanos, at.getX(), at.getY(), release[0], (int) release[1], 1, 0);
@@ -660,6 +664,7 @@ public class ShellNavigationTest {
                 var panel = drawer.getPanel();
                 preferences.setReducedMotion(false);
                 shell.openDrawer();
+                FxPlatform.layoutPulse(shell.getScene());
                 assertTrue(panel.getTranslateX() < 0, platform + " slides in from the left");
                 preferences.setReducedMotion(true);
                 shell.openDrawer();
@@ -672,6 +677,7 @@ public class ShellNavigationTest {
 
                 var side = new SideSheet("Filters", new Label("Content"));
                 side.show(shell);
+                FxPlatform.layoutPulse(shell.getScene());
                 assertNull(drawer.getParent(), "the side sheet replaced it");
                 assertTrue(side.getPanel().getTranslateX() > 0, platform + " slides in from the right");
                 assertEquals(393 - side.getPanel().getWidth(), side.getPanel().getLayoutX(), platform + " at the end edge");
@@ -692,6 +698,7 @@ public class ShellNavigationTest {
             FxPlatform.setAndroidMotion(shell.getScene(), MobileTheme.AndroidMotion.VIEWS);
             var drawer = drawer(shell);
             shell.openDrawer();
+            FxPlatform.layoutPulse(shell.getScene());
             assertEquals(Motion.SIDE_SHEET_OPEN, drawer.current.getCycleDuration(), "SideSheetDialog's enter");
             shell.finishTransitions();
             drawer.close();
@@ -711,6 +718,7 @@ public class ShellNavigationTest {
 
             var side = new SideSheet("Filters", new Label("Content"));
             side.show(shell);
+            FxPlatform.layoutPulse(shell.getScene());
             shell.finishTransitions();
             side.close();
             assertEquals(Motion.SIDE_SHEET_CLOSE, side.current.getCycleDuration(), "the side sheet");
@@ -727,6 +735,7 @@ public class ShellNavigationTest {
                 FxPlatform.setAndroidMotion(shell.getScene(), scheme);
                 var drawer = drawer(shell);
                 shell.openDrawer();
+                FxPlatform.layoutPulse(shell.getScene());
                 assertEquals(Motion.duration(Motion.Token.DEFAULT_SPATIAL.spring(scheme, false)), drawer.current.getCycleDuration(), scheme + " in");
                 shell.finishTransitions();
                 assertEquals(0, drawer.getPanel().getTranslateX(), 0, scheme + " open");
@@ -737,6 +746,7 @@ public class ShellNavigationTest {
 
                 var side = new SideSheet("Filters", new Label("Content"));
                 side.show(shell);
+                FxPlatform.layoutPulse(shell.getScene());
                 assertEquals(Motion.SIDE_SHEET_OPEN, side.current.getCycleDuration(), scheme + " the side sheet");
                 shell.finishTransitions();
                 side.close();
@@ -754,6 +764,7 @@ public class ShellNavigationTest {
                 var drawer = drawer(shell);
                 var panel = drawer.getPanel();
                 shell.openDrawer();
+                FxPlatform.layoutPulse(shell.getScene());
                 assertTrue(panel.getTranslateX() < 0, platform + " on its way in");
                 shell.finishTransitions();
                 assertEquals(0, panel.getTranslateX(), 1e-9, platform + " in place");
@@ -765,6 +776,7 @@ public class ShellNavigationTest {
 
                 var side = new SideSheet("Filters", new Label("Content"));
                 side.show(shell);
+                FxPlatform.layoutPulse(shell.getScene());
                 assertTrue(side.getPanel().getTranslateX() > 0, platform + " side sheet on its way in");
                 shell.finishTransitions();
                 assertEquals(0, side.getPanel().getTranslateX(), 1e-9, platform + " side sheet in place");
