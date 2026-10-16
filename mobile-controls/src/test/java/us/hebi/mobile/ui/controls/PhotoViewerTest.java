@@ -1,0 +1,376 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.scene.Scene;
+import javafx.scene.image.Image;
+import javafx.scene.image.WritableImage;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ZoomEvent;
+import javafx.scene.layout.Region;
+import javafx.util.Duration;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * A photo viewer of 393 x 852 px with a landscape, a portrait and a landscape photo: zoom limits with the pinch's
+ * rubber band and the spring back, the pinch's and the double tap's point, pan edges, the pan's hand-over to the
+ * pager, the drag down that closes or springs back, back, the top bar's tap, rest without pulses and the show
+ * under reduced motion. Without motion everything jumps to where it settles, the finger's clock is the test's.
+ *
+ * @author Florian Enner
+ * @since 16 Oct 2026
+ */
+public class PhotoViewerTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    // UIScrollView's limits: three times the fit for photos that have fewer pixels, the fit at the other end
+    @Test
+    public void pinchPastTheLimitsSpringsBack() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var viewer = shown(platform);
+            FxPlatform.runAndWait(() -> {
+                zoom(viewer, ZoomEvent.ZOOM_STARTED, 1, 196.5, 426);
+                zoom(viewer, ZoomEvent.ZOOM, 5, 196.5, 426);
+                assertTrue(viewer.getScale() > 3.3 && viewer.getScale() < 4, platform + " past the maximum with a band: " + viewer.getScale());
+                zoom(viewer, ZoomEvent.ZOOM_FINISHED, 1, 196.5, 426);
+            });
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> viewer.getScale() == 3));
+            FxPlatform.runAndWait(() -> {
+                zoom(viewer, ZoomEvent.ZOOM_STARTED, 1, 196.5, 426);
+                zoom(viewer, ZoomEvent.ZOOM, 0.2, 196.5, 426);
+                assertTrue(viewer.getScale() > 0.6 && viewer.getScale() < 0.95, platform + " below the fit with a band: " + viewer.getScale());
+                zoom(viewer, ZoomEvent.ZOOM_FINISHED, 1, 196.5, 426);
+            });
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> viewer.getScale() == 1));
+            FxPlatform.runAndWait(() -> assertEquals(0, viewer.getPanX(), platform.name()));
+        }
+    }
+
+    @Test
+    public void pinchKeepsThePointUnderTheFingers() {
+        FxPlatform.runAndWait(() -> {
+            var viewer = still(MobileOs.IOS);
+            zoom(viewer, ZoomEvent.ZOOM_STARTED, 1, 96.5, 426);
+            zoom(viewer, ZoomEvent.ZOOM, 2, 96.5, 426);
+            assertEquals(2, viewer.current().getScaleX(), 1E-9);
+            assertEquals(100, viewer.current().getTranslateX(), 1E-9, "100 px left of the middle stays there");
+            // both fingers move 10 px right and down
+            zoom(viewer, ZoomEvent.ZOOM, 1, 106.5, 436);
+            assertEquals(110, viewer.getPanX(), 1E-9);
+            assertEquals(10, viewer.getPanY(), 1E-9);
+            zoom(viewer, ZoomEvent.ZOOM_FINISHED, 1, 106.5, 436);
+            assertEquals(110, viewer.getPanX(), 1E-9, "inside the edges");
+            assertEquals(0, viewer.getPanY(), 1E-9, "the landscape photo still fits the height");
+        });
+    }
+
+    // fills the height for the landscape photo, 852 / 294.75 = 2.89 times, more than 2.5
+    @Test
+    public void doubleTapZoomsIntoThePointAndBack() throws Exception {
+        var viewer = shown(MobileOs.IOS);
+        FxPlatform.runAndWait(() -> {
+            FxPlatform.setAnimations(viewer.getScene(), MobileTheme.Animations.OFF);
+            long[] nanos = {0};
+            viewer.nanoTime = () -> nanos[0];
+            tap(viewer, 96.5, 400);
+            nanos[0] += 100_000_000;
+            tap(viewer, 98.5, 402);
+            double fill = 852 / (300 * 393 / 400.0);
+            assertEquals(fill, viewer.getScale(), 1E-9);
+            assertEquals(-98 * (1 - fill), viewer.getPanX(), 1E-9, "the tapped point stays");
+            assertEquals(0, viewer.getPanY(), 0.5);
+            nanos[0] += 400_000_000;
+            tap(viewer, 300, 400);
+            nanos[0] += 100_000_000;
+            tap(viewer, 300, 400);
+            assertEquals(1, viewer.getScale());
+            assertEquals(0, viewer.getPanX());
+        });
+        FxPlatform.waitOut(Duration.millis(400));
+        FxPlatform.runAndWait(() -> assertTrue(viewer.isChromeShowing(), "no single tap"));
+    }
+
+    @Test
+    public void tapShowsAndHidesTheTopBar() throws Exception {
+        var viewer = shown(MobileOs.ANDROID);
+        FxPlatform.waitForRest(viewer.getScene());
+        var bar = FxPlatform.runAndWait(() -> (Region) viewer.lookup(".top-bar"));
+        FxPlatform.runAndWait(() -> {
+            tap(viewer, 196.5, 426);
+            assertTrue(viewer.isChromeShowing(), "waits for a second tap");
+        });
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !viewer.isChromeShowing()));
+        FxPlatform.waitForRest(viewer.getScene());
+        FxPlatform.runAndWait(() -> {
+            assertTrue(viewer.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("immersive")));
+            assertFalse(bar.isVisible());
+            tap(viewer, 196.5, 426);
+        });
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(viewer::isChromeShowing));
+        FxPlatform.waitForRest(viewer.getScene());
+        FxPlatform.runAndWait(() -> assertEquals(1, bar.getOpacity()));
+    }
+
+    // The portrait photo at 2.5 times is 982.5 x 1310 px, its middle moves 294.75 px sideways and 229 px up or down.
+    // UIScrollView's rubber band past them on iOS while the finger holds it.
+    @Test
+    public void panStaysInsideTheEdges() {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var viewer = still(platform);
+                viewer.setIndex(1);
+                long[] nanos = {0};
+                viewer.nanoTime = () -> nanos[0];
+                doubleTap(viewer, nanos, 196.5, 426);
+                assertEquals(2.5, viewer.getScale(), 1E-9, platform.name());
+                drag(viewer, nanos, 196.5, 426, -100, -500);
+                assertEquals(-100, viewer.getPanX(), 1E-9, platform.name());
+                if (platform == MobileOs.IOS) {
+                    assertTrue(viewer.getPanY() < -229, platform + " banded: " + viewer.getPanY());
+                } else {
+                    assertEquals(-229, viewer.getPanY(), 1E-9, platform.name());
+                }
+                release(viewer, nanos);
+                assertEquals(-229, viewer.getPanY(), 1E-9, platform + " back at the edge");
+                assertEquals(1, viewer.getIndex(), platform.name());
+            }
+        });
+    }
+
+    @Test
+    public void panHandsOverToThePager() {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                double stride = 393 + (platform == MobileOs.IOS ? 20 : 16);
+                var viewer = still(platform);
+                viewer.setIndex(1);
+                long[] nanos = {0};
+                viewer.nanoTime = () -> nanos[0];
+                doubleTap(viewer, nanos, 196.5, 426);
+                // to the photo's right edge and 100 px on
+                drag(viewer, nanos, 300, 426, -394.75, 0);
+                assertEquals(-294.75, viewer.getPanX(), 1E-9, platform.name());
+                assertEquals(1 + 100 / stride, viewer.getPosition(), 1E-9, platform.name());
+                release(viewer, nanos);
+                assertEquals(1, viewer.getPosition(), platform + " back, held still before the middle");
+                assertEquals(2.5, viewer.getScale(), 1E-9, platform + " still zoomed");
+
+                // from the edge the pager takes the whole drag, past the middle onto the next photo at its fit
+                drag(viewer, nanos, 300, 426, -250, 0);
+                assertEquals(-294.75, viewer.getPanX(), 1E-9, platform.name());
+                release(viewer, nanos);
+                assertEquals(2, viewer.getIndex(), platform.name());
+                assertEquals(1, viewer.getScale(), platform.name());
+                assertEquals(0, viewer.getPanX(), platform.name());
+
+                // past the last photo only iOS's rubber band
+                drag(viewer, nanos, 300, 426, -200, 0);
+                if (platform == MobileOs.IOS) {
+                    assertTrue(viewer.getPosition() > 2.1, platform + " banded: " + viewer.getPosition());
+                } else {
+                    assertEquals(2, viewer.getPosition(), platform.name());
+                }
+                release(viewer, nanos);
+                assertEquals(2, viewer.getPosition(), platform.name());
+            }
+        });
+    }
+
+    @Test
+    public void dragDownClosesOrSpringsBack() {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var closed = new AtomicInteger();
+                var viewer = still(platform);
+                viewer.setOnClosed(closed::incrementAndGet);
+                long[] nanos = {0};
+                viewer.nanoTime = () -> nanos[0];
+                drag(viewer, nanos, 196.5, 300, 0, 80);
+                assertEquals(80, viewer.getDragY(), 1E-9, platform.name());
+                assertTrue(viewer.current().getScaleX() < 1, platform + " shrinks");
+                assertEquals(1 - 80 / 426.0, viewer.lookup(".backdrop").getOpacity(), 1E-9, platform + " fades");
+                // held still before an eighth of the height
+                release(viewer, nanos);
+                assertEquals(0, viewer.getDragY(), platform.name());
+                assertTrue(viewer.isShowing(), platform.name());
+
+                drag(viewer, nanos, 196.5, 300, 0, 120);
+                release(viewer, nanos);
+                assertNull(viewer.getParent(), platform + " closed");
+                assertEquals(1, closed.get(), platform.name());
+
+                // a flick of 40 px at 1250 px/s
+                var flicked = still(platform);
+                flicked.nanoTime = () -> nanos[0];
+                fire(flicked, MouseEvent.MOUSE_PRESSED, 196.5, 300);
+                for (int i = 1; i <= 5; i++) {
+                    nanos[0] += 8_000_000;
+                    fire(flicked, MouseEvent.MOUSE_DRAGGED, 196.5, 300 + 10 * i);
+                }
+                fire(flicked, MouseEvent.MOUSE_RELEASED, 196.5, 350);
+                assertNull(flicked.getParent(), platform + " flicked away");
+            }
+        });
+    }
+
+    @Test
+    public void backAndEscapeClose() throws Exception {
+        var closed = new AtomicInteger();
+        FxPlatform.runAndWait(() -> {
+            var viewer = still(MobileOs.ANDROID);
+            viewer.setOnClosed(closed::incrementAndGet);
+            var root = MobileRoot.of(viewer.getParent());
+            assertTrue(root.back());
+            assertNull(viewer.getParent());
+            assertEquals(1, closed.get());
+            assertFalse(root.back(), "nothing left to close");
+
+            viewer.show(root);
+            root.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ESCAPE, false, false, false, false));
+            assertNull(viewer.getParent(), "Escape");
+            assertEquals(2, closed.get());
+        });
+        var viewer = shown(MobileOs.IOS);
+        FxPlatform.waitForRest(viewer.getScene());
+        FxPlatform.runAndWait(() -> {
+            assertTrue(MobileRoot.of(viewer.getParent()).back());
+            assertFalse(viewer.isShowing(), "leaving");
+            assertNotNull(viewer.getParent(), "on its way out");
+        });
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> viewer.getParent() == null));
+    }
+
+    // A viewer at rest asks for no pulse, also after a zoom and a page
+    @Test
+    public void restsWhenStill() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var viewer = shown(platform);
+            var scene = viewer.getScene();
+            FxPlatform.waitForRest(scene);
+            FxPlatform.runAndWait(() -> {
+                long[] nanos = {0};
+                viewer.nanoTime = () -> nanos[0];
+                doubleTap(viewer, nanos, 196.5, 426);
+            });
+            FxPlatform.waitForRest(scene);
+            FxPlatform.runAndWait(() -> assertTrue(viewer.getScale() > 2, platform.name()));
+            assertEquals(0, FxPlatform.countPulses(scene, Duration.millis(300)), platform.name());
+        }
+    }
+
+    // iOS's Reduce Motion fades the viewer in place, full motion also grows it a little
+    @Test
+    public void reducedMotionFadesInPlace() throws Exception {
+        for (MobileTheme.Animations level : new MobileTheme.Animations[]{MobileTheme.Animations.FULL, MobileTheme.Animations.REDUCED}) {
+            var root = FxPlatform.runAndWait(() -> new MobileRoot(new Region()));
+            FxPlatform.showScene(() -> scene(MobileOs.IOS, root), 393, 852);
+            FxPlatform.runAndWait(() -> {
+                FxPlatform.setAnimations(root.getScene(), level);
+                var viewer = new PhotoViewer(photos());
+                viewer.show(root);
+                assertEquals(0, viewer.current().getOpacity(), level.name());
+                assertEquals(level == MobileTheme.Animations.FULL ? 0.92 : 1, viewer.current().getScaleX(), 1E-9, level.name());
+            });
+            FxPlatform.waitForRest(root.getScene());
+            FxPlatform.runAndWait(() -> FxPlatform.setAnimations(root.getScene(), MobileTheme.Animations.FULL));
+        }
+    }
+
+    // shown without motion in a scene that is not, so everything jumps to where it settles
+    private static PhotoViewer still(MobileOs platform) {
+        var root = new MobileRoot(new Region());
+        var scene = scene(platform, root);
+        scene.getPreferences().setReducedMotion(true);
+        root.applyCss();
+        root.layout();
+        var viewer = new PhotoViewer(photos());
+        viewer.show(root);
+        root.layout();
+        return viewer;
+    }
+
+    private static PhotoViewer shown(MobileOs platform) throws Exception {
+        var root = FxPlatform.runAndWait(() -> new MobileRoot(new Region()));
+        FxPlatform.showScene(() -> scene(platform, root), 393, 852);
+        FxPlatform.waitForEvents();
+        return FxPlatform.runAndWait(() -> {
+            var viewer = new PhotoViewer(photos());
+            viewer.show(root);
+            return viewer;
+        });
+    }
+
+    private static Scene scene(MobileOs platform, MobileRoot root) {
+        var scene = new Scene(root, 393, 852);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        return scene;
+    }
+
+    // with fewer pixels than three times their fit
+    private static List<Image> photos() {
+        return List.of(new WritableImage(400, 300), new WritableImage(300, 400), new WritableImage(400, 300));
+    }
+
+    private static void tap(PhotoViewer viewer, double x, double y) {
+        fire(viewer, MouseEvent.MOUSE_PRESSED, x, y);
+        fire(viewer, MouseEvent.MOUSE_RELEASED, x, y);
+    }
+
+    private static void doubleTap(PhotoViewer viewer, long[] nanos, double x, double y) {
+        tap(viewer, x, y);
+        nanos[0] += 100_000_000;
+        tap(viewer, x, y);
+        nanos[0] += 400_000_000;
+    }
+
+    // Past the touch slop, then by the distance from there in steps of 8 ms, without a release
+    private static void drag(PhotoViewer viewer, long[] nanos, double x, double y, double dx, double dy) {
+        fire(viewer, MouseEvent.MOUSE_PRESSED, x, y);
+        double slop = 10;
+        double sx = dx == 0 ? 0 : Math.signum(dx) * slop;
+        double sy = dy == 0 ? 0 : Math.signum(dy) * slop;
+        fire(viewer, MouseEvent.MOUSE_DRAGGED, x + sx, y + sy);
+        for (int i = 1; i <= 10; i++) {
+            nanos[0] += 8_000_000;
+            fire(viewer, MouseEvent.MOUSE_DRAGGED, x + sx + dx * i / 10, y + sy + dy * i / 10);
+        }
+        lastX = x + sx + dx;
+        lastY = y + sy + dy;
+    }
+
+    // held still for a fifth of a second, so the finger has no speed
+    private static void release(PhotoViewer viewer, long[] nanos) {
+        nanos[0] += 200_000_000;
+        fire(viewer, MouseEvent.MOUSE_RELEASED, lastX, lastY);
+        nanos[0] += 400_000_000;
+    }
+
+    private static void zoom(PhotoViewer viewer, EventType<ZoomEvent> type, double factor, double x, double y) {
+        Event.fireEvent(viewer, new ZoomEvent(type, x, y, x, y, false, false, false, false, true, false, factor, factor, null));
+    }
+
+    private static void fire(PhotoViewer viewer, EventType<MouseEvent> type, double sceneX, double sceneY) {
+        Event.fireEvent(viewer, new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    private static double lastX;
+    private static double lastY;
+
+    private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
+
+}

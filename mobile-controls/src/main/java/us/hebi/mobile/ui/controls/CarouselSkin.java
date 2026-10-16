@@ -649,9 +649,9 @@ public class CarouselSkin extends MotionSkin<Carousel> {
     private double height;
 
     // UIScrollView.DecelerationRate.fast, 0.99 per ms, which paging uses: a fling travels v * 0.99 / (1 - 0.99) ms
-    private static final double PAGING_DECELERATION_SECONDS = 0.099;
+    static final double PAGING_DECELERATION_SECONDS = 0.099;
     // [px/s] RecyclerView's minimum fling velocity, 50 dp/s, from which a contained carousel snaps on in its direction
-    private static final double MIN_FLING = 50;
+    static final double MIN_FLING = 50;
     // CarouselSnapHelper's 100 ms per inch of 160 dp, and LinearSmoothScroller's time to decelerate over the way
     private static final double SNAP_MILLIS_PER_PIXEL = 100.0 / 160;
     private static final double SNAP_DECELERATION = 0.3356;

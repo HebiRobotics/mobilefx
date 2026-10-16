@@ -6,7 +6,9 @@ import javafx.beans.binding.Bindings;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.control.Accordion;
@@ -45,6 +47,7 @@ import javafx.scene.control.TitledPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
@@ -68,6 +71,7 @@ import us.hebi.mobile.ui.controls.EmptyState;
 import us.hebi.mobile.ui.controls.FilterChip;
 import us.hebi.mobile.ui.controls.FloatingActionButton;
 import us.hebi.mobile.ui.controls.FormField;
+import us.hebi.mobile.ui.controls.Gestures;
 import us.hebi.mobile.ui.controls.IconButton;
 import us.hebi.mobile.ui.controls.Icons;
 import us.hebi.mobile.ui.controls.InputChip;
@@ -76,11 +80,13 @@ import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.NavigationDrawer;
 import us.hebi.mobile.ui.controls.Page;
 import us.hebi.mobile.ui.controls.PageIndicator;
+import us.hebi.mobile.ui.controls.PhotoViewer;
 import us.hebi.mobile.ui.controls.Popover;
 import us.hebi.mobile.ui.controls.PullToRefresh;
 import us.hebi.mobile.ui.controls.RangeSlider;
 import us.hebi.mobile.ui.controls.SceneDialog;
 import us.hebi.mobile.ui.controls.SceneMenu;
+import us.hebi.mobile.ui.controls.Scrolling;
 import us.hebi.mobile.ui.controls.SearchBar;
 import us.hebi.mobile.ui.controls.SegmentedControl;
 import us.hebi.mobile.ui.controls.Shell;
@@ -191,6 +197,7 @@ public class SamplerPages {
                 new SamplerPage(OVERLAYS, "Side sheet", SamplerPages::sideSheet),
                 new SamplerPage(OVERLAYS, "Stacked overlays", SamplerPages::stackedOverlays),
                 new SamplerPage(OVERLAYS, "Popover", SamplerPages::popover, TABLET_WIDTH),
+                new SamplerPage(OVERLAYS, "Photo viewer", SamplerPages::photoViewer),
                 new SamplerPage(CHECKS, "Open choice box", SamplerPages::openChoiceBox),
                 new SamplerPage(CHECKS, "Open menu button", SamplerPages::openMenuButton),
                 new SamplerPage(CHECKS, "Open combo box", SamplerPages::openComboBox),
@@ -969,6 +976,54 @@ public class SamplerPages {
         var filters = new VBox(8, new CheckBox("Only connected"), new CheckBox("Only with problems"), new Button("Apply"));
         new SideSheet("Filters", filters).show(shell);
         return root;
+    }
+
+    // Thumbnails that open the viewer over the whole sampler, and one viewer in a root of its own on the second photo,
+    // so the snapshots show it
+    private static Region photoViewer() {
+        var photos = SamplePhotos.all();
+        var full = new PhotoViewer(photos);
+        full.setTopBar(photoBar(full));
+        var grid = new FlowPane(4, 4);
+        for (int i = 0; i < photos.size(); i++) {
+            int index = i;
+            var photo = photos.get(i);
+            double side = Math.min(photo.getWidth(), photo.getHeight());
+            var thumbnail = new ImageView(photo);
+            thumbnail.setViewport(new Rectangle2D((photo.getWidth() - side) / 2, (photo.getHeight() - side) / 2, side, side));
+            thumbnail.setFitWidth(86);
+            thumbnail.setFitHeight(86);
+            Gestures.install(thumbnail).onTap(() -> {
+                full.setIndex(index);
+                full.show(thumbnail);
+            });
+            grid.getChildren().add(thumbnail);
+        }
+        // the viewer over the sampler would stay over the page that comes next
+        grid.sceneProperty().addListener((obs, old, scene) -> {
+            if (scene == null) {
+                full.close();
+            }
+        });
+        var shown = new PhotoViewer(photos);
+        shown.setTopBar(photoBar(shown));
+        shown.setIndex(1);
+        var host = new MobileRoot(new Region());
+        host.setPrefHeight(560);
+        // a drag down is the viewer's, not the page's
+        Scrolling.leaveAlone(host, Orientation.VERTICAL);
+        shown.show(host);
+        return column(section("Thumbnails"), grid, section("PhotoViewer"), host);
+    }
+
+    // a close button and the photo's place, as QLPreviewController's and Google Photos' bars have them
+    private static Node photoBar(PhotoViewer viewer) {
+        var place = new Label();
+        place.textProperty().bind(Bindings.createStringBinding(
+                () -> (viewer.getIndex() + 1) + " of " + viewer.getImages().size(), viewer.indexProperty()));
+        var bar = new HBox(8, new IconButton(Icons.CLOSE, viewer::close), place);
+        bar.setAlignment(Pos.CENTER_LEFT);
+        return bar;
     }
 
     // the tabs on Material's navigation rail with the FAB on top, iOS keeps its tab bar

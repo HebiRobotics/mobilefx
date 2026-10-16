@@ -324,6 +324,8 @@ public class MobileRoot extends Region {
                 popover.finishMotion();
             } else if (overlay instanceof SearchView search) {
                 search.finishMotion();
+            } else if (overlay instanceof PhotoViewer viewer) {
+                viewer.finishMotion();
             }
         }
         for (Animation animation : List.copyOf(animations)) {
@@ -464,7 +466,7 @@ public class MobileRoot extends Region {
 
     private static boolean isModal(Node overlay) {
         return overlay instanceof SceneDialog || (overlay instanceof ModalSheet || overlay instanceof SideSheet
-                || overlay instanceof Popover || overlay instanceof SceneMenu) && ((Overlay) overlay).isShowing()
+                || overlay instanceof Popover || overlay instanceof SceneMenu || overlay instanceof PhotoViewer) && ((Overlay) overlay).isShowing()
                 || overlay instanceof SearchView search && search.isModal();
     }
 

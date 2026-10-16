@@ -77,6 +77,9 @@
     <Popover fx:id="popover">
         <VBox><Label text="Details"/></VBox>
     </Popover>
+    <PhotoViewer fx:id="photoViewer" index="0">
+        <topBar><Label text="1 of 1"/></topBar>
+    </PhotoViewer>
     <SwipeRow fx:id="swipeRow">
         <ListItem/>
     </SwipeRow>

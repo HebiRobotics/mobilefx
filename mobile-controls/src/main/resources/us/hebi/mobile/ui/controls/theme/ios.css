@@ -8286,6 +8286,42 @@ Text {
   -fx-background-color: -color-page-indicator-current;
 }
 
+.photo-viewer {
+  -color-photo-viewer-bg: -color-bg-default;
+  -color-photo-viewer-immersive-bg: -color-dark;
+  -color-photo-viewer-bar-fg: -color-fg-default;
+  -mobile-page-spacing: 20px;
+}
+.photo-viewer > .backdrop {
+  -fx-background-color: -color-photo-viewer-bg;
+}
+.photo-viewer:immersive > .backdrop {
+  -fx-background-color: -color-photo-viewer-immersive-bg;
+}
+.photo-viewer > .top-bar {
+  -fx-alignment: center-left;
+  -fx-min-height: 44px;
+  -fx-padding: 0 4px;
+}
+.photo-viewer > .top-bar .icon {
+  -fx-border-color: -color-photo-viewer-bar-fg;
+}
+.photo-viewer > .top-bar .label {
+  -fx-text-fill: -color-photo-viewer-bar-fg;
+}
+
+.photo-viewer > .backdrop {
+  transition: -fx-background-color 200ms ease-in-out;
+}
+
+.mobile-root:ios .photo-viewer > .top-bar {
+  -fx-padding: 59px 4px 0 4px;
+}
+
+.mobile-root:ios .photo-viewer > .top-bar:safe-area {
+  -fx-padding: 0 4px;
+}
+
 .progress-bar {
   -fx-skin: "us.hebi.mobile.ui.controls.CupertinoProgressBarSkin";
   -color-progress-bar-track: -color-neutral-muted;

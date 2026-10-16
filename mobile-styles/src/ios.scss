@@ -440,6 +440,16 @@
   $padding-x: 6px,
   $max-dots: 7
 );
+// iOS has no photo viewer, iOS Photos': its bars on the system background, the photos on black without them
+@use "mobile/photo-viewer" with (
+  $page-spacing: 20px,
+  $bg: -color-bg-default,
+  $immersive-bg: -color-dark,
+  $bar-fg: -color-fg-default,
+  $bar-height: 44px,
+  $bar-padding-x: 4px,
+  $safe-area-top: 59px
+);
 @use "mobile/progress" with (
   $platform: ios,
   $bar-thickness: 4px,

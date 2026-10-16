@@ -246,6 +246,12 @@ public class Motion {
     // a section that opens or closes, SwiftUI's default spring of a DisclosureGroup (duration 0.5, no bounce) from
     // memory, on Android LONG with STANDARD for Compose's expandVertically, not measured
     static final Spring DISCLOSURE = new Spring(0.50, 1.0);
+    // a photo viewer's zoom after a pinch or a double tap, its drag down back or away, its show and close, not measured
+    static final Spring PHOTO_ZOOM = new Spring(0.35, 1.0);
+    // its pager onto a photo after the release, with the finger's velocity, not measured
+    static final Spring PHOTO_PAGE = new Spring(0.40, 1.0);
+    // its top bar in and out after a tap, on both platforms, not measured
+    static final Duration PHOTO_CHROME = Duration.millis(200);
     // UIActivityIndicatorView's turn in eight steps, not measured
     static final Duration ACTIVITY_TURN = Duration.millis(1000);
     // a segment across an indeterminate bar, which UIProgressView does not have
@@ -342,6 +348,12 @@ public class Motion {
     // NumberPicker from where its fling ended onto the nearest row: SELECTOR_ADJUSTMENT_DURATION_MILLIS with
     // DecelerateInterpolator(2.5), which is QUINTIC_OUT, from AOSP's source, measured as 90 % within about 300 ms
     static final Duration WHEEL_ADJUST = Duration.millis(800);
+    // a photo viewer's pager onto a photo as Compose's HorizontalPager snaps, spring(StiffnessMediumLow) without a
+    // bounce (PagerDefaults, from memory of the source, not measured), also with the Views scheme
+    static final Spring PHOTO_PAGE_COMPOSE = new Spring(2 * Math.PI / Math.sqrt(400), 1);
+    // its zoom with the Views scheme as PhotoView's: DEFAULT_ZOOM_DURATION with ACCELERATE_DECELERATE (from memory of
+    // its source, not measured)
+    static final Duration PHOTO_ZOOM_VIEWS = Duration.millis(200);
 
     /* Android, Material 3's motion schemes as Compose plays them */
 

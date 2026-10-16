@@ -460,6 +460,16 @@
   $padding-x: 8px,
   $max-dots: 7
 );
+// Android has no photo viewer, Google Photos': on black in both schemes with light bar items, the top app bar's 64 dp
+@use "mobile/photo-viewer" with (
+  $page-spacing: 16px,
+  $bg: -color-dark,
+  $immersive-bg: -color-dark,
+  $bar-fg: -color-light,
+  $bar-height: 64px,
+  $bar-padding-x: 4px,
+  $safe-area-top: 0
+);
 @use "mobile/progress" with (
   $platform: android,
   $bar-thickness: 4px,

@@ -8338,6 +8338,34 @@ Text {
   -fx-background-color: -color-page-indicator-current;
 }
 
+.photo-viewer {
+  -color-photo-viewer-bg: -color-dark;
+  -color-photo-viewer-immersive-bg: -color-dark;
+  -color-photo-viewer-bar-fg: -color-light;
+  -mobile-page-spacing: 16px;
+}
+.photo-viewer > .backdrop {
+  -fx-background-color: -color-photo-viewer-bg;
+}
+.photo-viewer:immersive > .backdrop {
+  -fx-background-color: -color-photo-viewer-immersive-bg;
+}
+.photo-viewer > .top-bar {
+  -fx-alignment: center-left;
+  -fx-min-height: 64px;
+  -fx-padding: 0 4px;
+}
+.photo-viewer > .top-bar .icon {
+  -fx-border-color: -color-photo-viewer-bar-fg;
+}
+.photo-viewer > .top-bar .label {
+  -fx-text-fill: -color-photo-viewer-bar-fg;
+}
+
+.photo-viewer > .backdrop {
+  transition: -fx-background-color 200ms ease-in-out;
+}
+
 .progress-bar {
   -fx-skin: "us.hebi.mobile.ui.controls.MaterialProgressBarSkin";
   -color-progress-bar-track: -color-neutral-muted;

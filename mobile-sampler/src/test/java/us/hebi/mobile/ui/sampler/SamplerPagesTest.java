@@ -479,6 +479,7 @@ public class SamplerPagesTest {
             {"Keyboard pan", "Keyboard pan", null},
             {"Popover", "Popover", null},
             {"Popover compact", "Popover compact", null},
+            {"Photo viewer", "Photo viewer", null},
             {"Sheet detents", "Sheet detents", null},
             {"Wide shell", "Wide shell", null},
             {"Edit menu", "Edit menu", null},

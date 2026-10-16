@@ -186,6 +186,7 @@ public class FxmlTest {
             assertEquals("Filters", side.getTitle());
             assertSame(side.lookup(".body"), side.getContent().getParent());
             assertInstanceOf(VBox.class, controller.popover.getContent());
+            assertSame(controller.photoViewer.lookup(".top-bar"), controller.photoViewer.getTopBar().getParent());
 
             var drawer = controller.navigationDrawer;
             var body = (Parent) drawer.lookup(".body");
@@ -338,6 +339,7 @@ public class FxmlTest {
         public BottomSheet bottomSheet;
         public SideSheet sideSheet;
         public Popover popover;
+        public PhotoViewer photoViewer;
         public SwipeRow swipeRow;
         public SceneDialog sceneDialog;
         public DatePickerDialog datePickerDialog;
