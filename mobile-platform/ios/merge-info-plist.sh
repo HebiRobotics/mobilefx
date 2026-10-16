@@ -1,6 +1,6 @@
 #!/bin/sh
 # Adds the Partial-Info.plist fragments of the modules on the class path (extracted next to the image
-# by AttachFeature, directory in $1) to the property list in $2, which is created when missing.
+# by MobilePackageFeature, directory in $1) to the property list in $2, which is created when missing.
 # Top-level keys only, whole values; a key that the list already has is kept.
 # Without $2 it is the built app's Info.plist, for an optional Xcode Run Script phase:
 #   sh "$SRCROOT/<path>/merge-info-plist.sh" "$SRCROOT/<image dir>/ios/$PLATFORM_NAME/attach"

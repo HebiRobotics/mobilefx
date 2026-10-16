@@ -1,11 +1,11 @@
 #!/bin/sh
 # Compiles a module's src/main/native/{common,<os>}/*.{c,m} into <classes dir>/native/<os>/lib<name>.a,
-# where NativeArchiveFeature finds it on the class path and links it into the image. The name is the artifact
+# where MobileLinkFeature finds it on the class path and links it into the image. The name is the artifact
 # id with underscores. The target profiles of the parent pom run it for every module, one without
 # native sources is skipped. The simulator compiles the ios directory.
 # On Android the Java sources under src/main/native/android/dalvik, the classes that run in Dalvik,
 # are compiled against android.jar into <classes dir>/META-INF/substrate/dalvik/precompiled/classes,
-# the place of the Attach jar layout, which AttachFeature takes them from.
+# the place of the Attach jar layout, which MobilePackageFeature takes them from.
 # usage: natives.sh android|ios|ios-simulator <module dir> <classes dir> <artifact id>
 # Android needs ANDROID_NDK_HOME (and ANDROID_API, 26 by default), for Dalvik classes also ANDROID_JAR
 # and JAVA_HOME. iOS needs JAVA_HOME for jni.h.

@@ -63,7 +63,7 @@
                 <version>${graalvm.version}</version>
                 <scope>provided</scope>
             </dependency>
-            <!-- NativeArchiveFeature, Maven Central has no svm for the 25.4 line, 25.0.4 is the newest -->
+            <!-- MobileLinkFeature, Maven Central has no svm for the 25.4 line, 25.0.4 is the newest -->
             <dependency>
                 <groupId>org.graalvm.nativeimage</groupId>
                 <artifactId>svm</artifactId>
@@ -226,7 +226,7 @@
                         <buildArgs>
                             <buildArg>-H:+UnlockExperimentalVMOptions</buildArg> <!-- CAPCacheDir and CCompilerOption, ahead of the jar's own unlock -->
                             <buildArg>-O${native.optimization}</buildArg>
-                            <!-- AttachFeature lays the Android library out as a Maven repository under these -->
+                            <!-- MobilePackageFeature lays the Android library out as a Maven repository under these -->
                             <buildArg>-Dmobile.aar.coordinates=${project.groupId}:${project.artifactId}:${project.version}</buildArg>
                             <!-- native-image runs in the project directory, this keeps the unpacked archives in target -->
                             <buildArg>-H:CAPCacheDir=${project.build.directory}/graalvm-static-mobile/cap</buildArg>

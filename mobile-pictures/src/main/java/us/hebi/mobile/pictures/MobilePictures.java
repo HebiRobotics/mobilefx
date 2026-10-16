@@ -1,5 +1,11 @@
 package us.hebi.mobile.pictures;
 
+import org.graalvm.nativeimage.IsolateThread;
+import org.graalvm.nativeimage.c.function.CEntryPoint;
+import org.graalvm.nativeimage.c.function.CFunction;
+import org.graalvm.nativeimage.c.type.CCharPointer;
+import org.graalvm.nativeimage.c.type.CTypeConversion;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -18,16 +24,12 @@ import java.util.concurrent.CompletableFuture;
  */
 public final class MobilePictures {
 
-    static {
-        System.loadLibrary("mobile_pictures");
-    }
-
     /**
      * @return whether the phone has a camera that takePicture can show the system's screen for.
      * False in the iOS simulator, and on iOS while the app's Info.plist has no NSCameraUsageDescription
      */
     public static boolean isAvailable() {
-        return isAvailableNative();
+        return isAvailableNative() != 0;
     }
 
     /**
@@ -53,28 +55,39 @@ public final class MobilePictures {
             request = ++lastRequest;
             requests.put(request, result);
         }
-        if (!takePictureNative(picture.toString(), request)) {
-            onPicture(request, null);
+        int shown;
+        try (CTypeConversion.CCharPointerHolder pathChars = CTypeConversion.toCString(picture.toString())) {
+            shown = takePictureNative(pathChars.get(), request);
+        }
+        if (shown == 0) {
+            pictureDone(request, null);
         }
         return result;
     }
 
-    // Upcall on the host's main thread, once per takePictureNative that returned true. A null path is no picture
-    private static void onPicture(long request, String path) {
+    // Upcall on the host's main thread, once per takePictureNative that returned 1. A null path is no picture
+    @CEntryPoint(name = "mobile_pictures_on_picture")
+    static void onPicture(IsolateThread thread, long request, CCharPointer path) {
+        pictureDone(request, path.isNull() ? null : Path.of(CTypeConversion.toJavaString(path)));
+    }
+
+    private static void pictureDone(long request, Path picture) {
         CompletableFuture<Path> result;
         synchronized (requests) {
             result = requests.remove(request);
         }
         if (result != null) {
-            result.complete(path == null ? null : Path.of(path));
+            result.complete(picture);
         }
     }
 
     // see src/main/native/android/mobile_pictures.c and ios/mobile_pictures.m
-    private static native boolean isAvailableNative();
+    @CFunction("mobile_pictures_is_available")
+    private static native int isAvailableNative();
 
-    // false when no camera is shown, onPicture is not called then
-    private static native boolean takePictureNative(String path, long request);
+    // 0 when no camera is shown, onPicture is not called then
+    @CFunction("mobile_pictures_take_picture")
+    private static native int takePictureNative(CCharPointer path, long request);
 
     private MobilePictures() {
     }

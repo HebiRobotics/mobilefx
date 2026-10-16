@@ -28,6 +28,7 @@ import android.view.Surface;
 import android.view.TextureView;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import us.hebi.mobile.platform.android.MobileHost;
 
 import java.io.File;
 import java.util.Arrays;
@@ -51,8 +52,13 @@ public final class DalvikCamera {
         return context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA);
     }
 
-    // The preview stays in the activity it started in, whose end stops the camera
-    static void start(Activity activity) {
+    // The preview stays in the activity it started in, whose end stops the camera. False without one
+    static boolean start() {
+        Activity activity = MobileHost.current();
+        if (activity == null) {
+            Log.e(TAG, "no activity to show the camera in");
+            return false;
+        }
         if (instance == null) {
             instance = new DalvikCamera(activity);
             activity.getApplication().registerActivityLifecycleCallbacks(instance.lifecycle);
@@ -65,6 +71,7 @@ public final class DalvikCamera {
                 camera.addPreview();
             }
         });
+        return true;
     }
 
     static void stop() {

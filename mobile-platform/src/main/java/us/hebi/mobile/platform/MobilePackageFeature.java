@@ -58,14 +58,14 @@ import java.util.zip.ZipOutputStream;
  *                              when the build passes -Dmobile.aar.coordinates=group:artifact:version
  * </pre>
  * On iOS it is attach/ios/&lt;jar&gt;-Partial-Info.plist for each ios/Partial-Info.plist, in a
- * directory that every build rewrites. The native archives are NativeArchiveFeature's.
+ * directory that every build rewrites. The native archives are MobileLinkFeature's.
  * <p>
  * Named in --features, not API.
  *
  * @author Florian Enner
  * @since 10 Oct 2026
  */
-public class AttachFeature implements Feature {
+public class MobilePackageFeature implements Feature {
 
     private static final String SUBSTRATE = "META-INF/substrate/";
     private static final String PRECOMPILED_CLASSES = "dalvik/precompiled/classes/";
@@ -202,7 +202,7 @@ public class AttachFeature implements Feature {
         if (libraries.isEmpty()) {
             Files.delete(directory);
         } else {
-            System.out.println("AttachFeature: the app has to depend on " + libraries.keySet() + " in " + directory + " itself");
+            System.out.println("MobilePackageFeature: the app has to depend on " + libraries.keySet() + " in " + directory + " itself");
         }
     }
 
@@ -313,7 +313,7 @@ public class AttachFeature implements Feature {
         if (coordinates == null) {
             Files.delete(repository);
             if (!dependencies.isEmpty()) {
-                System.out.println("AttachFeature: without -Dmobile.aar.coordinates the app has to add " + dependencies);
+                System.out.println("MobilePackageFeature: without -Dmobile.aar.coordinates the app has to add " + dependencies);
             }
             return;
         }
@@ -349,7 +349,7 @@ public class AttachFeature implements Feature {
 
     // The API level is in the name of the NDK's compiler, 21 is the lowest one for arm64
     private static String androidApi() {
-        Matcher api = Pattern.compile("android(\\d+)-clang").matcher(String.valueOf(NativeArchiveFeature.optionValue("CCompilerPath")));
+        Matcher api = Pattern.compile("android(\\d+)-clang").matcher(String.valueOf(MobileLinkFeature.optionValue("CCompilerPath")));
         return api.find() ? api.group(1) : "21";
     }
 
@@ -402,13 +402,13 @@ public class AttachFeature implements Feature {
     private static void register(FeatureAccess access, String file, Map<String, Object> type, boolean jni) {
         for (String key : type.keySet()) {
             if (!key.equals("name") && !key.equals("methods") && !key.equals("fields") && !BULK_KEYS.contains(key)) {
-                throw new IllegalStateException(file + " uses \"" + key + "\", which AttachFeature does not know");
+                throw new IllegalStateException(file + " uses \"" + key + "\", which MobilePackageFeature does not know");
             }
         }
         String name = (String) type.get("name");
         Class<?> clazz = access.findClassByName(name);
         if (clazz == null) {
-            System.out.println("AttachFeature: " + file + " names " + name + ", which is not on the class path");
+            System.out.println("MobilePackageFeature: " + file + " names " + name + ", which is not on the class path");
             return;
         }
         try {

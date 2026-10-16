@@ -5,64 +5,20 @@
 #import <UIKit/UIKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <objc/runtime.h>
-#include <jni.h>
 #include "mobile_platform.h"
 
-static JavaVM *imageVM;
-static jclass picturesClass; // MobilePictures, a global ref in the image
-static jmethodID onPictureMethod;
+// Entry points of the image, whose header does not exist yet when this compiles
+void mobile_pictures_on_picture(void *thread, long long request, char *path);
+
 static char delegateKey; // its address names the camera's delegate
 static __weak UIViewController *shownPicker; // the camera, main thread
 
-// Statically linked JNI libraries announce themselves with JNI_OnLoad_<name> (JEP 178)
-JNIEXPORT jint JNICALL JNI_OnLoad_mobile_pictures(JavaVM *vm, void *reserved) {
-    imageVM = vm;
-    return JNI_VERSION_1_8;
-}
-
-// The image's JNIEnv on the main thread, which stays attached: a detach would take it from every
-// other caller of mobile_platform_thread()
-static JNIEnv *imageEnv(void) {
-    JNIEnv *env;
-    if (mobile_platform_thread() == NULL || (*imageVM)->GetEnv(imageVM, (void **) &env, JNI_VERSION_1_8) != JNI_OK) {
-        NSLog(@"mobile-pictures: could not attach to the image");
-        return NULL;
-    }
-    return env;
-}
-
-static void clearException(JNIEnv *env) {
-    if ((*env)->ExceptionCheck(env)) {
-        (*env)->ExceptionDescribe(env);
-        (*env)->ExceptionClear(env);
-    }
-}
-
 // Main thread, a nil path is no picture
-static void answer(jlong request, NSString *path) {
-    JNIEnv *env = imageEnv();
-    if (env != NULL) {
-        jstring imagePath = NULL;
-        if (path != nil) {
-            unichar *chars = malloc(path.length * sizeof(unichar));
-            [path getCharacters:chars range:NSMakeRange(0, path.length)];
-            imagePath = (*env)->NewString(env, chars, (jsize) path.length);
-            free(chars);
-        }
-        (*env)->CallStaticVoidMethod(env, picturesClass, onPictureMethod, request, imagePath);
-        clearException(env);
-        if (imagePath != NULL) {
-            (*env)->DeleteLocalRef(env, imagePath);
-        }
+static void answer(long long request, NSString *path) {
+    void *thread = mobile_platform_thread();
+    if (thread != NULL) {
+        mobile_pictures_on_picture(thread, request, (char *) path.UTF8String);
     }
-}
-
-// JNI's UTF-8 is a modified one, which a name with an emoji differs in
-static NSString *toNSString(JNIEnv *env, jstring string) {
-    const jchar *chars = (*env)->GetStringChars(env, string, NULL);
-    NSString *result = [NSString stringWithCharacters:chars length:(*env)->GetStringLength(env, string)];
-    (*env)->ReleaseStringChars(env, string, chars);
-    return result;
 }
 
 static UIViewController *frontViewController(void) {
@@ -86,7 +42,7 @@ static UIViewController *frontViewController(void) {
 // Writes the camera's picture as a JPEG and reports it, one per camera
 @interface MobilePicturesCameraDelegate : NSObject <UINavigationControllerDelegate, UIImagePickerControllerDelegate>
 @property(nonatomic, copy) NSString *path;
-@property(nonatomic) jlong request;
+@property(nonatomic) long long request;
 @end
 
 @implementation MobilePicturesCameraDelegate
@@ -94,7 +50,7 @@ static UIViewController *frontViewController(void) {
 - (void)imagePickerController:(UIImagePickerController *)picker didFinishPickingMediaWithInfo:(NSDictionary<UIImagePickerControllerInfoKey, id> *)info {
     UIImage *image = info[UIImagePickerControllerOriginalImage];
     NSString *path = self.path;
-    jlong request = self.request;
+    long long request = self.request;
     // with a delegate the camera stays up until it is dismissed
     [picker dismissViewControllerAnimated:YES completion:nil];
     // The encoding takes a while for a full picture
@@ -124,37 +80,20 @@ static BOOL isAvailable(void) {
             && [NSBundle.mainBundle objectForInfoDictionaryKey:@"NSCameraUsageDescription"] != nil;
 }
 
-// The upcall of a picture, before the first block for the main thread, which reads it. False with
-// the image's exception pending
-static jboolean findUpcalls(JNIEnv *env, jclass type) {
-    if (picturesClass == NULL) {
-        onPictureMethod = (*env)->GetStaticMethodID(env, type, "onPicture", "(JLjava/lang/String;)V");
-        if (onPictureMethod == NULL) {
-            return JNI_FALSE;
-        }
-        picturesClass = (*env)->NewGlobalRef(env, type);
-    }
-    return JNI_TRUE;
-}
-
-JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_pictures_MobilePictures_isAvailableNative(JNIEnv *env, jclass type) {
+int mobile_pictures_is_available(void) {
     @autoreleasepool { // a thread of the image has none
-        return isAvailable() ? JNI_TRUE : JNI_FALSE;
+        return isAvailable() ? 1 : 0;
     }
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_pictures_MobilePictures_takePictureNative(
-        JNIEnv *env, jclass type, jstring path, jlong request) {
-    if (!findUpcalls(env, type)) {
-        return JNI_FALSE;
-    }
+int mobile_pictures_take_picture(char *path, long long request) {
     @autoreleasepool { // a thread of the image has none
         if (!isAvailable()) {
             NSLog(@"mobile-pictures: no camera, or no NSCameraUsageDescription in the Info.plist");
-            return JNI_FALSE;
+            return 0;
         }
         MobilePicturesCameraDelegate *delegate = [[MobilePicturesCameraDelegate alloc] init];
-        delegate.path = toNSString(env, path);
+        delegate.path = [NSString stringWithUTF8String:path];
         delegate.request = request;
         dispatch_async(dispatch_get_main_queue(), ^{
             UIViewController *front = frontViewController();
@@ -175,5 +114,5 @@ JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_pictures_MobilePictures_takePictu
             [front presentViewController:camera animated:YES completion:nil];
         });
     }
-    return JNI_TRUE;
+    return 1;
 }

@@ -1,6 +1,9 @@
 package us.hebi.mobile.location;
 
+import org.graalvm.nativeimage.IsolateThread;
 import org.graalvm.nativeimage.Platform;
+import org.graalvm.nativeimage.c.function.CEntryPoint;
+import org.graalvm.nativeimage.c.function.CFunction;
 import us.hebi.mobile.platform.MobilePlatform;
 
 import java.util.ArrayList;
@@ -19,10 +22,6 @@ import java.util.concurrent.CompletableFuture;
  * @since 13 Oct 2026
  */
 public final class MobileLocation {
-
-    static {
-        System.loadLibrary("mobile_location");
-    }
 
     public interface LocationListener {
 
@@ -150,7 +149,7 @@ public final class MobileLocation {
      * the location being switched off in the settings
      */
     public static boolean isAvailable() {
-        return isAvailableNative();
+        return isAvailableNative() != 0;
     }
 
     /**
@@ -165,7 +164,7 @@ public final class MobileLocation {
         if (Platform.includedIn(Platform.ANDROID.class)) {
             // false with only the approximate one of the two granted
             return MobilePlatform.requestPermissions(FINE_LOCATION, COARSE_LOCATION)
-                    .thenApply(both -> both || isGrantedNative());
+                    .thenApply(both -> both || isGrantedNative() != 0);
         }
         CompletableFuture<Boolean> result = new CompletableFuture<>();
         synchronized (requests) {
@@ -196,9 +195,10 @@ public final class MobileLocation {
     }
 
     // Upcall on the OS's thread, which the natives attach to the image
-    private static void onLocation(long nanos, long utcMillis, double latitude, double longitude, double altitude,
-                                   double ellipsoidalAltitude, double horizontalAccuracy, double verticalAccuracy,
-                                   double speed, double heading) {
+    @CEntryPoint(name = "mobile_location_on_location")
+    static void onLocation(IsolateThread thread, long nanos, long utcMillis, double latitude, double longitude,
+                           double altitude, double ellipsoidalAltitude, double horizontalAccuracy,
+                           double verticalAccuracy, double speed, double heading) {
         LocationListener current = listener;
         if (current == null) {
             return;
@@ -213,28 +213,34 @@ public final class MobileLocation {
     }
 
     // Upcall on the main thread of iOS, once per requestNative
-    private static void onRequestAnswered(boolean granted) {
+    @CEntryPoint(name = "mobile_location_on_request_answered")
+    static void onRequestAnswered(IsolateThread thread, int granted) {
         List<CompletableFuture<Boolean>> answered;
         synchronized (requests) {
             answered = new ArrayList<>(requests);
             requests.clear();
         }
         for (CompletableFuture<Boolean> request : answered) {
-            request.complete(granted);
+            request.complete(granted != 0);
         }
     }
 
     // see src/main/native/android/mobile_location.c and ios/mobile_location.m
-    private static native boolean isAvailableNative();
+    @CFunction("mobile_location_is_available")
+    private static native int isAvailableNative();
 
+    @CFunction("mobile_location_start")
     private static native void startNative();
 
+    @CFunction("mobile_location_stop")
     private static native void stopNative();
 
     // Android only: either of the two permissions
-    private static native boolean isGrantedNative();
+    @CFunction("mobile_location_is_granted")
+    private static native int isGrantedNative();
 
     // iOS only: answers with onRequestAnswered
+    @CFunction("mobile_location_request")
     private static native void requestNative();
 
     private MobileLocation() {

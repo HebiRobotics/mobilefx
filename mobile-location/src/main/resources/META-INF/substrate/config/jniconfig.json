@@ -1,9 +1,0 @@
-[
-  {
-    "name" : "us.hebi.mobile.location.MobileLocation",
-    "methods" : [
-      {"name" : "onLocation", "parameterTypes" : ["long", "long", "double", "double", "double", "double", "double", "double", "double", "double"]},
-      {"name" : "onRequestAnswered", "parameterTypes" : ["boolean"]}
-    ]
-  }
-]

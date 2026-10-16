@@ -3,7 +3,6 @@
 
 #import <CoreMotion/CoreMotion.h>
 #import <Foundation/Foundation.h>
-#include <jni.h>
 #include "mobile_sensors.h"
 #include "sensor_buffer.h"
 
@@ -17,15 +16,17 @@ static CMAltimeter *altimeter;
 static NSOperationQueue *sensorQueue;
 static int wantedMicros[MOBILE_SENSORS_KINDS]; // 0 while stopped
 
-// Statically linked JNI libraries announce themselves with JNI_OnLoad_<name> (JEP 178)
-JNIEXPORT jint JNICALL JNI_OnLoad_mobile_sensors(JavaVM *vm, void *reserved) {
-    lock = [[NSObject alloc] init];
-    motion = [[CMMotionManager alloc] init];
-    sensorQueue = [[NSOperationQueue alloc] init];
-    sensorQueue.maxConcurrentOperationCount = 1;
-    sensorQueue.name = @"mobile-sensors";
-    sensorQueue.qualityOfService = NSQualityOfServiceUserInitiated; // background by default
-    return JNI_VERSION_1_8;
+// Once, by the first call that needs the manager
+static void setUp(void) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        lock = [[NSObject alloc] init];
+        motion = [[CMMotionManager alloc] init];
+        sensorQueue = [[NSOperationQueue alloc] init];
+        sensorQueue.maxConcurrentOperationCount = 1;
+        sensorQueue.name = @"mobile-sensors";
+        sensorQueue.qualityOfService = NSQualityOfServiceUserInitiated; // background by default
+    });
 }
 
 // CMLogItem timestamps are seconds of uptime on the mach_absolute_time clock
@@ -37,7 +38,8 @@ static void push(int kind, NSTimeInterval timestamp, double a, double b, double 
     sensor_buffer_push(&record);
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_sensors_MobileSensors_isAvailableNative(JNIEnv *env, jclass type, jint kind) {
+int mobile_sensors_is_available(int kind) {
+    setUp();
     switch (kind) {
         case MOBILE_SENSORS_MAGNETOMETER:
             return motion.magnetometerAvailable;
@@ -123,7 +125,8 @@ static void applyPressure(int periodMicros) {
 }
 
 // Any thread. Wakes the pulling thread, which ends once the last sensor stopped
-JNIEXPORT void JNICALL Java_us_hebi_mobile_sensors_MobileSensors_setPeriodNative(JNIEnv *env, jclass type, jint kind, jint periodMicros) {
+void mobile_sensors_set_period(int kind, int periodMicros) {
+    setUp();
     @synchronized (lock) {
         wantedMicros[kind] = periodMicros;
         switch (kind) {
@@ -141,24 +144,20 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_sensors_MobileSensors_setPeriodNative
     sensor_buffer_wake();
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_mobile_sensors_MobileSensors_awaitNative(JNIEnv *env, jclass type, jint timeoutMillis) {
+void mobile_sensors_await(int timeoutMillis) {
     sensor_buffer_wait(timeoutMillis);
 }
 
-JNIEXPORT jint JNICALL Java_us_hebi_mobile_sensors_MobileSensors_readNative(JNIEnv *env, jclass type, jobject buffer) {
-    mobile_sensors_record *records = (*env)->GetDirectBufferAddress(env, buffer);
-    if (records == NULL) {
-        return 0;
-    }
+int mobile_sensors_read(mobile_sensors_record *records, int capacity) {
     int dropped = sensor_buffer_take_dropped();
     if (dropped > 0) {
         NSLog(@"mobile-sensors: dropped %d samples that nobody read in time", dropped);
     }
-    return sensor_buffer_read(records, (int) ((*env)->GetDirectBufferCapacity(env, buffer) / sizeof(mobile_sensors_record)));
+    return sensor_buffer_read(records, capacity);
 }
 
 // Pulling thread, before it ends
-JNIEXPORT void JNICALL Java_us_hebi_mobile_sensors_MobileSensors_closeNative(JNIEnv *env, jclass type) {
+void mobile_sensors_close(void) {
     sensor_buffer_clear();
 }
 
@@ -167,7 +166,7 @@ static CMAltimeter *pressureRequest;
 
 // The pressure needs Motion & Fitness. 1 allowed, 0 not, -1 while the user has not answered: the
 // system has no call that asks, the first update shows the question
-JNIEXPORT jint JNICALL Java_us_hebi_mobile_sensors_MobileSensors_requestPressureNative(JNIEnv *env, jclass type) {
+int mobile_sensors_request_pressure(void) {
     if (!CMAltimeter.isRelativeAltitudeAvailable) {
         return 0;
     }

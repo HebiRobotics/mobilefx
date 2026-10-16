@@ -6,7 +6,7 @@ This is a try-out, not a release. It shows modules that bring native code for OS
 
 ## What is in here
 
-`mobile-platform` is the base every module needs. Its Java part holds the directories the host hands over, the app state, and the device with its screen, orientation and dark appearance, and it contains NativeArchiveFeature, which links every archive under `native/<os>/` on the class path into the image, and AttachFeature, which reads what a jar carries under `META-INF/substrate` and writes the Android library an app depends on. Its Android part is the class `MobileHost`, whose `start` loads the library, creates the isolate and passes the app's directories. An iOS host calls `mobile_platform_start()`, which does the same from inside the library.
+`mobile-platform` is the base every module needs. Its Java part holds the directories the host hands over, the app state, and the device with its screen, orientation and dark appearance, and it contains MobileLinkFeature, which links every archive under `native/<os>/` on the class path into the image, and MobilePackageFeature, which reads what a jar carries under `META-INF/substrate` and writes the Android library an app depends on. Its Android part is the class `MobileHost`, whose `start` loads the library, creates the isolate and passes the app's directories. An iOS host calls `mobile_platform_start()`, which does the same from inside the library.
 
 `mobile-example-hello` is a hello app on `mobile-platform`. Its own JNI glue in `mobile-example-hello/src/main/native/android` goes into the image the same way as a module's natives.
 
@@ -173,7 +173,7 @@ A module that wants its natives in the image puts them into `src/main/native/and
 
 ## What else a module brings
 
-Beyond its native archive a module follows the jar layout of Gluon Attach and Substrate, so one Maven dependency delivers all of it and existing Attach jars are read the same way. AttachFeature handles these entries of every jar on the class path:
+Beyond its native archive a module follows the jar layout of Gluon Attach and Substrate, so one Maven dependency delivers all of it and existing Attach jars are read the same way. MobilePackageFeature handles these entries of every jar on the class path:
 
 - `META-INF/substrate/config/` with `reflectionconfig.json`, `jniconfig.json`, `resourceconfig.json`, `resourcebundles` and `initbuildtime`, each also with a target in the name such as `jniconfig-aarch64-android.json` or `jniconfig-arm64-ios.json`. They are registered with the image.
 - `META-INF/substrate/dalvik/precompiled/classes/` with the classes that run in Dalvik. A module keeps their sources in `src/main/native/android/dalvik`, and the android profile compiles them against `android.jar` at Java 8 level without lambdas. They go into the `classes.jar` of the generated library.
@@ -186,6 +186,6 @@ Permissions that Android grants at run time, location or the camera for example,
 
 The convention has no place for an activity, a service or a provider of a module. Such a module ships an `.aar` with a manifest of its own.
 
-The base jar brings its own native-image arguments, so an app passes none for NativeArchiveFeature or AttachFeature. What stays in the parent pom's profiles is what a jar cannot know: the target platform, the compiler and where the unpacked archives go.
+The base jar brings its own native-image arguments, so an app passes none for MobileLinkFeature or MobilePackageFeature. What stays in the parent pom's profiles is what a jar cannot know: the target platform, the compiler and where the unpacked archives go.
 
 The graalvm-static-mobile dependency is not released yet and has to be in the local Maven repository.

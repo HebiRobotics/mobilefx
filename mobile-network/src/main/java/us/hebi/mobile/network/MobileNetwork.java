@@ -1,6 +1,7 @@
 package us.hebi.mobile.network;
 
 import org.graalvm.nativeimage.Platform;
+import org.graalvm.nativeimage.c.function.CFunction;
 
 import java.net.DatagramSocket;
 import java.net.SocketException;
@@ -14,10 +15,6 @@ import java.net.SocketException;
  */
 public final class MobileNetwork {
 
-    static {
-        System.loadLibrary("mobile_network");
-    }
-
     /**
      * Lets multicast and broadcast packets through Android's WiFi filter, which some phones drop
      * without it (hebi-android-input-app#29). It costs battery while held. Not counted, a second
@@ -25,13 +22,13 @@ public final class MobileNetwork {
      */
     public static void acquireMulticastLock() {
         if (Platform.includedIn(Platform.ANDROID.class)) {
-            setMulticastLockNative(true);
+            setMulticastLockNative(1);
         }
     }
 
     public static void releaseMulticastLock() {
         if (Platform.includedIn(Platform.ANDROID.class)) {
-            setMulticastLockNative(false);
+            setMulticastLockNative(0);
         }
     }
 
@@ -49,7 +46,7 @@ public final class MobileNetwork {
     public static int setReceiveBufferSize(DatagramSocket socket, int bytes) throws SocketException {
         socket.setReceiveBufferSize(bytes);
         int fd = IosSockets.fd(socket);
-        if (fd >= 0) {
+        if (Platform.includedIn(Platform.IOS.class) && fd >= 0) {
             // ENOBUFS above kern.ipc.maxsockbuf
             int granted = setReceiveBufferNative(fd, bytes);
             if (granted < 0) {
@@ -63,9 +60,11 @@ public final class MobileNetwork {
     }
 
     // see src/main/native/android/mobile_network.c
-    private static native void setMulticastLockNative(boolean held);
+    @CFunction("mobile_network_set_multicast_lock")
+    private static native void setMulticastLockNative(int held);
 
     // see src/main/native/ios/mobile_network.c, -1 when refused
+    @CFunction("mobile_network_set_receive_buffer")
     private static native int setReceiveBufferNative(int fd, int bytes);
 
     private MobileNetwork() {

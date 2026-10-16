@@ -50,7 +50,7 @@ import java.util.UUID;
  * Starts a native-image built library in an Android app and keeps it informed about the app state
  * and the display.
  * The android profile compiles it into the jar's META-INF/substrate/dalvik/precompiled/classes,
- * and AttachFeature puts it into the library it writes next to the image.
+ * and MobilePackageFeature puts it into the library it writes next to the image.
  *
  * @author Florian Enner
  * @since 10 Oct 2026
@@ -203,6 +203,14 @@ public final class MobileHost {
          */
         void onResult(int resultCode, Intent data);
 
+    }
+
+    /**
+     * The activity in front for a module's Android classes, read inside the call that uses it, on
+     * any thread. Null while the app has none
+     */
+    public static Activity current() {
+        return current;
     }
 
     /**

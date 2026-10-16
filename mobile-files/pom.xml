@@ -19,6 +19,10 @@
             <groupId>us.hebi.mobile</groupId>
             <artifactId>mobile-platform</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.graalvm.sdk</groupId>
+            <artifactId>nativeimage</artifactId>
+        </dependency>
     </dependencies>
 
     <build>

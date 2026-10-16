@@ -49,7 +49,13 @@ public final class DalvikFiles extends ContentProvider {
         return context.getPackageManager().resolveContentProvider(context.getPackageName() + AUTHORITY_SUFFIX, 0) != null;
     }
 
-    static void share(Activity activity, String[] paths, String subject) {
+    // Without an activity the app is in the background, where Android 10 lets it start none
+    static void share(String[] paths, String subject) {
+        Activity activity = MobileHost.current();
+        if (activity == null) {
+            Log.e(TAG, "no activity to share from");
+            return;
+        }
         ArrayList<Uri> uris = new ArrayList<>();
         String type = null;
         for (String path : paths) {
@@ -82,7 +88,12 @@ public final class DalvikFiles extends ContentProvider {
         }
     }
 
-    static void shareText(Activity activity, String text, String subject) {
+    static void shareText(String text, String subject) {
+        Activity activity = MobileHost.current();
+        if (activity == null) {
+            Log.e(TAG, "no activity to share from");
+            return;
+        }
         Intent send = new Intent(Intent.ACTION_SEND)
                 .setType("text/plain")
                 .putExtra(Intent.EXTRA_TEXT, text);

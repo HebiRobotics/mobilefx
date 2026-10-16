@@ -1,6 +1,10 @@
 package us.hebi.mobile.sensors;
 
 import org.graalvm.nativeimage.Platform;
+import org.graalvm.nativeimage.UnmanagedMemory;
+import org.graalvm.nativeimage.c.function.CFunction;
+import org.graalvm.nativeimage.c.type.CTypeConversion;
+import org.graalvm.nativeimage.c.type.VoidPointer;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -16,10 +20,6 @@ import java.util.concurrent.CompletableFuture;
  * @since 13 Oct 2026
  */
 public final class MobileSensors {
-
-    static {
-        System.loadLibrary("mobile_sensors");
-    }
 
     public enum Sensor {
         /** [m/s^2] x, y, z including gravity, about +9.81 along z when lying face up (Android's sign on both systems) */
@@ -47,7 +47,7 @@ public final class MobileSensors {
     }
 
     public static boolean isAvailable(Sensor sensor) {
-        return isAvailableNative(sensor.ordinal());
+        return isAvailableNative(sensor.ordinal()) != 0;
     }
 
     /**
@@ -136,40 +136,52 @@ public final class MobileSensors {
 
     // Ends with the last sensor, the next start makes a new thread
     private static void pull() {
-        ByteBuffer buffer = ByteBuffer.allocateDirect(BATCH_RECORDS * SensorRecords.BYTES).order(ByteOrder.nativeOrder());
-        while (true) {
-            synchronized (LOCK) {
-                boolean running = false;
-                for (SampleListener listener : listeners) {
-                    running |= listener != null;
+        VoidPointer records = UnmanagedMemory.malloc(BATCH_RECORDS * SensorRecords.BYTES);
+        ByteBuffer buffer = CTypeConversion.asByteBuffer(records, BATCH_RECORDS * SensorRecords.BYTES).order(ByteOrder.nativeOrder());
+        try {
+            while (true) {
+                synchronized (LOCK) {
+                    boolean running = false;
+                    for (SampleListener listener : listeners) {
+                        running |= listener != null;
+                    }
+                    if (!running) {
+                        closeNative();
+                        thread = null;
+                        return;
+                    }
                 }
-                if (!running) {
-                    closeNative();
-                    thread = null;
-                    return;
-                }
+                awaitNative(AWAIT_MILLIS);
+                int count;
+                do {
+                    count = readNative(records, BATCH_RECORDS);
+                    SensorRecords.dispatch(buffer, count, listeners);
+                } while (count == BATCH_RECORDS);
             }
-            awaitNative(AWAIT_MILLIS);
-            int count;
-            do {
-                count = readNative(buffer);
-                SensorRecords.dispatch(buffer, count, listeners);
-            } while (count == BATCH_RECORDS);
+        } finally {
+            UnmanagedMemory.free(records);
         }
     }
 
     // see src/main/native/android/mobile_sensors.c and ios/mobile_sensors.m
-    private static native boolean isAvailableNative(int sensor);
+    @CFunction("mobile_sensors_is_available")
+    private static native int isAvailableNative(int sensor);
 
+    @CFunction("mobile_sensors_set_period")
     private static native void setPeriodNative(int sensor, int periodMicros);
 
+    @CFunction("mobile_sensors_await")
     private static native void awaitNative(int timeoutMillis);
 
-    private static native int readNative(ByteBuffer buffer);
+    // Writes up to capacity records and returns their number, fewer than capacity once none are pending
+    @CFunction("mobile_sensors_read")
+    private static native int readNative(VoidPointer records, int capacity);
 
+    @CFunction("mobile_sensors_close")
     private static native void closeNative();
 
     // iOS only: 1 allowed, 0 not, -1 while the user has not answered the question it shows
+    @CFunction("mobile_sensors_request_pressure")
     private static native int requestPressureNative();
 
     private MobileSensors() {

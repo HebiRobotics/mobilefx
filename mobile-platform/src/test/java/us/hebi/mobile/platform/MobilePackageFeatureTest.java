@@ -15,11 +15,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Florian Enner
  * @since 13 Oct 2026
  */
-public class AttachFeatureTest {
+public class MobilePackageFeatureTest {
 
     @Test
     public void componentsOfModulesGoIntoTheApplication() {
-        String files = AttachFeature.applicationChildren("module!file", """
+        String files = MobilePackageFeature.applicationChildren("module!file", """
                 <?xml version="1.0" encoding="utf-8"?>
                 <!-- Children of <application> that share files of the app with other apps -->
                 <application xmlns:android="http://schemas.android.com/apk/res/android">
@@ -33,7 +33,7 @@ public class AttachFeatureTest {
                 </application>
                 """);
         // A jar that was built on Windows
-        String ar = AttachFeature.applicationChildren("module!file", """
+        String ar = MobilePackageFeature.applicationChildren("module!file", """
                 <application xmlns:android="http://schemas.android.com/apk/res/android">
                     <meta-data android:name="com.google.ar.core" android:value="optional" />
                 </application>
@@ -56,7 +56,7 @@ public class AttachFeatureTest {
                             android:exported="false" />
                     </application>
                 </manifest>
-                """, AttachFeature.androidManifest("hello-fx", "26",
+                """, MobilePackageFeature.androidManifest("hello-fx", "26",
                 new TreeSet<>(Set.of("android.permission.INTERNET", "android.permission.CAMERA")),
                 new TreeMap<>(Map.of("mobile-files", files, "mobile-ar", ar))));
     }
@@ -72,12 +72,12 @@ public class AttachFeatureTest {
                         <activity android:name="us.hebi.mobile.platform.android.RequestActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:exported="false" />
                     </application>
                 </manifest>
-                """, AttachFeature.androidManifest("hello", "21", Set.of(), Map.of()));
+                """, MobilePackageFeature.androidManifest("hello", "21", Set.of(), Map.of()));
     }
 
     @Test
     public void attributesOfTheApplicationAreRefused() {
-        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> AttachFeature.applicationChildren("module!file", """
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> MobilePackageFeature.applicationChildren("module!file", """
                 <application xmlns:android="http://schemas.android.com/apk/res/android" android:largeHeap="true">
                 </application>
                 """));
@@ -87,7 +87,7 @@ public class AttachFeatureTest {
 
     @Test
     public void otherNamespacesAreRefused() {
-        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> AttachFeature.applicationChildren("module!file", """
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> MobilePackageFeature.applicationChildren("module!file", """
                 <application xmlns:android="http://schemas.android.com/apk/res/android"
                              xmlns:tools="http://schemas.android.com/tools">
                     <meta-data android:name="com.google.ar.core" android:value="optional" tools:replace="android:value" />
@@ -98,7 +98,7 @@ public class AttachFeatureTest {
 
     @Test
     public void bareComponentsAreRefused() {
-        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> AttachFeature.applicationChildren("module!file",
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> MobilePackageFeature.applicationChildren("module!file",
                 "<meta-data android:name=\"com.google.ar.core\" android:value=\"optional\" />"));
         assertTrue(refused.getMessage().startsWith("module!file has no <application> ... </application>"), refused.getMessage());
     }

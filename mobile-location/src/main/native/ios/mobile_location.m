@@ -3,50 +3,13 @@
 
 #import <CoreLocation/CoreLocation.h>
 #import <Foundation/Foundation.h>
-#include <jni.h>
 #include "mobile_platform.h"
 
-static JavaVM *imageVM;
-static jclass locationClass; // MobileLocation, a global ref in the image
-static jmethodID onLocationMethod;
-static jmethodID onRequestAnsweredMethod;
-
-// Statically linked JNI libraries announce themselves with JNI_OnLoad_<name> (JEP 178)
-JNIEXPORT jint JNICALL JNI_OnLoad_mobile_location(JavaVM *vm, void *reserved) {
-    imageVM = vm;
-    return JNI_VERSION_1_8;
-}
-
-// Before the first block for the main thread, which reads them. NO leaves the caller's exception pending
-static BOOL findUpcalls(JNIEnv *env, jclass type) {
-    if (locationClass == NULL) {
-        onLocationMethod = (*env)->GetStaticMethodID(env, type, "onLocation", "(JJDDDDDDDD)V");
-        onRequestAnsweredMethod = onLocationMethod == NULL ? NULL : (*env)->GetStaticMethodID(env, type, "onRequestAnswered", "(Z)V");
-        if (onRequestAnsweredMethod == NULL) {
-            return NO;
-        }
-        locationClass = (*env)->NewGlobalRef(env, type);
-    }
-    return YES;
-}
-
-// The image's JNIEnv on the main thread, which stays attached: a detach would take it from every
-// other caller of mobile_platform_thread()
-static JNIEnv *imageEnv(void) {
-    JNIEnv *env;
-    if (mobile_platform_thread() == NULL || (*imageVM)->GetEnv(imageVM, (void **) &env, JNI_VERSION_1_8) != JNI_OK) {
-        NSLog(@"mobile-location: could not attach to the image");
-        return NULL;
-    }
-    return env;
-}
-
-static void clearException(JNIEnv *env) {
-    if ((*env)->ExceptionCheck(env)) {
-        (*env)->ExceptionDescribe(env);
-        (*env)->ExceptionClear(env);
-    }
-}
+// Entry points of the image, whose header does not exist yet when this compiles
+void mobile_location_on_location(void *thread, long long nanos, long long utcMillis, double latitude, double longitude,
+        double altitude, double ellipsoidalAltitude, double horizontalAccuracy, double verticalAccuracy, double speed,
+        double heading);
+void mobile_location_on_request_answered(void *thread, int granted);
 
 // Main thread only
 @interface MobileLocationDelegate : NSObject <CLLocationManagerDelegate>
@@ -58,11 +21,10 @@ static BOOL requested;
 
 static void answerRequest(void) {
     CLAuthorizationStatus status = locationManager.authorizationStatus;
-    jboolean granted = status == kCLAuthorizationStatusAuthorizedWhenInUse || status == kCLAuthorizationStatusAuthorizedAlways;
-    JNIEnv *env = imageEnv();
-    if (env != NULL) {
-        (*env)->CallStaticVoidMethod(env, locationClass, onRequestAnsweredMethod, granted);
-        clearException(env);
+    int granted = status == kCLAuthorizationStatusAuthorizedWhenInUse || status == kCLAuthorizationStatusAuthorizedAlways;
+    void *thread = mobile_platform_thread();
+    if (thread != NULL) {
+        mobile_location_on_request_answered(thread, granted);
     }
 }
 
@@ -79,20 +41,18 @@ static void answerRequest(void) {
 // Negative accuracies, speeds and courses mean unknown
 - (void)locationManager:(CLLocationManager *)manager didUpdateLocations:(NSArray<CLLocation *> *)locations {
     CLLocation *fix = locations.lastObject;
-    JNIEnv *env = fix == nil || fix.horizontalAccuracy < 0 ? NULL : imageEnv();
-    if (env == NULL) {
+    void *thread = fix == nil || fix.horizontalAccuracy < 0 ? NULL : mobile_platform_thread();
+    if (thread == NULL) {
         return;
     }
     // the fix's wall clock time on the uptime clock of CoreMotion's samples
-    jlong nanos = (jlong) ((NSProcessInfo.processInfo.systemUptime + fix.timestamp.timeIntervalSinceNow) * 1e9);
-    jlong utcMillis = (jlong) (fix.timestamp.timeIntervalSince1970 * 1e3);
+    long long nanos = (long long) ((NSProcessInfo.processInfo.systemUptime + fix.timestamp.timeIntervalSinceNow) * 1e9);
+    long long utcMillis = (long long) (fix.timestamp.timeIntervalSince1970 * 1e3);
     BOOL vertical = fix.verticalAccuracy > 0;
-    (*env)->CallStaticVoidMethod(env, locationClass, onLocationMethod, nanos, utcMillis,
-            (jdouble) fix.coordinate.latitude, (jdouble) fix.coordinate.longitude,
-            (jdouble) (vertical ? fix.altitude : NAN), (jdouble) (vertical ? fix.ellipsoidalAltitude : NAN),
-            (jdouble) fix.horizontalAccuracy, (jdouble) (vertical ? fix.verticalAccuracy : NAN),
-            (jdouble) (fix.speed >= 0 ? fix.speed : NAN), (jdouble) (fix.course >= 0 ? fix.course : NAN));
-    clearException(env);
+    mobile_location_on_location(thread, nanos, utcMillis, fix.coordinate.latitude, fix.coordinate.longitude,
+            vertical ? fix.altitude : NAN, vertical ? fix.ellipsoidalAltitude : NAN,
+            fix.horizontalAccuracy, vertical ? fix.verticalAccuracy : NAN,
+            fix.speed >= 0 ? fix.speed : NAN, fix.course >= 0 ? fix.course : NAN);
 }
 
 - (void)locationManager:(CLLocationManager *)manager didFailWithError:(NSError *)error {
@@ -111,14 +71,11 @@ static void createLocationManager(void) {
 }
 
 // Every iPhone and iPad has a location, WiFi-only ones from the network
-JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_location_MobileLocation_isAvailableNative(JNIEnv *env, jclass type) {
-    return JNI_TRUE;
+int mobile_location_is_available(void) {
+    return 1;
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_mobile_location_MobileLocation_requestNative(JNIEnv *env, jclass type) {
-    if (!findUpcalls(env, type)) {
-        return;
-    }
+void mobile_location_request(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         createLocationManager();
         if (locationManager.authorizationStatus == kCLAuthorizationStatusNotDetermined) {
@@ -130,17 +87,14 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_location_MobileLocation_requestNative
     });
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_mobile_location_MobileLocation_startNative(JNIEnv *env, jclass type) {
-    if (!findUpcalls(env, type)) {
-        return;
-    }
+void mobile_location_start(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         createLocationManager();
         [locationManager startUpdatingLocation];
     });
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_mobile_location_MobileLocation_stopNative(JNIEnv *env, jclass type) {
+void mobile_location_stop(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [locationManager stopUpdatingLocation];
     });

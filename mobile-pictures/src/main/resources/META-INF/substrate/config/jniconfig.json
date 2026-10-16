@@ -1,8 +1,0 @@
-[
-  {
-    "name" : "us.hebi.mobile.pictures.MobilePictures",
-    "methods" : [
-      {"name" : "onPicture", "parameterTypes" : ["long", "java.lang.String"]}
-    ]
-  }
-]

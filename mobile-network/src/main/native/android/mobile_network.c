@@ -6,13 +6,8 @@
 
 static jclass dalvikNetworkClass; // a global ref in Dalvik
 
-// Statically linked JNI libraries announce themselves with JNI_OnLoad_<name> (JEP 178), which
-// wants at least 1.8 back, and the NDK's jni.h does not define that
-JNIEXPORT jint JNICALL JNI_OnLoad_mobile_network(JavaVM *vm, void *reserved) {
-    return 0x00010008;
-}
-
-JNIEXPORT void JNICALL Java_us_hebi_mobile_network_MobileNetwork_setMulticastLockNative(JNIEnv *env, jclass type, jboolean held) {
+// MobileNetwork.acquireMulticastLock and releaseMulticastLock in the image call this directly
+void mobile_network_set_multicast_lock(int held) {
     if (dalvikNetworkClass == NULL) {
         dalvikNetworkClass = mobile_platform_load_dalvik_class("us.hebi.mobile.network.android.DalvikNetwork");
     }

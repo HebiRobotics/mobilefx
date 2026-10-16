@@ -3,22 +3,12 @@
 // the picture on Android's main thread.
 
 #include <jni.h>
-#include <android/log.h>
 #include "mobile_platform.h"
 
-#define LOG_TAG "mobile-pictures"
+// Entry points of the image, whose header does not exist yet when this compiles
+void mobile_pictures_on_picture(void *thread, long long request, char *path);
 
-static JavaVM *imageVM;
-static jclass picturesClass; // MobilePictures, a global ref in the image
-static jmethodID onPictureMethod;
 static jclass dalvikPicturesClass; // a global ref in Dalvik
-
-// Statically linked JNI libraries announce themselves with JNI_OnLoad_<name> (JEP 178), which
-// wants at least 1.8 back, and the NDK's jni.h does not define that
-JNIEXPORT jint JNICALL JNI_OnLoad_mobile_pictures(JavaVM *vm, void *reserved) {
-    imageVM = vm;
-    return 0x00010008;
-}
 
 // Dalvik's JNIEnv for a call of DalvikPictures.<method>, NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
@@ -37,44 +27,30 @@ static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *
     return dalvikEnv;
 }
 
-// Strings have to live in the VM that reads them
-static jstring toDalvik(JNIEnv *env, JNIEnv *dalvikEnv, jstring string) {
-    const char *chars = (*env)->GetStringUTFChars(env, string, NULL);
-    jstring result = (*dalvikEnv)->NewStringUTF(dalvikEnv, chars);
-    (*env)->ReleaseStringUTFChars(env, string, chars);
-    return result;
-}
-
-JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_pictures_MobilePictures_isAvailableNative(JNIEnv *env, jclass type) {
+// MobilePictures.isAvailable in the image calls this directly
+int mobile_pictures_is_available(void) {
     int attached;
     jmethodID id;
     JNIEnv *dalvikEnv = findDalvik("isAvailable", "(Landroid/content/Context;)Z", &id, &attached);
     if (dalvikEnv == NULL) {
-        return JNI_FALSE;
+        return 0;
     }
     jboolean result = (*dalvikEnv)->CallStaticBooleanMethod(dalvikEnv, dalvikPicturesClass, id, mobile_platform_context());
     mobile_platform_detach_dalvik(dalvikEnv, attached);
     return result;
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_pictures_MobilePictures_takePictureNative(
-        JNIEnv *env, jclass type, jstring path, jlong request) {
-    if (picturesClass == NULL) {
-        onPictureMethod = (*env)->GetStaticMethodID(env, type, "onPicture", "(JLjava/lang/String;)V");
-        if (onPictureMethod == NULL) {
-            return JNI_FALSE; // with the image's exception pending
-        }
-        picturesClass = (*env)->NewGlobalRef(env, type);
-    }
+// MobilePictures.takePicture in the image calls this directly
+int mobile_pictures_take_picture(char *path, long long request) {
     int attached;
     jmethodID id;
     JNIEnv *dalvikEnv = findDalvik("takePicture", "(Landroid/content/Context;Ljava/lang/String;J)Z", &id, &attached);
     if (dalvikEnv == NULL) {
-        return JNI_FALSE;
+        return 0;
     }
-    jstring dalvikPath = toDalvik(env, dalvikEnv, path);
+    jstring dalvikPath = (*dalvikEnv)->NewStringUTF(dalvikEnv, path);
     jboolean shown = (*dalvikEnv)->CallStaticBooleanMethod(dalvikEnv, dalvikPicturesClass, id, mobile_platform_context(),
-            dalvikPath, request);
+            dalvikPath, (jlong) request);
     if ((*dalvikEnv)->ExceptionCheck(dalvikEnv)) {
         shown = JNI_FALSE; // logged and cleared by the detach
     }
@@ -83,40 +59,16 @@ JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_pictures_MobilePictures_takePictu
     return shown;
 }
 
-// The image's JNIEnv on Android's main thread, which stays attached: a detach would take it from
-// every other caller of mobile_platform_thread()
-static JNIEnv *imageEnv(void) {
-    JNIEnv *env;
-    if (mobile_platform_thread() == NULL || (*imageVM)->GetEnv(imageVM, (void **) &env, JNI_VERSION_1_6) != JNI_OK) {
-        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "could not attach to the image for a picture");
-        return NULL;
-    }
-    return env;
-}
-
-static void clearException(JNIEnv *env) {
-    if ((*env)->ExceptionCheck(env)) {
-        (*env)->ExceptionDescribe(env);
-        (*env)->ExceptionClear(env);
-    }
-}
-
 // Called by Dalvik on Android's main thread, so env is Dalvik's. The path is NULL without a picture
 JNIEXPORT void JNICALL Java_us_hebi_mobile_pictures_android_DalvikPictures_nativePicture(
         JNIEnv *env, jclass type, jlong request, jstring path) {
-    JNIEnv *image = imageEnv();
-    if (image == NULL) {
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
         return;
     }
-    jstring imagePath = NULL;
-    if (path != NULL) {
-        const char *chars = (*env)->GetStringUTFChars(env, path, NULL);
-        imagePath = (*image)->NewStringUTF(image, chars);
-        (*env)->ReleaseStringUTFChars(env, path, chars);
-    }
-    (*image)->CallStaticVoidMethod(image, picturesClass, onPictureMethod, request, imagePath);
-    clearException(image);
-    if (imagePath != NULL) {
-        (*image)->DeleteLocalRef(image, imagePath);
+    const char *pathChars = path == NULL ? NULL : (*env)->GetStringUTFChars(env, path, NULL);
+    mobile_pictures_on_picture(thread, request, (char *) pathChars);
+    if (pathChars != NULL) {
+        (*env)->ReleaseStringUTFChars(env, path, pathChars);
     }
 }

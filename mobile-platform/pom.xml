@@ -12,7 +12,7 @@
 
     <artifactId>mobile-platform</artifactId>
     <name>mobile-platform</name>
-    <description>The base every mobile module needs: the host's directories and app state, and NativeArchiveFeature, which links native archives into the image</description>
+    <description>The base every mobile module needs: the host's directories and app state, and MobileLinkFeature, which links native archives into the image</description>
 
     <dependencies>
         <dependency>

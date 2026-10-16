@@ -1,5 +1,12 @@
 package us.hebi.mobile.files;
 
+import org.graalvm.nativeimage.IsolateThread;
+import org.graalvm.nativeimage.c.function.CEntryPoint;
+import org.graalvm.nativeimage.c.function.CFunction;
+import org.graalvm.nativeimage.c.type.CCharPointer;
+import org.graalvm.nativeimage.c.type.CCharPointerPointer;
+import org.graalvm.nativeimage.c.type.CTypeConversion;
+
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,16 +27,12 @@ import java.util.concurrent.CompletableFuture;
  */
 public final class MobileFiles {
 
-    static {
-        System.loadLibrary("mobile_files");
-    }
-
     /**
      * @return whether files can be shared and picked. False on Android when the app's manifest
      * lacks the module's provider, which the generated library's manifest brings
      */
     public static boolean isAvailable() {
-        return isAvailableNative();
+        return isAvailableNative() != 0;
     }
 
     /**
@@ -49,7 +52,10 @@ public final class MobileFiles {
         for (int i = 0; i < paths.length; i++) {
             paths[i] = files.get(i).toAbsolutePath().toString();
         }
-        shareNative(paths, subject == null ? "" : subject);
+        try (CTypeConversion.CCharPointerPointerHolder pathChars = CTypeConversion.toCStrings(paths);
+             CTypeConversion.CCharPointerHolder subjectChars = CTypeConversion.toCString(subject == null ? "" : subject)) {
+            shareNative(pathChars.get(), paths.length, subjectChars.get());
+        }
     }
 
     /**
@@ -60,7 +66,10 @@ public final class MobileFiles {
      */
     public static void share(String text, String subject) {
         Objects.requireNonNull(text, "text");
-        shareTextNative(text, subject == null ? "" : subject);
+        try (CTypeConversion.CCharPointerHolder textChars = CTypeConversion.toCString(text);
+             CTypeConversion.CCharPointerHolder subjectChars = CTypeConversion.toCString(subject == null ? "" : subject)) {
+            shareTextNative(textChars.get(), subjectChars.get());
+        }
     }
 
     /**
@@ -88,8 +97,13 @@ public final class MobileFiles {
             request = ++lastPick;
             picks.put(request, pick);
         }
-        if (!pickNative(directory.toAbsolutePath().toString(), wanted, request)) {
-            onPickDone(request);
+        int shown;
+        try (CTypeConversion.CCharPointerHolder directoryChars = CTypeConversion.toCString(directory.toAbsolutePath().toString());
+             CTypeConversion.CCharPointerPointerHolder extensionChars = CTypeConversion.toCStrings(wanted)) {
+            shown = pickNative(directoryChars.get(), extensionChars.get(), wanted.length, request);
+        }
+        if (shown == 0) {
+            pickDone(request);
         }
         return pick.result;
     }
@@ -100,18 +114,24 @@ public final class MobileFiles {
     }
 
     // Upcall on the host's main thread, once per copy and before onPickDone
-    private static void onPicked(long request, String path) {
+    @CEntryPoint(name = "mobile_files_on_picked")
+    static void onPicked(IsolateThread thread, long request, CCharPointer path) {
         Pick pick;
         synchronized (picks) {
             pick = picks.get(request);
         }
         if (pick != null) {
-            pick.copies.add(Path.of(path));
+            pick.copies.add(Path.of(CTypeConversion.toJavaString(path)));
         }
     }
 
-    // Upcall on the host's main thread, once per pickNative that returned true
-    private static void onPickDone(long request) {
+    // Upcall on the host's main thread, once per pickNative that returned 1
+    @CEntryPoint(name = "mobile_files_on_pick_done")
+    static void onPickDone(IsolateThread thread, long request) {
+        pickDone(request);
+    }
+
+    private static void pickDone(long request) {
         Pick pick;
         synchronized (picks) {
             pick = picks.remove(request);
@@ -122,14 +142,18 @@ public final class MobileFiles {
     }
 
     // see src/main/native/android/mobile_files.c and ios/mobile_files.m
-    private static native boolean isAvailableNative();
+    @CFunction("mobile_files_is_available")
+    private static native int isAvailableNative();
 
-    private static native void shareNative(String[] paths, String subject);
+    @CFunction("mobile_files_share")
+    private static native void shareNative(CCharPointerPointer paths, int count, CCharPointer subject);
 
-    private static native void shareTextNative(String text, String subject);
+    @CFunction("mobile_files_share_text")
+    private static native void shareTextNative(CCharPointer text, CCharPointer subject);
 
-    // false when no picker is shown, onPickDone is not called then
-    private static native boolean pickNative(String directory, String[] extensions, long request);
+    // 0 when no picker is shown, onPickDone is not called then
+    @CFunction("mobile_files_pick")
+    private static native int pickNative(CCharPointer directory, CCharPointerPointer extensions, int count, long request);
 
     private MobileFiles() {
     }

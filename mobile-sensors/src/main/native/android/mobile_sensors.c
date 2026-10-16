@@ -44,12 +44,6 @@ static ALooper *looper;
 static ASensorEventQueue *queue;
 static int appliedMicros[MOBILE_SENSORS_KINDS];
 
-// Statically linked JNI libraries announce themselves with JNI_OnLoad_<name> (JEP 178), which
-// wants at least 1.8 back, and the NDK's jni.h does not define that
-JNIEXPORT jint JNICALL JNI_OnLoad_mobile_sensors(JavaVM *vm, void *reserved) {
-    return 0x00010008;
-}
-
 // The manager wants the app's package name, which Dalvik knows. Asked once
 static ASensorManager *sensorManager(void) {
     static ASensorManager *manager;
@@ -62,12 +56,15 @@ static ASensorManager *sensorManager(void) {
         return NULL;
     }
     jobject context = mobile_platform_context();
-    jmethodID method = (*env)->GetMethodID(env, (*env)->GetObjectClass(env, context), "getPackageName", "()Ljava/lang/String;");
+    jclass contextClass = (*env)->GetObjectClass(env, context);
+    jmethodID method = (*env)->GetMethodID(env, contextClass, "getPackageName", "()Ljava/lang/String;");
+    (*env)->DeleteLocalRef(env, contextClass);
     jstring name = method == NULL ? NULL : (*env)->CallObjectMethod(env, context, method);
     if (name != NULL) {
         const char *chars = (*env)->GetStringUTFChars(env, name, NULL);
         manager = ASensorManager_getInstanceForPackage(chars);
         (*env)->ReleaseStringUTFChars(env, name, chars);
+        (*env)->DeleteLocalRef(env, name);
     }
     mobile_platform_detach_dalvik(env, attached);
     return manager;
@@ -78,12 +75,12 @@ static const ASensor *sensorOf(int kind) {
     return manager == NULL ? NULL : ASensorManager_getDefaultSensor(manager, SENSOR_TYPES[kind]);
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_sensors_MobileSensors_isAvailableNative(JNIEnv *env, jclass type, jint kind) {
+int mobile_sensors_is_available(int kind) {
     return sensorOf(kind) != NULL;
 }
 
 // Any thread. The pulling thread registers or disables the sensor when it wakes
-JNIEXPORT void JNICALL Java_us_hebi_mobile_sensors_MobileSensors_setPeriodNative(JNIEnv *env, jclass type, jint kind, jint periodMicros) {
+void mobile_sensors_set_period(int kind, int periodMicros) {
     pthread_mutex_lock(&lock);
     wantedMicros[kind] = periodMicros;
     if (looper != NULL) {
@@ -134,7 +131,7 @@ static void applyPeriods(void) {
 }
 
 // Pulling thread: blocks until samples wait, a sensor was started or stopped, or the timeout passed
-JNIEXPORT void JNICALL Java_us_hebi_mobile_sensors_MobileSensors_awaitNative(JNIEnv *env, jclass type, jint timeoutMillis) {
+void mobile_sensors_await(int timeoutMillis) {
     if (queue == NULL && !openQueue()) {
         usleep(timeoutMillis * 1000);
         return;
@@ -184,11 +181,9 @@ static bool toRecord(const ASensorEvent *event, mobile_sensors_record *record) {
     return true;
 }
 
-// Pulling thread: fills the direct buffer with records, fewer than fit once the queue is empty
-JNIEXPORT jint JNICALL Java_us_hebi_mobile_sensors_MobileSensors_readNative(JNIEnv *env, jclass type, jobject buffer) {
-    mobile_sensors_record *records = (*env)->GetDirectBufferAddress(env, buffer);
-    int capacity = (int) ((*env)->GetDirectBufferCapacity(env, buffer) / sizeof(mobile_sensors_record));
-    if (queue == NULL || records == NULL) {
+// Pulling thread: fills its records, fewer than the capacity once the queue is empty
+int mobile_sensors_read(mobile_sensors_record *records, int capacity) {
+    if (queue == NULL) {
         return 0;
     }
     ASensorEvent events[MAX_EVENTS];
@@ -209,7 +204,7 @@ JNIEXPORT jint JNICALL Java_us_hebi_mobile_sensors_MobileSensors_readNative(JNIE
 }
 
 // Pulling thread, before it ends: the next one makes its own queue on its own looper
-JNIEXPORT void JNICALL Java_us_hebi_mobile_sensors_MobileSensors_closeNative(JNIEnv *env, jclass type) {
+void mobile_sensors_close(void) {
     if (queue == NULL) {
         return;
     }

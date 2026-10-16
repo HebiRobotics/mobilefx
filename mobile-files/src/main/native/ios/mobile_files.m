@@ -5,64 +5,28 @@
 #import <UIKit/UIKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <objc/runtime.h>
-#include <jni.h>
 #include "mobile_platform.h"
 
-static JavaVM *imageVM;
-static jclass filesClass; // MobileFiles, a global ref in the image
-static jmethodID onPickedMethod;
-static jmethodID onPickDoneMethod;
+// Entry points of the image, whose header does not exist yet when this compiles
+void mobile_files_on_picked(void *thread, long long request, char *path);
+void mobile_files_on_pick_done(void *thread, long long request);
+
 static char delegateKey; // its address names the picker's delegate
 static __weak UIDocumentPickerViewController *shownPicker; // main thread
 
-// Statically linked JNI libraries announce themselves with JNI_OnLoad_<name> (JEP 178)
-JNIEXPORT jint JNICALL JNI_OnLoad_mobile_files(JavaVM *vm, void *reserved) {
-    imageVM = vm;
-    return JNI_VERSION_1_8;
-}
-
-// The image's JNIEnv on the main thread, which stays attached: a detach would take it from every
-// other caller of mobile_platform_thread()
-static JNIEnv *imageEnv(void) {
-    JNIEnv *env;
-    if (mobile_platform_thread() == NULL || (*imageVM)->GetEnv(imageVM, (void **) &env, JNI_VERSION_1_8) != JNI_OK) {
-        NSLog(@"mobile-files: could not attach to the image");
-        return NULL;
-    }
-    return env;
-}
-
-static void clearException(JNIEnv *env) {
-    if ((*env)->ExceptionCheck(env)) {
-        (*env)->ExceptionDescribe(env);
-        (*env)->ExceptionClear(env);
-    }
-}
-
 // Main thread
-static void pickDone(jlong request) {
-    JNIEnv *env = imageEnv();
-    if (env != NULL) {
-        (*env)->CallStaticVoidMethod(env, filesClass, onPickDoneMethod, request);
-        clearException(env);
+static void pickDone(long long request) {
+    void *thread = mobile_platform_thread();
+    if (thread != NULL) {
+        mobile_files_on_pick_done(thread, request);
     }
 }
 
-// JNI's UTF-8 is a modified one, which a name with an emoji differs in
-static NSString *toNSString(JNIEnv *env, jstring string) {
-    const jchar *chars = (*env)->GetStringChars(env, string, NULL);
-    NSString *result = [NSString stringWithCharacters:chars length:(*env)->GetStringLength(env, string)];
-    (*env)->ReleaseStringChars(env, string, chars);
-    return result;
-}
-
-static NSArray<NSString *> *toNSArray(JNIEnv *env, jobjectArray strings) {
+// The copies outlive the call, the image frees its strings when it returns
+static NSArray<NSString *> *toNSArray(char **strings, int count) {
     NSMutableArray<NSString *> *result = [NSMutableArray array];
-    jsize count = (*env)->GetArrayLength(env, strings);
-    for (jsize i = 0; i < count; i++) {
-        jstring string = (*env)->GetObjectArrayElement(env, strings, i);
-        [result addObject:toNSString(env, string)];
-        (*env)->DeleteLocalRef(env, string);
+    for (int i = 0; i < count; i++) {
+        [result addObject:[NSString stringWithUTF8String:strings[i]]];
     }
     return result;
 }
@@ -111,7 +75,7 @@ static UIViewController *frontViewController(void) {
 @interface MobileFilesPickerDelegate : NSObject <UIDocumentPickerDelegate>
 @property(nonatomic, copy) NSString *directory;
 @property(nonatomic, copy) NSArray<NSString *> *extensions;
-@property(nonatomic) jlong request;
+@property(nonatomic) long long request;
 @end
 
 @implementation MobileFilesPickerDelegate
@@ -119,7 +83,7 @@ static UIViewController *frontViewController(void) {
 - (void)documentPicker:(UIDocumentPickerViewController *)picker didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
     NSFileManager *files = NSFileManager.defaultManager;
     NSMutableSet<NSString *> *names = [NSMutableSet set];
-    JNIEnv *env = imageEnv();
+    void *thread = mobile_platform_thread();
     for (NSURL *url in urls) {
         // the types only grey out what the system knows is another kind of file
         if (self.extensions.count > 0 && ![self.extensions containsObject:url.pathExtension.lowercaseString]) {
@@ -142,15 +106,8 @@ static UIViewController *frontViewController(void) {
         [files removeItemAtURL:target error:nil];
         if (![files moveItemAtURL:url toURL:target error:&error]) {
             NSLog(@"mobile-files: could not move %@: %@", url, error);
-        } else if (env != NULL) {
-            NSString *path = target.path;
-            unichar *chars = malloc(path.length * sizeof(unichar));
-            [path getCharacters:chars range:NSMakeRange(0, path.length)];
-            jstring imagePath = (*env)->NewString(env, chars, (jsize) path.length);
-            free(chars);
-            (*env)->CallStaticVoidMethod(env, filesClass, onPickedMethod, self.request, imagePath);
-            clearException(env);
-            (*env)->DeleteLocalRef(env, imagePath);
+        } else if (thread != NULL) {
+            mobile_files_on_picked(thread, self.request, (char *) target.path.UTF8String);
         }
     }
     pickDone(self.request);
@@ -164,8 +121,8 @@ static UIViewController *frontViewController(void) {
 @end
 
 // A share and a pick need nothing that an app could lack
-JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_files_MobileFiles_isAvailableNative(JNIEnv *env, jclass type) {
-    return JNI_TRUE;
+int mobile_files_is_available(void) {
+    return 1;
 }
 
 // From any thread
@@ -189,12 +146,11 @@ static void showShareSheet(NSArray *items) {
     });
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_mobile_files_MobileFiles_shareNative(
-        JNIEnv *env, jclass type, jobjectArray paths, jstring subject) {
+void mobile_files_share(char **paths, int count, char *subject) {
     @autoreleasepool { // a thread of the image has none
-        NSString *subjectString = toNSString(env, subject);
+        NSString *subjectString = [NSString stringWithUTF8String:subject];
         NSMutableArray *items = [NSMutableArray array];
-        for (NSString *path in toNSArray(env, paths)) {
+        for (NSString *path in toNSArray(paths, count)) {
             MobileFilesShareItem *item = [[MobileFilesShareItem alloc] init];
             item.item = [NSURL fileURLWithPath:path];
             item.subject = subjectString;
@@ -204,31 +160,20 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_files_MobileFiles_shareNative(
     }
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_mobile_files_MobileFiles_shareTextNative(
-        JNIEnv *env, jclass type, jstring text, jstring subject) {
+void mobile_files_share_text(char *text, char *subject) {
     @autoreleasepool {
         MobileFilesShareItem *item = [[MobileFilesShareItem alloc] init];
-        item.item = toNSString(env, text);
-        item.subject = toNSString(env, subject);
+        item.item = [NSString stringWithUTF8String:text];
+        item.subject = [NSString stringWithUTF8String:subject];
         showShareSheet(@[item]);
     }
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_files_MobileFiles_pickNative(
-        JNIEnv *env, jclass type, jstring directory, jobjectArray extensions, jlong request) {
-    // Before the first block for the main thread, which reads them
-    if (filesClass == NULL) {
-        onPickedMethod = (*env)->GetStaticMethodID(env, type, "onPicked", "(JLjava/lang/String;)V");
-        onPickDoneMethod = onPickedMethod == NULL ? NULL : (*env)->GetStaticMethodID(env, type, "onPickDone", "(J)V");
-        if (onPickDoneMethod == NULL) {
-            return JNI_FALSE; // with the image's exception pending
-        }
-        filesClass = (*env)->NewGlobalRef(env, type);
-    }
+int mobile_files_pick(char *directory, char **extensions, int count, long long request) {
     @autoreleasepool { // a thread of the image has none
         MobileFilesPickerDelegate *delegate = [[MobileFilesPickerDelegate alloc] init];
-        delegate.directory = toNSString(env, directory);
-        delegate.extensions = toNSArray(env, extensions);
+        delegate.directory = [NSString stringWithUTF8String:directory];
+        delegate.extensions = toNSArray(extensions, count);
         delegate.request = request;
         dispatch_async(dispatch_get_main_queue(), ^{
             UIViewController *front = frontViewController();
@@ -258,5 +203,5 @@ JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_files_MobileFiles_pickNative(
             [front presentViewController:picker animated:YES completion:nil];
         });
     }
-    return JNI_TRUE;
+    return 1;
 }

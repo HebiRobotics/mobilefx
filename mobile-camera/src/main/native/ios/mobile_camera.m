@@ -10,8 +10,13 @@
 #include <dlfcn.h>
 #include <mach/mach_time.h>
 #include <stdio.h>
-#include <jni.h>
 #include "mobile_platform.h"
+
+// Entry points of the image, whose header does not exist yet when this compiles
+void mobile_camera_on_started(void *thread, int width, int height, int fps, int rotationDegrees, int audio);
+void mobile_camera_on_frame(void *thread, long long nanos);
+void mobile_camera_on_failed(void *thread, char *reason);
+void mobile_camera_on_request_answered(void *thread, int microphone, int granted);
 
 // Substrate 0.0.65 links the Swift overlay libswiftCoreMedia ahead of CoreMedia.framework, so
 // CoreMedia functions bind to the overlay and are NULL on the phone (camera thread jumped to 0).
@@ -31,13 +36,6 @@ static const int BIT_RATE = 8000000; // [bit/s] ~60 MB per minute
 static const int AUDIO_BIT_RATE = 64000; // [bit/s] mono speech
 static const int AUDIO_SAMPLE_RATE = 48000; // [Hz] what the built-in microphones deliver
 static const int64_t FINISH_TIMEOUT_NS = 5000000000LL;
-
-static JavaVM *imageVM;
-static jclass cameraClass; // MobileCamera, a global ref in the image
-static jmethodID onStartedMethod;
-static jmethodID onFrameMethod;
-static jmethodID onFailedMethod;
-static jmethodID onRequestAnsweredMethod;
 
 static dispatch_queue_t captureQueue; // frames and the writer
 static dispatch_queue_t sessionQueue; // starting and stopping, AVCaptureSession throws when stopped from the frame queue
@@ -62,60 +60,14 @@ static AVAssetWriterInput *audioWriterInput;
 static int videoFps;
 static int videoRotation;
 
-// Statically linked JNI libraries announce themselves with JNI_OnLoad_<name> (JEP 178)
-JNIEXPORT jint JNICALL JNI_OnLoad_mobile_camera(JavaVM *vm, void *reserved) {
-    imageVM = vm;
-    return JNI_VERSION_1_8;
-}
-
-// Before the first block for another thread, which reads them. NO leaves the caller's exception pending
-static BOOL findUpcalls(JNIEnv *env, jclass type) {
-    if (cameraClass == NULL) {
-        onStartedMethod = (*env)->GetStaticMethodID(env, type, "onStarted", "(IIIIZ)V");
-        onFrameMethod = onStartedMethod == NULL ? NULL : (*env)->GetStaticMethodID(env, type, "onFrame", "(J)V");
-        onFailedMethod = onFrameMethod == NULL ? NULL : (*env)->GetStaticMethodID(env, type, "onFailed", "(Ljava/lang/String;)V");
-        onRequestAnsweredMethod = onFailedMethod == NULL ? NULL : (*env)->GetStaticMethodID(env, type, "onRequestAnswered", "(ZZ)V");
-        if (onRequestAnsweredMethod == NULL) {
-            return NO;
-        }
-        cameraClass = (*env)->NewGlobalRef(env, type);
-    }
-    return YES;
-}
-
-// The image's JNIEnv on a queue's thread, which stays attached: a detach would take it from every
-// other caller of mobile_platform_thread()
-static JNIEnv *imageEnv(void) {
-    JNIEnv *env;
-    if (mobile_platform_thread() == NULL || (*imageVM)->GetEnv(imageVM, (void **) &env, JNI_VERSION_1_8) != JNI_OK) {
-        NSLog(@"mobile-camera: could not attach to the image");
-        return NULL;
-    }
-    return env;
-}
-
-static void clearException(JNIEnv *env) {
-    if ((*env)->ExceptionCheck(env)) {
-        (*env)->ExceptionDescribe(env);
-        (*env)->ExceptionClear(env);
-    }
-}
-
-// "camera-error <code>" or "camera-interrupted <code>" to the failure listener
-static void sendFailureWith(JNIEnv *env, const char *event, long code) {
-    char text[64];
-    snprintf(text, sizeof(text), "%s %ld", event, code);
-    jstring reason = (*env)->NewStringUTF(env, text);
-    (*env)->CallStaticVoidMethod(env, cameraClass, onFailedMethod, reason);
-    clearException(env);
-    (*env)->DeleteLocalRef(env, reason);
-}
-
-// From a thread the image did not start
+// "camera-error <code>" or "camera-interrupted <code>" to the failure listener, from a thread the
+// image did not start
 static void sendFailure(const char *event, long code) {
-    JNIEnv *env = imageEnv();
-    if (env != NULL) {
-        sendFailureWith(env, event, code);
+    void *thread = mobile_platform_thread();
+    if (thread != NULL) {
+        char text[64];
+        snprintf(text, sizeof(text), "%s %ld", event, code);
+        mobile_camera_on_failed(thread, text);
     }
 }
 
@@ -194,19 +146,16 @@ static UIWindow *keyWindow(void) {
     if (!writerInput.readyForMoreMediaData || ![writerInput appendSampleBuffer:buffer]) {
         return;
     }
-    JNIEnv *env = imageEnv();
+    void *thread = mobile_platform_thread();
     if (videoState == VIDEO_WAITING) {
         videoState = VIDEO_RECORDING;
         CMVideoDimensions size = getDimensions(getFormatDescription(buffer));
-        if (env != NULL) {
-            (*env)->CallStaticVoidMethod(env, cameraClass, onStartedMethod, (jint) size.width, (jint) size.height,
-                    (jint) videoFps, (jint) videoRotation, (jboolean) (audioWriterInput != nil));
-            clearException(env);
+        if (thread != NULL) {
+            mobile_camera_on_started(thread, size.width, size.height, videoFps, videoRotation, audioWriterInput != nil);
         }
     }
-    if (env != NULL) {
-        (*env)->CallStaticVoidMethod(env, cameraClass, onFrameMethod, (jlong) toNanos(pts));
-        clearException(env);
+    if (thread != NULL) {
+        mobile_camera_on_frame(thread, toNanos(pts));
     }
 }
 
@@ -334,40 +283,33 @@ static void updateInterfaceOrientation(void) {
     }
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_camera_MobileCamera_isAvailableNative(JNIEnv *env, jclass type) {
+int mobile_camera_is_available(void) {
     @autoreleasepool { // a thread of the image has none
         return [AVCaptureDevice defaultDeviceWithDeviceType:AVCaptureDeviceTypeBuiltInWideAngleCamera
                                                   mediaType:AVMediaTypeVideo position:AVCaptureDevicePositionBack] != nil;
     }
 }
 
-// Answers on the calling thread when the user decided before, otherwise on a queue of AVFoundation
-JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_requestNative(JNIEnv *env, jclass type, jboolean microphone) {
-    if (!findUpcalls(env, type)) {
-        return;
-    }
+// The answer when the user decided before, otherwise -1 and the answer follows on a queue of AVFoundation
+int mobile_camera_request(int microphone) {
     @autoreleasepool { // a thread of the image has none
         AVMediaType media = microphone ? AVMediaTypeAudio : AVMediaTypeVideo;
         AVAuthorizationStatus status = [AVCaptureDevice authorizationStatusForMediaType:media];
         if (status == AVAuthorizationStatusNotDetermined) {
             [AVCaptureDevice requestAccessForMediaType:media completionHandler:^(BOOL granted) {
-                JNIEnv *image = imageEnv();
-                if (image != NULL) {
-                    (*image)->CallStaticVoidMethod(image, cameraClass, onRequestAnsweredMethod, microphone, (jboolean) granted);
-                    clearException(image);
+                void *thread = mobile_platform_thread();
+                if (thread != NULL) {
+                    mobile_camera_on_request_answered(thread, microphone, granted);
                 }
             }];
-        } else {
-            (*env)->CallStaticVoidMethod(env, cameraClass, onRequestAnsweredMethod, microphone,
-                    (jboolean) (status == AVAuthorizationStatusAuthorized));
+            return -1;
         }
+        return status == AVAuthorizationStatusAuthorized;
     }
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_startNative(JNIEnv *env, jclass type) {
-    if (!findUpcalls(env, type)) {
-        return;
-    }
+// Always 1, a start that fails reports from the session queue
+int mobile_camera_start(void) {
     if (captureQueue == nil) {
         captureQueue = dispatch_queue_create("mobile-camera", DISPATCH_QUEUE_SERIAL);
         sessionQueue = dispatch_queue_create("mobile-camera-session", DISPATCH_QUEUE_SERIAL);
@@ -394,9 +336,10 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_startNative(JNIEn
             layoutPreview();
         });
     });
+    return 1;
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_stopNative(JNIEnv *env, jclass type) {
+void mobile_camera_stop(void) {
     if (captureQueue == nil) {
         return;
     }
@@ -449,8 +392,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_stopNative(JNIEnv
 }
 
 // Points, which are scene px on iOS
-JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_setPreviewBoundsNative(
-        JNIEnv *env, jclass type, jdouble x, jdouble y, jdouble width, jdouble height) {
+void mobile_camera_set_preview_bounds(double x, double y, double width, double height) {
     CGRect frame = CGRectMake(x, y, width, height);
     dispatch_async(dispatch_get_main_queue(), ^{
         previewFrame = frame;
@@ -510,29 +452,22 @@ static void createWriter(NSURL *url, int fps, int rotation, BOOL audio) {
     videoState = VIDEO_WAITING;
 }
 
-// Without the microphone permission the video has no audio, onStarted says so
-JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_startRecordingNative(
-        JNIEnv *env, jclass type, jstring path, jint fps, jboolean audio) {
-    if (!findUpcalls(env, type)) {
-        return;
-    }
+// Without the microphone permission the video has no audio, onStarted says so. 0 before the first
+// start of the camera has the image report camera-error -1
+int mobile_camera_start_recording(char *path, int fps, int audio) {
     // the queues exist from the first start of the camera
     if (captureQueue == nil) {
-        sendFailureWith(env, "camera-error", -1);
-        return;
+        return 0;
     }
     @autoreleasepool { // a thread of the image has none
-        // JNI's UTF-8 is a modified one, which a name with an emoji differs in
-        const jchar *chars = (*env)->GetStringChars(env, path, NULL);
-        NSURL *url = [NSURL fileURLWithPath:[NSString stringWithCharacters:chars length:(*env)->GetStringLength(env, path)]];
-        (*env)->ReleaseStringChars(env, path, chars);
+        NSURL *url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:path]];
         int rotation = rotationOf(interfaceOrientation);
         BOOL withAudio = audio && [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio] == AVAuthorizationStatusAuthorized;
         if (!withAudio) {
             dispatch_async(captureQueue, ^{
                 createWriter(url, fps, rotation, NO);
             });
-            return;
+            return 1;
         }
         // the session changes on its own queue, stopRecordingNative waits for it before the capture queue
         dispatch_async(sessionQueue, ^{
@@ -542,11 +477,12 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_startRecordingNat
             });
         });
     }
+    return 1;
 }
 
 // Blocks the caller until the file is complete. A background task keeps the app alive for it
 // when this runs because the app went to the background.
-JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_stopRecordingNative(JNIEnv *env, jclass type) {
+void mobile_camera_stop_recording(void) {
     if (captureQueue == nil) {
         return;
     }
@@ -594,6 +530,6 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_MobileCamera_stopRecordingNati
 }
 
 // The host time clock that stamps the capture buffers, i.e. mach_absolute_time in ns
-JNIEXPORT jlong JNICALL Java_us_hebi_mobile_camera_MobileCamera_getClockNanosNative(JNIEnv *env, jclass type) {
+long long mobile_camera_get_clock_nanos(void) {
     return hostTimeNanos();
 }

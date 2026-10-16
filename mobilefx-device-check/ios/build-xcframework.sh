@@ -55,7 +55,7 @@ MAP
 PLIST
     # What the modules ask for in the app's Info.plist, as one file to copy from
     sh mobile-platform/ios/merge-info-plist.sh $T/attach/ios $T/attach/ios/Info.plist.sample > /dev/null
-    # AttachFeature rewrites target/attach/ios per image, the optional merge phase of the Xcode project reads this copy
+    # MobilePackageFeature rewrites target/attach/ios per image, the optional merge phase of the Xcode project reads this copy
     if [ -d $T/attach/ios ]; then cp -R $T/attach/ios "$OUT/$SDK/attach"; fi
 done
 xcodebuild -create-xcframework \

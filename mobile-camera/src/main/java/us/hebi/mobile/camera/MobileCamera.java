@@ -1,6 +1,11 @@
 package us.hebi.mobile.camera;
 
+import org.graalvm.nativeimage.IsolateThread;
 import org.graalvm.nativeimage.Platform;
+import org.graalvm.nativeimage.c.function.CEntryPoint;
+import org.graalvm.nativeimage.c.function.CFunction;
+import org.graalvm.nativeimage.c.type.CCharPointer;
+import org.graalvm.nativeimage.c.type.CTypeConversion;
 import us.hebi.mobile.platform.MobilePlatform;
 
 import java.nio.file.Path;
@@ -21,10 +26,6 @@ import java.util.function.Consumer;
  * @since 13 Oct 2026
  */
 public final class MobileCamera {
-
-    static {
-        System.loadLibrary("mobile_camera");
-    }
 
     /**
      * Called on the OS's thread for the camera, the capture queue of iOS and the camera thread
@@ -72,7 +73,7 @@ public final class MobileCamera {
      * @return whether the phone has a back camera. Says nothing about the permission
      */
     public static boolean isAvailable() {
-        return isAvailableNative();
+        return isAvailableNative() != 0;
     }
 
     /**
@@ -103,7 +104,9 @@ public final class MobileCamera {
      * activity in front. The preview is hidden until setPreviewBounds places it.
      */
     public static void start() {
-        startNative();
+        if (startNative() == 0) {
+            failed("camera-error -1");
+        }
     }
 
     /**
@@ -147,7 +150,13 @@ public final class MobileCamera {
      */
     public static void startRecording(Path file, int fps, boolean audio, RecordingListener listener) {
         recordingListener = Objects.requireNonNull(listener, "listener");
-        startRecordingNative(file.toAbsolutePath().toString(), fps, audio);
+        int running;
+        try (CTypeConversion.CCharPointerHolder pathChars = CTypeConversion.toCString(file.toAbsolutePath().toString())) {
+            running = startRecordingNative(pathChars.get(), fps, audio ? 1 : 0);
+        }
+        if (running == 0) {
+            failed("camera-error -1");
+        }
     }
 
     /**
@@ -174,18 +183,22 @@ public final class MobileCamera {
         synchronized (requests) {
             requests.add(result);
         }
-        requestNative(microphone);
+        int answer = requestNative(microphone ? 1 : 0);
+        if (answer >= 0) {
+            requestAnswered(microphone, answer != 0);
+        }
         return result;
     }
 
     // Upcall on the OS's thread for the camera, which the natives attach to the image
-    private static void onStarted(int width, int height, int fps, int rotationDegrees, boolean audio) {
+    @CEntryPoint(name = "mobile_camera_on_started")
+    static void onStarted(IsolateThread thread, int width, int height, int fps, int rotationDegrees, int audio) {
         RecordingListener current = recordingListener;
         if (current == null) {
             return;
         }
         try {
-            current.onStarted(width, height, fps, rotationDegrees, audio);
+            current.onStarted(width, height, fps, rotationDegrees, audio != 0);
         } catch (Throwable t) {
             // the OS's thread has no Java frame below to catch it
             t.printStackTrace();
@@ -193,7 +206,8 @@ public final class MobileCamera {
     }
 
     // Upcall on the OS's thread for the camera, once per frame in the file
-    private static void onFrame(long nanos) {
+    @CEntryPoint(name = "mobile_camera_on_frame")
+    static void onFrame(IsolateThread thread, long nanos) {
         RecordingListener current = recordingListener;
         if (current == null) {
             return;
@@ -207,7 +221,12 @@ public final class MobileCamera {
     }
 
     // Upcall on whichever thread noticed
-    private static void onFailed(String reason) {
+    @CEntryPoint(name = "mobile_camera_on_failed")
+    static void onFailed(IsolateThread thread, CCharPointer reason) {
+        failed(CTypeConversion.toJavaString(reason));
+    }
+
+    private static void failed(String reason) {
         Consumer<String> current = failureListener;
         if (current == null) {
             return;
@@ -219,8 +238,13 @@ public final class MobileCamera {
         }
     }
 
-    // Upcall of iOS, once per requestNative: on the caller's thread when the user decided before
-    private static void onRequestAnswered(boolean microphone, boolean granted) {
+    // Upcall of iOS on a queue of AVFoundation, once per requestNative that returned -1
+    @CEntryPoint(name = "mobile_camera_on_request_answered")
+    static void onRequestAnswered(IsolateThread thread, int microphone, int granted) {
+        requestAnswered(microphone != 0, granted != 0);
+    }
+
+    private static void requestAnswered(boolean microphone, boolean granted) {
         List<CompletableFuture<Boolean>> requests = microphone ? microphoneRequests : cameraRequests;
         List<CompletableFuture<Boolean>> answered;
         synchronized (requests) {
@@ -233,24 +257,34 @@ public final class MobileCamera {
     }
 
     // see src/main/native/android/mobile_camera.c and ios/mobile_camera.m
-    private static native boolean isAvailableNative();
+    @CFunction("mobile_camera_is_available")
+    private static native int isAvailableNative();
 
-    private static native void startNative();
+    // 0 without an activity to show the preview in, which the caller reports
+    @CFunction("mobile_camera_start")
+    private static native int startNative();
 
+    @CFunction("mobile_camera_stop")
     private static native void stopNative();
 
+    @CFunction("mobile_camera_set_preview_bounds")
     private static native void setPreviewBoundsNative(double x, double y, double width, double height);
 
-    // Answers with onStarted once the first frame is written, then onFrame per frame
-    private static native void startRecordingNative(String path, int fps, boolean audio);
+    // Answers with onStarted once the first frame is written, then onFrame per frame. 0 without a
+    // running camera, which the caller reports
+    @CFunction("mobile_camera_start_recording")
+    private static native int startRecordingNative(CCharPointer path, int fps, int audio);
 
     // Blocks until the file is complete
+    @CFunction("mobile_camera_stop_recording")
     private static native void stopRecordingNative();
 
+    @CFunction("mobile_camera_get_clock_nanos")
     private static native long getClockNanosNative();
 
-    // iOS only: answers with onRequestAnswered
-    private static native void requestNative(boolean microphone);
+    // iOS only: the answer when the user decided before, otherwise -1 and onRequestAnswered follows
+    @CFunction("mobile_camera_request")
+    private static native int requestNative(int microphone);
 
     private MobileCamera() {
     }
