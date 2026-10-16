@@ -8,35 +8,35 @@ This is a try-out, not a release. Its purpose is to compare two ways of deliveri
 
 `mobile-platform` is the base every module needs. Its Java part holds the directories the host hands over, the app state, and the device with its screen, orientation and dark appearance, and it contains NativeArchiveFeature, which links every archive under `native/<os>/` on the class path into the image, and AttachFeature, which reads what a jar carries under `META-INF/substrate` and writes the Android library an app depends on. Its Android part is the class `MobileHost`, whose `start` loads the library, creates the isolate and passes the app's directories. An iOS host calls `mobile_platform_start()`, which does the same from inside the library.
 
-`mobile-stub-inimage` delivers its native code inside the image. Its C and Objective-C sources under `src/main/native` are compiled by Maven into an archive in the jar, and the app's library ends up containing them. Everything else it needs is in its jar in the layout of Gluon Attach, described below: the class with the Android API calls, a permission, a dependency, its JNI registration and an `Info.plist` entry.
+`mobile-example-natives-inimage` delivers its native code inside the image. Its C and Objective-C sources under `src/main/native` are compiled by Maven into an archive in the jar, and the app's library ends up containing them. Everything else it needs is in its jar in the layout of Gluon Attach, described below: the class with the Android API calls, a permission, a dependency, its JNI registration and an `Info.plist` entry.
 
-`mobile-stub-hostlib` delivers its native code as a library of its own. Gradle compiles it with the NDK on Android and Xcode compiles it as a Swift package on iOS, and the image loads it at run time with `System.load`.
+`mobile-example-natives-hostlib` delivers its native code as a library of its own. Gradle compiles it with the NDK on Android and Xcode compiles it as a Swift package on iOS, and the image loads it at run time with `System.load`.
 
-`example` is a hello app on top of all three. Its own JNI glue in `example/src/main/native/android` goes into the image the same way as the first module's natives.
+`mobile-example-hello` is a hello app on top of all three. Its own JNI glue in `mobile-example-hello/src/main/native/android` goes into the image the same way as the first module's natives.
 
-`mobile-platform-jfx` adds what a JavaFX app needs and a library without a user interface does not. Its Java part launches the `Application` and sets up glass for the phone, and it brings a feature that makes every `Application` subclass on the class path launchable by name. Its Android part is the class `FxActivity`, which owns the surface JavaFX renders into and forwards touches. The base modules stay free of JavaFX.
+`mobilefx-host` adds what a JavaFX app needs and a library without a user interface does not. Its Java part launches the `Application` and sets up glass for the phone, and it brings a feature that makes every `Application` subclass on the class path launchable by name. Its Android part is the class `FxActivity`, which owns the surface JavaFX renders into and forwards touches. The base modules stay free of JavaFX.
 
-`example-jfx` is a JavaFX hello on `mobile-platform-jfx` and the first stub module. Its Android app has no code of its own.
+`mobilefx-example-hello` is a JavaFX hello on `mobilefx-host` and the first stub module. Its Android app has no code of its own.
 
 `mobile-network` is the first module for an OS service, in the layout of the first stub. `MobileNetwork` takes and releases Android's WiFi multicast lock, without which some phones drop multicast and broadcast packets, and sets a UDP socket's receive buffer, which the JDK caps at 64 KB on iOS. For that buffer the iOS image reads the socket's descriptor from the JDK's own classes through a substitution. Where it finds none the JDK's buffer stays. The module brings the `INTERNET` and `CHANGE_WIFI_MULTICAST_STATE` permissions and the local network usage description.
 
 `mobile-sensors` has the motion sensors: accelerometer, linear acceleration, gyroscope, magnetometer, orientation and pressure, each started with its own rate and listener as `MobileSensors.start(sensor, rateHz, listener)`. A thread of the image pulls the samples from the OS in batches and calls the listeners with the values and the OS's timestamp, so a sample allocates nothing and does not pass through Dalvik. On Android the natives read the NDK's sensor queue. On iOS CoreMotion's handlers write into a buffer that the thread reads, and one device motion update serves the accelerometer, linear acceleration, gyroscope and orientation, so those four share a rate. The pressure needs the Motion and Fitness permission there, which `requestPressurePermission` asks for.
 
-`example-services` is a JavaFX app with a page per service module, built and hosted like `example-jfx`.
+`mobilefx-example-services` is a JavaFX app with a page per service module, built and hosted like `mobilefx-example-hello`.
 
-`mobile-controls` is a JavaFX library with the look and motion of both platforms, which also runs on the desktop JVM. `MobileTheme.install()` makes the iOS or Android stylesheet the user-agent stylesheet of the whole application, so plain JavaFX controls follow it without app code, and its appearance (system, light or dark) becomes each scene's colour scheme, its animations (system, full, reduced, cross-fade or off) the scene's reduced motion. On the phones an app passes `MobileFxPlatform.darkProperty()` to `MobileTheme.setSystemDark` and `MobileFxPlatform.reducedMotionProperty()` to `MobileTheme.setSystemReducedMotion`, since glass reports no preferences there. Its own controls (shell with tabs, pages and sheets, top bar, rows, switch, pull to refresh, ...) and the motion engine come from Scope Mobile. Its [README](mobile-controls/README.md) lists every control with what differs between the two platforms and a few lines of its use. `mobile-styles` holds the SCSS of the two stylesheets on top of AtlantaFX, and `mobile-sampler` shows every control in both themes:
-
-```
-mvn package -pl mobile-sampler -am
-java -jar mobile-sampler/target/mobile-sampler-1.0-SNAPSHOT.jar
-```
-
-These three modules build against JavaFX 27 from Maven Central unless a target profile is active. The iOS theme uses the system font, which is SF on an iPhone. For the same look on a desktop without SF, point `-Dmobile.sampler.fonts` or `MOBILE_SAMPLER_FONTS` at a directory with `SF-Pro-Text-Regular.otf` and `SF-Pro-Text-Semibold.otf` from Apple's fonts (developer.apple.com/fonts, not redistributable), and the sampler and its snapshots use them. The Android theme uses Roboto, the system font on Android, and mobile-controls carries a copy (SIL Open Font License) that `MobileTheme` loads on an iPhone or a desktop.
-
-The tests run on the desktop JVM, where JavaFX has no touch input and its stock skins take other branches than on a phone, for example for when a scroll bar shows. The touch profile runs the tests of mobile-controls a second time with the touch properties that `mobile-platform-jfx` sets on the phones. It is off by default because it takes about as long again:
+`mobilefx-controls` is a JavaFX library with the look and motion of both platforms, which also runs on the desktop JVM. `MobileTheme.install()` makes the iOS or Android stylesheet the user-agent stylesheet of the whole application, so plain JavaFX controls follow it without app code, and its appearance (system, light or dark) becomes each scene's colour scheme, its animations (system, full, reduced, cross-fade or off) the scene's reduced motion. On the phones an app passes `MobileFxPlatform.darkProperty()` to `MobileTheme.setSystemDark` and `MobileFxPlatform.reducedMotionProperty()` to `MobileTheme.setSystemReducedMotion`, since glass reports no preferences there. Its own controls (shell with tabs, pages and sheets, top bar, rows, switch, pull to refresh, ...) and the motion engine come from Scope Mobile. Its [README](mobilefx-controls/README.md) lists every control with what differs between the two platforms and a few lines of its use. `mobilefx-styles` holds the SCSS of the two stylesheets on top of AtlantaFX, and `mobilefx-sampler` shows every control in both themes:
 
 ```
-mvn verify -Ptouch -pl mobile-styles,mobile-sampler -am
+mvn package -pl mobilefx-sampler -am
+java -jar mobilefx-sampler/target/mobilefx-sampler-1.0-SNAPSHOT.jar
+```
+
+These three modules build against JavaFX 27 from Maven Central unless a target profile is active. The iOS theme uses the system font, which is SF on an iPhone. For the same look on a desktop without SF, point `-Dmobile.sampler.fonts` or `MOBILE_SAMPLER_FONTS` at a directory with `SF-Pro-Text-Regular.otf` and `SF-Pro-Text-Semibold.otf` from Apple's fonts (developer.apple.com/fonts, not redistributable), and the sampler and its snapshots use them. The Android theme uses Roboto, the system font on Android, and mobilefx-controls carries a copy (SIL Open Font License) that `MobileTheme` loads on an iPhone or a desktop.
+
+The tests run on the desktop JVM, where JavaFX has no touch input and its stock skins take other branches than on a phone, for example for when a scroll bar shows. The touch profile runs the tests of mobilefx-controls a second time with the touch properties that `mobilefx-host` sets on the phones. It is off by default because it takes about as long again:
+
+```
+mvn verify -Ptouch -pl mobilefx-styles,mobilefx-sampler -am
 ```
 
 Both stubs report the battery level and start a native thread that calls back into Java a few times, which covers the way from the image into the OS and back from a thread the image did not create.
@@ -49,7 +49,7 @@ There is no image loader. JavaFX's `Image` loads a URL on a thread of its own wi
 
 Forms have no validation framework. `FormField` shows a problem below its field with `setProblem`, and the app checks the text in a listener of the field's text or when the form is sent, and sets or clears the problem from there.
 
-Right-to-left languages have not been looked at. JavaFX mirrors a scene with the node orientation right to left, but the controls of `mobile-controls` have not been checked that way.
+Right-to-left languages have not been looked at. JavaFX mirrors a scene with the node orientation right to left, but the controls of `mobilefx-controls` have not been checked that way.
 
 The bridge to the screen reader is not complete. VoiceOver and TalkBack read the controls of the scene and act on them (see the screen reader deviations below), but they cannot scroll a list or a scroll pane on to rows beyond the screen, and a list's row does not say its place in the list.
 
@@ -69,10 +69,10 @@ The library builds on a Linux x86_64 host with Oracle GraalVM 25.4 and the Andro
 export JAVA_HOME=/path/to/graalvm-25.4
 export ANDROID_NDK_HOME=/path/to/android-ndk-r29
 export ANDROID_HOME=/path/to/android-sdk
-mvn package -Pandroid -pl example -am
+mvn package -Pandroid -pl mobile-example-hello -am
 ```
 
-The result is `example/target/libhello.so` and next to it `example/target/hello.aar`, an ordinary Android library that contains the image, the Android classes of all modules on the class path, a manifest with their permissions and the name of the library, and a `proguard.txt` that keeps those classes in a build with R8, since native code finds them by name. An app depends on that one file and on nothing else from this repository:
+The result is `mobile-example-hello/target/libhello.so` and next to it `mobile-example-hello/target/hello.aar`, an ordinary Android library that contains the image, the Android classes of all modules on the class path, a manifest with their permissions and the name of the library, and a `proguard.txt` that keeps those classes in a build with R8, since native code finds them by name. An app depends on that one file and on nothing else from this repository:
 
 ```
 dependencies {
@@ -80,19 +80,19 @@ dependencies {
 }
 ```
 
-The same library is laid out as a Maven repository in `example/target/repo` under the coordinates of the Maven module. Its pom lists the Android dependencies the modules ask for, so Gradle resolves them with the library, which a file dependency cannot do:
+The same library is laid out as a Maven repository in `mobile-example-hello/target/repo` under the coordinates of the Maven module. Its pom lists the Android dependencies the modules ask for, so Gradle resolves them with the library, which a file dependency cannot do:
 
 ```
 repositories { maven { url = uri("../target/repo") } }
-dependencies { implementation("us.hebi.mobile:mobile-example:1.0-SNAPSHOT") }
+dependencies { implementation("us.hebi.mobile:mobile-example-hello:1.0-SNAPSHOT") }
 ```
 
-`example/android` uses the repository and `example-jfx/android` the file. The app project, its manifest and its signing stay yours. `example/target/AndroidManifest.xml.sample` is a manifest with the launcher activity that fits the image, to copy once and edit from there. The activity calls `MobileHost.start(this)`, which finds the library name in the manifest of the library.
+`mobile-example-hello/android` uses the repository and `mobilefx-example-hello/android` the file. The app project, its manifest and its signing stay yours. `mobile-example-hello/target/AndroidManifest.xml.sample` is a manifest with the launcher activity that fits the image, to copy once and edit from there. The activity calls `MobileHost.start(this)`, which finds the library name in the manifest of the library.
 
-Open `example/android` in Android Studio, or build it from the command line. The release build type of both examples runs R8 and signs with the debug key:
+Open `mobile-example-hello/android` in Android Studio, or build it from the command line. The release build type of both examples runs R8 and signs with the debug key:
 
 ```
-cd example/android
+cd mobile-example-hello/android
 ./gradlew installDebug
 ```
 
@@ -100,11 +100,11 @@ The second stub is the one Gradle module left in that project. It needs CMake an
 
 ## JavaFX
 
-A JavaFX app depends on `mobile-platform-jfx` and writes a plain `Application` subclass, with no entry points and no registration. The Android host is a manifest entry: `FxActivity` reads the name of the `Application` subclass from a meta-data entry, starts the library and launches the application on a thread of its own. `example-jfx/android/app/src/main/AndroidManifest.xml` shows them.
+A JavaFX app depends on `mobilefx-host` and writes a plain `Application` subclass, with no entry points and no registration. The Android host is a manifest entry: `FxActivity` reads the name of the `Application` subclass from a meta-data entry, starts the library and launches the application on a thread of its own. `mobilefx-example-hello/android/app/src/main/AndroidManifest.xml` shows them.
 
 ```
-mvn package -Pandroid -pl example-jfx -am
-cd example-jfx/android
+mvn package -Pandroid -pl mobilefx-example-hello -am
+cd mobilefx-example-hello/android
 ./gradlew installDebug
 ```
 
@@ -112,15 +112,15 @@ Other hosts call `mobile_jfx_launch` with the class name after the start, on a t
 
 JavaFX for Android and iOS is not released. The poms refer to builds of the jfx fork and of jfx-static-feature that have to be installed into the local Maven repository first, under the `us.hebi.graalvm.jfx.spike` group.
 
-`MobileFxPlatform` has what a JavaFX app binds to, as read-only properties that change on the FX thread: the app state, the dark appearance and the orientation from the base, the safe area insets and the software keyboard with the duration and curve the system moves it with. `HelloFx` pads its root with the safe area. `FxActivity` draws below the system bars and a display cutout on every Android version, as Android does by itself since 15, so the scene has the whole screen on both systems and the insets say where the bars are. The bars are transparent and their icons are dark unless the system is set to its dark appearance. `setBackHandler` takes Android's system back on the FX thread: the handler says whether the app went back itself, and otherwise the app goes to the background. `setLandscapeLocked` and `setKeepScreenOn` do what they say on both systems. `getTouch` gives a handler of a mouse event the finger behind it as the system sampled it: when it went down and when it lifted, and every sample of its last tenth of a second with its own time and its place in scene px. JavaFX's events have no time, whole px on Android and one place where the system took several, so the speed of a release comes from these samples, as `MobileTheme.setSystemTouch` of `mobile-controls` takes them. On Android `FxActivity` covers the window with the window background of its theme until JavaFX rendered its first frame, so the launch does not pass through the black of an empty surface.
+`MobileFxPlatform` has what a JavaFX app binds to, as read-only properties that change on the FX thread: the app state, the dark appearance and the orientation from the base, the safe area insets and the software keyboard with the duration and curve the system moves it with. `HelloFx` pads its root with the safe area. `FxActivity` draws below the system bars and a display cutout on every Android version, as Android does by itself since 15, so the scene has the whole screen on both systems and the insets say where the bars are. The bars are transparent and their icons are dark unless the system is set to its dark appearance. `setBackHandler` takes Android's system back on the FX thread: the handler says whether the app went back itself, and otherwise the app goes to the background. `setLandscapeLocked` and `setKeepScreenOn` do what they say on both systems. `getTouch` gives a handler of a mouse event the finger behind it as the system sampled it: when it went down and when it lifted, and every sample of its last tenth of a second with its own time and its place in scene px. JavaFX's events have no time, whole px on Android and one place where the system took several, so the speed of a release comes from these samples, as `MobileTheme.setSystemTouch` of `mobilefx-controls` takes them. On Android `FxActivity` covers the window with the window background of its theme until JavaFX rendered its first frame, so the launch does not pass through the black of an empty surface.
 
-Both hosts pass on what opens the app. `MobilePlatform.addOpenListener` gets the files that another app hands over, and `MobilePlatform.addUrlListener` the URLs of the app's custom schemes and its universal links or App Links, also the one the app was started with. Declaring them stays the app's: a scheme goes into `CFBundleURLTypes` of the `Info.plist`, or into an intent filter of `FxActivity` in the manifest with the action VIEW, the categories DEFAULT and BROWSABLE and a data element with the scheme. A web domain needs the associated domains entitlement on iOS and an intent filter with `autoVerify` plus the site's `assetlinks.json` on Android. `example-services` declares the scheme `hebiservices` both ways, the iOS one in a `Partial-Info.plist`. The other way round, `MobilePlatform.openUrl` opens a URL in the browser or in whichever app the system has for it.
+Both hosts pass on what opens the app. `MobilePlatform.addOpenListener` gets the files that another app hands over, and `MobilePlatform.addUrlListener` the URLs of the app's custom schemes and its universal links or App Links, also the one the app was started with. Declaring them stays the app's: a scheme goes into `CFBundleURLTypes` of the `Info.plist`, or into an intent filter of `FxActivity` in the manifest with the action VIEW, the categories DEFAULT and BROWSABLE and a data element with the scheme. A web domain needs the associated domains entitlement on iOS and an intent filter with `autoVerify` plus the site's `assetlinks.json` on Android. `mobilefx-example-services` declares the scheme `hebiservices` both ways, the iOS one in a `Partial-Info.plist`. The other way round, `MobilePlatform.openUrl` opens a URL in the browser or in whichever app the system has for it.
 
 The software keyboard comes up while a node that takes text has the focus and works on that node the way it works on a native text field: the host gives it an editor with the node's text, selection and composed text (`FxActivity`'s input connection on Android, a `UITextInput` view in the image's natives on iOS), and every state the keyboard brings the editor to is applied to the node as input method events, as a desktop input method's are. So predictions, corrections of words that were there before and compositions work, composed text is underlined, and a caret that the user moves in JavaFX moves for the keyboard. JavaFX's text controls take part by themselves, also as the editor of an editable combo box, date picker or spinner. A node with its own text model takes part with `MobileFxPlatform.setEditableText`: the `EditableText` it gets tells the node's text and selection, applies the keyboard's edits and says when something else changed them, and `EditableText.of` makes one from a text control that the node shows. Any other node with input method requests gets what is typed, without the keyboard knowing the text around it. A password field gets the keyboard's password mode. `MobileFxPlatform.setKeyboardType` gives a node another of the system's keyboards, as the digits for the spinner of `HelloFx`, or none for a node that the app has its own keys for. `MobileFxPlatform.focusWithoutKeyboard` gives a node the focus with the keyboard left down until a tap on the node, as Android leaves it for the field under a sheet that was dismissed. This replaces the key by key input of JavaFX's own mobile ports, which on iOS also limits the keyboard to ASCII: there glass's window no longer becomes the first responder. Nor does it give up the focus of the JavaFX window when the keyboard has gone, which closed the menu that a tap had opened while the keyboard was up.
 
 ## Screen reader deviations from native
 
-The screen reader bridge of `mobile-platform-jfx` (`AccessibleTree` and `ScreenReader`, still a spike) reads the controls of the scene as UIKit does on iOS and as Compose Material 3 does on Android. Where one behaviour for both platforms was simpler, or the Views-era Android one was, it reads them differently:
+The screen reader bridge of `mobilefx-host` (`AccessibleTree` and `ScreenReader`, still a spike) reads the controls of the scene as UIKit does on iOS and as Compose Material 3 does on Android. Where one behaviour for both platforms was simpler, or the Views-era Android one was, it reads them differently:
 
 - On Android a settings row that is not tappable and holds one switch or checkbox is one element, "Wi-Fi, switch, on", where Compose reads a `ListItem` with a bare `Switch` as two. A settings cell on iOS is one element, and so are Compose's toggleable `ListItem` and the Views `SwitchPreference`.
 - A tappable row that also holds a switch does not expose the switch, on either platform.
@@ -145,12 +145,12 @@ The library builds on an Apple Silicon Mac with Xcode and Oracle GraalVM 25.4. A
 
 ```
 export JAVA_HOME=/path/to/graalvm-25.4/Contents/Home
-example/ios/build-xcframework.sh
+mobile-example-hello/ios/build-xcframework.sh
 ```
 
-Then open `example/ios/HelloHost.xcodeproj`, select your team under Signing & Capabilities and run it. The project embeds `example/target/Hello.xcframework` and the Swift package in `mobile-stub-hostlib/ios`.
+Then open `mobile-example-hello/ios/HelloHost.xcodeproj`, select your team under Signing & Capabilities and run it. The project embeds `mobile-example-hello/target/Hello.xcframework` and the Swift package in `mobile-example-natives-hostlib/ios`.
 
-The Xcode project, its `Info.plist` and the signing stay yours. A module can ask for entries in the app's `Info.plist`, a usage description for example, with a `META-INF/substrate/ios/Partial-Info.plist` in its jar. The script collects what all modules on the class path ask for in `example/target/attach/ios/Info.plist.sample`, which you copy into your project once and edit from there, the wording of usage descriptions included. The example projects show an optional alternative, a Run Script build phase that calls `mobile-platform/ios/merge-info-plist.sh` and adds the keys that the project does not set itself on every build.
+The Xcode project, its `Info.plist` and the signing stay yours. A module can ask for entries in the app's `Info.plist`, a usage description for example, with a `META-INF/substrate/ios/Partial-Info.plist` in its jar. The script collects what all modules on the class path ask for in `mobile-example-hello/target/attach/ios/Info.plist.sample`, which you copy into your project once and edit from there, the wording of usage descriptions included. The example projects show an optional alternative, a Run Script build phase that calls `mobile-platform/ios/merge-info-plist.sh` and adds the keys that the project does not set itself on every build.
 
 ## Calling the library
 
@@ -160,7 +160,7 @@ The library has one isolate, which the start creates, and every entry point take
 let text = hello_string(mobile_platform_thread())
 ```
 
-Swift gets the function from the framework's module, whose headers include `mobile_platform.h`. An Android app calls it from its JNI glue, as `example/src/main/native/android/hello_host.c` does. Both example apps call the library from four more threads and show how many it counted.
+Swift gets the function from the framework's module, whose headers include `mobile_platform.h`. An Android app calls it from its JNI glue, as `mobile-example-hello/src/main/native/android/hello_host.c` does. Both example apps call the library from four more threads and show how many it counted.
 
 On iOS the first `mobile_platform_thread()` starts the isolate if `mobile_platform_start()` has not run. A start from another thread than the main one does not wait for it, so the device and the display arrive once the main thread is free. Android has no such start, because the directories come from the Context that `MobileHost.start` takes.
 
@@ -171,7 +171,7 @@ mobile_platform_add_start_param("-Xmx256m")
 mobile_platform_add_start_param("-Dhello.host=HelloApp")
 ```
 
-The host passes the phone's time zone and language the same way, as `user.timezone`, `user.language`, `user.country` and `user.script`, and the phone's regional preferences as `user.extensions.format`, so `Locale.getDefault()` stays the plain language and the format locale carries them, as `en-US-u-hc-h23` on a phone set to the 24 hour clock. A parameter the app adds for one of them takes its place, `user.extensions` for the format one too. The JDK's own formats do not follow the hour cycle, the `TimePicker` of `mobile-controls` does. Which locales the image can format is the app's choice at build time: it has English (US) unless the build names more with `-H:IncludeLocales`, as `mobile-sampler/pom.xml` does, and a locale outside of them formats as its language if that is in, with plain patterns such as 2026-10-14 if not.
+The host passes the phone's time zone and language the same way, as `user.timezone`, `user.language`, `user.country` and `user.script`, and the phone's regional preferences as `user.extensions.format`, so `Locale.getDefault()` stays the plain language and the format locale carries them, as `en-US-u-hc-h23` on a phone set to the 24 hour clock. A parameter the app adds for one of them takes its place, `user.extensions` for the format one too. The JDK's own formats do not follow the hour cycle, the `TimePicker` of `mobilefx-controls` does. Which locales the image can format is the app's choice at build time: it has English (US) unless the build names more with `-H:IncludeLocales`, as `mobilefx-sampler/pom.xml` does, and a locale outside of them formats as its language if that is in, with plain patterns such as 2026-10-14 if not.
 
 ## Native code in a module
 

@@ -1,0 +1,506 @@
+/* generated from mobilefx-styles/src/ios.scss by the build, do not edit */
+// iOS: UIKit's system colours and SF (JavaFX's System font), 44 pt targets. Light by default, dark under
+// prefers-color-scheme, the accent is the one token -color-accent.
+@use "sass:math";
+@use "mobile/ios-palette" as palette;
+
+@forward "settings/config" with (
+  $font-default: 17px,
+  $padding-x: 14px,
+  $padding-y: 10px,
+  $border-radius: 10px,
+  $checkbox-mark-size: 0.85em
+);
+
+@use "mobile/shape" with (
+  $radius-small: 6px,
+  $radius-medium: 10px,
+  $radius-large: 18px
+);
+
+@use "mobile/type" with ($platform: ios);
+@use "mobile/root" with (
+  $light: palette.$light,
+  $dark: palette.$dark,
+  $font-family: "System"
+);
+@use "general/text";
+@use "general/extras";
+@use "mobile/atlantafx" with ($platform: ios);
+@use "mobile/controls" with (
+  $platform: ios,
+  $min-target: 44px,
+  $bar-height: 44px,
+  $bar-title-padding: 0 8px,
+  // UIButton's capsule
+  $button-height: 34px,
+  $button-radius: shape.$radius-full,
+  $button-padding-x: 14px,
+  // UISwitch's classic 51 x 31 pt with a 27 pt knob
+  $switch-track-width: 51px,
+  $switch-track-height: 31px,
+  $switch-thumb-size: 27px,
+  $switch-thumb-held-width: 34px,
+  $slider-track-size: 8px,
+  // UITextView's selection, not measured
+  $selection-opacity: 0.2,
+  $handle-stem-width: 2px,
+  $handle-knob-size: 16px,
+  $handle-point-radius: 8px,
+  // a handle of UITextField of iOS 27, with its knob of 16 pt, is taken within 61 x 42 pt, from the knob's far
+  // edge over the line of text
+  $handle-target-width: 61px,
+  $handle-target-height: 42px,
+  $handle-start-target-offset-y: 12.5px,
+  $handle-end-target-offset-y: -12.5px,
+  // UITextField's rounded rect of iOS 27: 34 pt, radius 5, the text 7 pt in, its outline one pixel at 3x, which
+  // JavaFX draws as a lighter line of one pixel at 2x and 1x. The outline of a FormField's problem is half a point.
+  $field-box-height: 34px,
+  $field-box-radius: 5px,
+  $field-box-border-width: math.div(1px, 3),
+  $field-box-padding-x: 7px,
+  $field-box-invalid-border-width: 0.5px,
+  // UIStepper's halves
+  $spinner-button-width: 47px,
+  $spinner-button-height: 32px,
+  // UIAlertController's actions of iOS 27: capsules 48 pt tall, 8 pt apart
+  $alert-button-height: 48px,
+  $alert-button-spacing: 8px,
+  // UIRefreshControl of iOS 27: spokes of 3.67 x 10 pt that end 15 pt from the middle
+  $refresh-size: 30px,
+  $refresh-spoke-width: 3.67px,
+  $refresh-spoke-length: 10px,
+  // UIScrollView's indicator of iOS 27: a thumb of 3 pt alone, 3 pt from the edge and 3 pt below the bar over
+  // the scroller. The end at the screen's bottom is not measured, the indicator stops at the display's corner
+  // there.
+  $scroll-bar-width: 3px,
+  $scroll-bar-margin: 3px,
+  $scroll-bar-end-margin: 3px,
+  $scroll-bar-track: transparent,
+  // a plain UITableView of iOS 27: no frame, 53 pt rows, the 1 pt separator and the text 16 pt from both edges
+  $list-border-width: 0,
+  $list-cell-height: 53px,
+  $list-separator-width: 1px,
+  $list-separator-inset: 16px,
+  // UITabBar of iOS 27 on an iPhone 14 Pro: a capsule of 351 x 62 pt, 21 pt from the sides and the bottom, its
+  // rim two pixels at 3x. The selected item's capsule of 95.67 x 54 pt lies 4 pt inside it and reaches 6.67 pt
+  // into the items beside it, four items are 82.33 pt apart. An icon's middle is 20 pt below the top of its
+  // item's capsule and the label's baseline 9.33 pt above its bottom. A round symbol is 24.3 pt across, which
+  // a box of 30 pt gives the glyphs with their margin.
+  $tab-capsule-margin: 21px,
+  $tab-capsule-outline-width: math.div(2px, 3),
+  $tab-capsule-inset: 4px,
+  $tab-capsule-item-height: 54px,
+  $tab-capsule-item-overlap: math.div(20px, 3),
+  $tab-capsule-icon-size: 30px,
+  $tab-capsule-icon-top: 5px,
+  $tab-capsule-label-gap: 0,
+  // SF Medium, the selected tab's label in SF Semibold
+  $tab-label-font-weight: 500,
+  $tab-selected-label-font-weight: 600,
+  // UIDatePicker's compact date, from memory, not measured
+  $date-picker-height: 36px,
+  $date-picker-radius: shape.$radius-medium,
+  $date-picker-padding-x: 11px,
+  // UITabBarItem's badge from memory, not measured: a capsule of 18 pt in the regular weight, its middle on the
+  // icon's corner for one digit. An empty badgeValue shows the dot.
+  $badge-dot-size: 10px,
+  $badge-height: 18px,
+  $badge-padding-x: 5px,
+  $badge-font-weight: normal,
+  $badge-dot-offset-x: -5px,
+  $badge-dot-offset-y: 5px,
+  $badge-offset-x: -9px,
+  $badge-offset-y: 9px,
+  // UIKit has no stock look for a selected icon button, ours is the tab bar's selected item
+  $icon-button-selected-bg: -color-accent-subtle
+);
+// UITableViewCell of iOS 27, 53 pt and 69.33 pt with a subtitle, a third line not measured. The title in the
+// regular weight, the 1 pt separator ends at the trailing margin. A plain list's section header is a 28 pt band.
+@use "mobile/list-item" with (
+  $platform: ios,
+  $height-one: 53px,
+  $height-two: 69.33px,
+  $height-three: 85.67px,
+  $padding-x: 16px,
+  $padding-y: 6px,
+  $spacing: 12px,
+  $title-font-weight: normal,
+  $divider-width: 1px,
+  $divider-insets: 0 16px 0 0,
+  $header-height: 28px,
+  $header-pinned-bg: -color-bg-subtle
+);
+// UIMenu of iOS 27: a 1 pt line inset 24.5 pt between groups, 10 pt of air each side, in the palette's
+// -color-menu-separator, titles 13 pt semibold, cap 14 pt below the card top. A checkmark of about 10 pt at 23 pt
+// from the card's side moves the rows' text and the titles to 44 pt.
+@use "mobile/menu" with (
+  $platform: ios,
+  $radius: 13px,
+  $min-width: 250px,
+  $max-width: 300px,
+  $padding-y: 10px,
+  $row-height: 42px,
+  $row-padding-x: 16px,
+  $row-separator: 0,
+  $group-padding: 10px,
+  $group-separator: 1px,
+  $group-inset: 24.5px,
+  $separator: false,
+  $check-size: 10px,
+  $check-before: 7px,
+  $check-after: 10px,
+  $title-height: 28px,
+  $title-font-weight: bold,
+  $title-padding-bottom: 10px,
+  $shadow-radius: 32px,
+  $shadow-offset-y: 8px,
+  $box-width: selected,
+  $list-min-width: 250px,
+  $list-max-width: 300px,
+  // UIMenu's child menu (not measured): a 44 pt row with chevron.left at the marks' place and the title where
+  // the rows' text starts after a mark
+  $header-height: 44px
+);
+// UIKit's loupe of iOS 27: a capsule of 117 x 86 pt, its lower edge 20.8 pt above the top of the line, over a
+// held finger and over a dragged end of a selection alike
+@use "mobile/text-magnifier" with (
+  $width: 117px,
+  $height: 86px,
+  $radius: 43px,
+  $gap: 20.8px,
+  $highlight-opacity: 0.2,
+  $shadow-radius: 12px,
+  $shadow-offset-y: 4px
+);
+// UIEditMenuInteraction's bar: 45 pt tall on iOS 27, the rest not measured
+@use "mobile/text-menu" with (
+  $platform: ios,
+  $height: 45px,
+  $radius: shape.$radius-medium,
+  $padding-x: 14px,
+  $hairline: 0.5px,
+  $role: secondary,
+  $shadow-radius: 16px,
+  $shadow-offset-y: 4px
+);
+// no UIKit reference, the library's long-press tooltip in Footnote
+@use "mobile/tooltip" with (
+  $radius: shape.$radius-small,
+  $padding: 6px 10px
+);
+@use "mobile/segmented-control" with (
+  $platform: ios,
+  $height: 32px,
+  $inset: 2px,
+  $border-width: 0,
+  $radius: shape.$radius-medium,
+  $separator-height: 16px,
+  $separator-width: 1px,
+  $padding-x: 12px,
+  // SF Medium, as UISegmentedControl's selected segment
+  $selected-font-weight: 500
+);
+@use "mobile/tab-pane" with (
+  $platform: ios,
+  $selected-font-weight: 500,
+  $height: 32px,
+  $padding-x: 12px,
+  $indicator: tab,
+  $indicator-radius: shape.$radius-medium - 2px,
+  $inset: 2px,
+  $radius: shape.$radius-medium,
+  $divider: 0,
+  $header-padding: 0 0 8px 0,
+  $mode: scrollable,
+  $indicator-shadow-radius: 8,
+  $indicator-shadow-offset-y: 3
+);
+// UISearchBar of iOS 27: a 44 pt capsule, the text 40 pt from its start, and while the search is active UISearchController's
+// round 44 pt close button 11 pt beside it, the field at the top of the 54 pt bar below the status bar (measured on the
+// iPhone 14 Pro, iOS 27)
+@use "mobile/search-bar" with (
+  $platform: ios,
+  $height: 44px,
+  $radius: shape.$radius-full,
+  $padding-x: 8px,
+  $spacing: 8px,
+  $clear-size: 28px,
+  $cancel-gap: 11px,
+  $cancel-size: 44px,
+  // UISearchBarTextField's .SFUI-Medium 17, measured on the iPhone 14 Pro, iOS 27
+  $text-medium: true,
+  // the field at the top of the 54 pt bar, the bar's colour over the status bar
+  $view-padding: 0 0 10px 0,
+  $view-bg: -color-bg-default,
+  $results-bg: -color-bg-default,
+  // UINavigationItem's stacked search bar, the field 10 pt below the 52 pt large title and 10 pt above the page
+  $slot-padding: 10px 16px 10px 16px
+);
+// UIAlertController's action sheet of iOS 27 is the alert's card: 320 pt wide with a radius of 34, the title
+// 22 pt below the top and 30 pt from the sides, the message 7.67 pt below it, the actions as capsules of
+// 288 x 48 pt 8 pt apart, the first 20.33 pt below the message, the last 16 pt above the bottom. From a source
+// a popover 240 pt wide
+@use "mobile/action-sheet" with (
+  $platform: ios,
+  $action-height: 48px,
+  $radius: 34px,
+  $padding: 16px 0,
+  $header-spacing: 7.67px,
+  $header-padding: 0 14px 12.33px 14px,
+  $title-role: title,
+  $message-role: secondary,
+  $action-role: button,
+  $card-width: 320px,
+  $card-padding: 22px 16px 16px 16px,
+  $action-spacing: 8px,
+  $action-radius: shape.$radius-full,
+  $popover-width: 240px
+);
+@use "mobile/snackbar" with (
+  $platform: ios,
+  $padding: 8px,
+  $height: 56px,
+  $bar-padding: 12px 16px,
+  $spacing: 8px,
+  $radius: shape.$radius-large,
+  $action-padding: 10px 8px,
+  $action-radius: 8px
+);
+@use "mobile/chip" with (
+  $platform: ios,
+  $height: 32px,
+  $target: 44px,
+  $radius: shape.$radius-full,
+  $padding-x: 16px,
+  $graphic-gap: 8px,
+  $icon-padding: 8px,
+  $close-width: 34px
+);
+// two UISlider thumbs on the stock slider's track, the tracks meet under the thumbs
+@use "mobile/range-slider" with (
+  $platform: ios,
+  $target: 44px,
+  $track-size: 8px,
+  $thumb-width: 26px,
+  $thumb-height: 26px,
+  $thumb-border-width: 0.5px,
+  $thumb-effect: atlantafx.$slider-thumb-shadow,
+  $track-gap: -13px,
+  $stop-size: 0
+);
+// UIAlertController of iOS 27: 320 pt wide with a radius of 34, the title 22 pt below the top and 30 pt from
+// the sides, the message 7.67 pt below it, the actions 20.33 pt below that and 16 pt from the sides and the
+// bottom. The margin is UIKit's layout margin, the alert's own on a narrow screen is not measured.
+@use "mobile/scene-dialog" with (
+  $radius: 34px,
+  $margin: 16px,
+  $min-width: 270px,
+  $pref-width: 320px,
+  $max-width: 320px,
+  $padding: 8px,
+  $pane-padding: 22px 0 0 0,
+  $header-padding: 0 30px,
+  $bar-padding: 0,
+  $content-padding-top: 7.67px,
+  $content-padding-x: 30px,
+  $buttons-padding: 20.33px 16px 16px 16px,
+  $field-height: 30px,
+  $field-radius: shape.$radius-small,
+  $field-border-width: math.div(1px, 3),
+  $field-padding-x: 6px,
+  $field-content-padding-x: 16px
+);
+// UIPickerView: rows of 32 pt under a band of 34 pt, the row in the band in 23.5 pt, the others in 21 pt at
+// alpha 0.35, the band a capsule, measured on iOS 27
+@use "mobile/wheel-picker" with (
+  $item-height: 32px,
+  $band-height: 34px,
+  $padding-x: 16px,
+  $selected-font-size: 23.5px,
+  $item-opacity: 0.35,
+  $selection-radius: shape.$radius-full
+);
+@use "mobile/color-grid" with (
+  $swatch-size: 28px,
+  $ring-width: 2px,
+  $outline-width: 0.5px
+);
+// UIDatePicker's band ends 9 pt inside the picker's sides, measured on iOS 27
+@use "mobile/date-time-picker" with (
+  $band-inset: 9px
+);
+// UICalendarView and the inline UIDatePicker: the title in Headline with a tint chevron that turns down for
+// the wheels, the selected day bold, today in the tint, not measured
+@use "mobile/calendar" with (
+  $target: 44px,
+  $day-size: 40px,
+  $header-height: 44px,
+  $title-padding: 0 8px,
+  $title-role: body,
+  $title-font-weight: bold,
+  $weekday-height: 20px,
+  $weekday-role: section,
+  $weekday-style: short-standalone,
+  $day-role: body,
+  $selected-font-weight: bold,
+  $today-border-width: 0,
+  $padding: 0 8px,
+  $popup-padding: 8px,
+  $nav-color: -color-accent-fg,
+  $chevron-rotate: 0,
+  $chevron-rotate-expanded: 90
+);
+// iOS has no date picker dialog, Compose's DatePickerDialog for an app that shows one, the DatePicker keeps the
+// compact calendar
+@use "mobile/date-picker-dialog";
+// iOS has no time picker dialog either, Compose's TimePickerDialog for an app that shows one, the TimePicker keeps
+// UIDatePicker's wheels
+@use "mobile/time-dial" with (
+  $skin: "us.hebi.mobile.ui.controls.WheelTimePickerSkin"
+);
+// SwiftUI's DisclosureGroup in a list: a row of 44 pt with the tint's chevron at its end, right and then down,
+// separators of a hairline, from memory, not measured
+@use "mobile/titled-pane" with (
+  $title-height: 44px,
+  $padding-x: 16px,
+  $title-role: body,
+  $chevron-color: -color-accent-fg,
+  $chevron-rotate: 0,
+  $chevron-rotate-expanded: 90,
+  $divider-width: math.div(1px, 3)
+);
+// Material 3's FAB, iOS has none and Shell shows its action in a bar instead
+@use "mobile/fab" with (
+  $target: 44px,
+  $radius-small: 12px,
+  $radius: 16px,
+  $radius-large: 28px,
+  $elevation: dropshadow(gaussian, -color-shadow-default, 12, 0, 0, 4)
+);
+// UIToolbar of iOS 27 on an iPhone 14 Pro: discs of 48 pt with a rim of two pixels at 3x, the first and the
+// last 28 pt from the sides, all 28 pt above the bottom. The row is as high as the 49 pt bar over the 34 pt
+// of the home indicator was, which is also where UITabBar's capsule begins.
+@use "mobile/bottom-app-bar" with (
+  $height: 83px,
+  $padding: 7px 28px 28px 28px,
+  $border-width: 0,
+  $item-size: 48px,
+  $item-outline-width: math.div(2px, 3)
+);
+// UINavigationBar's large title, one size, in SF Bold: 800 on iOS, where bold is SF Semibold
+@use "mobile/large-title" with (
+  $font-weight: 800,
+  $medium-height: 52px,
+  $medium-role: large-title,
+  $medium-padding: 0 16px 8px 16px,
+  $large-height: 52px,
+  $large-role: large-title,
+  $large-padding: 0 16px 8px 16px
+);
+@use "mobile/popover" with (
+  $radius: 13px,
+  $margin: 8px,
+  $min-width: 200px,
+  $max-width: 320px,
+  $padding: 0,
+  $arrow-width: 26px,
+  $arrow-height: 13px,
+  $shadow-radius: 32px,
+  $shadow-offset-y: 8px
+);
+// iOS has neither, the same panel with the rows of the iPad's sidebar
+@use "mobile/side-sheet" with (
+  $radius: shape.$radius-large,
+  $scrim-width: 56px,
+  $min-width: 256px,
+  $pref-width: 320px,
+  $max-width: 400px,
+  $drawer-width: 320px,
+  $drawer-padding: 8px 16px,
+  $item-height: 44px,
+  $item-padding: 0 12px,
+  $item-radius: shape.$radius-medium,
+  $safe-area: 59px 0 34px 0
+);
+@use "mobile/card" with (
+  $radius: shape.$radius-medium,
+  $padding: 16px,
+  $spacing: 8px,
+  $border-width: 1px,
+  $elevation: dropshadow(gaussian, -color-shadow-default, 8, 0, 0, 2)
+);
+// iOS has no carousel, Material 3's with the radius of the shape scale
+@use "mobile/carousel" with (
+  $item-width: 186px,
+  $small-item-width: 56px,
+  $spacing: 8px,
+  $radius: shape.$radius-large
+);
+// UIPageControl: 7 pt dots 16 pt apart in a row of 26 pt, a window of 7 dots for more pages, from memory, not measured
+@use "mobile/page-indicator" with (
+  $height: 26px,
+  $dot-size: 7px,
+  $dot-pitch: 16px,
+  $padding-x: 6px,
+  $max-dots: 7
+);
+// iOS has no photo viewer, iOS Photos': its bars on the system background, the photos on black without them
+@use "mobile/photo-viewer" with (
+  $page-spacing: 20px,
+  $bg: -color-bg-default,
+  $immersive-bg: -color-dark,
+  $bar-fg: -color-fg-default,
+  $bar-height: 44px,
+  $bar-padding-x: 4px,
+  $safe-area-top: 59px
+);
+@use "mobile/progress" with (
+  $platform: ios,
+  $bar-thickness: 4px,
+  $indicator-size: 20px,
+  $ring-width: 3px,
+  $ring-cap: butt,
+  $spoke-width: 2.5px,
+  $spoke-length: 5px
+);
+// GCVirtualController's thumbstick with a separator ring, its size and colours not measured
+@use "mobile/joystick" with (
+  $base-size: 120px,
+  $thumb-size: 60px,
+  $color-base: -color-neutral-muted,
+  $color-base-active: -color-joystick-fill-active,
+  $color-ring: -color-border-default,
+  $color-thumb: -color-neutral-emphasis
+);
+// SwiftUI's redacted(reason: .placeholder): still fills, not measured
+@use "mobile/skeleton" with (
+  $shimmer: false,
+  $line-inset: 3px,
+  $line-radius: 4px,
+  $image-radius: shape.$radius-small,
+  $color-bg: -color-neutral-muted
+);
+// the iOS Contacts monogram: a grey disc with white initials (Contacts draws a grey gradient), sizes not measured
+@use "mobile/avatar" with (
+  $small-size: 24px,
+  $medium-size: 40px,
+  $large-size: 64px,
+  $small-role: caption,
+  $medium-role: body,
+  $large-role: display,
+  $color-bg: -color-neutral-emphasis,
+  $color-fg: -color-fg-emphasis
+);
+// UIKit has no code field, the boxes of Apple's two-factor sign-in: grey fills without an outline, not measured
+@use "mobile/one-time-code-field" with (
+  $box-width: 44px,
+  $box-height: 52px,
+  $gap: 8px,
+  $radius: shape.$radius-medium,
+  $caret-height: 28px,
+  $color-bg: -color-neutral-muted,
+  $color-border: -color-neutral-muted
+);
+// UIKit has no stepper of steps, Material 2's as on Android
+@use "mobile/step-indicator";

@@ -11,5 +11,5 @@ xcuserdata/
 DerivedData/
 .build/
 .swiftpm/
-# copied from JAVA_HOME by example/ios/build-xcframework.sh
-mobile-stub-hostlib/ios/Sources/mobile_stub_hostlib/jni/
+# copied from JAVA_HOME by mobile-example-hello/ios/build-xcframework.sh
+mobile-example-natives-hostlib/ios/Sources/mobile_stub_hostlib/jni/

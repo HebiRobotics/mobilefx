@@ -44,7 +44,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class DalvikPictures extends ContentProvider {
 
     // An activity may be missing all the same: seeing it needs a <queries> entry since Android 11, which is the app's
-    static boolean canTakePicture(Context context) {
+    static boolean isAvailable(Context context) {
         return context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY);
     }
 

@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>us.hebi.mobile</groupId>
+        <artifactId>mobile-platform-parent</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <groupId>us.hebi.mobile.ui</groupId>
+    <artifactId>mobilefx-controls</artifactId>
+    <name>mobilefx-controls</name>
+    <description>JavaFX controls, motion and themes that look and move like iOS and Android, also on the desktop JVM</description>
+
+    <dependencies>
+        <!-- all three, the jfx fork's jars in the local repository have no dependencies of their own -->
+        <dependency>
+            <groupId>${javafx.group}</groupId>
+            <artifactId>javafx-base</artifactId>
+            <classifier>${javafx.classifier}</classifier>
+        </dependency>
+        <dependency>
+            <groupId>${javafx.group}</groupId>
+            <artifactId>javafx-graphics</artifactId>
+            <classifier>${javafx.classifier}</classifier>
+        </dependency>
+        <dependency>
+            <groupId>${javafx.group}</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <classifier>${javafx.classifier}</classifier>
+        </dependency>
+        <!-- source retention, the skins' native-image metadata is generated at compile time -->
+        <dependency>
+            <groupId>us.hebi.graalvm</groupId>
+            <artifactId>reachability-annotations</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <!-- the tests load the controls from fxml. The jfx fork ships no fxml jar, so this comes from Maven Central in
+             every profile, without its own JavaFX so the fork's jars stay the only ones -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-fxml</artifactId>
+            <version>${openjfx.version}</version>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.openjfx</groupId>
+                    <artifactId>javafx-controls</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.openjfx</groupId>
+                    <artifactId>javafx-graphics</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.openjfx</groupId>
+                    <artifactId>javafx-base</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- the FX helper of the tests, which the sampler's snapshot test uses too, gets no module name -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>default-jar</id>
+                        <configuration>
+                            <archive>
+                                <manifestEntries>
+                                    <Automatic-Module-Name>us.hebi.mobile.ui.controls</Automatic-Module-Name>
+                                </manifestEntries>
+                            </archive>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <goals>
+                            <goal>test-jar</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Motion.ANDROID is fixed per JVM, Android's motion is tested in a JVM of its own -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>**/AndroidStretchTest.java</exclude>
+                    </excludes>
+                    <systemPropertyVariables>
+                        <!-- animations in steps of 1/60 s per pulse, which a @TestFx steps without the wall clock -->
+                        <com.sun.scenario.animation.fixed.pulse.length>true</com.sun.scenario.animation.fixed.pulse.length>
+                    </systemPropertyVariables>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>android-motion</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <test>AndroidStretchTest</test>
+                            <systemPropertyVariables>
+                                <mobile.controls.platform>android</mobile.controls.platform>
+                            </systemPropertyVariables>
+                        </configuration>
+                    </execution>
+                    <!-- -Ptouch: every test again with JavaFX's touch input, where the stock skins take the branches they take on a phone -->
+                    <execution>
+                        <id>touch</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <skipTests>${touch.skip}</skipTests>
+                            <reportNameSuffix>touch</reportNameSuffix>
+                            <argLine>${touch.argLine}</argLine>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <!-- JavaFX from Maven Central on the JVM, a target profile keeps the parent's jfx fork -->
+        <profile>
+            <id>desktop</id>
+            <activation>
+                <activeByDefault>true</activeByDefault>
+            </activation>
+            <properties>
+                <javafx.group>org.openjfx</javafx.group>
+                <javafx.version>${openjfx.version}</javafx.version>
+                <javafx.classifier/>
+            </properties>
+        </profile>
+        <!-- activeByDefault counts per pom, so the target profiles have to exist here to turn desktop off -->
+        <profile>
+            <id>android</id>
+        </profile>
+        <profile>
+            <id>ios</id>
+        </profile>
+        <profile>
+            <id>ios-simulator</id>
+        </profile>
+    </profiles>
+
+</project>

@@ -5,30 +5,30 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>us.hebi.mobile</groupId>
-    <artifactId>graalvm-mobile-platform</artifactId>
+    <artifactId>mobile-platform-parent</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
-    <name>graalvm-mobile-platform</name>
-    <description>OS integration for Java shared libraries on Android and iOS, built with mvn -Pandroid|ios|ios-simulator package -pl example -am</description>
+    <name>mobile-platform-parent</name>
+    <description>OS integration for Java shared libraries on Android and iOS, built with mvn -Pandroid|ios|ios-simulator package -pl mobile-example-hello -am</description>
 
     <modules>
         <module>mobile-platform</module>
-        <module>mobile-stub-inimage</module>
-        <module>mobile-stub-hostlib</module>
-        <module>example</module>
-        <module>mobile-platform-jfx</module>
+        <module>mobile-example-natives-inimage</module>
+        <module>mobile-example-natives-hostlib</module>
+        <module>mobile-example-hello</module>
+        <module>mobilefx-host</module>
         <module>mobile-network</module>
         <module>mobile-sensors</module>
         <module>mobile-location</module>
         <module>mobile-files</module>
         <module>mobile-camera</module>
         <module>mobile-pictures</module>
-        <module>example-jfx</module>
-        <module>example-services</module>
-        <module>mobile-styles</module>
-        <module>mobile-controls</module>
-        <module>mobile-sampler</module>
+        <module>mobilefx-example-hello</module>
+        <module>mobilefx-example-services</module>
+        <module>mobilefx-styles</module>
+        <module>mobilefx-controls</module>
+        <module>mobilefx-sampler</module>
     </modules>
 
     <properties>
@@ -51,7 +51,7 @@
         <!-- JavaFX from Maven Central for the modules that also run on the desktop JVM, the version HEBI-Java uses -->
         <openjfx.version>27</openjfx.version>
         <junit.version>6.1.3</junit.version>
-        <!-- what mobile-platform-jfx's MobileFxLauncher sets on the phones, for the test JVM of -Ptouch -->
+        <!-- what mobilefx-host's MobileFxLauncher sets on the phones, for the test JVM of -Ptouch -->
         <touch.argLine>-Dcom.sun.javafx.touch=true -Dcom.sun.javafx.multiTouch=true -Dcom.sun.javafx.isEmbedded=true -Dcom.sun.javafx.gestures.zoom=true -Dcom.sun.javafx.gestures.rotate=true -Dcom.sun.javafx.gestures.scroll=true</touch.argLine>
         <touch.skip>true</touch.skip> <!-- the touch profile turns it on -->
     </properties>
@@ -89,17 +89,17 @@
             </dependency>
             <dependency>
                 <groupId>us.hebi.mobile</groupId>
-                <artifactId>mobile-stub-inimage</artifactId>
+                <artifactId>mobile-example-natives-inimage</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>us.hebi.mobile</groupId>
-                <artifactId>mobile-stub-hostlib</artifactId>
+                <artifactId>mobile-example-natives-hostlib</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>us.hebi.mobile.ui</groupId>
-                <artifactId>mobile-platform-jfx</artifactId>
+                <artifactId>mobilefx-host</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -172,7 +172,7 @@
             </dependency>
             <dependency>
                 <groupId>us.hebi.mobile.ui</groupId>
-                <artifactId>mobile-controls</artifactId>
+                <artifactId>mobilefx-controls</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -268,7 +268,7 @@
     </build>
 
     <profiles>
-        <!-- A second run of mobile-controls' tests with JavaFX's touch input. Here and not in the module, whose desktop profile it would turn off -->
+        <!-- A second run of mobilefx-controls' tests with JavaFX's touch input. Here and not in the module, whose desktop profile it would turn off -->
         <profile>
             <id>touch</id>
             <properties>

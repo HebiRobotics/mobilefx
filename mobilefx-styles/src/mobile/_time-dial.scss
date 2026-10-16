@@ -1,0 +1,341 @@
+// TimePickerDialog, Compose Material 3's TimePickerDialog with its TimePicker and TimeInput on a phone, one set of
+// rules for both platforms on the SceneDialog's card, from TimePickerTokens and TimeInputTokens (v0_210) and the
+// sizes in TimePicker.kt and TimePickerDialog.kt (androidx-main of 2026-10-16), not measured. The AM/PM toggle is
+// the updated one of isUpdatedTimepickerToggleEnabled: two buttons 4 dp apart, the selected one bold in a 12 dp corner.
+// $skin is the TimePicker's own (Android's field that opens the dialog), $field-* that field's outlined box.
+@use "sass:math";
+@use "type" as *;
+
+$skin: null !default;
+$field-min-width: 280px !default;
+$field-height: 56px !default;
+$field-radius: 4px !default;
+$field-padding: 0 12px 0 16px !default;
+$field-icon-gap: 16px !default;
+// the title 24 dp from the card's top and start, 20 dp above the content, the buttons' row 24 dp from the bottom
+$padding: 24px !default;
+$title-gap: 20px !default;
+// the IconButton of the mode and the actions' spacedBy(8.dp)
+$mode-size: 48px !default;
+$mode-gap: 8px !default;
+$selector-width: 96px !default;
+$selector-height: 80px !default;
+$selector-radius: 8px !default;
+$separator-width: 24px !default;
+$period-width: 52px !default;
+$period-gap: 4px !default;
+$period-padding: 4px !default;
+$period-radius: 12px !default;
+// ClockDisplayBottomMargin and ClockFaceBottomMargin
+$display-gap: 36px !default;
+$dial-gap: 24px !default;
+$dial-size: 256px !default;
+$number-size: 48px !default;
+$handle-size: 48px !default;
+$center-size: 8px !default;
+$track-width: 2px !default;
+$time-field-width: 96px !default;
+$time-field-height: 72px !default;
+$time-field-border-width: 1px !default;
+$time-field-focus-width: 2px !default;
+// SupportLabelTop above two lines of Body Small
+$support-padding: 7px 0 0 0 !default;
+$support-height: 39px !default;
+// TimePickerLayoutType.Horizontal (TimePickerCustomLayout's landscape): the content 16 dp from the top, 4 dp above the
+// buttons' row and that 8 dp from the bottom, the title at 24 dp, ClockDisplayBottomMargin between the column and
+// the dial, the horizontal toggle 16 dp under the selectors (VibrantPeriodToggleLargePadding, also in the standard
+// layout), and the dial's ClockDialMidContainerSize and ClockDialMinContainerSize on a lower screen
+$horizontal-padding: 16px 0 8px 0 !default;
+$horizontal-actions-gap: 4px !default;
+$horizontal-title-top: 8px !default;
+$horizontal-gap: 36px !default;
+$period-row-width: 216px !default;
+$period-row-height: 38px !default;
+$period-row-top: 16px !default;
+$dial-mid-size: 238px !default;
+$dial-min-size: 200px !default;
+
+@if $skin {
+  .time-picker {
+    -fx-skin: $skin;
+  }
+}
+
+// Compose's read-only OutlinedTextField with the schedule icon at its end, at least TextFieldDefaults.MinWidth
+.time-picker > .field {
+  -fx-min-width: $field-min-width;
+  -fx-min-height: $field-height;
+  -fx-pref-height: $field-height;
+  -fx-padding: $field-padding;
+  -fx-spacing: $field-icon-gap;
+  -fx-background-color: -color-border-default, -color-bg-default;
+  -fx-background-insets: 0, 1px;
+  -fx-background-radius: $field-radius, $field-radius - 1px;
+
+  > .text {
+    -fx-text-fill: -color-fg-default;
+    @include type(body);
+  }
+
+  > .icon {
+    -fx-border-color: -color-fg-muted;
+  }
+}
+
+.scene-dialog.time-picker-dialog > .dialog-pane {
+  -color-time-selector-bg: -color-card-bg;
+  -color-time-selected-bg: -color-accent-muted;
+  -color-time-dial-bg: -color-card-bg;
+  -color-time-handle: -color-accent-emphasis;
+  -color-time-on-handle: -color-fg-emphasis;
+  -color-time-period-bg: -color-bg-default;
+  // as wide as its content, which differs between the clocks and the modes
+  -fx-min-width: -1;
+  -fx-pref-width: -1;
+  -fx-max-width: -1;
+  -fx-padding: $padding 0 $padding 0;
+
+  > .time-header {
+    -fx-padding: 0 $padding $title-gap $padding;
+  }
+
+  > .time-header > .title, .side > .title {
+    -fx-text-fill: -color-fg-muted;
+    @include medium;
+    @include type(caption);
+  }
+
+  > .content {
+    -fx-padding: 0 $padding;
+  }
+
+  .display {
+    -fx-alignment: top-center;
+  }
+
+  .selector {
+    -fx-min-width: $selector-width;
+    -fx-pref-width: $selector-width;
+    -fx-max-width: $selector-width;
+    -fx-min-height: $selector-height;
+    -fx-pref-height: $selector-height;
+    -fx-max-height: $selector-height;
+    -fx-padding: 0;
+    -fx-alignment: center;
+    -fx-background-color: -color-time-selector-bg;
+    -fx-background-insets: 0;
+    -fx-background-radius: $selector-radius;
+    -fx-border-width: 0;
+    -fx-text-fill: -color-fg-default;
+    @include type(time);
+
+    &:selected {
+      -fx-background-color: -color-time-selected-bg;
+    }
+  }
+
+  .separator {
+    -fx-min-width: $separator-width;
+    -fx-pref-width: $separator-width;
+    -fx-min-height: $selector-height;
+    -fx-alignment: center;
+    -fx-padding: 0 0 8px 0;
+    -fx-text-fill: -color-fg-default;
+    @include type(time);
+  }
+
+  .period {
+    -fx-min-width: $period-width + $period-padding;
+    -fx-pref-width: $period-width + $period-padding;
+    -fx-max-width: $period-width + $period-padding;
+    -fx-pref-height: $selector-height;
+    -fx-max-height: $selector-height;
+    -fx-spacing: $period-gap;
+    -fx-padding: 0 0 0 $period-padding;
+
+    > .half {
+      -fx-min-height: 0;
+      -fx-padding: 0;
+      -fx-alignment: center;
+      -fx-background-color: -color-time-period-bg;
+      -fx-background-insets: 0;
+      -fx-background-radius: 999px;
+      -fx-border-width: 0;
+      -fx-text-fill: -color-fg-muted;
+      @include medium;
+      @include type(label);
+
+      &:selected {
+        -fx-background-color: -color-time-selected-bg;
+        -fx-background-radius: $period-radius;
+        -fx-text-fill: -color-fg-default;
+        -fx-font-weight: bold;
+      }
+    }
+  }
+
+  .clock {
+    -fx-spacing: $display-gap;
+    -fx-padding: 0 0 $dial-gap 0;
+    -fx-alignment: top-center;
+  }
+
+  .clock-dial {
+    > .face {
+      -fx-pref-width: $dial-size;
+      -fx-pref-height: $dial-size;
+      -fx-background-color: -color-time-dial-bg;
+      -fx-background-radius: 999px;
+    }
+
+    .number {
+      -fx-min-width: $number-size;
+      -fx-min-height: $number-size;
+      -fx-text-fill: -color-fg-default;
+      @include type(body);
+    }
+
+    > .selected-numbers > .number {
+      -fx-text-fill: -color-time-on-handle;
+    }
+
+    > .handle {
+      -fx-pref-width: $handle-size;
+      -fx-background-color: -color-time-handle;
+      -fx-background-radius: 999px;
+    }
+
+    > .center {
+      -fx-pref-width: $center-size;
+      -fx-background-color: -color-time-handle;
+      -fx-background-radius: 999px;
+    }
+
+    > .track {
+      -fx-stroke: -color-time-handle;
+      -fx-stroke-width: $track-width;
+    }
+  }
+
+  .time-input {
+    -fx-alignment: top-center;
+
+    > .separator {
+      -fx-min-height: $time-field-height;
+      -fx-pref-height: $time-field-height;
+    }
+
+    > .period {
+      -fx-pref-height: $time-field-height;
+      -fx-max-height: $time-field-height;
+    }
+  }
+
+  .field-column > .time-field {
+    -fx-min-width: $time-field-width;
+    -fx-pref-width: $time-field-width;
+    -fx-max-width: $time-field-width;
+    -fx-min-height: $time-field-height;
+    -fx-pref-height: $time-field-height;
+    -fx-max-height: $time-field-height;
+    -fx-padding: 0;
+    -fx-alignment: center;
+    -fx-background-color: -color-time-selector-bg;
+    -fx-background-insets: 0;
+    -fx-background-radius: $selector-radius;
+    -fx-text-fill: -color-fg-default;
+    @include type(time-input);
+
+    &:focused {
+      -fx-background-color: -color-time-handle, -color-time-selected-bg;
+      -fx-background-insets: 0, $time-field-focus-width;
+      -fx-background-radius: $selector-radius, $selector-radius - $time-field-focus-width;
+    }
+  }
+
+  .field-column > .supporting {
+    -fx-min-height: $support-height;
+    -fx-max-width: $time-field-width;
+    -fx-padding: $support-padding;
+    -fx-alignment: top-left;
+    -fx-wrap-text: true;
+    -fx-text-fill: -color-fg-muted;
+    @include type(caption);
+  }
+
+  .field-column:error {
+    > .time-field, > .time-field:focused {
+      -fx-background-color: -color-danger-fg, -color-time-selector-bg;
+      -fx-background-insets: 0, $time-field-focus-width;
+      -fx-text-fill: -color-danger-fg;
+    }
+
+    > .supporting {
+      -fx-text-fill: -color-danger-fg;
+    }
+  }
+
+  // the mode's button lies at the row's start (TimePickerDialog), the buttons begin 8 dp after it
+  > .button-bar {
+    -fx-padding: 0 0 0 $padding;
+
+    > .container {
+      -fx-padding: 0 $padding 0 ($mode-size + $mode-gap);
+    }
+  }
+}
+
+// the title and the selectors over the AM/PM toggle in a column beside the dial, on a screen wider than tall
+.scene-dialog.time-picker-dialog:horizontal > .dialog-pane {
+  -fx-padding: $horizontal-padding;
+
+  > .time-header {
+    -fx-padding: 0;
+  }
+
+  > .content {
+    -fx-padding: 0 $padding $horizontal-actions-gap $padding;
+  }
+
+  .landscape {
+    -fx-spacing: $horizontal-gap;
+    -fx-alignment: center-left;
+  }
+
+  .side {
+    -fx-alignment: center-left;
+
+    > .title {
+      -fx-padding: $horizontal-title-top 0 0 0;
+    }
+  }
+
+  .display-column {
+    -fx-spacing: $period-row-top;
+    -fx-alignment: center-left;
+  }
+
+  .display-column > .period {
+    -fx-min-width: $period-row-width;
+    -fx-pref-width: $period-row-width;
+    -fx-max-width: $period-row-width;
+    -fx-min-height: $period-row-height;
+    -fx-pref-height: $period-row-height;
+    -fx-max-height: $period-row-height;
+    -fx-padding: 0;
+
+    > .half {
+      -fx-pref-width: math.div($period-row-width - $period-gap, 2);
+    }
+  }
+}
+
+.scene-dialog.time-picker-dialog:mid-dial > .dialog-pane .clock-dial > .face {
+  -fx-pref-width: $dial-mid-size;
+  -fx-pref-height: $dial-mid-size;
+}
+
+.scene-dialog.time-picker-dialog:min-dial > .dialog-pane .clock-dial > .face {
+  -fx-pref-width: $dial-min-size;
+  -fx-pref-height: $dial-min-size;
+}

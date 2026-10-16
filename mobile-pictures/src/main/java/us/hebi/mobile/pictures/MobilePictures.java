@@ -27,7 +27,7 @@ public final class MobilePictures {
      * False in the iOS simulator, and on iOS while the app's Info.plist has no NSCameraUsageDescription
      */
     public static boolean isAvailable() {
-        return canTakePictureNative();
+        return isAvailableNative();
     }
 
     /**
@@ -71,7 +71,7 @@ public final class MobilePictures {
     }
 
     // see src/main/native/android/mobile_pictures.c and ios/mobile_pictures.m
-    private static native boolean canTakePictureNative();
+    private static native boolean isAvailableNative();
 
     // false when no camera is shown, onPicture is not called then
     private static native boolean takePictureNative(String path, long request);

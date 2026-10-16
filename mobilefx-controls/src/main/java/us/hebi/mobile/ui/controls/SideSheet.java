@@ -1,0 +1,469 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.animation.Animation;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
+import javafx.beans.DefaultProperty;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.StringProperty;
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
+import javafx.event.Event;
+import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.ui.controls.motion.Spring;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.LongSupplier;
+
+/**
+ * A panel ("panel") from a side of the root over a scrim, inside the scene: Material 3's modal side sheet
+ * at the end edge with a title and a close button, and the base of the {@link NavigationDrawer} at the
+ * start edge. It slides with Material's curves on Android, the drawer with Compose's springs where the motion
+ * scheme has them, and with the sheet's spring on iOS, which has no side sheet. A tap on the scrim, back through
+ * {@link MobileRoot#back} or a swipe towards its edge closes it. The root's keyboard shortens the body, so content
+ * in a ScrollPane scrolls the focused field above it.
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+@DefaultProperty("content")
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+public class SideSheet extends StackPane implements Overlay {
+
+    /**
+     * A sheet at the end edge, e.g. filters beside a list on a tablet
+     */
+    public SideSheet() {
+        this(false);
+        heading.getStyleClass().addAll("title", TextRole.TITLE.styleClass());
+        heading.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(heading, Priority.ALWAYS);
+        var header = new HBox(heading, new IconButton(Icons.CLOSE, this::close));
+        header.getStyleClass().add("header");
+        body.getChildren().add(header);
+        content.addListener((obs, old, node) -> {
+            body.getChildren().remove(old);
+            if (node != null) {
+                VBox.setVgrow(node, Priority.ALWAYS);
+                body.getChildren().add(node);
+            }
+        });
+    }
+
+    public SideSheet(String title, Node content) {
+        this();
+        setTitle(title);
+        setContent(content);
+    }
+
+    /**
+     * The heading of a sheet at the end edge, a drawer's headline above its items
+     */
+    public final StringProperty titleProperty() {
+        return heading.textProperty();
+    }
+
+    public final String getTitle() {
+        return heading.getText();
+    }
+
+    public final void setTitle(String value) {
+        heading.setText(value);
+    }
+
+    /**
+     * Below the heading of a sheet at the end edge, below a drawer's items
+     */
+    public final ObjectProperty<Node> contentProperty() {
+        return content;
+    }
+
+    public final Node getContent() {
+        return content.get();
+    }
+
+    public final void setContent(Node value) {
+        content.set(value);
+    }
+
+    SideSheet(boolean start) {
+        this.start = start;
+        getStyleClass().add("side-sheet");
+        scrim.getStyleClass().add("scrim");
+        Gestures.area(scrim).onTap(this::close);
+        body.getStyleClass().add("body");
+        panel.getStyleClass().add("panel");
+        panel.getChildren().add(body);
+        getChildren().addAll(scrim, panel);
+        progress.addListener(obs -> place());
+        addEventFilter(MouseEvent.MOUSE_PRESSED, this::pressed);
+        addEventFilter(MouseEvent.MOUSE_DRAGGED, this::dragged);
+        addEventFilter(MouseEvent.MOUSE_RELEASED, this::released);
+    }
+
+    /**
+     * Shows it on the sheet layer of the {@link MobileRoot} above the node, replacing another side sheet or
+     * drawer there. A shell above the node keeps its body out of the safe area. Without a root above the node
+     * it throws.
+     *
+     * @param from a node below the root, e.g. the shell
+     */
+    public void show(Node from) {
+        attach(from);
+        settle(1, Double.NaN);
+    }
+
+    @Override
+    public void close() {
+        if (getParent() == null || closing) {
+            return;
+        }
+        closing = true;
+        settle(0, Double.NaN);
+    }
+
+    /**
+     * False once it closes, also while it slides out
+     */
+    @Override
+    public boolean isShowing() {
+        return getParent() != null && !closing;
+    }
+
+    // the title, else Compose's pane title of a navigation drawer, which is the only side sheet Compose has
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        Object pane = MobileRoot.pane(attribute, getTitle() == null || getTitle().isBlank() ? Strings.get("pane.drawer") : getTitle());
+        return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    protected void layoutChildren() {
+        scrim.resizeRelocate(0, 0, getWidth(), getHeight());
+        double width = panelWidth();
+        panel.resizeRelocate(start ? 0 : getWidth() - width, 0, width, getHeight());
+        place();
+    }
+
+    VBox getBody() {
+        return body;
+    }
+
+    Region getPanel() {
+        return panel;
+    }
+
+    boolean isStart() {
+        return start;
+    }
+
+    // [px] the keyboard's overlap from the bottom, the body ends above it and the panel stays full height
+    void setKeyboard(double height) {
+        if (keyboard != height) {
+            keyboard = height;
+            panel.requestLayout();
+        }
+    }
+
+    // from the shell's edge swipe, which moves it on with dragTo and dragReleased
+    void showDragged(Node from, double sceneX, boolean byTouch) {
+        attach(from);
+        dragStarted(sceneX, byTouch);
+    }
+
+    void dragStarted(double sceneX, boolean byTouch) {
+        stopMotion();
+        closing = false;
+        dragOrigin = sceneX;
+        dragFrom = progress.get();
+        // where the finger left the touch slop is its first place
+        finger.press(nanoTime.getAsLong(), sceneX, byTouch);
+    }
+
+    void dragTo(double sceneX) {
+        finger.add(nanoTime.getAsLong(), sceneX);
+        if (panel.getWidth() > 0) {
+            progress.set(Math.max(0, Math.min(1, dragFrom + opening(sceneX - dragOrigin) / panel.getWidth())));
+        }
+    }
+
+    // a fling decides, otherwise whether more than half of it shows, as Compose's ModalNavigationDrawer and
+    // DrawerLayout do
+    void dragReleased() {
+        // [px/s] towards opening, none left of a finger that stopped before it lifted
+        double velocity = opening(finger.lift(nanoTime.getAsLong(), motion.get()));
+        boolean open = Math.abs(velocity) >= MIN_FLING_VELOCITY ? velocity > 0 : progress.get() > 0.5;
+        closing = !open;
+        settle(open ? 1 : 0, velocity);
+    }
+
+    private void attach(Node from) {
+        var host = MobileRoot.host(MobileRoot.Layer.SHEET, from);
+        if (getParent() != host) {
+            var overlays = host.children();
+            focusBefore = MobileRoot.focusOwner(host);
+            for (var node : List.copyOf(overlays)) {
+                if (node instanceof SideSheet previous) {
+                    previous.stopMotion();
+                    previous.closing = false;
+                    // gives the focus back in its place
+                    focusBefore = previous.focusBefore;
+                    previous.focusBefore = null;
+                    overlays.remove(previous);
+                }
+            }
+            stopMotion();
+            progress.set(0);
+            host.show(this);
+            // a text field under the scrim would keep its keyboard up
+            requestFocus();
+        }
+        closing = false;
+        var shell = Shell.of(from);
+        if (shell != null) {
+            shell.padSideSheet(this);
+        }
+        var root = MobileRoot.of(host);
+        setKeyboard(root == null ? 0 : root.getKeyboard());
+        // styled as it joins, as MobileRoot.setContent does, and its motion style decides its motion and how the focus
+        // goes back, also for a sheet that closes before the next pulse
+        applyCss();
+    }
+
+    // [px] towards the side that opens it
+    private double opening(double dx) {
+        return start ? dx : -dx;
+    }
+
+    /**
+     * @param pixelsPerSecond towards opening at the release of a drag, NaN without one
+     */
+    private void settle(double target, double pixelsPerSecond) {
+        stopMotion();
+        // the page underneath takes taps while it is on its way out
+        setMouseTransparent(target == 0);
+        Runnable end = target == 0 ? this::remove : () -> {
+        };
+        double way = Math.abs(target - progress.get()) * panel.getWidth();
+        boolean fades = Motion.isCrossFade(this) && Double.isNaN(pixelsPerSecond);
+        // one that the pulse has not laid out yet leaves at once, its way in needs no width
+        if (!Motion.isOn(this) || progress.get() == target || panel.getWidth() <= 0 && target == 0) {
+            progress.set(target);
+            end.run();
+            return;
+        }
+        motionTarget = target;
+        if (fades) {
+            // a fade in place of the slide with cross-fade, a released drag slides on with the finger, not measured
+            double from = progress.get();
+            progress.set(1);
+            panel.setOpacity(from);
+            scrim.setOpacity(from);
+            var timeline = new Timeline(new KeyFrame(Motion.CROSS_FADE, new KeyValue(panel.opacityProperty(), target),
+                    new KeyValue(scrim.opacityProperty(), target)));
+            timeline.setOnFinished(event -> {
+                stopMotion();
+                progress.set(target);
+                end.run();
+            });
+            current = timeline;
+            timeline.play();
+        } else if (motion.get() == Motion.Style.ANDROID) {
+            Duration duration;
+            Interpolator curve;
+            // Compose's ModalNavigationDrawer: DefaultSpatial in, FastEffects out by a tap, a released drag settles as
+            // DrawerLayout's
+            Spring spring = start && Double.isNaN(pixelsPerSecond)
+                    ? (target == 1 ? Motion.Token.DEFAULT_SPATIAL : Motion.Token.FAST_EFFECTS).spring(scheme.get(), this) : null;
+            if (spring != null) {
+                duration = Motion.duration(spring);
+                curve = Motion.curve(spring);
+            } else if (Double.isNaN(pixelsPerSecond) && (target == 1 || !start)) {
+                duration = target == 1 ? Motion.SIDE_SHEET_OPEN : Motion.SIDE_SHEET_CLOSE;
+                curve = Motion.EMPHASIZED;
+            } else {
+                // DrawerLayout lets its ViewDragHelper settle the released drawer and, without a speed or below its
+                // minimum fling, the one it closes: 512 ms for the whole way, measured on the S20 at 91 % after 200 ms
+                double speed = Double.isNaN(pixelsPerSecond) || Math.abs(pixelsPerSecond) < MIN_FLING_VELOCITY ? 0 : pixelsPerSecond;
+                duration = Motion.settleDuration(way, speed, getWidth(), panel.getWidth());
+                curve = Motion.QUINTIC_OUT;
+            }
+            var timeline = new Timeline(new KeyFrame(duration, new KeyValue(progress, target, curve)));
+            timeline.setOnFinished(event -> end.run());
+            current = timeline;
+            timeline.play();
+        } else {
+            var spring = new SpringTransition(PRECISION, progress::set);
+            spring.set(progress.get());
+            spring.setOnFinished(event -> end.run());
+            current = spring;
+            spring.animateTo(Motion.SHEET, target, Double.isNaN(pixelsPerSecond) ? 0 : pixelsPerSecond / panel.getWidth());
+            if (spring.getStatus() == Animation.Status.STOPPED) {
+                current = null;
+                end.run();
+            }
+        }
+    }
+
+    private void stopMotion() {
+        if (current != null) {
+            current.stop();
+            current = null;
+            // after a fade
+            panel.setOpacity(1);
+            place();
+        }
+    }
+
+    private void remove() {
+        closing = false;
+        setMouseTransparent(false);
+        if (getParent() instanceof MobileRoot.LayerRegion host) {
+            host.children().remove(this);
+            MobileRoot.returnFocus(host, focusBefore, motion.get());
+        }
+        focusBefore = null;
+    }
+
+    // 0 has the panel just outside its edge, 1 shows it, and the scrim follows it
+    private void place() {
+        double p = progress.get();
+        panel.setTranslateX((start ? -1 : 1) * (1 - p) * panel.getWidth());
+        scrim.setOpacity(p);
+    }
+
+    // the width from the stylesheet within its minimum and maximum, and never over the strip of scrim
+    private double panelWidth() {
+        double available = getWidth() - snappedLeftInset() - snappedRightInset();
+        double width = Math.max(panel.minWidth(-1), Math.min(panel.prefWidth(-1), panel.maxWidth(-1)));
+        return snapSizeX(Math.max(0, Math.min(available, width)));
+    }
+
+    /* the swipe towards its edge, on the panel or the scrim */
+
+    private void pressed(MouseEvent event) {
+        pressedAt = null;
+        dragging = false;
+        if (event.getButton() == MouseButton.PRIMARY && !closing && !Drag.isWithin(event.getPickResult().getIntersectedNode())) {
+            pressedAt = new Point2D(event.getSceneX(), event.getSceneY());
+        }
+    }
+
+    private void dragged(MouseEvent event) {
+        if (pressedAt == null) {
+            return;
+        }
+        if (!dragging) {
+            if (pressedAt.distance(event.getSceneX(), event.getSceneY()) <= Gestures.TOUCH_SLOP) {
+                return;
+            }
+            if (-opening(event.getSceneX() - pressedAt.getX()) <= Math.abs(event.getSceneY() - pressedAt.getY())) {
+                // a scroll or the other way, the content keeps the finger
+                pressedAt = null;
+                return;
+            }
+            // not consumed, so an item under the finger sees it leave the touch slop and lets go
+            Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
+            dragging = true;
+            dragStarted(event.getSceneX(), event.isSynthesized());
+            return;
+        }
+        event.consume();
+        dragTo(event.getSceneX());
+    }
+
+    private void released(MouseEvent event) {
+        if (pressedAt == null || event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
+        pressedAt = null;
+        if (dragging) {
+            dragging = false;
+            event.consume();
+            dragReleased();
+        }
+    }
+
+    private final boolean start;
+    private final Region scrim = new Region();
+    private final StackPane panel = new StackPane() {
+        @Override
+        protected void layoutChildren() {
+            super.layoutChildren();
+            // the keyboard covers the padding for the home indicator first
+            double covered = keyboard - snappedBottomInset();
+            if (covered > 0) {
+                body.resize(body.getWidth(), Math.max(0, body.getHeight() - covered));
+            }
+        }
+    };
+    private final VBox body = new VBox();
+    private final Label heading = new Label();
+    private final ObjectProperty<Node> content = new SimpleObjectProperty<>(this, "content");
+    private double keyboard;
+    // the scene's focus owner when it was shown, until it has gone
+    private Node focusBefore;
+    // 0 hidden, 1 showing
+    private final DoubleProperty progress = new SimpleDoubleProperty();
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
+    // on the way in or out, also for the tests
+    Animation current;
+    private double motionTarget;
+    private boolean closing;
+    private Point2D pressedAt;
+    private boolean dragging;
+    private double dragOrigin;
+    private double dragFrom;
+    private final DragVelocity finger = new DragVelocity(Orientation.HORIZONTAL);
+    // the ControlClock's, a test's own clock in its place
+    LongSupplier nanoTime = ControlClock::nanos;
+
+    private static final double PRECISION = 0.001;
+    // the minimum fling of Compose's drawer (DrawerVelocityThreshold) and DrawerLayout's, in dp/s
+    private static final double MIN_FLING_VELOCITY = 400;
+
+    private static final CssMetaData<SideSheet, Motion.Style> MOTION = Motion.styleMetaData(sheet -> sheet.motion);
+    private static final CssMetaData<SideSheet, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(sheet -> sheet.scheme);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(StackPane.getClassCssMetaData());
+        list.add(MOTION);
+        list.add(SCHEME);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
+
+}

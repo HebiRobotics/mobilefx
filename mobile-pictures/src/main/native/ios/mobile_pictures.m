@@ -119,7 +119,7 @@ static UIViewController *frontViewController(void) {
 @end
 
 // iOS ends an app that shows the camera without a usage description
-static BOOL canTakePicture(void) {
+static BOOL isAvailable(void) {
     return [UIImagePickerController isSourceTypeAvailable:UIImagePickerControllerSourceTypeCamera]
             && [NSBundle.mainBundle objectForInfoDictionaryKey:@"NSCameraUsageDescription"] != nil;
 }
@@ -137,9 +137,9 @@ static jboolean findUpcalls(JNIEnv *env, jclass type) {
     return JNI_TRUE;
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_pictures_MobilePictures_canTakePictureNative(JNIEnv *env, jclass type) {
+JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_pictures_MobilePictures_isAvailableNative(JNIEnv *env, jclass type) {
     @autoreleasepool { // a thread of the image has none
-        return canTakePicture() ? JNI_TRUE : JNI_FALSE;
+        return isAvailable() ? JNI_TRUE : JNI_FALSE;
     }
 }
 
@@ -149,7 +149,7 @@ JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_pictures_MobilePictures_takePictu
         return JNI_FALSE;
     }
     @autoreleasepool { // a thread of the image has none
-        if (!canTakePicture()) {
+        if (!isAvailable()) {
             NSLog(@"mobile-pictures: no camera, or no NSCameraUsageDescription in the Info.plist");
             return JNI_FALSE;
         }

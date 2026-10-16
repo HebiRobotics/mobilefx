@@ -1,0 +1,295 @@
+// JNI side of FxActivity (this module's Gradle library), linked into the image's library: hands the
+// Activity's surface, touches and keys to glass_monocle's Android bridge (nativeBridge.c) and runs
+// the JavaFX application on the launch thread.
+
+#include <jni.h>
+#include <dlfcn.h>
+#include <stdatomic.h>
+#include <android/log.h>
+#include <android/native_window_jni.h>
+#include "mobile_platform.h"
+
+#define LOG_TAG "mobilefx-host"
+
+// com_sun_glass_events_TouchEvent
+#define TOUCH_RELEASED 813
+#define TOUCH_STILL 814
+
+// glass_monocle
+void androidJfx_setNativeWindow(ANativeWindow *nativeWindow);
+void androidJfx_setDensity(float nativeDensity);
+void androidJfx_gotTouchEvent(int count, int *actions, int *ids, int *xs, int *ys, int primary);
+void androidJfx_gotKeyEvent(int action, int keyCode, jchar *chars, int count, int mods);
+void androidJfx_requestGlassToRedraw(void);
+int to_jfx_touch_action(int state);
+extern JNIEnv *javaEnv; // the image's env of the thread that delivers the events
+
+// Entry points of MobileFxLauncher.java, MobileFxPlatform.java, TextInput.java, AndroidVsync.java and ScreenReader.java,
+// whose header does not exist yet when this compiles
+void mobile_jfx_launch(void *thread, char *applicationClass);
+void mobile_jfx_safe_area(void *thread, double top, double right, double bottom, double left);
+void mobile_jfx_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
+void mobile_jfx_back(void *thread);
+void mobile_jfx_text_back(void *thread);
+void mobile_jfx_vsync(void *thread);
+void mobile_jfx_touch(void *thread, int phase, long long nanos, double x, double y);
+void mobile_jfx_text_edited(void *thread, int basedOn, const jchar *chars, int length,
+                            int selectionStart, int selectionEnd, int composingStart, int composingEnd);
+void mobile_jfx_reader(void *thread, int on);
+void mobile_jfx_reader_action(void *thread, int id, int action);
+
+static jclass activityClass; // FxActivity
+
+static jmethodID activityMethod(JNIEnv *env, const char *method, const char *signature) {
+    if (activityClass == NULL) {
+        activityClass = mobile_platform_load_dalvik_class("us.hebi.mobile.ui.host.android.FxActivity");
+    }
+    return activityClass == NULL ? NULL : (*env)->GetStaticMethodID(env, activityClass, method, signature);
+}
+
+// Calls a static void method of FxActivity from a thread of the image, with or without the one boolean or int
+static void callActivity(const char *method, const char *signature, jint argument) {
+    int attached;
+    JNIEnv *env = mobile_platform_attach_dalvik(&attached);
+    if (env == NULL) {
+        return;
+    }
+    jmethodID id = activityMethod(env, method, signature);
+    if (id != NULL) {
+        (*env)->CallStaticVoidMethod(env, activityClass, id, argument);
+    }
+    mobile_platform_detach_dalvik(env, attached);
+}
+
+// MobileFxPlatform in the image calls this directly. Dalvik finds the image's thread itself
+void mobile_jfx_observe(void) {
+    callActivity("observeWindow", "()V", JNI_FALSE);
+}
+
+// AndroidLaunchScreen in the image calls this directly, on JavaFX's render thread
+void mobile_jfx_hide_launch_screen(void) {
+    callActivity("hideLaunchScreen", "()V", JNI_FALSE);
+}
+
+void mobile_jfx_lock_landscape(int locked) {
+    callActivity("lockLandscape", "(Z)V", locked != 0);
+}
+
+void mobile_jfx_keep_screen_on(int on) {
+    callActivity("keepScreenOn", "(Z)V", on != 0);
+}
+
+void mobile_jfx_app_dark(int dark) {
+    callActivity("appDark", "(I)V", dark);
+}
+
+// TextInput in the image calls these directly, on the FX thread
+void mobile_jfx_text_input(int kind) {
+    callActivity("textInput", "(I)V", kind);
+}
+
+void mobile_jfx_text_show(void) {
+    callActivity("textShow", "()V", 0);
+}
+
+// iOS's Writing Tools, which Android has no counterpart of
+int mobile_jfx_writing_tools_available(void) {
+    return 0;
+}
+
+void mobile_jfx_writing_tools_show(void) {
+}
+
+void mobile_jfx_text_state(int version, const jchar *chars, int length, int selectionStart, int selectionEnd) {
+    int attached;
+    JNIEnv *env = mobile_platform_attach_dalvik(&attached);
+    if (env == NULL) {
+        return;
+    }
+    jmethodID id = activityMethod(env, "textState", "(ILjava/lang/String;II)V");
+    jstring text = id == NULL ? NULL : (*env)->NewString(env, chars, length);
+    if (text != NULL) {
+        (*env)->CallStaticVoidMethod(env, activityClass, id, version, text, selectionStart, selectionEnd);
+        (*env)->DeleteLocalRef(env, text);
+    }
+    mobile_platform_detach_dalvik(env, attached);
+}
+
+// AndroidVsync in the image calls this directly, from JavaFX's threads
+void mobile_jfx_frames(int on) {
+    callActivity("frames", "(Z)V", on != 0);
+}
+
+// Presents and pulses since FxActivity's frame counter last read them, counted only while it shows
+static atomic_int presents;
+static atomic_int pulses;
+static atomic_bool counting;
+
+// Glass's EGL.c links against this definition before libEGL's, so every present of JavaFX's renderer counts
+__attribute__((visibility("hidden"))) unsigned int eglSwapBuffers(void *display, void *surface) {
+    static unsigned int (*swap)(void *, void *);
+    if (swap == NULL) {
+        swap = (unsigned int (*)(void *, void *)) dlsym(dlopen("libEGL.so", RTLD_NOW), "eglSwapBuffers");
+    }
+    if (atomic_load_explicit(&counting, memory_order_relaxed)) {
+        atomic_fetch_add(&presents, 1);
+    }
+    return swap(display, surface);
+}
+
+// FrameCounter in the image calls these directly, on the FX thread
+void mobile_jfx_pulsed(void) {
+    atomic_fetch_add(&pulses, 1);
+}
+
+void mobile_jfx_frame_counter(int on) {
+    atomic_store(&counting, on != 0);
+    callActivity("frameCounter", "(Z)V", on != 0);
+}
+
+JNIEXPORT jlong JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeFrames(JNIEnv *env, jclass type) {
+    jlong presented = atomic_exchange(&presents, 0);
+    return presented << 32 | (jlong) atomic_exchange(&pulses, 0);
+}
+
+void mobile_jfx_move_to_back(void) {
+    callActivity("moveToBack", "()V", JNI_FALSE);
+}
+
+// ScreenReader in the image calls these directly, on the FX thread
+void mobile_jfx_reader_observe(void) {
+    callActivity("readerObserve", "()V", 0);
+}
+
+void mobile_jfx_reader_tree(const jchar *chars, int length) {
+    int attached;
+    JNIEnv *env = mobile_platform_attach_dalvik(&attached);
+    if (env == NULL) {
+        return;
+    }
+    jmethodID id = activityMethod(env, "readerTree", "(Ljava/lang/String;)V");
+    jstring tree = id == NULL ? NULL : (*env)->NewString(env, chars, length);
+    if (tree != NULL) {
+        (*env)->CallStaticVoidMethod(env, activityClass, id, tree);
+        (*env)->DeleteLocalRef(env, tree);
+    }
+    mobile_platform_detach_dalvik(env, attached);
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeReader(JNIEnv *env, jclass type, jboolean on) {
+    mobile_jfx_reader(mobile_platform_thread(), on);
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeReaderAction(JNIEnv *env, jclass type, jint id, jint action) {
+    mobile_jfx_reader_action(mobile_platform_thread(), id, action);
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeBack(JNIEnv *env, jclass type) {
+    mobile_jfx_back(mobile_platform_thread());
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeTextBack(JNIEnv *env, jclass type) {
+    mobile_jfx_text_back(mobile_platform_thread());
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeVsync(JNIEnv *env, jclass type) {
+    mobile_jfx_vsync(mobile_platform_thread());
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeSafeArea(
+        JNIEnv *env, jclass type, jdouble top, jdouble right, jdouble bottom, jdouble left) {
+    mobile_jfx_safe_area(mobile_platform_thread(), top, right, bottom, left);
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeKeyboard(
+        JNIEnv *env, jclass type, jdouble height, jdouble seconds, jdouble x1, jdouble y1, jdouble x2, jdouble y2) {
+    mobile_jfx_keyboard(mobile_platform_thread(), height, seconds, x1, y1, x2, y2);
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeLaunch(
+        JNIEnv *env, jclass type, jstring applicationClass) {
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
+        return;
+    }
+    const char *chars = (*env)->GetStringUTFChars(env, applicationClass, NULL);
+    mobile_jfx_launch(thread, (char *) chars);
+    (*env)->ReleaseStringUTFChars(env, applicationClass, chars);
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeSetSurface(
+        JNIEnv *env, jclass type, jobject surface, jfloat density) {
+    androidJfx_setNativeWindow(surface != NULL ? ANativeWindow_fromSurface(env, surface) : NULL);
+    androidJfx_setDensity(density);
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeRedraw(JNIEnv *env, jclass type) {
+    androidJfx_requestGlassToRedraw();
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeTextEdited(
+        JNIEnv *env, jclass type, jint basedOn, jstring text, jint selectionStart, jint selectionEnd,
+        jint composingStart, jint composingEnd) {
+    const jchar *chars = (*env)->GetStringChars(env, text, NULL);
+    mobile_jfx_text_edited(mobile_platform_thread(), basedOn, chars, (*env)->GetStringLength(env, text),
+                           selectionStart, selectionEnd, composingStart, composingEnd);
+    (*env)->ReleaseStringChars(env, text, chars);
+}
+
+// Glass runs Java code of the image in these calls, on its own env of this thread
+static void describeException(const char *call) {
+    if (javaEnv != NULL && (*javaEnv)->ExceptionCheck(javaEnv)) {
+        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "exception in the %s call", call);
+        (*javaEnv)->ExceptionDescribe(javaEnv);
+        (*javaEnv)->ExceptionClear(javaEnv);
+    }
+}
+
+// Glass has nothing to send keys to before the first touch, which is an exception there
+JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeKey(
+        JNIEnv *env, jclass type, jint action, jint key, jcharArray jchars, jint modifiers) {
+    jchar *chars = (*env)->GetCharArrayElements(env, jchars, NULL);
+    androidJfx_gotKeyEvent(action, key, chars, (*env)->GetArrayLength(env, jchars), modifiers);
+    describeException("key");
+    (*env)->ReleaseCharArrayElements(env, jchars, chars, JNI_ABORT);
+}
+
+// A sample of the finger that JavaFX's mouse follows, which FxActivity sends before the event it is part of
+JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeTouchSample(
+        JNIEnv *env, jclass type, jint phase, jlong nanos, jdouble x, jdouble y) {
+    mobile_jfx_touch(mobile_platform_thread(), phase, nanos, x, y);
+}
+
+// Monocle takes the points as the ones down and of primary only reads -1, for none, which the lift of the last
+// one sends (AndroidInputDeviceRegistry.gotTouchEventFromNative). Android still lists a finger in its own lift,
+// which is left out here, or Monocle would release it only with the next move of a finger that stays. Otherwise
+// primary is the point that changed
+JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeTouch(
+        JNIEnv *env, jclass type, jint count, jintArray jactions, jintArray jids, jintArray jxs, jintArray jys) {
+    jint *actions = (*env)->GetIntArrayElements(env, jactions, NULL);
+    jint *ids = (*env)->GetIntArrayElements(env, jids, NULL);
+    jint *xs = (*env)->GetIntArrayElements(env, jxs, NULL);
+    jint *ys = (*env)->GetIntArrayElements(env, jys, NULL);
+    int down = 0;
+    int primary = 0;
+    for (int i = 0; i < count; i++) {
+        int action = to_jfx_touch_action(actions[i]);
+        if (action == TOUCH_RELEASED) {
+            continue;
+        }
+        if (action != TOUCH_STILL) {
+            primary = down;
+        }
+        actions[down] = action;
+        ids[down] = ids[i];
+        xs[down] = xs[i];
+        ys[down] = ys[i];
+        down++;
+    }
+    androidJfx_gotTouchEvent(down == 0 ? count : down, actions, ids, xs, ys, down == 0 ? -1 : primary);
+    describeException("touch");
+    (*env)->ReleaseIntArrayElements(env, jactions, actions, JNI_ABORT);
+    (*env)->ReleaseIntArrayElements(env, jids, ids, JNI_ABORT);
+    (*env)->ReleaseIntArrayElements(env, jxs, xs, JNI_ABORT);
+    (*env)->ReleaseIntArrayElements(env, jys, ys, JNI_ABORT);
+}

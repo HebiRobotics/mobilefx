@@ -45,10 +45,10 @@ static jstring toDalvik(JNIEnv *env, JNIEnv *dalvikEnv, jstring string) {
     return result;
 }
 
-JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_pictures_MobilePictures_canTakePictureNative(JNIEnv *env, jclass type) {
+JNIEXPORT jboolean JNICALL Java_us_hebi_mobile_pictures_MobilePictures_isAvailableNative(JNIEnv *env, jclass type) {
     int attached;
     jmethodID id;
-    JNIEnv *dalvikEnv = findDalvik("canTakePicture", "(Landroid/content/Context;)Z", &id, &attached);
+    JNIEnv *dalvikEnv = findDalvik("isAvailable", "(Landroid/content/Context;)Z", &id, &attached);
     if (dalvikEnv == NULL) {
         return JNI_FALSE;
     }
