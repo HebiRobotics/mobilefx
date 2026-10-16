@@ -1,38 +1,99 @@
-// Joystick: GCVirtualController's thumbstick on iOS, a translucent base with a thumb disc of half its size, no
-// outline and no text; Android has none and gets the same anatomy in Material 3's colours. The colours are
-// -color-joystick-base and -color-joystick-thumb.
+// Joystick: GCVirtualController's thumbstick on iOS, a translucent base with a thumb disc of half its size, no text;
+// Android has none and gets the same anatomy in Material 3's colours. The base has a hairline ring so it shows on a
+// card, an axis lock makes it a pill the thumb slides in, and a held stick fills the base one step stronger and grows
+// its thumb. .on-media is for a stick over a camera view, .small and .large for other sizes. The colours are
+// -color-joystick-base, -color-joystick-base-active, -color-joystick-ring and -color-joystick-thumb. Not measured.
 @use "shape";
 
 $base-size: 120px !default;
 $thumb-size: 60px !default;
+$base-size-small: 96px !default;
+$thumb-size-small: 48px !default;
+$base-size-large: 160px !default;
+$thumb-size-large: 80px !default;
+// between the thumb and the long sides of an axis lock's pill
+$track-pad: 6px !default;
+$ring-width: 1px !default;
 $color-base: -color-neutral-muted !default;
+$color-base-active: -color-joystick-fill-active !default;
+$color-ring: -color-border-default !default;
 $color-thumb: -color-neutral-emphasis !default;
 
-.joystick {
-  -color-joystick-base: $color-base;
-  -color-joystick-thumb: $color-thumb;
-  -fx-background-color: transparent;
+@mixin square($size) {
+  -fx-min-width: $size;
+  -fx-pref-width: $size;
+  -fx-max-width: $size;
+  -fx-min-height: $size;
+  -fx-pref-height: $size;
+  -fx-max-height: $size;
+}
 
+@mixin size($base, $thumb) {
   > .base {
-    -fx-min-width: $base-size;
-    -fx-pref-width: $base-size;
-    -fx-max-width: $base-size;
-    -fx-min-height: $base-size;
-    -fx-pref-height: $base-size;
-    -fx-max-height: $base-size;
-    -fx-background-color: -color-joystick-base;
-    -fx-background-radius: shape.$radius-full;
+    @include square($base);
   }
 
   > .thumb {
-    -fx-min-width: $thumb-size;
-    -fx-pref-width: $thumb-size;
-    -fx-max-width: $thumb-size;
-    -fx-min-height: $thumb-size;
-    -fx-pref-height: $thumb-size;
-    -fx-max-height: $thumb-size;
+    @include square($thumb);
+  }
+
+  &:horizontal > .base {
+    -fx-min-height: $thumb + 2 * $track-pad;
+    -fx-pref-height: $thumb + 2 * $track-pad;
+    -fx-max-height: $thumb + 2 * $track-pad;
+  }
+
+  &:vertical > .base {
+    -fx-min-width: $thumb + 2 * $track-pad;
+    -fx-pref-width: $thumb + 2 * $track-pad;
+    -fx-max-width: $thumb + 2 * $track-pad;
+  }
+}
+
+.joystick {
+  -color-joystick-base: $color-base;
+  -color-joystick-base-active: $color-base-active;
+  -color-joystick-ring: $color-ring;
+  -color-joystick-thumb: $color-thumb;
+  -fx-background-color: transparent;
+  @include size($base-size, $thumb-size);
+
+  > .base {
+    -fx-background-color: -color-joystick-base;
+    -fx-background-radius: shape.$radius-full;
+    -fx-border-color: -color-joystick-ring;
+    -fx-border-width: $ring-width;
+    -fx-border-radius: shape.$radius-full;
+  }
+
+  > .thumb {
     -fx-background-color: -color-joystick-thumb;
     -fx-background-radius: shape.$radius-full;
+  }
+
+  &:active > .base {
+    -fx-background-color: -color-joystick-base-active;
+  }
+
+  &:active > .thumb {
+    -fx-scale-x: 1.1;
+    -fx-scale-y: 1.1;
+  }
+
+  &.small {
+    @include size($base-size-small, $thumb-size-small);
+  }
+
+  &.large {
+    @include size($base-size-large, $thumb-size-large);
+  }
+
+  // white over a camera view in either scheme
+  &.on-media {
+    -color-joystick-base: rgba(255, 255, 255, 0.18);
+    -color-joystick-base-active: rgba(255, 255, 255, 0.28);
+    -color-joystick-ring: rgba(255, 255, 255, 0.45);
+    -color-joystick-thumb: rgba(255, 255, 255, 0.9);
   }
 
   &:disabled {

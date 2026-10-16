@@ -459,11 +459,13 @@
   $spoke-width: 2.5px,
   $spoke-length: 5px
 );
-// GCVirtualController's thumbstick, its size and colours not measured
+// GCVirtualController's thumbstick with a separator ring, its size and colours not measured
 @use "mobile/joystick" with (
   $base-size: 120px,
   $thumb-size: 60px,
   $color-base: -color-neutral-muted,
+  $color-base-active: -color-joystick-fill-active,
+  $color-ring: -color-border-default,
   $color-thumb: -color-neutral-emphasis
 );
 // SwiftUI's redacted(reason: .placeholder): still fills, not measured

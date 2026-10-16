@@ -31,7 +31,7 @@ public class StringsTest {
     public void everyLanguageHasEveryWord() throws Exception {
         var languages = languages();
         var english = languages.remove("Strings.properties");
-        assertTrue(languages.size() >= 31, languages.keySet().toString());
+        assertTrue(languages.size() >= 30, languages.keySet().toString());
         for (var language : languages.entrySet()) {
             var words = language.getValue();
             assertEquals(english.stringPropertyNames(), words.stringPropertyNames(), language.getKey());

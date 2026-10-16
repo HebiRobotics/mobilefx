@@ -479,11 +479,14 @@
   $ring-width: 4px,
   $ring-cap: round
 );
-// Material 3 has no joystick: iOS's anatomy, the base as the switch's off track and the thumb in the primary
+// Material 3 has no joystick: iOS's anatomy, the base onSurface at a state layer's alpha in an outline ring and the
+// thumb in the primary, not measured
 @use "mobile/joystick" with (
   $base-size: 120px,
   $thumb-size: 60px,
-  $color-base: -color-switch-track,
+  $color-base: -color-joystick-fill,
+  $color-base-active: -color-joystick-fill-active,
+  $color-ring: -color-border-default,
   $color-thumb: -color-accent
 );
 // Compose has no placeholder, accompanist's with its shimmer on the switch's off track (surfaceContainerHighest), not

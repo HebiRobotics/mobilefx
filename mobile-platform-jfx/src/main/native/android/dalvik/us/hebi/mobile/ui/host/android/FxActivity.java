@@ -298,7 +298,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             public void run() {
                 textKind = kind;
                 activity.backEndsSelection();
-                activity.offerSmsCode();
+                activity.offerAutofill();
                 InputMethodManager keyboards = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
                 if (kind == TEXT_NONE) {
                     keyboards.hideSoftInputFromWindow(activity.view.getWindowToken(), 0);
@@ -407,19 +407,23 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         backEndsSelection();
     }
 
-    // The autofill service's code from a message for a one-time code. The view keeps the focus from field to field,
-    // so it enters and leaves autofill itself
-    private void offerSmsCode() {
+    // The autofill service's code from a message for a one-time code, the phone number from the contact card for a
+    // phone number. The view keeps the focus from field to field, so it enters and leaves autofill itself
+    private void offerAutofill() {
         AutofillManager autofill = getSystemService(AutofillManager.class);
         if (autofill == null) {
             return;
         }
-        if (textKind == TEXT_ONE_TIME_CODE) {
-            view.setAutofillHints(AUTOFILL_HINT_SMS_OTP);
+        if (autofilled()) {
+            view.setAutofillHints(textKind == TEXT_PHONE ? View.AUTOFILL_HINT_PHONE : AUTOFILL_HINT_SMS_OTP);
             autofill.notifyViewEntered(view);
         } else {
             autofill.notifyViewExited(view);
         }
+    }
+
+    private static boolean autofilled() {
+        return textKind == TEXT_ONE_TIME_CODE || textKind == TEXT_PHONE;
     }
 
     // onKeyPreIme's on Android 13 and later, whose back reaches no key handler with enableOnBackInvokedCallback.
@@ -845,20 +849,20 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             return connection;
         }
 
-        // Autofill only for a one-time code, nothing else of the app is offered or saved
+        // Autofill only for a one-time code and a phone number, nothing else of the app is offered or saved
         @Override
         public int getAutofillType() {
-            return textKind == TEXT_ONE_TIME_CODE ? AUTOFILL_TYPE_TEXT : AUTOFILL_TYPE_NONE;
+            return autofilled() ? AUTOFILL_TYPE_TEXT : AUTOFILL_TYPE_NONE;
         }
 
         @Override
         public AutofillValue getAutofillValue() {
-            return textKind == TEXT_ONE_TIME_CODE ? AutofillValue.forText(text.toString()) : null;
+            return autofilled() ? AutofillValue.forText(text.toString()) : null;
         }
 
         @Override
         public void autofill(AutofillValue value) {
-            if (textKind == TEXT_ONE_TIME_CODE && value.isText()) {
+            if (autofilled() && value.isText()) {
                 text.replace(0, text.length(), value.getTextValue());
                 BaseInputConnection.removeComposingSpans(text);
                 Selection.setSelection(text, text.length());

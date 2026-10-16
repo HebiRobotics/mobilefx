@@ -1,5 +1,6 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.Point2D;
@@ -10,8 +11,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 /**
  * The base ("base") and the thumb ("thumb") of a {@link Joystick}, both sized by the stylesheet, under a
  * transparent area that follows one finger by its touch point ({@link Drag}). The thumb's middle reaches
- * the base's rim. A lifted thumb springs back to the middle, under reduced motion it jumps, and a dynamic
- * stick is gone at once.
+ * the base's rim, along an axis lock's pill (":horizontal", ":vertical") its end. A held stick is ":active".
+ * A lifted thumb springs back to the middle, under reduced motion it jumps, and a dynamic stick is gone at once.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -51,15 +52,32 @@ public class JoystickSkin extends MotionSkin<Joystick> {
             getSkinnable().requestLayout();
         });
         registerChangeListener(control.disabledProperty(), obs -> drag.cancel());
+        // the unmanaged base asks for no layout when the stylesheet resizes it
+        registerChangeListener(control.axisProperty(), obs -> {
+            showAxis();
+            getSkinnable().requestLayout();
+        });
+        registerChangeListener(control.activeProperty(), obs -> control.pseudoClassStateChanged(Gestures.ACTIVE, control.isActive()));
+        showAxis();
         onCanceled = event -> drag.cancel();
         control.addEventFilter(Gestures.CANCELED, onCanceled);
     }
 
     @Override
     public void dispose() {
-        getSkinnable().removeEventFilter(Gestures.CANCELED, onCanceled);
+        var stick = getSkinnable();
+        stick.removeEventFilter(Gestures.CANCELED, onCanceled);
         drag.cancel();
+        stick.pseudoClassStateChanged(HORIZONTAL, false);
+        stick.pseudoClassStateChanged(VERTICAL, false);
         super.dispose();
+    }
+
+    // an axis lock's base is a pill along the axis
+    private void showAxis() {
+        var stick = getSkinnable();
+        stick.pseudoClassStateChanged(HORIZONTAL, stick.getAxis() == Joystick.Axis.HORIZONTAL);
+        stick.pseudoClassStateChanged(VERTICAL, stick.getAxis() == Joystick.Axis.VERTICAL);
     }
 
     @Override
@@ -192,9 +210,16 @@ public class JoystickSkin extends MotionSkin<Joystick> {
         placeParts();
     }
 
-    // from the middle to the rim of the base, the smaller half where it is not round
+    // From the middle to the rim of the base, the smaller half where it is not round. Along an axis lock's pill the
+    // thumb stays inside as a slider's handle, on a round base without the pill it reaches the rim.
     private double reach() {
-        return Math.min(Skins.width(base), Skins.height(base)) / 2;
+        double width = Skins.width(base);
+        double height = Skins.height(base);
+        return switch (getSkinnable().getAxis()) {
+            case BOTH -> Math.min(width, height) / 2;
+            case HORIZONTAL -> width > height ? (width - height) / 2 : width / 2;
+            case VERTICAL -> height > width ? (height - width) / 2 : height / 2;
+        };
     }
 
     private final Region base = new Region();
@@ -219,5 +244,7 @@ public class JoystickSkin extends MotionSkin<Joystick> {
     private static final double RIM_REARM = 0.9;
     // of the factor from 1 to 0, about 0.1 px of a 60 px reach
     private static final double PRECISION = 0.002;
+    private static final PseudoClass HORIZONTAL = PseudoClass.getPseudoClass("horizontal");
+    private static final PseudoClass VERTICAL = PseudoClass.getPseudoClass("vertical");
 
 }

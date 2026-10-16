@@ -434,6 +434,11 @@ public final class MobileTheme {
          */
         ONE_TIME_CODE,
         /**
+         * The phone pad, with the number from the contact card offered: iOS's telephone number content type,
+         * Android's phone autofill hint
+         */
+        PHONE,
+        /**
          * Letters and digits without corrections, in upper case, as a code or IBAN
          */
         CHARACTERS

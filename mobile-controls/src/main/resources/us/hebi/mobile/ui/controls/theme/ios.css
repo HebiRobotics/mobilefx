@@ -78,6 +78,7 @@
   -color-accent: #007aff;
   -color-scrim: rgba(0, 0, 0, 0.2);
   -color-switch-track: rgba(120, 120, 128, 0.16);
+  -color-joystick-fill-active: rgba(118, 118, 128, 0.2);
   -color-card-bg: #f2f2f7;
   -color-card-bg-elevated: #ffffff;
   -color-menu-separator: #ebebeb;
@@ -226,6 +227,7 @@
     -color-accent: #0a84ff;
     -color-scrim: rgba(0, 0, 0, 0.55);
     -color-switch-track: rgba(120, 120, 128, 0.32);
+    -color-joystick-fill-active: rgba(118, 118, 128, 0.36);
     -color-card-bg: #2c2c2e;
     -color-card-bg-elevated: #2c2c2e;
     -color-menu-separator: #38383a;
@@ -8395,6 +8397,8 @@ Text {
 
 .joystick {
   -color-joystick-base: -color-neutral-muted;
+  -color-joystick-base-active: -color-joystick-fill-active;
+  -color-joystick-ring: -color-border-default;
   -color-joystick-thumb: -color-neutral-emphasis;
   -fx-background-color: transparent;
 }
@@ -8405,8 +8409,6 @@ Text {
   -fx-min-height: 120px;
   -fx-pref-height: 120px;
   -fx-max-height: 120px;
-  -fx-background-color: -color-joystick-base;
-  -fx-background-radius: 999px;
 }
 .joystick > .thumb {
   -fx-min-width: 60px;
@@ -8415,8 +8417,92 @@ Text {
   -fx-min-height: 60px;
   -fx-pref-height: 60px;
   -fx-max-height: 60px;
+}
+.joystick:horizontal > .base {
+  -fx-min-height: 72px;
+  -fx-pref-height: 72px;
+  -fx-max-height: 72px;
+}
+.joystick:vertical > .base {
+  -fx-min-width: 72px;
+  -fx-pref-width: 72px;
+  -fx-max-width: 72px;
+}
+.joystick > .base {
+  -fx-background-color: -color-joystick-base;
+  -fx-background-radius: 999px;
+  -fx-border-color: -color-joystick-ring;
+  -fx-border-width: 1px;
+  -fx-border-radius: 999px;
+}
+.joystick > .thumb {
   -fx-background-color: -color-joystick-thumb;
   -fx-background-radius: 999px;
+}
+.joystick:active > .base {
+  -fx-background-color: -color-joystick-base-active;
+}
+.joystick:active > .thumb {
+  -fx-scale-x: 1.1;
+  -fx-scale-y: 1.1;
+}
+.joystick.small > .base {
+  -fx-min-width: 96px;
+  -fx-pref-width: 96px;
+  -fx-max-width: 96px;
+  -fx-min-height: 96px;
+  -fx-pref-height: 96px;
+  -fx-max-height: 96px;
+}
+.joystick.small > .thumb {
+  -fx-min-width: 48px;
+  -fx-pref-width: 48px;
+  -fx-max-width: 48px;
+  -fx-min-height: 48px;
+  -fx-pref-height: 48px;
+  -fx-max-height: 48px;
+}
+.joystick.small:horizontal > .base {
+  -fx-min-height: 60px;
+  -fx-pref-height: 60px;
+  -fx-max-height: 60px;
+}
+.joystick.small:vertical > .base {
+  -fx-min-width: 60px;
+  -fx-pref-width: 60px;
+  -fx-max-width: 60px;
+}
+.joystick.large > .base {
+  -fx-min-width: 160px;
+  -fx-pref-width: 160px;
+  -fx-max-width: 160px;
+  -fx-min-height: 160px;
+  -fx-pref-height: 160px;
+  -fx-max-height: 160px;
+}
+.joystick.large > .thumb {
+  -fx-min-width: 80px;
+  -fx-pref-width: 80px;
+  -fx-max-width: 80px;
+  -fx-min-height: 80px;
+  -fx-pref-height: 80px;
+  -fx-max-height: 80px;
+}
+.joystick.large:horizontal > .base {
+  -fx-min-height: 92px;
+  -fx-pref-height: 92px;
+  -fx-max-height: 92px;
+}
+.joystick.large:vertical > .base {
+  -fx-min-width: 92px;
+  -fx-pref-width: 92px;
+  -fx-max-width: 92px;
+}
+.joystick.on-media {
+  -color-joystick-base: rgba(255, 255, 255, 0.18);
+  -color-joystick-base-active: rgba(255, 255, 255, 0.28);
+  -color-joystick-ring: rgba(255, 255, 255, 0.45);
+  -color-joystick-thumb: rgba(255, 255, 255, 0.9);
 }
 .joystick:disabled {
   -fx-opacity: 0.4;

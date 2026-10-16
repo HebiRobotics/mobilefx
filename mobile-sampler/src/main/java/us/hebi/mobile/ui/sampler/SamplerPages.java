@@ -372,8 +372,8 @@ public class SamplerPages {
         InputMasks.install(card.getField(), InputMasks.card());
         var iban = new FormField("IBAN", "DE89370400440532013000");
         InputMasks.install(iban.getField(), InputMasks.iban());
-        var phone = new FormField("Phone", "");
-        InputMasks.install(phone.getField(), InputMasks.pattern("(###) ###-####"));
+        var phone = new FormField("Phone", "+41 79 123 45 67");
+        InputMasks.install(phone.getField(), InputMasks.phone());
         return column(
                 section("TextField"), new TextField("Text"), prompt, labelled, disabled,
                 section("PasswordField"), password,
@@ -382,7 +382,7 @@ public class SamplerPages {
                 section("Read only"), readOnly, readOnlyArea,
                 section("FormField slots"), search, clearable, price, weight, description, secret,
                 section("OneTimeCodeField, 000000 is wrong"), code,
-                section("InputMasks: card, IBAN, a phone pattern"), card, iban, phone);
+                section("InputMasks: card, IBAN, phone"), card, iban, phone);
     }
 
     private static Region selection() {
@@ -448,7 +448,10 @@ public class SamplerPages {
         var drive = new Joystick();
         var steer = new Joystick();
         steer.setAxis(Joystick.Axis.HORIZONTAL);
-        var sticks = new HBox(24, withValues(drive), withValues(steer));
+        var large = new Joystick();
+        large.getStyleClass().add("large");
+        // the large one wraps below on a phone
+        var sticks = new FlowPane(24, 16, withValues(drive), withValues(steer), withValues(large));
         sticks.setAlignment(Pos.CENTER);
         var anywhere = new Joystick();
         anywhere.setDynamic(true);
@@ -458,8 +461,35 @@ public class SamplerPages {
         var area = new StackPane(hint, anywhere);
         area.getStyleClass().add("card");
         return column(
-                section("Joystick, both axes and horizontal"), sticks,
-                section("Joystick, dynamic in the card"), area, values(anywhere));
+                section("Joystick, both axes, horizontal and large"), sticks,
+                section("Joystick, dynamic in the card"), area, values(anywhere),
+                section("Teleop"), teleop());
+    }
+
+    // two thumbs over a camera view, a gradient standing in for the image, held as a robot's deadman
+    private static Region teleop() {
+        var throttle = new Joystick();
+        throttle.setAxis(Joystick.Axis.VERTICAL);
+        var steer = new Joystick();
+        for (Joystick stick : new Joystick[]{throttle, steer}) {
+            stick.getStyleClass().add("on-media");
+        }
+        var held = new Label();
+        held.textProperty().bind(Bindings.when(throttle.activeProperty().or(steer.activeProperty()))
+                .then("holding").otherwise("released"));
+        held.setStyle("-fx-text-fill: rgba(255, 255, 255, 0.9);");
+        StackPane.setAlignment(held, Pos.TOP_CENTER);
+        StackPane.setAlignment(throttle, Pos.BOTTOM_LEFT);
+        StackPane.setAlignment(steer, Pos.BOTTOM_RIGHT);
+        var view = new StackPane(held, throttle, steer);
+        view.setPadding(new Insets(16));
+        view.setPrefHeight(220);
+        view.setMinHeight(220);
+        view.setStyle("-fx-background-color: radial-gradient(center 50% 35%, radius 75%, #4a5a62, #12191d);"
+                + " -fx-background-radius: 12px;");
+        var readout = new HBox(24, values(throttle), values(steer));
+        readout.setAlignment(Pos.CENTER);
+        return new VBox(8, view, readout);
     }
 
     private static Node withValues(Joystick stick) {

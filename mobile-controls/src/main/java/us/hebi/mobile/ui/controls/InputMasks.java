@@ -16,6 +16,7 @@ import java.util.function.UnaryOperator;
  * caret stays after the same character, and text past the last slot is cut. The formatter's value is the text without
  * the separators, which a TextFormatter sets when the field commits. {@link #install} also asks for the number keyboard
  * where the pattern takes digits only, and for upper case letters without corrections where it takes letters.
+ * {@link #phone()} has no pattern, it takes a number of any country as typed.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -40,7 +41,20 @@ public final class InputMasks {
     }
 
     /**
-     * @param pattern "#" a digit, "A" a letter, "*" either, anything else a separator, e.g. "(###) ###-####"
+     * A phone number as the phone pad types it, free like iOS Contacts' field; UITextContentType.telephoneNumber and
+     * Android's phone autofill hint fill it in. Takes digits, a "+" in front, and spaces, dashes, dots and parentheses
+     * where they are typed, at most 15 digits (E.164), so a number from the contact card lands unchanged. The value is
+     * "+" and the digits for a number with a "+", the digits otherwise, not validated.
+     */
+    public static TextFormatter<String> phone() {
+        var phone = new Phone();
+        return new TextFormatter<>(phone.converter, null, phone);
+    }
+
+    /**
+     * A form for one country, e.g. "(###) ###-####" for the US, where {@link #phone()} takes any
+     *
+     * @param pattern "#" a digit, "A" a letter, "*" either, anything else a separator
      */
     public static TextFormatter<String> pattern(String pattern) {
         return formatter(new Mask(characters -> pattern));
@@ -52,17 +66,101 @@ public final class InputMasks {
 
     /**
      * Sets the mask on the field with its text in the mask's form, and its keyboard: the number pad where the pattern
-     * takes digits only, Keys.CHARACTERS where it takes letters
+     * takes digits only, Keys.CHARACTERS where it takes letters, Keys.PHONE for {@link #phone()}
      *
      * @param mask from one of the factories here
      */
     public static void install(TextField field, TextFormatter<String> mask) {
+        String text = field.getText() == null ? "" : field.getText();
+        if (mask.getFilter() instanceof Phone phone) {
+            mask.setValue(phone.converter.fromString(phone.kept("", text, "")));
+            field.setTextFormatter(mask);
+            MobileTheme.setKeys(field, MobileTheme.Keys.PHONE);
+            return;
+        }
         if (!(mask.getFilter() instanceof Mask pattern)) {
             throw new IllegalArgumentException("not a mask of InputMasks: " + mask);
         }
-        mask.setValue(pattern.unmasked(field.getText() == null ? "" : field.getText()));
+        mask.setValue(pattern.unmasked(text));
         field.setTextFormatter(mask);
         MobileTheme.setKeys(field, pattern.digitsOnly() ? MobileTheme.Keys.NUMBER : MobileTheme.Keys.CHARACTERS);
+    }
+
+    private static final class Phone implements UnaryOperator<TextFormatter.Change> {
+
+        @Override
+        public TextFormatter.Change apply(TextFormatter.Change change) {
+            if (!change.isContentChange()) {
+                return change;
+            }
+            String old = change.getControlText();
+            int start = change.getRangeStart();
+            String typed = kept(old.substring(0, start), change.getText(), old.substring(change.getRangeEnd()));
+            change.setText(typed);
+            change.selectRange(start + typed.length(), start + typed.length());
+            return change;
+        }
+
+        // The phone pad's characters, a "+" only in front, without the separators before it, and digits up to the 15th,
+        // before which a cut ends
+        String kept(String before, String typed, String after) {
+            if (before.isEmpty() && after.startsWith("+")) {
+                return "";
+            }
+            int digits = digits(before).length() + digits(after).length();
+            var kept = new StringBuilder();
+            int afterDigit = 0;
+            for (char c : typed.toCharArray()) {
+                int digit = Character.digit(c, 10);
+                if (digit >= 0 && digits == MAX_DIGITS) {
+                    kept.setLength(afterDigit);
+                    break;
+                } else if (digit >= 0) {
+                    kept.append((char) ('0' + digit));
+                    afterDigit = kept.length();
+                    digits++;
+                } else if (c == '+' && before.isEmpty() && afterDigit == 0) {
+                    kept.setLength(0);
+                    kept.append(c);
+                } else if (SEPARATORS.indexOf(c) >= 0) {
+                    kept.append(c);
+                }
+            }
+            return kept.toString();
+        }
+
+        String value(String text) {
+            return text.startsWith("+") ? "+" + digits(text) : digits(text);
+        }
+
+        private static String digits(String text) {
+            var digits = new StringBuilder();
+            for (char c : text.toCharArray()) {
+                if (Character.digit(c, 10) >= 0) {
+                    digits.append((char) ('0' + Character.digit(c, 10)));
+                }
+            }
+            return digits.toString();
+        }
+
+        // the text as typed while the value is its own
+        private String shown = "";
+        final StringConverter<String> converter = new StringConverter<>() {
+            @Override
+            public String toString(String value) {
+                return value == null ? "" : value.equals(value(shown)) ? shown : value;
+            }
+
+            @Override
+            public String fromString(String text) {
+                shown = text;
+                return value(text);
+            }
+        };
+
+        private static final int MAX_DIGITS = 15;
+        private static final String SEPARATORS = " -.()";
+
     }
 
     private static final class Mask implements UnaryOperator<TextFormatter.Change> {

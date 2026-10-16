@@ -21,6 +21,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * to the middle when it lifts ({@link JoystickSkin}). Each stick follows its own finger, so two of them
  * drive a robot with both thumbs. The behaviour options are nipplejs's and flutter_joystick's: a fixed
  * stick or a dynamic one that appears under the finger anywhere in its area, an axis lock and a dead zone.
+ * The style classes "small" and "large" size it, "on-media" makes it white over a camera view.
  *
  * @author Florian Enner
  * @since 16 Oct 2026

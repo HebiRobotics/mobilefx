@@ -5,6 +5,7 @@ import com.sun.glass.events.TouchEvent;
 import com.sun.glass.ui.View;
 import com.sun.javafx.stage.WindowHelper;
 import com.sun.javafx.tk.quantum.WindowStage;
+import javafx.css.PseudoClass;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
@@ -33,7 +34,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * Fingers as the hosts' glass reports them, every finger a touch point and the first one also the mouse: the thumb
  * stays within the base, the dead zone and an axis lock shape the values, a lifted thumb springs back and then
  * rests, a dynamic stick appears under the finger, two fingers drive two sticks at once and the haptic ticks
- * come once per crossing
+ * come once per crossing. An axis lock's base is a pill the thumb stays inside, a held stick is :active, and the
+ * size classes size it
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -125,18 +127,86 @@ public class JoystickTest {
         });
         var fingers = show(MobileOs.ANDROID, false, horizontal, vertical);
         for (Joystick stick : List.of(horizontal, vertical)) {
+            boolean sideways = stick == horizontal;
+            String axis = stick.getAxis().name();
             var middle = FxPlatform.runAndWait(() -> sceneCentre(stick));
             fingers.down(1, middle);
-            fingers.move(1, middle.add(40, -40));
+            fingers.move(1, middle.add(12, -12));
             FxPlatform.runAndWait(() -> {
-                boolean sideways = stick == horizontal;
-                assertEquals(sideways ? 40 : 0, thumbOffset(stick).getX(), 0.5, stick.getAxis().name());
-                assertEquals(sideways ? 0 : -40, thumbOffset(stick).getY(), 0.5, stick.getAxis().name());
-                assertEquals(sideways ? (40 / 60.0 - 0.1) / 0.9 : 0, stick.getX(), 1e-9, stick.getAxis().name());
-                assertEquals(sideways ? 0 : (40 / 60.0 - 0.1) / 0.9, stick.getY(), 1e-9, stick.getAxis().name());
+                assertEquals(sideways ? 12 : 0, thumbOffset(stick).getX(), 0.5, axis);
+                assertEquals(sideways ? 0 : -12, thumbOffset(stick).getY(), 0.5, axis);
+                assertEquals(sideways ? (12 / 24.0 - 0.1) / 0.9 : 0, stick.getX(), 1e-9, axis);
+                assertEquals(sideways ? 0 : (12 / 24.0 - 0.1) / 0.9, stick.getY(), 1e-9, axis);
+            });
+            fingers.move(1, middle.add(80, -80));
+            FxPlatform.runAndWait(() -> {
+                assertEquals(1, Math.abs(stick.getX() + stick.getY()), 1e-9, axis);
+                assertEquals(24, thumbOffset(stick).magnitude(), 0.5, axis + ": 6 px from the thumb to the pill's end as to its sides");
             });
             fingers.up(1);
         }
+    }
+
+    @Test
+    public void axisLockIsAPill() throws Exception {
+        var stick = FxPlatform.runAndWait(Joystick::new);
+        FxPlatform.runAndWait(() -> stick.setAxis(Joystick.Axis.HORIZONTAL));
+        show(MobileOs.IOS, false, stick);
+        FxPlatform.runAndWait(() -> {
+            assertTrue(stick.getPseudoClassStates().contains(PseudoClass.getPseudoClass("horizontal")));
+            assertEquals(120, part(stick, "base").getWidth());
+            assertEquals(72, part(stick, "base").getHeight(), "the thumb and 6 px on either side");
+            stick.setAxis(Joystick.Axis.VERTICAL);
+            stick.applyCss();
+            stick.layout();
+            assertFalse(stick.getPseudoClassStates().contains(PseudoClass.getPseudoClass("horizontal")));
+            assertTrue(stick.getPseudoClassStates().contains(PseudoClass.getPseudoClass("vertical")));
+            assertEquals(72, part(stick, "base").getWidth());
+            assertEquals(120, part(stick, "base").getHeight());
+            stick.setAxis(Joystick.Axis.BOTH);
+            stick.applyCss();
+            stick.layout();
+            assertEquals(120, part(stick, "base").getWidth());
+            assertEquals(120, part(stick, "base").getHeight());
+        });
+    }
+
+    @Test
+    public void heldStickIsActive() throws Exception {
+        var stick = FxPlatform.runAndWait(Joystick::new);
+        var fingers = show(MobileOs.ANDROID, false, stick);
+        var middle = FxPlatform.runAndWait(() -> sceneCentre(stick));
+        fingers.down(1, middle);
+        FxPlatform.runAndWait(() -> {
+            assertTrue(stick.getPseudoClassStates().contains(Gestures.ACTIVE));
+            stick.applyCss();
+            assertEquals(1.1, part(stick, "thumb").getScaleX(), 1e-9, "the held thumb grows");
+        });
+        fingers.up(1);
+        FxPlatform.runAndWait(() -> {
+            assertFalse(stick.getPseudoClassStates().contains(Gestures.ACTIVE));
+            stick.applyCss();
+            assertEquals(1, part(stick, "thumb").getScaleX(), 1e-9);
+        });
+    }
+
+    @Test
+    public void sizeClasses() throws Exception {
+        var small = FxPlatform.runAndWait(Joystick::new);
+        var large = FxPlatform.runAndWait(Joystick::new);
+        FxPlatform.runAndWait(() -> {
+            small.getStyleClass().add("small");
+            large.getStyleClass().addAll("large", "on-media");
+            large.setAxis(Joystick.Axis.VERTICAL);
+        });
+        show(MobileOs.IOS, false, small, large);
+        FxPlatform.runAndWait(() -> {
+            assertEquals(96, part(small, "base").getWidth());
+            assertEquals(48, part(small, "thumb").getWidth());
+            assertEquals(92, part(large, "base").getWidth(), "a large pill");
+            assertEquals(160, part(large, "base").getHeight());
+            assertEquals(80, part(large, "thumb").getWidth());
+        });
     }
 
     @Test

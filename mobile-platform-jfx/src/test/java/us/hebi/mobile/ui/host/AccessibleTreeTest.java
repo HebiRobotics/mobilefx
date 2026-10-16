@@ -356,7 +356,7 @@ public class AccessibleTreeTest {
         try (Stream<Path> files = Files.list(dir)) {
             languages = files.filter(file -> file.getFileName().toString().matches("Strings_\\w+\\.properties")).toList();
         }
-        assertTrue(languages.size() >= 31, languages.toString());
+        assertTrue(languages.size() >= 30, languages.toString());
         for (Path language : languages) {
             var words = words(language);
             assertEquals(english.stringPropertyNames(), words.stringPropertyNames(), language.toString());

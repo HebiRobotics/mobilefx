@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Separators that come with typing and pasting, the caret after the same character, a backspace over a separator,
  * characters that do not fit their slot, American Express' groups, the value without separators, and the keyboard for
- * the slots
+ * the slots, and the free phone number
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -165,6 +165,75 @@ public class InputMasksTest {
     }
 
     @Test
+    public void phoneTakesWhatThePhonePadTypes() {
+        FxPlatform.runAndWait(() -> {
+            var field = masked(InputMasks.phone());
+            for (char c : "+41 (79) 123-45.67".toCharArray()) {
+                field.replaceSelection(String.valueOf(c));
+            }
+            assertEquals("+41 (79) 123-45.67", field.getText(), "separators as typed");
+            field.replaceSelection("x#*,");
+            assertEquals("+41 (79) 123-45.67", field.getText(), "nothing else");
+            field.replaceSelection("+");
+            assertEquals("+41 (79) 123-45.67", field.getText(), "a + only in front");
+            field.home();
+            field.replaceSelection("0");
+            assertEquals("+41 (79) 123-45.67", field.getText(), "nothing before the +");
+            assertEquals(0, field.getCaretPosition());
+            field.clear();
+            field.replaceSelection("0");
+            field.home();
+            field.replaceSelection("+");
+            assertEquals("+0", field.getText());
+        });
+    }
+
+    @Test
+    public void phonePasteLandsUnchanged() {
+        FxPlatform.runAndWait(() -> {
+            var field = masked(InputMasks.phone());
+            field.replaceSelection("+41 79 123 45 67");
+            assertEquals("+41 79 123 45 67", field.getText(), "as from the contact card");
+            assertEquals(field.getLength(), field.getCaretPosition());
+            field.selectAll();
+            field.replaceSelection("Tel: +1 (555) 123-4567");
+            assertEquals("+1 (555) 123-4567", field.getText(), "the label and the space before the + dropped");
+            field.selectAll();
+            field.replaceSelection("41 79 +123");
+            assertEquals("41 79 123", field.getText(), "no + inside");
+        });
+    }
+
+    @Test
+    public void phoneCutAfterFifteenDigits() {
+        FxPlatform.runAndWait(() -> {
+            var field = masked(InputMasks.phone());
+            field.replaceSelection("+41 79 123 45 67 890 1 234");
+            assertEquals("+41 79 123 45 67 890 1", field.getText(), "E.164's 15 digits, not the space after them");
+            field.replaceSelection("5");
+            assertEquals("+41 79 123 45 67 890 1", field.getText());
+        });
+    }
+
+    @Test
+    public void phoneValueIsThePlusAndTheDigits() {
+        FxPlatform.runAndWait(() -> {
+            var form = new FormField("Phone", "+41 79 123 45 67");
+            var phone = InputMasks.phone();
+            InputMasks.install(form.getField(), phone);
+            assertEquals("+41 79 123 45 67", form.getText(), "the text as it was");
+            assertEquals("+41791234567", phone.getValue());
+            form.getField().selectAll();
+            form.getField().replaceSelection("(555) 123-4567");
+            form.getField().commitValue();
+            assertEquals("5551234567", phone.getValue());
+            assertEquals("(555) 123-4567", form.getText());
+            form.getField().cancelEdit();
+            assertEquals("(555) 123-4567", form.getText(), "a cancel keeps the form as typed");
+        });
+    }
+
+    @Test
     public void keyboardForTheSlots() {
         var asked = new HashMap<Node, MobileTheme.Keys>();
         try {
@@ -176,6 +245,9 @@ public class InputMasksTest {
                 InputMasks.install(iban, InputMasks.iban());
                 assertEquals(MobileTheme.Keys.NUMBER, asked.get(card));
                 assertEquals(MobileTheme.Keys.CHARACTERS, asked.get(iban), "letters and digits without corrections");
+                var phone = new TextField();
+                InputMasks.install(phone, InputMasks.phone());
+                assertEquals(MobileTheme.Keys.PHONE, asked.get(phone));
             });
         } finally {
             FxPlatform.runAndWait(() -> MobileTheme.setSystemKeyboard(null));

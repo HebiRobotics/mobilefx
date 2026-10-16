@@ -8,6 +8,7 @@ $light: map.merge(map.merge(map.merge(map.merge((
   accent: #007aff, // systemBlue, the default tint
   scrim: rgba(0, 0, 0, 0.2), // UIKit's dim under a sheet
   switch-track: rgba(120, 120, 128, 0.16), // secondarySystemFill, UISwitch's off track
+  joystick-fill-active: rgba(118, 118, 128, 0.2), // a held joystick's base, one step over tertiarySystemFill, not measured
   card-bg: #f2f2f7, // secondarySystemBackground, a card on the white page
   card-bg-elevated: #ffffff,
   menu-separator: #ebebeb, // UIMenu's group line, measured about 8 % darker than its card on iOS 27
@@ -58,6 +59,7 @@ $dark: map.merge((
   accent: #0a84ff,
   scrim: rgba(0, 0, 0, 0.55),
   switch-track: rgba(120, 120, 128, 0.32),
+  joystick-fill-active: rgba(118, 118, 128, 0.36),
   card-bg: #2c2c2e, // tertiarySystemBackground on the #1c1c1e page
   card-bg-elevated: #2c2c2e,
   menu-separator: #38383a, // not measured, the light one's contrast to the card, lighter as the dark lines are
