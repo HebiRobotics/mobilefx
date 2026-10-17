@@ -78,7 +78,7 @@ public final class MobileNetwork {
 
 }
 
-// see src/main/native/android/mobile_network.c
+// see META-INF/mobile/native/android/mobile_network.c
 @Platforms(Platform.ANDROID.class)
 @TargetClass(MobileNetwork.class)
 final class MobileNetworkAndroid {
@@ -89,7 +89,7 @@ final class MobileNetworkAndroid {
 
 }
 
-// see src/main/native/ios/mobile_network.c
+// see META-INF/mobile/native/ios/mobile_network.c
 @Platforms(Platform.IOS.class)
 @TargetClass(MobileNetwork.class)
 final class MobileNetworkIos {

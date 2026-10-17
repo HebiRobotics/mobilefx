@@ -9,6 +9,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.FlowPane;
@@ -163,8 +164,10 @@ public class DeviceCheck extends Application {
             Insets safeArea = MobileFxPlatform.safeAreaProperty().get();
             return new Insets(safeArea.getTop() + 24, safeArea.getRight() + 24, safeArea.getBottom() + 24, safeArea.getLeft() + 24);
         }, MobileFxPlatform.safeAreaProperty()));
+        ScrollPane scroll = new ScrollPane(root); // a phone in landscape is shorter than the checks
+        scroll.setFitToWidth(true);
         Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
-        stage.setScene(new Scene(root, bounds.getWidth(), bounds.getHeight()));
+        stage.setScene(new Scene(scroll, bounds.getWidth(), bounds.getHeight()));
         stage.show();
 
         // Where a test cannot tap: HELLOFX_PRESS=Power,Vibrate in the environment presses those additions once

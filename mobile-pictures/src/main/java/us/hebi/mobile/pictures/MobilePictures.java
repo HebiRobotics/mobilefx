@@ -105,7 +105,7 @@ public final class MobilePictures {
 
 }
 
-// see src/main/native/android/mobile_pictures.c and ios/mobile_pictures.m
+// see META-INF/mobile/native/android/mobile_pictures.c and ios/mobile_pictures.m
 @Platforms({Platform.ANDROID.class, Platform.IOS.class})
 @TargetClass(MobilePictures.class)
 final class MobilePicturesSubstitutions {

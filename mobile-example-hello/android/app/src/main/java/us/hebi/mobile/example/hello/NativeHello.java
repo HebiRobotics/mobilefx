@@ -1,7 +1,7 @@
 package us.hebi.mobile.example.hello;
 
 /**
- * The app's JNI functions in libhello.so, see src/main/native/android/hello_host.c. Any thread
+ * The app's JNI functions in libhello.so, see META-INF/mobile/native/android/hello_host.c. Any thread
  * may call them after MobileHost.start.
  *
  * @author Florian Enner

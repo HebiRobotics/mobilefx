@@ -18,20 +18,22 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Links the app's native shims into the shared library native-image builds for Android or iOS.
- * Every META-INF/mobile/&lt;os&gt;/lib&lt;name&gt;.a on the class path becomes part of the image.
- * The image calls into them through @CFunction, their JNI functions are for ART on Android. The
- * archives are linked whole, because the host calls into them as well (JNI functions of its own,
- * Objective-C classes), and their JNI symbols are exported, as are the functions of
- * mobile_platform.h that a host calls. iOS simulator builds take the archives from
- * META-INF/mobile/ios-simulator. The image's main class and its main are registered for a host that
- * runs it by name.
+ * Compiles the native sources of every class path entry into the shared library native-image builds
+ * for Android or iOS. An entry's META-INF/mobile/native/{common,&lt;os&gt;}/*.{c,m} become one archive,
+ * built with the image's compiler and target, with every entry's include directory and its own
+ * common directory on the include path. The image calls into them through @CFunction, their JNI
+ * functions are for ART on Android. The archives are linked whole, because the host calls into them
+ * as well (JNI functions of its own, Objective-C classes), and their JNI symbols are exported, as are
+ * the functions of mobile_platform.h that a host calls. The image's main class and its main are
+ * registered for a host that runs it by name.
  * <p>
  * Activated with --features=us.hebi.mobile.platform.MobileLinkFeature, so Substrate builds of
  * the same jars do not see it. Named in --features, not API.
@@ -40,6 +42,8 @@ import java.util.zip.ZipFile;
  * @since 10 Oct 2026
  */
 public class MobileLinkFeature implements Feature {
+
+    private static final String NATIVE = "META-INF/mobile/native/";
 
     private final List<Path> archives = new ArrayList<>();
 
@@ -50,11 +54,22 @@ public class MobileLinkFeature implements Feature {
 
     @Override
     public void duringSetup(DuringSetupAccess access) {
-        Path directory = ImageSingletons.lookup(NativeLibraries.class).tempDirectory.resolve("shims");
-        String nativeDirectory = "META-INF/mobile/" + osDirectory() + "/";
+        Path directory = ImageSingletons.lookup(NativeLibraries.class).tempDirectory.resolve("natives");
+        Map<String, Path> natives = new LinkedHashMap<>();
         for (Path entry : access.getApplicationClassPath()) {
-            extractArchives(entry, nativeDirectory, directory);
+            Path sources = nativeSources(entry, directory);
+            if (sources != null && natives.put(MobilePackageFeature.sourceName(entry), sources) != null) {
+                throw UserError.abort("Two class path entries with native sources are named %s", MobilePackageFeature.sourceName(entry));
+            }
         }
+        if (natives.isEmpty()) {
+            return;
+        }
+        List<String> compiler = compilerCommand();
+        natives.values().stream().map(sources -> sources.resolve("include")).filter(Files::isDirectory)
+                .forEach(include -> compiler.add("-I" + include));
+        String target = Platform.includedIn(Platform.ANDROID.class) ? "android" : "ios";
+        natives.forEach((name, sources) -> compile(name, sources, target, compiler, directory.resolve(name)));
     }
 
     // The host names the image's main class, whose main mobilefx-host's launcher runs by name
@@ -99,49 +114,97 @@ public class MobileLinkFeature implements Feature {
         });
     }
 
-    private void extractArchives(Path classPathEntry, String nativeDirectory, Path directory) {
+    // The entry's META-INF/mobile/native, a jar's extracted into the entry's directory, or null without one
+    private static Path nativeSources(Path classPathEntry, Path directory) {
         try {
             if (Files.isDirectory(classPathEntry)) {
-                Path natives = classPathEntry.resolve(nativeDirectory);
-                if (Files.isDirectory(natives)) {
-                    try (Stream<Path> files = Files.list(natives)) {
-                        for (Path file : files.filter(MobileLinkFeature::isArchive).toList()) {
-                            try (InputStream input = Files.newInputStream(file)) {
-                                copy(input, file.getFileName().toString(), directory);
-                            }
-                        }
-                    }
-                }
+                Path natives = classPathEntry.resolve(NATIVE);
+                return Files.isDirectory(natives) ? natives : null;
             } else if (classPathEntry.getFileName().toString().endsWith(".jar") && Files.isRegularFile(classPathEntry)) {
+                Path natives = directory.resolve(MobilePackageFeature.sourceName(classPathEntry)).resolve("native");
+                boolean found = false;
                 try (ZipFile jar = new ZipFile(classPathEntry.toFile())) {
-                    for (ZipEntry entry : jar.stream().toList()) {
-                        String name = entry.getName();
-                        if (name.startsWith(nativeDirectory) && name.indexOf('/', nativeDirectory.length()) < 0 && isArchive(Path.of(name))) {
+                    for (ZipEntry entry : jar.stream().filter(entry -> !entry.isDirectory()).toList()) {
+                        if (entry.getName().startsWith(NATIVE)) {
+                            Path file = natives.resolve(entry.getName().substring(NATIVE.length()));
+                            Files.createDirectories(file.getParent());
                             try (InputStream input = jar.getInputStream(entry)) {
-                                copy(input, name.substring(nativeDirectory.length()), directory);
+                                Files.copy(input, file, StandardCopyOption.REPLACE_EXISTING);
                             }
+                            found = true;
                         }
                     }
                 }
+                return found ? natives : null;
             }
+            return null;
         } catch (IOException ioe) {
-            throw new UncheckedIOException("Could not extract the shims of " + classPathEntry, ioe);
+            throw new UncheckedIOException("Could not extract the native sources of " + classPathEntry, ioe);
         }
     }
 
-    private void copy(InputStream input, String fileName, Path directory) throws IOException {
-        Path archive = directory.resolve(fileName);
-        if (archives.contains(archive)) {
-            throw UserError.abort("Two class path entries contain the shim " + fileName);
+    // common/*.c and the target's *.c and *.m of one entry into lib<name>.a
+    private void compile(String name, Path sources, String target, List<String> compiler, Path directory) {
+        List<Path> files = new ArrayList<>();
+        for (Path subdirectory : List.of(sources.resolve("common"), sources.resolve(target))) {
+            if (Files.isDirectory(subdirectory)) {
+                try (Stream<Path> list = Files.list(subdirectory)) {
+                    list.filter(file -> file.toString().endsWith(".c") || file.toString().endsWith(".m")).sorted().forEach(files::add);
+                } catch (IOException ioe) {
+                    throw new UncheckedIOException("Could not list " + subdirectory, ioe);
+                }
+            }
         }
-        Files.createDirectories(directory);
-        Files.copy(input, archive, StandardCopyOption.REPLACE_EXISTING);
+        if (files.isEmpty()) {
+            return;
+        }
+        Path objects = directory.resolve("objects");
+        createDirectories(objects);
+        List<String> archiver = new ArrayList<>();
+        Path archive = directory.resolve("lib" + name.replaceAll("[^A-Za-z0-9_]", "_") + ".a");
+        if (Platform.includedIn(Platform.ANDROID.class)) {
+            String compilerPath = (String) optionValue("CCompilerPath");
+            archiver.add(compilerPath != null ? Path.of(compilerPath).resolveSibling("llvm-ar").toString() : "llvm-ar");
+            archiver.addAll(List.of("rcs", archive.toString()));
+        } else {
+            archiver.addAll(List.of("xcrun", "libtool", "-static", "-o", archive.toString()));
+        }
+        for (Path file : files) {
+            Path object = objects.resolve(file.getParent().getFileName() + "_" + file.getFileName() + ".o");
+            List<String> command = new ArrayList<>(compiler);
+            command.addAll(List.of("-I" + sources.resolve("common"), "-o", object.toString(), file.toString()));
+            String warnings = run(command);
+            if (!warnings.isEmpty()) {
+                System.out.println("MobileLinkFeature: " + name + "\n" + warnings);
+            }
+            archiver.add(object.toString());
+        }
+        run(archiver);
         archives.add(archive);
     }
 
-    private static boolean isArchive(Path file) {
-        String name = file.getFileName().toString();
-        return name.startsWith("lib") && name.endsWith(".a");
+    // The image's compiler and target, with the SDK and target jdk-mobile-libs links an iOS image with
+    private static List<String> compilerCommand() {
+        List<String> command = new ArrayList<>();
+        String compiler = (String) optionValue("CCompilerPath");
+        command.add(compiler != null ? compiler : "clang");
+        command.addAll(values(optionValue("CCompilerOption")));
+        command.addAll(List.of("-c", "-O2", "-Wall"));
+        if (Platform.includedIn(Platform.ANDROID.class)) {
+            command.add("-fPIC");
+        } else {
+            String triple = compilerTriple();
+            if (!triple.contains("-ios")) {
+                command.add("--target=arm64-apple-ios15.0");
+            }
+            String sdk = triple.endsWith("-simulator") ? "iphonesimulator" : "iphoneos";
+            command.addAll(List.of("-isysroot", run(List.of("xcrun", "--sdk", sdk, "--show-sdk-path"))));
+            // -fmodules records the frameworks in the objects, so the image's link needs no list of them
+            command.addAll(List.of("-fobjc-arc", "-fmodules"));
+            Path jdk = Path.of(System.getProperty("java.home"), "include");
+            command.addAll(List.of("-I" + jdk, "-I" + jdk.resolve("darwin")));
+        }
+        return command;
     }
 
     static String osDirectory() {
@@ -158,11 +221,15 @@ public class MobileLinkFeature implements Feature {
         command.add(compiler != null ? compiler : "clang");
         command.addAll(values(optionValue("CCompilerOption")));
         command.add("-dumpmachine");
+        return run(command);
+    }
+
+    private static String run(List<String> command) {
         try {
             Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
             String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();
             if (process.waitFor() != 0) {
-                throw UserError.abort("Could not run " + String.join(" ", command) + "\n" + output);
+                throw UserError.abort("Could not run %s%n%s", String.join(" ", command), output);
             }
             return output;
         } catch (IOException ioe) {
@@ -190,6 +257,14 @@ public class MobileLinkFeature implements Feature {
                     .toList();
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Could not read the values of " + multiOptionValue, e);
+        }
+    }
+
+    private static void createDirectories(Path directory) {
+        try {
+            Files.createDirectories(directory);
+        } catch (IOException ioe) {
+            throw new UncheckedIOException("Could not create " + directory, ioe);
         }
     }
 

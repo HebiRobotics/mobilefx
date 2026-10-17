@@ -81,7 +81,7 @@ final class FrameCounter {
 
 }
 
-// see src/main/native/android/mobile_jfx.c and ios/mobile_jfx.m
+// see META-INF/mobile/native/android/mobile_jfx.c and ios/mobile_jfx.m
 @Platforms({ANDROID.class, IOS.class})
 @TargetClass(FrameCounter.class)
 final class FrameCounterSubstitutions {

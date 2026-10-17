@@ -4,8 +4,8 @@ import java.util.Locale;
 
 /**
  * The system the app runs on, from the javafx.platform property that the mobile ports of JavaFX
- * set before the toolkit starts. The desktop plays one of the phones, iOS unless
- * -Dmobile.controls.platform=android, so tests and the sampler can run either on the JVM.
+ * set before the toolkit starts. The desktop plays one of the phones, Android unless
+ * -Dmobile.controls.platform=ios, so tests and the sampler can run either on the JVM.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -32,7 +32,7 @@ public enum MobileOs {
         if (os != DESKTOP) {
             return os;
         }
-        return "android".equalsIgnoreCase(System.getProperty(PLATFORM_PROPERTY)) ? ANDROID : IOS;
+        return "ios".equalsIgnoreCase(System.getProperty(PLATFORM_PROPERTY)) ? IOS : ANDROID;
     }
 
     public static final String PLATFORM_PROPERTY = "mobile.controls.platform";

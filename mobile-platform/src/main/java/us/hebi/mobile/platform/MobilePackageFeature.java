@@ -38,8 +38,8 @@ import java.util.zip.ZipOutputStream;
  * lib&lt;name&gt;.so:
  * <pre>
  * &lt;name&gt;.aar                   jni/arm64-v8a/lib&lt;name&gt;.so, the image
- *                              classes.jar, android/classes of all jars and the
- *                              classes of the .aar files they carry
+ *                              classes.jar, the classes of native/android/dalvik of all
+ *                              jars and the classes of the .aar files they carry
  *                              AndroidManifest.xml, the permissions of all
  *                              android/permissions.txt and of those .aar files, the
  *                              library name as the application meta-data us.hebi.mobile.library,
@@ -57,13 +57,14 @@ import java.util.zip.ZipOutputStream;
  * -Dmobile.ios.framework names, in a directory per SDK:
  * <pre>
  * iphoneos/&lt;Name&gt;.framework     &lt;Name&gt;, the image as @rpath/&lt;Name&gt;.framework/&lt;Name&gt;
- * (iphonesimulator/ for the      Headers/, the image's header and every ios/include/*.h
+ * (iphonesimulator/ for the      Headers/, the image's header and every native/include/*.h
  * simulator)                     Modules/module.modulemap, the module of those headers
  *                                Info.plist
  * mobile/ios/Info.plist.sample   an app Info.plist with the keys of all ios/Partial-Info.plist,
  *                                to copy once and own from then on
  * </pre>
- * The native archives are MobileLinkFeature's.
+ * The Dalvik sources of all jars are compiled together, against the android.jar of the newest
+ * platform in the SDK that -Dmobile.android.sdk names. The native sources are MobileLinkFeature's.
  * <p>
  * Named in --features, not API.
  *
@@ -73,7 +74,7 @@ import java.util.zip.ZipOutputStream;
 public class MobilePackageFeature implements Feature {
 
     private static final String MOBILE = "META-INF/mobile/";
-    private static final String PRECOMPILED_CLASSES = "android/classes/";
+    private static final String DALVIK_SOURCES = "native/android/dalvik/";
     private static final String MANIFEST_PART = "android/manifest.xml";
     private static final Pattern APPLICATION = Pattern.compile("<application\\b([^>]*)>(.*)</application>", Pattern.DOTALL);
     private static final Pattern ANDROID_NAMESPACE = Pattern.compile("(\\s+xmlns:android=\"[^\"]*\")?\\s*");
@@ -81,12 +82,14 @@ public class MobilePackageFeature implements Feature {
     private static final String FX_ACTIVITY = "us/hebi/mobile/ui/host/android/FxActivity";
     private static final String REQUEST_ACTIVITY = "us.hebi.mobile.platform.android.RequestActivity";
     private static final Pattern USES_PERMISSION = Pattern.compile("<uses-permission\\s[^>]*android:name=\"([^\"]+)\"");
-    private static final String IOS_HEADERS = "ios/include/";
+    private static final String IOS_HEADERS = "native/include/";
     private static final String PARTIAL_INFO_PLIST = "ios/Partial-Info.plist";
+    private static final Pattern PLATFORM = Pattern.compile("android-(\\d+)(?:\\.(\\d+))?");
 
     // Class path entry name to its files below META-INF/mobile, aars by their file name
     private final Map<String, Map<String, byte[]>> sources = new LinkedHashMap<>();
     private final Map<String, byte[]> aars = new LinkedHashMap<>();
+    private final Map<String, byte[]> dalvikClasses = new TreeMap<>();
 
     @Override
     public boolean isInConfiguration(IsInConfigurationAccess access) {
@@ -98,6 +101,73 @@ public class MobilePackageFeature implements Feature {
         for (Path entry : access.getApplicationClassPath()) {
             read(entry);
         }
+        if (Platform.includedIn(Platform.ANDROID.class)) {
+            try {
+                compileDalvikClasses();
+            } catch (IOException ioe) {
+                throw new UncheckedIOException("Could not compile the Dalvik classes", ioe);
+            }
+        }
+    }
+
+    // One javac run for all jars, so the modules see the base's classes. Java 8 is the newest level javac takes a boot class path for
+    private void compileDalvikClasses() throws IOException {
+        Map<String, byte[]> javaSources = new TreeMap<>();
+        Set<String> owners = new TreeSet<>();
+        sources.forEach((source, files) -> files.forEach((path, content) -> {
+            if (path.startsWith(DALVIK_SOURCES) && path.endsWith(".java")) {
+                owners.add(source);
+                if (javaSources.put(path.substring(DALVIK_SOURCES.length()), content) != null) {
+                    throw new IllegalStateException("Two class path entries contain the Dalvik source " + path);
+                }
+            }
+        }));
+        if (javaSources.isEmpty()) {
+            return;
+        }
+        String androidJar = androidJar(owners).toString();
+        Path directory = Files.createTempDirectory("mobile-dalvik");
+        try {
+            Path sourceDirectory = directory.resolve("sources");
+            Path classDirectory = directory.resolve("classes");
+            List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "javac").toString(),
+                    "-source", "8", "-target", "8", "-Xlint:-options", "-bootclasspath", androidJar, "-d", classDirectory.toString()));
+            for (Map.Entry<String, byte[]> source : javaSources.entrySet()) {
+                Path file = sourceDirectory.resolve(source.getKey());
+                write(file, source.getValue());
+                command.add(file.toString());
+            }
+            run(command.toArray(String[]::new));
+            for (String name : names(classDirectory)) {
+                dalvikClasses.put(name, Files.readAllBytes(classDirectory.resolve(name)));
+            }
+        } finally {
+            clear(directory);
+            Files.delete(directory);
+        }
+    }
+
+    // The android.jar of the newest platform in the SDK that -Dmobile.android.sdk names
+    private static Path androidJar(Set<String> owners) throws IOException {
+        String sdk = System.getProperty("mobile.android.sdk");
+        Path platforms = Path.of(sdk == null ? "" : sdk, "platforms");
+        if (sdk == null || !Files.isDirectory(platforms)) {
+            throw new IllegalStateException("The Dalvik classes of " + owners + " need -Dmobile.android.sdk=<an Android SDK>"
+                    + " in the image's build arguments, instead of " + sdk);
+        }
+        try (Stream<Path> list = Files.list(platforms)) {
+            return list.filter(platform -> apiLevel(platform) >= 0)
+                    .map(platform -> platform.resolve("android.jar"))
+                    .filter(Files::isRegularFile)
+                    .max(Comparator.comparingInt(jar -> apiLevel(jar.getParent())))
+                    .orElseThrow(() -> new IllegalStateException("The Android SDK " + sdk + " has no platforms/android-<api>/android.jar"));
+        }
+    }
+
+    // android-36.1 as 36001, -1 for a preview or extension platform
+    private static int apiLevel(Path platform) {
+        Matcher api = PLATFORM.matcher(platform.getFileName().toString());
+        return api.matches() ? Integer.parseInt(api.group(1)) * 1000 + (api.group(2) == null ? 0 : Integer.parseInt(api.group(2))) : -1;
     }
 
     @Override
@@ -118,12 +188,7 @@ public class MobilePackageFeature implements Feature {
         String fileName = image.getFileName().toString();
         String name = fileName.substring(fileName.startsWith("lib") ? 3 : 0, fileName.lastIndexOf('.'));
 
-        Map<String, byte[]> classes = new TreeMap<>();
-        sources.forEach((source, files) -> files.forEach((path, content) -> {
-            if (path.startsWith(PRECOMPILED_CLASSES) && classes.put(path.substring(PRECOMPILED_CLASSES.length()), content) != null) {
-                throw new IllegalStateException("Two class path entries contain the Android class " + path);
-            }
-        }));
+        Map<String, byte[]> classes = new TreeMap<>(dalvikClasses);
         // Attach's libraries all have the same namespace, which AGP refuses for two libraries of one app
         Set<String> permissions = new TreeSet<>(lines("android/permissions.txt"));
         Map<String, byte[]> libraries = new TreeMap<>();
@@ -571,7 +636,7 @@ public class MobilePackageFeature implements Feature {
     }
 
     // The jar's name, or the module directory of a target/classes in a reactor build
-    private static String sourceName(Path classPathEntry) {
+    static String sourceName(Path classPathEntry) {
         Path path = classPathEntry.toAbsolutePath();
         String name = path.getFileName().toString();
         if (name.endsWith(".jar")) {

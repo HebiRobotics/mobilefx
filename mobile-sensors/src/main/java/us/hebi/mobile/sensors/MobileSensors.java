@@ -210,7 +210,7 @@ public final class MobileSensors {
 
 }
 
-// see src/main/native/android/mobile_sensors.c and ios/mobile_sensors.m
+// see META-INF/mobile/native/android/mobile_sensors.c and ios/mobile_sensors.m
 @Platforms({Platform.ANDROID.class, Platform.IOS.class})
 @TargetClass(MobileSensors.class)
 final class MobileSensorsSubstitutions {
@@ -237,7 +237,7 @@ final class MobileSensorsSubstitutions {
 
 }
 
-// see src/main/native/ios/mobile_sensors.m
+// see META-INF/mobile/native/ios/mobile_sensors.m
 @Platforms(Platform.IOS.class)
 @TargetClass(MobileSensors.class)
 final class MobileSensorsIos {

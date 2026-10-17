@@ -60,7 +60,7 @@ public class Motion {
 
     /**
      * The phone's system, whose back gesture the shell follows whatever the theme: Android, otherwise
-     * iOS, also on the desktop unless {@link MobileOs#family} says otherwise. Scrolling past an edge,
+     * iOS, on the desktop the one {@link MobileOs#family} plays. Scrolling past an edge,
      * swipe rows and the motion of the controls' look come from -mobile-motion ({@link Style}).
      */
     static final boolean ANDROID = MobileOs.family() == MobileOs.ANDROID;

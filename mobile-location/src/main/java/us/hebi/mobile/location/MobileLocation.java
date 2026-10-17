@@ -302,7 +302,7 @@ public final class MobileLocation {
 
 }
 
-// see src/main/native/android/mobile_location.c and ios/mobile_location.m
+// see META-INF/mobile/native/android/mobile_location.c and ios/mobile_location.m
 @Platforms({Platform.ANDROID.class, Platform.IOS.class})
 @TargetClass(MobileLocation.class)
 final class MobileLocationSubstitutions {
@@ -325,7 +325,7 @@ final class MobileLocationSubstitutions {
 
 }
 
-// see src/main/native/android/mobile_location.c
+// see META-INF/mobile/native/android/mobile_location.c
 @Platforms(Platform.ANDROID.class)
 @TargetClass(MobileLocation.class)
 final class MobileLocationAndroid {
@@ -336,7 +336,7 @@ final class MobileLocationAndroid {
 
 }
 
-// see src/main/native/ios/mobile_location.m
+// see META-INF/mobile/native/ios/mobile_location.m
 @Platforms(Platform.IOS.class)
 @TargetClass(MobileLocation.class)
 final class MobileLocationIos {

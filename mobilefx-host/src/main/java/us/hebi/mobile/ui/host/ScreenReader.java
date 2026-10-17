@@ -232,7 +232,7 @@ final class ScreenReader {
 
 }
 
-// see src/main/native/android/mobile_jfx.c and ios/mobile_jfx.m
+// see META-INF/mobile/native/android/mobile_jfx.c and ios/mobile_jfx.m
 @Platforms({ANDROID.class, IOS.class})
 @TargetClass(ScreenReader.class)
 final class ScreenReaderSubstitutions {

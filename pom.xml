@@ -35,13 +35,13 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <graalvm.version>25.4.4.1.1</graalvm.version> <!-- the GraalVM that builds the image -->
         <reachability.version>1.0.0-RC5</reachability.version>
-        <native.optimization>2</native.optimization> <!-- -Dnative.optimization=b for quick exploration builds -->
+        <native.optimization>b</native.optimization> <!-- -Dnative.optimization=b for quick exploration builds -->
         <skipNativeBuild>true</skipNativeBuild> <!-- a target profile turns it on -->
         <maven.install.skip>true</maven.install.skip>
         <maven.deploy.skip>true</maven.deploy.skip>
         <android.ndk>${env.ANDROID_NDK_HOME}</android.ndk>
         <android.api>26</android.api>
-        <android.jar>${env.ANDROID_HOME}/platforms/android-36/android.jar</android.jar> <!-- for a module's Dalvik classes -->
+        <android.sdk>${env.ANDROID_HOME}</android.sdk> <!-- for the Dalvik classes, the apps' android profiles pass it to the image build -->
         <!-- JavaFX from Maven Central, the version HEBI-Java uses. The images add the classes and archives of jfx-mobile-libs,
              which complete the Linux jars for Android and the macOS jars for iOS -->
         <openjfx.version>27</openjfx.version>
@@ -201,6 +201,12 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
                     <version>3.5.6</version>
+                    <configuration>
+                        <systemPropertyVariables>
+                            <!-- the tests were written against iOS, the desktop's default is Android -->
+                            <mobile.controls.platform>ios</mobile.controls.platform>
+                        </systemPropertyVariables>
+                    </configuration>
                 </plugin>
                 <!-- the libraries name their modules in the manifest -->
                 <plugin>
@@ -235,21 +241,6 @@
                         </metadataRepository>
                     </configuration>
                 </plugin>
-                <!-- Compiles a module's src/main/native into the archive its jar carries, a target profile runs it -->
-                <plugin>
-                    <groupId>org.codehaus.mojo</groupId>
-                    <artifactId>exec-maven-plugin</artifactId>
-                    <version>3.6.4</version>
-                    <configuration>
-                        <executable>sh</executable>
-                        <environmentVariables>
-                            <ANDROID_NDK_HOME>${android.ndk}</ANDROID_NDK_HOME>
-                            <ANDROID_API>${android.api}</ANDROID_API>
-                            <ANDROID_JAR>${android.jar}</ANDROID_JAR>
-                            <JAVA_HOME>${java.home}</JAVA_HOME>
-                        </environmentVariables>
-                    </configuration>
-                </plugin>
             </plugins>
         </pluginManagement>
     </build>
@@ -261,120 +252,6 @@
             <properties>
                 <touch.skip>false</touch.skip>
             </properties>
-        </profile>
-        <!-- Each module's natives for every target the host builds, into the jar beside the classes. The target profile of
-             an app picks one when it builds the image. Android on a Linux host with the NDK in ANDROID_NDK_HOME -->
-        <profile>
-            <id>natives-android</id>
-            <activation>
-                <os>
-                    <name>Linux</name>
-                </os>
-                <property>
-                    <name>env.ANDROID_NDK_HOME</name>
-                </property>
-            </activation>
-            <build>
-                <plugins>
-                    <!-- An NDK without the API level's clang would otherwise surface as natives.sh's error -->
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-enforcer-plugin</artifactId>
-                        <version>3.5.0</version>
-                        <executions>
-                            <execution>
-                                <id>android-ndk</id>
-                                <goals>
-                                    <goal>enforce</goal>
-                                </goals>
-                                <configuration>
-                                    <rules>
-                                        <requireFilesExist>
-                                            <files>
-                                                <file>${android.ndk}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android${android.api}-clang</file>
-                                            </files>
-                                            <message>No NDK clang for API ${android.api}: set ANDROID_NDK_HOME (or -Dandroid.ndk) to an NDK on a Linux x86_64 host</message>
-                                        </requireFilesExist>
-                                    </rules>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                    <plugin>
-                        <groupId>org.codehaus.mojo</groupId>
-                        <artifactId>exec-maven-plugin</artifactId>
-                        <executions>
-                            <execution>
-                                <id>natives-android</id>
-                                <phase>generate-resources</phase>
-                                <goals>
-                                    <goal>exec</goal>
-                                </goals>
-                                <configuration>
-                                    <arguments>
-                                        <argument>${maven.multiModuleProjectDirectory}/natives.sh</argument>
-                                        <argument>android</argument>
-                                        <argument>${project.basedir}</argument>
-                                        <argument>${project.build.outputDirectory}</argument>
-                                        <argument>${project.artifactId}</argument>
-                                    </arguments>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                </plugins>
-            </build>
-        </profile>
-        <!-- iPhones and the arm64 simulator, on a Mac with Xcode -->
-        <profile>
-            <id>natives-ios</id>
-            <activation>
-                <os>
-                    <family>mac</family>
-                </os>
-            </activation>
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.codehaus.mojo</groupId>
-                        <artifactId>exec-maven-plugin</artifactId>
-                        <executions>
-                            <execution>
-                                <id>natives-ios</id>
-                                <phase>generate-resources</phase>
-                                <goals>
-                                    <goal>exec</goal>
-                                </goals>
-                                <configuration>
-                                    <arguments>
-                                        <argument>${maven.multiModuleProjectDirectory}/natives.sh</argument>
-                                        <argument>ios</argument>
-                                        <argument>${project.basedir}</argument>
-                                        <argument>${project.build.outputDirectory}</argument>
-                                        <argument>${project.artifactId}</argument>
-                                    </arguments>
-                                </configuration>
-                            </execution>
-                            <execution>
-                                <id>natives-ios-simulator</id>
-                                <phase>generate-resources</phase>
-                                <goals>
-                                    <goal>exec</goal>
-                                </goals>
-                                <configuration>
-                                    <arguments>
-                                        <argument>${maven.multiModuleProjectDirectory}/natives.sh</argument>
-                                        <argument>ios-simulator</argument>
-                                        <argument>${project.basedir}</argument>
-                                        <argument>${project.build.outputDirectory}</argument>
-                                        <argument>${project.artifactId}</argument>
-                                    </arguments>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                </plugins>
-            </build>
         </profile>
     </profiles>
 

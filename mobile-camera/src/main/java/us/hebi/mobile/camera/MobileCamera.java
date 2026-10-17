@@ -385,7 +385,7 @@ public final class MobileCamera {
 
 }
 
-// see src/main/native/android/mobile_camera.c and ios/mobile_camera.m
+// see META-INF/mobile/native/android/mobile_camera.c and ios/mobile_camera.m
 @Platforms({Platform.ANDROID.class, Platform.IOS.class})
 @TargetClass(MobileCamera.class)
 final class MobileCameraSubstitutions {
@@ -416,7 +416,7 @@ final class MobileCameraSubstitutions {
 
 }
 
-// see src/main/native/ios/mobile_camera.m
+// see META-INF/mobile/native/ios/mobile_camera.m
 @Platforms(Platform.IOS.class)
 @TargetClass(MobileCamera.class)
 final class MobileCameraIos {

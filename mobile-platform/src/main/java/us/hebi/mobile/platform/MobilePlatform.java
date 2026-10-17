@@ -781,7 +781,7 @@ public final class MobilePlatform {
 
 }
 
-// see src/main/native/android/mobile_platform.c and ios/mobile_platform.m
+// see META-INF/mobile/native/android/mobile_platform.c and ios/mobile_platform.m
 @Platforms({Platform.ANDROID.class, Platform.IOS.class})
 @TargetClass(MobilePlatform.class)
 final class MobilePlatformSubstitutions {
@@ -825,7 +825,7 @@ final class MobilePlatformSubstitutions {
 
 }
 
-// see src/main/native/android/mobile_platform.c
+// see META-INF/mobile/native/android/mobile_platform.c
 @Platforms(Platform.ANDROID.class)
 @TargetClass(MobilePlatform.class)
 final class MobilePlatformAndroid {
@@ -844,7 +844,7 @@ final class MobilePlatformAndroid {
 
 }
 
-// see src/main/native/ios/mobile_platform.m
+// see META-INF/mobile/native/ios/mobile_platform.m
 @Platforms(Platform.IOS.class)
 @TargetClass(MobilePlatform.class)
 final class MobilePlatformIos {

@@ -176,7 +176,7 @@ public final class MobileFiles {
 
 }
 
-// see src/main/native/android/mobile_files.c and ios/mobile_files.m
+// see META-INF/mobile/native/android/mobile_files.c and ios/mobile_files.m
 @Platforms({Platform.ANDROID.class, Platform.IOS.class})
 @TargetClass(MobileFiles.class)
 final class MobileFilesSubstitutions {

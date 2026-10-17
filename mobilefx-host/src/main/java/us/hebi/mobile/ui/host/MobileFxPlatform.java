@@ -294,7 +294,7 @@ public final class MobileFxPlatform {
 
 }
 
-// see src/main/native/android/mobile_jfx.c and ios/mobile_jfx.m
+// see META-INF/mobile/native/android/mobile_jfx.c and ios/mobile_jfx.m
 @Platforms({ANDROID.class, IOS.class})
 @TargetClass(MobileFxPlatform.class)
 final class MobileFxPlatformSubstitutions {
