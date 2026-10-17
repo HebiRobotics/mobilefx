@@ -1,6 +1,9 @@
 package us.hebi.mobile.sensors;
 
+import com.oracle.svm.core.annotate.Substitute;
+import com.oracle.svm.core.annotate.TargetClass;
 import org.graalvm.nativeimage.Platform;
+import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.UnmanagedMemory;
 import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
@@ -49,8 +52,11 @@ public final class MobileSensors {
 
     }
 
+    /**
+     * False for every sensor on the desktop
+     */
     public static boolean isAvailable(Sensor sensor) {
-        return isAvailableNative(sensor.ordinal()) != 0;
+        return isAvailable0(sensor.ordinal()) != 0;
     }
 
     /**
@@ -75,7 +81,7 @@ public final class MobileSensors {
         }
         synchronized (LOCK) {
             setListener(sensor, listener);
-            setPeriodNative(sensor.ordinal(), (int) Math.round(1E6 / rateHz));
+            setPeriod0(sensor.ordinal(), (int) Math.round(1E6 / rateHz));
             if (thread == null) {
                 thread = new Thread(MobileSensors::pull, "mobile-sensors");
                 thread.setDaemon(true);
@@ -94,7 +100,7 @@ public final class MobileSensors {
         }
         synchronized (LOCK) {
             setListener(sensor, null);
-            setPeriodNative(sensor.ordinal(), 0);
+            setPeriod0(sensor.ordinal(), 0);
         }
     }
 
@@ -104,10 +110,7 @@ public final class MobileSensors {
      * without one on both
      */
     public static PermissionStatus checkMotionPermission() {
-        if (!Platform.includedIn(Platform.IOS.class)) {
-            return isAvailable(Sensor.PRESSURE) ? PermissionStatus.GRANTED : PermissionStatus.DENIED;
-        }
-        return PermissionStatus.values()[motionPermissionNative()];
+        return PermissionStatus.values()[motionPermission0()];
     }
 
     /**
@@ -117,17 +120,14 @@ public final class MobileSensors {
      * already unless the user is asked, then on a thread of its own
      */
     public static CompletableFuture<PermissionStatus> requestMotionPermission() {
-        if (!Platform.includedIn(Platform.IOS.class)) {
-            return CompletableFuture.completedFuture(checkMotionPermission());
-        }
-        int state = requestPressureNative();
+        int state = requestPressure0();
         if (state >= 0) {
             return CompletableFuture.completedFuture(state > 0 ? PermissionStatus.GRANTED : checkMotionPermission());
         }
         // iOS reports no answer, so this polls until there is one. Rare, once per installation
         return CompletableFuture.supplyAsync(() -> {
             int answer;
-            while ((answer = requestPressureNative()) < 0) {
+            while ((answer = requestPressure0()) < 0) {
                 try {
                     Thread.sleep(REQUEST_POLL_MILLIS);
                 } catch (InterruptedException e) {
@@ -161,15 +161,15 @@ public final class MobileSensors {
                         running |= listener != null;
                     }
                     if (!running) {
-                        closeNative();
+                        close0();
                         thread = null;
                         return;
                     }
                 }
-                awaitNative(AWAIT_MILLIS);
+                await0(AWAIT_MILLIS);
                 int count;
                 do {
-                    count = readNative(records, BATCH_RECORDS);
+                    count = read0(records, BATCH_RECORDS);
                     SensorRecords.dispatch(buffer, count, listeners);
                 } while (count == BATCH_RECORDS);
             }
@@ -177,31 +177,6 @@ public final class MobileSensors {
             UnmanagedMemory.free(records);
         }
     }
-
-    // see src/main/native/android/mobile_sensors.c and ios/mobile_sensors.m
-    @CFunction("mobile_sensors_is_available")
-    private static native int isAvailableNative(int sensor);
-
-    @CFunction("mobile_sensors_set_period")
-    private static native void setPeriodNative(int sensor, int periodMicros);
-
-    @CFunction("mobile_sensors_await")
-    private static native void awaitNative(int timeoutMillis);
-
-    // Writes up to capacity records and returns their number, fewer than capacity once none are pending
-    @CFunction("mobile_sensors_read")
-    private static native int readNative(VoidPointer records, int capacity);
-
-    @CFunction("mobile_sensors_close")
-    private static native void closeNative();
-
-    // iOS only: 1 allowed, 0 not, -1 while the user has not answered the question it shows
-    @CFunction("mobile_sensors_request_pressure")
-    private static native int requestPressureNative();
-
-    // iOS only: the ordinal of PermissionStatus without asking, from any thread
-    @CFunction("mobile_sensors_motion_permission")
-    private static native int motionPermissionNative();
 
     private MobileSensors() {
     }
@@ -212,5 +187,79 @@ public final class MobileSensors {
     private static final int REQUEST_POLL_MILLIS = 200;
     private static volatile SampleListener[] listeners = new SampleListener[Sensor.values().length];
     private static Thread thread;
+
+    // ================== NATIVE SECTION ==================
+
+    private static int isAvailable0(int sensor) {
+        return 0;
+    }
+
+    // Writes up to capacity records and returns their number, fewer than capacity once none are pending
+    private static int read0(VoidPointer records, int capacity) {
+        return 0;
+    }
+
+    // iOS only: 1 allowed, 0 not, -1 while the user has not answered the question it shows. The
+    // others ask nothing, 0 has the caller answer checkMotionPermission()
+    private static int requestPressure0() {
+        return 0;
+    }
+
+    // iOS only: the ordinal of PermissionStatus without asking, from any thread. The others need
+    // nothing, GRANTED with the sensor
+    private static int motionPermission0() {
+        return (isAvailable(Sensor.PRESSURE) ? PermissionStatus.GRANTED : PermissionStatus.DENIED).ordinal();
+    }
+
+    private static void setPeriod0(int sensor, int periodMicros) {
+    }
+
+    private static void await0(int timeoutMillis) {
+    }
+
+    private static void close0() {
+    }
+
+}
+
+// see src/main/native/android/mobile_sensors.c and ios/mobile_sensors.m
+@Platforms({Platform.ANDROID.class, Platform.IOS.class})
+@TargetClass(MobileSensors.class)
+final class MobileSensorsSubstitutions {
+
+    @Substitute
+    @CFunction("mobile_sensors_is_available")
+    private static native int isAvailable0(int sensor);
+
+    @Substitute
+    @CFunction("mobile_sensors_set_period")
+    private static native void setPeriod0(int sensor, int periodMicros);
+
+    @Substitute
+    @CFunction("mobile_sensors_await")
+    private static native void await0(int timeoutMillis);
+
+    @Substitute
+    @CFunction("mobile_sensors_read")
+    private static native int read0(VoidPointer records, int capacity);
+
+    @Substitute
+    @CFunction("mobile_sensors_close")
+    private static native void close0();
+
+}
+
+// see src/main/native/ios/mobile_sensors.m
+@Platforms(Platform.IOS.class)
+@TargetClass(MobileSensors.class)
+final class MobileSensorsIos {
+
+    @Substitute
+    @CFunction("mobile_sensors_request_pressure")
+    private static native int requestPressure0();
+
+    @Substitute
+    @CFunction("mobile_sensors_motion_permission")
+    private static native int motionPermission0();
 
 }

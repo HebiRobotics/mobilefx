@@ -12,7 +12,6 @@ import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.util.Duration;
 import org.graalvm.nativeimage.IsolateThread;
-import org.graalvm.nativeimage.Platform.ANDROID;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import us.hebi.mobile.platform.MobilePlatform;
@@ -264,7 +263,7 @@ public final class MobileFxPlatform {
     }
 
     private static void leave() {
-        if (org.graalvm.nativeimage.Platform.includedIn(ANDROID.class)) {
+        if (MobilePlatform.isAndroid()) {
             moveToBack();
         }
     }

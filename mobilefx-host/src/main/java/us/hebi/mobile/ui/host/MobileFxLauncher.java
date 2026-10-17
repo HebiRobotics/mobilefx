@@ -2,10 +2,10 @@ package us.hebi.mobile.ui.host;
 
 import javafx.application.Application;
 import org.graalvm.nativeimage.IsolateThread;
-import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
+import us.hebi.mobile.platform.MobilePlatform;
 
 /**
  * Starts a JavaFX application in a library the host app loaded. The host calls mobile_jfx_launch
@@ -20,12 +20,12 @@ public final class MobileFxLauncher {
      * Sets up glass for the phone and blocks for the lifetime of the application
      */
     private static void launch(Class<? extends Application> applicationClass) {
-        if (Platform.includedIn(Platform.ANDROID.class)) {
+        if (MobilePlatform.isAndroid()) {
             setAndroidProperties();
             AndroidStageBounds.watch();
             TextInput.watch();
             ScreenReader.watch();
-        } else if (Platform.includedIn(Platform.IOS.class)) {
+        } else if (MobilePlatform.isIos()) {
             setIosProperties();
             TextInput.watch();
             ScreenReader.watch();

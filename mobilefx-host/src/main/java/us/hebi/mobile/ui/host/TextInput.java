@@ -22,6 +22,7 @@ import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CDoublePointer;
 import org.graalvm.nativeimage.c.type.CShortPointer;
 import org.graalvm.word.PointerBase;
+import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.ui.controls.MobileTheme.Keys;
 
 /**
@@ -143,7 +144,7 @@ final class TextInput {
         editable = text;
         editable.setOnChanged(TextInput::changed);
         if (editable instanceof ControlText control) {
-            boolean ios = org.graalvm.nativeimage.Platform.includedIn(org.graalvm.nativeimage.Platform.IOS.class);
+            boolean ios = MobilePlatform.isIos();
             control.setWritingTools(ios && typeOf(node) == Keys.TEXT && writingToolsAvailable() != 0 ? TextInput::writingToolsShow : null);
         }
         read();
@@ -270,7 +271,7 @@ final class TextInput {
             return;
         }
         read();
-        boolean ios = org.graalvm.nativeimage.Platform.includedIn(org.graalvm.nativeimage.Platform.IOS.class);
+        boolean ios = MobilePlatform.isIos();
         editable.predicted(selectionEnd, ios ? predictedEnd(typeOf(node), selectionStart, selectionEnd, composingStart, composingEnd) : selectionEnd);
         apply(target, composingStart, composingEnd);
         if (takesSelection(editable, target, selectionStart, selectionEnd)) {

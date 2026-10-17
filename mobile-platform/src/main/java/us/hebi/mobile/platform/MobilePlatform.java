@@ -1,16 +1,18 @@
 package us.hebi.mobile.platform;
 
+import com.oracle.svm.core.annotate.Substitute;
+import com.oracle.svm.core.annotate.TargetClass;
 import com.oracle.svm.core.jdk.SystemPropertiesSupport;
+import org.graalvm.nativeimage.ImageInfo;
 import org.graalvm.nativeimage.IsolateThread;
-import org.graalvm.nativeimage.PinnedObject;
 import org.graalvm.nativeimage.Platform;
+import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CCharPointerPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
@@ -69,34 +71,54 @@ public final class MobilePlatform {
     }
 
     /**
+     * Whether this is an Android image, constant while the image is built
+     */
+    public static boolean isAndroid() {
+        return ImageInfo.inImageCode() && Platform.includedIn(Platform.ANDROID.class);
+    }
+
+    /**
+     * Whether this is an iOS image, constant while the image is built
+     */
+    public static boolean isIos() {
+        return ImageInfo.inImageCode() && Platform.includedIn(Platform.IOS.class);
+    }
+
+    /**
      * App-private storage for temporary files, also java.io.tmpdir: Android's cacheDir, iOS's
-     * NSTemporaryDirectory
+     * NSTemporaryDirectory. java.io.tmpdir on the desktop
      */
     public static Path getTempDirectory() {
-        return tempDirectory;
+        return orProperty(tempDirectory, "java.io.tmpdir");
     }
 
     /**
-     * App-private storage that stays, also user.home: Android's filesDir, iOS's Library
+     * App-private storage that stays, also user.home: Android's filesDir, iOS's Library. user.dir
+     * on the desktop
      */
     public static Path getSupportDirectory() {
-        return supportDirectory;
+        return orProperty(supportDirectory, "user.dir");
     }
 
     /**
-     * App-private storage the system may clear
+     * App-private storage the system may clear, java.io.tmpdir on the desktop
      */
     public static Path getCacheDirectory() {
-        return cacheDirectory;
+        return orProperty(cacheDirectory, "java.io.tmpdir");
     }
 
     /**
      * Storage for the user's files: Documents on iOS, which the Files app shows when the app's
      * Info.plist has UIFileSharingEnabled and LSSupportsOpeningDocumentsInPlace. Android has no
-     * such folder for an app, there it is the support directory
+     * such folder for an app, there it is the support directory. user.home on the desktop
      */
     public static Path getDocumentsDirectory() {
-        return documentsDirectory;
+        return orProperty(documentsDirectory, "user.home");
+    }
+
+    // The desktop's directory until mobile_platform_init sets the phone's
+    private static Path orProperty(Path directory, String property) {
+        return directory != null ? directory : Path.of(System.getProperty(property));
     }
 
     public static AppState getAppState() {
@@ -283,7 +305,7 @@ public final class MobilePlatform {
      * Plays the feedback from any thread. The kinds that an older Android lacks play its nearest
      */
     public static void haptic(Haptic kind) {
-        hapticNative(kind.ordinal());
+        haptic0(kind.ordinal());
     }
 
     /**
@@ -291,10 +313,10 @@ public final class MobilePlatform {
      * on iOS. Not System.nanoTime's
      *
      * @return [ns] now: elapsedRealtimeNanos on Android, which counts deep sleep, and
-     * mach_absolute_time in ns on iOS, which stops while the phone sleeps
+     * mach_absolute_time in ns on iOS, which stops while the phone sleeps. System.nanoTime on the desktop
      */
     public static long clockNanos() {
-        return clockNanosNative();
+        return clockNanos0();
     }
 
     /**
@@ -302,7 +324,7 @@ public final class MobilePlatform {
      * earlier question was denied
      */
     public static void openAppSettings() {
-        openSettings();
+        openAppSettings0();
     }
 
     /**
@@ -313,15 +335,12 @@ public final class MobilePlatform {
      *
      * @param dateStyle null for no date
      * @param timeStyle null for no time
-     * @return an ICU pattern, null on Android and for neither
+     * @return an ICU pattern, null on Android, on the desktop and for neither
      */
     public static String getDateTimePattern(FormatStyle dateStyle, FormatStyle timeStyle) {
-        byte[] chars = new byte[256];
-        int length;
-        try (PinnedObject pinned = PinnedObject.create(chars)) {
-            length = dateTimePattern(styleCode(dateStyle), styleCode(timeStyle), pinned.addressOfArrayElement(0), chars.length);
-        }
-        return length == 0 ? null : new String(chars, 0, length, StandardCharsets.UTF_8);
+        int dateCode = styleCode(dateStyle);
+        int timeCode = styleCode(timeStyle);
+        return CStrings.toJavaString(256, (chars, capacity) -> dateTimePattern0(dateCode, timeCode, chars, capacity));
     }
 
     // NSDateFormatterStyle: none, short, medium, long, full
@@ -344,8 +363,8 @@ public final class MobilePlatform {
      */
     public static void openUrl(String url) {
         Objects.requireNonNull(url, "url");
-        try (CTypeConversion.CCharPointerHolder chars = CTypeConversion.toCString(url)) {
-            launchUrl(chars.get());
+        try (CTypeConversion.CCharPointerHolder chars = CStrings.toCString(url)) {
+            launchUrl0(chars.get());
         }
     }
 
@@ -433,18 +452,19 @@ public final class MobilePlatform {
      *
      * @return GRANTED when all are granted now, otherwise BLOCKED if checkAndroidPermission reads
      * any of them as blocked, else DENIED. Without a question it is completed already, otherwise on
-     * the host's main thread. GRANTED without asking on iOS, which asks when an API is first used
+     * the host's main thread. GRANTED without asking on iOS, which asks when an API is first used,
+     * DENIED on the desktop
      */
     public static CompletableFuture<PermissionStatus> requestAndroidPermissions(String... permissions) {
-        if (!Platform.includedIn(Platform.ANDROID.class)) {
+        if (isIos()) {
             return CompletableFuture.completedFuture(PermissionStatus.GRANTED);
         }
         CompletableFuture<Boolean> granted = new CompletableFuture<>();
         long request = lastPermissionRequest.incrementAndGet();
         permissionRequests.put(request, granted);
         int state;
-        try (CTypeConversion.CCharPointerPointerHolder names = CTypeConversion.toCStrings(permissions)) {
-            state = requestPermissionsNative(names.get(), permissions.length, request);
+        try (CTypeConversion.CCharPointerPointerHolder names = CStrings.toCStrings(permissions)) {
+            state = requestPermissions0(names.get(), permissions.length, request);
         }
         if (state != 0) {
             permissionRequests.remove(request);
@@ -481,15 +501,16 @@ public final class MobilePlatform {
      * the same names for the camera (CAMERA), the microphone (RECORD_AUDIO) and the location
      * (ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION), where not asked yet is denied, asked and
      * denied or restricted is blocked as iOS never asks twice, and any other name is granted, as
-     * requestAndroidPermissions completes. From any thread.
+     * requestAndroidPermissions completes. Any name is denied on the desktop. From any thread.
      */
     public static PermissionStatus checkAndroidPermission(String permission) {
         Objects.requireNonNull(permission, "permission");
-        try (CTypeConversion.CCharPointerHolder name = CTypeConversion.toCString(permission)) {
-            return PermissionStatus.values()[checkPermissionNative(name.get())];
+        try (CTypeConversion.CCharPointerHolder name = CStrings.toCString(permission)) {
+            return PermissionStatus.values()[checkPermission0(name.get())];
         }
     }
 
+    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_init")
     static void init(IsolateThread thread, CCharPointer tmp, CCharPointer files, CCharPointer cache, CCharPointer documents,
                      CCharPointer nativeLibDir) {
@@ -501,11 +522,10 @@ public final class MobilePlatform {
         // System.setProperty does not change
         SystemPropertiesSupport.singleton().initializeProperty("java.io.tmpdir", tempDirectory.toString());
         SystemPropertiesSupport.singleton().initializeProperty("user.home", supportDirectory.toString());
-        if (Platform.includedIn(Platform.IOS.class)) {
-            observe();
-        }
+        observe0();
     }
 
+    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_device")
     static void device(IsolateThread thread, CCharPointer kind, CCharPointer model, CCharPointer os, CCharPointer version) {
         deviceKind = CTypeConversion.toJavaString(kind);
@@ -514,6 +534,7 @@ public final class MobilePlatform {
         osVersion = CTypeConversion.toJavaString(version);
     }
 
+    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_display")
     static void display(IsolateThread thread, int widthPixels, int heightPixels, double density, int isLandscape, int isDark,
                         int isReducedMotion, int isCrossFade) {
@@ -534,6 +555,7 @@ public final class MobilePlatform {
         }
     }
 
+    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_power")
     static void power(IsolateThread thread, double batteryPercent, double batteryCelsius, int thermalCode) {
         ThermalState thermal = ThermalState.of(thermalCode);
@@ -548,6 +570,7 @@ public final class MobilePlatform {
         }
     }
 
+    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_app_state")
     static void appState(IsolateThread thread, int code) {
         AppState state = AppState.of(code);
@@ -559,6 +582,7 @@ public final class MobilePlatform {
 
     // A host that takes the files itself calls it with a copy in the app's own storage, the others
     // leave it to MobileHost.opened and mobile_platform_open_url
+    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_opened")
     static void opened(IsolateThread thread, CCharPointer path) {
         Path file = Path.of(CTypeConversion.toJavaString(path));
@@ -574,6 +598,7 @@ public final class MobilePlatform {
     }
 
     // mobile_platform_open_url on iOS and MobileHost.opened on Android, with a URL that is no file
+    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_opened_url")
     static void openedUrl(IsolateThread thread, CCharPointer chars) {
         String url = CTypeConversion.toJavaString(chars);
@@ -626,6 +651,7 @@ public final class MobilePlatform {
         }
     }
 
+    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_permission_result")
     static void permissionResult(IsolateThread thread, long request, int granted) {
         CompletableFuture<Boolean> result = permissionRequests.remove(request);
@@ -633,38 +659,6 @@ public final class MobilePlatform {
             result.complete(granted != 0);
         }
     }
-
-    // mobile_platform.c: 1 all granted, -1 nobody to ask, 0 the answer comes as mobile_platform_permission_result
-    @CFunction("mobile_platform_request_permissions")
-    private static native int requestPermissionsNative(CCharPointerPointer names, int count, long request);
-
-    // mobile_platform.c and .m: the ordinal of PermissionStatus, from any thread
-    @CFunction("mobile_platform_check_permission")
-    private static native int checkPermissionNative(CCharPointer name);
-
-    // mobile_platform.c and .m: the ordinal of Haptic, from any thread
-    @CFunction("mobile_platform_haptic")
-    private static native void hapticNative(int kind);
-
-    // mobile_platform.c and .m, from any thread
-    @CFunction("mobile_platform_clock_nanos")
-    private static native long clockNanosNative();
-
-    // mobile_platform.c and .m, from any thread
-    @CFunction("mobile_platform_open_app_settings")
-    private static native void openSettings();
-
-    // mobile_platform.c and .m: the length of the UTF-8 pattern written to chars, 0 for none or one longer than capacity
-    @CFunction("mobile_platform_date_time_pattern")
-    private static native int dateTimePattern(int dateStyle, int timeStyle, CCharPointer chars, int capacity);
-
-    // mobile_platform.c and .m, from any thread
-    @CFunction("mobile_platform_launch_url")
-    private static native void launchUrl(CCharPointer url);
-
-    // mobile_platform.m: reports the device and the display on the main thread, the display again when it changes
-    @CFunction("mobile_platform_observe")
-    private static native void observe();
 
     private MobilePlatform() {
     }
@@ -696,5 +690,96 @@ public final class MobilePlatform {
     private static final List<String> urlsBefore = new ArrayList<>(); // as openedBefore
     private static final Map<Long, CompletableFuture<Boolean>> permissionRequests = new ConcurrentHashMap<>();
     private static final AtomicLong lastPermissionRequest = new AtomicLong();
+
+    // ================== NATIVE SECTION ==================
+
+    // Android only: 1 all granted, -1 nobody to ask, 0 the answer comes as mobile_platform_permission_result
+    private static int requestPermissions0(CCharPointerPointer names, int count, long request) {
+        return -1;
+    }
+
+    // The ordinal of PermissionStatus, from any thread
+    private static int checkPermission0(CCharPointer name) {
+        return PermissionStatus.DENIED.ordinal();
+    }
+
+    // From any thread
+    private static long clockNanos0() {
+        return System.nanoTime();
+    }
+
+    // The length of the UTF-8 pattern written to chars, 0 for none or one longer than capacity
+    private static int dateTimePattern0(int dateStyle, int timeStyle, CCharPointer chars, int capacity) {
+        return 0;
+    }
+
+    // The ordinal of Haptic, from any thread
+    private static void haptic0(int kind) {
+    }
+
+    // From any thread
+    private static void openAppSettings0() {
+    }
+
+    // From any thread
+    private static void launchUrl0(CCharPointer url) {
+    }
+
+    // iOS only: reports the device and the display on the main thread, the display again when it changes
+    private static void observe0() {
+    }
+
+}
+
+// see src/main/native/android/mobile_platform.c and ios/mobile_platform.m
+@Platforms({Platform.ANDROID.class, Platform.IOS.class})
+@TargetClass(MobilePlatform.class)
+final class MobilePlatformSubstitutions {
+
+    @Substitute
+    @CFunction("mobile_platform_check_permission")
+    private static native int checkPermission0(CCharPointer name);
+
+    @Substitute
+    @CFunction("mobile_platform_haptic")
+    private static native void haptic0(int kind);
+
+    @Substitute
+    @CFunction("mobile_platform_clock_nanos")
+    private static native long clockNanos0();
+
+    @Substitute
+    @CFunction("mobile_platform_open_app_settings")
+    private static native void openAppSettings0();
+
+    @Substitute
+    @CFunction("mobile_platform_date_time_pattern")
+    private static native int dateTimePattern0(int dateStyle, int timeStyle, CCharPointer chars, int capacity);
+
+    @Substitute
+    @CFunction("mobile_platform_launch_url")
+    private static native void launchUrl0(CCharPointer url);
+
+}
+
+// see src/main/native/android/mobile_platform.c
+@Platforms(Platform.ANDROID.class)
+@TargetClass(MobilePlatform.class)
+final class MobilePlatformAndroid {
+
+    @Substitute
+    @CFunction("mobile_platform_request_permissions")
+    private static native int requestPermissions0(CCharPointerPointer names, int count, long request);
+
+}
+
+// see src/main/native/ios/mobile_platform.m
+@Platforms(Platform.IOS.class)
+@TargetClass(MobilePlatform.class)
+final class MobilePlatformIos {
+
+    @Substitute
+    @CFunction("mobile_platform_observe")
+    private static native void observe0();
 
 }

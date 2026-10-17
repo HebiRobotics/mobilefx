@@ -40,15 +40,6 @@
             <classifier>${javafx.classifier}</classifier>
         </dependency>
         <dependency>
-            <groupId>${javafx.group}</groupId>
-            <artifactId>jfx-static-feature</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>${javafx.group}</groupId>
-            <artifactId>jfx-static-libs</artifactId>
-            <classifier>${javafx.classifier}</classifier>
-        </dependency>
-        <dependency>
             <groupId>org.graalvm.sdk</groupId>
             <artifactId>nativeimage</artifactId>
         </dependency>
@@ -78,5 +69,51 @@
             </plugin>
         </plugins>
     </build>
+
+    <!-- The jfx fork's feature and natives for the images, the desktop JVM needs neither -->
+    <profiles>
+        <profile>
+            <id>android</id>
+            <dependencies>
+                <dependency>
+                    <groupId>${mobile.javafx.group}</groupId>
+                    <artifactId>jfx-static-feature</artifactId>
+                </dependency>
+                <dependency>
+                    <groupId>${mobile.javafx.group}</groupId>
+                    <artifactId>jfx-static-libs</artifactId>
+                    <classifier>${javafx.classifier}</classifier>
+                </dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>ios</id>
+            <dependencies>
+                <dependency>
+                    <groupId>${mobile.javafx.group}</groupId>
+                    <artifactId>jfx-static-feature</artifactId>
+                </dependency>
+                <dependency>
+                    <groupId>${mobile.javafx.group}</groupId>
+                    <artifactId>jfx-static-libs</artifactId>
+                    <classifier>${javafx.classifier}</classifier>
+                </dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>ios-simulator</id>
+            <dependencies>
+                <dependency>
+                    <groupId>${mobile.javafx.group}</groupId>
+                    <artifactId>jfx-static-feature</artifactId>
+                </dependency>
+                <dependency>
+                    <groupId>${mobile.javafx.group}</groupId>
+                    <artifactId>jfx-static-libs</artifactId>
+                    <classifier>${javafx.classifier}</classifier>
+                </dependency>
+            </dependencies>
+        </profile>
+    </profiles>
 
 </project>

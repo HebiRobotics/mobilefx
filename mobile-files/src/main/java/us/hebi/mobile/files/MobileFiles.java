@@ -1,11 +1,16 @@
 package us.hebi.mobile.files;
 
+import com.oracle.svm.core.annotate.Substitute;
+import com.oracle.svm.core.annotate.TargetClass;
 import org.graalvm.nativeimage.IsolateThread;
+import org.graalvm.nativeimage.Platform;
+import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CCharPointerPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
+import us.hebi.mobile.platform.CStrings;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -35,10 +40,10 @@ public final class MobileFiles {
 
     /**
      * @return whether files can be shared and picked. False on Android when the app's manifest
-     * lacks the module's provider, which the generated library's manifest brings
+     * lacks the module's provider, which the generated library's manifest brings, and on the desktop
      */
     public static boolean isAvailable() {
-        return isAvailableNative() != 0;
+        return isAvailable0() != 0;
     }
 
     /**
@@ -58,9 +63,9 @@ public final class MobileFiles {
         for (int i = 0; i < paths.length; i++) {
             paths[i] = files.get(i).toAbsolutePath().toString();
         }
-        try (CTypeConversion.CCharPointerPointerHolder pathChars = CTypeConversion.toCStrings(paths);
-             CTypeConversion.CCharPointerHolder subjectChars = CTypeConversion.toCString(subject == null ? "" : subject)) {
-            shareNative(pathChars.get(), paths.length, subjectChars.get());
+        try (CTypeConversion.CCharPointerPointerHolder pathChars = CStrings.toCStrings(paths);
+             CTypeConversion.CCharPointerHolder subjectChars = CStrings.toCString(subject == null ? "" : subject)) {
+            share0(pathChars.get(), paths.length, subjectChars.get());
         }
     }
 
@@ -72,9 +77,9 @@ public final class MobileFiles {
      */
     public static void shareText(String text, String subject) {
         Objects.requireNonNull(text, "text");
-        try (CTypeConversion.CCharPointerHolder textChars = CTypeConversion.toCString(text);
-             CTypeConversion.CCharPointerHolder subjectChars = CTypeConversion.toCString(subject == null ? "" : subject)) {
-            shareTextNative(textChars.get(), subjectChars.get());
+        try (CTypeConversion.CCharPointerHolder textChars = CStrings.toCString(text);
+             CTypeConversion.CCharPointerHolder subjectChars = CStrings.toCString(subject == null ? "" : subject)) {
+            shareText0(textChars.get(), subjectChars.get());
         }
     }
 
@@ -89,8 +94,8 @@ public final class MobileFiles {
      *                   An empty list takes any file
      * @return the copies, completed on the host's main thread and never exceptionally. A document
      * that could not be copied is left out. Empty on a cancel and when no picker could be shown,
-     * completed already on Android without an activity in front, later on iOS while another
-     * picker is up
+     * completed already on Android without an activity in front and on the desktop, later on iOS
+     * while another picker is up
      */
     public static CompletableFuture<List<Path>> pickFiles(Path directory, List<String> extensions) {
         Objects.requireNonNull(directory, "directory");
@@ -102,9 +107,9 @@ public final class MobileFiles {
         long request = lastPick.incrementAndGet();
         picks.put(request, pick);
         int shown;
-        try (CTypeConversion.CCharPointerHolder directoryChars = CTypeConversion.toCString(directory.toAbsolutePath().toString());
-             CTypeConversion.CCharPointerPointerHolder extensionChars = CTypeConversion.toCStrings(wanted)) {
-            shown = pickNative(directoryChars.get(), extensionChars.get(), wanted.length, request);
+        try (CTypeConversion.CCharPointerHolder directoryChars = CStrings.toCString(directory.toAbsolutePath().toString());
+             CTypeConversion.CCharPointerPointerHolder extensionChars = CStrings.toCStrings(wanted)) {
+            shown = pick0(directoryChars.get(), extensionChars.get(), wanted.length, request);
         }
         if (shown == 0) {
             pickDone(request);
@@ -118,6 +123,7 @@ public final class MobileFiles {
     }
 
     // Upcall on the host's main thread, once per copy and before onPickDone
+    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_files_on_picked")
     static void onPicked(IsolateThread thread, long request, CCharPointer path) {
         Pick pick = picks.get(request);
@@ -126,7 +132,8 @@ public final class MobileFiles {
         }
     }
 
-    // Upcall on the host's main thread, once per pickNative that returned 1
+    // Upcall on the host's main thread, once per pick0 that returned 1
+    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_files_on_pick_done")
     static void onPickDone(IsolateThread thread, long request) {
         pickDone(request);
@@ -139,24 +146,50 @@ public final class MobileFiles {
         }
     }
 
-    // see src/main/native/android/mobile_files.c and ios/mobile_files.m
-    @CFunction("mobile_files_is_available")
-    private static native int isAvailableNative();
-
-    @CFunction("mobile_files_share")
-    private static native void shareNative(CCharPointerPointer paths, int count, CCharPointer subject);
-
-    @CFunction("mobile_files_share_text")
-    private static native void shareTextNative(CCharPointer text, CCharPointer subject);
-
-    // 0 when no picker is shown, onPickDone is not called then
-    @CFunction("mobile_files_pick")
-    private static native int pickNative(CCharPointer directory, CCharPointerPointer extensions, int count, long request);
-
     private MobileFiles() {
     }
 
     private static final Map<Long, Pick> picks = new ConcurrentHashMap<>();
     private static final AtomicLong lastPick = new AtomicLong();
+
+    // ================== NATIVE SECTION ==================
+
+    private static int isAvailable0() {
+        return 0;
+    }
+
+    // 0 when no picker is shown, onPickDone is not called then
+    private static int pick0(CCharPointer directory, CCharPointerPointer extensions, int count, long request) {
+        return 0;
+    }
+
+    private static void share0(CCharPointerPointer paths, int count, CCharPointer subject) {
+    }
+
+    private static void shareText0(CCharPointer text, CCharPointer subject) {
+    }
+
+}
+
+// see src/main/native/android/mobile_files.c and ios/mobile_files.m
+@Platforms({Platform.ANDROID.class, Platform.IOS.class})
+@TargetClass(MobileFiles.class)
+final class MobileFilesSubstitutions {
+
+    @Substitute
+    @CFunction("mobile_files_is_available")
+    private static native int isAvailable0();
+
+    @Substitute
+    @CFunction("mobile_files_share")
+    private static native void share0(CCharPointerPointer paths, int count, CCharPointer subject);
+
+    @Substitute
+    @CFunction("mobile_files_share_text")
+    private static native void shareText0(CCharPointer text, CCharPointer subject);
+
+    @Substitute
+    @CFunction("mobile_files_pick")
+    private static native int pick0(CCharPointer directory, CCharPointerPointer extensions, int count, long request);
 
 }

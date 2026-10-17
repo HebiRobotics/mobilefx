@@ -114,17 +114,12 @@
     </build>
 
     <profiles>
-        <!-- JavaFX from Maven Central on the JVM, see mobilefx-controls -->
+        <!-- The desktop app, which a target profile turns off -->
         <profile>
             <id>desktop</id>
             <activation>
                 <activeByDefault>true</activeByDefault>
             </activation>
-            <properties>
-                <javafx.group>org.openjfx</javafx.group>
-                <javafx.version>${openjfx.version}</javafx.version>
-                <javafx.classifier/>
-            </properties>
             <build>
                 <plugins>
                     <!-- java -jar target/mobilefx-sampler-1.0-SNAPSHOT.jar -->

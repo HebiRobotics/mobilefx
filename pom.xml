@@ -42,13 +42,15 @@
         <android.ndk>${env.ANDROID_NDK_HOME}</android.ndk>
         <android.api>26</android.api>
         <android.jar>${env.ANDROID_HOME}/platforms/android-36/android.jar</android.jar> <!-- for a module's Dalvik classes -->
-        <!-- JavaFX for mobile is not released, scratch/toolchain/platform/install-fx.sh puts the jfx fork's builds into the local repository -->
-        <javafx.group>us.hebi.graalvm.jfx.spike</javafx.group>
-        <javafx.version>27-internal</javafx.version>
-        <javafx.classifier>android</javafx.classifier> <!-- the iOS profiles switch it -->
-        <jfx.static.feature.version>1.1-mobile-weights1</jfx.static.feature.version> <!-- mobile plus bugfixes.IosAdvances and IosFontWeights -->
-        <!-- JavaFX from Maven Central for the modules that also run on the desktop JVM, the version HEBI-Java uses -->
+        <!-- JavaFX from Maven Central on the desktop JVM, the version HEBI-Java uses. The target profiles switch to the jfx fork -->
         <openjfx.version>27</openjfx.version>
+        <javafx.group>org.openjfx</javafx.group>
+        <javafx.version>${openjfx.version}</javafx.version>
+        <javafx.classifier/>
+        <!-- JavaFX for mobile is not released, scratch/toolchain/platform/install-fx.sh puts the jfx fork's builds into the local repository -->
+        <mobile.javafx.group>us.hebi.graalvm.jfx.spike</mobile.javafx.group>
+        <mobile.javafx.version>27-internal</mobile.javafx.version>
+        <jfx.static.feature.version>1.1-mobile-weights1</jfx.static.feature.version> <!-- mobile plus bugfixes.IosAdvances and IosFontWeights -->
         <junit.version>6.1.3</junit.version>
         <!-- what mobilefx-host's MobileFxLauncher sets on the phones, for the test JVM of -Ptouch -->
         <touch.argLine>-Dcom.sun.javafx.touch=true -Dcom.sun.javafx.multiTouch=true -Dcom.sun.javafx.isEmbedded=true -Dcom.sun.javafx.gestures.zoom=true -Dcom.sun.javafx.gestures.rotate=true -Dcom.sun.javafx.gestures.scroll=true</touch.argLine>
@@ -147,14 +149,14 @@
                 <classifier>${javafx.classifier}</classifier>
             </dependency>
             <dependency>
-                <groupId>${javafx.group}</groupId>
+                <groupId>${mobile.javafx.group}</groupId>
                 <artifactId>jfx-static-libs</artifactId>
-                <version>${javafx.version}</version>
+                <version>${mobile.javafx.version}</version>
                 <classifier>${javafx.classifier}</classifier>
                 <scope>runtime</scope>
             </dependency>
             <dependency>
-                <groupId>${javafx.group}</groupId>
+                <groupId>${mobile.javafx.group}</groupId>
                 <artifactId>jfx-static-feature</artifactId>
                 <version>${jfx.static.feature.version}</version>
                 <scope>runtime</scope>
@@ -257,7 +259,7 @@
     </build>
 
     <profiles>
-        <!-- A second run of mobilefx-controls' tests with JavaFX's touch input. Here and not in the module, whose desktop profile it would turn off -->
+        <!-- A second run of mobilefx-controls' tests with JavaFX's touch input -->
         <profile>
             <id>touch</id>
             <properties>
@@ -269,6 +271,9 @@
             <id>android</id>
             <properties>
                 <skipNativeBuild>false</skipNativeBuild>
+                <javafx.group>${mobile.javafx.group}</javafx.group>
+                <javafx.version>${mobile.javafx.version}</javafx.version>
+                <javafx.classifier>android</javafx.classifier>
             </properties>
             <build>
                 <pluginManagement>
@@ -342,6 +347,8 @@
             <id>ios</id>
             <properties>
                 <skipNativeBuild>false</skipNativeBuild>
+                <javafx.group>${mobile.javafx.group}</javafx.group>
+                <javafx.version>${mobile.javafx.version}</javafx.version>
                 <javafx.classifier>ios</javafx.classifier>
             </properties>
             <build>
@@ -389,6 +396,8 @@
             <id>ios-simulator</id>
             <properties>
                 <skipNativeBuild>false</skipNativeBuild>
+                <javafx.group>${mobile.javafx.group}</javafx.group>
+                <javafx.version>${mobile.javafx.version}</javafx.version>
                 <javafx.classifier>ios-simulator</javafx.classifier>
             </properties>
             <build>

@@ -25,10 +25,6 @@
             <artifactId>javafx-controls</artifactId>
             <classifier>${javafx.classifier}</classifier>
         </dependency>
-        <dependency>
-            <groupId>us.hebi.graalvm</groupId>
-            <artifactId>graalvm-static-mobile</artifactId>
-        </dependency>
     </dependencies>
 
     <build>
@@ -43,5 +39,36 @@
             </plugin>
         </plugins>
     </build>
+
+    <!-- The JDK's static libraries an image links, the desktop JVM needs none -->
+    <profiles>
+        <profile>
+            <id>android</id>
+            <dependencies>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>graalvm-static-mobile</artifactId>
+                </dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>ios</id>
+            <dependencies>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>graalvm-static-mobile</artifactId>
+                </dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>ios-simulator</id>
+            <dependencies>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>graalvm-static-mobile</artifactId>
+                </dependency>
+            </dependencies>
+        </profile>
+    </profiles>
 
 </project>

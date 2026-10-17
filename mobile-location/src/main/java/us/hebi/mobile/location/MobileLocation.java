@@ -1,7 +1,10 @@
 package us.hebi.mobile.location;
 
+import com.oracle.svm.core.annotate.Substitute;
+import com.oracle.svm.core.annotate.TargetClass;
 import org.graalvm.nativeimage.IsolateThread;
 import org.graalvm.nativeimage.Platform;
+import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import us.hebi.mobile.platform.MobilePlatform;
@@ -151,10 +154,10 @@ public final class MobileLocation {
 
     /**
      * @return whether the phone has a location at all. Says nothing about the permission or about
-     * the location being switched off in the settings
+     * the location being switched off in the settings. False on the desktop
      */
     public static boolean isAvailable() {
-        return isAvailableNative() != 0;
+        return isAvailable0() != 0;
     }
 
     /**
@@ -162,18 +165,19 @@ public final class MobileLocation {
      * nothing about the permission
      */
     public static boolean isEnabled() {
-        return isEnabledNative() != 0;
+        return isEnabled0() != 0;
     }
 
     /**
      * Whether the location may be started, from any thread. GRANTED on Android with only the
-     * approximate location allowed. BLOCKED on iOS once the user denied it, as iOS asks only once
+     * approximate location allowed. BLOCKED on iOS once the user denied it, as iOS asks only once.
+     * DENIED on the desktop
      */
     public static PermissionStatus checkPermission() {
-        if (!Platform.includedIn(Platform.ANDROID.class)) {
+        if (!MobilePlatform.isAndroid()) {
             return MobilePlatform.checkAndroidPermission(FINE_LOCATION);
         }
-        if (isGrantedNative() != 0) {
+        if (isGranted0() != 0) {
             return PermissionStatus.GRANTED;
         }
         return MobilePlatform.checkAndroidPermission(FINE_LOCATION) == PermissionStatus.BLOCKED
@@ -188,19 +192,22 @@ public final class MobileLocation {
      *
      * @return GRANTED, also with only the approximate location on Android, otherwise what
      * checkPermission() answers after the question. On Android completed already where nobody is
-     * asked, otherwise and on iOS on the host's main thread
+     * asked, otherwise and on iOS on the host's main thread. DENIED already on the desktop
      */
     public static CompletableFuture<PermissionStatus> requestPermission() {
-        if (Platform.includedIn(Platform.ANDROID.class)) {
+        if (MobilePlatform.isAndroid()) {
             // not GRANTED with only the approximate one of the two granted
             return MobilePlatform.requestAndroidPermissions(FINE_LOCATION, COARSE_LOCATION)
-                    .thenApply(both -> both == PermissionStatus.GRANTED || isGrantedNative() != 0 ? PermissionStatus.GRANTED : both);
+                    .thenApply(both -> both == PermissionStatus.GRANTED || isGranted0() != 0 ? PermissionStatus.GRANTED : both);
+        }
+        if (!MobilePlatform.isIos()) {
+            return CompletableFuture.completedFuture(PermissionStatus.DENIED); // the desktop
         }
         CompletableFuture<PermissionStatus> result = new CompletableFuture<>();
         synchronized (requests) {
             requests.add(result);
         }
-        requestNative();
+        request0();
         return result;
     }
 
@@ -240,7 +247,7 @@ public final class MobileLocation {
         if (!isAvailable() || !isEnabled() || checkPermission() != PermissionStatus.GRANTED) {
             return false;
         }
-        startNative();
+        start0();
         return true;
     }
 
@@ -248,10 +255,11 @@ public final class MobileLocation {
      * Does nothing while not running. A fix that is on its way may still reach the listeners
      */
     public static void stop() {
-        stopNative();
+        stop0();
     }
 
     // Upcall on the OS's thread, which the natives attach to the image
+    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_location_on_location")
     static void onLocation(IsolateThread thread, long nanos, long utcMillis, double latitude, double longitude,
                            double altitude, double ellipsoidalAltitude, double horizontalAccuracy,
@@ -291,7 +299,8 @@ public final class MobileLocation {
 
     }
 
-    // Upcall on the main thread of iOS, once per requestNative
+    // Upcall on the main thread of iOS, once per request0
+    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_location_on_request_answered")
     static void onRequestAnswered(IsolateThread thread, int granted) {
         List<CompletableFuture<PermissionStatus>> answered;
@@ -305,27 +314,6 @@ public final class MobileLocation {
         }
     }
 
-    // see src/main/native/android/mobile_location.c and ios/mobile_location.m
-    @CFunction("mobile_location_is_available")
-    private static native int isAvailableNative();
-
-    @CFunction("mobile_location_is_enabled")
-    private static native int isEnabledNative();
-
-    @CFunction("mobile_location_start")
-    private static native void startNative();
-
-    @CFunction("mobile_location_stop")
-    private static native void stopNative();
-
-    // Android only: either of the two permissions
-    @CFunction("mobile_location_is_granted")
-    private static native int isGrantedNative();
-
-    // iOS only: answers with onRequestAnswered
-    @CFunction("mobile_location_request")
-    private static native void requestNative();
-
     private MobileLocation() {
     }
 
@@ -333,5 +321,75 @@ public final class MobileLocation {
     private static final String COARSE_LOCATION = "android.permission.ACCESS_COARSE_LOCATION";
     private static final List<CompletableFuture<PermissionStatus>> requests = new ArrayList<>();
     private static final List<Registration> listeners = new CopyOnWriteArrayList<>();
+
+    // ================== NATIVE SECTION ==================
+
+    private static int isAvailable0() {
+        return 0;
+    }
+
+    private static int isEnabled0() {
+        return 0;
+    }
+
+    // Android only: either of the two permissions
+    private static int isGranted0() {
+        return 0;
+    }
+
+    private static void start0() {
+    }
+
+    private static void stop0() {
+    }
+
+    // iOS only: answers with onRequestAnswered
+    private static void request0() {
+    }
+
+}
+
+// see src/main/native/android/mobile_location.c and ios/mobile_location.m
+@Platforms({Platform.ANDROID.class, Platform.IOS.class})
+@TargetClass(MobileLocation.class)
+final class MobileLocationSubstitutions {
+
+    @Substitute
+    @CFunction("mobile_location_is_available")
+    private static native int isAvailable0();
+
+    @Substitute
+    @CFunction("mobile_location_is_enabled")
+    private static native int isEnabled0();
+
+    @Substitute
+    @CFunction("mobile_location_start")
+    private static native void start0();
+
+    @Substitute
+    @CFunction("mobile_location_stop")
+    private static native void stop0();
+
+}
+
+// see src/main/native/android/mobile_location.c
+@Platforms(Platform.ANDROID.class)
+@TargetClass(MobileLocation.class)
+final class MobileLocationAndroid {
+
+    @Substitute
+    @CFunction("mobile_location_is_granted")
+    private static native int isGranted0();
+
+}
+
+// see src/main/native/ios/mobile_location.m
+@Platforms(Platform.IOS.class)
+@TargetClass(MobileLocation.class)
+final class MobileLocationIos {
+
+    @Substitute
+    @CFunction("mobile_location_request")
+    private static native void request0();
 
 }

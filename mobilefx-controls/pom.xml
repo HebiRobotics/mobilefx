@@ -134,29 +134,4 @@
         </plugins>
     </build>
 
-    <profiles>
-        <!-- JavaFX from Maven Central on the JVM, a target profile keeps the parent's jfx fork -->
-        <profile>
-            <id>desktop</id>
-            <activation>
-                <activeByDefault>true</activeByDefault>
-            </activation>
-            <properties>
-                <javafx.group>org.openjfx</javafx.group>
-                <javafx.version>${openjfx.version}</javafx.version>
-                <javafx.classifier/>
-            </properties>
-        </profile>
-        <!-- activeByDefault counts per pom, so the target profiles have to exist here to turn desktop off -->
-        <profile>
-            <id>android</id>
-        </profile>
-        <profile>
-            <id>ios</id>
-        </profile>
-        <profile>
-            <id>ios-simulator</id>
-        </profile>
-    </profiles>
-
 </project>
