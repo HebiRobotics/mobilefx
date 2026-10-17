@@ -37,8 +37,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -379,9 +382,49 @@ public final class MobileHost {
         return name == null || name.isEmpty() ? "opened-" + index : name.replace('/', '_');
     }
 
-    // MobilePlatform.requestAndroidPermissions in the image, on any of its threads: 1 when all are granted, -1 when
-    // no activity could show the question, 0 when RequestActivity answers later
+    // MobilePermission.android in the image, on any of its threads: 1 when all are granted, -1 when
+    // no activity could show the question, 0 when RequestActivity answers later. One question shows
+    // at a time, the others wait for its answer
     static int requestPermissions(String[] permissions, long request) {
+        synchronized (queuedPermissions) {
+            if (askingPermissions != 0) {
+                queuedPermissions.put(request, permissions);
+                return 0;
+            }
+            askingPermissions = request;
+        }
+        int state = askPermissions(permissions, request);
+        if (state != 0) {
+            askNextPermissions(request);
+        }
+        return state;
+    }
+
+    // After the answer to the question that shows, the next one that waits
+    private static void askNextPermissions(long answered) {
+        long request;
+        String[] permissions;
+        synchronized (queuedPermissions) {
+            if (answered != askingPermissions) {
+                return;
+            }
+            askingPermissions = 0;
+            Iterator<Map.Entry<Long, String[]>> queued = queuedPermissions.entrySet().iterator();
+            if (!queued.hasNext()) {
+                return;
+            }
+            Map.Entry<Long, String[]> next = queued.next();
+            queued.remove();
+            askingPermissions = request = next.getKey();
+            permissions = next.getValue();
+        }
+        int state = askPermissions(permissions, request);
+        if (state != 0) {
+            permissionResult(request, state > 0);
+        }
+    }
+
+    private static int askPermissions(String[] permissions, long request) {
         boolean granted = true;
         for (String permission : permissions) {
             granted &= app.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
@@ -394,14 +437,19 @@ public final class MobileHost {
         for (int i = 0; i < permissions.length; i++) {
             rationales[i] = activity.shouldShowRequestPermissionRationale(permissions[i]);
         }
-        activity.startActivity(new Intent(activity, RequestActivity.class)
-                .putExtra(RequestActivity.PERMISSIONS, permissions)
-                .putExtra(RequestActivity.RATIONALES, rationales)
-                .putExtra(RequestActivity.REQUEST, request));
+        try {
+            activity.startActivity(new Intent(activity, RequestActivity.class)
+                    .putExtra(RequestActivity.PERMISSIONS, permissions)
+                    .putExtra(RequestActivity.RATIONALES, rationales)
+                    .putExtra(RequestActivity.REQUEST, request));
+        } catch (RuntimeException e) { // e.g. no RequestActivity in the app's manifest
+            Log.e(TAG, "could not start the request for " + Arrays.toString(permissions), e);
+            return -1;
+        }
         return 0;
     }
 
-    // MobilePlatform.checkAndroidPermission in the image, on any of its threads: the ordinal of its PermissionStatus.
+    // MobilePermission.android in the image, on any of its threads: the ordinal of its PermissionStatus.
     // Android tells a permission denied for good only by the rationale it stops asking for, which a permission
     // never asked for lacks as well, so RequestActivity remembers the ones it saw go
     static int checkPermission(String permission) {
@@ -489,11 +537,13 @@ public final class MobileHost {
         }
     }
 
-    // A process that Android restarted under the question has no library yet and nobody who waits
+    // A process that Android restarted under the question has no library yet and nobody who waits.
+    // RequestActivity answers once more as it finishes, which no longer counts
     static void permissionResult(long request, boolean granted) {
         if (started) {
             nativePermissionResult(request, granted);
         }
+        askNextPermissions(request);
     }
 
     // The codes of MobilePlatform.AppState in the image, and the Activity natives in the image reach the UI through.
@@ -619,5 +669,7 @@ public final class MobileHost {
     private static int thermalState;
     private static final Map<Long, ActivityResult> activityResults = new HashMap<>();
     private static long lastActivityRequest; // guarded by activityResults
+    private static final Map<Long, String[]> queuedPermissions = new LinkedHashMap<>();
+    private static long askingPermissions; // the request that shows, 0 for none, guarded by queuedPermissions
 
 }

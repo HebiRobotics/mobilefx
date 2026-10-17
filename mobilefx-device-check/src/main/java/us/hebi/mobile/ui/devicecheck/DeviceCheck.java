@@ -15,6 +15,7 @@ import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import us.hebi.mobile.platform.MobilePermission;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.ui.controls.MobileTheme.Appearance;
 import us.hebi.mobile.ui.controls.MobileTheme.Keys;
@@ -68,8 +69,9 @@ public class DeviceCheck extends Application {
             return true;
         });
 
+        // iOS asks when the location is first used
         Button location = new Button("Ask for the location");
-        location.setOnAction(event -> MobilePlatform.requestAndroidPermissions(LOCATION).thenAcceptAsync(status -> {
+        location.setOnAction(event -> MobilePermission.android(LOCATION).request().thenAcceptAsync(status -> {
             location.setText("Location: " + status);
             System.out.println("hellofx: location " + status);
         }, Platform::runLater));

@@ -146,7 +146,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativePow
     mobile_platform_power(mobile_platform_thread(), batteryPercent, batteryCelsius, thermalState);
 }
 
-// MobilePlatform.requestAndroidPermissions in the image calls this directly. The return value is
+// MobilePermission.android in the image calls this directly. The return value is
 // MobileHost.requestPermissions', -1 also when Dalvik could not be reached
 int mobile_platform_request_permissions(char **names, int count, long long request) {
     int attached;
@@ -169,7 +169,7 @@ int mobile_platform_request_permissions(char **names, int count, long long reque
     return state;
 }
 
-// MobilePlatform.checkAndroidPermission in the image calls this directly. The return value is
+// MobilePermission.android in the image calls this directly. The return value is
 // MobileHost.checkPermission's, 1 (denied) also when Dalvik could not be reached
 int mobile_platform_check_permission(char *name) {
     int attached;

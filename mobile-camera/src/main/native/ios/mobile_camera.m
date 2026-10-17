@@ -15,7 +15,7 @@
 void mobile_camera_on_started(void *thread, int width, int height, int fps, int rotationDegrees, int audio);
 void mobile_camera_on_frame(void *thread, long long nanos);
 void mobile_camera_on_failed(void *thread, char *reason);
-void mobile_camera_on_request_answered(void *thread, int microphone, int granted);
+void mobile_platform_permission_result(void *thread, long long request, int granted);
 
 // Substrate 0.0.65 links the Swift overlay libswiftCoreMedia ahead of CoreMedia.framework, so
 // CoreMedia functions bind to the overlay and are NULL on the phone (camera thread jumped to 0).
@@ -280,8 +280,24 @@ int mobile_camera_is_available(void) {
     }
 }
 
-// The answer when the user decided before, otherwise -1 and the answer follows on a queue of AVFoundation
-int mobile_camera_request(int microphone) {
+// The ordinal of PermissionStatus: not determined is DENIED, restricted and denied are BLOCKED
+int mobile_camera_permission(int microphone) {
+    @autoreleasepool { // a thread of the image has none
+        AVAuthorizationStatus status = [AVCaptureDevice authorizationStatusForMediaType:microphone ? AVMediaTypeAudio : AVMediaTypeVideo];
+        switch (status) {
+            case AVAuthorizationStatusAuthorized:
+                return 0;
+            case AVAuthorizationStatusNotDetermined:
+                return 1;
+            default:
+                return 2;
+        }
+    }
+}
+
+// The answer when the user decided before, otherwise -1 and mobile_platform_permission_result follows on a
+// queue of AVFoundation
+int mobile_camera_request(int microphone, long long request) {
     @autoreleasepool { // a thread of the image has none
         AVMediaType media = microphone ? AVMediaTypeAudio : AVMediaTypeVideo;
         AVAuthorizationStatus status = [AVCaptureDevice authorizationStatusForMediaType:media];
@@ -289,7 +305,7 @@ int mobile_camera_request(int microphone) {
             [AVCaptureDevice requestAccessForMediaType:media completionHandler:^(BOOL granted) {
                 void *thread = mobile_platform_thread();
                 if (thread != NULL) {
-                    mobile_camera_on_request_answered(thread, microphone, granted);
+                    mobile_platform_permission_result(thread, request, granted);
                 }
             }];
             return -1;

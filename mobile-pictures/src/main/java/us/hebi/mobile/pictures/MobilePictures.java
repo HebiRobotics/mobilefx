@@ -10,14 +10,13 @@ import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import us.hebi.mobile.platform.CStrings;
+import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.PendingRequests;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * The system's camera app for one picture, which is stored as a JPEG in a directory of the app;
@@ -61,8 +60,7 @@ public final class MobilePictures {
             picture = picture.resolveSibling("picture-" + ++millis + ".jpg");
         }
         CompletableFuture<Path> result = new CompletableFuture<>();
-        long request = lastRequest.incrementAndGet();
-        requests.put(request, result);
+        long request = requests.add(result);
         int shown;
         try (CTypeConversion.CCharPointerHolder pathChars = CStrings.toCString(picture.toString())) {
             shown = takePicture0(pathChars.get(), request);
@@ -90,17 +88,18 @@ public final class MobilePictures {
     private MobilePictures() {
     }
 
-    private static final Map<Long, CompletableFuture<Path>> requests = new ConcurrentHashMap<>();
-    private static final AtomicLong lastRequest = new AtomicLong();
+    private static final PendingRequests<Path> requests = new PendingRequests<>();
 
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
+        MobilePlatform.missingNative();
         return 0;
     }
 
     // 0 when no camera is shown, onPicture is not called then
     private static int takePicture0(CCharPointer path, long request) {
+        MobilePlatform.missingNative();
         return 0;
     }
 

@@ -3,8 +3,12 @@
 
 #import <CoreMotion/CoreMotion.h>
 #import <Foundation/Foundation.h>
+#include "mobile_platform.h"
 #include "mobile_sensors.h"
 #include "sensor_buffer.h"
+
+// Entry point of the image, whose header does not exist yet when this compiles
+void mobile_platform_permission_result(void *thread, long long request, int granted);
 
 static const double STANDARD_GRAVITY = 9.80665; // [m/s^2] per g
 
@@ -161,12 +165,24 @@ void mobile_sensors_close(void) {
     sensor_buffer_clear();
 }
 
-// Main thread only, set while the question shows
+// Main thread only, set while the question shows, and the requests that wait for its answer
 static CMAltimeter *pressureRequest;
+static NSMutableArray<NSNumber *> *pendingRequests;
 
-// The pressure needs Motion & Fitness. 1 allowed, 0 not, -1 while the user has not answered: the
-// system has no call that asks, the first update shows the question
-int mobile_sensors_request_pressure(void) {
+static void answerRequests(int granted) {
+    void *thread = mobile_platform_thread();
+    if (thread != NULL) {
+        for (NSNumber *request in pendingRequests) {
+            mobile_platform_permission_result(thread, request.longLongValue, granted);
+        }
+    }
+    [pendingRequests removeAllObjects];
+}
+
+// The pressure needs Motion & Fitness. 1 allowed, 0 not, otherwise -1 and mobile_platform_permission_result
+// follows on the main thread: the system has no call that asks, the first update shows the question and
+// the first data or error is the answer
+int mobile_sensors_request_pressure(long long request) {
     if (!CMAltimeter.isRelativeAltitudeAvailable) {
         return 0;
     }
@@ -175,6 +191,10 @@ int mobile_sensors_request_pressure(void) {
         return status == CMAuthorizationStatusAuthorized;
     }
     dispatch_async(dispatch_get_main_queue(), ^{
+        if (pendingRequests == nil) {
+            pendingRequests = [NSMutableArray array];
+        }
+        [pendingRequests addObject:@(request)];
         if (pressureRequest != nil) {
             return;
         }
@@ -182,6 +202,8 @@ int mobile_sensors_request_pressure(void) {
         [pressureRequest startRelativeAltitudeUpdatesToQueue:NSOperationQueue.mainQueue withHandler:^(CMAltitudeData *data, NSError *error) {
             [pressureRequest stopRelativeAltitudeUpdates];
             pressureRequest = nil;
+            // an error is CMErrorMotionActivityNotAuthorized after a no, the status decides any other
+            answerRequests(data != nil || CMAltimeter.authorizationStatus == CMAuthorizationStatusAuthorized);
         }];
     });
     return -1;

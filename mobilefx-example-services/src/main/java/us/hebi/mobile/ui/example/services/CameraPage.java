@@ -14,6 +14,7 @@ import us.hebi.mobile.platform.MobilePlatform;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.function.Consumer;
 
 /**
  * mobile-camera: asks for the camera and the microphone, runs the camera with its preview on a
@@ -77,14 +78,14 @@ class CameraPage extends VBox {
                 running = false;
                 MobileCamera.stopRecording();
                 MobileCamera.stopPreview();
-                MobileCamera.setFailureListener(null);
+                MobileCamera.removeFailureListener(failureListener);
                 try {
                     Files.deleteIfExists(file);
                 } catch (IOException e) {
                     System.out.println("services: could not remove " + file + ": " + e);
                 }
             } else {
-                MobileCamera.setFailureListener(failure -> say("camera failed: " + failure), Platform::runLater);
+                MobileCamera.addFailureListener(failureListener, Platform::runLater);
             }
         });
     }
@@ -162,6 +163,7 @@ class CameraPage extends VBox {
     private final Path file = MobilePlatform.getTempDirectory().resolve("camera.mp4");
     private final Label said = new Label();
     private final Region placeholder = new Region();
+    private final Consumer<MobileCamera.Failure> failureListener = failure -> say("camera failed: " + failure);
     private boolean running;
     private Frames frames = new Frames();
 

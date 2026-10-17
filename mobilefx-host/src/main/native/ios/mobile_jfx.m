@@ -149,6 +149,21 @@ void mobile_jfx_frames(int on) {
     displayLink.paused = !on;
 }
 
+// iOS drops the drawable of a GL layer in the background, and glass asks JavaFX for no repaint when the app comes
+// back, so the window stayed white until the first touch changed the scene. Glass's delegate sends the repaint
+static void repaintGlassViews(UIView *view) {
+    static Ivar glassDelegate;
+    if (glassDelegate == NULL) {
+        glassDelegate = class_getInstanceVariable(objc_getClass("GlassViewGL"), "delegate");
+    }
+    if (glassDelegate != NULL && [view isKindOfClass:objc_getClass("GlassViewGL")]) {
+        [object_getIvar(view, glassDelegate) drawRect:view.bounds];
+    }
+    for (UIView *subview in view.subviews) {
+        repaintGlassViews(subview);
+    }
+}
+
 /* Screen */
 
 // Glass takes the screen's visual bounds from UIScreen's applicationFrame, whose height is NaN in an app with a
@@ -487,6 +502,10 @@ void mobile_jfx_observe(void) {
             }
         }];
     }
+    [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil
+                                                     queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
+        repaintGlassViews(glassWindow());
+    }];
     watchTouches(glassWindow());
     watchSafeArea();
     sendSafeArea(YES);

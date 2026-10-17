@@ -3,7 +3,6 @@
 
 #import <UIKit/UIKit.h>
 #import <AudioToolbox/AudioToolbox.h>
-#import <objc/message.h>
 #include <mach/mach_time.h>
 #include <sys/sysctl.h>
 #include "mobile_platform_isolate.h"
@@ -238,35 +237,6 @@ int mobile_platform_date_time_pattern(int dateStyle, int timeStyle, char *chars,
                                    options:0 range:NSMakeRange(0, pattern.length) remainingRange:&remaining];
         return converted && remaining.length == 0 ? (int) length : 0;
     }
-}
-
-// MobilePlatform.checkAndroidPermission in the image calls this directly, from any thread: the ordinal of its
-// PermissionStatus. The classes are looked up by name so that the base links neither AVFoundation nor
-// CoreLocation. An app without them has nothing to ask, as for the names that iOS asks for itself
-int mobile_platform_check_permission(char *name) {
-    NSString *permission = [NSString stringWithUTF8String:name];
-    long status;
-    if ([permission isEqualToString:@"android.permission.CAMERA"] || [permission isEqualToString:@"android.permission.RECORD_AUDIO"]) {
-        Class device = NSClassFromString(@"AVCaptureDevice");
-        if (device == nil) {
-            return 0;
-        }
-        // AVMediaTypeVideo and AVMediaTypeAudio
-        NSString *media = [permission hasSuffix:@"CAMERA"] ? @"vide" : @"soun";
-        status = ((NSInteger (*)(id, SEL, NSString *)) objc_msgSend)(device, NSSelectorFromString(@"authorizationStatusForMediaType:"), media);
-    } else if ([permission isEqualToString:@"android.permission.ACCESS_FINE_LOCATION"]
-               || [permission isEqualToString:@"android.permission.ACCESS_COARSE_LOCATION"]) {
-        Class manager = NSClassFromString(@"CLLocationManager");
-        if (manager == nil) {
-            return 0;
-        }
-        // the class method, deprecated since iOS 14, needs no manager on the main thread
-        status = ((int32_t (*)(id, SEL)) objc_msgSend)(manager, NSSelectorFromString(@"authorizationStatus"));
-    } else {
-        return 0;
-    }
-    // AVAuthorizationStatus and CLAuthorizationStatus: not determined, restricted, denied, then the grants
-    return status == 0 ? 1 : status <= 2 ? 2 : 0;
 }
 
 // MobilePlatform.openUrl in the image calls this directly

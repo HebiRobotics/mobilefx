@@ -5,6 +5,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
+import us.hebi.mobile.camera.MobileCamera;
+import us.hebi.mobile.location.MobileLocation;
 import us.hebi.mobile.platform.MobilePlatform;
 
 /**
@@ -25,11 +27,11 @@ class PlatformPage extends VBox {
         });
 
         Button camera = new Button("Check camera");
-        camera.setOnAction(event -> say("camera " + MobilePlatform.checkAndroidPermission(CAMERA)));
+        camera.setOnAction(event -> say("camera " + MobileCamera.checkPermission()));
         Button location = new Button("Check location");
-        location.setOnAction(event -> say("location " + MobilePlatform.checkAndroidPermission(LOCATION)));
+        location.setOnAction(event -> say("location " + MobileLocation.checkPermission()));
         Button ask = new Button("Ask camera");
-        ask.setOnAction(event -> MobilePlatform.requestAndroidPermissions(CAMERA).thenAcceptAsync(
+        ask.setOnAction(event -> MobileCamera.requestPermission().thenAcceptAsync(
                 status -> say("asked camera, " + status), Platform::runLater));
         Button settings = new Button("Settings");
         settings.setOnAction(event -> {
@@ -49,7 +51,5 @@ class PlatformPage extends VBox {
     private final Label said = new Label();
 
     private static final String URL = "https://www.hebirobotics.com";
-    private static final String CAMERA = "android.permission.CAMERA";
-    private static final String LOCATION = "android.permission.ACCESS_FINE_LOCATION";
 
 }

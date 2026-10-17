@@ -7,14 +7,13 @@ import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
+import us.hebi.mobile.platform.Listeners;
+import us.hebi.mobile.platform.MobilePermission;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.PermissionStatus;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
 
 /**
@@ -175,14 +174,9 @@ public final class MobileLocation {
      */
     public static PermissionStatus checkPermission() {
         if (!MobilePlatform.isAndroid()) {
-            return MobilePlatform.checkAndroidPermission(FINE_LOCATION);
+            return IOS_LOCATION.check();
         }
-        if (isGranted0() != 0) {
-            return PermissionStatus.GRANTED;
-        }
-        return MobilePlatform.checkAndroidPermission(FINE_LOCATION) == PermissionStatus.BLOCKED
-                || MobilePlatform.checkAndroidPermission(COARSE_LOCATION) == PermissionStatus.BLOCKED
-                ? PermissionStatus.BLOCKED : PermissionStatus.DENIED;
+        return isGranted0() != 0 ? PermissionStatus.GRANTED : ANDROID_LOCATION.check();
     }
 
     /**
@@ -191,24 +185,16 @@ public final class MobileLocation {
      * one again while only that is granted.
      *
      * @return GRANTED, also with only the approximate location on Android, otherwise what
-     * checkPermission() answers after the question. On Android completed already where nobody is
-     * asked, otherwise and on iOS on the host's main thread. DENIED already on the desktop
+     * checkPermission() answers after the question. Completed already where nobody is asked and on
+     * the desktop (DENIED), otherwise on the host's main thread
      */
     public static CompletableFuture<PermissionStatus> requestPermission() {
         if (MobilePlatform.isAndroid()) {
             // not GRANTED with only the approximate one of the two granted
-            return MobilePlatform.requestAndroidPermissions(FINE_LOCATION, COARSE_LOCATION)
+            return ANDROID_LOCATION.request()
                     .thenApply(both -> both == PermissionStatus.GRANTED || isGranted0() != 0 ? PermissionStatus.GRANTED : both);
         }
-        if (!MobilePlatform.isIos()) {
-            return CompletableFuture.completedFuture(PermissionStatus.DENIED); // the desktop
-        }
-        CompletableFuture<PermissionStatus> result = new CompletableFuture<>();
-        synchronized (requests) {
-            requests.add(result);
-        }
-        request0();
-        return result;
+        return IOS_LOCATION.request();
     }
 
     /**
@@ -216,7 +202,7 @@ public final class MobileLocation {
      * @param executor runs the listener
      */
     public static void addListener(LocationListener listener, Executor executor) {
-        listeners.add(new Registration(listener, Objects.requireNonNull(executor, "executor")));
+        listeners.add(listener, Objects.requireNonNull(executor, "executor"));
     }
 
     /**
@@ -224,16 +210,11 @@ public final class MobileLocation {
      *                 so it must not block
      */
     public static void addListener(LocationListener listener) {
-        listeners.add(new Registration(listener, null));
+        listeners.add(listener, null);
     }
 
     public static void removeListener(LocationListener listener) {
-        for (Registration registration : listeners) {
-            if (registration.listener.equals(listener)) {
-                listeners.remove(registration);
-                return;
-            }
-        }
+        listeners.remove(listener);
     }
 
     /**
@@ -269,49 +250,7 @@ public final class MobileLocation {
         }
         Location fix = new Location(nanos, utcMillis, latitude, longitude, altitude, ellipsoidalAltitude,
                 horizontalAccuracy, verticalAccuracy, speed, course);
-        for (Registration registration : listeners) {
-            try {
-                registration.deliver(() -> registration.listener.onLocation(fix));
-            } catch (Throwable t) {
-                // the OS's thread has no Java frame below to catch it
-                t.printStackTrace();
-            }
-        }
-    }
-
-    private static final class Registration {
-
-        Registration(LocationListener listener, Executor executor) {
-            this.listener = Objects.requireNonNull(listener, "listener");
-            this.executor = executor;
-        }
-
-        void deliver(Runnable call) {
-            if (executor == null) {
-                call.run();
-            } else {
-                executor.execute(call);
-            }
-        }
-
-        final LocationListener listener;
-        final Executor executor; // null runs it directly
-
-    }
-
-    // Upcall on the main thread of iOS, once per request0
-    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
-    @CEntryPoint(name = "mobile_location_on_request_answered")
-    static void onRequestAnswered(IsolateThread thread, int granted) {
-        List<CompletableFuture<PermissionStatus>> answered;
-        synchronized (requests) {
-            answered = new ArrayList<>(requests);
-            requests.clear();
-        }
-        PermissionStatus status = granted != 0 ? PermissionStatus.GRANTED : checkPermission();
-        for (CompletableFuture<PermissionStatus> request : answered) {
-            request.complete(status);
-        }
+        listeners.deliver(listener -> listener.onLocation(fix));
     }
 
     private MobileLocation() {
@@ -319,32 +258,46 @@ public final class MobileLocation {
 
     private static final String FINE_LOCATION = "android.permission.ACCESS_FINE_LOCATION";
     private static final String COARSE_LOCATION = "android.permission.ACCESS_COARSE_LOCATION";
-    private static final List<CompletableFuture<PermissionStatus>> requests = new ArrayList<>();
-    private static final List<Registration> listeners = new CopyOnWriteArrayList<>();
+    private static final MobilePermission ANDROID_LOCATION = MobilePermission.android(FINE_LOCATION, COARSE_LOCATION);
+    private static final MobilePermission IOS_LOCATION = MobilePermission.of(() -> permission0(), request -> request0(request));
+    private static final Listeners<LocationListener> listeners = new Listeners<>();
 
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
+        MobilePlatform.missingNative();
         return 0;
     }
 
     private static int isEnabled0() {
+        MobilePlatform.missingNative();
         return 0;
     }
 
     // Android only: either of the two permissions
     private static int isGranted0() {
+        MobilePlatform.missingNative();
         return 0;
     }
 
     private static void start0() {
+        MobilePlatform.missingNative();
     }
 
     private static void stop0() {
+        MobilePlatform.missingNative();
     }
 
-    // iOS only: answers with onRequestAnswered
-    private static void request0() {
+    // iOS only: the ordinal of PermissionStatus
+    private static int permission0() {
+        MobilePlatform.missingNative();
+        return PermissionStatus.DENIED.ordinal();
+    }
+
+    // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows
+    private static int request0(long request) {
+        MobilePlatform.missingNative();
+        return 0;
     }
 
 }
@@ -389,7 +342,11 @@ final class MobileLocationAndroid {
 final class MobileLocationIos {
 
     @Substitute
+    @CFunction("mobile_location_permission")
+    private static native int permission0();
+
+    @Substitute
     @CFunction("mobile_location_request")
-    private static native void request0();
+    private static native int request0(long request);
 
 }

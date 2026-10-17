@@ -17,13 +17,9 @@ import java.nio.file.Path;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 /**
@@ -85,6 +81,15 @@ public final class MobilePlatform {
     }
 
     /**
+     * First line of a native's plain-Java stub: throws on a phone, whose image should have linked the native
+     */
+    public static void missingNative() {
+        if (isAndroid() || isIos()) {
+            throw new IllegalStateException("native not linked");
+        }
+    }
+
+    /**
      * App-private storage for temporary files, also java.io.tmpdir: Android's cacheDir, iOS's
      * NSTemporaryDirectory. java.io.tmpdir on the desktop
      */
@@ -130,18 +135,18 @@ public final class MobilePlatform {
      * @param executor runs the listener
      */
     public static void addAppStateListener(Consumer<AppState> listener, Executor executor) {
-        appStateListeners.add(new Registration<>(listener, Objects.requireNonNull(executor, "executor")));
+        appStateListeners.add(listener, Objects.requireNonNull(executor, "executor"));
     }
 
     /**
      * @param listener called with the new state on the platform's thread
      */
     public static void addAppStateListener(Consumer<AppState> listener) {
-        appStateListeners.add(new Registration<>(listener, null));
+        appStateListeners.add(listener, null);
     }
 
     public static void removeAppStateListener(Consumer<AppState> listener) {
-        remove(appStateListeners, listener);
+        appStateListeners.remove(listener);
     }
 
     /**
@@ -228,18 +233,18 @@ public final class MobilePlatform {
      * @param executor runs the listener
      */
     public static void addDisplayListener(Runnable listener, Executor executor) {
-        displayListeners.add(new Registration<>(listener, Objects.requireNonNull(executor, "executor")));
+        displayListeners.add(listener, Objects.requireNonNull(executor, "executor"));
     }
 
     /**
      * @param listener called on the platform's thread, as for addDisplayListener(listener, executor)
      */
     public static void addDisplayListener(Runnable listener) {
-        displayListeners.add(new Registration<>(listener, null));
+        displayListeners.add(listener, null);
     }
 
     public static void removeDisplayListener(Runnable listener) {
-        remove(displayListeners, listener);
+        displayListeners.remove(listener);
     }
 
     /**
@@ -262,18 +267,18 @@ public final class MobilePlatform {
      * @param executor runs the listener
      */
     public static void addPowerListener(Runnable listener, Executor executor) {
-        powerListeners.add(new Registration<>(listener, Objects.requireNonNull(executor, "executor")));
+        powerListeners.add(listener, Objects.requireNonNull(executor, "executor"));
     }
 
     /**
      * @param listener called on the platform's thread, as for addPowerListener(listener, executor)
      */
     public static void addPowerListener(Runnable listener) {
-        powerListeners.add(new Registration<>(listener, null));
+        powerListeners.add(listener, null);
     }
 
     public static void removePowerListener(Runnable listener) {
-        remove(powerListeners, listener);
+        powerListeners.remove(listener);
     }
 
     /**
@@ -380,30 +385,30 @@ public final class MobilePlatform {
      * @param executor runs the listener, also for the files that arrived before
      */
     public static void addFileOpenListener(Consumer<Path> listener, Executor executor) {
-        addFileOpenListener(new Registration<>(listener, Objects.requireNonNull(executor, "executor")));
+        addOpenListener(listener, Objects.requireNonNull(executor, "executor"));
     }
 
     /**
      * @param listener called on the platform's thread, as for addFileOpenListener(listener, executor)
      */
     public static void addFileOpenListener(Consumer<Path> listener) {
-        addFileOpenListener(new Registration<>(listener, null));
+        addOpenListener(listener, null);
     }
 
-    private static void addFileOpenListener(Registration<Consumer<Path>> registration) {
+    private static void addOpenListener(Consumer<Path> listener, Executor executor) {
         List<Path> waiting;
         synchronized (openedBefore) {
-            openListeners.add(registration);
+            openListeners.add(listener, executor);
             waiting = List.copyOf(openedBefore);
             openedBefore.clear();
         }
         for (Path file : waiting) {
-            registration.deliver(() -> registration.listener.accept(file));
+            run(executor, () -> listener.accept(file));
         }
     }
 
     public static void removeFileOpenListener(Consumer<Path> listener) {
-        remove(openListeners, listener);
+        openListeners.remove(listener);
     }
 
     /**
@@ -417,70 +422,38 @@ public final class MobilePlatform {
      * @param executor runs the listener, also for the URLs that arrived before
      */
     public static void addUrlOpenListener(Consumer<String> listener, Executor executor) {
-        addUrlOpenListener(new Registration<>(listener, Objects.requireNonNull(executor, "executor")));
+        addUrlListener(listener, Objects.requireNonNull(executor, "executor"));
     }
 
     /**
      * @param listener called on the platform's thread, as for addUrlOpenListener(listener, executor)
      */
     public static void addUrlOpenListener(Consumer<String> listener) {
-        addUrlOpenListener(new Registration<>(listener, null));
+        addUrlListener(listener, null);
     }
 
-    private static void addUrlOpenListener(Registration<Consumer<String>> registration) {
+    private static void addUrlListener(Consumer<String> listener, Executor executor) {
         List<String> waiting;
         synchronized (urlsBefore) {
-            urlListeners.add(registration);
+            urlListeners.add(listener, executor);
             waiting = List.copyOf(urlsBefore);
             urlsBefore.clear();
         }
         for (String url : waiting) {
-            registration.deliver(() -> registration.listener.accept(url));
+            run(executor, () -> listener.accept(url));
         }
     }
 
     public static void removeUrlOpenListener(Consumer<String> listener) {
-        remove(urlListeners, listener);
+        urlListeners.remove(listener);
     }
 
-    /**
-     * Asks the user for Android runtime permissions by their manifest strings such as
-     * android.permission.CAMERA, which the app's manifest has to list as well (a module's
-     * android-permissions.txt does that). Only what is not granted yet shows a question, over
-     * whichever activity the app has in front. The services' own requests (MobileCamera,
-     * MobileLocation) take care of iOS as well.
-     *
-     * @return GRANTED when all are granted now, otherwise BLOCKED if checkAndroidPermission reads
-     * any of them as blocked, else DENIED. Without a question it is completed already, otherwise on
-     * the host's main thread. GRANTED without asking on iOS, which asks when an API is first used,
-     * DENIED on the desktop
-     */
-    public static CompletableFuture<PermissionStatus> requestAndroidPermissions(String... permissions) {
-        if (isIos()) {
-            return CompletableFuture.completedFuture(PermissionStatus.GRANTED);
+    private static void run(Executor executor, Runnable call) {
+        if (executor == null) {
+            call.run();
+        } else {
+            executor.execute(call);
         }
-        CompletableFuture<Boolean> granted = new CompletableFuture<>();
-        long request = lastPermissionRequest.incrementAndGet();
-        permissionRequests.put(request, granted);
-        int state;
-        try (CTypeConversion.CCharPointerPointerHolder names = CStrings.toCStrings(permissions)) {
-            state = requestPermissions0(names.get(), permissions.length, request);
-        }
-        if (state != 0) {
-            permissionRequests.remove(request);
-            granted.complete(state > 0);
-        }
-        return granted.thenApply(all -> all ? PermissionStatus.GRANTED : checkAndroidPermissions(permissions));
-    }
-
-    // BLOCKED if any is, DENIED otherwise, for permissions that are not all granted
-    private static PermissionStatus checkAndroidPermissions(String... permissions) {
-        for (String permission : permissions) {
-            if (checkAndroidPermission(permission) == PermissionStatus.BLOCKED) {
-                return PermissionStatus.BLOCKED;
-            }
-        }
-        return PermissionStatus.DENIED;
     }
 
     /** What the permission checks and requests answer */
@@ -492,21 +465,17 @@ public final class MobilePlatform {
         BLOCKED
     }
 
-    /**
-     * Whether the app has a permission, so it can tell a question it may ask again from one that
-     * only openAppSettings leaves to the user. On Android a runtime permission by its manifest
-     * string such as android.permission.CAMERA, which reads as blocked once the user denied a
-     * question of requestAndroidPermissions for good. One that was blocked in the system's settings
-     * without a question reads as denied, and a request then completes DENIED without one. iOS takes
-     * the same names for the camera (CAMERA), the microphone (RECORD_AUDIO) and the location
-     * (ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION), where not asked yet is denied, asked and
-     * denied or restricted is blocked as iOS never asks twice, and any other name is granted, as
-     * requestAndroidPermissions completes. Any name is denied on the desktop. From any thread.
-     */
-    public static PermissionStatus checkAndroidPermission(String permission) {
-        Objects.requireNonNull(permission, "permission");
+    // MobilePermission's Android check of one name
+    static PermissionStatus checkPermission(String permission) {
         try (CTypeConversion.CCharPointerHolder name = CStrings.toCString(permission)) {
             return PermissionStatus.values()[checkPermission0(name.get())];
+        }
+    }
+
+    // MobilePermission's Android request, answered as requestPermissions0
+    static int requestPermissions(String[] permissions, long request) {
+        try (CTypeConversion.CCharPointerPointerHolder names = CStrings.toCStrings(permissions)) {
+            return requestPermissions0(names.get(), permissions.length, request);
         }
     }
 
@@ -549,9 +518,7 @@ public final class MobilePlatform {
         reducedMotion = isReducedMotion != 0;
         crossFade = isCrossFade != 0;
         if (changed) {
-            for (Registration<Runnable> registration : displayListeners) {
-                run(registration, registration.listener);
-            }
+            displayListeners.deliver(Runnable::run);
         }
     }
 
@@ -564,9 +531,7 @@ public final class MobilePlatform {
         batteryLevel = batteryPercent;
         thermalState = thermal;
         if (changed) {
-            for (Registration<Runnable> registration : powerListeners) {
-                run(registration, registration.listener);
-            }
+            powerListeners.deliver(Runnable::run);
         }
     }
 
@@ -575,9 +540,7 @@ public final class MobilePlatform {
     static void appState(IsolateThread thread, int code) {
         AppState state = AppState.of(code);
         appState = state;
-        for (Registration<Consumer<AppState>> registration : appStateListeners) {
-            run(registration, () -> registration.listener.accept(state));
-        }
+        appStateListeners.deliver(listener -> listener.accept(state));
     }
 
     // A host that takes the files itself calls it with a copy in the app's own storage, the others
@@ -592,9 +555,7 @@ public final class MobilePlatform {
                 return;
             }
         }
-        for (Registration<Consumer<Path>> registration : openListeners) {
-            run(registration, () -> registration.listener.accept(file));
-        }
+        openListeners.deliver(listener -> listener.accept(file));
     }
 
     // mobile_platform_open_url on iOS and MobileHost.opened on Android, with a URL that is no file
@@ -608,53 +569,14 @@ public final class MobilePlatform {
                 return;
             }
         }
-        for (Registration<Consumer<String>> registration : urlListeners) {
-            run(registration, () -> registration.listener.accept(url));
-        }
+        urlListeners.deliver(listener -> listener.accept(url));
     }
 
-    // The entry points are the host's threads, which have no Java frame below to catch it
-    private static void run(Registration<?> registration, Runnable call) {
-        try {
-            registration.deliver(call);
-        } catch (Throwable t) {
-            t.printStackTrace();
-        }
-    }
-
-    private static final class Registration<T> {
-
-        Registration(T listener, Executor executor) {
-            this.listener = Objects.requireNonNull(listener, "listener");
-            this.executor = executor;
-        }
-
-        void deliver(Runnable call) {
-            if (executor == null) {
-                call.run();
-            } else {
-                executor.execute(call);
-            }
-        }
-
-        final T listener;
-        final Executor executor; // null runs it directly
-
-    }
-
-    private static <T> void remove(List<Registration<T>> registrations, T listener) {
-        for (Registration<T> registration : registrations) {
-            if (registration.listener.equals(listener)) {
-                registrations.remove(registration);
-                return;
-            }
-        }
-    }
-
+    // Answers MobilePermission's requests
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_permission_result")
     static void permissionResult(IsolateThread thread, long request, int granted) {
-        CompletableFuture<Boolean> result = permissionRequests.remove(request);
+        CompletableFuture<Boolean> result = MobilePermission.requests.remove(request);
         if (result != null) {
             result.complete(granted != 0);
         }
@@ -681,48 +603,53 @@ public final class MobilePlatform {
     private static volatile boolean crossFade;
     private static volatile double batteryLevel = Double.NaN;
     private static volatile ThermalState thermalState = ThermalState.NOMINAL;
-    private static final List<Registration<Runnable>> displayListeners = new CopyOnWriteArrayList<>();
-    private static final List<Registration<Consumer<AppState>>> appStateListeners = new CopyOnWriteArrayList<>();
-    private static final List<Registration<Runnable>> powerListeners = new CopyOnWriteArrayList<>();
-    private static final List<Registration<Consumer<Path>>> openListeners = new CopyOnWriteArrayList<>();
+    private static final Listeners<Runnable> displayListeners = new Listeners<>();
+    private static final Listeners<Consumer<AppState>> appStateListeners = new Listeners<>();
+    private static final Listeners<Runnable> powerListeners = new Listeners<>();
+    private static final Listeners<Consumer<Path>> openListeners = new Listeners<>();
     private static final List<Path> openedBefore = new ArrayList<>(); // guarded by itself, as is the first listener's arrival
-    private static final List<Registration<Consumer<String>>> urlListeners = new CopyOnWriteArrayList<>();
+    private static final Listeners<Consumer<String>> urlListeners = new Listeners<>();
     private static final List<String> urlsBefore = new ArrayList<>(); // as openedBefore
-    private static final Map<Long, CompletableFuture<Boolean>> permissionRequests = new ConcurrentHashMap<>();
-    private static final AtomicLong lastPermissionRequest = new AtomicLong();
 
     // ================== NATIVE SECTION ==================
 
     // Android only: 1 all granted, -1 nobody to ask, 0 the answer comes as mobile_platform_permission_result
     private static int requestPermissions0(CCharPointerPointer names, int count, long request) {
+        missingNative();
         return -1;
     }
 
-    // The ordinal of PermissionStatus, from any thread
+    // Android only: the ordinal of PermissionStatus, from any thread
     private static int checkPermission0(CCharPointer name) {
+        missingNative();
         return PermissionStatus.DENIED.ordinal();
     }
 
     // From any thread
     private static long clockNanos0() {
+        missingNative();
         return System.nanoTime();
     }
 
     // The length of the UTF-8 pattern written to chars, 0 for none or one longer than capacity
     private static int dateTimePattern0(int dateStyle, int timeStyle, CCharPointer chars, int capacity) {
+        missingNative();
         return 0;
     }
 
     // The ordinal of Haptic, from any thread
     private static void haptic0(int kind) {
+        missingNative();
     }
 
     // From any thread
     private static void openAppSettings0() {
+        missingNative();
     }
 
     // From any thread
     private static void launchUrl0(CCharPointer url) {
+        missingNative();
     }
 
     // iOS only: reports the device and the display on the main thread, the display again when it changes
@@ -735,10 +662,6 @@ public final class MobilePlatform {
 @Platforms({Platform.ANDROID.class, Platform.IOS.class})
 @TargetClass(MobilePlatform.class)
 final class MobilePlatformSubstitutions {
-
-    @Substitute
-    @CFunction("mobile_platform_check_permission")
-    private static native int checkPermission0(CCharPointer name);
 
     @Substitute
     @CFunction("mobile_platform_haptic")
@@ -766,6 +689,10 @@ final class MobilePlatformSubstitutions {
 @Platforms(Platform.ANDROID.class)
 @TargetClass(MobilePlatform.class)
 final class MobilePlatformAndroid {
+
+    @Substitute
+    @CFunction("mobile_platform_check_permission")
+    private static native int checkPermission0(CCharPointer name);
 
     @Substitute
     @CFunction("mobile_platform_request_permissions")

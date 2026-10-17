@@ -9,7 +9,7 @@
 void mobile_location_on_location(void *thread, long long nanos, long long utcMillis, double latitude, double longitude,
         double altitude, double ellipsoidalAltitude, double horizontalAccuracy, double verticalAccuracy, double speed,
         double heading);
-void mobile_location_on_request_answered(void *thread, int granted);
+void mobile_platform_permission_result(void *thread, long long request, int granted);
 
 // Main thread only
 @interface MobileLocationDelegate : NSObject <CLLocationManagerDelegate>
@@ -17,24 +17,33 @@ void mobile_location_on_request_answered(void *thread, int granted);
 
 static CLLocationManager *locationManager;
 static MobileLocationDelegate *locationDelegate;
-static BOOL requested;
+static NSMutableArray<NSNumber *> *pendingRequests;
 
-static void answerRequest(void) {
-    CLAuthorizationStatus status = locationManager.authorizationStatus;
-    int granted = status == kCLAuthorizationStatusAuthorizedWhenInUse || status == kCLAuthorizationStatusAuthorizedAlways;
+// The class method, deprecated since iOS 14, needs no manager on the main thread
+static CLAuthorizationStatus authorizationStatus(void) {
+    return CLLocationManager.authorizationStatus;
+}
+
+static int isGranted(CLAuthorizationStatus status) {
+    return status == kCLAuthorizationStatusAuthorizedWhenInUse || status == kCLAuthorizationStatusAuthorizedAlways;
+}
+
+static void answerRequests(CLAuthorizationStatus status) {
     void *thread = mobile_platform_thread();
     if (thread != NULL) {
-        mobile_location_on_request_answered(thread, granted);
+        for (NSNumber *request in pendingRequests) {
+            mobile_platform_permission_result(thread, request.longLongValue, isGranted(status));
+        }
     }
+    [pendingRequests removeAllObjects];
 }
 
 @implementation MobileLocationDelegate
 
-// Also called once when the manager is created, so only a decision after a request answers it
+// Also called once when the manager is created, so only a decision answers the requests
 - (void)locationManagerDidChangeAuthorization:(CLLocationManager *)manager {
-    if (requested && manager.authorizationStatus != kCLAuthorizationStatusNotDetermined) {
-        requested = NO;
-        answerRequest();
+    if (pendingRequests.count > 0 && manager.authorizationStatus != kCLAuthorizationStatusNotDetermined) {
+        answerRequests(manager.authorizationStatus);
     }
 }
 
@@ -80,16 +89,33 @@ int mobile_location_is_enabled(void) {
     return CLLocationManager.locationServicesEnabled;
 }
 
-void mobile_location_request(void) {
+// The ordinal of PermissionStatus: not determined is DENIED, restricted and denied are BLOCKED
+int mobile_location_permission(void) {
+    CLAuthorizationStatus status = authorizationStatus();
+    return status == kCLAuthorizationStatusNotDetermined ? 1 : isGranted(status) ? 0 : 2;
+}
+
+// The answer when the user decided before, otherwise -1 and mobile_platform_permission_result follows on
+// the main thread
+int mobile_location_request(long long request) {
+    CLAuthorizationStatus status = authorizationStatus();
+    if (status != kCLAuthorizationStatusNotDetermined) {
+        return isGranted(status);
+    }
     dispatch_async(dispatch_get_main_queue(), ^{
         createLocationManager();
-        if (locationManager.authorizationStatus == kCLAuthorizationStatusNotDetermined) {
-            requested = YES;
+        if (pendingRequests == nil) {
+            pendingRequests = [NSMutableArray array];
+        }
+        [pendingRequests addObject:@(request)];
+        CLAuthorizationStatus current = locationManager.authorizationStatus;
+        if (current == kCLAuthorizationStatusNotDetermined) {
             [locationManager requestWhenInUseAuthorization];
         } else {
-            answerRequest();
+            answerRequests(current);
         }
     });
+    return -1;
 }
 
 void mobile_location_start(void) {

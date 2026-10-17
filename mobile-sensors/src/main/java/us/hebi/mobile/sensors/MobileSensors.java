@@ -8,6 +8,8 @@ import org.graalvm.nativeimage.UnmanagedMemory;
 import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import org.graalvm.nativeimage.c.type.VoidPointer;
+import us.hebi.mobile.platform.MobilePermission;
+import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.PermissionStatus;
 
 import java.nio.ByteBuffer;
@@ -110,36 +112,17 @@ public final class MobileSensors {
      * without one on both
      */
     public static PermissionStatus checkMotionPermission() {
-        return PermissionStatus.values()[motionPermission0()];
+        return MOTION.check();
     }
 
     /**
      * Asks the user for what the pressure needs, Motion and Fitness on iOS. Android needs nothing.
      *
      * @return GRANTED, otherwise what checkMotionPermission() answers after the question. Completed
-     * already unless the user is asked, then on a thread of its own
+     * already unless the user is asked, then on the host's main thread
      */
     public static CompletableFuture<PermissionStatus> requestMotionPermission() {
-        int state = requestPressure0();
-        if (state >= 0) {
-            return CompletableFuture.completedFuture(state > 0 ? PermissionStatus.GRANTED : checkMotionPermission());
-        }
-        // iOS reports no answer, so this polls until there is one. Rare, once per installation
-        return CompletableFuture.supplyAsync(() -> {
-            int answer;
-            while ((answer = requestPressure0()) < 0) {
-                try {
-                    Thread.sleep(REQUEST_POLL_MILLIS);
-                } catch (InterruptedException e) {
-                    return checkMotionPermission();
-                }
-            }
-            return answer > 0 ? PermissionStatus.GRANTED : checkMotionPermission();
-        }, task -> {
-            Thread waiting = new Thread(task, "mobile-sensors-request");
-            waiting.setDaemon(true);
-            waiting.start();
-        });
+        return MOTION.request();
     }
 
     // Copied on write, the pulling thread reads it without the lock
@@ -184,25 +167,27 @@ public final class MobileSensors {
     private static final Object LOCK = new Object();
     private static final int BATCH_RECORDS = 64;
     private static final int AWAIT_MILLIS = 1000;
-    private static final int REQUEST_POLL_MILLIS = 200;
+    private static final MobilePermission MOTION = MobilePermission.of(() -> motionPermission0(), request -> requestPressure0(request));
     private static volatile SampleListener[] listeners = new SampleListener[Sensor.values().length];
     private static Thread thread;
 
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0(int sensor) {
+        MobilePlatform.missingNative();
         return 0;
     }
 
     // Writes up to capacity records and returns their number, fewer than capacity once none are pending
     private static int read0(VoidPointer records, int capacity) {
+        MobilePlatform.missingNative();
         return 0;
     }
 
-    // iOS only: 1 allowed, 0 not, -1 while the user has not answered the question it shows. The
-    // others ask nothing, 0 has the caller answer checkMotionPermission()
-    private static int requestPressure0() {
-        return 0;
+    // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows. The
+    // others ask nothing, allowed with the sensor
+    private static int requestPressure0(long request) {
+        return motionPermission0() == PermissionStatus.GRANTED.ordinal() ? 1 : 0;
     }
 
     // iOS only: the ordinal of PermissionStatus without asking, from any thread. The others need
@@ -212,12 +197,15 @@ public final class MobileSensors {
     }
 
     private static void setPeriod0(int sensor, int periodMicros) {
+        MobilePlatform.missingNative();
     }
 
     private static void await0(int timeoutMillis) {
+        MobilePlatform.missingNative();
     }
 
     private static void close0() {
+        MobilePlatform.missingNative();
     }
 
 }
@@ -256,7 +244,7 @@ final class MobileSensorsIos {
 
     @Substitute
     @CFunction("mobile_sensors_request_pressure")
-    private static native int requestPressure0();
+    private static native int requestPressure0(long request);
 
     @Substitute
     @CFunction("mobile_sensors_motion_permission")

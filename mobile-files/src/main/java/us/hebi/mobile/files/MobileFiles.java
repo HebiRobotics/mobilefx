@@ -11,6 +11,7 @@ import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CCharPointerPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import us.hebi.mobile.platform.CStrings;
+import us.hebi.mobile.platform.MobilePlatform;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -155,18 +156,22 @@ public final class MobileFiles {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
+        MobilePlatform.missingNative();
         return 0;
     }
 
     // 0 when no picker is shown, onPickDone is not called then
     private static int pick0(CCharPointer directory, CCharPointerPointer extensions, int count, long request) {
+        MobilePlatform.missingNative();
         return 0;
     }
 
     private static void share0(CCharPointerPointer paths, int count, CCharPointer subject) {
+        MobilePlatform.missingNative();
     }
 
     private static void shareText0(CCharPointer text, CCharPointer subject) {
+        MobilePlatform.missingNative();
     }
 
 }
