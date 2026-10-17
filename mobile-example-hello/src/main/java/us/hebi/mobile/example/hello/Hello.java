@@ -15,6 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * first (mobile_platform_start on iOS, MobileHost.start on Android), then Swift, dart:ffi or any
  * C host calls the hello_* functions of the generated libhello.h, an Android app its own JNI glue
  * in src/main/native/android. Every thread passes its own handle from mobile_platform_thread().
+ * It uses no JavaFX on purpose, the path for a host with a UI of its own instead of {@code MobileApplication}.
  *
  * @author Florian Enner
  * @since 10 Oct 2026

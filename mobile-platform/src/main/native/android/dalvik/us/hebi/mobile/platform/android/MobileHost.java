@@ -49,7 +49,7 @@ import java.util.UUID;
 /**
  * Starts a native-image built library in an Android app and keeps it informed about the app state
  * and the display.
- * The android profile compiles it into the jar's META-INF/substrate/dalvik/precompiled/classes,
+ * The android profile compiles it into the jar's META-INF/mobile/android/classes,
  * and MobilePackageFeature puts it into the library it writes next to the image.
  *
  * @author Florian Enner

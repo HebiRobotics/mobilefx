@@ -21,6 +21,10 @@
             <artifactId>mobile-platform</artifactId>
         </dependency>
         <dependency>
+            <groupId>us.hebi.mobile.ui</groupId>
+            <artifactId>mobilefx-controls</artifactId>
+        </dependency>
+        <dependency>
             <groupId>${javafx.group}</groupId>
             <artifactId>javafx-base</artifactId>
             <classifier>${javafx.classifier}</classifier>

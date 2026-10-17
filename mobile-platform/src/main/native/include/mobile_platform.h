@@ -64,6 +64,14 @@ void mobile_platform_detach_dalvik(JNIEnv *env, int attached);
 // FindClass on a thread that Dalvik did not start only sees the system classes. Returns a global
 // ref or NULL.
 jclass mobile_platform_load_dalvik_class(const char *className);
+
+// A Dalvik string as the standard UTF-8 that the image reads, since GetStringUTFChars hands out
+// modified UTF-8. NULL for NULL, the caller frees the result.
+char *mobile_platform_utf8_chars(JNIEnv *env, jstring string);
+
+// A Dalvik string from the image's standard UTF-8, since NewStringUTF takes modified UTF-8. Returns
+// a local ref, NULL for NULL.
+jstring mobile_platform_new_string(JNIEnv *env, const char *utf8);
 #endif
 
 #endif

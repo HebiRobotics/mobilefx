@@ -3,6 +3,7 @@
 // the picture on Android's main thread.
 
 #include <jni.h>
+#include <stdlib.h>
 #include "mobile_platform.h"
 
 // Entry points of the image, whose header does not exist yet when this compiles
@@ -48,7 +49,7 @@ int mobile_pictures_take_picture(char *path, long long request) {
     if (dalvikEnv == NULL) {
         return 0;
     }
-    jstring dalvikPath = (*dalvikEnv)->NewStringUTF(dalvikEnv, path);
+    jstring dalvikPath = mobile_platform_new_string(dalvikEnv, path);
     jboolean shown = (*dalvikEnv)->CallStaticBooleanMethod(dalvikEnv, dalvikPicturesClass, id, mobile_platform_context(),
             dalvikPath, (jlong) request);
     if ((*dalvikEnv)->ExceptionCheck(dalvikEnv)) {
@@ -66,9 +67,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_pictures_android_DalvikPictures_nativ
     if (thread == NULL) {
         return;
     }
-    const char *pathChars = path == NULL ? NULL : (*env)->GetStringUTFChars(env, path, NULL);
-    mobile_pictures_on_picture(thread, request, (char *) pathChars);
-    if (pathChars != NULL) {
-        (*env)->ReleaseStringUTFChars(env, path, pathChars);
-    }
+    char *pathChars = mobile_platform_utf8_chars(env, path);
+    mobile_pictures_on_picture(thread, request, pathChars);
+    free(pathChars);
 }

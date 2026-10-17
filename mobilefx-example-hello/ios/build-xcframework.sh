@@ -54,9 +54,9 @@ MAP
 </plist>
 PLIST
     # What the modules ask for in the app's Info.plist, as one file to copy from
-    sh mobile-platform/ios/merge-info-plist.sh $T/attach/ios $T/attach/ios/Info.plist.sample > /dev/null
-    # MobilePackageFeature rewrites target/attach/ios per image, the optional merge phase of the Xcode project reads this copy
-    if [ -d $T/attach/ios ]; then cp -R $T/attach/ios "$OUT/$SDK/attach"; fi
+    sh mobile-platform/ios/merge-info-plist.sh $T/mobile/ios $T/mobile/ios/Info.plist.sample > /dev/null
+    # MobilePackageFeature rewrites target/mobile/ios per image, the optional merge phase of the Xcode project reads this copy
+    if [ -d $T/mobile/ios ]; then cp -R $T/mobile/ios "$OUT/$SDK/mobile"; fi
 done
 xcodebuild -create-xcframework \
     -framework "$OUT/iphoneos/HelloFx.framework" \

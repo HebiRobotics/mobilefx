@@ -1,18 +1,18 @@
 #!/bin/sh
-# Compiles a module's src/main/native/{common,<os>}/*.{c,m} into <classes dir>/native/<os>/lib<name>.a,
+# Compiles a module's src/main/native/{common,<os>}/*.{c,m} into <classes dir>/META-INF/mobile/<os>/lib<name>.a,
 # where MobileLinkFeature finds it on the class path and links it into the image. The name is the artifact
 # id with underscores. The target profiles of the parent pom run it for every module, one without
 # native sources is skipped. The simulator compiles the ios directory.
 # On Android the Java sources under src/main/native/android/dalvik, the classes that run in Dalvik,
-# are compiled against android.jar into <classes dir>/META-INF/substrate/dalvik/precompiled/classes,
-# the place of the Attach jar layout, which MobilePackageFeature takes them from.
+# are compiled against android.jar into <classes dir>/META-INF/mobile/android/classes, which
+# MobilePackageFeature takes them from.
 # usage: natives.sh android|ios|ios-simulator <module dir> <classes dir> <artifact id>
 # Android needs ANDROID_NDK_HOME (and ANDROID_API, 26 by default), for Dalvik classes also ANDROID_JAR
 # and JAVA_HOME. iOS needs JAVA_HOME for jni.h.
 set -e
 OS=$1
 MODULE=$2
-OUT=$3/native/$OS
+OUT=$3/META-INF/mobile/$OS
 NAME=$(echo "$4" | tr - _)
 ROOT=$(cd "$(dirname "$0")" && pwd)
 NATIVE=$MODULE/src/main/native
@@ -22,11 +22,11 @@ if [ "$OS" = android ] && [ -d "$NATIVE/android/dalvik" ]; then
         echo "$4 has Dalvik classes, which need ANDROID_JAR (or -Dandroid.jar) to point at an SDK platform's android.jar" >&2
         exit 1
     fi
-    DALVIK=$3/META-INF/substrate/dalvik/precompiled/classes
+    DALVIK=$3/META-INF/mobile/android/classes
     rm -rf "$DALVIK"
     mkdir -p "$DALVIK"
     # The base's classes are there for the modules. Java 8 is the newest level javac takes a boot class path for
-    BASE=$ROOT/mobile-platform/target/classes/META-INF/substrate/dalvik/precompiled/classes
+    BASE=$ROOT/mobile-platform/target/classes/META-INF/mobile/android/classes
     "$JAVA_HOME/bin/javac" -source 8 -target 8 -Xlint:-options -bootclasspath "$ANDROID_JAR" -classpath "$BASE" \
         -d "$DALVIK" $(find "$NATIVE/android/dalvik" -name '*.java')
     echo "built $DALVIK"

@@ -11,7 +11,8 @@ import javafx.stage.Screen;
 import javafx.stage.Stage;
 
 /**
- * The smallest MobileFX app: a label and a button that counts its taps.
+ * The smallest MobileFX app: a label and a button that counts its taps. It stays a plain {@link Application} on purpose,
+ * the path without {@link us.hebi.mobile.ui.host.MobileApplication} and its theme.
  *
  * @author Florian Enner
  * @since 16 Oct 2026

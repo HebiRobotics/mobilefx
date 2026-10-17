@@ -3,6 +3,7 @@
 // image per frame sent to the recorder.
 
 #include <jni.h>
+#include <stdlib.h>
 #include <time.h>
 #include "mobile_platform.h"
 
@@ -95,7 +96,7 @@ int mobile_camera_start_recording(char *path, int fps, int audio) {
         return 1;
     }
     // the path string has to live in Dalvik
-    jstring dalvikPath = (*dalvikEnv)->NewStringUTF(dalvikEnv, path);
+    jstring dalvikPath = mobile_platform_new_string(dalvikEnv, path);
     jboolean running = (*dalvikEnv)->CallStaticBooleanMethod(dalvikEnv, dalvikCameraClass, id, dalvikPath,
             (jint) fps, (jboolean) audio);
     (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikPath);
@@ -142,9 +143,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_android_DalvikCamera_nativeFai
     if (thread == NULL) {
         return;
     }
-    const char *reasonChars = reason == NULL ? NULL : (*env)->GetStringUTFChars(env, reason, NULL);
-    mobile_camera_on_failed(thread, (char *) reasonChars);
-    if (reasonChars != NULL) {
-        (*env)->ReleaseStringUTFChars(env, reason, reasonChars);
-    }
+    char *reasonChars = mobile_platform_utf8_chars(env, reason);
+    mobile_camera_on_failed(thread, reasonChars);
+    free(reasonChars);
 }

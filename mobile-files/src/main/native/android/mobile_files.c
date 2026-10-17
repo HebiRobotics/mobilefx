@@ -3,6 +3,7 @@
 // picked copies on Android's main thread.
 
 #include <jni.h>
+#include <stdlib.h>
 #include "mobile_platform.h"
 
 // Entry points of the image, whose header does not exist yet when this compiles
@@ -33,7 +34,7 @@ static jobjectArray toDalvikArray(JNIEnv *dalvikEnv, char **strings, int count) 
     jclass stringClass = (*dalvikEnv)->FindClass(dalvikEnv, "java/lang/String");
     jobjectArray result = (*dalvikEnv)->NewObjectArray(dalvikEnv, count, stringClass, NULL);
     for (int i = 0; i < count; i++) {
-        jstring dalvikString = (*dalvikEnv)->NewStringUTF(dalvikEnv, strings[i]);
+        jstring dalvikString = mobile_platform_new_string(dalvikEnv, strings[i]);
         (*dalvikEnv)->SetObjectArrayElement(dalvikEnv, result, i, dalvikString);
         (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikString);
     }
@@ -63,7 +64,7 @@ void mobile_files_share(char **paths, int count, char *subject) {
         return;
     }
     jobjectArray dalvikPaths = toDalvikArray(dalvikEnv, paths, count);
-    jstring dalvikSubject = (*dalvikEnv)->NewStringUTF(dalvikEnv, subject);
+    jstring dalvikSubject = mobile_platform_new_string(dalvikEnv, subject);
     (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, dalvikFilesClass, id, dalvikPaths, dalvikSubject);
     (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikSubject);
     (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikPaths);
@@ -78,8 +79,8 @@ void mobile_files_share_text(char *text, char *subject) {
     if (dalvikEnv == NULL) {
         return;
     }
-    jstring dalvikText = (*dalvikEnv)->NewStringUTF(dalvikEnv, text);
-    jstring dalvikSubject = (*dalvikEnv)->NewStringUTF(dalvikEnv, subject);
+    jstring dalvikText = mobile_platform_new_string(dalvikEnv, text);
+    jstring dalvikSubject = mobile_platform_new_string(dalvikEnv, subject);
     (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, dalvikFilesClass, id, dalvikText, dalvikSubject);
     (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikSubject);
     (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikText);
@@ -94,7 +95,7 @@ int mobile_files_pick(char *directory, char **extensions, int count, long long r
     if (dalvikEnv == NULL) {
         return 0;
     }
-    jstring dalvikDirectory = (*dalvikEnv)->NewStringUTF(dalvikEnv, directory);
+    jstring dalvikDirectory = mobile_platform_new_string(dalvikEnv, directory);
     jobjectArray dalvikExtensions = toDalvikArray(dalvikEnv, extensions, count);
     jboolean shown = (*dalvikEnv)->CallStaticBooleanMethod(dalvikEnv, dalvikFilesClass, id, mobile_platform_context(),
             dalvikDirectory, dalvikExtensions, (jlong) request);
@@ -114,9 +115,9 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_files_android_DalvikFiles_nativePicke
     if (thread == NULL) {
         return;
     }
-    const char *pathChars = (*env)->GetStringUTFChars(env, path, NULL);
-    mobile_files_on_picked(thread, request, (char *) pathChars);
-    (*env)->ReleaseStringUTFChars(env, path, pathChars);
+    char *pathChars = mobile_platform_utf8_chars(env, path);
+    mobile_files_on_picked(thread, request, pathChars);
+    free(pathChars);
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobile_files_android_DalvikFiles_nativePickDone(

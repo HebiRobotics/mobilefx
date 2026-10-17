@@ -1,6 +1,5 @@
 package us.hebi.mobile.ui.sampler;
 
-import javafx.application.Application;
 import javafx.event.ActionEvent;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -15,20 +14,16 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.stage.Stage;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.ui.controls.MobileFXML;
-import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
-import us.hebi.mobile.ui.controls.MobileTheme.Keys;
 import us.hebi.mobile.ui.controls.Motion;
 import us.hebi.mobile.ui.controls.PullToRefresh;
 import us.hebi.mobile.ui.controls.SceneMenu;
 import us.hebi.mobile.ui.controls.Scrolling;
 import us.hebi.mobile.ui.controls.Shell;
-import us.hebi.mobile.ui.controls.TouchSamples;
-import us.hebi.mobile.ui.host.KeyboardType;
+import us.hebi.mobile.ui.host.MobileApplication;
 import us.hebi.mobile.ui.host.MobileFxPlatform;
 
 import java.time.LocalDateTime;
@@ -47,7 +42,7 @@ import java.util.Locale;
  * @author Florian Enner
  * @since 11 Oct 2026
  */
-public class MobileSampler extends Application {
+public class MobileSampler extends MobileApplication {
 
     // the native image's main class, the host launches it by name
     public static void main(String[] args) {
@@ -55,25 +50,12 @@ public class MobileSampler extends Application {
     }
 
     @Override
-    public void start(Stage stage) {
-        MobileTheme.setSystemDark(MobileFxPlatform.darkProperty());
-        MobileTheme.setSystemAppDark(MobileFxPlatform::setAppDark);
-        MobileTheme.setSystemReducedMotion(MobileFxPlatform.reducedMotionProperty());
-        MobileTheme.setSystemCrossFade(MobileFxPlatform.crossFadeProperty());
-        MobileTheme.setSystemSafeArea(MobileFxPlatform.safeAreaProperty());
-        MobileTheme.setSystemTouch(() -> {
-            var touch = MobileFxPlatform.getTouch();
-            return new TouchSamples(touch.liftNanos(), touch.nanos(), touch.x(), touch.y());
-        });
-        MobileTheme.setSystemKeyboard((node, keys) -> MobileFxPlatform.setKeyboardType(node, keyboardType(keys)));
-        MobileTheme.setSystemFocusWithoutKeyboard(MobileFxPlatform::focusWithoutKeyboard);
-        MobileTheme.setSystemDateTimePatterns(MobilePlatform::getDateTimePattern);
-        // logged for the device scripts, which cannot feel it
+    protected void start(MobileRoot root) {
+        // replaces the base's, logged for the device scripts, which cannot feel it
         MobileTheme.setSystemHaptics(kind -> {
             System.out.println("sampler: haptic " + kind);
             MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name()));
         });
-        MobileTheme.install();
         if (FxmlPage.ON) {
             MobileFXML.enableReflection();
         }
@@ -86,14 +68,14 @@ public class MobileSampler extends Application {
         // the frame keeps out of the system's bars, so a scrim dims the whole screen.
         var frame = new BorderPane();
         frame.paddingProperty().bind(MobileFxPlatform.safeAreaProperty());
-        var area = new MobileRoot(frame);
+        root.setContent(frame);
 
         var pages = PagePicker.create();
         pages.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) -> {
             // not a group's title, which the keys can reach
             if (selected instanceof SamplerPages.SamplerPage sample) {
                 show(sample.create(), page, scroll, frame);
-                area.setContent(SamplerPages.screen(frame, sample));
+                root.setContent(SamplerPages.screen(frame, sample));
             }
         });
         var spacer = new Region();
@@ -110,14 +92,10 @@ public class MobileSampler extends Application {
         frame.setTop(bar);
         frame.setCenter(scroll);
 
-        var scene = new Scene(area);
-        stage.setScene(scene);
-        stage.show();
-        MobileFxPlatform.setBackHandler(() -> Sampler.back(area));
+        MobileFxPlatform.setBackHandler(() -> Sampler.back(root));
+        // a page whose overlays show from the start has a root of its own
         MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) -> {
-            area.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve());
-            // a page whose overlays show from the start has a root of its own
-            if (area.lookup(".shell") instanceof Shell shell && MobileRoot.of(shell) != area) {
+            if (root.lookup(".shell") instanceof Shell shell && MobileRoot.of(shell) != root) {
                 MobileRoot.of(shell).setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve());
             }
         });
@@ -125,27 +103,11 @@ public class MobileSampler extends Application {
         CssReload.start(MobilePlatform.getFilesDirectory().resolve("theme"));
         pages.getSelectionModel().select(PagePicker.page(pages, 0));
 
+        var scene = root.getScene();
         scene.getPreferences().colorSchemeProperty().addListener(obs -> log(scene));
         scene.getPreferences().reducedMotionProperty().addListener(obs -> log(scene));
         log(scene);
         logLocale();
-    }
-
-    // The platform library's keyboard for what a control takes, null for its default. A date keeps the text
-    // keyboard on Android: Samsung's date keypad has digits only, without the separator of the date (S20)
-    private static KeyboardType keyboardType(Keys keys) {
-        if (keys == null) {
-            return null;
-        }
-        return switch (keys) {
-            case NUMBER -> KeyboardType.NUMBER;
-            case DECIMAL -> KeyboardType.DECIMAL;
-            case SIGNED_DECIMAL -> KeyboardType.SIGNED_DECIMAL;
-            case DATE -> MobileOs.family() == MobileOs.IOS ? KeyboardType.DATE : null;
-            case ONE_TIME_CODE -> KeyboardType.ONE_TIME_CODE;
-            case PHONE -> KeyboardType.PHONE;
-            case CHARACTERS -> KeyboardType.CHARACTERS;
-        };
     }
 
     // A page with a shell fills the area below the bar as an app's would, instead of the desktop's

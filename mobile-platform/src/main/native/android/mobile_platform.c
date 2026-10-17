@@ -4,6 +4,8 @@
 #include <jni.h>
 #include <pthread.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 #include <android/log.h>
 #include "mobile_platform_isolate.h"
@@ -106,16 +108,16 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativePer
 
 JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeOpened(
         JNIEnv *env, jclass type, jstring path) {
-    const char *pathChars = (*env)->GetStringUTFChars(env, path, NULL);
-    mobile_platform_opened(mobile_platform_thread(), (char *) pathChars);
-    (*env)->ReleaseStringUTFChars(env, path, pathChars);
+    char *pathChars = mobile_platform_utf8_chars(env, path);
+    mobile_platform_opened(mobile_platform_thread(), pathChars);
+    free(pathChars);
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeOpenedUrl(
         JNIEnv *env, jclass type, jstring url) {
-    const char *urlChars = (*env)->GetStringUTFChars(env, url, NULL);
-    mobile_platform_opened_url(mobile_platform_thread(), (char *) urlChars);
-    (*env)->ReleaseStringUTFChars(env, url, urlChars);
+    char *urlChars = mobile_platform_utf8_chars(env, url);
+    mobile_platform_opened_url(mobile_platform_thread(), urlChars);
+    free(urlChars);
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeDevice(
@@ -304,5 +306,100 @@ jclass mobile_platform_load_dalvik_class(const char *className) {
     jobject loaded = (*env)->CallObjectMethod(env, loader, loadClass, name);
     jclass result = (*env)->ExceptionCheck(env) ? NULL : (*env)->NewGlobalRef(env, loaded);
     mobile_platform_detach_dalvik(env, attached);
+    return result;
+}
+
+// An unpaired surrogate becomes U+FFFD. At most 3 bytes per UTF-16 unit
+char *mobile_platform_utf8_chars(JNIEnv *env, jstring string) {
+    if (string == NULL) {
+        return NULL;
+    }
+    jsize length = (*env)->GetStringLength(env, string);
+    const jchar *chars = (*env)->GetStringChars(env, string, NULL);
+    if (chars == NULL) {
+        return NULL;
+    }
+    char *result = malloc((size_t) length * 3 + 1);
+    if (result == NULL) {
+        (*env)->ReleaseStringChars(env, string, chars);
+        return NULL;
+    }
+    unsigned char *out = (unsigned char *) result;
+    for (jsize i = 0; i < length; i++) {
+        unsigned int c = chars[i];
+        if (c >= 0xD800 && c <= 0xDBFF && i + 1 < length && chars[i + 1] >= 0xDC00 && chars[i + 1] <= 0xDFFF) {
+            c = 0x10000 + ((c - 0xD800) << 10) + (chars[++i] - 0xDC00);
+        } else if (c >= 0xD800 && c <= 0xDFFF) {
+            c = 0xFFFD;
+        }
+        if (c < 0x80) {
+            *out++ = c;
+        } else if (c < 0x800) {
+            *out++ = 0xC0 | (c >> 6);
+            *out++ = 0x80 | (c & 0x3F);
+        } else if (c < 0x10000) {
+            *out++ = 0xE0 | (c >> 12);
+            *out++ = 0x80 | ((c >> 6) & 0x3F);
+            *out++ = 0x80 | (c & 0x3F);
+        } else {
+            *out++ = 0xF0 | (c >> 18);
+            *out++ = 0x80 | ((c >> 12) & 0x3F);
+            *out++ = 0x80 | ((c >> 6) & 0x3F);
+            *out++ = 0x80 | (c & 0x3F);
+        }
+    }
+    *out = '\0';
+    (*env)->ReleaseStringChars(env, string, chars);
+    return result;
+}
+
+// A malformed sequence becomes one U+FFFD. At most one UTF-16 unit per byte
+jstring mobile_platform_new_string(JNIEnv *env, const char *utf8) {
+    if (utf8 == NULL) {
+        return NULL;
+    }
+    jchar *chars = malloc((strlen(utf8) + 1) * sizeof(jchar));
+    if (chars == NULL) {
+        return NULL;
+    }
+    jsize length = 0;
+    const unsigned char *in = (const unsigned char *) utf8;
+    while (*in != '\0') {
+        unsigned int c = *in++;
+        unsigned int min = 0;
+        int extra = 0;
+        if (c >= 0xC2 && c <= 0xDF) {
+            c &= 0x1F;
+            min = 0x80;
+            extra = 1;
+        } else if (c >= 0xE0 && c <= 0xEF) {
+            c &= 0x0F;
+            min = 0x800;
+            extra = 2;
+        } else if (c >= 0xF0 && c <= 0xF4) {
+            c &= 0x07;
+            min = 0x10000;
+            extra = 3;
+        } else if (c >= 0x80) {
+            c = 0xFFFD;
+        }
+        int count = 0;
+        while (count < extra && (in[count] & 0xC0) == 0x80) {
+            c = (c << 6) | (in[count] & 0x3F);
+            count++;
+        }
+        in += count;
+        if (count < extra || c < min || c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF)) {
+            c = 0xFFFD;
+        }
+        if (c >= 0x10000) {
+            chars[length++] = 0xD800 + ((c - 0x10000) >> 10);
+            chars[length++] = 0xDC00 + ((c - 0x10000) & 0x3FF);
+        } else {
+            chars[length++] = c;
+        }
+    }
+    jstring result = (*env)->NewString(env, chars, length);
+    free(chars);
     return result;
 }

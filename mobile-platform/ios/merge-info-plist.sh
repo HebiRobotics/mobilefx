@@ -3,7 +3,7 @@
 # by MobilePackageFeature, directory in $1) to the property list in $2, which is created when missing.
 # Top-level keys only, whole values; a key that the list already has is kept.
 # Without $2 it is the built app's Info.plist, for an optional Xcode Run Script phase:
-#   sh "$SRCROOT/<path>/merge-info-plist.sh" "$SRCROOT/<image dir>/ios/$PLATFORM_NAME/attach"
+#   sh "$SRCROOT/<path>/merge-info-plist.sh" "$SRCROOT/<image dir>/ios/$PLATFORM_NAME/mobile"
 set -e
 PLIST="${2:-$TARGET_BUILD_DIR/$INFOPLIST_PATH}"
 FORMAT=xml1

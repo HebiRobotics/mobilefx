@@ -24,12 +24,12 @@ import java.util.zip.ZipFile;
 
 /**
  * Links the app's native shims into the shared library native-image builds for Android or iOS.
- * Every native/&lt;os&gt;/lib&lt;name&gt;.a on the class path, as in the Attach jar layout,
- * becomes part of the image. The image calls into them through @CFunction, their JNI functions
- * are for ART on Android. The archives are linked whole, because the host calls into them as
- * well (JNI functions of its own, Objective-C classes), and their JNI symbols are exported, as are
- * the functions of mobile_platform.h that a host calls. iOS simulator builds take the archives
- * from native/ios-simulator.
+ * Every META-INF/mobile/&lt;os&gt;/lib&lt;name&gt;.a on the class path becomes part of the image.
+ * The image calls into them through @CFunction, their JNI functions are for ART on Android. The
+ * archives are linked whole, because the host calls into them as well (JNI functions of its own,
+ * Objective-C classes), and their JNI symbols are exported, as are the functions of
+ * mobile_platform.h that a host calls. iOS simulator builds take the archives from
+ * META-INF/mobile/ios-simulator.
  * <p>
  * Activated with --features=us.hebi.mobile.platform.MobileLinkFeature, so Substrate builds of
  * the same jars do not see it. Named in --features, not API.
@@ -49,7 +49,7 @@ public class MobileLinkFeature implements Feature {
     @Override
     public void duringSetup(DuringSetupAccess access) {
         Path directory = ImageSingletons.lookup(NativeLibraries.class).tempDirectory.resolve("shims");
-        String nativeDirectory = "native/" + osDirectory() + "/";
+        String nativeDirectory = "META-INF/mobile/" + osDirectory() + "/";
         for (Path entry : access.getApplicationClassPath()) {
             extractArchives(entry, nativeDirectory, directory);
         }
