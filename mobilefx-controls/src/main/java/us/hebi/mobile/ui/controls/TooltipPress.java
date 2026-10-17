@@ -99,7 +99,7 @@ final class TooltipPress {
         if (inScene != null) {
             var tooltip = inScene;
             inScene = null;
-            tooltip.hide();
+            tooltip.dismiss();
         }
     }
 

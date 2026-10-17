@@ -62,7 +62,7 @@ public class Snackbar extends StackPane {
         bar.setMaxHeight(Region.USE_PREF_SIZE);
         bar.getChildren().add(message);
         getChildren().add(bar);
-        Gestures.install(bar).onSwipe(swipe -> close());
+        Gestures.install(bar).onSwipe(swipe -> hide());
         // Material's pauseTimeout and restoreTimeoutIfPaused, which starts the duration over
         bar.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
             if (timeout.isPending()) {
@@ -101,7 +101,7 @@ public class Snackbar extends StackPane {
         var button = Gestures.buttonLabel(text);
         button.getStyleClass().addAll("action", TextRole.LABEL.styleClass());
         Gestures.install(button).onTap(() -> {
-            close();
+            hide();
             action.run();
         });
         bar.getChildren().add(button);
@@ -153,7 +153,7 @@ public class Snackbar extends StackPane {
             }
             waitingOn = host;
             if (sendsAway) {
-                showing.get().close();
+                showing.get().hide();
             }
             return;
         }
@@ -208,7 +208,7 @@ public class Snackbar extends StackPane {
     /**
      * Goes away, or no longer shows after the one it waits for
      */
-    public void close() {
+    public void hide() {
         stopTimeout();
         if (waitingOn != null) {
             waiting(waitingOn).remove(this);
@@ -344,7 +344,7 @@ public class Snackbar extends StackPane {
     private final HBox bar = new HBox();
     private final ObjectProperty<Duration> duration = new SimpleObjectProperty<>(this, "duration", Duration.seconds(4));
     // FX thread only: the pending timeout, held while a finger is on the bar
-    private final Delay timeout = new Delay(this::close);
+    private final Delay timeout = new Delay(this::hide);
     private boolean held;
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);

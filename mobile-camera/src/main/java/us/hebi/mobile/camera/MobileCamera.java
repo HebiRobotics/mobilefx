@@ -21,6 +21,11 @@ import java.util.function.Consumer;
  * one picture from the system's camera app use MobilePictures. Every frame in a file reports its
  * capture time. The module brings Android's CAMERA and RECORD_AUDIO permissions and the camera
  * and microphone usage descriptions of iOS.
+ * <p>
+ * Each method names the thread it calls back on, MobilePlatform's class doc has how to move a
+ * future to another. In the background iOS interrupts the camera, which the failure listener hears,
+ * and a stopRecording() then keeps the app alive until the file is complete. On Android the camera
+ * stops with the activity it started in.
  *
  * @author Florian Enner
  * @since 13 Oct 2026

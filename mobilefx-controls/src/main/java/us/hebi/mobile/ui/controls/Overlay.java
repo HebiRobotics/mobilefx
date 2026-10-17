@@ -13,6 +13,6 @@ interface Overlay {
      */
     boolean isShowing();
 
-    void close();
+    void hide();
 
 }

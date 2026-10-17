@@ -61,7 +61,7 @@ public class SideSheet extends StackPane implements Overlay {
         heading.getStyleClass().addAll("title", TextRole.TITLE.styleClass());
         heading.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(heading, Priority.ALWAYS);
-        var header = new HBox(heading, new IconButton(Icons.CLOSE, this::close));
+        var header = new HBox(heading, new IconButton(Icons.CLOSE, this::hide));
         header.getStyleClass().add("header");
         body.getChildren().add(header);
         content.addListener((obs, old, node) -> {
@@ -113,7 +113,7 @@ public class SideSheet extends StackPane implements Overlay {
         this.start = start;
         getStyleClass().add("side-sheet");
         scrim.getStyleClass().add("scrim");
-        Gestures.area(scrim).onTap(this::close);
+        Gestures.area(scrim).onTap(this::hide);
         body.getStyleClass().add("body");
         panel.getStyleClass().add("panel");
         panel.getChildren().add(body);
@@ -137,7 +137,7 @@ public class SideSheet extends StackPane implements Overlay {
     }
 
     @Override
-    public void close() {
+    public void hide() {
         if (getParent() == null || closing) {
             return;
         }
@@ -234,7 +234,7 @@ public class SideSheet extends StackPane implements Overlay {
         if (getParent() != host) {
             var overlays = host.children();
             focusBefore = MobileRoot.focusOwner(host);
-            for (var node : List.copyOf(overlays)) {
+            for (var node : host.snapshot()) {
                 if (node instanceof SideSheet previous) {
                     previous.stopMotion();
                     previous.closing = false;

@@ -264,10 +264,10 @@ public class BottomSheet extends VBox {
         Shell.showSheet(from, this, null);
     }
 
-    public void close() {
+    public void hide() {
         var sheet = ModalSheet.of(this);
         if (sheet != null) {
-            sheet.close();
+            sheet.hide();
         }
     }
 

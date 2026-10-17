@@ -163,7 +163,7 @@ public class RootOverlaysTest {
             sheet.show(shell);
             assertTrue(sheet.isShowing());
             assertTrue(shell.isSheetShowing(), "through the shell");
-            sheet.close();
+            sheet.hide();
             assertFalse(sheet.isShowing());
             assertFalse(shell.isSheetShowing());
 
@@ -171,7 +171,7 @@ public class RootOverlaysTest {
             });
             actions.showCentered(shell);
             assertTrue(actions.isShowing());
-            actions.close();
+            actions.hide();
             assertFalse(actions.isShowing());
         });
     }
@@ -239,7 +239,7 @@ public class RootOverlaysTest {
                 field.requestFocus();
                 var sheet = ModalSheet.show(content, new BottomSheet("Sheet"), null);
                 assertSame(sheet, scene.getFocusOwner(), platform + " off the field, whose keyboard would stay up");
-                sheet.close();
+                sheet.hide();
                 assertNull(sheet.getParent(), platform.name());
                 assertSame(field, scene.getFocusOwner(), platform + " back after the sheet");
 
@@ -248,13 +248,13 @@ public class RootOverlaysTest {
                 var second = ModalSheet.show(content, new BottomSheet("Second"), null);
                 assertNull(replaced.getParent(), platform.name());
                 assertSame(second, scene.getFocusOwner(), platform.name());
-                second.close();
+                second.hide();
                 assertSame(field, scene.getFocusOwner(), platform + " back after the second of two");
 
                 // also one that is still on its way out, and not by way of the field, whose keyboard would come up
                 var leaving = ModalSheet.show(content, new BottomSheet("First"), null);
                 scene.getPreferences().setReducedMotion(false);
-                leaving.close();
+                leaving.hide();
                 assertNotNull(leaving.getParent(), platform + " still closing");
                 var owners = new ArrayList<Node>();
                 ChangeListener<Node> watch = (obs, old, owner) -> owners.add(owner);
@@ -265,13 +265,13 @@ public class RootOverlaysTest {
                 assertNull(leaving.getParent(), platform.name());
                 assertFalse(owners.contains(field), platform + " " + owners);
                 assertSame(following, scene.getFocusOwner(), platform.name());
-                following.close();
+                following.hide();
                 assertSame(field, scene.getFocusOwner(), platform + " back after the one that followed a closing one");
 
                 var side = new SideSheet("Filters", new Label("Content"));
                 side.show(content);
                 assertSame(side, scene.getFocusOwner(), platform + " off the field");
-                side.close();
+                side.hide();
                 assertNull(side.getParent(), platform.name());
                 assertSame(field, scene.getFocusOwner(), platform + " back after the side sheet");
 
@@ -286,7 +286,7 @@ public class RootOverlaysTest {
                 // the root takes a focus that nothing had before
                 root.requestFocus();
                 var unfocused = ModalSheet.show(content, new BottomSheet("Sheet"), null);
-                unfocused.close();
+                unfocused.hide();
                 assertSame(root, scene.getFocusOwner(), platform + " not the scene's first field");
             });
         }
@@ -309,11 +309,11 @@ public class RootOverlaysTest {
                 });
                 try {
                     field.requestFocus();
-                    ModalSheet.show(content, new BottomSheet("Sheet"), null).close();
+                    ModalSheet.show(content, new BottomSheet("Sheet"), null).hide();
                     assertSame(field, scene.getFocusOwner(), platform + " back after the sheet");
                     var side = new SideSheet("Filters", new Label("Content"));
                     side.show(content);
-                    side.close();
+                    side.hide();
                     assertSame(field, scene.getFocusOwner(), platform + " back after the side sheet");
                     var dialog = SceneDialog.message("Saved", null, ButtonType.CLOSE);
                     dialog.show(content, result -> {
@@ -417,13 +417,13 @@ public class RootOverlaysTest {
                 var scene = root.getScene();
                 field.requestFocus();
                 field.positionCaret(3);
-                ModalSheet.show(content, new BottomSheet("Sheet"), null).close();
+                ModalSheet.show(content, new BottomSheet("Sheet"), null).hide();
                 assertSame(field, scene.getFocusOwner(), platform + " back after the sheet");
                 assertEquals(3, field.getCaretPosition(), platform + " caret after the sheet");
                 assertEquals(0, field.getSelection().getLength(), platform + " nothing selected after the sheet");
                 var side = new SideSheet("Filters", new Label("Content"));
                 side.show(content);
-                side.close();
+                side.hide();
                 assertEquals(3, field.getCaretPosition(), platform + " caret after the side sheet");
                 assertEquals(0, field.getSelection().getLength(), platform + " nothing selected after the side sheet");
                 var dialog = SceneDialog.message("Saved", null, ButtonType.CLOSE);
@@ -488,7 +488,7 @@ public class RootOverlaysTest {
             }
             var list = new ScrollPane(rows);
             var bottomSheet = new BottomSheet("Sheet").scrollArea(list);
-            ModalSheet.show(content, bottomSheet, null).close();
+            ModalSheet.show(content, bottomSheet, null).hide();
             content.getChildren().add(bottomSheet);
             layOut(root);
             var rest = bounds(rows);
@@ -632,7 +632,7 @@ public class RootOverlaysTest {
                 sheet.finishMotion();
                 layOut(root);
 
-                sheet.close();
+                sheet.hide();
                 assertEquals(compose, sheet.motion instanceof SpringTransition, scheme + " out on a spring");
                 assertEquals(1, scroll.getOpacity(), scheme.name());
                 sheet.finishMotion();

@@ -9,6 +9,9 @@ import java.net.SocketException;
 /**
  * What UDP on the local network needs from the OS. The module brings Android's INTERNET and
  * CHANGE_WIFI_MULTICAST_STATE permissions and the local network usage description of iOS.
+ * <p>
+ * Its methods run on the caller's thread and call nothing back, MobilePlatform's class doc has the
+ * threads of the modules that do.
  *
  * @author Florian Enner
  * @since 13 Oct 2026

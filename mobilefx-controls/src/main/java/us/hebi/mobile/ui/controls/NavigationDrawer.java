@@ -79,7 +79,7 @@ public class NavigationDrawer extends SideSheet {
         item.setMaxWidth(Double.MAX_VALUE);
         Gestures.install(item).onTap(() -> {
             setSelected(name);
-            close();
+            hide();
             action.run();
         });
         items.put(name, item);

@@ -105,7 +105,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
     @Override
     public void dispose() {
         if (sceneMenu != null) {
-            sceneMenu.hide();
+            sceneMenu.dismiss();
         }
         if (dialog != null) {
             dialog.close(null);
@@ -199,7 +199,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
     @Override
     public void hide() {
         if (sceneMenu != null) {
-            sceneMenu.hide();
+            sceneMenu.dismiss();
         }
         if (dialog != null) {
             dialog.close(null);

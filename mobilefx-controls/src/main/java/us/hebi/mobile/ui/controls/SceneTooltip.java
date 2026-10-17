@@ -52,7 +52,7 @@ final class SceneTooltip extends Region implements Overlay {
         Event.fireEvent(tooltip, new WindowEvent(tooltip, WindowEvent.WINDOW_SHOWN));
     }
 
-    void hide() {
+    void dismiss() {
         if (!isShowing()) {
             return;
         }
@@ -69,7 +69,7 @@ final class SceneTooltip extends Region implements Overlay {
     }
 
     @Override
-    public void close() {
+    public void hide() {
         onClose.run();
     }
 

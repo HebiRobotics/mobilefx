@@ -145,7 +145,7 @@ public class ActionSheetTest {
                         assertEquals(852, sceneY(sheet) + sheet.getHeight(), at + " at the bottom");
                         assertEquals(393, body.getWidth(), at);
                     }
-                    shell.closeSheet();
+                    shell.hideSheet();
                     FxPlatform.finishTransitions();
                 }
             });
@@ -270,7 +270,7 @@ public class ActionSheetTest {
             assertGrown(shownAt, tipX, tipY, shown, bounds(bubble));
             SpringTransitions.interpolate(in, 1);
 
-            popover.close();
+            popover.hide();
             var out = (SpringTransition) popover.current;
             double left = new Spring(0.373, 0.85).displacement(1, 0, 0.1);
             SpringTransitions.interpolate(out, 0.1 / out.getCycleDuration().toSeconds());
@@ -307,7 +307,7 @@ public class ActionSheetTest {
             SpringTransitions.interpolate(in, 1);
             assertEquals(1, card.getScaleX());
 
-            shell.closeSheet();
+            shell.hideSheet();
             var out = (SpringTransition) modal.motion;
             SpringTransitions.interpolate(out, 0.1 / out.getCycleDuration().toSeconds());
             assertEquals(1 - shown, card.getOpacity(), 1E-9, "the alpha leaves");
@@ -332,7 +332,7 @@ public class ActionSheetTest {
                 SpringTransitions.interpolate(in, 0.1 / in.getCycleDuration().toSeconds());
                 assertEquals(1 + new Spring(0.345, 0.80).displacement(-1, 0, 0.1), popover.getOpacity(), 1E-9, level + " the alpha");
                 assertEquals(240, bounds(popover.getBubble()).getWidth(), level + " at its size");
-                popover.close();
+                popover.hide();
                 var out = (SpringTransition) popover.current;
                 SpringTransitions.interpolate(out, 0.1 / out.getCycleDuration().toSeconds());
                 assertEquals(240, bounds(popover.getBubble()).getWidth(), level + " at its size on the way out");
@@ -375,7 +375,7 @@ public class ActionSheetTest {
                 layOut(shell);
                 assertEquals(852, sceneY(sheet) + sheet.getHeight(), how + " at the bottom");
                 assertEquals(393, sheet.lookup(".body").getLayoutBounds().getWidth(), how);
-                shell.closeSheet();
+                shell.hideSheet();
                 FxPlatform.finishTransitions();
             }
         });

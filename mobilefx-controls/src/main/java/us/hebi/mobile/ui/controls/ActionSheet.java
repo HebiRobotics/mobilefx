@@ -41,7 +41,7 @@ public class ActionSheet extends VBox {
         messageLabel.textProperty().addListener(obs -> layoutHeader());
         cancel.getStyleClass().add("cancel");
         cancel.setMaxWidth(Double.MAX_VALUE);
-        Gestures.install(cancel).onTap(this::close);
+        Gestures.install(cancel).onTap(this::hide);
         var body = new VBox(group, cancel);
         body.getStyleClass().add("body");
         getChildren().add(body);
@@ -110,7 +110,7 @@ public class ActionSheet extends VBox {
         row.setWrapText(true);
         row.setMaxWidth(Double.MAX_VALUE);
         Gestures.install(row).onTap(() -> {
-            close();
+            hide();
             action.run();
         });
         for (Style style : styles) {
@@ -151,10 +151,10 @@ public class ActionSheet extends VBox {
         Shell.showSheet(on, this, null);
     }
 
-    public void close() {
+    public void hide() {
         var overlay = overlay();
         if (overlay != null) {
-            overlay.close();
+            overlay.hide();
         }
     }
 

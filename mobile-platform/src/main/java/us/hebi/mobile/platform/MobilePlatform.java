@@ -20,6 +20,7 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
@@ -28,6 +29,11 @@ import java.util.function.Consumer;
  * device and screen it runs on, and whether it is in the foreground. The host's start
  * (MobileHost.start on Android, mobile_platform_start on iOS) creates the isolate and calls
  * mobile_platform_init before any other Java code runs.
+ * <p>
+ * The platform's thread, which calls the listeners and completes the futures, is the main thread on
+ * both systems: UIKit's on iOS and the app's UI thread on Android. A listener added with an executor
+ * runs on that instead, Platform::runLater for an FX app, and a future moves on with
+ * thenAcceptAsync(action, executor).
  *
  * @author Florian Enner
  * @since 10 Oct 2026
@@ -90,14 +96,22 @@ public final class MobilePlatform {
     }
 
     /**
-     * @param listener called with the new state on the host's main thread
+     * @param listener called with the new state
+     * @param executor runs the listener
+     */
+    public static void addAppStateListener(Consumer<AppState> listener, Executor executor) {
+        appStateListeners.add(new Registration<>(listener, Objects.requireNonNull(executor, "executor")));
+    }
+
+    /**
+     * @param listener called with the new state on the platform's thread
      */
     public static void addAppStateListener(Consumer<AppState> listener) {
-        appStateListeners.add(listener);
+        appStateListeners.add(new Registration<>(listener, null));
     }
 
     public static void removeAppStateListener(Consumer<AppState> listener) {
-        appStateListeners.remove(listener);
+        remove(appStateListeners, listener);
     }
 
     /**
@@ -179,16 +193,23 @@ public final class MobilePlatform {
     }
 
     /**
-     * @param listener called on the host's main thread after the screen size, the density, the
-     *                 orientation, the dark appearance, reduced motion or cross-fade changed, with the getters
-     *                 already updated
+     * @param listener called after the screen size, the density, the orientation, the dark
+     *                 appearance, reduced motion or cross-fade changed, with the getters already updated
+     * @param executor runs the listener
+     */
+    public static void addDisplayListener(Runnable listener, Executor executor) {
+        displayListeners.add(new Registration<>(listener, Objects.requireNonNull(executor, "executor")));
+    }
+
+    /**
+     * @param listener called on the platform's thread, as for addDisplayListener(listener, executor)
      */
     public static void addDisplayListener(Runnable listener) {
-        displayListeners.add(listener);
+        displayListeners.add(new Registration<>(listener, null));
     }
 
     public static void removeDisplayListener(Runnable listener) {
-        displayListeners.remove(listener);
+        remove(displayListeners, listener);
     }
 
     /**
@@ -216,15 +237,23 @@ public final class MobilePlatform {
     }
 
     /**
-     * @param listener called on the host's main thread after the battery or the thermal state
-     *                 changed, with the getters already updated
+     * @param listener called after the battery or the thermal state changed, with the getters
+     *                 already updated
+     * @param executor runs the listener
+     */
+    public static void addPowerListener(Runnable listener, Executor executor) {
+        powerListeners.add(new Registration<>(listener, Objects.requireNonNull(executor, "executor")));
+    }
+
+    /**
+     * @param listener called on the platform's thread, as for addPowerListener(listener, executor)
      */
     public static void addPowerListener(Runnable listener) {
-        powerListeners.add(listener);
+        powerListeners.add(new Registration<>(listener, null));
     }
 
     public static void removePowerListener(Runnable listener) {
-        powerListeners.remove(listener);
+        remove(powerListeners, listener);
     }
 
     /**
@@ -332,21 +361,35 @@ public final class MobilePlatform {
      * name, so a later file of that name replaces it. Of two that arrive together the second is
      * name-1.pdf. The copy is the listener's to move or delete.
      *
-     * @param listener called with the copy on the host's main thread. Files that arrived before the
-     *                 first listener, as the one the app was started with, go to that one right here
+     * @param listener called with the copy. Files that arrived before the first listener, as the
+     *                 one the app was started with, go to that one right here
+     * @param executor runs the listener, also for the files that arrived before
+     */
+    public static void addOpenListener(Consumer<Path> listener, Executor executor) {
+        addOpenListener(new Registration<>(listener, Objects.requireNonNull(executor, "executor")));
+    }
+
+    /**
+     * @param listener called on the platform's thread, as for addOpenListener(listener, executor)
      */
     public static void addOpenListener(Consumer<Path> listener) {
+        addOpenListener(new Registration<>(listener, null));
+    }
+
+    private static void addOpenListener(Registration<Consumer<Path>> registration) {
         List<Path> waiting;
         synchronized (openedBefore) {
-            openListeners.add(listener);
+            openListeners.add(registration);
             waiting = List.copyOf(openedBefore);
             openedBefore.clear();
         }
-        waiting.forEach(listener);
+        for (Path file : waiting) {
+            registration.deliver(() -> registration.listener.accept(file));
+        }
     }
 
     public static void removeOpenListener(Consumer<Path> listener) {
-        openListeners.remove(listener);
+        remove(openListeners, listener);
     }
 
     /**
@@ -355,22 +398,35 @@ public final class MobilePlatform {
      * scheme) declares, and a universal link or an Android App Link of a domain associated with
      * the app. Files go to the open listeners.
      *
-     * @param listener called with the URL as the system gave it on the host's main thread. URLs that
-     *                 arrived before the first listener, as the one the app was started with, go to
-     *                 that one right here
+     * @param listener called with the URL as the system gave it. URLs that arrived before the first
+     *                 listener, as the one the app was started with, go to that one right here
+     * @param executor runs the listener, also for the URLs that arrived before
+     */
+    public static void addUrlListener(Consumer<String> listener, Executor executor) {
+        addUrlListener(new Registration<>(listener, Objects.requireNonNull(executor, "executor")));
+    }
+
+    /**
+     * @param listener called on the platform's thread, as for addUrlListener(listener, executor)
      */
     public static void addUrlListener(Consumer<String> listener) {
+        addUrlListener(new Registration<>(listener, null));
+    }
+
+    private static void addUrlListener(Registration<Consumer<String>> registration) {
         List<String> waiting;
         synchronized (urlsBefore) {
-            urlListeners.add(listener);
+            urlListeners.add(registration);
             waiting = List.copyOf(urlsBefore);
             urlsBefore.clear();
         }
-        waiting.forEach(listener);
+        for (String url : waiting) {
+            registration.deliver(() -> registration.listener.accept(url));
+        }
     }
 
     public static void removeUrlListener(Consumer<String> listener) {
-        urlListeners.remove(listener);
+        remove(urlListeners, listener);
     }
 
     /**
@@ -465,8 +521,8 @@ public final class MobilePlatform {
         reducedMotion = isReducedMotion != 0;
         crossFade = isCrossFade != 0;
         if (changed) {
-            for (Runnable listener : displayListeners) {
-                run(listener);
+            for (Registration<Runnable> registration : displayListeners) {
+                run(registration, registration.listener);
             }
         }
     }
@@ -480,8 +536,8 @@ public final class MobilePlatform {
         batteryTemperature = batteryCelsius;
         thermalState = thermal;
         if (changed) {
-            for (Runnable listener : powerListeners) {
-                run(listener);
+            for (Registration<Runnable> registration : powerListeners) {
+                run(registration, registration.listener);
             }
         }
     }
@@ -490,8 +546,8 @@ public final class MobilePlatform {
     static void appState(IsolateThread thread, int code) {
         AppState state = AppState.of(code);
         appState = state;
-        for (Consumer<AppState> listener : appStateListeners) {
-            run(() -> listener.accept(state));
+        for (Registration<Consumer<AppState>> registration : appStateListeners) {
+            run(registration, () -> registration.listener.accept(state));
         }
     }
 
@@ -506,8 +562,8 @@ public final class MobilePlatform {
                 return;
             }
         }
-        for (Consumer<Path> listener : openListeners) {
-            run(() -> listener.accept(file));
+        for (Registration<Consumer<Path>> registration : openListeners) {
+            run(registration, () -> registration.listener.accept(file));
         }
     }
 
@@ -521,17 +577,46 @@ public final class MobilePlatform {
                 return;
             }
         }
-        for (Consumer<String> listener : urlListeners) {
-            run(() -> listener.accept(url));
+        for (Registration<Consumer<String>> registration : urlListeners) {
+            run(registration, () -> registration.listener.accept(url));
         }
     }
 
     // The entry points are the host's threads, which have no Java frame below to catch it
-    private static void run(Runnable listener) {
+    private static void run(Registration<?> registration, Runnable call) {
         try {
-            listener.run();
+            registration.deliver(call);
         } catch (Throwable t) {
             t.printStackTrace();
+        }
+    }
+
+    private static final class Registration<T> {
+
+        Registration(T listener, Executor executor) {
+            this.listener = Objects.requireNonNull(listener, "listener");
+            this.executor = executor;
+        }
+
+        void deliver(Runnable call) {
+            if (executor == null) {
+                call.run();
+            } else {
+                executor.execute(call);
+            }
+        }
+
+        final T listener;
+        final Executor executor; // null runs it directly
+
+    }
+
+    private static <T> void remove(List<Registration<T>> registrations, T listener) {
+        for (Registration<T> registration : registrations) {
+            if (registration.listener.equals(listener)) {
+                registrations.remove(registration);
+                return;
+            }
         }
     }
 
@@ -594,12 +679,12 @@ public final class MobilePlatform {
     private static volatile double batteryLevel = Double.NaN;
     private static volatile double batteryTemperature = Double.NaN;
     private static volatile int thermalState = THERMAL_NOMINAL;
-    private static final List<Runnable> displayListeners = new CopyOnWriteArrayList<>();
-    private static final List<Consumer<AppState>> appStateListeners = new CopyOnWriteArrayList<>();
-    private static final List<Runnable> powerListeners = new CopyOnWriteArrayList<>();
-    private static final List<Consumer<Path>> openListeners = new CopyOnWriteArrayList<>();
+    private static final List<Registration<Runnable>> displayListeners = new CopyOnWriteArrayList<>();
+    private static final List<Registration<Consumer<AppState>>> appStateListeners = new CopyOnWriteArrayList<>();
+    private static final List<Registration<Runnable>> powerListeners = new CopyOnWriteArrayList<>();
+    private static final List<Registration<Consumer<Path>>> openListeners = new CopyOnWriteArrayList<>();
     private static final List<Path> openedBefore = new ArrayList<>(); // guarded by itself, as is the first listener's arrival
-    private static final List<Consumer<String>> urlListeners = new CopyOnWriteArrayList<>();
+    private static final List<Registration<Consumer<String>>> urlListeners = new CopyOnWriteArrayList<>();
     private static final List<String> urlsBefore = new ArrayList<>(); // as openedBefore
     private static final Map<Long, CompletableFuture<Boolean>> permissionRequests = new ConcurrentHashMap<>();
     private static final AtomicLong lastPermissionRequest = new AtomicLong();

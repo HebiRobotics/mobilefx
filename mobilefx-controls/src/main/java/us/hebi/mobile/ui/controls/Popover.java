@@ -30,8 +30,6 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.ui.controls.motion.Spring;
 import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
-import java.util.List;
-
 /**
  * Content in a bubble ("bubble") pointing at the control that opened it, inside the scene:
  * UIPopoverPresentationController's popover with its arrow ("arrow") on iOS, a menu's surface on Android,
@@ -53,7 +51,7 @@ public class Popover extends StackPane implements Overlay {
         // UIKit's "Dismiss popup" over the dimming view, a screen reader cannot tap outside
         scrim.setAccessibleRole(AccessibleRole.BUTTON);
         scrim.setAccessibleText(Strings.get("popup.dismiss"));
-        Gestures.area(scrim).onTap(this::close);
+        Gestures.area(scrim).onTap(this::hide);
         arrow.getStyleClass().add("arrow");
         arrow.setMouseTransparent(true);
         bubble.getStyleClass().add("bubble");
@@ -83,8 +81,7 @@ public class Popover extends StackPane implements Overlay {
     public void show(Node anchor) {
         var shell = Shell.of(anchor);
         var host = MobileRoot.host(MobileRoot.Layer.POPOVER, anchor);
-        var overlays = host.children();
-        for (var node : List.copyOf(overlays)) {
+        for (var node : host.snapshot()) {
             if (node instanceof Popover previous && previous != this) {
                 previous.remove();
             }
@@ -96,7 +93,7 @@ public class Popover extends StackPane implements Overlay {
             // the leaving sheet keeps its height on the way out while the bubble takes the content
             var sheet = (Region) getContent().getParent();
             sheet.setPrefHeight(sheet.getHeight());
-            close();
+            hide();
         }
         this.shell = shell;
         this.anchor = anchor;
@@ -136,10 +133,10 @@ public class Popover extends StackPane implements Overlay {
     }
 
     @Override
-    public void close() {
+    public void hide() {
         if (inSheet) {
             inSheet = false;
-            modal.close();
+            modal.hide();
             return;
         }
         if (getParent() == null || closing) {
@@ -333,7 +330,7 @@ public class Popover extends StackPane implements Overlay {
     // a root that comes into a scene reaches the anchor and the popover one after the other.
     private void anchorMoved() {
         if (MobileRoot.of(anchor) != MobileRoot.of(this)) {
-            close();
+            hide();
         } else {
             requestLayout();
         }

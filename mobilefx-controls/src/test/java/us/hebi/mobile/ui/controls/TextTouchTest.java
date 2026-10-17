@@ -2268,7 +2268,7 @@ public class TextTouchTest {
                 assertEquals(before.getMinY() + 37, moved.getMinY(), 1, platform + " the knob slides with the sheet");
                 assertEquals(before.getMinX(), moved.getMinX(), 1e-9, platform.name());
                 sheet.setTranslateY(sheet.getTranslateY() - 37);
-                sheet.close();
+                sheet.hide();
             });
             FxPlatform.waitForEvents();
             hidePopups();

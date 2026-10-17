@@ -8,16 +8,21 @@ import org.graalvm.nativeimage.c.type.CTypeConversion;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * The system's camera app for one picture, which is stored as a JPEG in a directory of the app;
  * for a live preview or a recording use MobileCamera. On Android the module brings a content
  * provider that the camera app writes its picture through, its authority is the application id
  * plus ".mobile.pictures". On iOS the app's Info.plist needs an NSCameraUsageDescription.
+ * <p>
+ * Each method names the thread it calls back on, MobilePlatform's class doc has how to move a
+ * future to another. In the background Android has no activity to show the camera over,
+ * takePicture then completes with null at once.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -50,11 +55,8 @@ public final class MobilePictures {
             picture = picture.resolveSibling("picture-" + ++millis + ".jpg");
         }
         CompletableFuture<Path> result = new CompletableFuture<>();
-        long request;
-        synchronized (requests) {
-            request = ++lastRequest;
-            requests.put(request, result);
-        }
+        long request = lastRequest.incrementAndGet();
+        requests.put(request, result);
         int shown;
         try (CTypeConversion.CCharPointerHolder pathChars = CTypeConversion.toCString(picture.toString())) {
             shown = takePictureNative(pathChars.get(), request);
@@ -72,10 +74,7 @@ public final class MobilePictures {
     }
 
     private static void pictureDone(long request, Path picture) {
-        CompletableFuture<Path> result;
-        synchronized (requests) {
-            result = requests.remove(request);
-        }
+        CompletableFuture<Path> result = requests.remove(request);
         if (result != null) {
             result.complete(picture);
         }
@@ -92,7 +91,7 @@ public final class MobilePictures {
     private MobilePictures() {
     }
 
-    private static final Map<Long, CompletableFuture<Path>> requests = new HashMap<>();
-    private static long lastRequest; // guarded by requests
+    private static final Map<Long, CompletableFuture<Path>> requests = new ConcurrentHashMap<>();
+    private static final AtomicLong lastRequest = new AtomicLong();
 
 }

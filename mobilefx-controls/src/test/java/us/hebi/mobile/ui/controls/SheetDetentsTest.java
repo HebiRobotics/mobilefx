@@ -249,7 +249,7 @@ public class SheetDetentsTest {
                 var sheet = ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
                 bottomSheet.setSelectedDetent(Detent.LARGE);
-                sheet.close();
+                sheet.hide();
                 assertNull(bottomSheet.getSelectedDetent(), kind.name());
                 var again = ModalSheet.show(content, bottomSheet, null);
                 layOut(root);

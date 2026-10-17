@@ -103,7 +103,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_PRESSED, onBoxPressed);
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_RELEASED, onBoxReleased);
         if (sceneMenu != null) {
-            sceneMenu.hide();
+            sceneMenu.dismiss();
         }
         activate(null);
         widest.dispose();
@@ -139,7 +139,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     @Override
     public void hide() {
         if (sceneMenu != null) {
-            sceneMenu.hide();
+            sceneMenu.dismiss();
         }
         super.hide();
     }

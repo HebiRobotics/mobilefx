@@ -48,7 +48,7 @@ final class SearchView extends Region implements Overlay {
     static SearchView show(SearchBarSkin skin) {
         var host = MobileRoot.host(MobileRoot.Layer.SHEET, skin.getSkinnable());
         // one still on its way out gives the row back first
-        for (Node node : List.copyOf(host.children())) {
+        for (Node node : host.snapshot()) {
             if (node instanceof SearchView leaving && leaving.skin == skin) {
                 leaving.finishMotion();
             }
@@ -131,7 +131,7 @@ final class SearchView extends Region implements Overlay {
      * Ends the search, as back and a navigation do
      */
     @Override
-    public void close() {
+    public void hide() {
         if (showing) {
             control.setExpanded(false);
         }

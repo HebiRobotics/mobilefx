@@ -2,22 +2,34 @@
 
 JavaFX controls that look and move like those of iOS and Android, on the phones and on the desktop JVM. An app calls `MobileTheme.install()` once at the start. It makes the iOS or the Android stylesheet the user-agent stylesheet of the whole application, so the stock JavaFX controls, dialogs and popups get the platform's look without app code, many of them through skins of this library that the stylesheets name. For what JavaFX has no control for, the library has its own: a shell with tabs and a page stack, sheets, pickers, rows and a few more. The stylesheets are compiled from `mobilefx-styles`, whose README describes the colour tokens and how to brand them.
 
-The platform is `MobileOs.family()`: the system on a phone, and on the desktop iOS unless `-Dmobile.controls.platform=android`. `MobileTheme.setPlatform` switches the stylesheet live, also on a phone, e.g. for a preview of the other platform. `MobileTheme.appearanceProperty()` (system, light or dark) becomes each scene's colour scheme, and `MobileTheme.animationsProperty()` (system, full, reduced, cross-fade or off) its reduced motion, which every animation of the library follows. Reduced is iOS's Reduce Motion as measured on iOS 27: pages, sheets and the rest still slide, only what stretches, zooms or overshoots does not, so the knob of a switch slides without its stretch, the indicator of a segmented control fades in at the new segment and an alert fades in without its zoom. Cross-fade adds iOS's Prefer Cross-Fade Transitions: pages and sheets fade in place of their slide, a finger still drags them. Off is Android's Remove animations, everything changes at once. With the system setting both follow the OS, the system's reduced motion means reduced or cross-fade on iOS and off on Android. The stylesheets follow `:motion-reduced` (also set with cross-fade), `:motion-cross-fade` and `:motion-off`, which the theme sets on the root of each scene. On the phones glass reports neither, so an app hands over the properties of `MobileFxPlatform` from `mobilefx-host`, before `install()` and before the first scene:
+The platform is `MobileOs.family()`: the system on a phone, and on the desktop iOS unless `-Dmobile.controls.platform=android`. `MobileTheme.setPlatform` switches the stylesheet live, also on a phone, e.g. for a preview of the other platform. `MobileTheme.appearanceProperty()` (system, light or dark) becomes each scene's colour scheme, and `MobileTheme.animationsProperty()` (system, full, reduced, cross-fade or off) its reduced motion, which every animation of the library follows. Reduced is iOS's Reduce Motion as measured on iOS 27: pages, sheets and the rest still slide, only what stretches, zooms or overshoots does not, so the knob of a switch slides without its stretch, the indicator of a segmented control fades in at the new segment and an alert fades in without its zoom. Cross-fade adds iOS's Prefer Cross-Fade Transitions: pages and sheets fade in place of their slide, a finger still drags them. Off is Android's Remove animations, everything changes at once. With the system setting both follow the OS, the system's reduced motion means reduced or cross-fade on iOS and off on Android. The stylesheets follow `:motion-reduced` (also set with cross-fade), `:motion-cross-fade` and `:motion-off`, which the theme sets on the root of each scene. On the phones glass reports neither, so the properties of `MobileFxPlatform` from `mobilefx-host` go to the `MobileTheme.setSystem...` methods before `install()` and before the first scene. `MobileApplication` of `mobilefx-host` does that, along with the keyboard and back, and on the desktop installs the theme only:
 
 ```java
-MobileTheme.setSystemDark(MobileFxPlatform.darkProperty());
-MobileTheme.setSystemAppearance(MobileFxPlatform::setAppearance);
-MobileTheme.setSystemReducedMotion(MobileFxPlatform.reducedMotionProperty());
-MobileTheme.setSystemCrossFade(MobileFxPlatform.crossFadeProperty());
-MobileTheme.setSystemSafeArea(MobileFxPlatform.safeAreaProperty());
-MobileTheme.setSystemTouch(() -> {
-    var touch = MobileFxPlatform.getTouch();
-    return new TouchSamples(touch.liftNanos(), touch.nanos(), touch.x(), touch.y());
-});
-MobileTheme.setSystemKeyboard(MobileFxPlatform::setKeyboardType);
-MobileTheme.setSystemFocusWithoutKeyboard(MobileFxPlatform::focusWithoutKeyboard);
-MobileTheme.setSystemDateTimePatterns(MobilePlatform::getDateTimePattern);
-MobileTheme.install();
+public class HelloApp extends MobileApplication {
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+
+    @Override
+    protected void start(MobileRoot root) {
+        var count = new Label("No taps yet");
+        var tap = new Button("Tap");
+        tap.setOnAction(event -> count.setText("Taps: " + ++taps));
+        var reset = new Button("Reset");
+        reset.setOnAction(event -> SceneDialog.confirm(reset, "Reset?", "The count starts over.", () -> {
+            taps = 0;
+            count.setText("No taps yet");
+        }));
+        var shell = new Shell();
+        shell.addTab("Hello", Icons.CHECK, new Page("Hello", new VBox(16, count, tap, reset)));
+        shell.addTab("About", Icons.SEARCH, new Page("About", new Label("A shell with two tabs")));
+        root.setContent(shell);
+    }
+
+    private int taps;
+
+}
 ```
 
 `setSystemAppearance` hands the app's appearance on to the system, so the icons of Android's status and navigation bar stay dark on a light app under a dark system. On iOS, whose status bar follows the app by itself, it also turns the keyboard and the system's sheets. `MobileApplication` of `mobilefx-host` wires it on both. The safe area given to `setSystemSafeArea` keeps a `Shell` without one of its own and the menus on a `MobileRoot` clear of the status bar, a cutout and the home indicator or navigation bar. `setSystemTouch` gives the controls the finger as the system sampled it, with the time and the unrounded place of every sample, which JavaFX's mouse events do not have. A `WheelPicker`, a scrolling page or list, a `Carousel`, the swipe between tabs, a drawer or side sheet, a `SwipeRow` and the swipe back take the speed of a release from them the way the platform does, and without them from the times their handlers run at, which come in bunches while the FX thread is busy.
@@ -27,6 +39,33 @@ Through `setSystemKeyboard` an editable `Spinner` and a `DatePicker` ask for the
 `setSystemDateTimePatterns` gives the controls the patterns UIKit writes dates and times with. iOS has a table of the styles of its own that differs from the JDK's CLDR in places, the medium date of English in Austria is "14.10.2026" on the iPhone and "14 Oct 2026" in the JDK. An iOS `DatePicker` shows its date in it, and a `WheelDatePicker` and a `TimePicker` order their wheels by it. `MobilePlatform.getDateTimePattern` of `mobile-platform` reads it from NSDateFormatter and has none on Android, whose controls format with CLDR as the JDK does.
 
 The root of each scene carries `:ios` or `:android` for the app's own rules. The icons in the snippets are the `Icons` enum, line icons whose `create()` gives a node in the theme's colours and of the theme's size, 24x24 unless a rule for `.icon` sets another. Every control takes an `Icon`, the interface the enum implements, so an app passes its own icons the same way, usually from an enum of its own with a text for the screen reader and a `create()` that draws in the same box. `mobilefx-sampler` shows every control below in both themes, and its `SamplerPages` has more examples.
+
+The library's CSS properties (`-mobile-...`) and the themes' colour tokens (`-color-...`) are listed in the [CSS reference](docs/css-reference.md), which a test regenerates.
+
+## Which one do I use
+
+A date or a time:
+
+- `DatePicker` for a date in a field. A tap opens a `CalendarView` in a menu on iOS and Material 3's `DatePickerDialog` on Android.
+- `CalendarView` for a month on the page itself, `WheelDatePicker` for UIDatePicker's wheels, the iOS form.
+- `TimePicker` for a time, UIDatePicker's wheels on iOS and a field that opens `TimePickerDialog` with the clock dial on Android.
+- `DatePickerDialog` and `TimePickerDialog` show by themselves too, for a date or a time without a field.
+
+Something over the page:
+
+- `SceneDialog` for a question that needs an answer before the app goes on: `message`, `confirm`, `prompt` and `choice`, or an app's own `Dialog` or `Alert` through `show`.
+- `ActionSheet` for a few actions on what the user just did, a popover from its button on iOS and a bottom sheet on Android.
+- `BottomSheet` for more actions, choices with a check, or content that scrolls, also at part of its height with detents.
+- `Popover` for content that points at its control, a bottom sheet at the compact width.
+- `SideSheet` for a panel at the end edge, `NavigationDrawer` for the app's destinations at the start edge.
+- A `MenuButton`, `ChoiceBox`, `ComboBox` or `ContextMenu` for a short list from a control, drawn in the scene by `SceneMenu`.
+- `Snackbar` for a short message about what just happened, with at most one action and nothing to answer.
+
+Switching what shows:
+
+- `Shell` tabs for the app's top-level destinations, each with its own stack of pages.
+- `TabPane` for sections within one page, Material 3's tabs on Android and the look of a segmented control on iOS, which has no tabs inside a page.
+- `SegmentedControl` for one of a few values that changes what a page shows, e.g. a day, week or month.
 
 ## Navigation
 
@@ -183,7 +222,7 @@ card.getStyleClass().addAll("card", "elevated");
 
 ### BottomSheet
 
-A sheet over the bottom of the screen that `show` brings up over a fading scrim, through the shell above the node where there is one, and that a drag down or back closes. It holds grouped actions with an optional hint, choices with a check on the current one, a message with buttons, or a list in a `scrollArea` that scrolls below a fixed top. `Style.DANGER` marks an action as destructive and `Style.DISABLED` greys it out. An action does not close the sheet by itself, the app calls `close()`. On iOS the sheet moves with UIKit's spring. On Android it moves as Compose's ModalBottomSheet with the Standard and Expressive motion schemes: it slides up from the bottom edge on the DefaultSpatial spring, goes back down on FastEffects, and a drag that lets it go flings it away on DefaultSpatial with the finger's speed. With the Views scheme it moves as Views' BottomSheetDialog, whose window rises a little while it fades in.
+A sheet over the bottom of the screen that `show` brings up over a fading scrim, through the shell above the node where there is one, and that a drag down or back closes. It holds grouped actions with an optional hint, choices with a check on the current one, a message with buttons, or a list in a `scrollArea` that scrolls below a fixed top. `Style.DANGER` marks an action as destructive and `Style.DISABLED` greys it out. An action does not close the sheet by itself, the app calls `hide()`. On iOS the sheet moves with UIKit's spring. On Android it moves as Compose's ModalBottomSheet with the Standard and Expressive motion schemes: it slides up from the bottom edge on the DefaultSpatial spring, goes back down on FastEffects, and a drag that lets it go flings it away on DefaultSpatial with the finger's speed. With the Views scheme it moves as Views' BottomSheetDialog, whose window rises a little while it fades in.
 
 By default the sheet rests at its whole height, as tall as its content up to most of the screen. `detents(Detent.MEDIUM, Detent.LARGE)` lets it rest at part of its height as well, as the detents of UISheetPresentationController and the partially expanded state of Compose's ModalBottomSheet: about half the screen on iOS, half the sheet and at most half the screen with Compose's motion schemes on Android, BottomSheetBehavior's peek height with the Views scheme. It opens at the smallest, a drag or a fling moves it between them or away from the smallest, and a drag up below the largest moves the sheet before its content scrolls. `selectedDetentProperty()` is where it rests, which the app can set to move it or, before the sheet shows, to open it at another detent. It goes back to null when the sheet closes, so the next show opens it at the smallest again, as Compose's show(). On Android with Compose's schemes back first takes it from the largest down to the medium one. Where Compose's spring overshoots the largest detent the sheet stops at its top, while Compose stretches the sheet over the gap.
 

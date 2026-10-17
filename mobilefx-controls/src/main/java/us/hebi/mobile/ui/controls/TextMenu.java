@@ -391,8 +391,8 @@ final class TextMenu {
         }
 
         @Override
-        public void close() {
-            hide();
+        public void hide() {
+            TextMenu.this.hide();
         }
 
     }

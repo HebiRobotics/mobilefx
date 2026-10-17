@@ -585,11 +585,8 @@ public class ScrollingSkinsTest {
     }
 
     private static Label header(String text, boolean sticky) {
-        var header = new Label(text);
-        header.getStyleClass().add("list-header");
-        if (sticky) {
-            header.getStyleClass().add("sticky");
-        }
+        var header = new ListSection(text);
+        header.setSticky(sticky);
         return header;
     }
 

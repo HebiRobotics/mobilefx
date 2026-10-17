@@ -6,7 +6,6 @@ import javafx.event.EventType;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -17,6 +16,7 @@ import javafx.scene.paint.Paint;
 import javafx.scene.shape.Circle;
 import org.junit.jupiter.api.BeforeAll;
 
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -204,8 +204,10 @@ public class ListItemTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 boolean ios = platform == MobileOs.IOS;
-                var header = new Label("Accessories");
-                header.getStyleClass().add("list-header");
+                var header = new ListSection("Accessories");
+                header.setSticky(true);
+                header.setSticky(false);
+                assertEquals(List.of("label", "list-header"), header.getStyleClass(), platform.name());
                 layOut(platform, header);
                 assertEquals(ios ? 28 : 48, header.getHeight(), platform.name());
                 assertEquals(16, header.lookup(".text").getBoundsInParent().getMinX(), 0.5, platform.name());

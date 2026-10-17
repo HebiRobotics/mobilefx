@@ -76,7 +76,7 @@ public final class SceneMenu extends Region implements Overlay {
         }
         // its last one tells onHidden before the next onShowing, also on its way out
         if (menu.getProperties().get(SceneMenu.class) instanceof SceneMenu last && last.root != null) {
-            last.hide();
+            last.dismiss();
             last.closed();
         }
         var shown = new SceneMenu(anchor, false, () -> {
@@ -101,7 +101,7 @@ public final class SceneMenu extends Region implements Overlay {
     /**
      * @param opener   the control the menu belongs to and is placed at
      * @param dropDown a box's list of values, at least as wide as the box, instead of a menu of actions
-     * @param onClose  when the menu closes other than through {@link #hide}, for the control to follow
+     * @param onClose  when the menu closes other than through {@link #dismiss}, for the control to follow
      */
     SceneMenu(Region opener, boolean dropDown, Runnable onClose) {
         this(opener, dropDown, onClose, null, null);
@@ -122,7 +122,7 @@ public final class SceneMenu extends Region implements Overlay {
         scrim.setAccessibleText(Strings.get("popup.dismiss"));
         scrim.addEventHandler(MouseEvent.MOUSE_PRESSED, event -> {
             event.consume();
-            close();
+            hide();
         });
         // a finger from the scrim does not scroll the page
         scrim.addEventHandler(ScrollEvent.ANY, ScrollEvent::consume);
@@ -168,9 +168,9 @@ public final class SceneMenu extends Region implements Overlay {
 
     // one menu per root, and this one again while it is still on its way out
     private void replace(MobileRoot root) {
-        for (Node overlay : List.copyOf(root.getLayer(MobileRoot.Layer.MENU).children())) {
+        for (Node overlay : root.getLayer(MobileRoot.Layer.MENU).snapshot()) {
             if (overlay instanceof SceneMenu menu && menu != this) {
-                menu.close();
+                menu.hide();
             }
         }
         if (this.root != null) {
@@ -228,9 +228,9 @@ public final class SceneMenu extends Region implements Overlay {
      * As back, a navigation and a press beside the menu close it
      */
     @Override
-    public void close() {
+    public void hide() {
         if (showing) {
-            hide();
+            dismiss();
             onClose.run();
         }
     }
@@ -238,7 +238,7 @@ public final class SceneMenu extends Region implements Overlay {
     /**
      * Fades out on Android, shrinks back toward its control on iOS, and leaves the layer
      */
-    void hide() {
+    void dismiss() {
         if (!showing) {
             return;
         }
@@ -323,13 +323,13 @@ public final class SceneMenu extends Region implements Overlay {
                 return;
             }
         }
-        close();
+        hide();
     }
 
     // an opener that left the scene takes its menu along, e.g. a row that the app made anew
     private void openerMoved() {
         if (opener.getScene() != getScene()) {
-            close();
+            hide();
         } else {
             requestLayout();
         }
@@ -570,14 +570,14 @@ public final class SceneMenu extends Region implements Overlay {
         @Override
         public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
             if (action == AccessibleAction.FIRE) {
-                close();
+                hide();
             } else {
                 super.executeAccessibleAction(action, parameters);
             }
         }
     };
     private final Region surface = new Region();
-    private final MenuRows rows = new MenuRows(item -> close(), this::rowsReplaced);
+    private final MenuRows rows = new MenuRows(item -> hide(), this::rowsReplaced);
     private final StackPane card = new StackPane(rows);
     // what the open and close motion moves
     private final Group frame = new Group(surface, card);

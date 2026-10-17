@@ -86,7 +86,7 @@ public class DeviceCheck extends Application {
         });
         Button power = new Button("Power");
         power.setOnAction(event -> say(power()));
-        MobilePlatform.addPowerListener(() -> say("changed " + power()));
+        MobilePlatform.addPowerListener(() -> say("changed " + power()), Platform::runLater);
 
         Button tap = new Button("Tap haptic");
         tap.setOnAction(event -> {
@@ -122,13 +122,13 @@ public class DeviceCheck extends Application {
         });
 
         // No button: another app opens or shares a text file with this one
-        MobilePlatform.addOpenListener(file -> Platform.runLater(() -> {
+        MobilePlatform.addOpenListener(file -> {
             try {
                 say("opened " + file + ", " + Files.size(file) + " bytes");
             } catch (IOException e) {
                 say("opened " + file + " failed " + e);
             }
-        }));
+        }, Platform::runLater);
 
         FlowPane additions = new FlowPane(12, 12, documents, power, tap, vibrate, settings, bars);
         said.setWrapText(true);

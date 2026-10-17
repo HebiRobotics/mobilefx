@@ -140,7 +140,7 @@ public class MotionLevelsTest {
                 assertEquals(0, scroll.getTranslateY(), level.name());
                 assertEquals(1, scroll.getOpacity(), level.name());
 
-                shell.closeSheet();
+                shell.hideSheet();
                 assertFalse(shell.isSheetShowing(), level.name());
                 if (level == Animations.OFF) {
                     assertNull(root.lookup(".sheet-scroll"), "gone at once");

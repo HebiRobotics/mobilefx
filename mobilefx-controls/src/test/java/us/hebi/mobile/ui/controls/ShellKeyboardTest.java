@@ -272,7 +272,7 @@ public class ShellKeyboardTest {
                 inSheet.requestFocus();
                 layOut(shell);
                 assertEquals(0, frame.getTranslateY(), platform + " not for a sheet's field");
-                shell.closeSheet();
+                shell.hideSheet();
                 assertSame(last, scene.getFocusOwner(), platform.name());
                 assertEquals(-overlap, frame.getTranslateY(), 0.01, platform + " for the page's field again");
 

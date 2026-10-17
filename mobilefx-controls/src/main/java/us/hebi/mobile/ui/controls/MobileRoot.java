@@ -191,7 +191,7 @@ public class MobileRoot extends Region {
         } else if (last instanceof ModalSheet sheet) {
             sheet.back();
         } else if (last instanceof Overlay overlay) {
-            overlay.close();
+            overlay.hide();
         }
         return last != null;
     }
@@ -380,9 +380,9 @@ public class MobileRoot extends Region {
     // a navigation takes the sheets, popovers and menus of the page it leaves with it, a dialog stays
     void closeForNavigation() {
         for (Layer layer : NAVIGATION_ORDER) {
-            for (Node overlay : List.copyOf(layers.get(layer).children())) {
+            for (Node overlay : layers.get(layer).snapshot()) {
                 if (overlay instanceof Overlay closing) {
-                    closing.close();
+                    closing.hide();
                 }
             }
         }
@@ -647,6 +647,11 @@ public class MobileRoot extends Region {
 
         ObservableList<Node> children() {
             return getChildren();
+        }
+
+        // a copy to go through while its overlays close
+        List<Node> snapshot() {
+            return List.copyOf(getChildren());
         }
 
         // on top of the layer's other overlays, and the first that back closes

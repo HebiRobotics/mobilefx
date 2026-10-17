@@ -52,7 +52,7 @@ class ModalSheet extends StackPane implements Overlay {
         var host = MobileRoot.host(MobileRoot.Layer.SHEET, from);
         var overlays = host.children();
         Node focusBefore = null;
-        for (Node node : List.copyOf(overlays)) {
+        for (Node node : host.snapshot()) {
             if (node instanceof ModalSheet previous) {
                 // the new sheet gives the focus back in its place, also for one that is still on its way out
                 focusBefore = previous.focusBefore;
@@ -97,7 +97,7 @@ class ModalSheet extends StackPane implements Overlay {
         bottomSheet = content instanceof BottomSheet sheet ? sheet : null;
         getStyleClass().add("overlay");
         scrim.getStyleClass().add("scrim");
-        Gestures.install(scrim).onTap(this::close);
+        Gestures.install(scrim).onTap(this::hide);
         // scrolls when taller than the screen, e.g. the action sheet on a phone in landscape
         scroll = new ScrollPane(content) {
             @Override
@@ -164,7 +164,7 @@ class ModalSheet extends StackPane implements Overlay {
                 }
                 double to = settles(material ? scheme.get() : null, rests(), material ? scroll.getHeight() : travel(), down, pixelsPerSecond);
                 if (to >= (material ? scroll.getHeight() : travel())) {
-                    close(pixelsPerSecond);
+                    hide(pixelsPerSecond);
                 } else {
                     // to the one the app selected while the finger held it, else where it was let go
                     restAt(chosen != null ? chosen : detentAt(to));
@@ -219,8 +219,8 @@ class ModalSheet extends StackPane implements Overlay {
     }
 
     @Override
-    public void close() {
-        close(Double.NaN);
+    public void hide() {
+        hide(Double.NaN);
     }
 
     /**
@@ -232,7 +232,7 @@ class ModalSheet extends StackPane implements Overlay {
         if (showing && material && scheme.get() != MobileTheme.AndroidMotion.VIEWS && rests.length > 1 && rest() == rests[0]) {
             bottomSheet.setSelectedDetent(detentAt(rests[1]));
         } else {
-            close();
+            hide();
         }
     }
 
@@ -242,7 +242,7 @@ class ModalSheet extends StackPane implements Overlay {
         if (showing && bottomSheet != null && at != largestDetent()) {
             bottomSheet.setSelectedDetent(largestDetent());
         } else {
-            close();
+            hide();
         }
     }
 
@@ -357,7 +357,7 @@ class ModalSheet extends StackPane implements Overlay {
     /**
      * @param fingerPixelsPerSecond downward at the release of a drag, NaN without one
      */
-    private void close(double fingerPixelsPerSecond) {
+    private void hide(double fingerPixelsPerSecond) {
         if (!showing) {
             return;
         }

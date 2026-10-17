@@ -488,7 +488,7 @@ public class AccessibilityTest {
             assertSame(dialog, children(root).getFirst(), "a dialog over the sheet");
 
             fire(dialog.getDialogPane().lookupButton(ButtonType.OK));
-            shell.closeSheet();
+            shell.hideSheet();
             layOut(shell);
             assertTrue(children(root).contains(shell), "the page again");
         });
@@ -506,12 +506,12 @@ public class AccessibilityTest {
             shell.showSheet(sheet);
             layOut(shell);
             assertPane(ModalSheet.of(sheet), "Robot");
-            shell.closeSheet();
+            shell.hideSheet();
             var untitled = new VBox(new Label("Robot"));
             shell.showSheet(untitled);
             layOut(shell);
             assertPane(ModalSheet.of(untitled), "Bottom Sheet");
-            shell.closeSheet();
+            shell.hideSheet();
 
             assertPane(SceneDialog.message("Delete?", "The arm", ButtonType.OK), "Delete?");
             assertPane(SceneDialog.message(null, "The arm", ButtonType.OK), "Dialog");

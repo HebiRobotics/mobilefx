@@ -334,7 +334,7 @@ public class ShellNavigationTest {
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_RELEASED, 200, y));
                 assertTrue(drawer.isShowing());
                 assertEquals(0, panel.getTranslateX(), 1e-9);
-                drawer.close();
+                drawer.hide();
 
                 // not on a pushed page, where iOS swipes back
                 shell.push(page("Detail"));
@@ -501,9 +501,9 @@ public class ShellNavigationTest {
                     boolean anywhere = platform == MobileOs.ANDROID && scheme != MobileTheme.AndroidMotion.VIEWS;
                     var content = (StackPane) shell.getCurrentPage().getContent();
                     assertEquals(anywhere, swipes(drawer, content, 150, null), what + " from the middle");
-                    drawer.close();
+                    drawer.hide();
                     assertTrue(swipes(drawer, content, EDGE, null), what + " from the edge");
-                    drawer.close();
+                    drawer.hide();
 
                     // a control that takes the drag, as a swipe row or the tabs' pages do
                     var taker = new Region();
@@ -681,7 +681,7 @@ public class ShellNavigationTest {
                 assertEquals(0, panel.getTranslateX(), 1e-9, platform + " jumps the rest of the way");
 
                 preferences.setReducedMotion(false);
-                drawer.close();
+                drawer.hide();
                 assertFalse(drawer.isShowing());
                 assertNotNull(drawer.getParent(), platform + " slides out");
 
@@ -693,7 +693,7 @@ public class ShellNavigationTest {
                 assertEquals(393 - side.getPanel().getWidth(), side.getPanel().getLayoutX(), platform + " at the end edge");
 
                 preferences.setReducedMotion(true);
-                side.close();
+                side.hide();
                 assertNull(side.getParent(), platform + " jumps");
             });
         }
@@ -711,7 +711,7 @@ public class ShellNavigationTest {
             FxPlatform.layoutPulse(shell.getScene());
             assertEquals(Motion.SIDE_SHEET_OPEN, drawer.current.getCycleDuration(), "SideSheetDialog's enter");
             FxPlatform.finishTransitions();
-            drawer.close();
+            drawer.hide();
             Animation out = drawer.current;
             assertEquals(512, out.getCycleDuration().toMillis(), "ViewDragHelper's settle over the whole width");
             var panel = drawer.getPanel();
@@ -730,7 +730,7 @@ public class ShellNavigationTest {
             side.show(shell);
             FxPlatform.layoutPulse(shell.getScene());
             FxPlatform.finishTransitions();
-            side.close();
+            side.hide();
             assertEquals(Motion.SIDE_SHEET_CLOSE, side.current.getCycleDuration(), "the side sheet");
         });
     }
@@ -749,7 +749,7 @@ public class ShellNavigationTest {
                 assertEquals(Motion.duration(Motion.Token.DEFAULT_SPATIAL.spring(scheme, false)), drawer.current.getCycleDuration(), scheme + " in");
                 FxPlatform.finishTransitions();
                 assertEquals(0, drawer.getPanel().getTranslateX(), 0, scheme + " open");
-                drawer.close();
+                drawer.hide();
                 assertEquals(Motion.duration(Motion.Token.FAST_EFFECTS.spring(scheme, false)), drawer.current.getCycleDuration(), scheme + " out");
                 FxPlatform.finishTransitions();
                 assertNull(drawer.getParent(), scheme + " closed");
@@ -759,7 +759,7 @@ public class ShellNavigationTest {
                 FxPlatform.layoutPulse(shell.getScene());
                 assertEquals(Motion.SIDE_SHEET_OPEN, side.current.getCycleDuration(), scheme + " the side sheet");
                 FxPlatform.finishTransitions();
-                side.close();
+                side.hide();
                 assertEquals(Motion.SIDE_SHEET_CLOSE, side.current.getCycleDuration(), scheme + " the side sheet");
                 FxPlatform.finishTransitions();
             }
@@ -779,7 +779,7 @@ public class ShellNavigationTest {
                 FxPlatform.finishTransitions();
                 assertEquals(0, panel.getTranslateX(), 1e-9, platform + " in place");
                 assertEquals(1, drawer.lookup(".scrim").getOpacity(), 1e-9, platform + " scrim");
-                drawer.close();
+                drawer.hide();
                 assertNotNull(drawer.getParent(), platform + " on its way out");
                 FxPlatform.finishTransitions();
                 assertNull(drawer.getParent(), platform + " gone");
@@ -790,7 +790,7 @@ public class ShellNavigationTest {
                 assertTrue(side.getPanel().getTranslateX() > 0, platform + " side sheet on its way in");
                 FxPlatform.finishTransitions();
                 assertEquals(0, side.getPanel().getTranslateX(), 1e-9, platform + " side sheet in place");
-                side.close();
+                side.hide();
                 FxPlatform.finishTransitions();
                 assertNull(side.getParent(), platform + " side sheet gone");
 
@@ -801,7 +801,7 @@ public class ShellNavigationTest {
                 popover.show(shell.getCurrentPage().getTopAppBar());
                 FxPlatform.finishTransitions();
                 assertEquals(1, popover.getOpacity(), 1e-9, platform + " popover shows");
-                popover.close();
+                popover.hide();
                 assertNotNull(popover.getParent(), platform + " popover fades out");
                 FxPlatform.finishTransitions();
                 assertNull(popover.getParent(), platform + " popover gone");

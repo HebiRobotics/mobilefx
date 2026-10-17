@@ -10,7 +10,7 @@ mvn generate-resources -pl mobilefx-styles
 
 ## Theming
 
-The colours are AtlantaFX's looked-up colours and follow its naming, so a library or an app stylesheet written for AtlantaFX works unchanged: global roles like `-color-fg-default`, `-color-bg-subtle`, `-color-border-default` or `-color-danger-fg`, and component colours like `-color-button-bg`. Both themes define all of them, in light and dark.
+The colours are AtlantaFX's looked-up colours and follow its naming, so a library or an app stylesheet written for AtlantaFX works unchanged: global roles like `-color-fg-default`, `-color-bg-subtle`, `-color-border-default` or `-color-danger-fg`, and component colours like `-color-button-bg`. Both themes define all of them, in light and dark. The [CSS reference](../mobilefx-controls/docs/css-reference.md) lists every token and where the themes declare it, and the library's `-mobile-` properties.
 
 What AtlantaFX has no role for joins the same namespace. `-color-accent` is the seed of the accent, and the accent scale and roles (`-color-accent-fg`, `-color-accent-emphasis`, `-color-accent-subtle`, ...) derive from it. `-color-bg-pressed` is the overlay of a pressed row or button, `-color-bg-hover`, `-color-bg-hover-raised` and `-color-bg-selected` are what AtlantaFX's components get for hover and a neutral selection, `-color-scrim` is the dim behind sheets and dialogs, `-color-switch-track` the track of a switch that is off. `-color-neutral-muted` is the fill under plain buttons. A new control names its own colours `-color-<control>-<part>`.
 

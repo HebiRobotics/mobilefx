@@ -105,7 +105,7 @@ public class TouchMenuButtonSkin extends SkinBase<MenuButton> {
         }
         touch.dispose();
         if (sceneMenu != null) {
-            sceneMenu.hide();
+            sceneMenu.dismiss();
         }
         popup.removeEventHandler(WindowEvent.WINDOW_SHOWN, onPopupShown);
         popup.hide();
@@ -133,7 +133,7 @@ public class TouchMenuButtonSkin extends SkinBase<MenuButton> {
             // UIMenu lies over its button, a SplitMenuButton's label is a button beside the arrow
             sceneMenu.show(root, button.getItems(), -1, !split && motion.get() == Motion.Style.IOS);
         } else if (sceneMenu != null) {
-            sceneMenu.hide();
+            sceneMenu.dismiss();
         }
         if (!button.isShowing() || root != null) {
             popup.hide();

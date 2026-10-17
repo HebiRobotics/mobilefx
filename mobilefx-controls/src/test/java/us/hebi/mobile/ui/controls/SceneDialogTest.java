@@ -98,6 +98,34 @@ public class SceneDialogTest {
     }
 
     @TestFx
+    public void promptConfirmAndChoiceCallBackOnlyWithAResult() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var shell = new Shell();
+            var scene = new Scene(new MobileRoot(shell), 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            var results = new ArrayList<Object>();
+
+            var prompt = SceneDialog.prompt(shell, "Rename", "The arm's new name", results::add);
+            ((TextField) prompt.lookup(".text-field")).setText("Left arm");
+            ((Button) prompt.getDialogPane().lookupButton(ButtonType.OK)).fire();
+            assertNull(prompt.getParent());
+            SceneDialog.prompt(shell, "Rename", null, results::add).cancel();
+
+            var confirm = SceneDialog.confirm(shell, "Delete?", "The arm", () -> results.add("ok"));
+            ((Button) confirm.getDialogPane().lookupButton(ButtonType.OK)).fire();
+            SceneDialog.confirm(shell, "Delete?", "The arm", () -> results.add("ok")).cancel();
+
+            var choice = SceneDialog.choice(shell, "Mode", List.of("Position", "Velocity"), results::add);
+            var types = choice.getDialogPane().getButtonTypes();
+            ((Button) choice.getDialogPane().lookupButton(types.get(1))).fire();
+            SceneDialog.choice(shell, "Mode", List.of("Position", "Velocity"), results::add).cancel();
+
+            assertEquals(List.of("Left arm", "ok", 1), results);
+        });
+    }
+
+    @TestFx
     public void androidEndsInTextButtonsTheConfirmingOneLast() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {

@@ -360,8 +360,8 @@ public final class MobileFxPlatform {
     private static long touchLiftNanos;
 
     static {
-        MobilePlatform.addAppStateListener(state -> Platform.runLater(() -> appState.set(state)));
-        MobilePlatform.addDisplayListener(() -> Platform.runLater(MobileFxPlatform::readDisplay));
+        MobilePlatform.addAppStateListener(appState::set, Platform::runLater);
+        MobilePlatform.addDisplayListener(MobileFxPlatform::readDisplay, Platform::runLater);
         observe();
         frameCounter.addListener((property, old, on) -> FrameCounter.show(on));
         FrameCounter.show(frameCounter.get());

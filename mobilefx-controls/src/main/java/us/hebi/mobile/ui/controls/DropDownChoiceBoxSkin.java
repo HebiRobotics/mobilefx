@@ -57,7 +57,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
                 return;
             }
             if (sceneMenu != null) {
-                sceneMenu.hide();
+                sceneMenu.dismiss();
             }
             stock.accept(observable);
         });
@@ -83,7 +83,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
         widest.dispose();
         if (sceneMenu != null) {
-            sceneMenu.hide();
+            sceneMenu.dismiss();
         }
         super.dispose();
     }

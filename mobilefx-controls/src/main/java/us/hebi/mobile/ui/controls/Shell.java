@@ -351,9 +351,9 @@ public class Shell extends StackPane {
         });
     }
 
-    public void closeSheet() {
+    public void hideSheet() {
         if (sheet != null) {
-            sheet.close();
+            sheet.hide();
         }
     }
 
@@ -381,7 +381,7 @@ public class Shell extends StackPane {
      */
     public void openDrawer() {
         if (drawer != null) {
-            closeSheet();
+            hideSheet();
             drawer.show(this);
         }
     }

@@ -9,18 +9,24 @@ import org.graalvm.nativeimage.c.type.CTypeConversion;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * The system's share sheet for files of the app or a text, and its document picker, which copies
  * what the user picks into a directory of the app. Neither needs a permission. On Android the
  * module brings a content provider that the receivers of a share read the files through, its
  * authority is the application id plus ".mobile.files".
+ * <p>
+ * Each method names the thread it calls back on, MobilePlatform's class doc has how to move a
+ * future to another. In the background Android has no activity to show anything over, share then
+ * does nothing and pick completes empty at once.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -92,11 +98,8 @@ public final class MobileFiles {
             wanted[i] = extensions.get(i).toLowerCase(Locale.ROOT);
         }
         Pick pick = new Pick();
-        long request;
-        synchronized (picks) {
-            request = ++lastPick;
-            picks.put(request, pick);
-        }
+        long request = lastPick.incrementAndGet();
+        picks.put(request, pick);
         int shown;
         try (CTypeConversion.CCharPointerHolder directoryChars = CTypeConversion.toCString(directory.toAbsolutePath().toString());
              CTypeConversion.CCharPointerPointerHolder extensionChars = CTypeConversion.toCStrings(wanted)) {
@@ -116,10 +119,7 @@ public final class MobileFiles {
     // Upcall on the host's main thread, once per copy and before onPickDone
     @CEntryPoint(name = "mobile_files_on_picked")
     static void onPicked(IsolateThread thread, long request, CCharPointer path) {
-        Pick pick;
-        synchronized (picks) {
-            pick = picks.get(request);
-        }
+        Pick pick = picks.get(request);
         if (pick != null) {
             pick.copies.add(Path.of(CTypeConversion.toJavaString(path)));
         }
@@ -132,12 +132,9 @@ public final class MobileFiles {
     }
 
     private static void pickDone(long request) {
-        Pick pick;
-        synchronized (picks) {
-            pick = picks.remove(request);
-        }
+        Pick pick = picks.remove(request);
         if (pick != null) {
-            pick.result.complete(List.copyOf(pick.copies));
+            pick.result.complete(Collections.unmodifiableList(pick.copies));
         }
     }
 
@@ -158,7 +155,7 @@ public final class MobileFiles {
     private MobileFiles() {
     }
 
-    private static final Map<Long, Pick> picks = new HashMap<>();
-    private static long lastPick; // guarded by picks
+    private static final Map<Long, Pick> picks = new ConcurrentHashMap<>();
+    private static final AtomicLong lastPick = new AtomicLong();
 
 }

@@ -400,7 +400,7 @@ public class Skeleton extends Region {
 
     // the fills as drawn, lines first, for tests
     List<Bounds> placeholders() {
-        return isLoading() ? List.copyOf(placeholders) : List.of();
+        return isLoading() ? placeholders : List.of();
     }
 
     int lineCount() {

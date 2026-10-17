@@ -23,9 +23,12 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogEvent;
 import javafx.scene.control.DialogPane;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -112,6 +115,73 @@ public class SceneDialog extends StackPane {
     }
 
     /**
+     * Shows a text field under the message with OK and Cancel, like UIAlertController with a text field. A
+     * cancel does not call onText.
+     *
+     * @param title null for none
+     * @param text  null for none, the message above the field
+     */
+    public static SceneDialog prompt(Node from, String title, String text, Consumer<String> onText) {
+        var field = new TextField();
+        var fields = new VBox(field);
+        fields.getStyleClass().add("alert-fields");
+        var pane = new DialogPane();
+        pane.setHeaderText(title);
+        if (text == null) {
+            pane.setContent(fields);
+        } else {
+            var message = new Label(text);
+            message.setWrapText(true);
+            pane.setContent(new VBox(SPACING, message, fields));
+        }
+        pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        var dialog = new SceneDialog(pane);
+        dialog.show(from, result -> {
+            if (result == ButtonType.OK) {
+                onText.accept(field.getText());
+            }
+        });
+        return dialog;
+    }
+
+    /**
+     * Shows a message with OK and Cancel. A cancel does not call onOk.
+     *
+     * @param title null for none
+     */
+    public static SceneDialog confirm(Node from, String title, String text, Runnable onOk) {
+        var dialog = message(title, text, ButtonType.OK, ButtonType.CANCEL);
+        dialog.show(from, result -> {
+            if (result == ButtonType.OK) {
+                onOk.run();
+            }
+        });
+        return dialog;
+    }
+
+    /**
+     * Shows a button per choice and Cancel. A cancel does not call onChoice.
+     *
+     * @param title    null for none
+     * @param onChoice receives the index of the chosen one
+     */
+    public static SceneDialog choice(Node from, String title, List<String> choices, Consumer<Integer> onChoice) {
+        var buttons = new ArrayList<ButtonType>();
+        for (String choice : choices) {
+            buttons.add(new ButtonType(choice, ButtonBar.ButtonData.OTHER));
+        }
+        buttons.add(ButtonType.CANCEL);
+        var dialog = message(title, null, buttons.toArray(ButtonType[]::new));
+        dialog.show(from, result -> {
+            int index = buttons.indexOf(result);
+            if (index >= 0 && index < choices.size()) {
+                onChoice.accept(index);
+            }
+        });
+        return dialog;
+    }
+
+    /**
      * Shows an app's Dialog or Alert in the scene instead of its window, with its pane, buttons, result
      * converter and filters, and gives the pane back afterwards. dialog.isShowing() stays false, the pane's
      * window is the app's, and there is no showAndWait().
@@ -176,7 +246,7 @@ public class SceneDialog extends StackPane {
     public void show(Node from, Consumer<ButtonType> onResult) {
         var host = MobileRoot.host(MobileRoot.Layer.DIALOG, from);
         var overlays = host.children();
-        for (var node : List.copyOf(overlays)) {
+        for (var node : host.snapshot()) {
             if (node instanceof SceneDialog previous) {
                 // its caller learns that it went without a choice, or the choice of one on its way out
                 var result = previous.closing ? previous.closingWith : null;
@@ -465,6 +535,8 @@ public class SceneDialog extends StackPane {
     private static final double MATERIAL_FROM = 0.86;
     // of the spring's way from 0 to 1
     private static final double PRECISION = 0.002;
+    // between a prompt's message and its field
+    private static final double SPACING = 8;
     private static final CssMetaData<SceneDialog, Motion.Style> MOTION = Motion.styleMetaData(dialog -> dialog.motion);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 

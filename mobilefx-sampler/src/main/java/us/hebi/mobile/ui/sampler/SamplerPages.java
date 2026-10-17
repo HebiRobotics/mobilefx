@@ -80,6 +80,7 @@ import us.hebi.mobile.ui.controls.InputChip;
 import us.hebi.mobile.ui.controls.InputMasks;
 import us.hebi.mobile.ui.controls.Joystick;
 import us.hebi.mobile.ui.controls.ListItem;
+import us.hebi.mobile.ui.controls.ListSection;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.NavigationDrawer;
 import us.hebi.mobile.ui.controls.OneTimeCodeField;
@@ -699,8 +700,8 @@ public class SamplerPages {
         for (int i = 1; i <= 20; i++) {
             if (i % 10 == 1) {
                 // pinned at the top while its lines scroll under it
-                var header = rowSection("Lines " + i + " to " + (i + 9));
-                header.getStyleClass().add("sticky");
+                var header = new ListSection("Lines " + i + " to " + (i + 9));
+                header.setSticky(true);
                 lines.getChildren().add(header);
             }
             lines.getChildren().add(new Label("Line " + i));
@@ -804,7 +805,10 @@ public class SamplerPages {
         alert.setOnAction(event -> closeWithPage(alert, SceneDialog.show(
                 new Alert(Alert.AlertType.CONFIRMATION, "Its content, with the buttons below."), alert, result -> {
                 })));
-        return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), flow(open, alert), pane,
+        var confirm = new Button("Confirm");
+        confirm.setOnAction(event -> closeWithPage(confirm, SceneDialog.confirm(confirm, "Delete?", "The arm and its 3 modules",
+                () -> System.out.println("sampler: confirmed"))));
+        return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), flow(open, alert, confirm), pane,
                 section("SceneDialog"), host, longActions, withFields);
     }
 
@@ -992,10 +996,10 @@ public class SamplerPages {
         var dividers = new VBox(listItem("First", "With dividers", ListItem.Accessory.NONE),
                 listItem("Second", "The style class dividers", ListItem.Accessory.NONE));
         dividers.getStyleClass().add("dividers");
-        var content = new VBox(rowSection("DISCLOSURE, the separator under the text"), wifi, bluetooth,
-                rowSection("CHECKMARK and NONE"), arm, gripper,
-                rowSection("DETAIL and three lines"), module, update,
-                rowSection("Dividers on Android"), dividers);
+        var content = new VBox(new ListSection("DISCLOSURE, the separator under the text"), wifi, bluetooth,
+                new ListSection("CHECKMARK and NONE"), arm, gripper,
+                new ListSection("DETAIL and three lines"), module, update,
+                new ListSection("Dividers on Android"), dividers);
         content.getStyleClass().add("page");
         return content;
     }
@@ -1006,13 +1010,6 @@ public class SamplerPages {
         row.setSubtitle(subtitle);
         row.setAccessory(accessory);
         return row;
-    }
-
-    // the theme's header of a section
-    private static Label rowSection(String text) {
-        var label = new Label(text);
-        label.getStyleClass().add("list-header");
-        return label;
     }
 
     private static Region forms() {
@@ -1147,7 +1144,7 @@ public class SamplerPages {
         // the viewer over the sampler would stay over the page that comes next
         grid.sceneProperty().addListener((obs, old, scene) -> {
             if (scene == null) {
-                full.close();
+                full.hide();
             }
         });
         var shown = new PhotoViewer(photos);
@@ -1166,7 +1163,7 @@ public class SamplerPages {
         var place = new Label();
         place.textProperty().bind(Bindings.createStringBinding(
                 () -> (viewer.getIndex() + 1) + " of " + viewer.getImages().size(), viewer.indexProperty()));
-        var bar = new HBox(8, new IconButton(Icons.CLOSE, viewer::close), place);
+        var bar = new HBox(8, new IconButton(Icons.CLOSE, viewer::hide), place);
         bar.setAlignment(Pos.CENTER_LEFT);
         return bar;
     }

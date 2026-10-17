@@ -60,6 +60,7 @@ public class FxmlTest {
             assertEquals(ListItem.Accessory.DISCLOSURE, controller.listItem.getAccessory());
             assertEquals("Arm", controller.listItem.getTitleLabel().getText());
             assertEquals("3 modules", controller.listItem.getSubtitleLabel().getText());
+            assertTrue(controller.listSection.getStyleClass().contains("sticky"));
             assertEquals(Avatar.Size.LARGE, controller.avatar.getSize());
             assertEquals(3, controller.avatarGroup.getAvatars().size(), "the default property");
             assertEquals(2, controller.avatarGroup.getChildren().size(), "one and the count");
@@ -330,6 +331,7 @@ public class FxmlTest {
         public PageIndicator pageIndicator;
         public ColorGrid colorGrid;
         public ListItem listItem;
+        public ListSection listSection;
         public Avatar avatar;
         public AvatarGroup avatarGroup;
         public NavigationDrawer navigationDrawer;

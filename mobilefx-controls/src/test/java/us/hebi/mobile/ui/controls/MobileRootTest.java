@@ -748,7 +748,7 @@ public class MobileRootTest {
         }
 
         @Override
-        public void close() {
+        public void hide() {
             closed.add(layer);
             root.hide(layer, this);
         }

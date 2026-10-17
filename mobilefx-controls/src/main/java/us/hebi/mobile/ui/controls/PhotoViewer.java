@@ -136,7 +136,7 @@ public class PhotoViewer extends Region implements Overlay {
     }
 
     /**
-     * Runs once the viewer has gone, after its motion, whether back, a swipe down or {@link #close} closed it
+     * Runs once the viewer has gone, after its motion, whether back, a swipe down or {@link #hide} hid it
      */
     public final ObjectProperty<Runnable> onClosedProperty() {
         return onClosed;
@@ -187,7 +187,7 @@ public class PhotoViewer extends Region implements Overlay {
      * Fades it out from where it is, then takes it off its layer
      */
     @Override
-    public void close() {
+    public void hide() {
         if (getParent() == null || closing) {
             return;
         }

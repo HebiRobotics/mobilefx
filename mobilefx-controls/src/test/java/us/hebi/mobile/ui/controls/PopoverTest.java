@@ -245,7 +245,7 @@ public class PopoverTest {
             assertFalse(popover.isShowing(), "the sheet's close counts");
 
             popover.show(shell.lookup(".top-app-bar"));
-            popover.close();
+            popover.hide();
             assertFalse(shell.isSheetShowing());
         });
     }
@@ -280,7 +280,7 @@ public class PopoverTest {
             assertNotNull(popover.getParent(), "medium keeps the bubble");
 
             // a closed one stays closed
-            popover.close();
+            popover.hide();
             resize(shell, 393);
             assertFalse(shell.isSheetShowing());
             assertFalse(popover.isShowing());

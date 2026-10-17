@@ -1,0 +1,52 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.scene.control.Label;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+
+/**
+ * The header of a section of rows, UITableView's section header and the header of Compose's lists, with the
+ * style class list-header. A sticky one pins at the top of a scrolling pane until the next one pushes it up.
+ *
+ * @author Florian Enner
+ * @since 17 Oct 2026
+ */
+@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+public class ListSection extends Label {
+
+    public ListSection() {
+        this(null);
+    }
+
+    public ListSection(String text) {
+        super(text);
+        getStyleClass().add("list-header");
+        sticky.addListener((obs, old, value) -> {
+            if (value) {
+                getStyleClass().add("sticky");
+            } else {
+                getStyleClass().remove("sticky");
+            }
+        });
+    }
+
+    /**
+     * Pinned at the top of a scrolling pane while its rows scroll under it, also the style class sticky
+     */
+    public final BooleanProperty stickyProperty() {
+        return sticky;
+    }
+
+    public final boolean isSticky() {
+        return sticky.get();
+    }
+
+    public final void setSticky(boolean value) {
+        sticky.set(value);
+    }
+
+    private final BooleanProperty sticky = new SimpleBooleanProperty(this, "sticky");
+
+}

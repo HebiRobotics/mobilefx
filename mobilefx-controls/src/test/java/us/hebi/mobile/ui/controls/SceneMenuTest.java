@@ -1834,7 +1834,7 @@ public class SceneMenuTest {
             menu.show(root, List.of(new MenuItem("One"), new MenuItem("Two")), -1, false);
             assertTrue(menu.isShowing());
             assertSame(menu, menu(root));
-            menu.close();
+            menu.hide();
             assertNull(menu(root));
         });
     }

@@ -17,6 +17,9 @@ import java.util.concurrent.CompletableFuture;
  * module brings Android's ACCESS_FINE_LOCATION and ACCESS_COARSE_LOCATION
  * permissions and the when-in-use usage description of iOS. Android's fixes come from
  * LocationManager, so it needs no Play services.
+ * <p>
+ * Each method names the thread it calls back on, MobilePlatform's class doc has how to move a
+ * future to another.
  *
  * @author Florian Enner
  * @since 13 Oct 2026

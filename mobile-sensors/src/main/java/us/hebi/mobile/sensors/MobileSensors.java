@@ -15,6 +15,9 @@ import java.util.concurrent.CompletableFuture;
  * The phone's motion sensors. A thread of the image pulls the samples from the OS and calls the
  * listeners, so a sample costs no allocation and crosses no other VM. Axes are the phone's: x to
  * the right, y up along the screen, z out of the screen.
+ * <p>
+ * Each method names the thread it calls back on, MobilePlatform's class doc has how to move a
+ * future to another.
  *
  * @author Florian Enner
  * @since 13 Oct 2026

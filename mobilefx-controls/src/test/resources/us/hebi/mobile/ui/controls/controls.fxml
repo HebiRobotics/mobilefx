@@ -23,6 +23,7 @@
     <PageIndicator fx:id="pageIndicator" carousel="$carousel"/>
     <ColorGrid fx:id="colorGrid"/>
     <ListItem fx:id="listItem" title="Arm" subtitle="3 modules" accessory="DISCLOSURE"/>
+    <ListSection fx:id="listSection" text="Modules" sticky="true"/>
     <Avatar fx:id="avatar" name="Ada Lovelace" size="LARGE"/>
     <AvatarGroup fx:id="avatarGroup" maxShown="2">
         <Avatar name="Ada Lovelace"/>
