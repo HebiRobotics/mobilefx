@@ -1,6 +1,6 @@
 // iOS window side of mobilefx-host, linked into the image: reports the safe area, the keyboard
-// and the touches of the window glass created, locks it to landscape, keeps the screen on, is the editor
-// that the keyboard works on and gives VoiceOver the elements of the scene. Everything runs on the main thread, which is the FX thread.
+// and the touches of the window glass created, is the editor that the keyboard works on
+// and gives VoiceOver the elements of the scene. Everything runs on the main thread, which is the FX thread.
 
 #import <UIKit/UIKit.h>
 #import <UIKit/UIGestureRecognizerSubclass.h>
@@ -350,135 +350,6 @@ static void watchTouches(UIWindow *window) {
     [window addGestureRecognizer:touchWatcher];
 }
 
-/* Orientation */
-
-// GlassViewController leaves the orientations to UIViewController, which stays the answer while unlocked
-static Class lockableClass;
-static IMP glassOrientations;
-static UIInterfaceOrientationMask lockedOrientations; // 0 while unlocked
-static UIInterfaceOrientation orientationBeforeLock;
-
-static UIInterfaceOrientationMask lockableOrientations(UIViewController *controller, SEL _cmd) {
-    if (lockedOrientations != 0) {
-        return lockedOrientations;
-    }
-    return ((UIInterfaceOrientationMask (*)(id, SEL)) glassOrientations)(controller, _cmd);
-}
-
-static void makeLockable(UIViewController *root) {
-    Class rootClass = object_getClass(root);
-    if (lockableClass == rootClass) {
-        return;
-    }
-    SEL selector = @selector(supportedInterfaceOrientations);
-    Method inherited = class_getInstanceMethod(rootClass, selector);
-    glassOrientations = method_getImplementation(inherited);
-    class_replaceMethod(rootClass, selector, (IMP) lockableOrientations, method_getTypeEncoding(inherited));
-    lockableClass = rootClass;
-}
-
-// The device's landscape sides are named by the home button and the interface's by the top edge, so they swap
-static UIInterfaceOrientation interfaceOrientationOf(UIDeviceOrientation device) {
-    switch (device) {
-        case UIDeviceOrientationPortrait: return UIInterfaceOrientationPortrait;
-        case UIDeviceOrientationPortraitUpsideDown: return UIInterfaceOrientationPortraitUpsideDown;
-        case UIDeviceOrientationLandscapeLeft: return UIInterfaceOrientationLandscapeRight;
-        case UIDeviceOrientationLandscapeRight: return UIInterfaceOrientationLandscapeLeft;
-        default: return UIInterfaceOrientationUnknown;
-    }
-}
-
-// The way the phone is held, or the orientation before the lock while it lies flat
-static UIInterfaceOrientationMask unlockedOrientation(UIViewController *root) {
-    UIInterfaceOrientationMask supported = [root supportedInterfaceOrientations];
-    UIInterfaceOrientation held = interfaceOrientationOf(UIDevice.currentDevice.orientation);
-    if (held != UIInterfaceOrientationUnknown && (supported & 1 << held)) {
-        return 1 << held;
-    }
-    if (orientationBeforeLock != UIInterfaceOrientationUnknown && (supported & 1 << orientationBeforeLock)) {
-        return 1 << orientationBeforeLock;
-    }
-    return UIInterfaceOrientationMaskPortrait;
-}
-
-// An OrientationLock's order, 0 for none. The phone turned to the left is the interface's landscape right
-static UIInterfaceOrientationMask maskOf(int lock) {
-    switch (lock) {
-        case 1: return UIInterfaceOrientationMaskPortrait;
-        case 2: return UIInterfaceOrientationMaskPortraitUpsideDown;
-        case 3: return UIInterfaceOrientationMaskLandscapeRight;
-        case 4: return UIInterfaceOrientationMaskLandscapeLeft;
-        case 5: return UIInterfaceOrientationMaskLandscape;
-        case 6: return UIInterfaceOrientationMaskAll;
-        default: return 0;
-    }
-}
-
-// MobileFxPlatform in the image calls this directly, on the FX thread
-void mobile_jfx_set_orientation_lock(int lock) {
-    dispatch_async(dispatch_get_main_queue(), ^{
-        UIWindow *window = glassWindow();
-        UIViewController *root = window.rootViewController;
-        UIInterfaceOrientationMask locked = maskOf(lock);
-        // an unlock of an unlocked app leaves it as the system turned it
-        if (root == nil || (!locked && !lockedOrientations)) {
-            return;
-        }
-        makeLockable(root);
-        if (locked && !lockedOrientations) {
-            orientationBeforeLock = window.windowScene.interfaceOrientation;
-            // unlockedOrientation reads UIDevice's orientation, which stays unknown without it. A count, the unlock ends it
-            [UIDevice.currentDevice beginGeneratingDeviceOrientationNotifications];
-        }
-        lockedOrientations = locked;
-        if (@available(iOS 16.0, *)) {
-            [root setNeedsUpdateOfSupportedInterfaceOrientations];
-            // permitting the device's orientation does not turn the app there by itself
-            UIInterfaceOrientationMask orientations = locked ? locked : unlockedOrientation(root);
-            UIWindowSceneGeometryPreferencesIOS *preferences =
-                    [[UIWindowSceneGeometryPreferencesIOS alloc] initWithInterfaceOrientations:orientations];
-            [window.windowScene requestGeometryUpdateWithPreferences:preferences errorHandler:^(NSError *error) {
-                NSLog(@"mobilefx-host: no orientation %lu: %@", (unsigned long) orientations, error);
-            }];
-        } else {
-            [UIViewController attemptRotationToDeviceOrientation];
-        }
-        if (!locked) {
-            [UIDevice.currentDevice endGeneratingDeviceOrientationNotifications];
-        }
-    });
-}
-
-// MobileFxPlatform in the image calls this directly, on the FX thread
-void mobile_jfx_keep_screen_on(int on) {
-    dispatch_async(dispatch_get_main_queue(), ^{
-        UIApplication.sharedApplication.idleTimerDisabled = on != 0;
-    });
-}
-
-// The app's own light or dark from mobile_jfx_app_dark, unspecified follows the phone. Main thread only
-static UIUserInterfaceStyle appStyle = UIUserInterfaceStyleUnspecified;
-
-// The status bar, the keyboard and the system's sheets follow the window's style
-static void applyAppStyle(UIWindow *window) {
-    window.overrideUserInterfaceStyle = appStyle;
-    [window.rootViewController setNeedsStatusBarAppearanceUpdate];
-}
-
-// MobileFxPlatform in the image calls this directly, on the FX thread: 1 dark, 0 light, -1 as the system
-void mobile_jfx_app_dark(int dark) {
-    dispatch_async(dispatch_get_main_queue(), ^{
-        appStyle = dark < 0 ? UIUserInterfaceStyleUnspecified : dark ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
-        for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
-            if ([scene isKindOfClass:UIWindowScene.class]) {
-                for (UIWindow *window in ((UIWindowScene *) scene).windows) {
-                    applyAppStyle(window);
-                }
-            }
-        }
-    });
-}
-
 // MobileFxPlatform in the image calls this directly, on the thread that first used it
 void mobile_jfx_observe(void) {
     if (!NSThread.isMainThread) {
@@ -497,9 +368,6 @@ void mobile_jfx_observe(void) {
         [NSNotificationCenter.defaultCenter addObserverForName:shown object:nil
                                                          queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
             watchTouches(notification.object);
-            if ([notification.object isKindOfClass:UIWindow.class]) {
-                applyAppStyle(notification.object);
-            }
         }];
     }
     [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil

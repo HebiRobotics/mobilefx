@@ -28,17 +28,9 @@ public final class MobileFxApplication extends Application {
         MobileTheme.install();
 
         var root = new MobileRoot();
-        Scene scene;
-        if (phone) {
-            scene = new Scene(root);
-        } else {
-            var size = app.desktopSize();
-            scene = new Scene(root, size.getWidth(), size.getHeight());
-        }
-        stage.setScene(scene);
-        if (phone) {
-            forward(root);
-        }
+        var size = app.desktopSize();
+        stage.setScene(phone ? new Scene(root) : new Scene(root, size.getWidth(), size.getHeight()));
+        forward(root);
         app.start(root);
         stage.show();
     }
@@ -48,10 +40,10 @@ public final class MobileFxApplication extends Application {
         app.stop();
     }
 
-    // the only methods that load the platform libraries, which a desktop does not have
+    // a desktop's come from JavaFX, its colour scheme too
     private static void setSystemSettings() {
         MobileTheme.setSystemDark(MobileFxPlatform.darkProperty());
-        MobileTheme.setSystemAppearance(MobileFxPlatform::setAppearance);
+        MobileTheme.setSystemAppearance(appearance -> MobilePlatform.setAppearance(MobilePlatform.Appearance.valueOf(appearance.name())));
         MobileTheme.setSystemReducedMotion(MobileFxPlatform.reducedMotionProperty());
         MobileTheme.setSystemCrossFade(MobileFxPlatform.crossFadeProperty());
         MobileTheme.setSystemSafeArea(MobileFxPlatform.safeAreaProperty());

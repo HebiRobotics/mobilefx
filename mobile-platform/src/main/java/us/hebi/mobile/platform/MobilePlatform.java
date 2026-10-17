@@ -3,7 +3,6 @@ package us.hebi.mobile.platform;
 import com.oracle.svm.core.annotate.Substitute;
 import com.oracle.svm.core.annotate.TargetClass;
 import com.oracle.svm.core.jdk.SystemPropertiesSupport;
-import org.graalvm.nativeimage.ImageInfo;
 import org.graalvm.nativeimage.IsolateThread;
 import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.Platforms;
@@ -20,6 +19,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -70,14 +70,20 @@ public final class MobilePlatform {
      * Whether this is an Android image, constant while the image is built
      */
     public static boolean isAndroid() {
-        return ImageInfo.inImageCode() && Platform.includedIn(Platform.ANDROID.class);
+        return inImage() && Platform.includedIn(Platform.ANDROID.class);
     }
 
     /**
      * Whether this is an iOS image, constant while the image is built
      */
     public static boolean isIos() {
-        return ImageInfo.inImageCode() && Platform.includedIn(Platform.IOS.class);
+        return inImage() && Platform.includedIn(Platform.IOS.class);
+    }
+
+    // ImageInfo.inImageCode of a phone's image, which a desktop class path without the provided nativeimage jar can
+    // call. True by MobilePlatformSubstitutions
+    static boolean inImage() {
+        return false;
     }
 
     /**
@@ -279,6 +285,89 @@ public final class MobilePlatform {
 
     public static void removePowerListener(Runnable listener) {
         powerListeners.remove(listener);
+    }
+
+    /**
+     * The orientations the app keeps to. A landscape side is named by the way the phone is turned from portrait
+     */
+    public enum OrientationLock {
+        /**
+         * Turns as the phone is held, within the orientations the app declares
+         */
+        NONE,
+        PORTRAIT,
+        PORTRAIT_UPSIDE_DOWN,
+        /**
+         * The phone turned a quarter to the left, its top edge at the left
+         */
+        LANDSCAPE_LEFT,
+        /**
+         * The phone turned a quarter to the right, its top edge at the right
+         */
+        LANDSCAPE_RIGHT,
+        /**
+         * Left or right as the phone is held
+         */
+        LANDSCAPE,
+        /**
+         * Every orientation as the phone is held, upside down too
+         */
+        ALL
+
+        // MobileHost and mobile_platform.m know these by their order
+    }
+
+    /**
+     * Keeps the app in those orientations until unlocked again with NONE, from any thread
+     */
+    public static void setOrientationLock(OrientationLock lock) {
+        orientationLock0(lock.ordinal());
+    }
+
+    /**
+     * Keeps the screen from dimming and locking until turned off again, from any thread
+     */
+    public static void setKeepScreenOn(boolean on) {
+        keepScreenOn0(on ? 1 : 0);
+    }
+
+    /** What setAppearance takes */
+    public enum Appearance {
+        SYSTEM,
+        LIGHT,
+        DARK
+    }
+
+    /**
+     * For an app with its own light or dark setting, from any thread: the icons of the status and the
+     * navigation bar on Android, on iOS the style of the windows, which their status bar, the keyboard
+     * and the system's sheets follow. isDark keeps telling what the system is set to
+     *
+     * @param appearance SYSTEM follows the system, as without a call
+     */
+    public static void setAppearance(Appearance appearance) {
+        appDark0(switch (appearance) {
+            case SYSTEM -> -1;
+            case LIGHT -> 0;
+            case DARK -> 1;
+        });
+    }
+
+    /**
+     * @param handler called on the platform's thread for Android's system back, true if the app went back
+     *                itself. Without one or on false the app goes to the background, as the system does for
+     *                a launcher's root activity since Android 12. iOS has no system back
+     */
+    public static void setBackHandler(BooleanSupplier handler) {
+        backHandler = handler;
+    }
+
+    /**
+     * Sends the app to the background as the system back does at a launcher's root activity, from any
+     * thread. Android only, iOS has no such call
+     */
+    public static void moveToBack() {
+        moveToBack0();
     }
 
     /**
@@ -582,6 +671,20 @@ public final class MobilePlatform {
         }
     }
 
+    // MobileHost.back on Android. What the handler throws is printed, as for the listeners, and the app stays
+    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
+    @CEntryPoint(name = "mobile_platform_back")
+    static void back(IsolateThread thread) {
+        BooleanSupplier handler = backHandler;
+        try {
+            if (handler == null || !handler.getAsBoolean()) {
+                moveToBack0();
+            }
+        } catch (Throwable t) {
+            t.printStackTrace();
+        }
+    }
+
     private MobilePlatform() {
     }
 
@@ -610,6 +713,7 @@ public final class MobilePlatform {
     private static final List<Path> openedBefore = new ArrayList<>(); // guarded by itself, as is the first listener's arrival
     private static final Listeners<Consumer<String>> urlListeners = new Listeners<>();
     private static final List<String> urlsBefore = new ArrayList<>(); // as openedBefore
+    private static volatile BooleanSupplier backHandler;
 
     // ================== NATIVE SECTION ==================
 
@@ -652,6 +756,25 @@ public final class MobilePlatform {
         missingNative();
     }
 
+    // The ordinal of OrientationLock, from any thread
+    private static void orientationLock0(int lock) {
+        missingNative();
+    }
+
+    // From any thread
+    private static void keepScreenOn0(int on) {
+        missingNative();
+    }
+
+    // From any thread: 1 dark, 0 light, -1 as the system
+    private static void appDark0(int dark) {
+        missingNative();
+    }
+
+    // Android only, from any thread
+    private static void moveToBack0() {
+    }
+
     // iOS only: reports the device and the display on the main thread, the display again when it changes
     private static void observe0() {
     }
@@ -662,6 +785,11 @@ public final class MobilePlatform {
 @Platforms({Platform.ANDROID.class, Platform.IOS.class})
 @TargetClass(MobilePlatform.class)
 final class MobilePlatformSubstitutions {
+
+    @Substitute
+    static boolean inImage() {
+        return true;
+    }
 
     @Substitute
     @CFunction("mobile_platform_haptic")
@@ -683,6 +811,18 @@ final class MobilePlatformSubstitutions {
     @CFunction("mobile_platform_launch_url")
     private static native void launchUrl0(CCharPointer url);
 
+    @Substitute
+    @CFunction("mobile_platform_set_orientation_lock")
+    private static native void orientationLock0(int lock);
+
+    @Substitute
+    @CFunction("mobile_platform_keep_screen_on")
+    private static native void keepScreenOn0(int on);
+
+    @Substitute
+    @CFunction("mobile_platform_app_dark")
+    private static native void appDark0(int dark);
+
 }
 
 // see src/main/native/android/mobile_platform.c
@@ -697,6 +837,10 @@ final class MobilePlatformAndroid {
     @Substitute
     @CFunction("mobile_platform_request_permissions")
     private static native int requestPermissions0(CCharPointerPointer names, int count, long request);
+
+    @Substitute
+    @CFunction("mobile_platform_move_to_back")
+    private static native void moveToBack0();
 
 }
 

@@ -1,5 +1,7 @@
 package us.hebi.mobile.ui.host;
 
+import com.oracle.svm.core.annotate.Substitute;
+import com.oracle.svm.core.annotate.TargetClass;
 import javafx.animation.Interpolator;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
@@ -12,11 +14,13 @@ import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.util.Duration;
 import org.graalvm.nativeimage.IsolateThread;
+import org.graalvm.nativeimage.Platform.ANDROID;
+import org.graalvm.nativeimage.Platform.IOS;
+import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.AppState;
-import us.hebi.mobile.ui.controls.MobileTheme.Appearance;
 import us.hebi.mobile.ui.controls.MobileTheme.Keys;
 
 import java.util.function.BooleanSupplier;
@@ -24,7 +28,8 @@ import java.util.function.BooleanSupplier;
 /**
  * MobilePlatform's state as read-only properties that change on the FX thread, and the state of
  * the window JavaFX renders into with what an app asks of it. Use it from the FX thread, the
- * first use starts the reports of the host.
+ * first use starts the reports of the host. A desktop has no safe area, no software keyboard and
+ * no touches, its app is always active, and the frame counter is a plain property there.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -128,70 +133,24 @@ public final class MobileFxPlatform {
     }
 
     /**
+     * MobilePlatform.setBackHandler with the handler on the FX thread
+     *
      * @param handler called on the FX thread for Android's system back, true if the app went back
      *                itself. Without one or on false the app goes to the background, as the system
      *                does for a launcher's root activity since Android 12. iOS has no system back
      */
     public static void setBackHandler(BooleanSupplier handler) {
-        backHandler = handler;
-    }
-
-    /**
-     * The orientations the app keeps to. A landscape side is named by the way the phone is turned from portrait
-     */
-    public enum OrientationLock {
-        /**
-         * Turns as the phone is held, within the orientations the app declares
-         */
-        NONE,
-        PORTRAIT,
-        PORTRAIT_UPSIDE_DOWN,
-        /**
-         * The phone turned a quarter to the left, its top edge at the left
-         */
-        LANDSCAPE_LEFT,
-        /**
-         * The phone turned a quarter to the right, its top edge at the right
-         */
-        LANDSCAPE_RIGHT,
-        /**
-         * Left or right as the phone is held
-         */
-        LANDSCAPE,
-        /**
-         * Every orientation as the phone is held, upside down too
-         */
-        ALL
-
-        // FxActivity and mobile_jfx.m know these by their order
-    }
-
-    /**
-     * Keeps the app in those orientations until unlocked again with NONE
-     */
-    public static void setOrientationLock(OrientationLock lock) {
-        orientationLock(lock.ordinal());
-    }
-
-    /**
-     * Keeps the screen from dimming and locking until turned off again
-     */
-    public static void setKeepScreenOn(boolean on) {
-        keepScreenOn(on ? 1 : 0);
-    }
-
-    /**
-     * For an app with its own light or dark setting: the icons of the status and the navigation
-     * bar on Android, on iOS the style of the window, which its status bar, the keyboard and the
-     * system's sheets follow. darkProperty keeps telling what the system is set to
-     *
-     * @param appearance SYSTEM follows the system, as without a call
-     */
-    public static void setAppearance(Appearance appearance) {
-        appDark(switch (appearance) {
-            case SYSTEM -> -1;
-            case LIGHT -> 0;
-            case DARK -> 1;
+        MobilePlatform.setBackHandler(handler == null ? null : () -> {
+            try {
+                Platform.runLater(() -> {
+                    if (!handler.getAsBoolean()) {
+                        MobilePlatform.moveToBack();
+                    }
+                });
+                return true;
+            } catch (IllegalStateException toolkitNotStarted) {
+                return false;
+            }
         });
     }
 
@@ -248,26 +207,6 @@ public final class MobileFxPlatform {
         Platform.runLater(() -> keyboard.set(moved));
     }
 
-    @CEntryPoint(name = "mobile_jfx_back")
-    static void back(IsolateThread thread) {
-        try {
-            Platform.runLater(() -> {
-                BooleanSupplier handler = backHandler;
-                if (handler == null || !handler.getAsBoolean()) {
-                    leave();
-                }
-            });
-        } catch (IllegalStateException toolkitNotStarted) {
-            leave();
-        }
-    }
-
-    private static void leave() {
-        if (MobilePlatform.isAndroid()) {
-            moveToBack();
-        }
-    }
-
     // A sample of the finger, before glass gets the event it is part of. iOS sends it on the FX thread. Android's
     // comes from the activity's thread and is queued ahead of glass's event, which monocle hands to the FX
     // thread in two turns of the same queue (AndroidInputDeviceRegistry, then MouseInput): the samples of the
@@ -303,27 +242,6 @@ public final class MobileFxPlatform {
         }
     }
 
-    // mobile_jfx.c
-    @CFunction("mobile_jfx_move_to_back")
-    private static native void moveToBack();
-
-    // mobile_jfx.c and mobile_jfx.m
-    @CFunction("mobile_jfx_set_orientation_lock")
-    private static native void orientationLock(int lock);
-
-    // mobile_jfx.c and mobile_jfx.m
-    @CFunction("mobile_jfx_keep_screen_on")
-    private static native void keepScreenOn(int on);
-
-    // mobile_jfx.c and mobile_jfx.m: 1 dark, 0 light, -1 as the system
-    @CFunction("mobile_jfx_app_dark")
-    private static native void appDark(int dark);
-
-    // mobile_jfx.c and mobile_jfx.m: the host sends the safe area now and from then on what changes,
-    // each report with the reporting thread's own handle
-    @CFunction("mobile_jfx_observe")
-    private static native void observe();
-
     private static void readDisplay() {
         dark.set(MobilePlatform.isDark());
         reducedMotion.set(MobilePlatform.isReducedMotion());
@@ -342,7 +260,6 @@ public final class MobileFxPlatform {
     private static final ReadOnlyObjectWrapper<Insets> safeArea = new ReadOnlyObjectWrapper<>(Insets.EMPTY);
     private static final ReadOnlyObjectWrapper<Keyboard> keyboard = new ReadOnlyObjectWrapper<>(Keyboard.HIDDEN);
     private static final BooleanProperty frameCounter = new SimpleBooleanProperty(Boolean.getBoolean("mobile.ui.frameCounter"));
-    private static volatile BooleanSupplier backHandler;
 
     // FxActivity and mobile_jfx.m, a move is 1
     private static final int TOUCH_PRESS = 0;
@@ -362,9 +279,28 @@ public final class MobileFxPlatform {
     static {
         MobilePlatform.addAppStateListener(appState::set, Platform::runLater);
         MobilePlatform.addDisplayListener(MobileFxPlatform::readDisplay, Platform::runLater);
-        observe();
+        observe0();
         frameCounter.addListener((property, old, on) -> FrameCounter.show(on));
         FrameCounter.show(frameCounter.get());
     }
+
+    // ================== NATIVE SECTION ==================
+
+    // The host sends the safe area now and from then on what changes, each report with the reporting
+    // thread's own handle. A desktop has no safe area and no software keyboard
+    private static void observe0() {
+        MobilePlatform.missingNative();
+    }
+
+}
+
+// see src/main/native/android/mobile_jfx.c and ios/mobile_jfx.m
+@Platforms({ANDROID.class, IOS.class})
+@TargetClass(MobileFxPlatform.class)
+final class MobileFxPlatformSubstitutions {
+
+    @Substitute
+    @CFunction("mobile_jfx_observe")
+    private static native void observe0();
 
 }

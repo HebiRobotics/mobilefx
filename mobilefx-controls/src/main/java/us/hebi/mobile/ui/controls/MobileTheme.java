@@ -276,8 +276,8 @@ public final class MobileTheme {
     /**
      * The appearance for what the system draws over and next to the scene: the icons of Android's status and
      * navigation bar, which stay white on a light app under a dark system otherwise, and on iOS the style of the
-     * window, which its status bar, the keyboard and the system's sheets follow (MobileFxPlatform.setAppearance of
-     * mobilefx-host). Takes effect at once and follows every change of the appearance.
+     * window, which its status bar, the keyboard and the system's sheets follow (MobilePlatform.setAppearance of
+     * mobile-platform). Takes effect at once and follows every change of the appearance.
      *
      * @param appearance gets the appearance on the FX thread, SYSTEM for the system to follow itself. Null for
      *                   none, as on the desktop

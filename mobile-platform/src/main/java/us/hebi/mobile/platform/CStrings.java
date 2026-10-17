@@ -1,6 +1,5 @@
 package us.hebi.mobile.platform;
 
-import org.graalvm.nativeimage.ImageInfo;
 import org.graalvm.nativeimage.PinnedObject;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CCharPointerPointer;
@@ -23,14 +22,14 @@ public final class CStrings {
      * plain Java methods take without reading it
      */
     public static CCharPointerHolder toCString(CharSequence string) {
-        return ImageInfo.inImageCode() ? CTypeConversion.toCString(string) : JVM_HOLDER;
+        return MobilePlatform.inImage() ? CTypeConversion.toCString(string) : JVM_HOLDER;
     }
 
     /**
      * @return CTypeConversion.toCStrings in an image, on a JVM a holder of null as toCString's
      */
     public static CCharPointerPointerHolder toCStrings(CharSequence[] strings) {
-        return ImageInfo.inImageCode() ? CTypeConversion.toCStrings(strings) : JVM_POINTER_HOLDER;
+        return MobilePlatform.inImage() ? CTypeConversion.toCStrings(strings) : JVM_POINTER_HOLDER;
     }
 
     /** A C function that writes a UTF-8 string into chars and returns its length, 0 for none */
@@ -44,7 +43,7 @@ public final class CStrings {
      * @return what the writer wrote into a buffer of capacity bytes, null for none and on a JVM
      */
     public static String toJavaString(int capacity, CharsWriter writer) {
-        if (!ImageInfo.inImageCode()) {
+        if (!MobilePlatform.inImage()) {
             return null;
         }
         byte[] chars = new byte[capacity];

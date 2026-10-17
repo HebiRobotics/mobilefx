@@ -1,6 +1,5 @@
 package us.hebi.mobile.ui.sampler;
 
-import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
@@ -20,7 +19,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.ui.controls.MobileFXML;
-import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
 import us.hebi.mobile.ui.controls.Motion;
@@ -41,9 +39,9 @@ import java.util.Locale;
 
 /**
  * The sampler: one page at a time below the {@link PagePicker} and the {@link SettingsMenu}, in a phone-sized window on the desktop.
- * On a phone with the system's dark mode, reduced motion and touches from the platform library, which the settings menu adds its
- * frame counter to. At the start it logs the locale and time zone it started with, then every change of the scene's colour scheme
- * and reduced motion. On a phone a stylesheet pushed into the theme directory of its files replaces the theme's ({@link CssReload}).
+ * On a phone with the system's dark mode, reduced motion and touches from the platform library, and the host's frame counter in
+ * the settings menu. At the start it logs the locale and time zone it started with, then every change of the scene's colour scheme
+ * and reduced motion. A stylesheet pushed into the theme directory of its files replaces the theme's ({@link CssReload}).
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -57,15 +55,11 @@ public class Sampler implements MobileApplication {
 
     @Override
     public void start(MobileRoot root) {
-        // MobileFxPlatform and MobilePlatform's natives are a phone's
-        boolean phone = MobileOs.current() != MobileOs.DESKTOP;
-        if (phone) {
-            // replaces the launcher's, logged for the device scripts, which cannot feel it
-            MobileTheme.setSystemHaptics(kind -> {
-                System.out.println("sampler: haptic " + kind);
-                MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name()));
-            });
-        }
+        // replaces the launcher's, logged for the device scripts, which cannot feel it
+        MobileTheme.setSystemHaptics(kind -> {
+            System.out.println("sampler: haptic " + kind);
+            MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name()));
+        });
         if (FxmlPage.ON) {
             MobileFXML.enableReflection();
         }
@@ -77,7 +71,7 @@ public class Sampler implements MobileApplication {
         // Picker and settings as an app's own bar in its root: an overlay of the page covers them. The root is the scene's and
         // the frame keeps out of the system's bars, so a scrim dims the whole screen.
         var frame = new BorderPane();
-        ObservableValue<Insets> safeArea = phone ? MobileFxPlatform.safeAreaProperty() : new SimpleObjectProperty<>(Insets.EMPTY);
+        ObservableValue<Insets> safeArea = MobileFxPlatform.safeAreaProperty();
         frame.paddingProperty().bind(safeArea);
         root.setContent(frame);
 
@@ -92,12 +86,9 @@ public class Sampler implements MobileApplication {
         var spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         var settings = SettingsMenu.create();
-        if (phone) {
-            // the host's, which only a phone has
-            var frameCounter = new CheckMenuItem("Frame counter");
-            frameCounter.selectedProperty().bindBidirectional(MobileFxPlatform.frameCounterProperty());
-            settings.getItems().addAll(new SeparatorMenuItem(), SceneMenu.title("Debug"), frameCounter);
-        }
+        var frameCounter = new CheckMenuItem("Frame counter");
+        frameCounter.selectedProperty().bindBidirectional(MobileFxPlatform.frameCounterProperty());
+        settings.getItems().addAll(new SeparatorMenuItem(), SceneMenu.title("Debug"), frameCounter);
         var bar = new HBox(8, pages, spacer, settings);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.setStyle("-fx-padding: 8 12 8 12");
@@ -106,17 +97,14 @@ public class Sampler implements MobileApplication {
         frame.setCenter(scroll);
 
         var scene = root.getScene();
-        if (phone) {
-            // a page whose overlays show from the start has a root of its own
-            MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) -> {
-                if (root.lookup(".shell") instanceof Shell shell && MobileRoot.of(shell) != root) {
-                    MobileRoot.of(shell).setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve());
-                }
-            });
-            CssReload.start(MobilePlatform.getSupportDirectory().resolve("theme"));
-        } else {
-            SamplerFonts.install(scene);
-        }
+        // a page whose overlays show from the start has a root of its own
+        MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) -> {
+            if (root.lookup(".shell") instanceof Shell shell && MobileRoot.of(shell) != root) {
+                MobileRoot.of(shell).setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve());
+            }
+        });
+        CssReload.start(MobilePlatform.getSupportDirectory().resolve("theme"));
+        SamplerFonts.install(scene);
         pages.getSelectionModel().select(PagePicker.page(pages, 0));
 
         scene.getPreferences().colorSchemeProperty().addListener(obs -> log(scene));

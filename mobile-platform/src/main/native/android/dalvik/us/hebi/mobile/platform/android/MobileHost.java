@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.database.ContentObserver;
@@ -30,6 +31,11 @@ import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.Display;
 import android.view.HapticFeedbackConstants;
+import android.view.OrientationEventListener;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -143,6 +149,12 @@ public final class MobileHost {
             throw new IllegalStateException("lib" + libraryName + ".so did not start, logcat has the reason under mobile-platform");
         }
         started = true;
+        held = new OrientationEventListener(app) {
+            @Override
+            public void onOrientationChanged(int degrees) {
+                heldDegrees = degrees;
+            }
+        };
         ((Application) app).registerActivityLifecycleCallbacks(new AppState());
         nativeDevice("Android", Build.MODEL, "Android", Build.VERSION.RELEASE);
         sendDisplay(app.getResources().getConfiguration());
@@ -537,6 +549,128 @@ public final class MobileHost {
         }
     }
 
+    /**
+     * Hands Android's system back to MobilePlatform's back handler in the image, which sends the app to the
+     * background without one or when it did not go back. For an activity's onBackPressed and its
+     * OnBackInvokedCallback, on the main thread after start
+     */
+    public static void back() {
+        nativeBack();
+    }
+
+    // MobilePlatform in the image, on any of its threads, when the back handler did not go back
+    static void moveToBack() {
+        final Activity activity = current;
+        if (activity == null) {
+            return;
+        }
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                activity.moveTaskToBack(true);
+            }
+        });
+    }
+
+    // MobilePlatform.setOrientationLock in the image, on any of its threads: an OrientationLock's order. A
+    // rotation keeps the activity if orientation and screenSize are in its configChanges. Unlocked, the sensor
+    // turns the app as the phone is held, which a phone lying flat is not, so that one goes back to portrait if
+    // the app was before
+    static void setOrientationLock(final int lock) {
+        final Activity activity = current;
+        if (activity == null) {
+            return;
+        }
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (lock != LOCK_NONE) {
+                    if (orientationLock == LOCK_NONE) {
+                        portraitBeforeLock = activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
+                        heldDegrees = OrientationEventListener.ORIENTATION_UNKNOWN;
+                        held.enable();
+                    }
+                    orientationLock = lock;
+                    activity.setRequestedOrientation(requestedOrientationOf(lock));
+                    return;
+                }
+                orientationLock = LOCK_NONE;
+                held.disable();
+                if (portraitBeforeLock && heldDegrees == OrientationEventListener.ORIENTATION_UNKNOWN) {
+                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                }
+                activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            }
+        });
+    }
+
+    // Android's landscape is the phone turned to the left, the reverse one to the right
+    private static int requestedOrientationOf(int lock) {
+        switch (lock) {
+            case LOCK_PORTRAIT: return ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+            case LOCK_PORTRAIT_UPSIDE_DOWN: return ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT;
+            case LOCK_LANDSCAPE_LEFT: return ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+            case LOCK_LANDSCAPE_RIGHT: return ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE;
+            case LOCK_LANDSCAPE: return ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+            case LOCK_ALL: return ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR;
+            default: return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        }
+    }
+
+    // MobilePlatform.setKeepScreenOn in the image, on any of its threads
+    static void keepScreenOn(final boolean on) {
+        final Activity activity = current;
+        if (activity == null) {
+            return;
+        }
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (on) {
+                    activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                } else {
+                    activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                }
+            }
+        });
+    }
+
+    // MobilePlatform.setAppearance in the image, on any of its threads: 1 dark, 0 light, -1 as the system
+    static void appDark(final int dark) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                appDark = dark;
+                Activity activity = current;
+                if (activity != null) {
+                    showBarIcons(activity, activity.getResources().getConfiguration());
+                }
+            }
+        });
+    }
+
+    /**
+     * Dark icons on the status and the navigation bar unless the system is set to its dark appearance,
+     * which an activity that draws below the bars is expected to follow, or the image's
+     * MobilePlatform.setAppearance said which of the two the app shows. For such an activity's onCreate
+     * and onConfigurationChanged, on the main thread
+     */
+    public static void showBarIcons(Activity activity, Configuration configuration) {
+        boolean dark = appDark < 0
+                ? (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+                : appDark != 0;
+        Window window = activity.getWindow();
+        if (Build.VERSION.SDK_INT >= 30) {
+            int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            window.getInsetsController().setSystemBarsAppearance(dark ? 0 : light, light);
+            return;
+        }
+        View decor = window.getDecorView();
+        int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        int flags = decor.getSystemUiVisibility();
+        decor.setSystemUiVisibility(dark ? flags & ~light : flags | light);
+    }
+
     // A process that Android restarted under the question has no library yet and nobody who waits.
     // RequestActivity answers once more as it finishes, which no longer counts
     static void permissionResult(long request, boolean granted) {
@@ -572,19 +706,28 @@ public final class MobileHost {
             if (activity instanceof RequestActivity) {
                 return;
             }
+            held.disable();
             nativeAppState(2);
         }
 
+        // A recreated activity keeps the lock
         @Override
         public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
             if (activity instanceof RequestActivity) {
                 return;
             }
             setCurrent(activity);
+            if (orientationLock != LOCK_NONE) {
+                activity.setRequestedOrientation(requestedOrientationOf(orientationLock));
+            }
         }
 
+        // The orientation sensor of a lock runs while the app is seen
         @Override
         public void onActivityStarted(Activity activity) {
+            if (!(activity instanceof RequestActivity) && orientationLock != LOCK_NONE) {
+                held.enable();
+            }
         }
 
         @Override
@@ -643,6 +786,8 @@ public final class MobileHost {
 
     private static native void nativePermissionResult(long request, boolean granted);
 
+    private static native void nativeBack();
+
     private static native void nativeOpened(String path);
 
     private static native void nativeOpenedUrl(String url);
@@ -671,5 +816,22 @@ public final class MobileHost {
     private static long lastActivityRequest; // guarded by activityResults
     private static final Map<Long, String[]> queuedPermissions = new LinkedHashMap<>();
     private static long askingPermissions; // the request that shows, 0 for none, guarded by queuedPermissions
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    // MobilePlatform.OrientationLock in the image
+    private static final int LOCK_NONE = 0;
+    private static final int LOCK_PORTRAIT = 1;
+    private static final int LOCK_PORTRAIT_UPSIDE_DOWN = 2;
+    private static final int LOCK_LANDSCAPE_LEFT = 3;
+    private static final int LOCK_LANDSCAPE_RIGHT = 4;
+    private static final int LOCK_LANDSCAPE = 5;
+    private static final int LOCK_ALL = 6;
+
+    // Main thread only, kept when an activity starts again
+    private static int appDark = -1; // 1 dark, 0 light, -1 as the system
+    private static int orientationLock = LOCK_NONE;
+    private static boolean portraitBeforeLock;
+    private static OrientationEventListener held; // ORIENTATION_UNKNOWN while flat
+    private static int heldDegrees;
 
 }

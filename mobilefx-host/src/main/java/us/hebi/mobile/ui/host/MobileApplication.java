@@ -53,8 +53,8 @@ public interface MobileApplication {
     }
 
     /**
-     * Android's system back on the FX thread, true if the app went back itself. Without, the app goes to the
-     * background. By default the root's last overlay closes, else the root's shell goes back
+     * Android's system back as MobilePlatform's back handler, on the FX thread, true if the app went back itself.
+     * Without, the app goes to the background. By default the root's last overlay closes, else the root's shell goes back
      */
     default boolean back(MobileRoot root) {
         return root.back() || root.lookup(".shell") instanceof Shell shell && shell.back();

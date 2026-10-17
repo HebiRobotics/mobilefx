@@ -1,9 +1,15 @@
 package us.hebi.mobile.ui.host;
 
+import com.oracle.svm.core.annotate.Substitute;
+import com.oracle.svm.core.annotate.TargetClass;
 import javafx.collections.ListChangeListener;
 import javafx.scene.Scene;
 import javafx.stage.Window;
+import org.graalvm.nativeimage.Platform.ANDROID;
+import org.graalvm.nativeimage.Platform.IOS;
+import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CFunction;
+import us.hebi.mobile.platform.MobilePlatform;
 
 /**
  * Presented frames and JavaFX's pulses per second in a label of the host over the app, a debug aid. The host
@@ -28,7 +34,7 @@ final class FrameCounter {
             Window.getWindows().removeListener(windowsChanged);
         }
         count();
-        frameCounter(on ? 1 : 0);
+        frameCounter0(on ? 1 : 0);
     }
 
     // A window is added again whenever it shows, a new scene of a window is taken at the next change of the windows
@@ -53,20 +59,39 @@ final class FrameCounter {
         }
     }
 
-    // mobile_jfx.c and mobile_jfx.m
-    @CFunction("mobile_jfx_pulsed")
-    private static native void pulsed();
-
-    // mobile_jfx.c and mobile_jfx.m
-    @CFunction("mobile_jfx_frame_counter")
-    private static native void frameCounter(int on);
-
     private FrameCounter() {
     }
 
-    private static final Runnable PULSED = FrameCounter::pulsed;
+    private static final Runnable PULSED = FrameCounter::pulsed0;
     private static final ListChangeListener<Window> windowsChanged = change -> count();
     private static boolean shown;
     private static Scene counted;
+
+    // ================== NATIVE SECTION ==================
+
+    // From the FX thread
+    private static void pulsed0() {
+        MobilePlatform.missingNative();
+    }
+
+    // From the FX thread
+    private static void frameCounter0(int on) {
+        MobilePlatform.missingNative();
+    }
+
+}
+
+// see src/main/native/android/mobile_jfx.c and ios/mobile_jfx.m
+@Platforms({ANDROID.class, IOS.class})
+@TargetClass(FrameCounter.class)
+final class FrameCounterSubstitutions {
+
+    @Substitute
+    @CFunction("mobile_jfx_pulsed")
+    private static native void pulsed0();
+
+    @Substitute
+    @CFunction("mobile_jfx_frame_counter")
+    private static native void frameCounter0(int on);
 
 }

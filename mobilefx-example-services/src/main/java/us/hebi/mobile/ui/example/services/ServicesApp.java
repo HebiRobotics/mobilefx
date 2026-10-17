@@ -32,6 +32,9 @@ public class ServicesApp implements MobileApplication {
 
     @Override
     public void start(MobileRoot root) {
+        list = new VBox(12, new Label("Services"));
+        page = new VBox();
+        back = new Button("Back");
         pages.put("Platform", PlatformPage::new);
         pages.put("Network", NetworkPage::new);
         pages.put("Sensors", SensorsPage::new);
@@ -71,8 +74,9 @@ public class ServicesApp implements MobileApplication {
     }
 
     private final Map<String, Supplier<Node>> pages = new LinkedHashMap<>();
-    private final VBox list = new VBox(12, new Label("Services"));
-    private final VBox page = new VBox();
-    private final Button back = new Button("Back");
+    // made in start, main makes the app before JavaFX runs
+    private VBox list;
+    private VBox page;
+    private Button back;
 
 }

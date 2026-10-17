@@ -1,5 +1,7 @@
 package us.hebi.mobile.ui.host;
 
+import com.oracle.svm.core.annotate.Substitute;
+import com.oracle.svm.core.annotate.TargetClass;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.event.Event;
@@ -17,6 +19,9 @@ import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 import org.graalvm.nativeimage.IsolateThread;
 import org.graalvm.nativeimage.PinnedObject;
+import org.graalvm.nativeimage.Platform.ANDROID;
+import org.graalvm.nativeimage.Platform.IOS;
+import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CDoublePointer;
@@ -83,10 +88,10 @@ final class TextInput {
             if (node != null && node == scene.getFocusOwner()
                     && isTapOn(node, event.getTarget(), event.getSceneX() - pressX, event.getSceneY() - pressY)) {
                 if (asked) {
-                    textShow();
+                    textShow0();
                 } else {
                     asked = true;
-                    textInput(typeOf(node).ordinal());
+                    textInput0(typeOf(node).ordinal());
                 }
             }
         });
@@ -103,7 +108,7 @@ final class TextInput {
             }
         } else if (owner == node) {
             asked = false;
-            textInput(Keys.NONE.ordinal());
+            textInput0(Keys.NONE.ordinal());
         }
     }
 
@@ -145,18 +150,18 @@ final class TextInput {
         editable.setOnChanged(TextInput::changed);
         if (editable instanceof ControlText control) {
             boolean ios = MobilePlatform.isIos();
-            control.setWritingTools(ios && typeOf(node) == Keys.TEXT && writingToolsAvailable() != 0 ? TextInput::writingToolsShow : null);
+            control.setWritingTools(ios && typeOf(node) == Keys.TEXT && writingToolsAvailable0() != 0 ? TextInput::writingToolsShow0 : null);
         }
         read();
         send();
         asked = ask;
-        textInput((ask ? typeOf(node) : Keys.NONE).ordinal());
+        textInput0((ask ? typeOf(node) : Keys.NONE).ordinal());
     }
 
     private static void disconnect() {
         if (node != null) {
             release();
-            textInput(Keys.NONE.ordinal());
+            textInput0(Keys.NONE.ordinal());
         }
     }
 
@@ -350,7 +355,7 @@ final class TextInput {
     private static void send() {
         char[] chars = text.toCharArray();
         try (PinnedObject pinned = PinnedObject.create(chars)) {
-            textState(++version, pinned.addressOfArrayElement(0), chars.length, start, end);
+            textState0(++version, pinned.addressOfArrayElement(0), chars.length, start, end);
         }
     }
 
@@ -428,27 +433,6 @@ final class TextInput {
         return after == null ? null : new BoundingBox(after.getMinX(), after.getMinY(), 0, after.getHeight());
     }
 
-    // mobile_jfx.c and mobile_jfx.m: starts the keyboard of that Keys on the state sent before, NONE hides it
-    @CFunction("mobile_jfx_text_input")
-    private static native void textInput(int type);
-
-    // mobile_jfx.c and mobile_jfx.m: shows the keyboard again as it was
-    @CFunction("mobile_jfx_text_show")
-    private static native void textShow();
-
-    // mobile_jfx.c and mobile_jfx.m: UTF-16. On iOS the FX thread is the host's main thread, which the
-    // keyboard's edits arrive on
-    @CFunction("mobile_jfx_text_state")
-    private static native void textState(int version, PointerBase chars, int length, int selectionStart, int selectionEnd);
-
-    // mobile_jfx.c and mobile_jfx.m: 1 where the system has Writing Tools
-    @CFunction("mobile_jfx_writing_tools_available")
-    private static native int writingToolsAvailable();
-
-    // mobile_jfx.c and mobile_jfx.m: Writing Tools for the selection of the text keyboard's node
-    @CFunction("mobile_jfx_writing_tools_show")
-    private static native void writingToolsShow();
-
     private TextInput() {
     }
 
@@ -470,5 +454,60 @@ final class TextInput {
     private static boolean checking;
     private static double pressX; // [scene px] of the last press
     private static double pressY;
+
+    // ================== NATIVE SECTION ==================
+
+    // Starts the keyboard of that Keys on the state sent before, NONE hides it
+    private static void textInput0(int type) {
+        MobilePlatform.missingNative();
+    }
+
+    // Shows the keyboard again as it was
+    private static void textShow0() {
+        MobilePlatform.missingNative();
+    }
+
+    // UTF-16. On iOS the FX thread is the host's main thread, which the keyboard's edits arrive on
+    private static void textState0(int version, PointerBase chars, int length, int selectionStart, int selectionEnd) {
+        MobilePlatform.missingNative();
+    }
+
+    // 1 where the system has Writing Tools
+    private static int writingToolsAvailable0() {
+        MobilePlatform.missingNative();
+        return 0;
+    }
+
+    // Writing Tools for the selection of the text keyboard's node
+    private static void writingToolsShow0() {
+        MobilePlatform.missingNative();
+    }
+
+}
+
+// see src/main/native/android/mobile_jfx.c and ios/mobile_jfx.m
+@Platforms({ANDROID.class, IOS.class})
+@TargetClass(TextInput.class)
+final class TextInputSubstitutions {
+
+    @Substitute
+    @CFunction("mobile_jfx_text_input")
+    private static native void textInput0(int type);
+
+    @Substitute
+    @CFunction("mobile_jfx_text_show")
+    private static native void textShow0();
+
+    @Substitute
+    @CFunction("mobile_jfx_text_state")
+    private static native void textState0(int version, PointerBase chars, int length, int selectionStart, int selectionEnd);
+
+    @Substitute
+    @CFunction("mobile_jfx_writing_tools_available")
+    private static native int writingToolsAvailable0();
+
+    @Substitute
+    @CFunction("mobile_jfx_writing_tools_show")
+    private static native void writingToolsShow0();
 
 }

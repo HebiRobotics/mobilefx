@@ -3,6 +3,7 @@
 
 #import <UIKit/UIKit.h>
 #import <AudioToolbox/AudioToolbox.h>
+#import <objc/runtime.h>
 #include <mach/mach_time.h>
 #include <sys/sysctl.h>
 #include "mobile_platform_isolate.h"
@@ -257,6 +258,153 @@ void mobile_platform_launch_url(char *url) {
     });
 }
 
+/* The app's window */
+
+// The key window of the first window scene, or its first window
+static UIWindow *appWindow(void) {
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if ([scene isKindOfClass:UIWindowScene.class]) {
+            NSArray<UIWindow *> *windows = ((UIWindowScene *) scene).windows;
+            for (UIWindow *window in windows) {
+                if (window.isKeyWindow) {
+                    return window;
+                }
+            }
+            if (windows.count > 0) {
+                return windows.firstObject;
+            }
+        }
+    }
+    return nil;
+}
+
+// The root view controller's own orientations stay the answer while unlocked
+static Class lockableClass;
+static IMP rootOrientations;
+static UIInterfaceOrientationMask lockedOrientations; // 0 while unlocked
+static UIInterfaceOrientation orientationBeforeLock;
+
+static UIInterfaceOrientationMask lockableOrientations(UIViewController *controller, SEL _cmd) {
+    if (lockedOrientations != 0) {
+        return lockedOrientations;
+    }
+    return ((UIInterfaceOrientationMask (*)(id, SEL)) rootOrientations)(controller, _cmd);
+}
+
+static void makeLockable(UIViewController *root) {
+    Class rootClass = object_getClass(root);
+    if (lockableClass == rootClass) {
+        return;
+    }
+    SEL selector = @selector(supportedInterfaceOrientations);
+    Method inherited = class_getInstanceMethod(rootClass, selector);
+    rootOrientations = method_getImplementation(inherited);
+    class_replaceMethod(rootClass, selector, (IMP) lockableOrientations, method_getTypeEncoding(inherited));
+    lockableClass = rootClass;
+}
+
+// The device's landscape sides are named by the home button and the interface's by the top edge, so they swap
+static UIInterfaceOrientation interfaceOrientationOf(UIDeviceOrientation device) {
+    switch (device) {
+        case UIDeviceOrientationPortrait: return UIInterfaceOrientationPortrait;
+        case UIDeviceOrientationPortraitUpsideDown: return UIInterfaceOrientationPortraitUpsideDown;
+        case UIDeviceOrientationLandscapeLeft: return UIInterfaceOrientationLandscapeRight;
+        case UIDeviceOrientationLandscapeRight: return UIInterfaceOrientationLandscapeLeft;
+        default: return UIInterfaceOrientationUnknown;
+    }
+}
+
+// The way the phone is held, or the orientation before the lock while it lies flat
+static UIInterfaceOrientationMask unlockedOrientation(UIViewController *root) {
+    UIInterfaceOrientationMask supported = [root supportedInterfaceOrientations];
+    UIInterfaceOrientation held = interfaceOrientationOf(UIDevice.currentDevice.orientation);
+    if (held != UIInterfaceOrientationUnknown && (supported & 1 << held)) {
+        return 1 << held;
+    }
+    if (orientationBeforeLock != UIInterfaceOrientationUnknown && (supported & 1 << orientationBeforeLock)) {
+        return 1 << orientationBeforeLock;
+    }
+    return UIInterfaceOrientationMaskPortrait;
+}
+
+// An OrientationLock's order, 0 for none. The phone turned to the left is the interface's landscape right
+static UIInterfaceOrientationMask maskOf(int lock) {
+    switch (lock) {
+        case 1: return UIInterfaceOrientationMaskPortrait;
+        case 2: return UIInterfaceOrientationMaskPortraitUpsideDown;
+        case 3: return UIInterfaceOrientationMaskLandscapeRight;
+        case 4: return UIInterfaceOrientationMaskLandscapeLeft;
+        case 5: return UIInterfaceOrientationMaskLandscape;
+        case 6: return UIInterfaceOrientationMaskAll;
+        default: return 0;
+    }
+}
+
+// MobilePlatform.setOrientationLock in the image calls this directly
+void mobile_platform_set_orientation_lock(int lock) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIWindow *window = appWindow();
+        UIViewController *root = window.rootViewController;
+        UIInterfaceOrientationMask locked = maskOf(lock);
+        // an unlock of an unlocked app leaves it as the system turned it
+        if (root == nil || (!locked && !lockedOrientations)) {
+            return;
+        }
+        makeLockable(root);
+        if (locked && !lockedOrientations) {
+            orientationBeforeLock = window.windowScene.interfaceOrientation;
+            // unlockedOrientation reads UIDevice's orientation, which stays unknown without it. A count, the unlock ends it
+            [UIDevice.currentDevice beginGeneratingDeviceOrientationNotifications];
+        }
+        lockedOrientations = locked;
+        if (@available(iOS 16.0, *)) {
+            [root setNeedsUpdateOfSupportedInterfaceOrientations];
+            // permitting the device's orientation does not turn the app there by itself
+            UIInterfaceOrientationMask orientations = locked ? locked : unlockedOrientation(root);
+            UIWindowSceneGeometryPreferencesIOS *preferences =
+                    [[UIWindowSceneGeometryPreferencesIOS alloc] initWithInterfaceOrientations:orientations];
+            [window.windowScene requestGeometryUpdateWithPreferences:preferences errorHandler:^(NSError *error) {
+                NSLog(@"mobile-platform: no orientation %lu: %@", (unsigned long) orientations, error);
+            }];
+        } else {
+            [UIViewController attemptRotationToDeviceOrientation];
+        }
+        if (!locked) {
+            [UIDevice.currentDevice endGeneratingDeviceOrientationNotifications];
+        }
+    });
+}
+
+// MobilePlatform.setKeepScreenOn in the image calls this directly
+void mobile_platform_keep_screen_on(int on) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIApplication.sharedApplication.idleTimerDisabled = on != 0;
+    });
+}
+
+// The app's own light or dark from mobile_platform_app_dark, unspecified follows the phone. Main thread only
+static UIUserInterfaceStyle appStyle = UIUserInterfaceStyleUnspecified;
+
+// The status bar, the keyboard and the system's sheets follow the window's style
+static void applyAppStyle(UIWindow *window) {
+    window.overrideUserInterfaceStyle = appStyle;
+    [window.rootViewController setNeedsStatusBarAppearanceUpdate];
+}
+
+// MobilePlatform.setAppearance in the image calls this directly: 1 dark, 0 light, -1 as the system
+void mobile_platform_app_dark(int dark) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        appStyle = dark < 0 ? UIUserInterfaceStyleUnspecified : dark ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
+        for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+            if ([scene isKindOfClass:UIWindowScene.class]) {
+                for (UIWindow *window in ((UIWindowScene *) scene).windows) {
+                    applyAppStyle(window);
+                }
+            }
+        }
+    });
+}
+
 // Staged in tmp, so "opened" only ever has whole files, then moved over one of the same name
 static NSString *copyOpened(NSURL *url, NSString *name, bool inPlace) {
     NSFileManager *files = NSFileManager.defaultManager;
@@ -380,5 +528,15 @@ void mobile_platform_observe(void) {
                                                          queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
             sendDisplay();
         }];
+
+        // A window that shows later gets the app's style as well
+        for (NSNotificationName shown in @[UIWindowDidBecomeVisibleNotification, UIWindowDidBecomeKeyNotification]) {
+            [NSNotificationCenter.defaultCenter addObserverForName:shown object:nil
+                                                             queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+                if ([note.object isKindOfClass:UIWindow.class]) {
+                    applyAppStyle(note.object);
+                }
+            }];
+        }
     }
 }

@@ -29,7 +29,6 @@ extern JNIEnv *javaEnv; // the image's env of the thread that delivers the event
 int mobile_jfx_launch(void *thread, char *applicationClass);
 void mobile_jfx_safe_area(void *thread, double top, double right, double bottom, double left);
 void mobile_jfx_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
-void mobile_jfx_back(void *thread);
 void mobile_jfx_text_back(void *thread);
 void mobile_jfx_vsync(void *thread);
 void mobile_jfx_touch(void *thread, int phase, long long nanos, double x, double y);
@@ -64,18 +63,6 @@ static void callActivity(const char *method, const char *signature, jint argumen
 // MobileFxPlatform in the image calls this directly. Dalvik finds the image's thread itself
 void mobile_jfx_observe(void) {
     callActivity("observeWindow", "()V", JNI_FALSE);
-}
-
-void mobile_jfx_set_orientation_lock(int lock) {
-    callActivity("setOrientationLock", "(I)V", lock);
-}
-
-void mobile_jfx_keep_screen_on(int on) {
-    callActivity("keepScreenOn", "(Z)V", on != 0);
-}
-
-void mobile_jfx_app_dark(int dark) {
-    callActivity("appDark", "(I)V", dark);
 }
 
 // TextInput in the image calls these directly, on the FX thread
@@ -153,10 +140,6 @@ JNIEXPORT jlong JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeFra
     return presented << 32 | (jlong) atomic_exchange(&pulses, 0);
 }
 
-void mobile_jfx_move_to_back(void) {
-    callActivity("moveToBack", "()V", JNI_FALSE);
-}
-
 // ScreenReader in the image calls these directly, on the FX thread
 void mobile_jfx_reader_observe(void) {
     callActivity("readerObserve", "()V", 0);
@@ -183,10 +166,6 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeRead
 
 JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeReaderAction(JNIEnv *env, jclass type, jint id, jint action) {
     mobile_jfx_reader_action(mobile_platform_thread(), id, action);
-}
-
-JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeBack(JNIEnv *env, jclass type) {
-    mobile_jfx_back(mobile_platform_thread());
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeTextBack(JNIEnv *env, jclass type) {

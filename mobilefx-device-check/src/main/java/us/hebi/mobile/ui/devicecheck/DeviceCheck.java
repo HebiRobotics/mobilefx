@@ -17,10 +17,10 @@ import javafx.stage.Screen;
 import javafx.stage.Stage;
 import us.hebi.mobile.platform.MobilePermission;
 import us.hebi.mobile.platform.MobilePlatform;
-import us.hebi.mobile.ui.controls.MobileTheme.Appearance;
+import us.hebi.mobile.platform.MobilePlatform.Appearance;
+import us.hebi.mobile.platform.MobilePlatform.OrientationLock;
 import us.hebi.mobile.ui.controls.MobileTheme.Keys;
 import us.hebi.mobile.ui.host.MobileFxPlatform;
-import us.hebi.mobile.ui.host.MobileFxPlatform.OrientationLock;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -114,7 +114,7 @@ public class DeviceCheck extends Application {
                 case DARK -> Appearance.LIGHT;
                 case LIGHT -> Appearance.SYSTEM;
             };
-            MobileFxPlatform.setAppearance(appearance);
+            MobilePlatform.setAppearance(appearance);
             bars.getScene().getRoot().setStyle(switch (appearance) {
                 case SYSTEM -> null;
                 case DARK -> "-fx-base: #303030; -fx-background: #202020";
@@ -143,10 +143,10 @@ public class DeviceCheck extends Application {
         System.out.println("hellofx: " + window.getText().replace('\n', ','));
 
         CheckBox landscape = new CheckBox("Landscape only");
-        landscape.setOnAction(event -> MobileFxPlatform.setOrientationLock(
+        landscape.setOnAction(event -> MobilePlatform.setOrientationLock(
                 landscape.isSelected() ? OrientationLock.LANDSCAPE : OrientationLock.NONE));
         CheckBox screenOn = new CheckBox("Keep the screen on");
-        screenOn.setOnAction(event -> MobileFxPlatform.setKeepScreenOn(screenOn.isSelected()));
+        screenOn.setOnAction(event -> MobilePlatform.setKeepScreenOn(screenOn.isSelected()));
 
         TextField field = new TextField();
         field.setPromptText("Brings up the keyboard");

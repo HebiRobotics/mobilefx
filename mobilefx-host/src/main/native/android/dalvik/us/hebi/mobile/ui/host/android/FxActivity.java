@@ -2,7 +2,6 @@ package us.hebi.mobile.ui.host.android;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.TypedArray;
@@ -20,7 +19,6 @@ import android.view.DisplayCutout;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
-import android.view.OrientationEventListener;
 import android.view.Surface;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
@@ -30,7 +28,6 @@ import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsAnimation;
-import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeProvider;
 import android.view.autofill.AutofillValue;
@@ -96,16 +93,10 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         view.getHolder().addCallback(this);
         setContentView(view);
         drawEdgeToEdge();
-        showBarIcons(getResources().getConfiguration());
+        MobileHost.showBarIcons(this, getResources().getConfiguration());
         if (!covered) {
             cover();
         }
-        held = new OrientationEventListener(this) {
-            @Override
-            public void onOrientationChanged(int degrees) {
-                heldDegrees = degrees;
-            }
-        };
 
         // Android 16 sends no back key to an app that targets it, and versions before 13 have no callback.
         // In between the callback only counts with enableOnBackInvokedCallback in the manifest
@@ -113,7 +104,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, new OnBackInvokedCallback() {
                 @Override
                 public void onBackInvoked() {
-                    nativeBack();
+                    MobileHost.back();
                 }
             });
         }
@@ -133,21 +124,6 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         MobileHost.opened(intent);
     }
 
-    // The orientation sensor of a lock runs while the app is seen
-    @Override
-    protected void onStart() {
-        super.onStart();
-        if (orientationLock != LOCK_NONE) {
-            held.enable();
-        }
-    }
-
-    @Override
-    protected void onStop() {
-        held.disable();
-        super.onStop();
-    }
-
     // A finish may come after the next activity's onCreate, and a recreate's onCreate follows in the same
     // message of the main thread, so the image's calls in between still find this one
     @Override
@@ -162,19 +138,20 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     @Override
     public void onBackPressed() {
-        nativeBack();
+        MobileHost.back();
     }
 
     // with uiMode in the configChanges, otherwise the activity starts again
     @Override
     public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
-        showBarIcons(configuration);
+        MobileHost.showBarIcons(this, configuration);
     }
 
     // What Android 15 does by itself for an app that targets it. The navigation bar keeps the scrim the
     // system gives its three buttons. From Android 11 the content lifts itself above the keyboard, so the
-    // window must not pan as well, which with the decor not fitting adjustResize does without resizing
+    // window must not pan as well, which with the decor not fitting adjustResize does without resizing.
+    // Before Android 11 flags of the decor lay the window out below the bars
     private void drawEdgeToEdge() {
         Window window = getWindow();
         window.setStatusBarColor(Color.TRANSPARENT);
@@ -189,24 +166,10 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         if (Build.VERSION.SDK_INT >= 30) {
             window.setDecorFitsSystemWindows(false);
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        } else {
+            window.getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         }
-    }
-
-    // Dark icons unless the system is set to its dark appearance, which is what the application's scene
-    // is expected to follow, or the app said which of the two it shows. Before Android 11 the same flags
-    // also lay the window out below the bars
-    private void showBarIcons(Configuration configuration) {
-        boolean dark = appDark < 0
-                ? (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-                : appDark != 0;
-        if (Build.VERSION.SDK_INT >= 30) {
-            int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            getWindow().getInsetsController().setSystemBarsAppearance(dark ? 0 : light, light);
-            return;
-        }
-        int below = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
-        int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-        getWindow().getDecorView().setSystemUiVisibility(dark ? below : below | light);
     }
 
     // On the decor view, so the background sits where the window has it, behind the system bars too
@@ -232,82 +195,6 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 if (cover != null) {
                     ((ViewGroup) cover.getParent()).removeView(cover);
                     cover = null;
-                }
-            }
-        });
-    }
-
-    // MobileFxPlatform in the image, from its FX thread: an OrientationLock's order. A rotation keeps the
-    // activity if orientation and screenSize are in its configChanges. Unlocked, the sensor turns the app as
-    // the phone is held, which a phone lying flat is not, so that one goes back to portrait if the app was before.
-    static void setOrientationLock(final int lock) {
-        final FxActivity activity = instance;
-        if (activity == null) {
-            return;
-        }
-        activity.runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                if (lock != LOCK_NONE) {
-                    if (activity.orientationLock == LOCK_NONE) {
-                        activity.portraitBeforeLock = activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
-                        activity.heldDegrees = OrientationEventListener.ORIENTATION_UNKNOWN;
-                        activity.held.enable();
-                    }
-                    activity.orientationLock = lock;
-                    activity.setRequestedOrientation(requestedOrientationOf(lock));
-                    return;
-                }
-                activity.orientationLock = LOCK_NONE;
-                activity.held.disable();
-                if (activity.portraitBeforeLock && activity.heldDegrees == OrientationEventListener.ORIENTATION_UNKNOWN) {
-                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-                }
-                activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
-            }
-        });
-    }
-
-    // Android's landscape is the phone turned to the left, the reverse one to the right
-    private static int requestedOrientationOf(int lock) {
-        switch (lock) {
-            case LOCK_PORTRAIT: return ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
-            case LOCK_PORTRAIT_UPSIDE_DOWN: return ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT;
-            case LOCK_LANDSCAPE_LEFT: return ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
-            case LOCK_LANDSCAPE_RIGHT: return ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE;
-            case LOCK_LANDSCAPE: return ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
-            case LOCK_ALL: return ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR;
-            default: return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
-        }
-    }
-
-    // MobileFxPlatform in the image, from its FX thread: 1 dark, 0 light, -1 as the system
-    static void appDark(final int dark) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                appDark = dark;
-                FxActivity activity = instance;
-                if (activity != null) {
-                    activity.showBarIcons(activity.getResources().getConfiguration());
-                }
-            }
-        });
-    }
-
-    // MobileFxPlatform in the image, from its FX thread
-    static void keepScreenOn(final boolean on) {
-        final FxActivity activity = instance;
-        if (activity == null) {
-            return;
-        }
-        activity.runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                if (on) {
-                    activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                } else {
-                    activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 }
             }
         });
@@ -350,20 +237,6 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         if (activity != null) {
             activity.counter.frameCounter(on);
         }
-    }
-
-    // MobileFxPlatform in the image, from its FX thread, when a system back found the app at its root
-    static void moveToBack() {
-        final FxActivity activity = instance;
-        if (activity == null) {
-            return;
-        }
-        activity.runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                activity.moveTaskToBack(true);
-            }
-        });
     }
 
     // MobileFxPlatform in the image, from its FX thread
@@ -865,8 +738,6 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     private static native void nativeKeyboard(double height, double seconds, double x1, double y1, double x2, double y2);
 
-    private static native void nativeBack();
-
     static native void nativeTextBack();
 
     static native void nativeVsync();
@@ -882,7 +753,6 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private static boolean launched;
     private static volatile FxActivity instance; // null after a finish until the next onCreate, the image's calls then have no window to go to
     private static boolean observed; // UI thread only, the image asked for the window's reports, which every activity sends
-    private static int appDark = -1; // 1 dark, 0 light, -1 as the system. Main thread, kept when the activity starts again
     private static View cover; // UI thread only
     private static boolean covered;
     private String application;
@@ -899,10 +769,6 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     double[] lastSafeArea;
     private double lastKeyboard;
     private boolean keyboardMoving;
-    private OrientationEventListener held; // ORIENTATION_UNKNOWN while flat
-    private int heldDegrees;
-    private boolean portraitBeforeLock;
-    private int orientationLock = LOCK_NONE;
     private int sampledPointer = MotionEvent.INVALID_POINTER_ID; // the id of the finger whose samples go to the image
 
     static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -914,15 +780,6 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private static final int TOUCH_PRESS = 0;
     private static final int TOUCH_MOVE = 1;
     private static final int TOUCH_LIFT = 2;
-
-    // MobileFxPlatform.OrientationLock in the image
-    private static final int LOCK_NONE = 0;
-    private static final int LOCK_PORTRAIT = 1;
-    private static final int LOCK_PORTRAIT_UPSIDE_DOWN = 2;
-    private static final int LOCK_LANDSCAPE_LEFT = 3;
-    private static final int LOCK_LANDSCAPE_RIGHT = 4;
-    private static final int LOCK_LANDSCAPE = 5;
-    private static final int LOCK_ALL = 6;
 
     // com.sun.glass.events.KeyEvent
     static final int KEY_PRESS = 111;

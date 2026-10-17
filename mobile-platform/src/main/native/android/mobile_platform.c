@@ -19,6 +19,7 @@
 // Entry points of the image, whose header does not exist yet when this compiles
 void mobile_platform_app_state(void *thread, int state);
 void mobile_platform_permission_result(void *thread, long long request, int granted);
+void mobile_platform_back(void *thread);
 void mobile_platform_opened(void *thread, char *path);
 void mobile_platform_opened_url(void *thread, char *url);
 void mobile_platform_power(void *thread, double batteryPercent, double batteryCelsius, int thermalState);
@@ -105,6 +106,10 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeAct
 JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativePermissionResult(
         JNIEnv *env, jclass type, jlong request, jboolean granted) {
     mobile_platform_permission_result(mobile_platform_thread(), request, granted);
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeBack(JNIEnv *env, jclass type) {
+    mobile_platform_back(mobile_platform_thread());
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeOpened(
@@ -246,6 +251,37 @@ void mobile_platform_launch_url(char *url) {
         (*env)->DeleteLocalRef(env, string);
     }
     mobile_platform_detach_dalvik(env, attached);
+}
+
+// Calls a static void method of MobileHost from a thread of the image, with or without the one boolean or int
+static void callHost(const char *method, const char *signature, jint argument) {
+    int attached;
+    JNIEnv *env = mobile_platform_attach_dalvik(&attached);
+    if (env == NULL) {
+        return;
+    }
+    jmethodID id = (*env)->GetStaticMethodID(env, hostClass, method, signature);
+    if (id != NULL) {
+        (*env)->CallStaticVoidMethod(env, hostClass, id, argument);
+    }
+    mobile_platform_detach_dalvik(env, attached);
+}
+
+// MobilePlatform in the image calls these directly
+void mobile_platform_set_orientation_lock(int lock) {
+    callHost("setOrientationLock", "(I)V", lock);
+}
+
+void mobile_platform_keep_screen_on(int on) {
+    callHost("keepScreenOn", "(Z)V", on != 0);
+}
+
+void mobile_platform_app_dark(int dark) {
+    callHost("appDark", "(I)V", dark);
+}
+
+void mobile_platform_move_to_back(void) {
+    callHost("moveToBack", "()V", JNI_FALSE);
 }
 
 /* For the other archives in the image */
