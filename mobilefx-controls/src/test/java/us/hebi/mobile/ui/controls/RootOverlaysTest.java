@@ -154,6 +154,29 @@ public class RootOverlaysTest {
     }
 
     @TestFx
+    public void sheetsShowAndCloseThemselves() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell();
+            root(MobileOs.ANDROID, shell);
+            var sheet = new BottomSheet("Sheet");
+            assertFalse(sheet.isShowing());
+            sheet.show(shell);
+            assertTrue(sheet.isShowing());
+            assertTrue(shell.isSheetShowing(), "through the shell");
+            sheet.close();
+            assertFalse(sheet.isShowing());
+            assertFalse(shell.isSheetShowing());
+
+            var actions = new ActionSheet("Arm", null).action("Share", () -> {
+            });
+            actions.showCentered(shell);
+            assertTrue(actions.isShowing());
+            actions.close();
+            assertFalse(actions.isShowing());
+        });
+    }
+
+    @TestFx
     public void navigationLeavesTheDialog() {
         FxPlatform.runAndWait(() -> {
             var shell = shell();

@@ -23,6 +23,16 @@ import java.util.ArrayList;
 @Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class ActionSheet extends VBox {
 
+    /**
+     * How an action looks
+     */
+    public enum Style {
+        /**
+         * Destructive, e.g. Delete
+         */
+        DESTRUCTIVE
+    }
+
     public ActionSheet() {
         getStyleClass().add("action-sheet");
         group.getStyleClass().add("group");
@@ -94,7 +104,7 @@ public class ActionSheet extends VBox {
         }
     }
 
-    public ActionSheet action(String text, Runnable action) {
+    public ActionSheet action(String text, Runnable action, Style... styles) {
         var row = Gestures.buttonLabel(text);
         row.getStyleClass().add("action");
         row.setWrapText(true);
@@ -103,19 +113,12 @@ public class ActionSheet extends VBox {
             close();
             action.run();
         });
-        group.getChildren().add(row);
-        lastAction = row;
-        return this;
-    }
-
-    /**
-     * Marks the last action as destructive, e.g. Delete
-     */
-    public ActionSheet destructive() {
-        if (lastAction == null) {
-            throw new IllegalStateException("no action to mark yet");
+        for (Style style : styles) {
+            switch (style) {
+                case DESTRUCTIVE -> row.getStyleClass().add("destructive");
+            }
         }
-        lastAction.getStyleClass().add("destructive");
+        group.getChildren().add(row);
         return this;
     }
 
@@ -148,13 +151,29 @@ public class ActionSheet extends VBox {
         Shell.showSheet(on, this, null);
     }
 
-    private void close() {
+    public void close() {
+        var overlay = overlay();
+        if (overlay != null) {
+            overlay.close();
+        }
+    }
+
+    /**
+     * False once it closes, also while it leaves
+     */
+    public boolean isShowing() {
+        var overlay = overlay();
+        return overlay != null && overlay.isShowing();
+    }
+
+    // the sheet or popover that shows it, null for none
+    private Overlay overlay() {
         for (Node parent = getParent(); parent != null; parent = parent.getParent()) {
             if (parent instanceof Overlay overlay) {
-                overlay.close();
-                return;
+                return overlay;
             }
         }
+        return null;
     }
 
     private static Label label(String styleClass) {
@@ -169,6 +188,5 @@ public class ActionSheet extends VBox {
     private final Label titleLabel = label("title");
     private final Label messageLabel = label("message");
     private final Label cancel = Gestures.buttonLabel(Strings.get("action.cancel"));
-    private Label lastAction;
 
 }

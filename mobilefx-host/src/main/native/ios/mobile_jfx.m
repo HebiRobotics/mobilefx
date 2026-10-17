@@ -340,12 +340,12 @@ static void watchTouches(UIWindow *window) {
 // GlassViewController leaves the orientations to UIViewController, which stays the answer while unlocked
 static Class lockableClass;
 static IMP glassOrientations;
-static BOOL landscapeLocked;
+static UIInterfaceOrientationMask lockedOrientations; // 0 while unlocked
 static UIInterfaceOrientation orientationBeforeLock;
 
 static UIInterfaceOrientationMask lockableOrientations(UIViewController *controller, SEL _cmd) {
-    if (landscapeLocked) {
-        return UIInterfaceOrientationMaskLandscape;
+    if (lockedOrientations != 0) {
+        return lockedOrientations;
     }
     return ((UIInterfaceOrientationMask (*)(id, SEL)) glassOrientations)(controller, _cmd);
 }
@@ -386,26 +386,40 @@ static UIInterfaceOrientationMask unlockedOrientation(UIViewController *root) {
     return UIInterfaceOrientationMaskPortrait;
 }
 
+// An OrientationLock's order, 0 for none. The phone turned to the left is the interface's landscape right
+static UIInterfaceOrientationMask maskOf(int lock) {
+    switch (lock) {
+        case 1: return UIInterfaceOrientationMaskPortrait;
+        case 2: return UIInterfaceOrientationMaskPortraitUpsideDown;
+        case 3: return UIInterfaceOrientationMaskLandscapeRight;
+        case 4: return UIInterfaceOrientationMaskLandscapeLeft;
+        case 5: return UIInterfaceOrientationMaskLandscape;
+        case 6: return UIInterfaceOrientationMaskAll;
+        default: return 0;
+    }
+}
+
 // MobileFxPlatform in the image calls this directly, on the FX thread
-void mobile_jfx_lock_landscape(int locked) {
+void mobile_jfx_set_orientation_lock(int lock) {
     dispatch_async(dispatch_get_main_queue(), ^{
         UIWindow *window = glassWindow();
         UIViewController *root = window.rootViewController;
+        UIInterfaceOrientationMask locked = maskOf(lock);
         // an unlock of an unlocked app leaves it as the system turned it
-        if (root == nil || (!locked && !landscapeLocked)) {
+        if (root == nil || (!locked && !lockedOrientations)) {
             return;
         }
         makeLockable(root);
-        if (locked && !landscapeLocked) {
+        if (locked && !lockedOrientations) {
             orientationBeforeLock = window.windowScene.interfaceOrientation;
             // unlockedOrientation reads UIDevice's orientation, which stays unknown without it. A count, the unlock ends it
             [UIDevice.currentDevice beginGeneratingDeviceOrientationNotifications];
         }
-        landscapeLocked = locked;
+        lockedOrientations = locked;
         if (@available(iOS 16.0, *)) {
             [root setNeedsUpdateOfSupportedInterfaceOrientations];
             // permitting the device's orientation does not turn the app there by itself
-            UIInterfaceOrientationMask orientations = locked ? UIInterfaceOrientationMaskLandscape : unlockedOrientation(root);
+            UIInterfaceOrientationMask orientations = locked ? locked : unlockedOrientation(root);
             UIWindowSceneGeometryPreferencesIOS *preferences =
                     [[UIWindowSceneGeometryPreferencesIOS alloc] initWithInterfaceOrientations:orientations];
             [window.windowScene requestGeometryUpdateWithPreferences:preferences errorHandler:^(NSError *error) {

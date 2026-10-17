@@ -6,7 +6,9 @@ import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.beans.DefaultProperty;
 import javafx.beans.InvalidationListener;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
@@ -59,6 +61,16 @@ import java.util.function.LongSupplier;
 @Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class SwipeRow extends StackPane {
 
+    /**
+     * How an action looks
+     */
+    public enum Style {
+        /**
+         * Destructive, e.g. Delete, which the themes draw red
+         */
+        DANGER
+    }
+
     public SwipeRow() {
         spring = new SpringTransition(PRECISION, x -> {
             if (getRow() != null) {
@@ -102,6 +114,12 @@ public class SwipeRow extends StackPane {
         addEventFilter(MouseEvent.MOUSE_ENTERED_TARGET, this::entered);
         addEventFilter(Gestures.CANCELED, event -> canceled());
         sceneProperty().addListener((obs, old, scene) -> watch(open));
+        swipeEnabled.addListener((obs, old, enabled) -> {
+            if (!enabled) {
+                close();
+            }
+            updateSwipeable();
+        });
     }
 
     public SwipeRow(Region row) {
@@ -125,11 +143,10 @@ public class SwipeRow extends StackPane {
     }
 
     /**
-     * Adds an action at the trailing edge, from the edge inwards, e.g. "delete", which the themes draw red. It closes
-     * the row first.
+     * Adds an action at the trailing edge, from the edge inwards, e.g. Delete. It closes the row first.
      */
-    public SwipeRow action(Icon icon, String text, String styleClass, Runnable action) {
-        var tap = actionButton(icon, text, styleClass, action, actions, 0);
+    public SwipeRow action(Icon icon, String text, Runnable action, Style... styles) {
+        var tap = actionButton(icon, text, action, styles, actions, 0);
         if (actions.getChildren().size() == 1) {
             onFullSwipe = tap;
         }
@@ -137,13 +154,13 @@ public class SwipeRow extends StackPane {
     }
 
     /**
-     * Adds an action at the leading edge, from the edge inwards, e.g. "archive" or "unread". It closes the row first.
+     * Adds an action at the leading edge, from the edge inwards, e.g. Archive or Unread. It closes the row first.
      */
-    public SwipeRow leadingAction(Icon icon, String text, String styleClass, Runnable action) {
+    public SwipeRow leadingAction(Icon icon, String text, Runnable action, Style... styles) {
         if (leadingActions.getParent() == null) {
             getChildren().add(0, leadingActions);
         }
-        var tap = actionButton(icon, text, styleClass, action, leadingActions, leadingActions.getChildren().size());
+        var tap = actionButton(icon, text, action, styles, leadingActions, leadingActions.getChildren().size());
         if (leadingActions.getChildren().size() == 1) {
             onLeadingFullSwipe = tap;
         }
@@ -151,7 +168,7 @@ public class SwipeRow extends StackPane {
     }
 
     // the button's tap, the first of a side stretches over what the row uncovers
-    private Runnable actionButton(Icon icon, String text, String styleClass, Runnable action, HBox side, int index) {
+    private Runnable actionButton(Icon icon, String text, Runnable action, Style[] styles, HBox side, int index) {
         var label = new Label(text);
         label.getStyleClass().add(TextRole.LABEL.styleClass());
         var button = new VBox(icon.create(), label) {
@@ -162,7 +179,12 @@ public class SwipeRow extends StackPane {
                 }
             }
         };
-        button.getStyleClass().addAll("swipe-action", styleClass);
+        button.getStyleClass().add("swipe-action");
+        for (Style style : styles) {
+            switch (style) {
+                case DANGER -> button.getStyleClass().add("delete");
+            }
+        }
         button.setAccessibleRole(AccessibleRole.BUTTON);
         button.setAccessibleText(text);
         Runnable tap = () -> {
@@ -181,19 +203,31 @@ public class SwipeRow extends StackPane {
     /**
      * Runs when a swipe left the row open, e.g. to close the one that was open before
      */
-    public void setOnOpened(Runnable listener) {
-        onOpened = listener;
+    public final ObjectProperty<Runnable> onOpenedProperty() {
+        return onOpened;
+    }
+
+    public final Runnable getOnOpened() {
+        return onOpened.get();
+    }
+
+    public final void setOnOpened(Runnable listener) {
+        onOpened.set(listener);
     }
 
     /**
      * False closes the row and ignores drags, e.g. while the list selects
      */
-    public void setSwipeEnabled(boolean enabled) {
-        this.enabled = enabled;
-        if (!enabled) {
-            close();
-        }
-        updateSwipeable();
+    public final BooleanProperty swipeEnabledProperty() {
+        return swipeEnabled;
+    }
+
+    public final boolean isSwipeEnabled() {
+        return swipeEnabled.get();
+    }
+
+    public final void setSwipeEnabled(boolean enabled) {
+        swipeEnabled.set(enabled);
     }
 
     public boolean isOpen() {
@@ -239,7 +273,7 @@ public class SwipeRow extends StackPane {
             event.consume();
             return;
         }
-        if (!enabled || (actions.getChildren().isEmpty() && leadingActions.getChildren().isEmpty()) || Double.isNaN(startX)) {
+        if (!isSwipeEnabled() || (actions.getChildren().isEmpty() && leadingActions.getChildren().isEmpty()) || Double.isNaN(startX)) {
             return;
         }
         double dx = event.getSceneX() - startX;
@@ -457,13 +491,13 @@ public class SwipeRow extends StackPane {
             }
             spring.animateTo(Motion.SHEET, target, velocity);
         }
-        if (opened && onOpened != null) {
-            onOpened.run();
+        if (opened && getOnOpened() != null) {
+            getOnOpened().run();
         }
     }
 
     private void updateSwipeable() {
-        pseudoClassStateChanged(SWIPEABLE, enabled && !(actions.getChildren().isEmpty() && leadingActions.getChildren().isEmpty()));
+        pseudoClassStateChanged(SWIPEABLE, isSwipeEnabled() && !(actions.getChildren().isEmpty() && leadingActions.getChildren().isEmpty()));
     }
 
     // at the trailing edge
@@ -482,11 +516,11 @@ public class SwipeRow extends StackPane {
     };
     private final EventHandler<MouseEvent> onTouch = this::touched;
     private Scene watched;
-    private Runnable onOpened;
+    private final ObjectProperty<Runnable> onOpened = new SimpleObjectProperty<>(this, "onOpened");
     // the tap of the action at the edge of each side
     private Runnable onFullSwipe;
     private Runnable onLeadingFullSwipe;
-    private boolean enabled = true;
+    private final BooleanProperty swipeEnabled = new SimpleBooleanProperty(this, "swipeEnabled", true);
     private boolean open;
     // the side that is open or was last
     private boolean leading;

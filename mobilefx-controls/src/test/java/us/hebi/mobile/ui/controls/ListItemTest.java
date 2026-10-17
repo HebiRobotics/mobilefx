@@ -3,6 +3,7 @@ package us.hebi.mobile.ui.controls;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
+import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -114,6 +115,32 @@ public class ListItemTest {
                 assertEquals(1, taps.get(), platform.name());
             });
         }
+    }
+
+    @TestFx
+    public void onActionBesideTheTap() {
+        FxPlatform.runAndWait(() -> {
+            var order = new StringBuilder();
+            var row = row("Module", null);
+            row.gestures().onTap(() -> order.append("tap "));
+            row.setOnAction(event -> order.append("action"));
+            layOut(MobileOs.ANDROID, row);
+            tap(row, 0);
+            assertEquals("tap action", order.toString());
+            row.executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals("tap actiontap action", order.toString(), "for a screen reader");
+
+            // and the leading node, selection and accessory as properties
+            var dot = new Circle(4);
+            row.setLeading(dot);
+            assertSame(dot, row.leadingProperty().get());
+            row.setLeading(null);
+            assertNull(dot.getParent());
+            row.selectedProperty().set(true);
+            assertTrue(row.getPseudoClassStates().contains(PseudoClass.getPseudoClass("selected")));
+            row.accessoryProperty().set(ListItem.Accessory.CHECKMARK);
+            assertNotNull(accessory(row).lookup(".icon-check"));
+        });
     }
 
     @TestFx

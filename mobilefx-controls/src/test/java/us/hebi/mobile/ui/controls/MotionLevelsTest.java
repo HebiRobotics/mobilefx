@@ -101,9 +101,9 @@ public class MotionLevelsTest {
             var shell = showShell(level);
             FxPlatform.runAndWait(() -> {
                 var second = page("Second");
-                shell.addTab("Second", Icons.REFRESH, second);
+                var secondTab = shell.addTab("Second", Icons.REFRESH, second);
                 var first = view(shell.getCurrentPage());
-                shell.select("Second");
+                shell.select(secondTab);
                 var view = view(second);
                 assertEquals(1, view.getOpacity(), level.name());
                 assertEquals(1, view.getScaleX(), level.name());

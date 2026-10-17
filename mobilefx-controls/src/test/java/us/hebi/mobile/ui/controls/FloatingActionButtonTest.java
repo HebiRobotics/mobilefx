@@ -153,6 +153,34 @@ public class FloatingActionButtonTest {
     }
 
     @TestFx
+    public void setWhileThePageShows() {
+        FxPlatform.runAndWait(() -> {
+            var page = new Page("Recordings", new StackPane());
+            var shell = shell(page, MobileOs.ANDROID);
+            var fab = new FloatingActionButton(Icons.ADD, () -> {
+            });
+            page.setFab(fab);
+            MobileRoot.of(shell).applyCss();
+            MobileRoot.of(shell).layout();
+            assertTrue(fab.isVisible());
+            assertEquals(393 - 16, inShell(fab).getMaxX());
+            assertEquals(shell.lookup(".tab-bar").getLayoutY() - 16, inShell(fab).getMaxY());
+
+            // into the bottom bar, and gone with it
+            var bar = new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
+            }));
+            page.setBottomBar(bar);
+            MobileRoot.of(shell).applyCss();
+            MobileRoot.of(shell).layout();
+            assertNull(shell.lookup(".tab-bar"));
+            assertSame(bar.lookup(".items"), fab.getParent());
+            page.setFab(null);
+            assertNull(fab.getParent());
+            assertNull(fab.getScene());
+        });
+    }
+
+    @TestFx
     public void snackbarAboveTheFabOnAndroid() {
         FxPlatform.runAndWait(() -> {
             var page = page();

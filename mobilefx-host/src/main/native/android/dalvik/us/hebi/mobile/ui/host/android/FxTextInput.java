@@ -152,7 +152,8 @@ final class FxTextInput {
             case TEXT_URL:
                 return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI;
             case TEXT_DATE:
-                return InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_DATE;
+                // Samsung's date keypad has digits only, without the separator of the date (S20)
+                return InputType.TYPE_CLASS_TEXT;
             case TEXT_CHARACTERS:
                 return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS;
             default:
@@ -365,7 +366,7 @@ final class FxTextInput {
 
     private static final int SURROUNDING_CHARS = 1024; // each side of the selection, EditorInfo keeps no more for a long text
 
-    // KeyboardType in the image, by its order
+    // MobileTheme.Keys in the image, by its order
     static final int TEXT_NONE = 0;
     private static final int TEXT_PASSWORD = 2;
     private static final int TEXT_NUMBER = 3;

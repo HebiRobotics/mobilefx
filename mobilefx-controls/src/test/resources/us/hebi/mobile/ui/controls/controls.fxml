@@ -38,7 +38,7 @@
         <Label text="Arm"/>
     </Skeleton>
     <SearchBar fx:id="searchBar" promptText="Search"/>
-    <SegmentedControl fx:id="segmentedControl">
+    <SegmentedControl fx:id="segmentedControl" selectedIndex="1">
         <ToggleButton text="Day"/>
         <ToggleButton text="Week"/>
         <ToggleButton text="Month"/>

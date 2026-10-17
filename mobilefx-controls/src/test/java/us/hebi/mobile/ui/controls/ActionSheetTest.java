@@ -45,7 +45,7 @@ public class ActionSheetTest {
             FxPlatform.runAndWait(() -> {
                 var sheet = new ActionSheet("Title", "A message").action("Share", () -> {
                 }).action("Delete", () -> {
-                }).destructive();
+                }, ActionSheet.Style.DESTRUCTIVE);
                 layOut(platform, sheet);
                 var actions = sheet.lookupAll(".action").toArray(Node[]::new);
                 assertEquals(2, actions.length);
@@ -69,7 +69,7 @@ public class ActionSheetTest {
         FxPlatform.runAndWait(() -> {
             var sheet = new ActionSheet("ActionSheet", "Arm, 3 modules").action("Share", () -> {
             }).action("Delete", () -> {
-            }).destructive();
+            }, ActionSheet.Style.DESTRUCTIVE);
             layOut(MobileOs.IOS, sheet);
             var card = (Region) sheet.lookup(".body");
             assertEquals(320, card.getWidth());

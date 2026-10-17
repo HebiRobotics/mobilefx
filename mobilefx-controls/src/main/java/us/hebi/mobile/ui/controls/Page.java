@@ -1,5 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.layout.Region;
@@ -12,39 +14,55 @@ import javafx.scene.layout.StackPane;
  * @author Florian Enner
  * @since 07 Oct 2026
  */
-public abstract class Page {
+public class Page {
 
-    protected Page(String title) {
+    public Page(String title, Node content) {
         topAppBar = new TopAppBar(title);
+        this.content = content;
+    }
+
+    // for a subclass that returns its content itself
+    protected Page(String title) {
+        this(title, null);
     }
 
     public TopAppBar getTopAppBar() {
         return topAppBar;
     }
 
-    public abstract Node getContent();
-
-    public FloatingActionButton getFab() {
-        return fab;
+    public Node getContent() {
+        return content;
     }
 
     /**
      * The page's main action, which the shell shows over the bottom right of the content or in the
-     * bottom bar on Android and in the top bar or the bottom bar on iOS. Set before the page shows.
+     * bottom bar on Android and in the top bar or the bottom bar on iOS. Null for none.
      */
-    public void setFab(FloatingActionButton fab) {
-        this.fab = fab;
+    public final ObjectProperty<FloatingActionButton> fabProperty() {
+        return fab;
     }
 
-    public BottomAppBar getBottomBar() {
-        return bottomBar;
+    public final FloatingActionButton getFab() {
+        return fab.get();
+    }
+
+    public final void setFab(FloatingActionButton fab) {
+        this.fab.set(fab);
     }
 
     /**
-     * A bar of actions in place of the tab bar while the page shows. Set before the page shows.
+     * A bar of actions in place of the tab bar while the page shows. Null for none.
      */
-    public void setBottomBar(BottomAppBar bottomBar) {
-        this.bottomBar = bottomBar;
+    public final ObjectProperty<BottomAppBar> bottomBarProperty() {
+        return bottomBar;
+    }
+
+    public final BottomAppBar getBottomBar() {
+        return bottomBar.get();
+    }
+
+    public final void setBottomBar(BottomAppBar bottomBar) {
+        this.bottomBar.set(bottomBar);
     }
 
     /**
@@ -97,8 +115,9 @@ public abstract class Page {
     }
 
     private final TopAppBar topAppBar;
-    private FloatingActionButton fab;
-    private BottomAppBar bottomBar;
+    private final Node content;
+    private final ObjectProperty<FloatingActionButton> fab = new SimpleObjectProperty<>(this, "fab");
+    private final ObjectProperty<BottomAppBar> bottomBar = new SimpleObjectProperty<>(this, "bottomBar");
     private double contentInset;
 
     public static final double COLUMN_WIDTH = 720;

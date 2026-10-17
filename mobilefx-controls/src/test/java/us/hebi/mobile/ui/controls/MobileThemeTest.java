@@ -21,7 +21,6 @@ import org.junit.jupiter.api.BeforeAll;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 
@@ -117,21 +116,21 @@ public class MobileThemeTest {
     // the icons of Android's system bars on a light app under a dark system were white on white
     @TestFx
     public void appearanceTellsTheSystem() {
-        var told = new ArrayList<Boolean>();
+        var told = new ArrayList<MobileTheme.Appearance>();
         FxPlatform.runAndWait(() -> {
             MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
             try {
-                MobileTheme.setSystemAppDark(told::add);
+                MobileTheme.setSystemAppearance(told::add);
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT);
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK);
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
             } finally {
-                MobileTheme.setSystemAppDark(null);
+                MobileTheme.setSystemAppearance(null);
             }
             MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK);
         });
-        // null leaves it to the system, which the host follows itself
-        assertEquals(Arrays.asList(null, false, true, null), told);
+        assertEquals(List.of(MobileTheme.Appearance.SYSTEM, MobileTheme.Appearance.LIGHT,
+                MobileTheme.Appearance.DARK, MobileTheme.Appearance.SYSTEM), told);
         FxPlatform.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM));
     }
 

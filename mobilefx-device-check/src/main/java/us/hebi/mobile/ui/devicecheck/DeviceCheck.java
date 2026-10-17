@@ -16,8 +16,10 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import us.hebi.mobile.platform.MobilePlatform;
-import us.hebi.mobile.ui.host.KeyboardType;
+import us.hebi.mobile.ui.controls.MobileTheme.Appearance;
+import us.hebi.mobile.ui.controls.MobileTheme.Keys;
 import us.hebi.mobile.ui.host.MobileFxPlatform;
+import us.hebi.mobile.ui.host.MobileFxPlatform.OrientationLock;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -105,10 +107,18 @@ public class DeviceCheck extends Application {
 
         Button bars = new Button("Dark bars");
         bars.setOnAction(event -> {
-            appDark = appDark == null ? Boolean.TRUE : appDark ? Boolean.FALSE : null;
-            MobileFxPlatform.setAppDark(appDark);
-            bars.getScene().getRoot().setStyle(appDark == null ? null : appDark ? "-fx-base: #303030; -fx-background: #202020" : "-fx-background: white");
-            say("app dark " + appDark);
+            appearance = switch (appearance) {
+                case SYSTEM -> Appearance.DARK;
+                case DARK -> Appearance.LIGHT;
+                case LIGHT -> Appearance.SYSTEM;
+            };
+            MobileFxPlatform.setAppearance(appearance);
+            bars.getScene().getRoot().setStyle(switch (appearance) {
+                case SYSTEM -> null;
+                case DARK -> "-fx-base: #303030; -fx-background: #202020";
+                case LIGHT -> "-fx-background: white";
+            });
+            say("appearance " + appearance);
         });
 
         // No button: another app opens or shares a text file with this one
@@ -131,7 +141,8 @@ public class DeviceCheck extends Application {
         System.out.println("hellofx: " + window.getText().replace('\n', ','));
 
         CheckBox landscape = new CheckBox("Landscape only");
-        landscape.setOnAction(event -> MobileFxPlatform.setLandscapeLocked(landscape.isSelected()));
+        landscape.setOnAction(event -> MobileFxPlatform.setOrientationLock(
+                landscape.isSelected() ? OrientationLock.LANDSCAPE : OrientationLock.NONE));
         CheckBox screenOn = new CheckBox("Keep the screen on");
         screenOn.setOnAction(event -> MobileFxPlatform.setKeepScreenOn(screenOn.isSelected()));
 
@@ -142,7 +153,7 @@ public class DeviceCheck extends Application {
 
         Spinner<Integer> count = new Spinner<>(0, 100, 5);
         count.setEditable(true);
-        MobileFxPlatform.setKeyboardType(count, KeyboardType.NUMBER);
+        MobileFxPlatform.setKeyboardType(count, Keys.NUMBER);
         count.valueProperty().addListener((property, old, value) -> System.out.println("hellofx: count " + value));
 
         VBox root = new VBox(24, label, button, location, field, count, window, landscape, screenOn, additions, said);
@@ -187,7 +198,7 @@ public class DeviceCheck extends Application {
     }
 
     private int taps;
-    private Boolean appDark; // null as the system
+    private Appearance appearance = Appearance.SYSTEM;
     private final Label said = new Label();
 
     private static final String LOCATION = "android.permission.ACCESS_COARSE_LOCATION";

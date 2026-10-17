@@ -6,7 +6,7 @@ The platform is `MobileOs.family()`: the system on a phone, and on the desktop i
 
 ```java
 MobileTheme.setSystemDark(MobileFxPlatform.darkProperty());
-MobileTheme.setSystemAppDark(MobileOs.family() == MobileOs.ANDROID ? MobileFxPlatform::setAppDark : null);
+MobileTheme.setSystemAppearance(MobileFxPlatform::setAppearance);
 MobileTheme.setSystemReducedMotion(MobileFxPlatform.reducedMotionProperty());
 MobileTheme.setSystemCrossFade(MobileFxPlatform.crossFadeProperty());
 MobileTheme.setSystemSafeArea(MobileFxPlatform.safeAreaProperty());
@@ -14,15 +14,15 @@ MobileTheme.setSystemTouch(() -> {
     var touch = MobileFxPlatform.getTouch();
     return new TouchSamples(touch.liftNanos(), touch.nanos(), touch.x(), touch.y());
 });
-MobileTheme.setSystemKeyboard((node, keys) -> MobileFxPlatform.setKeyboardType(node, keyboardType(keys)));
+MobileTheme.setSystemKeyboard(MobileFxPlatform::setKeyboardType);
 MobileTheme.setSystemFocusWithoutKeyboard(MobileFxPlatform::focusWithoutKeyboard);
 MobileTheme.setSystemDateTimePatterns(MobilePlatform::getDateTimePattern);
 MobileTheme.install();
 ```
 
-`setSystemAppDark` hands a light or dark appearance on to the system, so the icons of Android's status and navigation bar stay dark on a light app under a dark system. On iOS, whose status bar follows the app by itself, it would also turn the keyboard and the system's sheets, which `MobileSampler` leaves to the system. The safe area given to `setSystemSafeArea` keeps a `Shell` without one of its own and the menus on a `MobileRoot` clear of the status bar, a cutout and the home indicator or navigation bar. `setSystemTouch` gives the controls the finger as the system sampled it, with the time and the unrounded place of every sample, which JavaFX's mouse events do not have. A `WheelPicker`, a scrolling page or list, a `Carousel`, the swipe between tabs, a drawer or side sheet, a `SwipeRow` and the swipe back take the speed of a release from them the way the platform does, and without them from the times their handlers run at, which come in bunches while the FX thread is busy.
+`setSystemAppearance` hands the app's appearance on to the system, so the icons of Android's status and navigation bar stay dark on a light app under a dark system. On iOS, whose status bar follows the app by itself, it also turns the keyboard and the system's sheets. `MobileApplication` of `mobilefx-host` wires it on both. The safe area given to `setSystemSafeArea` keeps a `Shell` without one of its own and the menus on a `MobileRoot` clear of the status bar, a cutout and the home indicator or navigation bar. `setSystemTouch` gives the controls the finger as the system sampled it, with the time and the unrounded place of every sample, which JavaFX's mouse events do not have. A `WheelPicker`, a scrolling page or list, a `Carousel`, the swipe between tabs, a drawer or side sheet, a `SwipeRow` and the swipe back take the speed of a release from them the way the platform does, and without them from the times their handlers run at, which come in bunches while the FX thread is busy.
 
-Through `setSystemKeyboard` an editable `Spinner` and a `DatePicker` ask for the keys their text is typed with, a `MobileTheme.Keys`: digits for a spinner of integers, with the decimal separator for one of doubles and with a sign for a negative minimum, and the digits and separators of a date. The controls ask when their skins are made, so the app sets it before `install()`. `keyboardType` above is the app's own choice of a `KeyboardType` of `mobilefx-host` for each, null for the text keyboard, as in `MobileSampler` of `mobilefx-sampler`. A date gets `KeyboardType.DATE`, which is Android's date keypad and on iOS, which has no date pad, the numbers page of the full keyboard. A keyboard only offers its keys. The editor of a spinner of integers or doubles takes no other characters either, from a hardware keyboard or a paste, with or without `setSystemKeyboard`; a date picker's field takes any text as before. Through `setSystemFocusWithoutKeyboard` a sheet, a side sheet and a dialog with a field of the Android theme hand the focus back when they close with the keyboard left down, which a tap on the field brings up again, as Android leaves it after a dismissed sheet. Without it, and on iOS, the field's keyboard comes back with the focus.
+Through `setSystemKeyboard` an editable `Spinner` and a `DatePicker` ask for the keys their text is typed with, a `MobileTheme.Keys`: digits for a spinner of integers, with the decimal separator for one of doubles and with a sign for a negative minimum, and the digits and separators of a date. The controls ask when their skins are made, so the app sets it before `install()`. `MobileFxPlatform.setKeyboardType` of `mobilefx-host` takes the keys as they are, and its `MobileApplication` wires it so. A date gets the text keyboard on Android, whose date keypad on Samsung's phones has digits only, without the separator, and on iOS, which has no date pad, the numbers page of the full keyboard. A keyboard only offers its keys. The editor of a spinner of integers or doubles takes no other characters either, from a hardware keyboard or a paste, with or without `setSystemKeyboard`; a date picker's field takes any text as before. Through `setSystemFocusWithoutKeyboard` a sheet, a side sheet and a dialog with a field of the Android theme hand the focus back when they close with the keyboard left down, which a tap on the field brings up again, as Android leaves it after a dismissed sheet. Without it, and on iOS, the field's keyboard comes back with the focus.
 
 `setSystemDateTimePatterns` gives the controls the patterns UIKit writes dates and times with. iOS has a table of the styles of its own that differs from the JDK's CLDR in places, the medium date of English in Austria is "14.10.2026" on the iPhone and "14 Oct 2026" in the JDK. An iOS `DatePicker` shows its date in it, and a `WheelDatePicker` and a `TimePicker` order their wheels by it. `MobilePlatform.getDateTimePattern` of `mobile-platform` reads it from NSDateFormatter and has none on Android, whose controls format with CLDR as the JDK does.
 
@@ -60,7 +60,7 @@ MobileRoot.of(button).showOverlay(overlay);
 
 ### Shell
 
-The pages of an app, as the content of a `MobileRoot`: a stack of pages per tab and the tab bar at the bottom. Its sheets and the drawer show on the root's layers. `push` shows a page, `replace` swaps the top page for a sibling, and `back()` cancels the window of a stock `Dialog`, closes a popup window of JavaFX, then what the root's `back()` closes, before it pops a page or returns to the first tab. A tap on the tab that is already showing pops it to its root. On iOS a pushed page slides in from the right with UIKit's spring over the darkening page below, and a swipe from the left edge drags it back. On Android pages move with Material's shared axis transition, tabs change with fade through while on iOS the tab's content switches at once as UITabBarController does, and the system back comes from the app's back handler. From the medium width on (`widthClassProperty()`) Android shows the tabs on Material's navigation rail at the left, while iOS keeps its tab bar. The shell pads its bars for `safeAreaProperty()`, except on iOS the tab bar of a phone in portrait and a page's toolbar, which float over the home indicator as on iOS 27, the tab bar as a capsule with the selected tab in a capsule of its own. In portrait they also float over the end of the page: a `ScrollPane` or `ListView` as the page's content runs on under them to the shell's bottom and scrolls its last row clear of them (`Page.getContentInset()`), other content ends above them. The root's `setKeyboard` lifts the bottom of the shell's pages above the software keyboard along with the sheets, also for a shell that ends above the scene's bottom edge. A page that cannot scroll keeps its size: on Android the shell moves it up with its bars by just enough that the focused field's bottom sits on the keyboard, as Android pans a window without a scroll container, and on iOS the keyboard covers its end, as UIKit moves nothing.
+The pages of an app, as the content of a `MobileRoot`: a stack of pages per tab and the tab bar at the bottom. Its sheets and the drawer show on the root's layers. `push` shows a page, `replace` swaps the top page for a sibling, and `back()` cancels the window of a stock `Dialog`, closes a popup window of JavaFX, then what the root's `back()` closes, before it pops a page or returns to the first tab. A tap on the tab that is already showing pops it to its root. `addTab` returns the tab, which `select` shows and whose `setBadge` puts a dot or a count at its icon, and `selectedTabProperty()` is the one that shows. On iOS a pushed page slides in from the right with UIKit's spring over the darkening page below, and a swipe from the left edge drags it back. On Android pages move with Material's shared axis transition, tabs change with fade through while on iOS the tab's content switches at once as UITabBarController does, and the system back comes from the app's back handler. From the medium width on (`widthClassProperty()`) Android shows the tabs on Material's navigation rail at the left, while iOS keeps its tab bar. The shell pads its bars for `safeAreaProperty()`, except on iOS the tab bar of a phone in portrait and a page's toolbar, which float over the home indicator as on iOS 27, the tab bar as a capsule with the selected tab in a capsule of its own. In portrait they also float over the end of the page: a `ScrollPane` or `ListView` as the page's content runs on under them to the shell's bottom and scrolls its last row clear of them (`Page.getContentInset()`), other content ends above them. The root's `setKeyboard` lifts the bottom of the shell's pages above the software keyboard along with the sheets, also for a shell that ends above the scene's bottom edge. A page that cannot scroll keeps its size: on Android the shell moves it up with its bars by just enough that the focused field's bottom sits on the keyboard, as Android pans a window without a scroll container, and on iOS the keyboard covers its end, as UIKit moves nothing.
 
 ```java
 var shell = new Shell();
@@ -77,7 +77,7 @@ A page that is not in a shell gets the same from the root itself: it pads the bo
 
 ### Page
 
-One screen of the shell: a `TopAppBar` and the content that `getContent()` returns. A page is built once and shown many times, `onShow` and `onHide` say when. `setFab` gives it a main action and `setBottomBar` a bar of actions in place of the tab bar, both set before the page shows. `onBack` returns true when the page handled back itself, e.g. to leave a selection, and `isFullScreen` hides the tab bar. `Page.column` centres single column content at a readable width on tablets. Pages look the same on both platforms, their bars do not.
+One screen of the shell: a `TopAppBar` and the content that `getContent()` returns, the one given to `new Page(title, content)` or a subclass's own. A page is built once and shown many times, `onShow` and `onHide` say when. `setFab` gives it a main action and `setBottomBar` a bar of actions in place of the tab bar, also while the page shows. `onBack` returns true when the page handled back itself, e.g. to leave a selection, and `isFullScreen` hides the tab bar. `Page.column` centres single column content at a readable width on tablets. Pages look the same on both platforms, their bars do not.
 
 ```java
 class DevicesPage extends Page {
@@ -118,11 +118,13 @@ A plain `TabPane` gets `IndicatorTabPaneSkin`, whose indicator slides to the sel
 Destinations beyond the tabs in a modal drawer from the start edge. `Shell.setDrawer` puts a menu button on the top bar of each tab's first page and opens the drawer on a swipe from the start edge there. A tap on an item selects it, closes the drawer and runs the item's action, and `setSelected` marks the current destination without running it. On Android it is Material 3's modal navigation drawer with the selected item on a pill. iOS has no drawer, so it gets the same one with the rows of the iPad's sidebar.
 
 ```java
+var devices = shell.addTab("Devices", Icons.SEARCH, new DevicesPage());
+var settings = shell.addTab("Settings", Icons.CHECK, new SettingsPage());
 var drawer = new NavigationDrawer("Robots")
-        .addItem("Devices", Icons.SEARCH, () -> shell.select("Devices"))
-        .addItem("Settings", Icons.CHECK, () -> shell.select("Settings"));
-drawer.setSelected(shell.getCurrentTab());
-shell.currentPageProperty().addListener(obs -> drawer.setSelected(shell.getCurrentTab()));
+        .addItem("Devices", Icons.SEARCH, () -> shell.select(devices))
+        .addItem("Settings", Icons.CHECK, () -> shell.select(settings));
+drawer.setSelected(shell.getSelectedTab().getName());
+shell.selectedTabProperty().addListener((obs, old, tab) -> drawer.setSelected(tab.getName()));
 shell.setDrawer(drawer);
 ```
 
@@ -181,17 +183,18 @@ card.getStyleClass().addAll("card", "elevated");
 
 ### BottomSheet
 
-A sheet over the bottom of the screen that `Shell.showSheet` brings up over a fading scrim and that a drag down or back closes. It holds grouped actions with an optional hint, choices with a check on the current one, a message with buttons, or a list in a `scrollArea` that scrolls below a fixed top. `danger()` marks the last action as destructive and `disabled()` greys it out. An action does not close the sheet by itself, the app calls `Shell.closeSheet`. On iOS the sheet moves with UIKit's spring. On Android it moves as Compose's ModalBottomSheet with the Standard and Expressive motion schemes: it slides up from the bottom edge on the DefaultSpatial spring, goes back down on FastEffects, and a drag that lets it go flings it away on DefaultSpatial with the finger's speed. With the Views scheme it moves as Views' BottomSheetDialog, whose window rises a little while it fades in.
+A sheet over the bottom of the screen that `show` brings up over a fading scrim, through the shell above the node where there is one, and that a drag down or back closes. It holds grouped actions with an optional hint, choices with a check on the current one, a message with buttons, or a list in a `scrollArea` that scrolls below a fixed top. `Style.DANGER` marks an action as destructive and `Style.DISABLED` greys it out. An action does not close the sheet by itself, the app calls `close()`. On iOS the sheet moves with UIKit's spring. On Android it moves as Compose's ModalBottomSheet with the Standard and Expressive motion schemes: it slides up from the bottom edge on the DefaultSpatial spring, goes back down on FastEffects, and a drag that lets it go flings it away on DefaultSpatial with the finger's speed. With the Views scheme it moves as Views' BottomSheetDialog, whose window rises a little while it fades in.
 
 By default the sheet rests at its whole height, as tall as its content up to most of the screen. `detents(Detent.MEDIUM, Detent.LARGE)` lets it rest at part of its height as well, as the detents of UISheetPresentationController and the partially expanded state of Compose's ModalBottomSheet: about half the screen on iOS, half the sheet and at most half the screen with Compose's motion schemes on Android, BottomSheetBehavior's peek height with the Views scheme. It opens at the smallest, a drag or a fling moves it between them or away from the smallest, and a drag up below the largest moves the sheet before its content scrolls. `selectedDetentProperty()` is where it rests, which the app can set to move it or, before the sheet shows, to open it at another detent. It goes back to null when the sheet closes, so the next show opens it at the smallest again, as Compose's show(). On Android with Compose's schemes back first takes it from the largest down to the medium one. Where Compose's spring overshoots the largest detent the sheet stops at its top, while Compose stretches the sheet over the gap.
 
 ```java
-shell.showSheet(new BottomSheet("Arm")
+new BottomSheet("Arm")
         .section("Actions")
         .action(Icons.REFRESH, "Restart", "takes a few seconds", this::restart)
-        .action(Icons.CLOSE, "Remove", null, this::remove).danger());
+        .action(Icons.CLOSE, "Remove", null, this::remove, BottomSheet.Style.DANGER)
+        .show(shell);
 
-shell.showSheet(new BottomSheet("Modules").detents(Detent.MEDIUM, Detent.LARGE).scrollArea(modules));
+new BottomSheet("Modules").detents(Detent.MEDIUM, Detent.LARGE).scrollArea(modules).show(shell);
 ```
 
 ### ActionSheet
@@ -201,7 +204,7 @@ A choice among a few actions for what the user just did. On iOS it is UIAlertCon
 ```java
 new ActionSheet("Arm", "3 modules")
         .action("Share", this::share)
-        .action("Delete", this::delete).destructive()
+        .action("Delete", this::delete, ActionSheet.Style.DESTRUCTIVE)
         .show(button);
 ```
 
@@ -336,8 +339,8 @@ A row of mutually exclusive choices of equal width. The segments are `ToggleButt
 
 ```java
 var period = new SegmentedControl("Day", "Week", "Month");
-period.select(1);
-period.getToggleGroup().selectedToggleProperty().addListener(obs -> show(period.getSelectedIndex()));
+period.setSelectedIndex(1);
+period.selectedIndexProperty().addListener(obs -> show(period.getSelectedIndex()));
 ```
 
 ### Chips
@@ -411,25 +414,25 @@ colour.valueProperty().addListener((obs, old, value) -> paint(value));
 
 ### ListItem
 
-A list row with an optional leading node, a title over a muted subtitle, trailing nodes such as badges or a switch, and an accessory at the end. The whole row is the touch target, unless `new ListItem(false)` leaves the taps to its buttons. `addLine` adds a third line, e.g. a progress bar. On iOS it is a UITableViewCell, with a gray highlight that fades after the release and a separator inset to the text. On Android it is Material 3's list item with the ripple and without dividers, unless the row or an ancestor has the style class `dividers`. The `DISCLOSURE` accessory is iOS's chevron of a row that opens a page and shows nothing on Android, `CHECKMARK` is a check in the accent and `DETAIL` an info button that runs `onDetail`.
+A list row with an optional leading node, a title over a muted subtitle, trailing nodes such as badges or a switch, and an accessory at the end. The whole row is the touch target, unless `new ListItem(false)` leaves the taps to its buttons, and a tap runs the tap of `gestures()` and fires `onAction`. `addLine` adds a third line, e.g. a progress bar. On iOS it is a UITableViewCell, with a gray highlight that fades after the release and a separator inset to the text. On Android it is Material 3's list item with the ripple and without dividers, unless the row or an ancestor has the style class `dividers`. The `DISCLOSURE` accessory is iOS's chevron of a row that opens a page and shows nothing on Android, `CHECKMARK` is a check in the accent and `DETAIL` an info button that runs `onDetail`.
 
 ```java
 var row = new ListItem();
 row.setTitle("Arm");
 row.setSubtitle("3 modules");
-row.getTrailing().getChildren().add(new Badge(Badge.Kind.WARNING, "40 C"));
+row.getTrailing().add(new Badge(Badge.Kind.WARNING, "40 C"));
 row.setAccessory(ListItem.Accessory.DISCLOSURE);
 row.gestures().onTap(() -> shell.push(new ArmPage()));
 ```
 
 ### SwipeRow
 
-A row that a finger drags to the left to uncover actions behind it, like the mail lists of both platforms. Let go past half of the actions or with a flick and it stays open, otherwise it goes back, and a tap on the open row closes it. So does a touch anywhere else: on iOS that is all the touch does, as in a UITableView, on Android it also taps or scrolls what it hit. A button in the row lets go of its press once the row swipes. On iOS the row follows the finger past its actions, and let go past about half of its width it runs the first action, the one at the edge, like UIKit's full swipe. On iOS it settles with a spring that keeps the finger's speed, on Android in 200 ms on Material's standard curve. The style class of an action picks its colour, `delete` is red. `setSwipeEnabled(false)` closes the row and ignores drags, e.g. while the list selects.
+A row that a finger drags to the left to uncover actions behind it, like the mail lists of both platforms. Let go past half of the actions or with a flick and it stays open, otherwise it goes back, and a tap on the open row closes it. So does a touch anywhere else: on iOS that is all the touch does, as in a UITableView, on Android it also taps or scrolls what it hit. A button in the row lets go of its press once the row swipes. On iOS the row follows the finger past its actions, and let go past about half of its width it runs the first action, the one at the edge, like UIKit's full swipe. On iOS it settles with a spring that keeps the finger's speed, on Android in 200 ms on Material's standard curve. `SwipeRow.Style.DANGER` draws an action red. `setSwipeEnabled(false)` closes the row and ignores drags, e.g. while the list selects.
 
 ```java
 var swipe = new SwipeRow(row)
-        .action(Icons.REFRESH, "Again", "again", this::repeat)
-        .action(Icons.CLOSE, "Delete", "delete", this::delete);
+        .action(Icons.REFRESH, "Again", this::repeat)
+        .action(Icons.CLOSE, "Delete", this::delete, SwipeRow.Style.DANGER);
 ```
 
 ### PullToRefresh
@@ -494,7 +497,7 @@ next.setOnAction(event -> steps.setCurrentStep(steps.getCurrentStep() + 1));
 A short status label in a tinted box, e.g. a temperature warning in a row. `Badge.Kind` is `OK`, `WARNING`, `ERROR` or `MUTED`. It looks the same on both platforms, in the monospaced font of each.
 
 ```java
-row.getTrailing().getChildren().add(new Badge(Badge.Kind.ERROR, "ERR"));
+row.getTrailing().add(new Badge(Badge.Kind.ERROR, "ERR"));
 ```
 
 ### EmptyState
@@ -537,7 +540,7 @@ The words the controls bring along, such as the cancel button of an action sheet
 
 Every control has a no-argument constructor and plain bean properties, so FXML and SceneBuilder build them like the stock controls. The child elements of a container go to its natural list or slot: the actions of a `TopAppBar` or a `BottomAppBar`, the items of a `Carousel` or a `WheelPicker`, the segments of a `SegmentedControl`, the avatars of an `AvatarGroup`, the names of a `StepIndicator`'s steps, the content of a `MobileRoot`, a `SideSheet`, a `Popover` or a `Skeleton`, the row of a `SwipeRow` and the pane of a `SceneDialog`. A button's action is `onAction` on the controller, an input chip's close `onClose`, a code field's `onComplete`, and an icon is an `fx:constant` of `Icons` or of an app's own icon enum, `<icon><Icons fx:constant="REFRESH"/></icon>`.
 
-Pages are code and page bodies are FXML: a `Page` loads its file once and its `getContent()` returns what `FXMLLoader` built, and the shell's tabs stay `addTab` calls. The overlays are declared in the file like any node and shown from the controller with their `show` methods or the shell's `showSheet`, they never show where the file puts them.
+Pages are code and page bodies are FXML: a `Page` loads its file once and its `getContent()` returns what `FXMLLoader` built, and the shell's tabs stay `addTab` calls. The overlays are declared in the file like any node and shown from the controller with their `show` methods, they never show where the file puts them.
 
 In a native image an app that loads the controls from FXML calls `MobileFXML.enableReflection()` once, e.g. in `main` or `start`. That registers the controls' public constructors and methods for reflection, so they need no metadata of their own, and an app that never calls it carries none of it. The app's controllers, their `@FXML` fields and handler methods still need the app's own reflection metadata. The library itself does not depend on `javafx-fxml`, the app brings it.
 
@@ -572,7 +575,7 @@ class DevicesPage extends Page {
 
     @FXML
     private void addRobot() {
-        shell.showSheet(addSheet);
+        addSheet.show(shell);
     }
 
     @FXML

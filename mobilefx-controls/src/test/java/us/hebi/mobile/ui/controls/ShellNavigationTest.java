@@ -32,6 +32,7 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -129,7 +130,7 @@ public class ShellNavigationTest {
 
             fire(two);
             MobileRoot.of(shell).applyCss();
-            assertEquals("Two", shell.getCurrentTab());
+            assertEquals("Two", shell.getSelectedTab().getName());
             assertNull(one.getBackground());
             assertEquals(95.67, fill(two).getWidth(), 1);
         });
@@ -216,7 +217,7 @@ public class ShellNavigationTest {
                 assertEquals(collapsed, two.getBackground().getFills().getLast().getInsets().getLeft(),
                         scheme.name() + " not selected");
                 two.addEventHandler(TransitionEvent.END, events::add);
-                shell.select("Two");
+                select(shell, "Two");
             });
             if (scheme != MobileTheme.AndroidMotion.VIEWS) {
                 FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> events.stream()
@@ -313,7 +314,7 @@ public class ShellNavigationTest {
                 FxPlatform.advance(Duration.millis(16));
                 Event.fireEvent(item, mouse(MouseEvent.MOUSE_RELEASED, start.getX() - 30 - panel.getWidth(), start.getY()));
                 assertClosed(shell, drawer);
-                assertEquals("First", shell.getCurrentTab(), "the item under the finger let go");
+                assertEquals("First", shell.getSelectedTab().getName(), "the item under the finger let go");
 
                 // from the start edge of a tab's first page
                 var content = page.getContent();
@@ -658,7 +659,7 @@ public class ShellNavigationTest {
             shell.popToRoot();
             assertClosed(shell, side);
             side.show(shell);
-            shell.select("Second");
+            select(shell, "Second");
             assertClosed(shell, side);
         });
     }
@@ -813,7 +814,7 @@ public class ShellNavigationTest {
     public void fadeThroughScalesACachedPage() throws Exception {
         var shell = FxPlatform.runAndWait(() -> shell(MobileOs.ANDROID, 393, false));
         var view = FxPlatform.runAndWait(() -> {
-            shell.select("Second");
+            select(shell, "Second");
             var incoming = shell.getCurrentPage().getTopAppBar().getParent();
             assertTrue(incoming.getScaleX() < 1, "on its way in");
             assertTrue(incoming.isCache(), "a texture while it scales");
@@ -826,13 +827,30 @@ public class ShellNavigationTest {
             assertFalse(view.isCache(), "not cached at rest");
             assertEquals(CacheHint.DEFAULT, view.getCacheHint());
 
-            shell.select("First");
+            select(shell, "First");
             var incoming = shell.getCurrentPage().getTopAppBar().getParent();
             assertTrue(incoming.isCache(), "a texture while it scales");
             FxPlatform.finishTransitions();
             assertEquals(1, incoming.getScaleX(), "there");
             assertFalse(incoming.isCache(), "not cached once there");
             assertEquals(CacheHint.DEFAULT, incoming.getCacheHint());
+        });
+    }
+
+    @TestFx
+    public void selectsItsOwnTabs() {
+        FxPlatform.runAndWait(() -> {
+            var shell = new Shell();
+            var selected = new ArrayList<Shell.Tab>();
+            shell.selectedTabProperty().addListener((obs, old, tab) -> selected.add(tab));
+            var first = shell.addTab("First", Icons.CHECK, page("First"));
+            var second = shell.addTab("Second", Icons.REFRESH, page("Second"));
+            assertSame(first, shell.getSelectedTab(), "the first one added");
+            shell.select(second);
+            assertEquals("Second", shell.getCurrentPage().getTopAppBar().getTitle());
+            assertEquals(List.of(first, second), selected);
+            var other = new Shell().addTab("Other", Icons.CHECK, page("Other"));
+            assertThrows(IllegalArgumentException.class, () -> shell.select(other));
         });
     }
 
@@ -843,11 +861,14 @@ public class ShellNavigationTest {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 boolean ios = platform == MobileOs.IOS;
-                var shell = shell(platform, 393, true);
+                var shell = new Shell();
+                shell.addTab("First", Icons.CHECK, page("First"));
+                var tab = shell.addTab("Second", Icons.REFRESH, page("Second"));
+                show(shell, platform, 393, true);
                 var second = (Region) shell.lookup("#tab-second");
                 assertNull(second.lookup(".badge-count"), platform.toString());
 
-                shell.setTabBadge("Second", "3");
+                tab.setBadge("3");
                 layOut(shell, 393);
                 var count = (Label) second.lookup(".badge-count");
                 assertEquals("3", count.getText());
@@ -858,19 +879,18 @@ public class ShellNavigationTest {
                 assertEquals(icon.getMinY() + (ios ? 9 : 14), bounds.getMaxY(), 0.01, platform.toString());
                 assertEquals("Second, 3", second.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 
-                shell.setTabBadge("second", "");
+                tab.setBadge("");
                 layOut(shell, 393);
                 assertNull(second.lookup(".badge-count"));
                 assertEquals(ios ? 10 : 6, inScene(second.lookup(".badge-dot")).getWidth(), platform.toString());
                 assertEquals("Second, new items", second.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 
-                shell.setTabBadge("Second", null);
+                tab.setBadge(null);
                 layOut(shell, 393);
                 assertNull(second.lookup(".badge-dot"));
                 assertEquals("Second", second.queryAccessibleAttribute(AccessibleAttribute.TEXT));
-                assertThrows(IllegalArgumentException.class, () -> shell.setTabBadge("Third", "1"));
 
-                shell.setTabBadge("Second", "3");
+                tab.setBadge("3");
                 shell.getScene().getRoot().setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
                 layOut(shell, 393);
                 icon = inScene(second.lookup(".icon"));
@@ -896,7 +916,7 @@ public class ShellNavigationTest {
             assertEquals(false, second.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
 
             fire(second);
-            assertEquals("Second", shell.getCurrentTab());
+            assertEquals("Second", shell.getSelectedTab().getName());
             assertEquals(true, second.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
             assertEquals(false, first.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
             assertFalse(drawer.isShowing());
@@ -1000,8 +1020,8 @@ public class ShellNavigationTest {
 
     private static NavigationDrawer drawer(Shell shell) {
         var drawer = new NavigationDrawer("Title")
-                .addItem("First", Icons.CHECK, () -> shell.select("First"))
-                .addItem("Second", Icons.REFRESH, () -> shell.select("Second"));
+                .addItem("First", Icons.CHECK, () -> select(shell, "First"))
+                .addItem("Second", Icons.REFRESH, () -> select(shell, "Second"));
         drawer.setSelected("First");
         shell.setDrawer(drawer);
         return drawer;
@@ -1014,6 +1034,10 @@ public class ShellNavigationTest {
         }));
         shell.addTab("First", Icons.CHECK, first);
         shell.addTab("Second", Icons.REFRESH, page("Second"));
+        return show(shell, platform, width, reducedMotion);
+    }
+
+    private static Shell show(Shell shell, MobileOs platform, double width, boolean reducedMotion) {
         var scene = new Scene(new MobileRoot(shell), width, 700);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(reducedMotion);
@@ -1073,6 +1097,11 @@ public class ShellNavigationTest {
                 return content;
             }
         };
+    }
+
+    // as a tap on the tab
+    private static void select(Shell shell, String tab) {
+        fire(shell.lookup("#tab-" + tab.toLowerCase()));
     }
 
     private static void fire(Node node) {

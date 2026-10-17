@@ -6,6 +6,7 @@ import javafx.scene.Group;
 import javafx.scene.input.InputMethodHighlight;
 import javafx.scene.input.InputMethodTextRun;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.ui.controls.MobileTheme.Keys;
 
 import java.util.List;
 
@@ -70,13 +71,13 @@ public class TextInputTest {
     // "hel|p": the keyboard composes "help" with the caret after "hel"
     @Test
     public void predictionIsTheComposedRestAfterTheCaret() {
-        assertEquals(14, TextInput.predictedEnd(KeyboardType.TEXT, 13, 13, 10, 14), "hel|p");
-        assertEquals(10, TextInput.predictedEnd(KeyboardType.TEXT, 10, 10, 10, 14), "a caret at the start of the word");
-        assertEquals(14, TextInput.predictedEnd(KeyboardType.TEXT, 14, 14, 10, 14), "a caret at the end of the word");
-        assertEquals(13, TextInput.predictedEnd(KeyboardType.TEXT, 11, 13, 10, 14), "a selection");
-        assertEquals(13, TextInput.predictedEnd(KeyboardType.TEXT, 13, 13, -1, -1), "nothing composed");
-        for (KeyboardType type : KeyboardType.values()) {
-            if (type != KeyboardType.TEXT) {
+        assertEquals(14, TextInput.predictedEnd(Keys.TEXT, 13, 13, 10, 14), "hel|p");
+        assertEquals(10, TextInput.predictedEnd(Keys.TEXT, 10, 10, 10, 14), "a caret at the start of the word");
+        assertEquals(14, TextInput.predictedEnd(Keys.TEXT, 14, 14, 10, 14), "a caret at the end of the word");
+        assertEquals(13, TextInput.predictedEnd(Keys.TEXT, 11, 13, 10, 14), "a selection");
+        assertEquals(13, TextInput.predictedEnd(Keys.TEXT, 13, 13, -1, -1), "nothing composed");
+        for (Keys type : Keys.values()) {
+            if (type != Keys.TEXT) {
                 assertEquals(13, TextInput.predictedEnd(type, 13, 13, 10, 14), type.name());
             }
         }

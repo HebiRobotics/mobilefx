@@ -72,6 +72,7 @@ public class FxmlTest {
             assertEquals("Search", controller.searchBar.getPromptText());
             assertEquals(3, controller.segmentedControl.getSegments().size());
             assertSame(controller.segmentedControl.getToggleGroup(), controller.segmentedControl.getSegments().get(2).getToggleGroup());
+            assertTrue(controller.segmentedControl.getSegments().get(1).isSelected(), "the index from before its segments");
             assertTrue(controller.switchButton.isSelected());
             assertEquals(List.of("Account", "Robot", "Done"), controller.stepIndicator.getSteps(), "the default property");
             assertEquals(1, controller.stepIndicator.getCurrentStep());

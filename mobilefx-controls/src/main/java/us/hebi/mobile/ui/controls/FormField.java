@@ -1,5 +1,10 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
@@ -14,6 +19,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+
+import java.util.List;
 
 /**
  * Labeled text field with its problem underneath, e.g. a malformed address. Compose's TextField slots sit inside
@@ -72,6 +79,8 @@ public class FormField extends VBox {
         trailing.getStyleClass().add("trailing");
         prefix.getStyleClass().addAll("prefix", TextRole.BODY.styleClass());
         suffix.getStyleClass().addAll("suffix", TextRole.BODY.styleClass());
+        prefix.textProperty().addListener(obs -> updateSlots());
+        suffix.textProperty().addListener(obs -> updateSlots());
         box.getChildren().addAll(leading, prefix, field, suffix, trailing);
         updateSlots();
         getChildren().addAll(name, box, footer);
@@ -128,7 +137,7 @@ public class FormField extends VBox {
     /**
      * The input without surrounding whitespace
      */
-    public String getText() {
+    public final String getText() {
         return field.getText() == null ? "" : field.getText().trim();
     }
 
@@ -137,76 +146,115 @@ public class FormField extends VBox {
     }
 
     /**
-     * @param icon shown before the text, null for none
+     * An icon before the text, null for none
      */
-    public void setLeading(Icon icon) {
-        if (icon == null) {
-            leading.getChildren().clear();
-        } else {
-            leading.getChildren().setAll(icon.create());
-        }
-        updateSlots();
+    public final ObjectProperty<Icon> leadingProperty() {
+        return leadingIcon;
+    }
+
+    public final Icon getLeading() {
+        return leadingIcon.get();
+    }
+
+    public final void setLeading(Icon icon) {
+        leadingIcon.set(icon);
     }
 
     /**
-     * @param node shown after the text, e.g. an IconButton that clears it, null for none
+     * A node after the text, e.g. an IconButton that clears it, null for none
      */
-    public void setTrailing(Node node) {
-        if (node == null) {
-            trailing.getChildren().clear();
-        } else {
-            trailing.getChildren().setAll(node);
-        }
-        updateSlots();
+    public final ObjectProperty<Node> trailingProperty() {
+        return trailingNode;
+    }
+
+    public final Node getTrailing() {
+        return trailingNode.get();
+    }
+
+    public final void setTrailing(Node node) {
+        trailingNode.set(node);
     }
 
     /**
-     * @param text shown right before the input, e.g. a currency, null for none
+     * Right before the input, e.g. a currency, empty or null for none
      */
-    public void setPrefix(String text) {
+    public final StringProperty prefixProperty() {
+        return prefix.textProperty();
+    }
+
+    public final String getPrefix() {
+        return prefix.getText();
+    }
+
+    public final void setPrefix(String text) {
         prefix.setText(text);
-        updateSlots();
     }
 
     /**
-     * @param text shown right after the input, e.g. a unit, null for none
+     * Right after the input, e.g. a unit, empty or null for none
      */
-    public void setSuffix(String text) {
+    public final StringProperty suffixProperty() {
+        return suffix.textProperty();
+    }
+
+    public final String getSuffix() {
+        return suffix.getText();
+    }
+
+    public final void setSuffix(String text) {
         suffix.setText(text);
-        updateSlots();
     }
 
     /**
-     * @param text a hint under the field, e.g. what the input is for, null for none
+     * A hint under the field, e.g. what the input is for, empty or null for none
      */
-    public void setSupporting(String text) {
+    public final StringProperty supportingProperty() {
+        return supporting.textProperty();
+    }
+
+    public final String getSupporting() {
+        return supporting.getText();
+    }
+
+    public final void setSupporting(String text) {
         supporting.setText(text);
     }
 
     /**
-     * Caps the input at that many characters, which a counter under the field shows, e.g. "3/10"
-     *
-     * @param max the most characters, 0 for no cap and no counter
+     * Caps the input at that many characters, which a counter under the field shows, e.g. "3/10". 0 for no cap
+     * and no counter.
      */
-    public void setMaxLength(int max) {
-        maxLength = max;
-        field.setTextFormatter(max <= 0 ? null : new TextFormatter<String>(
-                change -> change.getControlNewText().length() <= max ? change : null));
-        updateCounter();
+    public final IntegerProperty maxLengthProperty() {
+        return maxLength;
+    }
+
+    public final int getMaxLength() {
+        return maxLength.get();
+    }
+
+    public final void setMaxLength(int max) {
+        maxLength.set(max);
     }
 
     /**
-     * @param message what is wrong with the input, null if nothing
+     * What is wrong with the input, null if nothing
      */
-    public void setProblem(String message) {
-        problem.setText(message == null ? "" : message);
-        field.pseudoClassStateChanged(INVALID, message != null);
-        box.pseudoClassStateChanged(INVALID, message != null);
+    public final StringProperty problemProperty() {
+        return problemMessage;
+    }
+
+    public final String getProblem() {
+        return problemMessage.get();
+    }
+
+    public final void setProblem(String message) {
+        problemMessage.set(message);
     }
 
     private void updateCounter() {
         int length = field.getText() == null ? 0 : field.getText().length();
-        counter.setText(maxLength <= 0 ? "" : Strings.format("field.counter", length, maxLength));
+        int max = getMaxLength();
+        counter.setText(max <= 0 ? "" : Strings.format("field.counter", length, max));
     }
 
     // the box draws the outline while a slot shows, its pseudo-classes say which
@@ -235,7 +283,37 @@ public class FormField extends VBox {
     private final Label supporting = new Label();
     private final Label counter = new Label();
     private final HBox footer = new HBox();
-    private int maxLength;
+    private final ObjectProperty<Icon> leadingIcon = new SimpleObjectProperty<>(this, "leading") {
+        @Override
+        protected void invalidated() {
+            leading.getChildren().setAll(get() == null ? List.of() : List.of(get().create()));
+            updateSlots();
+        }
+    };
+    private final ObjectProperty<Node> trailingNode = new SimpleObjectProperty<>(this, "trailing") {
+        @Override
+        protected void invalidated() {
+            trailing.getChildren().setAll(get() == null ? List.of() : List.of(get()));
+            updateSlots();
+        }
+    };
+    private final IntegerProperty maxLength = new SimpleIntegerProperty(this, "maxLength") {
+        @Override
+        protected void invalidated() {
+            int max = get();
+            field.setTextFormatter(max <= 0 ? null : new TextFormatter<String>(
+                    change -> change.getControlNewText().length() <= max ? change : null));
+            updateCounter();
+        }
+    };
+    private final StringProperty problemMessage = new SimpleStringProperty(this, "problem") {
+        @Override
+        protected void invalidated() {
+            problem.setText(get() == null ? "" : get());
+            field.pseudoClassStateChanged(INVALID, get() != null);
+            box.pseudoClassStateChanged(INVALID, get() != null);
+        }
+    };
 
     private static final PseudoClass INVALID = PseudoClass.getPseudoClass("invalid");
     private static final PseudoClass NAMED = PseudoClass.getPseudoClass("named");

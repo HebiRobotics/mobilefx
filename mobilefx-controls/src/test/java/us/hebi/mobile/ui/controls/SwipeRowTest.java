@@ -42,8 +42,8 @@ public class SwipeRowTest {
             created.setTitle("Row");
             return created;
         });
-        var swipe = FxPlatform.runAndWait(() -> new SwipeRow(row).action(Icons.CLOSE, "Delete", "delete", () -> {
-        }));
+        var swipe = FxPlatform.runAndWait(() -> new SwipeRow(row).action(Icons.CLOSE, "Delete", () -> {
+        }, SwipeRow.Style.DANGER));
         var scene = FxPlatform.showScene(() -> {
             var created = new Scene(new VBox(swipe), 393, 600);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -84,9 +84,9 @@ public class SwipeRowTest {
             var first = FxPlatform.runAndWait(() -> new ListItem());
             var second = FxPlatform.runAndWait(() -> new ListItem());
             var other = FxPlatform.runAndWait(() -> new ListItem());
-            var swipe = FxPlatform.runAndWait(() -> new SwipeRow(first).action(Icons.CLOSE, "Delete", "delete", actions::incrementAndGet));
-            var next = FxPlatform.runAndWait(() -> new SwipeRow(second).action(Icons.CLOSE, "Delete", "delete", () -> {
-            }));
+            var swipe = FxPlatform.runAndWait(() -> new SwipeRow(first).action(Icons.CLOSE, "Delete", actions::incrementAndGet, SwipeRow.Style.DANGER));
+            var next = FxPlatform.runAndWait(() -> new SwipeRow(second).action(Icons.CLOSE, "Delete", () -> {
+            }, SwipeRow.Style.DANGER));
             var shown = FxPlatform.showScene(() -> {
                 other.gestures().onTap(taps::incrementAndGet);
                 var scene = new Scene(new VBox(swipe, next, other), 393, 600);
@@ -143,8 +143,8 @@ public class SwipeRowTest {
             var haptics = new ArrayList<MobileTheme.Haptic>();
             var row = FxPlatform.runAndWait(() -> new ListItem());
             var swipe = FxPlatform.runAndWait(() -> new SwipeRow(row)
-                    .action(Icons.CLOSE, "Delete", "delete", deletes::incrementAndGet)
-                    .action(Icons.REFRESH, "Again", "again", others::incrementAndGet));
+                    .action(Icons.CLOSE, "Delete", deletes::incrementAndGet, SwipeRow.Style.DANGER)
+                    .action(Icons.REFRESH, "Again", others::incrementAndGet));
             var shown = FxPlatform.showScene(() -> {
                 var scene = new Scene(new VBox(swipe), 393, 600);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -157,7 +157,7 @@ public class SwipeRowTest {
             FxPlatform.runAndWait(() -> {
                 var actions = (Region) swipe.lookup(".swipe-actions");
                 var delete = (Region) swipe.lookup(".swipe-action.delete");
-                var again = (Region) swipe.lookup(".swipe-action.again");
+                var again = action(swipe, "Again");
                 double width = actions.getWidth();
                 assertEquals(actions.getWidth(), delete.getBoundsInParent().getMaxX(), 0.5, platform + " the first action at the edge");
 
@@ -232,12 +232,12 @@ public class SwipeRowTest {
                 var only = FxPlatform.runAndWait(() -> new ListItem());
                 var both = FxPlatform.runAndWait(() -> new ListItem());
                 var leading = FxPlatform.runAndWait(() -> new SwipeRow(only)
-                        .leadingAction(Icons.CHECK, "Done", "done", dones::incrementAndGet)
-                        .leadingAction(Icons.ADD, "Pin", "pin", pins::incrementAndGet));
+                        .leadingAction(Icons.CHECK, "Done", dones::incrementAndGet)
+                        .leadingAction(Icons.ADD, "Pin", pins::incrementAndGet));
                 var sides = FxPlatform.runAndWait(() -> new SwipeRow(both)
-                        .leadingAction(Icons.CHECK, "Done", "done", () -> {
+                        .leadingAction(Icons.CHECK, "Done", () -> {
                         })
-                        .action(Icons.CLOSE, "Delete", "delete", deletes::incrementAndGet));
+                        .action(Icons.CLOSE, "Delete", deletes::incrementAndGet, SwipeRow.Style.DANGER));
                 var shown = FxPlatform.showScene(() -> {
                     var scene = new Scene(new VBox(leading, sides), 393, 600);
                     scene.getRoot().setNodeOrientation(orientation);
@@ -249,8 +249,8 @@ public class SwipeRowTest {
                 FxPlatform.waitForEvents();
                 FxPlatform.runAndWait(() -> {
                     var actions = (Region) leading.lookup(".swipe-actions.leading");
-                    var done = (Region) leading.lookup(".swipe-action.done");
-                    var pin = (Region) leading.lookup(".swipe-action.pin");
+                    var done = action(leading, "Done");
+                    var pin = action(leading, "Pin");
                     double width = actions.prefWidth(-1);
                     double start = 200;
 
@@ -381,8 +381,8 @@ public class SwipeRowTest {
 
     // a row with one action in a scene that jumps, so a release shows at once how it settles
     private static SwipeRow swipeRow(MobileOs platform) {
-        var swipe = new SwipeRow(new ListItem()).action(Icons.CLOSE, "Delete", "delete", () -> {
-        });
+        var swipe = new SwipeRow(new ListItem()).action(Icons.CLOSE, "Delete", () -> {
+        }, SwipeRow.Style.DANGER);
         var root = new VBox(swipe);
         var scene = new Scene(root, 393, 600);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -454,6 +454,11 @@ public class SwipeRowTest {
             fire(row, MouseEvent.MOUSE_DRAGGED, x);
         }
         fire(row, MouseEvent.MOUSE_DRAGGED, toX);
+    }
+
+    private static Region action(SwipeRow swipe, String text) {
+        return (Region) swipe.lookupAll(".swipe-action").stream()
+                .filter(action -> text.equals(action.getAccessibleText())).findFirst().orElseThrow();
     }
 
     private static double sceneMinX(Node node) {

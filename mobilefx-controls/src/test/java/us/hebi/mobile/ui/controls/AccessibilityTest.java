@@ -89,13 +89,13 @@ public class AccessibilityTest {
             wifi.setSubtitle("Home");
             var on = new Switch();
             on.setSelected(true);
-            wifi.getTrailing().getChildren().add(on);
+            wifi.getTrailing().add(on);
             var sync = new ListItem(false);
             sync.setTitle("Sync");
             sync.setLeading(new CheckBox());
             var two = new ListItem(false);
             two.setTitle("Two");
-            two.getTrailing().getChildren().addAll(new Switch(), new Switch());
+            two.getTrailing().addAll(new Switch(), new Switch());
             layOut(new VBox(wifi, sync, two));
 
             assertEquals(AccessibleRole.TOGGLE_BUTTON, role(wifi));
@@ -242,7 +242,7 @@ public class AccessibilityTest {
     public void swipeRowActions() {
         FxPlatform.runAndWait(() -> {
             var runs = new AtomicInteger();
-            var swipe = new SwipeRow(new ListItem()).action(Icons.CLOSE, "Delete", "delete", runs::incrementAndGet);
+            var swipe = new SwipeRow(new ListItem()).action(Icons.CLOSE, "Delete", runs::incrementAndGet, SwipeRow.Style.DANGER);
             layOut(new StackPane(swipe));
             var action = swipe.lookup(".swipe-action");
             assertButton(action, "Delete");
@@ -258,7 +258,7 @@ public class AccessibilityTest {
             var shell = shell();
             var sheet = new BottomSheet("Robot")
                     .action(Icons.REFRESH, "Reboot", null, runs::incrementAndGet)
-                    .action(Icons.CLOSE, "Remove", "Not connected", runs::incrementAndGet).disabled()
+                    .action(Icons.CLOSE, "Remove", "Not connected", runs::incrementAndGet, BottomSheet.Style.DISABLED)
                     .choice("Fast", true, runs::incrementAndGet)
                     .choice("Slow", false, runs::incrementAndGet);
             layOut(shell);
@@ -303,7 +303,7 @@ public class AccessibilityTest {
             assertEquals("Logs", text(logs));
             assertEquals(true, devices.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
             fire(logs);
-            assertEquals("Logs", shell.getCurrentTab());
+            assertEquals("Logs", shell.getSelectedTab().getName());
             assertEquals(true, logs.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
             assertEquals(false, devices.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
 

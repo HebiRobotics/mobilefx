@@ -27,7 +27,7 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /**
- * Sheet that slides over the bottom of the screen, shown by {@link Shell#showSheet}. Holds grouped
+ * Sheet that slides over the bottom of the screen, shown by {@link #show}. Holds grouped
  * actions (the selection's action sheet), a message with buttons (a confirmation) or a list that
  * scrolls below a fixed top (Add robot). It rests at its {@link #detents(Detent...)}, the whole sheet by default.
  *
@@ -53,6 +53,20 @@ public class BottomSheet extends VBox {
          * The whole sheet, as tall as its content up to most of the screen (Compose's Expanded)
          */
         LARGE
+    }
+
+    /**
+     * How an action looks and acts
+     */
+    public enum Style {
+        /**
+         * Destructive, e.g. Remove
+         */
+        DANGER,
+        /**
+         * Greyed out and ignores taps, its hint says why
+         */
+        DISABLED
     }
 
     public BottomSheet() {
@@ -114,7 +128,7 @@ public class BottomSheet extends VBox {
         return this;
     }
 
-    public BottomSheet action(Icon icon, String text, String hint, Runnable action) {
+    public BottomSheet action(Icon icon, String text, String hint, Runnable action, Style... styles) {
         var row = new HBox(icon.create()) {
             @Override
             public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
@@ -145,6 +159,12 @@ public class BottomSheet extends VBox {
             row.getChildren().add(hintLabel);
         }
         Gestures.install(row).onTap(action);
+        for (Style style : styles) {
+            switch (style) {
+                case DANGER -> row.getStyleClass().add("danger");
+                case DISABLED -> row.setDisable(true);
+            }
+        }
         getChildren().add(row);
         lastAction = row;
         return this;
@@ -158,22 +178,6 @@ public class BottomSheet extends VBox {
         lastAction.getStyleClass().add("choice");
         lastAction.setAccessibleRole(AccessibleRole.RADIO_BUTTON);
         lastAction.pseudoClassStateChanged(SELECTED, selected);
-        return this;
-    }
-
-    /**
-     * Marks the last action as destructive
-     */
-    public BottomSheet danger() {
-        lastAction.getStyleClass().add("danger");
-        return this;
-    }
-
-    /**
-     * Greys out the last action, which then ignores taps. Its hint says why.
-     */
-    public BottomSheet disabled() {
-        lastAction.setDisable(true);
         return this;
     }
 
@@ -250,6 +254,29 @@ public class BottomSheet extends VBox {
 
     public final void setSelectedDetent(Detent value) {
         selectedDetent.set(value);
+    }
+
+    /**
+     * Shows it over the {@link MobileRoot} above the node, through the shell above it where there is one, in place of
+     * a sheet that shows there. Without a root above the node it throws.
+     */
+    public void show(Node from) {
+        Shell.showSheet(from, this, null);
+    }
+
+    public void close() {
+        var sheet = ModalSheet.of(this);
+        if (sheet != null) {
+            sheet.close();
+        }
+    }
+
+    /**
+     * False once it closes, also while it leaves
+     */
+    public boolean isShowing() {
+        var sheet = ModalSheet.of(this);
+        return sheet != null && sheet.isShowing();
     }
 
     Detent largestDetent() {

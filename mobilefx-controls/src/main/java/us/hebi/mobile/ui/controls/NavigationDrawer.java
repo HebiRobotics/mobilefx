@@ -1,5 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.css.PseudoClass;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
@@ -87,24 +89,31 @@ public class NavigationDrawer extends SideSheet {
     }
 
     /**
-     * Marks the item as the current destination without running its action, e.g. after a tab changed
-     *
-     * @param name null for none
+     * The name of the item that marks the current destination, null for none. Setting it runs no action, e.g. after
+     * a tab changed.
      */
-    public void setSelected(String name) {
-        selected = name;
-        items.forEach((key, item) -> {
-            item.pseudoClassStateChanged(SELECTED, key.equals(name));
-            item.notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
-        });
-    }
-
-    public String getSelected() {
+    public final StringProperty selectedProperty() {
         return selected;
     }
 
+    public final String getSelected() {
+        return selected.get();
+    }
+
+    public final void setSelected(String name) {
+        selected.set(name);
+    }
+
     private final Map<String, HBox> items = new LinkedHashMap<>();
-    private String selected;
+    private final StringProperty selected = new SimpleStringProperty(this, "selected") {
+        @Override
+        protected void invalidated() {
+            items.forEach((key, item) -> {
+                item.pseudoClassStateChanged(SELECTED, key.equals(get()));
+                item.notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
+            });
+        }
+    };
 
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
 

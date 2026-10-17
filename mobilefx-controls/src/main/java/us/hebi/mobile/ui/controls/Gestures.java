@@ -56,6 +56,12 @@ public class Gestures {
         return this;
     }
 
+    // the node's own after the app's tap, e.g. a ListItem's ActionEvent
+    Gestures afterTap(Runnable action) {
+        this.afterTap = action;
+        return this;
+    }
+
     public Gestures onLongPress(Runnable action) {
         this.onLongPress = action;
         return this;
@@ -78,11 +84,11 @@ public class Gestures {
      */
     public static boolean fire(Node node, AccessibleAction action) {
         if (action != AccessibleAction.FIRE || !(node.getProperties().get(Gestures.class) instanceof Gestures gestures)
-                || gestures.onTap == null) {
+                || !gestures.hasTap()) {
             return false;
         }
         if (!node.isDisabled()) {
-            gestures.onTap.run();
+            gestures.tap();
         }
         return true;
     }
@@ -192,10 +198,23 @@ public class Gestures {
         var delta = new Point2D(event.getSceneX(), event.getSceneY()).subtract(start);
         start = null;
         claimed = null;
-        if (tapped && onTap != null && node.contains(node.sceneToLocal(event.getSceneX(), event.getSceneY()))) {
-            onTap.run();
+        if (tapped && hasTap() && node.contains(node.sceneToLocal(event.getSceneX(), event.getSceneY()))) {
+            tap();
         } else if (moved && onSwipe != null) {
             swipe(delta).ifPresent(onSwipe);
+        }
+    }
+
+    private boolean hasTap() {
+        return onTap != null || afterTap != null;
+    }
+
+    private void tap() {
+        if (onTap != null) {
+            onTap.run();
+        }
+        if (afterTap != null) {
+            afterTap.run();
         }
     }
 
@@ -244,6 +263,7 @@ public class Gestures {
     private final Node node;
     private final PauseTransition longPressTimer = new PauseTransition(LONG_PRESS);
     private Runnable onTap;
+    private Runnable afterTap;
     private Runnable onLongPress;
     private Consumer<Swipe> onSwipe;
     private Point2D start;

@@ -81,7 +81,7 @@ public class Carousel extends Control {
     }
 
     /**
-     * The item at the start, the first large one, which changes when the carousel comes to rest. Setting
+     * The first large item, the one at the start, which changes when the carousel comes to rest. Setting
      * it scrolls there, as far as the end lets it.
      */
     public final IntegerProperty indexProperty() {

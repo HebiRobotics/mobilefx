@@ -13,6 +13,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.transform.Scale;
 import org.junit.jupiter.api.BeforeAll;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -267,6 +269,34 @@ public class SegmentedControlTest {
 
     private static Node label(ToggleButton segment) {
         return segment.lookup(".text");
+    }
+
+    @TestFx
+    public void selectedIndexBothWays() {
+        FxPlatform.runAndWait(() -> {
+            var control = new SegmentedControl("One", "Two", "Three");
+            var seen = new ArrayList<Integer>();
+            control.selectedIndexProperty().addListener((obs, old, index) -> seen.add(index.intValue()));
+            control.setSelectedIndex(1);
+            assertTrue(control.getSegments().get(1).isSelected());
+            control.getSegments().get(2).fire();
+            assertEquals(2, control.getSelectedIndex());
+            control.getSegments().addFirst(new ToggleButton("Zero"));
+            assertEquals(3, control.getSelectedIndex(), "moved with its segment");
+            control.setSelectedIndex(7);
+            assertEquals(3, control.getSelectedIndex(), "none that far, the selection stays");
+            control.setSelectedIndex(-1);
+            assertNull(control.getToggleGroup().getSelectedToggle());
+            assertEquals(List.of(1, 2, 3, -1), seen, "no change for the index that went back");
+
+            // one past the segments until it is added
+            var pending = new SegmentedControl();
+            pending.setSelectedIndex(1);
+            pending.getSegments().add(new ToggleButton("One"));
+            assertNull(pending.getToggleGroup().getSelectedToggle());
+            pending.getSegments().add(new ToggleButton("Two"));
+            assertTrue(pending.getSegments().get(1).isSelected());
+        });
     }
 
     @TestFx

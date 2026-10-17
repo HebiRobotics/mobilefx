@@ -17,6 +17,8 @@ import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.AppState;
+import us.hebi.mobile.ui.controls.MobileTheme.Appearance;
+import us.hebi.mobile.ui.controls.MobileTheme.Keys;
 
 import java.util.function.BooleanSupplier;
 
@@ -135,10 +137,40 @@ public final class MobileFxPlatform {
     }
 
     /**
-     * Keeps the app in landscape, left or right as the phone is held, until unlocked again
+     * The orientations the app keeps to. A landscape side is named by the way the phone is turned from portrait
      */
-    public static void setLandscapeLocked(boolean locked) {
-        lockLandscape(locked ? 1 : 0);
+    public enum OrientationLock {
+        /**
+         * Turns as the phone is held, within the orientations the app declares
+         */
+        NONE,
+        PORTRAIT,
+        PORTRAIT_UPSIDE_DOWN,
+        /**
+         * The phone turned a quarter to the left, its top edge at the left
+         */
+        LANDSCAPE_LEFT,
+        /**
+         * The phone turned a quarter to the right, its top edge at the right
+         */
+        LANDSCAPE_RIGHT,
+        /**
+         * Left or right as the phone is held
+         */
+        LANDSCAPE,
+        /**
+         * Every orientation as the phone is held, upside down too
+         */
+        ALL
+
+        // FxActivity and mobile_jfx.m know these by their order
+    }
+
+    /**
+     * Keeps the app in those orientations until unlocked again with NONE
+     */
+    public static void setOrientationLock(OrientationLock lock) {
+        orientationLock(lock.ordinal());
     }
 
     /**
@@ -153,21 +185,25 @@ public final class MobileFxPlatform {
      * bar on Android, on iOS the style of the window, which its status bar, the keyboard and the
      * system's sheets follow. darkProperty keeps telling what the system is set to
      *
-     * @param dark null follows the system, as without a call
+     * @param appearance SYSTEM follows the system, as without a call
      */
-    public static void setAppDark(Boolean dark) {
-        appDark(dark == null ? -1 : dark ? 1 : 0);
+    public static void setAppearance(Appearance appearance) {
+        appDark(switch (appearance) {
+            case SYSTEM -> -1;
+            case LIGHT -> 0;
+            case DARK -> 1;
+        });
     }
 
     /**
      * The software keyboard a node gets from the next time it has the focus, null for the default:
      * text, or the password keyboard for a password field
      */
-    public static void setKeyboardType(Node node, KeyboardType type) {
-        if (type != null) {
-            node.getProperties().put(KeyboardType.class, type);
+    public static void setKeyboardType(Node node, Keys keys) {
+        if (keys != null) {
+            node.getProperties().put(Keys.class, keys);
         } else {
-            node.getProperties().remove(KeyboardType.class);
+            node.getProperties().remove(Keys.class);
         }
     }
 
@@ -272,8 +308,8 @@ public final class MobileFxPlatform {
     private static native void moveToBack();
 
     // mobile_jfx.c and mobile_jfx.m
-    @CFunction("mobile_jfx_lock_landscape")
-    private static native void lockLandscape(int locked);
+    @CFunction("mobile_jfx_set_orientation_lock")
+    private static native void orientationLock(int lock);
 
     // mobile_jfx.c and mobile_jfx.m
     @CFunction("mobile_jfx_keep_screen_on")

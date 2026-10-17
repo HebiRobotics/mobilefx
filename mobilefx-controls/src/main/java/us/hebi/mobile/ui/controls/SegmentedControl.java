@@ -1,6 +1,8 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.beans.DefaultProperty;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.SimpleIntegerProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -31,9 +33,10 @@ public class SegmentedControl extends Control {
         segments.addListener(this::onSegmentsChanged);
         // a tap on the selected segment does not clear the selection, as on both platforms
         toggleGroup.selectedToggleProperty().addListener((obs, old, toggle) -> {
-            if (toggle == null && old != null && old.getToggleGroup() == toggleGroup) {
+            if (toggle == null && old != null && old.getToggleGroup() == toggleGroup && !clearing) {
                 old.setSelected(true);
             }
+            syncIndex();
         });
     }
 
@@ -53,10 +56,19 @@ public class SegmentedControl extends Control {
     }
 
     /**
-     * The index of the selected segment, -1 without a selection
+     * The index of the selected segment, -1 without a selection. One past the segments selects nothing until that
+     * segment is added, e.g. from FXML, whose attributes come before the segments.
      */
-    public int getSelectedIndex() {
-        return segments.indexOf(toggleGroup.getSelectedToggle());
+    public final IntegerProperty selectedIndexProperty() {
+        return selectedIndex;
+    }
+
+    public final int getSelectedIndex() {
+        return selectedIndex.get();
+    }
+
+    public final void setSelectedIndex(int index) {
+        selectedIndex.set(index);
     }
 
     public void select(int index) {
@@ -81,9 +93,52 @@ public class SegmentedControl extends Control {
                 segment.setAccessibleRole(AccessibleRole.RADIO_BUTTON);
             }
         }
+        // the segment of an index set before it was there
+        int index = getSelectedIndex();
+        if (toggleGroup.getSelectedToggle() == null && index >= 0 && index < segments.size()) {
+            segments.get(index).setSelected(true);
+        } else if (toggleGroup.getSelectedToggle() != null || index < segments.size()) {
+            syncIndex();
+        }
+    }
+
+    private void selectIndex(int index) {
+        var selected = toggleGroup.getSelectedToggle();
+        if (index >= 0 && index < segments.size()) {
+            segments.get(index).setSelected(true);
+        } else if (selected != null && index < 0) {
+            clearing = true;
+            try {
+                selected.setSelected(false);
+            } finally {
+                clearing = false;
+            }
+        } else if (selected != null) {
+            syncIndex();
+        }
+    }
+
+    private void syncIndex() {
+        syncing = true;
+        try {
+            selectedIndex.set(segments.indexOf(toggleGroup.getSelectedToggle()));
+        } finally {
+            syncing = false;
+        }
     }
 
     private final ObservableList<ToggleButton> segments = FXCollections.observableArrayList();
     private final ToggleGroup toggleGroup = new ToggleGroup();
+    private final IntegerProperty selectedIndex = new SimpleIntegerProperty(this, "selectedIndex", -1) {
+        @Override
+        protected void invalidated() {
+            if (!syncing) {
+                selectIndex(get());
+            }
+        }
+    };
+    private boolean syncing;
+    // a selection cleared through the index, which the tap guard lets go
+    private boolean clearing;
 
 }

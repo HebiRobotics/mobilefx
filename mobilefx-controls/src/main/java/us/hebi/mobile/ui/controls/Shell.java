@@ -16,6 +16,7 @@ import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 import javafx.collections.ListChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
@@ -241,7 +242,7 @@ public class Shell extends StackPane {
         requestFocus();
     }
 
-    public void addTab(String name, Icon icon, Page root) {
+    public Tab addTab(String name, Icon icon, Page root) {
         var tab = new Tab(name, icon, root);
         // tapping the tab that is already showing goes back to its root, as on both platforms
         Gestures.install(tab.button).onTap(() -> {
@@ -259,25 +260,7 @@ public class Shell extends StackPane {
         if (current == null) {
             select(tab);
         }
-    }
-
-    public void select(String name) {
-        select(tab(name));
-    }
-
-    /**
-     * A badge at the tab's icon as UITabBarItem.badgeValue and Compose's BadgedBox: null for none, "" for a dot, else
-     * the text, e.g. a count that the app formats
-     */
-    public void setTabBadge(String tabName, String value) {
-        tab(tabName).setBadge(value);
-    }
-
-    private Tab tab(String name) {
-        return tabs.stream()
-                .filter(tab -> tab.name.equalsIgnoreCase(name))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("no tab " + name));
+        return tab;
     }
 
     public void push(Page page) {
@@ -535,11 +518,21 @@ public class Shell extends StackPane {
         return currentPage.getReadOnlyProperty();
     }
 
-    public String getCurrentTab() {
-        return current.name;
+    public Tab getSelectedTab() {
+        return selectedTab.get();
     }
 
-    private void select(Tab tab) {
+    /**
+     * The tab that shows, null before the first one was added. Changes after its page shows.
+     */
+    public ReadOnlyObjectProperty<Tab> selectedTabProperty() {
+        return selectedTab.getReadOnlyProperty();
+    }
+
+    public void select(Tab tab) {
+        if (!tabs.contains(tab)) {
+            throw new IllegalArgumentException("not a tab of this shell: " + (tab == null ? null : tab.name));
+        }
         closeOverlays();
         if (current != null) {
             current.button.pseudoClassStateChanged(SELECTED, false);
@@ -549,6 +542,7 @@ public class Shell extends StackPane {
         tab.button.pseudoClassStateChanged(SELECTED, true);
         tab.button.notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
         show(tab.stack.peek(), Move.FADE);
+        selectedTab.set(tab);
     }
 
     private void show(Page page, Move move) {
@@ -631,6 +625,8 @@ public class Shell extends StackPane {
 
     private void leave(Page previous) {
         if (previous != null) {
+            previous.fabProperty().removeListener(barsChanged);
+            previous.bottomBarProperty().removeListener(barsChanged);
             previous.onHide();
             Chrome.setBarVisible(previous.getTopAppBar(), true);
             chrome.setVisible(true);
@@ -640,7 +636,24 @@ public class Shell extends StackPane {
     private void arrive(Page page) {
         currentPage.set(page);
         applyChrome();
+        page.fabProperty().addListener(barsChanged);
+        page.bottomBarProperty().addListener(barsChanged);
         page.onShow();
+    }
+
+    // a FAB or bottom bar set while the page shows replaces the shown one at once
+    private void onBarsChanged(ObservableValue<?> obs, Object old, Object value) {
+        var page = getCurrentPage();
+        if (old instanceof BottomAppBar bar) {
+            bar.setFab(null);
+        }
+        cancelEdgeSwipe();
+        finishPageMotion();
+        var view = createView(page);
+        shownView = view;
+        pages.getChildren().setAll(view);
+        view.applyCss();
+        applyChrome();
     }
 
     private static VBox createView(Page page) {
@@ -650,15 +663,18 @@ public class Shell extends StackPane {
             page.getTopAppBar().enterWith(scroll);
         }
         var fab = page.getFab();
-        if (fab != null && page.getBottomBar() != null) {
-            page.getBottomBar().setFab(fab);
-        } else if (fab != null) {
+        var bottomBar = page.getBottomBar();
+        if (bottomBar != null) {
+            bottomBar.setFab(fab);
+        }
+        boolean overContent = fab != null && bottomBar == null;
+        page.getTopAppBar().setFabAction(overContent ? fab.toolbarButton() : null);
+        if (overContent) {
             StackPane.setAlignment(fab, Pos.BOTTOM_RIGHT);
             StackPane.setMargin(fab, new Insets(Chrome.FAB_MARGIN));
             var area = new StackPane(content, fab);
             area.setAlignment(Pos.TOP_LEFT);
             content = area;
-            page.getTopAppBar().setFabAction(fab.toolbarButton());
         }
         var view = new VBox(page.getTopAppBar(), content) {
             // a screen reader's pane, named by the page's title
@@ -1116,9 +1132,12 @@ public class Shell extends StackPane {
         return getScene() != null && MobileTheme.isOwnPopup(window, getScene().getWindow());
     }
 
-    private static class Tab {
+    /**
+     * A tab of the shell, from {@link #addTab}
+     */
+    public static final class Tab {
 
-        Tab(String name, Icon icon, Page root) {
+        private Tab(String name, Icon icon, Page root) {
             this.name = name;
             stack.push(root);
             var iconNode = icon.create();
@@ -1156,7 +1175,15 @@ public class Shell extends StackPane {
             button.setAccessibleText(name);
         }
 
-        void setBadge(String value) {
+        public String getName() {
+            return name;
+        }
+
+        /**
+         * A badge at the tab's icon as UITabBarItem.badgeValue and Compose's BadgedBox: null for none, "" for a dot,
+         * else the text, e.g. a count that the app formats
+         */
+        public void setBadge(String value) {
             pill.getChildren().remove(badge);
             badge = value == null ? null : IconButton.badge(value);
             if (badge != null) {
@@ -1179,12 +1206,14 @@ public class Shell extends StackPane {
     private final Region pageDim = new Region();
     private final List<Tab> tabs = new ArrayList<>();
     private final ReadOnlyObjectWrapper<Page> currentPage = new ReadOnlyObjectWrapper<>();
+    private final ReadOnlyObjectWrapper<Tab> selectedTab = new ReadOnlyObjectWrapper<>();
     private final ReadOnlyBooleanWrapper compact = new ReadOnlyBooleanWrapper();
     private final ReadOnlyObjectWrapper<WidthClass> widthClass = new ReadOnlyObjectWrapper<>(WidthClass.COMPACT);
     private final EventHandler<KeyEvent> backKey = this::onKeyReleased;
     private final EventHandler<KeyEvent> popupKey = this::onPopupKey;
     private final ListChangeListener<Window> popups = this::onWindowsChanged;
     private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
+    private final ChangeListener<Object> barsChanged = this::onBarsChanged;
     private final ObjectProperty<Insets> safeArea = new SimpleObjectProperty<>();
     private final ObjectBinding<Insets> appliedSafeArea = Bindings.createObjectBinding(
             () -> safeArea.get() != null ? safeArea.get() : MobileTheme.systemSafeArea().get(), safeArea, MobileTheme.systemSafeArea());

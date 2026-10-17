@@ -8,6 +8,7 @@ import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
+import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ListCell;
@@ -204,7 +205,7 @@ public class ShellContentInsetTest {
             layOut(shell);
             assertEquals(inScene(tabBar).getMinY(), inScene(rows.getChildren().getLast()).getMaxY(), 0.5);
 
-            shell.select("Two");
+            shell.lookup("#tab-two").executeAccessibleAction(AccessibleAction.FIRE);
             layOut(shell);
             assertEquals(0, listPage.getContentInset());
             assertEquals(Insets.EMPTY, list.getInsets(), "no frame of its own over the bar's line");
@@ -286,7 +287,7 @@ public class ShellContentInsetTest {
             var target = inScene(tab);
             assertTrue(isIn(pressed(shell, target.getMinX() + 1, target.getMinY() + 1), tab));
             assertTrue(isIn(pressed(shell, target.getMaxX() - 1, target.getMaxY() - 1), tab));
-            assertEquals("Two", shell.getCurrentTab(), "a tap selects it");
+            assertEquals("Two", shell.getSelectedTab().getName(), "a tap selects it");
         });
     }
 

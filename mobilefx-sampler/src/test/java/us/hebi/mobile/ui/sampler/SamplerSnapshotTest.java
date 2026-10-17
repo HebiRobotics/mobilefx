@@ -4,6 +4,7 @@ import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.css.CssParser;
 import javafx.geometry.Rectangle2D;
+import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -126,14 +127,13 @@ public class SamplerSnapshotTest {
                     images.put(page.getName(), image);
                     write(image, DIRECTORY.resolve(theme).resolve(fileName(page.getName()) + ".png"));
                     // a shell's other tabs, the first one keeps the page's name
-                    for (String tab : FxPlatform.runAndWait(() -> furtherTabs(content))) {
+                    for (Node tab : FxPlatform.runAndWait(() -> furtherTabs(content))) {
+                        String name = page.getName() + " - " + FxPlatform.runAndWait(() -> ((Label) tab.lookup(".label")).getText());
                         FxPlatform.runAndWait(() -> {
-                            var shell = (Shell) content.lookup(".shell");
-                            shell.select(tab);
+                            tab.executeAccessibleAction(AccessibleAction.FIRE);
                             FxPlatform.finishTransitions();
                         });
                         FxPlatform.waitForEvents();
-                        String name = page.getName() + " - " + tab;
                         var tabImage = FxPlatform.runAndWait(() -> withPopups(root, content));
                         images.put(name, tabImage);
                         write(tabImage, DIRECTORY.resolve(theme).resolve(fileName(name) + ".png"));
@@ -175,14 +175,13 @@ public class SamplerSnapshotTest {
     }
 
     // The names of a shell's tabs after the first, on its tab bar or on Material's rail
-    private static List<String> furtherTabs(Region content) {
+    private static List<Node> furtherTabs(Region content) {
         if (!(content.lookup(".shell") instanceof Shell shell)) {
             return List.of();
         }
         return Stream.of(".tab-bar .tab", ".rail .tab")
                 .flatMap(selector -> shell.lookupAll(selector).stream())
                 .skip(1)
-                .map(tab -> ((Label) tab.lookup(".label")).getText())
                 .toList();
     }
 

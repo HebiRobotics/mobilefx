@@ -51,7 +51,7 @@ public class SnackbarTest {
                 });
                 second.show(host);
                 // which waits its turn
-                first.hide();
+                first.close();
                 host.layout();
                 assertEquals(List.of(second), shown(host), platform.name());
                 assertEquals(platform == MobileOs.IOS ? Pos.TOP_CENTER : Pos.BOTTOM_CENTER, second.getAlignment());
@@ -59,7 +59,7 @@ public class SnackbarTest {
                 assertEquals(platform == MobileOs.IOS ? 8 : 16, bar.getLayoutX(), platform.name());
                 assertNotNull(second.lookup(".action"));
                 // its timeout would hide it during a later test
-                second.hide();
+                second.close();
             });
         }
     }
@@ -91,7 +91,7 @@ public class SnackbarTest {
                     assertEquals(tabBar.getLayoutY() - 16, snackbar.getLayoutY() + bar.getLayoutY() + bar.getHeight(), platform.name());
                 }
                 // its timeout would play the exit during a later test, which counts the pulses of any animation
-                snackbar.hide();
+                snackbar.close();
             });
         }
     }
@@ -116,10 +116,10 @@ public class SnackbarTest {
         });
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> shown(host).equals(List.of(second))));
         FxPlatform.runAndWait(() -> {
-            // the newest one takes the waiting place, a hidden one that waits never shows
+            // the newest one takes the waiting place, a closed one that waits never shows
             third.show(host);
             first.show(host);
-            first.hide();
+            first.close();
             assertEquals(List.of(second), shown(host));
         });
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> shown(host).isEmpty()));
@@ -147,14 +147,16 @@ public class SnackbarTest {
                 fourth.show(host);
                 assertEquals(List.of(first), shown(host), platform + ": the first one stays");
                 assertEquals(1, first.getBar().getOpacity(), platform.name());
+                assertTrue(first.isShowing(), platform.name());
+                assertFalse(second.isShowing(), platform + ": a waiting one");
 
-                // a waiting one that hides never shows, the others in their order
-                third.hide();
-                first.hide();
+                // a waiting one that closes never shows, the others in their order
+                third.close();
+                first.close();
                 assertEquals(List.of(second), shown(host), platform.name());
-                second.hide();
+                second.close();
                 assertEquals(List.of(fourth), shown(host), platform.name());
-                fourth.hide();
+                fourth.close();
                 assertTrue(shown(host).isEmpty(), platform + " none waiting: " + shown(host));
             });
         }
@@ -266,7 +268,7 @@ public class SnackbarTest {
             var last = frames.get(frames.size() - 1);
             assertEquals(1, last[0], "opacity at the end: " + text);
             assertEquals(1, last[1], "scale at the end: " + text);
-            snackbar.hide();
+            snackbar.close();
         });
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !shown(host).contains(snackbar)));
     }

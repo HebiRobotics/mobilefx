@@ -62,7 +62,7 @@ public class Snackbar extends StackPane {
         bar.setMaxHeight(Region.USE_PREF_SIZE);
         bar.getChildren().add(message);
         getChildren().add(bar);
-        Gestures.install(bar).onSwipe(swipe -> hide());
+        Gestures.install(bar).onSwipe(swipe -> close());
         // Material's pauseTimeout and restoreTimeoutIfPaused, which starts the duration over
         bar.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
             if (timeout.isPending()) {
@@ -95,13 +95,13 @@ public class Snackbar extends StackPane {
     }
 
     /**
-     * A text button at the end, e.g. Undo. A tap hides the snackbar, then runs.
+     * A text button at the end, e.g. Undo. A tap closes the snackbar, then runs.
      */
     public Snackbar action(String text, Runnable action) {
         var button = Gestures.buttonLabel(text);
         button.getStyleClass().addAll("action", TextRole.LABEL.styleClass());
         Gestures.install(button).onTap(() -> {
-            hide();
+            close();
             action.run();
         });
         bar.getChildren().add(button);
@@ -153,7 +153,7 @@ public class Snackbar extends StackPane {
             }
             waitingOn = host;
             if (sendsAway) {
-                showing.get().hide();
+                showing.get().close();
             }
             return;
         }
@@ -208,7 +208,7 @@ public class Snackbar extends StackPane {
     /**
      * Goes away, or no longer shows after the one it waits for
      */
-    public void hide() {
+    public void close() {
         stopTimeout();
         if (waitingOn != null) {
             waiting(waitingOn).remove(this);
@@ -244,6 +244,13 @@ public class Snackbar extends StackPane {
             leave(host);
         });
         playMotion(exit);
+    }
+
+    /**
+     * On its layer, false while it waits for the one before it and once it closes, also while it leaves
+     */
+    public boolean isShowing() {
+        return getParent() instanceof MobileRoot.LayerRegion && !leaving;
     }
 
     private void leave(MobileRoot.LayerRegion host) {
@@ -337,7 +344,7 @@ public class Snackbar extends StackPane {
     private final HBox bar = new HBox();
     private final ObjectProperty<Duration> duration = new SimpleObjectProperty<>(this, "duration", Duration.seconds(4));
     // FX thread only: the pending timeout, held while a finger is on the bar
-    private final Delay timeout = new Delay(this::hide);
+    private final Delay timeout = new Delay(this::close);
     private boolean held;
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);

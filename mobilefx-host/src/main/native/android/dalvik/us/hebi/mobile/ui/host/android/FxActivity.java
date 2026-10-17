@@ -133,11 +133,11 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         MobileHost.opened(intent);
     }
 
-    // The orientation sensor of a landscape lock runs while the app is seen
+    // The orientation sensor of a lock runs while the app is seen
     @Override
     protected void onStart() {
         super.onStart();
-        if (landscapeLocked) {
+        if (orientationLock != LOCK_NONE) {
             held.enable();
         }
     }
@@ -237,10 +237,10 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         });
     }
 
-    // MobileFxPlatform in the image, from its FX thread. A rotation keeps the activity if orientation
-    // and screenSize are in its configChanges. Unlocked, the sensor turns the app as the phone is held,
-    // which a phone lying flat is not, so that one goes back to portrait if the app was before.
-    static void lockLandscape(final boolean locked) {
+    // MobileFxPlatform in the image, from its FX thread: an OrientationLock's order. A rotation keeps the
+    // activity if orientation and screenSize are in its configChanges. Unlocked, the sensor turns the app as
+    // the phone is held, which a phone lying flat is not, so that one goes back to portrait if the app was before.
+    static void setOrientationLock(final int lock) {
         final FxActivity activity = instance;
         if (activity == null) {
             return;
@@ -248,14 +248,17 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                activity.landscapeLocked = locked;
-                if (locked) {
-                    activity.portraitBeforeLock = activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
-                    activity.heldDegrees = OrientationEventListener.ORIENTATION_UNKNOWN;
-                    activity.held.enable();
-                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                if (lock != LOCK_NONE) {
+                    if (activity.orientationLock == LOCK_NONE) {
+                        activity.portraitBeforeLock = activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
+                        activity.heldDegrees = OrientationEventListener.ORIENTATION_UNKNOWN;
+                        activity.held.enable();
+                    }
+                    activity.orientationLock = lock;
+                    activity.setRequestedOrientation(requestedOrientationOf(lock));
                     return;
                 }
+                activity.orientationLock = LOCK_NONE;
                 activity.held.disable();
                 if (activity.portraitBeforeLock && activity.heldDegrees == OrientationEventListener.ORIENTATION_UNKNOWN) {
                     activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
@@ -263,6 +266,19 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
             }
         });
+    }
+
+    // Android's landscape is the phone turned to the left, the reverse one to the right
+    private static int requestedOrientationOf(int lock) {
+        switch (lock) {
+            case LOCK_PORTRAIT: return ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+            case LOCK_PORTRAIT_UPSIDE_DOWN: return ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT;
+            case LOCK_LANDSCAPE_LEFT: return ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+            case LOCK_LANDSCAPE_RIGHT: return ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE;
+            case LOCK_LANDSCAPE: return ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+            case LOCK_ALL: return ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR;
+            default: return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        }
     }
 
     // MobileFxPlatform in the image, from its FX thread: 1 dark, 0 light, -1 as the system
@@ -886,7 +902,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private OrientationEventListener held; // ORIENTATION_UNKNOWN while flat
     private int heldDegrees;
     private boolean portraitBeforeLock;
-    private boolean landscapeLocked;
+    private int orientationLock = LOCK_NONE;
     private int sampledPointer = MotionEvent.INVALID_POINTER_ID; // the id of the finger whose samples go to the image
 
     static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -898,6 +914,15 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private static final int TOUCH_PRESS = 0;
     private static final int TOUCH_MOVE = 1;
     private static final int TOUCH_LIFT = 2;
+
+    // MobileFxPlatform.OrientationLock in the image
+    private static final int LOCK_NONE = 0;
+    private static final int LOCK_PORTRAIT = 1;
+    private static final int LOCK_PORTRAIT_UPSIDE_DOWN = 2;
+    private static final int LOCK_LANDSCAPE_LEFT = 3;
+    private static final int LOCK_LANDSCAPE_RIGHT = 4;
+    private static final int LOCK_LANDSCAPE = 5;
+    private static final int LOCK_ALL = 6;
 
     // com.sun.glass.events.KeyEvent
     static final int KEY_PRESS = 111;

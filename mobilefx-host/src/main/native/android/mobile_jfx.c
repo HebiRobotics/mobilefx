@@ -66,8 +66,8 @@ void mobile_jfx_observe(void) {
     callActivity("observeWindow", "()V", JNI_FALSE);
 }
 
-void mobile_jfx_lock_landscape(int locked) {
-    callActivity("lockLandscape", "(Z)V", locked != 0);
+void mobile_jfx_set_orientation_lock(int lock) {
+    callActivity("setOrientationLock", "(I)V", lock);
 }
 
 void mobile_jfx_keep_screen_on(int on) {

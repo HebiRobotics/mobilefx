@@ -8,7 +8,6 @@ import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
-import us.hebi.mobile.ui.controls.MobileTheme.Keys;
 import us.hebi.mobile.ui.controls.Shell;
 import us.hebi.mobile.ui.controls.TouchSamples;
 
@@ -71,7 +70,7 @@ public abstract class MobileApplication extends Application {
     // the only methods that load the platform libraries, which a desktop does not have
     private static void setSystemSettings() {
         MobileTheme.setSystemDark(MobileFxPlatform.darkProperty());
-        MobileTheme.setSystemAppDark(MobileFxPlatform::setAppDark);
+        MobileTheme.setSystemAppearance(MobileFxPlatform::setAppearance);
         MobileTheme.setSystemReducedMotion(MobileFxPlatform.reducedMotionProperty());
         MobileTheme.setSystemCrossFade(MobileFxPlatform.crossFadeProperty());
         MobileTheme.setSystemSafeArea(MobileFxPlatform.safeAreaProperty());
@@ -79,7 +78,7 @@ public abstract class MobileApplication extends Application {
             var touch = MobileFxPlatform.getTouch();
             return new TouchSamples(touch.liftNanos(), touch.nanos(), touch.x(), touch.y());
         });
-        MobileTheme.setSystemKeyboard((node, keys) -> MobileFxPlatform.setKeyboardType(node, keyboardType(keys)));
+        MobileTheme.setSystemKeyboard(MobileFxPlatform::setKeyboardType);
         MobileTheme.setSystemFocusWithoutKeyboard(MobileFxPlatform::focusWithoutKeyboard);
         MobileTheme.setSystemDateTimePatterns(MobilePlatform::getDateTimePattern);
         MobileTheme.setSystemHaptics(kind -> MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name())));
@@ -89,23 +88,6 @@ public abstract class MobileApplication extends Application {
         MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) ->
                 root.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve()));
         MobileFxPlatform.setBackHandler(() -> root.back() || root.lookup(".shell") instanceof Shell shell && shell.back());
-    }
-
-    // The platform library's keyboard for what a control takes, null for its default. A date keeps the text
-    // keyboard on Android: Samsung's date keypad has digits only, without the separator of the date (S20)
-    private static KeyboardType keyboardType(Keys keys) {
-        if (keys == null) {
-            return null;
-        }
-        return switch (keys) {
-            case NUMBER -> KeyboardType.NUMBER;
-            case DECIMAL -> KeyboardType.DECIMAL;
-            case SIGNED_DECIMAL -> KeyboardType.SIGNED_DECIMAL;
-            case DATE -> MobileOs.family() == MobileOs.IOS ? KeyboardType.DATE : null;
-            case ONE_TIME_CODE -> KeyboardType.ONE_TIME_CODE;
-            case PHONE -> KeyboardType.PHONE;
-            case CHARACTERS -> KeyboardType.CHARACTERS;
-        };
     }
 
     private Stage stage;

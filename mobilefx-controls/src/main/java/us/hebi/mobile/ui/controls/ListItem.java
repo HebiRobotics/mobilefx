@@ -2,10 +2,17 @@ package us.hebi.mobile.ui.controls;
 
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.collections.SetChangeListener;
 import javafx.css.PseudoClass;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -25,6 +32,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -80,6 +88,7 @@ public class ListItem extends HBox {
         getChildren().addAll(ripple, leading, text, trailing, accessory, divider);
         gestures = tappable ? Gestures.install(this) : null;
         if (tappable) {
+            gestures.afterTap(() -> fireEvent(new ActionEvent()));
             setAccessibleRole(AccessibleRole.BUTTON);
             addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
                 pressX = event.getX();
@@ -145,24 +154,68 @@ public class ListItem extends HBox {
         return subtitle;
     }
 
-    public void setLeading(Node node) {
-        leading.getChildren().setAll(node);
+    /**
+     * The status dot, icon or checkbox at the start, null for none
+     */
+    public final ObjectProperty<Node> leadingProperty() {
+        return leadingNode;
     }
 
-    public HBox getTrailing() {
-        return trailing;
+    public final Node getLeading() {
+        return leadingNode.get();
     }
 
-    public void setSelected(boolean value) {
-        pseudoClassStateChanged(SELECTED, value);
+    public final void setLeading(Node node) {
+        leadingNode.set(node);
     }
 
-    public Accessory getAccessory() {
+    /**
+     * The nodes before the accessory, e.g. badges or a switch
+     */
+    public final ObservableList<Node> getTrailing() {
+        return trailing.getChildren();
+    }
+
+    public final BooleanProperty selectedProperty() {
+        return selected;
+    }
+
+    public final boolean isSelected() {
+        return selected.get();
+    }
+
+    public final void setSelected(boolean value) {
+        selected.set(value);
+    }
+
+    public final ObjectProperty<Accessory> accessoryProperty() {
         return accessoryType;
     }
 
-    public void setAccessory(Accessory value) {
-        accessoryType = value;
+    public final Accessory getAccessory() {
+        return accessoryType.get();
+    }
+
+    public final void setAccessory(Accessory value) {
+        accessoryType.set(value);
+    }
+
+    /**
+     * Fires on a tap of a tappable row, after the tap of its {@link #gestures()}, and for a screen reader's FIRE
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onActionProperty() {
+        return onAction;
+    }
+
+    public final EventHandler<ActionEvent> getOnAction() {
+        return onAction.get();
+    }
+
+    public final void setOnAction(EventHandler<ActionEvent> handler) {
+        onAction.set(handler);
+    }
+
+    private void applyAccessory(Accessory value) {
         accessory.getStyleClass().setAll("accessory");
         switch (value) {
             case NONE -> accessory.getChildren().clear();
@@ -258,7 +311,30 @@ public class ListItem extends HBox {
     private final Region divider = new Region();
     private final Ripple ripple = new Ripple();
     private final Gestures gestures;
-    private Accessory accessoryType = Accessory.NONE;
+    private final ObjectProperty<Node> leadingNode = new SimpleObjectProperty<>(this, "leading") {
+        @Override
+        protected void invalidated() {
+            leading.getChildren().setAll(get() == null ? List.of() : List.of(get()));
+        }
+    };
+    private final BooleanProperty selected = new SimpleBooleanProperty(this, "selected") {
+        @Override
+        protected void invalidated() {
+            pseudoClassStateChanged(SELECTED, get());
+        }
+    };
+    private final ObjectProperty<Accessory> accessoryType = new SimpleObjectProperty<>(this, "accessory", Accessory.NONE) {
+        @Override
+        protected void invalidated() {
+            applyAccessory(Objects.requireNonNullElse(get(), Accessory.NONE));
+        }
+    };
+    private final ObjectProperty<EventHandler<ActionEvent>> onAction = new SimpleObjectProperty<>(this, "onAction") {
+        @Override
+        protected void invalidated() {
+            setEventHandler(ActionEvent.ACTION, get());
+        }
+    };
     private Runnable onDetail;
     private double pressX;
     private double pressY;

@@ -522,7 +522,7 @@ public class SamplerPages {
         loading.setTitle("Loading");
         var toggle = new Switch();
         toggle.selectedProperty().bindBidirectional(skeleton.loadingProperty());
-        loading.getTrailing().getChildren().add(toggle);
+        loading.getTrailing().add(toggle);
         return column(section("Skeleton"), loading, skeleton);
     }
 
@@ -844,7 +844,7 @@ public class SamplerPages {
             over.setOnAction(event -> undoSnackbar("Over the sheet").show(shell));
             var content = new BottomSheet("Sheet with field").message("The keyboard lifts the sheet.");
             content.getChildren().add(name);
-            shell.showSheet(content.buttons(alertButton(shell), over));
+            content.buttons(alertButton(shell), over).show(shell);
         });
         var dialog = listItem("Dialog with field", null, ListItem.Accessory.NONE);
         dialog.gestures().onTap(() -> {
@@ -906,18 +906,18 @@ public class SamplerPages {
         var row = new ListItem();
         row.setTitle("ListItem");
         row.setSubtitle("A subtitle under the title");
-        row.getTrailing().getChildren().addAll(new Badge(Badge.Kind.OK, "OK"), new Badge(Badge.Kind.WARNING, "40 C"));
+        row.getTrailing().addAll(new Badge(Badge.Kind.OK, "OK"), new Badge(Badge.Kind.WARNING, "40 C"));
         var selected = new ListItem();
         selected.setTitle("Selected");
         selected.setSubtitle("Error and muted badges");
         selected.setSelected(true);
-        selected.getTrailing().getChildren().addAll(new Badge(Badge.Kind.ERROR, "ERR"), new Badge(Badge.Kind.MUTED, "OFF"));
+        selected.getTrailing().addAll(new Badge(Badge.Kind.ERROR, "ERR"), new Badge(Badge.Kind.MUTED, "OFF"));
         var setting = new ListItem(false);
         setting.setTitle("A setting");
         setting.setSubtitle("With a switch");
         var on = new Switch();
         on.setSelected(true);
-        setting.getTrailing().getChildren().add(on);
+        setting.getTrailing().add(on);
         var swipeContent = new ListItem();
         swipeContent.setTitle("SwipeRow");
         swipeContent.setSubtitle("Drag it either way");
@@ -925,13 +925,13 @@ public class SamplerPages {
         var open = new Button("Open");
         open.getStyleClass().add("flat");
         open.setOnAction(event -> System.out.println("sampler: swipe row button"));
-        swipeContent.getTrailing().getChildren().add(open);
+        swipeContent.getTrailing().add(open);
         var swipe = new SwipeRow(swipeContent)
-                .action(Icons.CHECK, "Delete", "delete", () -> {
+                .action(Icons.CHECK, "Delete", () -> {
+                }, SwipeRow.Style.DANGER)
+                .action(Icons.REFRESH, "Again", () -> {
                 })
-                .action(Icons.REFRESH, "Again", "again", () -> {
-                })
-                .leadingAction(Icons.CHECK, "Done", "done", () -> {
+                .leadingAction(Icons.CHECK, "Done", () -> {
                 });
         var content = new VBox(bar, contextual, row, selected, setting, swipe);
         content.getStyleClass().add("page");
@@ -1042,7 +1042,7 @@ public class SamplerPages {
                 .action(Icons.REFRESH, "Refresh", "a hint", () -> {
                 })
                 .action(Icons.CHECK, "Remove", null, () -> {
-                }).danger()
+                }, BottomSheet.Style.DANGER)
                 .choice("Chosen", true, () -> {
                 })
                 .choice("Not chosen", false, () -> {
@@ -1051,7 +1051,7 @@ public class SamplerPages {
                 .action("Share", () -> {
                 })
                 .action("Delete", () -> {
-                }).destructive();
+                }, ActionSheet.Style.DESTRUCTIVE);
         var snackbar = new Snackbar("Arm deleted").action("Undo", () -> {
         });
         var content = new VBox(16, sheet, actions, snackbar);
@@ -1064,7 +1064,7 @@ public class SamplerPages {
     // without a source and the button in its bar one from the button. As an app's, the shell is the content of a
     // root, on which its overlays show.
     private static Region shell() {
-        var shell = sampleShell(PHONE_WIDTH);
+        var shell = sampleShell(PHONE_WIDTH, true);
         var first = (SamplePage) shell.getCurrentPage();
         var centered = listItem("Action sheet without a source", null, ListItem.Accessory.NONE);
         centered.gestures().onTap(() -> actionSheet().showCentered(shell));
@@ -1075,9 +1075,6 @@ public class SamplerPages {
         actions.getStyleClass().add("flat");
         actions.setOnAction(event -> actionSheet().show(actions));
         first.getTopAppBar().setActions(actions);
-        // a dot and a count, the sample shell has two tabs
-        shell.setTabBadge("First", "");
-        shell.setTabBadge("Second", "3");
         return new MobileRoot(shell);
     }
 
@@ -1086,11 +1083,11 @@ public class SamplerPages {
                 .action("Share", () -> {
                 })
                 .action("Delete", () -> {
-                }).destructive();
+                }, ActionSheet.Style.DESTRUCTIVE);
     }
 
     private static Region navigationDrawer() {
-        var shell = sampleShell(PHONE_WIDTH);
+        var shell = sampleShell(PHONE_WIDTH, false);
         // before the drawer, which shows on it
         var root = new MobileRoot(shell);
         shell.openDrawer();
@@ -1099,12 +1096,12 @@ public class SamplerPages {
 
     // A sheet with a medium and a large detent, open at the medium one for the snapshots, and a row that opens it again
     private static Region sheetDetents() {
-        var shell = sampleShell(PHONE_WIDTH);
+        var shell = sampleShell(PHONE_WIDTH, false);
         var root = new MobileRoot(shell);
         var open = listItem("Sheet with two detents", null, ListItem.Accessory.NONE);
-        open.gestures().onTap(() -> shell.showSheet(detentSheet()));
+        open.gestures().onTap(() -> detentSheet().show(shell));
         ((SamplePage) shell.getCurrentPage()).content.getChildren().add(open);
-        shell.showSheet(detentSheet());
+        detentSheet().show(shell);
         return root;
     }
 
@@ -1119,7 +1116,7 @@ public class SamplerPages {
     }
 
     private static Region sideSheet() {
-        var shell = sampleShell(PHONE_WIDTH);
+        var shell = sampleShell(PHONE_WIDTH, false);
         var root = new MobileRoot(shell);
         var filters = new VBox(8, new CheckBox("Only connected"), new CheckBox("Only with problems"), new Button("Apply"));
         new SideSheet("Filters", filters).show(shell);
@@ -1176,22 +1173,27 @@ public class SamplerPages {
 
     // the tabs on Material's navigation rail with the FAB on top, iOS keeps its tab bar
     private static Region wideShell() {
-        return new MobileRoot(sampleShell(TABLET_WIDTH));
+        return new MobileRoot(sampleShell(TABLET_WIDTH, false));
     }
 
-    private static Shell sampleShell(double width) {
+    // badges: a dot on the first tab and a count on the second
+    private static Shell sampleShell(double width, boolean badges) {
         var first = new SamplePage("First");
         first.setFab(new FloatingActionButton(Icons.ADD, () -> {
         }));
         var shell = pageShell();
-        shell.addTab("First", Icons.CHECK, first);
-        shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
+        var firstTab = shell.addTab("First", Icons.CHECK, first);
+        var secondTab = shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
+        if (badges) {
+            firstTab.setBadge("");
+            secondTab.setBadge("3");
+        }
         var drawer = new NavigationDrawer("Sampler")
-                .addItem("First", Icons.CHECK, () -> shell.select("First"))
-                .addItem("Second", Icons.REFRESH, () -> shell.select("Second"));
-        drawer.setSelected(shell.getCurrentTab());
+                .addItem("First", Icons.CHECK, () -> shell.select(firstTab))
+                .addItem("Second", Icons.REFRESH, () -> shell.select(secondTab));
+        drawer.setSelected(shell.getSelectedTab().getName());
         // also after a tap on a tab
-        shell.currentPageProperty().addListener(obs -> drawer.setSelected(shell.getCurrentTab()));
+        shell.selectedTabProperty().addListener((obs, old, tab) -> drawer.setSelected(tab.getName()));
         shell.setDrawer(drawer);
         shell.setPrefSize(width, 560);
         shell.setMaxSize(width, 560);
@@ -1276,7 +1278,7 @@ public class SamplerPages {
         var on = new Switch();
         on.setSelected(true);
         on.selectedProperty().addListener((obs, old, selected) -> System.out.println("sampler: reader switch " + selected));
-        wifi.getTrailing().getChildren().add(on);
+        wifi.getTrailing().add(on);
         var name = new TextField();
         name.setPromptText("Name");
         name.textProperty().addListener((obs, old, text) -> System.out.println("sampler: reader name " + text));
@@ -1366,7 +1368,7 @@ public class SamplerPages {
                 return rows;
             }
         });
-        sheet.gestures().onTap(() -> shell.showSheet(new BottomSheet("Sheet").message("The field has the focus back when it closes.")));
+        sheet.gestures().onTap(() -> new BottomSheet("Sheet").message("The field has the focus back when it closes.").show(shell));
         dialog.gestures().onTap(() -> SceneDialog.message("Dialog", "The field has the focus back when it closes.", ButtonType.OK)
                 .show(shell, result -> {
                 }));

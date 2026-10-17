@@ -22,6 +22,7 @@ import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CDoublePointer;
 import org.graalvm.nativeimage.c.type.CShortPointer;
 import org.graalvm.word.PointerBase;
+import us.hebi.mobile.ui.controls.MobileTheme.Keys;
 
 /**
  * Connects the system's software keyboard to the node that has the focus, the way a desktop
@@ -101,7 +102,7 @@ final class TextInput {
             }
         } else if (owner == node) {
             asked = false;
-            textInput(KeyboardType.NONE.ordinal());
+            textInput(Keys.NONE.ordinal());
         }
     }
 
@@ -121,7 +122,7 @@ final class TextInput {
 
     // Null for a node that takes no text, which a text control that is read-only does not either
     private static EditableText textOf(Node owner) {
-        if (owner == null || typeOf(owner) == KeyboardType.NONE) {
+        if (owner == null || typeOf(owner) == Keys.NONE) {
             return null;
         }
         if (owner.getProperties().get(EditableText.class) instanceof EditableText set) {
@@ -143,18 +144,18 @@ final class TextInput {
         editable.setOnChanged(TextInput::changed);
         if (editable instanceof ControlText control) {
             boolean ios = org.graalvm.nativeimage.Platform.includedIn(org.graalvm.nativeimage.Platform.IOS.class);
-            control.setWritingTools(ios && typeOf(node) == KeyboardType.TEXT && writingToolsAvailable() != 0 ? TextInput::writingToolsShow : null);
+            control.setWritingTools(ios && typeOf(node) == Keys.TEXT && writingToolsAvailable() != 0 ? TextInput::writingToolsShow : null);
         }
         read();
         send();
         asked = ask;
-        textInput((ask ? typeOf(node) : KeyboardType.NONE).ordinal());
+        textInput((ask ? typeOf(node) : Keys.NONE).ordinal());
     }
 
     private static void disconnect() {
         if (node != null) {
             release();
-            textInput(KeyboardType.NONE.ordinal());
+            textInput(Keys.NONE.ordinal());
         }
     }
 
@@ -170,9 +171,9 @@ final class TextInput {
         }
     }
 
-    private static KeyboardType typeOf(Node owner) {
-        return owner.getProperties().get(KeyboardType.class) instanceof KeyboardType set ? set
-                : owner.getAccessibleRole() == AccessibleRole.PASSWORD_FIELD ? KeyboardType.PASSWORD : KeyboardType.TEXT;
+    private static Keys typeOf(Node owner) {
+        return owner.getProperties().get(Keys.class) instanceof Keys set ? set
+                : owner.getAccessibleRole() == AccessibleRole.PASSWORD_FIELD ? Keys.PASSWORD : Keys.TEXT;
     }
 
     /* The node's side */
@@ -321,8 +322,8 @@ final class TextInput {
     }
 
     // iOS's inline prediction: the rest of the word that the keyboard composes after the caret, which a space accepts
-    static int predictedEnd(KeyboardType type, int selectionStart, int selectionEnd, int composingStart, int composingEnd) {
-        return type == KeyboardType.TEXT && selectionStart == selectionEnd
+    static int predictedEnd(Keys type, int selectionStart, int selectionEnd, int composingStart, int composingEnd) {
+        return type == Keys.TEXT && selectionStart == selectionEnd
                 && selectionEnd > composingStart && selectionEnd < composingEnd ? composingEnd : selectionEnd;
     }
 
@@ -426,7 +427,7 @@ final class TextInput {
         return after == null ? null : new BoundingBox(after.getMinX(), after.getMinY(), 0, after.getHeight());
     }
 
-    // mobile_jfx.c and mobile_jfx.m: starts the keyboard of that KeyboardType on the state sent before, NONE hides it
+    // mobile_jfx.c and mobile_jfx.m: starts the keyboard of that Keys on the state sent before, NONE hides it
     @CFunction("mobile_jfx_text_input")
     private static native void textInput(int type);
 

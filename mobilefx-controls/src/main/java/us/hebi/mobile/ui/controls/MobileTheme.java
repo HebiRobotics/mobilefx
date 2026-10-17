@@ -276,24 +276,20 @@ public final class MobileTheme {
     /**
      * The appearance for what the system draws over and next to the scene: the icons of Android's status and
      * navigation bar, which stay white on a light app under a dark system otherwise, and on iOS the style of the
-     * window, which its status bar, the keyboard and the system's sheets follow (MobileFxPlatform.setAppDark of
+     * window, which its status bar, the keyboard and the system's sheets follow (MobileFxPlatform.setAppearance of
      * mobilefx-host). Takes effect at once and follows every change of the appearance.
      *
-     * @param appDark gets true for DARK, false for LIGHT and null for SYSTEM, which the system follows itself, on
-     *                the FX thread. Null for none, as on the desktop
+     * @param appearance gets the appearance on the FX thread, SYSTEM for the system to follow itself. Null for
+     *                   none, as on the desktop
      */
-    public static void setSystemAppDark(Consumer<Boolean> appDark) {
-        systemAppDark = appDark;
-        tellAppDark();
+    public static void setSystemAppearance(Consumer<Appearance> appearance) {
+        systemAppearance = appearance;
+        tellAppearance();
     }
 
-    private static void tellAppDark() {
-        if (systemAppDark != null) {
-            systemAppDark.accept(switch (appearance.get()) {
-                case LIGHT -> false;
-                case DARK -> true;
-                case SYSTEM -> null;
-            });
+    private static void tellAppearance() {
+        if (systemAppearance != null) {
+            systemAppearance.accept(appearance.get());
         }
     }
 
@@ -409,9 +405,19 @@ public final class MobileTheme {
     }
 
     /**
-     * What a control's text is typed with, for a software keyboard that offers those keys
+     * What a node's text is typed with, for a software keyboard that offers those keys. It is the keys the user
+     * is offered, not a limit on what the node takes
      */
     public enum Keys {
+        /**
+         * No software keyboard, for a node that the app has its own keys for
+         */
+        NONE,
+        TEXT,
+        /**
+         * Without predictions and corrections, the default for a password field
+         */
+        PASSWORD,
         /**
          * Digits
          */
@@ -421,34 +427,40 @@ public final class MobileTheme {
          */
         DECIMAL,
         /**
-         * Digits, the decimal separator and a sign
+         * Digits, the decimal separator and a sign. iOS has no number pad with a minus, there it is
+         * the numbers page of the full keyboard
          */
         SIGNED_DECIMAL,
-        /**
-         * Digits and the separators of a date
-         */
-        DATE,
-        /**
-         * Digits of a code sent by message, which the system offers to fill in: iOS's one-time code content type,
-         * Android's SMS OTP autofill hint
-         */
-        ONE_TIME_CODE,
         /**
          * The phone pad, with the number from the contact card offered: iOS's telephone number content type,
          * Android's phone autofill hint
          */
         PHONE,
+        EMAIL,
+        URL,
+        /**
+         * Digits and the separators of a date. On Android the text keyboard, Samsung's date keypad has digits only,
+         * without the separator. iOS has no date pad, there it is the numbers page of the full keyboard
+         */
+        DATE,
+        /**
+         * Digits of a code sent by message, the number pad with the code offered from the message: on iOS the content
+         * type oneTimeCode, on Android the autofill hint smsOTPCode. Hosts that do not know it yet show the text keyboard
+         */
+        ONE_TIME_CODE,
         /**
          * Letters and digits without corrections, in upper case, as a code or IBAN
          */
         CHARACTERS
+
+        // FxTextInput and mobile_jfx.m know these by their order
     }
 
     /**
      * The software keyboard for the controls whose text is a number, a date or a code, an editable Spinner, a
      * DatePicker, a OneTimeCodeField and a field with one of the InputMasks, which get the keyboard for text otherwise
-     * (MobileFxPlatform.setKeyboardType of mobilefx-host). Read when a skin is made, so set it before
-     * {@link #install} and the first scene.
+     * (MobileFxPlatform.setKeyboardType of mobilefx-host, which its MobileApplication sets). Read when a skin is
+     * made, so set it before {@link #install} and the first scene.
      *
      * @param keyboard gets the control, which is the node that has the focus while its editor is typed in,
      *                 and its keys, null for text. Null for none, as on the desktop
@@ -666,7 +678,7 @@ public final class MobileTheme {
 
         @Override
         protected void invalidated() {
-            tellAppDark();
+            tellAppearance();
         }
     };
     private static final ObjectProperty<Animations> animations = new SimpleObjectProperty<>(Animations.SYSTEM) {
@@ -682,7 +694,7 @@ public final class MobileTheme {
         }
     };
     private static ObservableBooleanValue systemDark;
-    private static Consumer<Boolean> systemAppDark;
+    private static Consumer<Appearance> systemAppearance;
     private static ObservableBooleanValue systemReducedMotion;
     private static ObservableBooleanValue systemCrossFade;
     private static final ObjectProperty<Insets> systemSafeArea = new SimpleObjectProperty<>();

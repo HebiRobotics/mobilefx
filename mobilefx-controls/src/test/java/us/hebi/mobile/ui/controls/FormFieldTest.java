@@ -1,6 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.application.ColorScheme;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.geometry.Bounds;
@@ -120,6 +121,29 @@ public class FormFieldTest {
             assertFalse(box(form).lookup(".leading").isVisible());
             assertFalse(box(form).lookup(".prefix").isManaged());
             assertFalse(transparent(form.getField()));
+        });
+    }
+
+    @TestFx
+    public void slotsFollowBoundProperties() {
+        FxPlatform.runAndWait(() -> {
+            var form = new FormField("Weight", "3.5");
+            var unit = new SimpleStringProperty("kg");
+            var problem = new SimpleStringProperty();
+            form.suffixProperty().bind(unit);
+            form.problemProperty().bind(problem);
+            form.maxLengthProperty().set(5);
+            layOut(MobileOs.ANDROID, form);
+            assertTrue(box(form).lookup(".suffix").isVisible());
+            assertEquals("3/5", ((Label) form.lookup(".counter")).getText());
+            unit.set("");
+            problem.set("Too heavy");
+            assertFalse(box(form).lookup(".suffix").isManaged());
+            assertTrue(form.lookup(".problem").isVisible());
+            assertTrue(form.getField().getPseudoClassStates().contains(PseudoClass.getPseudoClass("invalid")));
+            problem.set(null);
+            assertFalse(form.lookup(".problem").isVisible());
+            assertNull(form.getProblem());
         });
     }
 
