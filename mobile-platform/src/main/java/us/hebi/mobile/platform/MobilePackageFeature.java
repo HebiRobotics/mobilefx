@@ -1,5 +1,7 @@
 package us.hebi.mobile.platform;
 
+import com.oracle.svm.core.LinkerInvocation;
+import com.oracle.svm.hosted.FeatureImpl.BeforeImageWriteAccessImpl;
 import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.hosted.Feature;
 import org.w3c.dom.Element;
@@ -13,6 +15,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,8 +38,9 @@ import java.util.zip.ZipOutputStream;
 
 /**
  * Reads what a jar carries under META-INF/mobile/&lt;os&gt; for the host project and puts it
- * next to the image. On Android that is one library an app depends on as a file, for an image
- * lib&lt;name&gt;.so:
+ * next to the image, with names derived from the image's, a CamelCase name like DeviceCheck. On
+ * Android that is one library an app depends on as a file, with the name in snake_case, device_check,
+ * which is also the image's soname lib&lt;name&gt;.so:
  * <pre>
  * &lt;name&gt;.aar                   jni/arm64-v8a/lib&lt;name&gt;.so, the image
  *                              classes.jar, the classes of native/android/dalvik of all
@@ -50,11 +55,9 @@ import java.util.zip.ZipOutputStream;
  * &lt;name&gt;.aar.libs/             the .aar files that have more than classes and permissions,
  *                              which the app has to depend on itself
  * AndroidManifest.xml.sample    an app manifest to copy once and own from then on
- * repo/                        the same library as a Maven repository. Written when the
- *                              build passes -Dmobile.aar.coordinates=group:artifact:version
  * </pre>
- * On iOS it is a framework an Xcode project embeds, for lib&lt;name&gt;.dylib &lt;Name&gt;.framework, or the one
- * -Dmobile.ios.framework names, in a directory per SDK:
+ * On iOS it is a framework an Xcode project embeds, named like the image, DeviceCheck.framework for
+ * DeviceCheck.dylib, in a directory per SDK:
  * <pre>
  * iphoneos/&lt;Name&gt;.framework     &lt;Name&gt;, the image as @rpath/&lt;Name&gt;.framework/&lt;Name&gt;
  * (iphonesimulator/ for the      Headers/, the image's header and every native/include/*.h
@@ -110,7 +113,7 @@ public class MobilePackageFeature implements Feature {
         }
     }
 
-    // One javac run for all jars, so the modules see the base's classes. Java 8 is the newest level javac takes a boot class path for
+    // One javac run for all jars, so the modules see the base's classes. Java 8's API from the JDK, android.* from android.jar
     private void compileDalvikClasses() throws IOException {
         Map<String, byte[]> javaSources = new TreeMap<>();
         Set<String> owners = new TreeSet<>();
@@ -131,7 +134,7 @@ public class MobilePackageFeature implements Feature {
             Path sourceDirectory = directory.resolve("sources");
             Path classDirectory = directory.resolve("classes");
             List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "javac").toString(),
-                    "-source", "8", "-target", "8", "-Xlint:-options", "-bootclasspath", androidJar, "-d", classDirectory.toString()));
+                    "--release", "8", "-Xlint:-options", "-classpath", androidJar, "-d", classDirectory.toString()));
             for (Map.Entry<String, byte[]> source : javaSources.entrySet()) {
                 Path file = sourceDirectory.resolve(source.getKey());
                 write(file, source.getValue());
@@ -184,9 +187,60 @@ public class MobilePackageFeature implements Feature {
         }
     }
 
-    private void writeAndroid(Path image) throws IOException {
+    // The soname has to be the lib<name>.so the .aar stores. jdk-mobile-libs sets it to the image's file, DeviceCheck.so,
+    // in a transformer that may run after this one, and the linker takes the last, so it goes onto the finished command
+    @Override
+    public void beforeImageWrite(BeforeImageWriteAccess access) {
+        if (Platform.includedIn(Platform.ANDROID.class)) {
+            ((BeforeImageWriteAccessImpl) access).registerLinkerInvocationTransformer(linkerInvocation -> (LinkerInvocation) Proxy.newProxyInstance(
+                    LinkerInvocation.class.getClassLoader(), new Class<?>[]{LinkerInvocation.class}, (proxy, method, args) -> {
+                        Object result;
+                        try {
+                            result = method.invoke(linkerInvocation, args);
+                        } catch (InvocationTargetException e) {
+                            throw e.getCause();
+                        }
+                        if (!method.getName().equals("getCommand")) {
+                            return result;
+                        }
+                        @SuppressWarnings("unchecked")
+                        List<String> command = new ArrayList<>((List<String>) result);
+                        command.removeIf(option -> option.startsWith("-Wl,-soname,"));
+                        command.add("-Wl,-soname," + androidLibrary(linkerInvocation.getOutputFile()));
+                        return command;
+                    }));
+        }
+    }
+
+    private static String androidLibrary(Path image) {
+        return "lib" + snakeCase(baseName(image)) + ".so";
+    }
+
+    private static String baseName(Path image) {
         String fileName = image.getFileName().toString();
-        String name = fileName.substring(fileName.startsWith("lib") ? 3 : 0, fileName.lastIndexOf('.'));
+        return fileName.substring(0, fileName.lastIndexOf('.'));
+    }
+
+    // DeviceCheck to device_check, HTTPServer to http_server, Mp3Player to mp3_player, lowercase stays as is
+    static String snakeCase(String name) {
+        StringBuilder snake = new StringBuilder();
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (i > 0 && Character.isUpperCase(c)) {
+                char before = name.charAt(i - 1);
+                boolean acronymEnd = Character.isUpperCase(before) && i + 1 < name.length() && Character.isLowerCase(name.charAt(i + 1));
+                if (Character.isLowerCase(before) || Character.isDigit(before) || acronymEnd) {
+                    snake.append('_');
+                }
+            }
+            snake.append(Character.toLowerCase(c));
+        }
+        return snake.toString();
+    }
+
+    private void writeAndroid(Path image) throws IOException {
+        String name = snakeCase(baseName(image));
+        String fileName = androidLibrary(image);
 
         Map<String, byte[]> classes = new TreeMap<>(dalvikClasses);
         // Attach's libraries all have the same namespace, which AGP refuses for two libraries of one app
@@ -227,13 +281,11 @@ public class MobilePackageFeature implements Feature {
         }
 
         Map<String, byte[]> library = new LinkedHashMap<>();
-        library.put("AndroidManifest.xml", androidManifest(name, androidApi(), permissions, components).getBytes(StandardCharsets.UTF_8));
+        library.put("AndroidManifest.xml", androidManifest(name, androidMinSdk(), permissions, components).getBytes(StandardCharsets.UTF_8));
         library.put("classes.jar", zip(classes));
         library.put("proguard.txt", keepRules(classes.keySet()).append(mergedRules).toString().getBytes(StandardCharsets.UTF_8));
         library.put("jni/arm64-v8a/" + fileName, Files.readAllBytes(image));
-        byte[] aar = zip(library);
-        Files.write(image.resolveSibling(name + ".aar"), aar);
-        writeRepository(image.resolveSibling("repo"), aar);
+        Files.write(image.resolveSibling(name + ".aar"), zip(library));
         Files.writeString(image.resolveSibling("AndroidManifest.xml.sample"), sampleManifest(fileName, classes.containsKey(FX_ACTIVITY + ".class")));
 
         Path directory = image.resolveSibling(name + ".aar.libs");
@@ -347,34 +399,14 @@ public class MobilePackageFeature implements Feature {
         return files;
     }
 
-    // Gradle depends on a local .aar by Maven coordinates
-    private void writeRepository(Path repository, byte[] aar) throws IOException {
-        clear(repository);
-        String coordinates = System.getProperty("mobile.aar.coordinates");
-        if (coordinates == null) {
-            Files.delete(repository);
-            return;
+    // The API level of the NDK compiler the image is linked with
+    private static String androidMinSdk() {
+        String minSdk = System.getProperty("mobile.android.minSdk");
+        if (minSdk == null) {
+            throw new IllegalStateException("The Android library needs -Dmobile.android.minSdk=<the API level of -H:CCompilerPath>"
+                    + " in the image's build arguments");
         }
-        String[] gav = coordinates.split(":");
-        if (gav.length != 3) {
-            throw new IllegalStateException("-Dmobile.aar.coordinates wants group:artifact:version instead of " + coordinates);
-        }
-        StringBuilder pom = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
-                .append("<project xmlns=\"http://maven.apache.org/POM/4.0.0\">\n    <modelVersion>4.0.0</modelVersion>\n")
-                .append("    <groupId>").append(gav[0]).append("</groupId>\n")
-                .append("    <artifactId>").append(gav[1]).append("</artifactId>\n")
-                .append("    <version>").append(gav[2]).append("</version>\n")
-                .append("    <packaging>aar</packaging>\n</project>\n");
-        Path directory = repository.resolve(gav[0].replace('.', '/')).resolve(gav[1]).resolve(gav[2]);
-        Files.createDirectories(directory);
-        Files.write(directory.resolve(gav[1] + "-" + gav[2] + ".aar"), aar);
-        Files.writeString(directory.resolve(gav[1] + "-" + gav[2] + ".pom"), pom);
-    }
-
-    // The API level is in the name of the NDK's compiler, 21 is the lowest one for arm64
-    private static String androidApi() {
-        Matcher api = Pattern.compile("android(\\d+)-clang").matcher(String.valueOf(MobileLinkFeature.optionValue("CCompilerPath")));
-        return api.find() ? api.group(1) : "21";
+        return minSdk;
     }
 
     // Entries without a time, so the same input gives the same file
@@ -394,8 +426,7 @@ public class MobilePackageFeature implements Feature {
 
     private void writeIos(Path image) throws IOException {
         String fileName = image.getFileName().toString();
-        String library = fileName.substring(0, fileName.lastIndexOf('.'));
-        String name = System.getProperty("mobile.ios.framework", frameworkName(library));
+        String name = baseName(image);
         boolean simulator = MobileLinkFeature.osDirectory().equals("ios-simulator");
         Path target = image.getParent();
 
@@ -408,7 +439,7 @@ public class MobilePackageFeature implements Feature {
         Path headers = framework.resolve("Headers");
         write(headers.resolve("graal_isolate.h"), Files.readAllBytes(target.resolve("graal_isolate.h")));
         // A framework module resolves the sibling header only with quotes
-        Files.writeString(headers.resolve(library + ".h"), Files.readString(target.resolve(library + ".h"))
+        Files.writeString(headers.resolve(name + ".h"), Files.readString(target.resolve(name + ".h"))
                 .replace("#include <graal_isolate.h>", "#include \"graal_isolate.h\""));
         Map<String, byte[]> included = new TreeMap<>();
         sources.values().forEach(files -> files.forEach((path, content) -> {
@@ -419,7 +450,7 @@ public class MobilePackageFeature implements Feature {
         for (Map.Entry<String, byte[]> header : included.entrySet()) {
             write(headers.resolve(header.getKey()), header.getValue());
         }
-        StringBuilder modules = new StringBuilder("framework module ").append(name).append(" {\n    header \"").append(library).append(".h\"\n");
+        StringBuilder modules = new StringBuilder("framework module ").append(name).append(" {\n    header \"").append(name).append(".h\"\n");
         included.keySet().forEach(header -> modules.append("    header \"").append(header).append("\"\n"));
         write(framework.resolve("Modules").resolve("module.modulemap"), modules.append("    export *\n}\n").toString().getBytes(StandardCharsets.UTF_8));
         Files.writeString(framework.resolve("Info.plist"), frameworkPlist(name, simulator ? "iPhoneSimulator" : "iPhoneOS"));
@@ -433,12 +464,6 @@ public class MobilePackageFeature implements Feature {
         Path directory = target.resolve("mobile").resolve("ios");
         clear(directory);
         Files.writeString(directory.resolve("Info.plist.sample"), infoPlist(fileName, fragments));
-    }
-
-    // libsampler to Sampler, -Dmobile.ios.framework names another
-    private static String frameworkName(String library) {
-        String name = library.substring(library.startsWith("lib") ? 3 : 0);
-        return Character.toUpperCase(name.charAt(0)) + name.substring(1);
     }
 
     private static String frameworkPlist(String name, String platform) {
@@ -464,10 +489,10 @@ public class MobilePackageFeature implements Feature {
                         <string>%2$s</string>
                     </array>
                     <key>MinimumOSVersion</key>
-                    <string>15.0</string>
+                    <string>%3$s</string>
                 </dict>
                 </plist>
-                """.formatted(name, platform);
+                """.formatted(name, platform, MobileLinkFeature.iosMinimum());
     }
 
     // The top-level keys of the modules' Partial-Info.plist by class path entry name, of a key in several the one of

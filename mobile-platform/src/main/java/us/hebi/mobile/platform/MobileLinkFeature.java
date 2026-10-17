@@ -195,7 +195,7 @@ public class MobileLinkFeature implements Feature {
         } else {
             String triple = compilerTriple();
             if (!triple.contains("-ios")) {
-                command.add("--target=arm64-apple-ios15.0");
+                command.add("--target=arm64-apple-ios" + iosMinimum());
             }
             String sdk = triple.endsWith("-simulator") ? "iphonesimulator" : "iphoneos";
             command.addAll(List.of("-isysroot", run(List.of("xcrun", "--sdk", sdk, "--show-sdk-path"))));
@@ -205,6 +205,11 @@ public class MobileLinkFeature implements Feature {
             command.addAll(List.of("-I" + jdk, "-I" + jdk.resolve("darwin")));
         }
         return command;
+    }
+
+    // The lowest iOS the natives and the framework are for, the app's -Dmobile.ios.min
+    static String iosMinimum() {
+        return System.getProperty("mobile.ios.min", "15.0");
     }
 
     static String osDirectory() {

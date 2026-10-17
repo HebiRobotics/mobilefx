@@ -8,8 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		B10000000000000000000001 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000001 /* main.swift */; };
-		B10000000000000000000002 /* ExampleServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002 /* ExampleServices.framework */; };
-		B10000000000000000000003 /* ExampleServices.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002 /* ExampleServices.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		B10000000000000000000002 /* Services.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002 /* Services.framework */; };
+		B10000000000000000000003 /* Services.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002 /* Services.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		B10000000000000000000004 /* MobileFxHost in Frameworks */ = {isa = PBXBuildFile; productRef = B90000000000000000000002 /* MobileFxHost */; };
 /* End PBXBuildFile section */
 
@@ -20,7 +20,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
-				B10000000000000000000003 /* ExampleServices.framework in Embed Frameworks */,
+				B10000000000000000000003 /* Services.framework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -29,7 +29,7 @@
 
 /* Begin PBXFileReference section */
 		B20000000000000000000001 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
-		B20000000000000000000002 /* ExampleServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ExampleServices.framework; path = "../target/$(PLATFORM_NAME)/ExampleServices.framework"; sourceTree = SOURCE_ROOT; };
+		B20000000000000000000002 /* Services.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Services.framework; path = "../target/$(PLATFORM_NAME)/Services.framework"; sourceTree = SOURCE_ROOT; };
 		B20000000000000000000003 /* ServicesHost.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ServicesHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -38,7 +38,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B10000000000000000000002 /* ExampleServices.framework in Frameworks */,
+				B10000000000000000000002 /* Services.framework in Frameworks */,
 				B10000000000000000000004 /* MobileFxHost in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -66,7 +66,7 @@
 		B40000000000000000000003 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				B20000000000000000000002 /* ExampleServices.framework */,
+				B20000000000000000000002 /* Services.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";

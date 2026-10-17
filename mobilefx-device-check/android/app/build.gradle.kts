@@ -12,22 +12,10 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
-        ndk {
-            abiFilters += "arm64-v8a" // the only ABI jdk-mobile-libs builds
-        }
-    }
-
-    buildTypes {
-        release {
-            isMinifyEnabled = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // The debug key, so that the R8 build installs without a keystore. Replace it with yours
-            signingConfig = signingConfigs.getByName("debug")
-        }
     }
 }
 
 dependencies {
-    // mvn -Pandroid package -pl mobilefx-device-check -am writes it: libdevicecheck.so, the modules' Android classes and permissions
-    implementation(files("../../target/devicecheck.aar"))
+    // mvn -Pandroid package -pl mobilefx-device-check -am writes it for app.name DeviceCheck: libdevice_check.so, the modules' Android classes and permissions
+    implementation(files("../../target/device_check.aar"))
 }

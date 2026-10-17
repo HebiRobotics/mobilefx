@@ -12,11 +12,9 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
-        ndk {
-            abiFilters += "arm64-v8a" // the only ABI jdk-mobile-libs builds
-        }
     }
 
+    // The one example with R8, which checks the keep rules of the .aar's proguard.txt
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -28,6 +26,6 @@ android {
 }
 
 dependencies {
-    // mvn -Pandroid package -pl mobilefx-sampler -am writes it: libsampler.so, the modules' Android classes and permissions
+    // mvn -Pandroid package -pl mobilefx-sampler -am writes it for app.name Sampler: libsampler.so, the modules' Android classes and permissions
     implementation(files("../../target/sampler.aar"))
 }

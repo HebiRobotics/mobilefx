@@ -105,6 +105,20 @@ public class MobilePackageFeatureTest {
     }
 
     @Test
+    public void androidNamesAreSnakeCase() {
+        assertEquals("device_check", MobilePackageFeature.snakeCase("DeviceCheck"));
+        assertEquals("hello_fx", MobilePackageFeature.snakeCase("HelloFx"));
+        assertEquals("sampler", MobilePackageFeature.snakeCase("Sampler"));
+        assertEquals("http_server", MobilePackageFeature.snakeCase("HTTPServer"));
+        assertEquals("my_ios_app", MobilePackageFeature.snakeCase("MyIOSApp"));
+        assertEquals("ios", MobilePackageFeature.snakeCase("IOS"));
+        assertEquals("mp3_player", MobilePackageFeature.snakeCase("Mp3Player"));
+        assertEquals("hello2", MobilePackageFeature.snakeCase("Hello2"));
+        assertEquals("hello", MobilePackageFeature.snakeCase("hello"));
+        assertEquals("hello_world", MobilePackageFeature.snakeCase("hello_world"));
+    }
+
+    @Test
     public void keysOfModulesGoIntoTheInfoPlist() {
         Map<String, byte[]> fragments = new TreeMap<>();
         fragments.put("mobile-camera", plist("""

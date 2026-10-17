@@ -12,26 +12,10 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
-        ndk {
-            abiFilters += "arm64-v8a" // the only ABI jdk-mobile-libs builds
-        }
-    }
-
-    buildTypes {
-        release {
-            isMinifyEnabled = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // The debug key, so that the R8 build installs without a keystore. Replace it with yours
-            signingConfig = signingConfigs.getByName("debug")
-        }
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
     }
 }
 
 dependencies {
-    implementation("us.hebi.mobile:mobile-example-hello:1.0-SNAPSHOT")
+    // mvn -Pandroid package -pl mobile-example-hello -am writes it for app.name Hello: libhello.so, the modules' Android classes and permissions
+    implementation(files("../../target/hello.aar"))
 }

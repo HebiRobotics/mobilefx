@@ -12,22 +12,10 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
-        ndk {
-            abiFilters += "arm64-v8a" // the only ABI jdk-mobile-libs builds
-        }
-    }
-
-    buildTypes {
-        release {
-            isMinifyEnabled = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // The debug key, so that the R8 build installs without a keystore. Replace it with yours
-            signingConfig = signingConfigs.getByName("debug")
-        }
     }
 }
 
 dependencies {
-    // mvn -Pandroid package -pl mobilefx-example-hello -am writes it: libhellofx.so, the modules' Android classes and permissions
-    implementation(files("../../target/hellofx.aar"))
+    // mvn -Pandroid package -pl mobilefx-example-hello -am writes it for app.name HelloFx: libhello_fx.so, the modules' Android classes and permissions
+    implementation(files("../../target/hello_fx.aar"))
 }

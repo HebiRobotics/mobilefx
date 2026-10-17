@@ -22,7 +22,7 @@ This is a try-out, not a release. It shows modules that bring native code for OS
 
 `mobilefx-example-services` is a JavaFX app with a page per service module, built and hosted like `mobilefx-example-hello`.
 
-`mobilefx-controls` is a JavaFX library with the look and motion of both platforms, which also runs on the desktop JVM. `MobileTheme.install()` makes the iOS or Android stylesheet the user-agent stylesheet of the whole application, so plain JavaFX controls follow it without app code, and its appearance (system, light or dark) becomes each scene's colour scheme, its animations (system, full, reduced, cross-fade or off) the scene's reduced motion. On the phones an app passes `MobileFxPlatform.darkProperty()` to `MobileTheme.setSystemDark` and `MobileFxPlatform.reducedMotionProperty()` to `MobileTheme.setSystemReducedMotion`, since glass reports no preferences there. Its own controls (shell with tabs, pages and sheets, top bar, rows, switch, pull to refresh, ...) and the motion engine come from Scope Mobile. Its [README](mobilefx-controls/README.md) lists every control with what differs between the two platforms and a few lines of its use. `mobilefx-styles` holds the SCSS of the two stylesheets on top of AtlantaFX, and `mobilefx-sampler` shows every control in both themes, the same app on the phones and in a phone-sized window on the desktop. There it runs as `us.hebi.mobile.ui.sampler.Sampler` from the IDE or with `java -cp` and the module's class path, since a main class that is not an `Application` starts with JavaFX on the class path, and `mvn -Pdesktop package -pl mobilefx-sampler -am` builds it into an executable for the build host, `target/sampler`, with JavaFX linked in by `jfx-static-feature`.
+`mobilefx-controls` is a JavaFX library with the look and motion of both platforms, which also runs on the desktop JVM. `MobileTheme.install()` makes the iOS or Android stylesheet the user-agent stylesheet of the whole application, so plain JavaFX controls follow it without app code, and its appearance (system, light or dark) becomes each scene's colour scheme, its animations (system, full, reduced, cross-fade or off) the scene's reduced motion. On the phones an app passes `MobileFxPlatform.darkProperty()` to `MobileTheme.setSystemDark` and `MobileFxPlatform.reducedMotionProperty()` to `MobileTheme.setSystemReducedMotion`, since glass reports no preferences there. Its own controls (shell with tabs, pages and sheets, top bar, rows, switch, pull to refresh, ...) and the motion engine come from Scope Mobile. Its [README](mobilefx-controls/README.md) lists every control with what differs between the two platforms and a few lines of its use. `mobilefx-styles` holds the SCSS of the two stylesheets on top of AtlantaFX, and `mobilefx-sampler` shows every control in both themes, the same app on the phones and in a phone-sized window on the desktop. There it runs as `us.hebi.mobile.ui.sampler.Sampler` from the IDE or with `java -cp` and the module's class path, since a main class that is not an `Application` starts with JavaFX on the class path, and `mvn -Pdesktop package -pl mobilefx-sampler -am` builds it into an executable for the build host, `target/Sampler`, with JavaFX linked in by `jfx-static-feature`.
 
 These three modules build against JavaFX 27 from Maven Central unless a target profile is active. The iOS theme uses the system font, which is SF on an iPhone. For the same look on a desktop without SF, point `-Dmobile.sampler.fonts` or `MOBILE_SAMPLER_FONTS` at a directory with `SF-Pro-Text-Regular.otf` and `SF-Pro-Text-Semibold.otf` from Apple's fonts (developer.apple.com/fonts, not redistributable), and the sampler and its snapshots use them. The Android theme uses Roboto, the system font on Android, and mobilefx-controls carries a copy (SIL Open Font License) that `MobileTheme` loads on an iPhone or a desktop.
 
@@ -63,7 +63,7 @@ export ANDROID_HOME=/path/to/android-sdk
 mvn package -Pandroid -pl mobile-example-hello -am
 ```
 
-The result is `mobile-example-hello/target/libhello.so` and next to it `mobile-example-hello/target/hello.aar`, an ordinary Android library that contains the image, the Android classes of all modules on the class path, a manifest with their permissions and the name of the library, and a `proguard.txt` that keeps those classes in a build with R8, since native code finds them by name. An app depends on that one file and on nothing else from this repository:
+The result is the image `mobile-example-hello/target/Hello.so`, named by `app.name` in the app's pom, and next to it `mobile-example-hello/target/hello.aar`, an ordinary Android library that contains the image as `libhello.so`, the Android classes of all modules on the class path, a manifest with their permissions and the name of the library, and a `proguard.txt` that keeps those classes in a build with R8, since native code finds them by name. An app depends on that one file and on nothing else from this repository:
 
 ```
 dependencies {
@@ -71,16 +71,9 @@ dependencies {
 }
 ```
 
-The same library is laid out as a Maven repository in `mobile-example-hello/target/repo` under the coordinates of the Maven module. Its pom lists the Android dependencies the modules ask for, so Gradle resolves them with the library, which a file dependency cannot do:
+The app project, its manifest and its signing stay yours. `mobile-example-hello/target/AndroidManifest.xml.sample` is a manifest with the launcher activity that fits the image, to copy once and edit from there. The activity calls `MobileHost.start(this)`, which finds the library name in the manifest of the library.
 
-```
-repositories { maven { url = uri("../target/repo") } }
-dependencies { implementation("us.hebi.mobile:mobile-example-hello:1.0-SNAPSHOT") }
-```
-
-`mobile-example-hello/android` uses the repository and `mobilefx-example-hello/android` the file. The app project, its manifest and its signing stay yours. `mobile-example-hello/target/AndroidManifest.xml.sample` is a manifest with the launcher activity that fits the image, to copy once and edit from there. The activity calls `MobileHost.start(this)`, which finds the library name in the manifest of the library.
-
-Open `mobile-example-hello/android` in Android Studio, or build it from the command line. The release build type of both examples runs R8 and signs with the debug key:
+Open `mobile-example-hello/android` in Android Studio, or build it from the command line. The Gradle projects are Android Studio's template with the `.aar` as their dependency and `minSdk` at `android.api` of the root pom:
 
 ```
 cd mobile-example-hello/android
@@ -129,7 +122,7 @@ The screen reader bridge of `mobilefx-host` (`AccessibleTree` and `ScreenReader`
 
 ## iOS
 
-The library builds on an Apple Silicon Mac with Xcode and Oracle GraalVM 25.4. The `ios` profile builds it for iPhones and `ios-simulator` for the arm64 simulator, each into a framework of its SDK:
+The library builds on an Apple Silicon Mac with Xcode and Oracle GraalVM 25.4. The `ios` profile builds it for iPhones and `ios-simulator` for the arm64 simulator, each into a framework of its SDK, for iOS 15.0 and later, `ios.min.version` of the root pom, which the Xcode projects repeat as their deployment target:
 
 ```
 export JAVA_HOME=/path/to/graalvm-25.4/Contents/Home
@@ -137,7 +130,7 @@ mvn -Pios package -pl mobile-example-hello -am
 mvn -Pios-simulator package -pl mobile-example-hello -am
 ```
 
-That leaves `mobile-example-hello/target/iphoneos/Hello.framework` and `target/iphonesimulator/Hello.framework`, named after the image, `libhello`, unless `-Dmobile.ios.framework` names another. Then open `mobile-example-hello/ios/HelloHost.xcodeproj`, select your team under Signing & Capabilities and run it. The project embeds `../target/$(PLATFORM_NAME)/Hello.framework`, with the same directory in its framework search paths, so it takes the build of the SDK it builds for. A `clean` removes both.
+That leaves `mobile-example-hello/target/iphoneos/Hello.framework` and `target/iphonesimulator/Hello.framework`, named like the image by `app.name` in the app's pom. Then open `mobile-example-hello/ios/HelloHost.xcodeproj`, select your team under Signing & Capabilities and run it. The project embeds `../target/$(PLATFORM_NAME)/Hello.framework`, with the same directory in its framework search paths, so it takes the build of the SDK it builds for. A `clean` removes both.
 
 The Xcode project, its `Info.plist` and the signing stay yours. A module can ask for entries in the app's `Info.plist`, a usage description for example, with a `META-INF/mobile/ios/Partial-Info.plist` in its jar. Each build collects what all modules on the class path ask for in `target/mobile/ios/Info.plist.sample`, which you copy into your project once as the target's `Info.plist` and edit from there, the wording of usage descriptions included. Xcode merges it with the keys that the build settings generate, where the build settings win.
 
@@ -183,4 +176,12 @@ Permissions that Android grants at run time, location or the camera for example,
 
 The convention has no place for an activity, a service or a provider of a module. Such a module ships an `.aar` with a manifest of its own.
 
-The base jar brings its own native-image arguments, so an app passes none for MobileLinkFeature or MobilePackageFeature. The libraries are plain dependencies without target profiles. The app that builds the image has one profile per target, which adds `jdk-mobile-libs` (and for JavaFX `jfx-static-feature` and `jfx-mobile-libs`) and passes what a jar cannot know: the target platform, on Android the NDK's compiler, the SDK and the builder's FFM calling convention, and the simulator's target triple.
+The base jar brings its own native-image arguments, so an app passes none for MobileLinkFeature or MobilePackageFeature. The libraries are plain dependencies without target profiles. The apps that build an image get one profile per target from their parent: `mobile-example-hello` from `mobile-app-parent`, the four JavaFX apps (`mobilefx-example-hello`, `mobilefx-example-services`, `mobilefx-device-check` and `mobilefx-sampler`) from its child `mobilefx-app-parent`. A profile adds `jdk-mobile-libs` (and for JavaFX `jfx-static-feature` and `jfx-mobile-libs`) and passes what a jar cannot know: the target platform, on Android the NDK's compiler, its API level as the library's `minSdk`, the SDK and the builder's FFM calling convention, on iOS the lowest version, and the simulator's target triple. `mobilefx-app-parent` also has the `desktop` profile, which links JavaFX from `jfx-static-libs` into an executable for the build host, `target/<app.name>`. An app's own pom sets its main class and one CamelCase name, `app.name`, which names the image on every target, and every file the host projects use is named after it, so there is nothing to keep in sync by hand. For `DeviceCheck` these are:
+
+| Target | Image in `target/` | For the host project |
+|---|---|---|
+| Android | `DeviceCheck.so` | `device_check.aar`, with the image as `jni/arm64-v8a/libdevice_check.so` and `device_check` as the library name in its manifest |
+| iOS | `DeviceCheck.dylib` | `iphoneos/DeviceCheck.framework`, `iphonesimulator/DeviceCheck.framework` for the simulator |
+| Desktop | `DeviceCheck` (`.exe` on Windows) | |
+
+Android takes the name in snake_case, the convention of its library names: a word starts at an upper-case letter after a lower-case letter or digit, and at the last capital of a run of them, so `HTTPServer` becomes `http_server` and `Mp3Player` `mp3_player`, while a lower-case name stays as it is. The image's soname is set to `lib<snake_case>.so` as well, the file it is stored as, where `jdk-mobile-libs` alone would name it after the image's file.

@@ -10,8 +10,6 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // mvn -Pandroid package -pl mobile-example-hello -am writes it: libhello.so, the modules' Android classes, permissions and dependencies
-        maven { url = uri("../target/repo") }
     }
 }
 rootProject.name = "hello-host"
