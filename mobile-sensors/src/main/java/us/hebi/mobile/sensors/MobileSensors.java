@@ -5,6 +5,7 @@ import org.graalvm.nativeimage.UnmanagedMemory;
 import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import org.graalvm.nativeimage.c.type.VoidPointer;
+import us.hebi.mobile.platform.MobilePlatform.PermissionStatus;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -35,15 +36,14 @@ public final class MobileSensors {
         MAGNETOMETER,
         /** Quaternion w, x, y, z of the rotation from the phone to a gravity aligned frame with arbitrary yaw */
         ORIENTATION,
-        /** [kPa] barometric, in the first value. On iOS about one a second whatever the rate, and none before requestPressurePermission was allowed */
+        /** [kPa] barometric, in the first value. On iOS about one a second whatever the rate, and none before requestMotionPermission was allowed */
         PRESSURE
     }
 
     public interface SampleListener {
 
         /**
-         * @param nanos [ns] the OS's time of the sample on the sensor clock: elapsedRealtimeNanos
-         *              on Android, mach_absolute_time on iOS (stops while asleep)
+         * @param nanos [ns] the OS's time of the sample on MobilePlatform.clockNanos()
          */
         void onSample(long nanos, double a, double b, double c, double d);
 
@@ -99,18 +99,30 @@ public final class MobileSensors {
     }
 
     /**
+     * Whether the pressure may be started, from any thread: Motion and Fitness on iOS, BLOCKED once
+     * the user denied it. Android needs nothing, GRANTED there when the phone has the sensor. DENIED
+     * without one on both
+     */
+    public static PermissionStatus checkMotionPermission() {
+        if (!Platform.includedIn(Platform.IOS.class)) {
+            return isAvailable(Sensor.PRESSURE) ? PermissionStatus.GRANTED : PermissionStatus.DENIED;
+        }
+        return PermissionStatus.values()[motionPermissionNative()];
+    }
+
+    /**
      * Asks the user for what the pressure needs, Motion and Fitness on iOS. Android needs nothing.
      *
-     * @return whether the pressure may be started. Completed already unless the user is asked,
-     * then on a thread of its own
+     * @return GRANTED, otherwise what checkMotionPermission() answers after the question. Completed
+     * already unless the user is asked, then on a thread of its own
      */
-    public static CompletableFuture<Boolean> requestPressurePermission() {
+    public static CompletableFuture<PermissionStatus> requestMotionPermission() {
         if (!Platform.includedIn(Platform.IOS.class)) {
-            return CompletableFuture.completedFuture(isAvailable(Sensor.PRESSURE));
+            return CompletableFuture.completedFuture(checkMotionPermission());
         }
         int state = requestPressureNative();
         if (state >= 0) {
-            return CompletableFuture.completedFuture(state > 0);
+            return CompletableFuture.completedFuture(state > 0 ? PermissionStatus.GRANTED : checkMotionPermission());
         }
         // iOS reports no answer, so this polls until there is one. Rare, once per installation
         return CompletableFuture.supplyAsync(() -> {
@@ -119,10 +131,10 @@ public final class MobileSensors {
                 try {
                     Thread.sleep(REQUEST_POLL_MILLIS);
                 } catch (InterruptedException e) {
-                    return false;
+                    return checkMotionPermission();
                 }
             }
-            return answer > 0;
+            return answer > 0 ? PermissionStatus.GRANTED : checkMotionPermission();
         }, task -> {
             Thread waiting = new Thread(task, "mobile-sensors-request");
             waiting.setDaemon(true);
@@ -186,6 +198,10 @@ public final class MobileSensors {
     // iOS only: 1 allowed, 0 not, -1 while the user has not answered the question it shows
     @CFunction("mobile_sensors_request_pressure")
     private static native int requestPressureNative();
+
+    // iOS only: the ordinal of PermissionStatus without asking, from any thread
+    @CFunction("mobile_sensors_motion_permission")
+    private static native int motionPermissionNative();
 
     private MobileSensors() {
     }

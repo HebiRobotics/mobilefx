@@ -23,12 +23,12 @@ class NetworkPage extends VBox {
         super(24);
         Button acquire = new Button("Take lock");
         acquire.setOnAction(event -> {
-            MobileNetwork.acquireMulticastLock();
+            MobileNetwork.setMulticastEnabled(true);
             say("multicast lock taken");
         });
         Button release = new Button("Release lock");
         release.setOnAction(event -> {
-            MobileNetwork.releaseMulticastLock();
+            MobileNetwork.setMulticastEnabled(false);
             say("multicast lock released");
         });
 

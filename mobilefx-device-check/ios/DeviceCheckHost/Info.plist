@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- What the build settings' INFOPLIST_KEY_ entries cannot say, Xcode merges the two. Text files of other
-     apps open in DeviceCheck, whose open listener gets them as copies -->
+     apps open in DeviceCheck, whose file open listener gets them as copies -->
 <plist version="1.0">
 <dict>
     <key>CFBundleDocumentTypes</key>

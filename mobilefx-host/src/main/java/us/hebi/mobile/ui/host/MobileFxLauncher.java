@@ -19,7 +19,7 @@ public final class MobileFxLauncher {
     /**
      * Sets up glass for the phone and blocks for the lifetime of the application
      */
-    public static void launch(Class<? extends Application> applicationClass) {
+    private static void launch(Class<? extends Application> applicationClass) {
         if (Platform.includedIn(Platform.ANDROID.class)) {
             setAndroidProperties();
             AndroidStageBounds.watch();

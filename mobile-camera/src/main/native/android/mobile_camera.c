@@ -4,7 +4,6 @@
 
 #include <jni.h>
 #include <stdlib.h>
-#include <time.h>
 #include "mobile_platform.h"
 
 // Entry points of the image, whose header does not exist yet when this compiles
@@ -55,8 +54,8 @@ int mobile_camera_is_available(void) {
     return result;
 }
 
-// MobileCamera.start in the image calls this directly. The preview is a view of the activity in
-// front, 0 without one has the image report camera-error -1, which a missing Dalvik does not
+// MobileCamera.startPreview in the image calls this directly. The preview is a view of the activity
+// in front, 0 without one has startPreview return false, which a missing Dalvik does not
 int mobile_camera_start(void) {
     int attached;
     jmethodID id;
@@ -69,7 +68,7 @@ int mobile_camera_start(void) {
     return started;
 }
 
-// MobileCamera.stop in the image calls this directly
+// MobileCamera.stopPreview in the image calls this directly
 void mobile_camera_stop(void) {
     callVoid("stop");
 }
@@ -87,7 +86,7 @@ void mobile_camera_set_preview_bounds(double x, double y, double width, double h
 }
 
 // MobileCamera.startRecording in the image calls this directly. 0 without a running camera has
-// the image report camera-error -1, which a missing Dalvik does not
+// the image report INTERNAL, which a missing Dalvik does not
 int mobile_camera_start_recording(char *path, int fps, int audio) {
     int attached;
     jmethodID id;
@@ -107,13 +106,6 @@ int mobile_camera_start_recording(char *path, int fps, int audio) {
 // MobileCamera.stopRecording in the image calls this directly, blocks until the file is complete
 void mobile_camera_stop_recording(void) {
     callVoid("stopRecording");
-}
-
-// elapsedRealtimeNanos, the base of SENSOR_TIMESTAMP with a REALTIME source
-long long mobile_camera_get_clock_nanos(void) {
-    struct timespec now;
-    clock_gettime(CLOCK_BOOTTIME, &now);
-    return (long long) now.tv_sec * 1000000000LL + now.tv_nsec;
 }
 
 // Called by Dalvik on its camera thread, so env is Dalvik's

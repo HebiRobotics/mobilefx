@@ -100,7 +100,7 @@ public class MobileSampler extends MobileApplication {
             }
         });
 
-        CssReload.start(MobilePlatform.getFilesDirectory().resolve("theme"));
+        CssReload.start(MobilePlatform.getSupportDirectory().resolve("theme"));
         pages.getSelectionModel().select(PagePicker.page(pages, 0));
 
         var scene = root.getScene();

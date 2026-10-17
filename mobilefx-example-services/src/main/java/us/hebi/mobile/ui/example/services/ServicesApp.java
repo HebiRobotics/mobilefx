@@ -47,7 +47,7 @@ public class ServicesApp extends MobileApplication {
         });
         back.setOnAction(event -> show(list));
         // hebiservices: URLs, the scheme of the Android manifest and the Partial-Info.plist, also the one of a start
-        MobilePlatform.addUrlListener(url -> System.out.println("services: url " + url));
+        MobilePlatform.addUrlOpenListener(url -> System.out.println("services: url " + url));
         MobileFxPlatform.setBackHandler(() -> {
             if (page.getChildren().contains(list)) {
                 return false;

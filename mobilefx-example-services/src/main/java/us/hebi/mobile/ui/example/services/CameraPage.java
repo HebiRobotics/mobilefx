@@ -17,7 +17,7 @@ import java.nio.file.Path;
 
 /**
  * mobile-camera: asks for the camera and the microphone, runs the camera with its preview on a
- * grey region of the page and records it into the tmp directory's camera.mp4, with or without
+ * grey region of the page and records it into the temp directory's camera.mp4, with or without
  * audio, showing the count of frame times and the gap between the last two. The camera stops
  * and the file goes when the page leaves the scene.
  *
@@ -29,14 +29,17 @@ class CameraPage extends VBox {
     CameraPage() {
         super(24);
         Button askCamera = new Button("Ask camera");
-        askCamera.setOnAction(event -> MobileCamera.requestCameraPermission().thenAcceptAsync(
-                granted -> say("camera " + (granted ? "allowed" : "denied")), Platform::runLater));
+        askCamera.setOnAction(event -> MobileCamera.requestPermission().thenAcceptAsync(
+                status -> say("camera " + status), Platform::runLater));
         Button askMicrophone = new Button("Ask microphone");
         askMicrophone.setOnAction(event -> MobileCamera.requestMicrophonePermission().thenAcceptAsync(
-                granted -> say("microphone " + (granted ? "allowed" : "denied")), Platform::runLater));
+                status -> say("microphone " + status), Platform::runLater));
         Button start = new Button("Start");
         start.setOnAction(event -> {
-            MobileCamera.start();
+            if (!MobileCamera.startPreview()) {
+                say("camera not started, permission " + MobileCamera.checkPermission());
+                return;
+            }
             running = true;
             placePreview();
             say("camera started");
@@ -45,7 +48,7 @@ class CameraPage extends VBox {
         stop.setOnAction(event -> {
             running = false;
             MobileCamera.stopRecording();
-            MobileCamera.stop();
+            MobileCamera.stopPreview();
             say("camera stopped");
         });
         Button record = new Button("Record");
@@ -73,7 +76,7 @@ class CameraPage extends VBox {
             if (scene == null) {
                 running = false;
                 MobileCamera.stopRecording();
-                MobileCamera.stop();
+                MobileCamera.stopPreview();
                 MobileCamera.setFailureListener(null);
                 try {
                     Files.deleteIfExists(file);
@@ -81,7 +84,7 @@ class CameraPage extends VBox {
                     System.out.println("services: could not remove " + file + ": " + e);
                 }
             } else {
-                MobileCamera.setFailureListener(reason -> Platform.runLater(() -> say("camera failed: " + reason)));
+                MobileCamera.setFailureListener(failure -> say("camera failed: " + failure), Platform::runLater);
             }
         });
     }
@@ -122,7 +125,7 @@ class CameraPage extends VBox {
 
         @Override
         public synchronized void onFrame(MobileCamera.Frame frame) {
-            long nanos = frame.getNanos();
+            long nanos = frame.getClockNanos();
             count++;
             long gapNanos = lastNanos == 0 ? 0 : nanos - lastNanos;
             lastNanos = nanos;
@@ -156,7 +159,7 @@ class CameraPage extends VBox {
 
     private static final long SHOW_INTERVAL_NANOS = 500_000_000L;
 
-    private final Path file = MobilePlatform.getTmpDirectory().resolve("camera.mp4");
+    private final Path file = MobilePlatform.getTempDirectory().resolve("camera.mp4");
     private final Label said = new Label();
     private final Region placeholder = new Region();
     private boolean running;

@@ -7,12 +7,14 @@ import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.MobilePlatform.PermissionStatus;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
 /**
@@ -56,14 +58,49 @@ public final class MobileCamera {
     }
 
     /**
+     * Why the camera stopped delivering or a start or a recording failed. The system's log has the
+     * system's code
+     */
+    public enum Failure {
+
+        /**
+         * The camera is not permitted, on iOS also when the user takes it away while running
+         */
+        PERMISSION_MISSING,
+
+        /**
+         * Another app or a phone call has the camera, on iOS until the session gets it back
+         */
+        IN_USE,
+
+        /**
+         * The camera is gone, on iOS AVErrorDeviceWasDisconnected or AVErrorDeviceNotConnected
+         */
+        DISCONNECTED,
+
+        /**
+         * The system paused the camera: the app in the background or the system under pressure, on
+         * Android also the activity gone or a client of higher priority. Android needs another
+         * startPreview(), iOS resumes on its own
+         */
+        INTERRUPTED,
+
+        /**
+         * Any other error of the system or the module, e.g. a recording without a running camera
+         */
+        INTERNAL
+
+    }
+
+    /**
      * One frame of a recording
      */
     public static final class Frame {
 
         /**
-         * @return [ns] start of exposure on the getClockNanos() clock
+         * @return [ns] start of exposure on MobilePlatform.clockNanos()
          */
-        public long getNanos() {
+        public long getClockNanos() {
             return nanos;
         }
 
@@ -82,66 +119,98 @@ public final class MobileCamera {
     }
 
     /**
+     * Whether the camera may be started, from any thread. BLOCKED on iOS once the user denied it,
+     * as iOS asks only once
+     */
+    public static PermissionStatus checkPermission() {
+        return MobilePlatform.checkAndroidPermission(CAMERA);
+    }
+
+    /**
      * Asks the user for the camera. The system shows its question only the first time.
      *
-     * @return whether the camera may be started. Completed already where nobody is asked,
-     * otherwise on the host's main thread on Android and on a thread of the OS on iOS
+     * @return GRANTED, otherwise what checkPermission() answers after the question. Completed
+     * already where nobody is asked, otherwise on the host's main thread on Android and on a
+     * thread of the OS on iOS
      */
-    public static CompletableFuture<Boolean> requestCameraPermission() {
+    public static CompletableFuture<PermissionStatus> requestPermission() {
         if (Platform.includedIn(Platform.ANDROID.class)) {
-            return MobilePlatform.requestPermissions(CAMERA);
+            return MobilePlatform.requestAndroidPermissions(CAMERA);
         }
         return request(false);
     }
 
     /**
-     * Asks the user for the microphone like requestCameraPermission(), for recordings with audio
+     * Whether recordings may have audio, like checkPermission()
      */
-    public static CompletableFuture<Boolean> requestMicrophonePermission() {
+    public static PermissionStatus checkMicrophonePermission() {
+        return MobilePlatform.checkAndroidPermission(RECORD_AUDIO);
+    }
+
+    /**
+     * Asks the user for the microphone like requestPermission(), for recordings with audio
+     */
+    public static CompletableFuture<PermissionStatus> requestMicrophonePermission() {
         if (Platform.includedIn(Platform.ANDROID.class)) {
-            return MobilePlatform.requestPermissions(RECORD_AUDIO);
+            return MobilePlatform.requestAndroidPermissions(RECORD_AUDIO);
         }
         return request(true);
     }
 
     /**
-     * Runs the back camera and its preview until stop(). Needs the permission, and on Android an
-     * activity in front. The preview is hidden until setPreviewBounds places it.
+     * Runs the back camera and its preview until stopPreview(). The preview is hidden until
+     * setPreviewBounds places it. A start that fails later tells the failure listener.
+     *
+     * @return false without a back camera or the permission, and on Android without an activity
+     * in front, and nothing starts
      */
-    public static void start() {
-        if (startNative() == 0) {
-            failed("camera-error -1");
+    public static boolean startPreview() {
+        if (!isAvailable() || checkPermission() != PermissionStatus.GRANTED) {
+            return false;
         }
+        return startNative() != 0;
     }
 
     /**
      * Does nothing while not running. A recording has to be stopped first
      */
-    public static void stop() {
+    public static void stopPreview() {
         stopNative();
     }
 
     /**
-     * Places the preview above the scene, the whole frame letterboxed. Call after every start(),
-     * and again when the scene's layout or the display's rotation changes.
+     * Places the preview above the scene, the whole frame letterboxed. Call after every
+     * startPreview(), and again when the scene's layout or the display's rotation changes.
      *
-     * @param x     [scene px] like the other three, which are points on iOS and dp on Android
-     * @param width zero hides the preview, as does a zero height
+     * @param x [scene px] like the other three, which are points on iOS and dp on Android
      */
     public static void setPreviewBounds(double x, double y, double width, double height) {
         setPreviewBoundsNative(x, y, width, height);
     }
 
     /**
-     * @param listener hears that the camera stopped delivering or that a start or a recording
-     *                 failed, on whichever thread reports it: "camera-error code" for an error
-     *                 (-1 without a running camera) and "camera-interrupted code" for a phone
-     *                 call or the app in the background, on Android without a code. The codes
-     *                 are the system's or the module's. A running recording still needs
-     *                 stopRecording() to finish its file. Null for none
+     * Hides the preview while the camera keeps running, until setPreviewBounds places it again
      */
-    public static void setFailureListener(Consumer<String> listener) {
-        failureListener = listener;
+    public static void hidePreview() {
+        setPreviewBoundsNative(0, 0, 0, 0);
+    }
+
+    /**
+     * @param listener hears that the camera stopped delivering or that a start or a recording
+     *                 failed. A running recording still needs stopRecording() to finish its
+     *                 file. Replaces the previous one
+     * @param executor runs the listener
+     */
+    public static void setFailureListener(Consumer<Failure> listener, Executor executor) {
+        failureListener = new Registration(listener, Objects.requireNonNull(executor, "executor"));
+    }
+
+    /**
+     * @param listener like the other's, called on whichever thread reports it, a thread of the OS
+     *                 or the caller of startRecording, so it must not block. Null for none
+     */
+    public static void setFailureListener(Consumer<Failure> listener) {
+        failureListener = listener == null ? null : new Registration(listener, null);
     }
 
     /**
@@ -160,7 +229,7 @@ public final class MobileCamera {
             running = startRecordingNative(pathChars.get(), fps, audio ? 1 : 0);
         }
         if (running == 0) {
-            failed("camera-error -1");
+            failed(Failure.INTERNAL);
         }
     }
 
@@ -174,17 +243,16 @@ public final class MobileCamera {
     }
 
     /**
-     * @return [ns] now on the clock of the frame times, which is fixed per system:
-     * mach_absolute_time in ns on iOS and elapsedRealtimeNanos on Android
+     * @return [ns] now on the clock of the frame times, MobilePlatform.clockNanos()
      */
     public static long getClockNanos() {
-        return getClockNanosNative();
+        return MobilePlatform.clockNanos();
     }
 
     // iOS only
-    private static CompletableFuture<Boolean> request(boolean microphone) {
-        CompletableFuture<Boolean> result = new CompletableFuture<>();
-        List<CompletableFuture<Boolean>> requests = microphone ? microphoneRequests : cameraRequests;
+    private static CompletableFuture<PermissionStatus> request(boolean microphone) {
+        CompletableFuture<PermissionStatus> result = new CompletableFuture<>();
+        List<CompletableFuture<PermissionStatus>> requests = microphone ? microphoneRequests : cameraRequests;
         synchronized (requests) {
             requests.add(result);
         }
@@ -228,19 +296,69 @@ public final class MobileCamera {
     // Upcall on whichever thread noticed
     @CEntryPoint(name = "mobile_camera_on_failed")
     static void onFailed(IsolateThread thread, CCharPointer reason) {
-        failed(CTypeConversion.toJavaString(reason));
+        failed(toFailure(CTypeConversion.toJavaString(reason)));
     }
 
-    private static void failed(String reason) {
-        Consumer<String> current = failureListener;
+    // The natives send "camera-error code" and "camera-interrupted code", Android's interruption without one
+    private static Failure toFailure(String reason) {
+        int space = reason.indexOf(' ');
+        String event = space < 0 ? reason : reason.substring(0, space);
+        long code = space < 0 ? 0 : Long.parseLong(reason.substring(space + 1));
+        boolean android = Platform.includedIn(Platform.ANDROID.class);
+        if (event.equals("camera-interrupted")) {
+            // AudioDeviceInUseByAnotherClient (a phone call) and VideoDeviceInUseByAnotherClient
+            return !android && (code == 2 || code == 3) ? Failure.IN_USE : Failure.INTERRUPTED;
+        }
+        if (android) {
+            // ERROR_CAMERA_IN_USE and ERROR_MAX_CAMERAS_IN_USE
+            return code == 1 || code == 2 ? Failure.IN_USE : Failure.INTERNAL;
+        }
+        switch ((int) code) {
+            case -11852: // AVErrorApplicationIsNotAuthorizedToUseDevice
+                return Failure.PERMISSION_MISSING;
+            case -11804: // AVErrorDeviceAlreadyUsedByAnotherSession
+            case -11815: // AVErrorDeviceInUseByAnotherApplication
+                return Failure.IN_USE;
+            case -11808: // AVErrorDeviceWasDisconnected
+            case -11814: // AVErrorDeviceNotConnected
+                return Failure.DISCONNECTED;
+            case -11837: // AVErrorDeviceIsNotAvailableInBackground
+                return Failure.INTERRUPTED;
+            default:
+                return Failure.INTERNAL;
+        }
+    }
+
+    private static void failed(Failure failure) {
+        Registration current = failureListener;
         if (current == null) {
             return;
         }
         try {
-            current.accept(reason);
+            current.deliver(() -> current.listener.accept(failure));
         } catch (Throwable t) {
             t.printStackTrace();
         }
+    }
+
+    private static final class Registration {
+
+        Registration(Consumer<Failure> listener, Executor executor) {
+            this.listener = Objects.requireNonNull(listener, "listener");
+            this.executor = executor;
+        }
+
+        void deliver(Runnable call) {
+            if (executor == null) {
+                call.run();
+            } else {
+                executor.execute(call);
+            }
+        }
+
+        final Consumer<Failure> listener;
+        final Executor executor; // null runs it directly
+
     }
 
     // Upcall of iOS on a queue of AVFoundation, once per requestNative that returned -1
@@ -250,14 +368,16 @@ public final class MobileCamera {
     }
 
     private static void requestAnswered(boolean microphone, boolean granted) {
-        List<CompletableFuture<Boolean>> requests = microphone ? microphoneRequests : cameraRequests;
-        List<CompletableFuture<Boolean>> answered;
+        List<CompletableFuture<PermissionStatus>> requests = microphone ? microphoneRequests : cameraRequests;
+        List<CompletableFuture<PermissionStatus>> answered;
         synchronized (requests) {
             answered = new ArrayList<>(requests);
             requests.clear();
         }
-        for (CompletableFuture<Boolean> request : answered) {
-            request.complete(granted);
+        PermissionStatus status = granted ? PermissionStatus.GRANTED
+                : microphone ? checkMicrophonePermission() : checkPermission();
+        for (CompletableFuture<PermissionStatus> request : answered) {
+            request.complete(status);
         }
     }
 
@@ -265,7 +385,7 @@ public final class MobileCamera {
     @CFunction("mobile_camera_is_available")
     private static native int isAvailableNative();
 
-    // 0 without an activity to show the preview in, which the caller reports
+    // 0 without an activity to show the preview in
     @CFunction("mobile_camera_start")
     private static native int startNative();
 
@@ -284,9 +404,6 @@ public final class MobileCamera {
     @CFunction("mobile_camera_stop_recording")
     private static native void stopRecordingNative();
 
-    @CFunction("mobile_camera_get_clock_nanos")
-    private static native long getClockNanosNative();
-
     // iOS only: the answer when the user decided before, otherwise -1 and onRequestAnswered follows
     @CFunction("mobile_camera_request")
     private static native int requestNative(int microphone);
@@ -296,10 +413,10 @@ public final class MobileCamera {
 
     private static final String CAMERA = "android.permission.CAMERA";
     private static final String RECORD_AUDIO = "android.permission.RECORD_AUDIO";
-    private static final List<CompletableFuture<Boolean>> cameraRequests = new ArrayList<>();
-    private static final List<CompletableFuture<Boolean>> microphoneRequests = new ArrayList<>();
+    private static final List<CompletableFuture<PermissionStatus>> cameraRequests = new ArrayList<>();
+    private static final List<CompletableFuture<PermissionStatus>> microphoneRequests = new ArrayList<>();
     private static volatile RecordingListener recordingListener;
     private static final Frame frame = new Frame(); // the camera's thread
-    private static volatile Consumer<String> failureListener;
+    private static volatile Registration failureListener;
 
 }

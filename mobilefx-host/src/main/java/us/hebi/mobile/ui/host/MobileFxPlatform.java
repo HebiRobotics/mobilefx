@@ -97,7 +97,8 @@ public final class MobileFxPlatform {
      * The finger that JavaFX turns into mouse events, as the system sampled it. The events have no time,
      * whole pixels on Android, and one place where the system took several
      *
-     * @param pressNanos when it went down, on the system's clock for touches, which is not System.nanoTime's
+     * @param pressNanos when it went down, on the system's clock for touches: MobilePlatform.clockNanos() on
+     *                   iOS, SystemClock.uptimeMillis's on Android, which unlike it stops in deep sleep
      * @param liftNanos  when it lifted, 0 while it is down. On Android also 0 if it lifted before another
      *                   finger, which the mouse goes on with
      * @param nanos      when each sample was taken, oldest first: the press and every move since, of a long

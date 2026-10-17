@@ -5,11 +5,14 @@ import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.MobilePlatform.PermissionStatus;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executor;
 
 /**
  * The phone's location while the app is in use, about one fix a second at the best accuracy the
@@ -38,10 +41,9 @@ public final class MobileLocation {
     public static final class Location {
 
         /**
-         * @return [ns] the OS's time of the fix on the sensor clock of mobile-sensors:
-         * elapsedRealtimeNanos on Android, uptime on iOS
+         * @return [ns] the OS's time of the fix on MobilePlatform.clockNanos()
          */
-        public long getNanos() {
+        public long getClockNanos() {
             return nanos;
         }
 
@@ -112,16 +114,16 @@ public final class MobileLocation {
         }
 
         /**
-         * @return [deg] direction of travel clockwise from true north, 0 to 360. The course of
-         * the movement, not where the phone points
+         * @return [deg] direction of travel clockwise from true north, 0 to 360. Not the compass,
+         * where the phone points
          */
-        public double getHeading() {
-            return heading;
+        public double getCourse() {
+            return course;
         }
 
         private Location(long nanos, long utcMillis, double latitude, double longitude, double altitude,
                          double ellipsoidalAltitude, double horizontalAccuracy, double verticalAccuracy,
-                         double speed, double heading) {
+                         double speed, double course) {
             this.nanos = nanos;
             this.utcMillis = utcMillis;
             this.latitude = latitude;
@@ -131,7 +133,7 @@ public final class MobileLocation {
             this.horizontalAccuracy = horizontalAccuracy;
             this.verticalAccuracy = verticalAccuracy;
             this.speed = speed;
-            this.heading = heading;
+            this.course = course;
         }
 
         private final long nanos;
@@ -143,7 +145,7 @@ public final class MobileLocation {
         private final double horizontalAccuracy;
         private final double verticalAccuracy;
         private final double speed;
-        private final double heading;
+        private final double course;
 
     }
 
@@ -156,20 +158,45 @@ public final class MobileLocation {
     }
 
     /**
+     * @return whether the location is switched on in the system's settings, from any thread. Says
+     * nothing about the permission
+     */
+    public static boolean isEnabled() {
+        return isEnabledNative() != 0;
+    }
+
+    /**
+     * Whether the location may be started, from any thread. GRANTED on Android with only the
+     * approximate location allowed. BLOCKED on iOS once the user denied it, as iOS asks only once
+     */
+    public static PermissionStatus checkPermission() {
+        if (!Platform.includedIn(Platform.ANDROID.class)) {
+            return MobilePlatform.checkAndroidPermission(FINE_LOCATION);
+        }
+        if (isGrantedNative() != 0) {
+            return PermissionStatus.GRANTED;
+        }
+        return MobilePlatform.checkAndroidPermission(FINE_LOCATION) == PermissionStatus.BLOCKED
+                || MobilePlatform.checkAndroidPermission(COARSE_LOCATION) == PermissionStatus.BLOCKED
+                ? PermissionStatus.BLOCKED : PermissionStatus.DENIED;
+    }
+
+    /**
      * Asks the user for the location while the app is in use. The system shows its question only
      * the first time. Android counts the approximate location as allowed, and asks for the precise
      * one again while only that is granted.
      *
-     * @return whether the location may be started. On Android completed already where nobody is
+     * @return GRANTED, also with only the approximate location on Android, otherwise what
+     * checkPermission() answers after the question. On Android completed already where nobody is
      * asked, otherwise and on iOS on the host's main thread
      */
-    public static CompletableFuture<Boolean> requestPermission() {
+    public static CompletableFuture<PermissionStatus> requestPermission() {
         if (Platform.includedIn(Platform.ANDROID.class)) {
-            // false with only the approximate one of the two granted
-            return MobilePlatform.requestPermissions(FINE_LOCATION, COARSE_LOCATION)
-                    .thenApply(both -> both || isGrantedNative() != 0);
+            // not GRANTED with only the approximate one of the two granted
+            return MobilePlatform.requestAndroidPermissions(FINE_LOCATION, COARSE_LOCATION)
+                    .thenApply(both -> both == PermissionStatus.GRANTED || isGrantedNative() != 0 ? PermissionStatus.GRANTED : both);
         }
-        CompletableFuture<Boolean> result = new CompletableFuture<>();
+        CompletableFuture<PermissionStatus> result = new CompletableFuture<>();
         synchronized (requests) {
             requests.add(result);
         }
@@ -178,22 +205,49 @@ public final class MobileLocation {
     }
 
     /**
-     * Starts the fixes, or changes the listener while they run. Without the permission nothing
-     * arrives, and a start after it was granted is needed.
-     *
-     * @param listener called on the OS's thread for locations, the main thread on both systems,
-     *                 so it must not block
+     * @param listener called with each fix while started
+     * @param executor runs the listener
      */
-    public static void start(LocationListener listener) {
-        MobileLocation.listener = Objects.requireNonNull(listener, "listener");
-        startNative();
+    public static void addListener(LocationListener listener, Executor executor) {
+        listeners.add(new Registration(listener, Objects.requireNonNull(executor, "executor")));
     }
 
     /**
-     * Does nothing while not running. A fix that is on its way may still reach the listener
+     * @param listener called on the OS's thread for locations, the main thread on both systems,
+     *                 so it must not block
+     */
+    public static void addListener(LocationListener listener) {
+        listeners.add(new Registration(listener, null));
+    }
+
+    public static void removeListener(LocationListener listener) {
+        for (Registration registration : listeners) {
+            if (registration.listener.equals(listener)) {
+                listeners.remove(registration);
+                return;
+            }
+        }
+    }
+
+    /**
+     * Starts the fixes for the listeners, also while they run. A start after the permission was
+     * granted or the location switched on is needed.
+     *
+     * @return false when the location is not available, switched off or not permitted, and
+     * nothing starts
+     */
+    public static boolean start() {
+        if (!isAvailable() || !isEnabled() || checkPermission() != PermissionStatus.GRANTED) {
+            return false;
+        }
+        startNative();
+        return true;
+    }
+
+    /**
+     * Does nothing while not running. A fix that is on its way may still reach the listeners
      */
     public static void stop() {
-        listener = null;
         stopNative();
     }
 
@@ -201,36 +255,62 @@ public final class MobileLocation {
     @CEntryPoint(name = "mobile_location_on_location")
     static void onLocation(IsolateThread thread, long nanos, long utcMillis, double latitude, double longitude,
                            double altitude, double ellipsoidalAltitude, double horizontalAccuracy,
-                           double verticalAccuracy, double speed, double heading) {
-        LocationListener current = listener;
-        if (current == null) {
+                           double verticalAccuracy, double speed, double course) {
+        if (listeners.isEmpty()) {
             return;
         }
-        try {
-            current.onLocation(new Location(nanos, utcMillis, latitude, longitude, altitude, ellipsoidalAltitude,
-                    horizontalAccuracy, verticalAccuracy, speed, heading));
-        } catch (Throwable t) {
-            // the OS's thread has no Java frame below to catch it
-            t.printStackTrace();
+        Location fix = new Location(nanos, utcMillis, latitude, longitude, altitude, ellipsoidalAltitude,
+                horizontalAccuracy, verticalAccuracy, speed, course);
+        for (Registration registration : listeners) {
+            try {
+                registration.deliver(() -> registration.listener.onLocation(fix));
+            } catch (Throwable t) {
+                // the OS's thread has no Java frame below to catch it
+                t.printStackTrace();
+            }
         }
+    }
+
+    private static final class Registration {
+
+        Registration(LocationListener listener, Executor executor) {
+            this.listener = Objects.requireNonNull(listener, "listener");
+            this.executor = executor;
+        }
+
+        void deliver(Runnable call) {
+            if (executor == null) {
+                call.run();
+            } else {
+                executor.execute(call);
+            }
+        }
+
+        final LocationListener listener;
+        final Executor executor; // null runs it directly
+
     }
 
     // Upcall on the main thread of iOS, once per requestNative
     @CEntryPoint(name = "mobile_location_on_request_answered")
     static void onRequestAnswered(IsolateThread thread, int granted) {
-        List<CompletableFuture<Boolean>> answered;
+        List<CompletableFuture<PermissionStatus>> answered;
         synchronized (requests) {
             answered = new ArrayList<>(requests);
             requests.clear();
         }
-        for (CompletableFuture<Boolean> request : answered) {
-            request.complete(granted != 0);
+        PermissionStatus status = granted != 0 ? PermissionStatus.GRANTED : checkPermission();
+        for (CompletableFuture<PermissionStatus> request : answered) {
+            request.complete(status);
         }
     }
 
     // see src/main/native/android/mobile_location.c and ios/mobile_location.m
     @CFunction("mobile_location_is_available")
     private static native int isAvailableNative();
+
+    @CFunction("mobile_location_is_enabled")
+    private static native int isEnabledNative();
 
     @CFunction("mobile_location_start")
     private static native void startNative();
@@ -251,7 +331,7 @@ public final class MobileLocation {
 
     private static final String FINE_LOCATION = "android.permission.ACCESS_FINE_LOCATION";
     private static final String COARSE_LOCATION = "android.permission.ACCESS_COARSE_LOCATION";
-    private static final List<CompletableFuture<Boolean>> requests = new ArrayList<>();
-    private static volatile LocationListener listener;
+    private static final List<CompletableFuture<PermissionStatus>> requests = new ArrayList<>();
+    private static final List<Registration> listeners = new CopyOnWriteArrayList<>();
 
 }

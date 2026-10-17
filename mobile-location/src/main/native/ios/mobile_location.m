@@ -75,6 +75,11 @@ int mobile_location_is_available(void) {
     return 1;
 }
 
+// The class method, from any thread
+int mobile_location_is_enabled(void) {
+    return CLLocationManager.locationServicesEnabled;
+}
+
 void mobile_location_request(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         createLocationManager();

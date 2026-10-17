@@ -6,7 +6,7 @@
 
 static jclass dalvikNetworkClass; // a global ref in Dalvik
 
-// MobileNetwork.acquireMulticastLock and releaseMulticastLock in the image call this directly
+// MobileNetwork.setMulticastEnabled in the image calls this directly
 void mobile_network_set_multicast_lock(int held) {
     if (dalvikNetworkClass == NULL) {
         dalvikNetworkClass = mobile_platform_load_dalvik_class("us.hebi.mobile.network.android.DalvikNetwork");

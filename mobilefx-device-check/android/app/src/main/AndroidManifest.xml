@@ -17,7 +17,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Open with and Share of text files, which DeviceCheck's open listener gets as copies. They need
+            <!-- Open with and Share of text files, which DeviceCheck's file open listener gets as copies. They need
                  the singleTask above, or a second FxActivity would start in the other app's task -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

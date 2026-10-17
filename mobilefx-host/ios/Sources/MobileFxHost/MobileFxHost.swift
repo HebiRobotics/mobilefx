@@ -7,8 +7,8 @@ import UIKit
 ///
 /// and its Info.plist needs a scene manifest (INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES),
 /// one scene, the host refuses a second window.
-/// Files of the document types that the Info.plist lists go to the open listeners of MobilePlatform,
-/// URLs of its custom schemes and universal links of its associated domains to the URL listeners.
+/// Files of the document types that the Info.plist lists go to the file open listeners of MobilePlatform,
+/// URLs of its custom schemes and universal links of its associated domains to the URL open listeners.
 /// The entry points are found by name in the frameworks the app embeds, so the host fits every image
 /// that contains mobilefx-host.
 public enum MobileFxHost {
@@ -56,7 +56,7 @@ public enum MobileFxHost {
         launcher.start()
     }
 
-    // Files another app opened this one with, which MobilePlatform's open listeners get as copies
+    // Files another app opened this one with, which MobilePlatform's file open listeners get as copies
     fileprivate static func opened(_ contexts: Set<UIOpenURLContext>) {
         if contexts.isEmpty {
             return
@@ -67,7 +67,7 @@ public enum MobileFxHost {
         }
     }
 
-    // A universal link, which goes to the URL listeners of MobilePlatform as a custom scheme's URL does
+    // A universal link, which goes to the URL open listeners of MobilePlatform as a custom scheme's URL does
     fileprivate static func continued(_ activity: NSUserActivity) {
         guard activity.activityType == NSUserActivityTypeBrowsingWeb, let url = activity.webpageURL else {
             return

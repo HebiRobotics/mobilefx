@@ -27,6 +27,19 @@ public final class DalvikLocation {
                 && context.getSystemService(Context.LOCATION_SERVICE) != null;
     }
 
+    // The settings' switch, which isLocationEnabled tells only from Android 9
+    static boolean isEnabled(Context context) {
+        LocationManager manager = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
+        if (manager == null) {
+            return false;
+        }
+        if (Build.VERSION.SDK_INT >= 28) {
+            return manager.isLocationEnabled();
+        }
+        return manager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+                || manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+    }
+
     // Approximate counts, the fused and the network provider work with it
     static boolean isGranted(Context context) {
         return isGranted(context, Manifest.permission.ACCESS_FINE_LOCATION)

@@ -55,7 +55,7 @@ int mobile_files_is_available(void) {
     return result;
 }
 
-// MobileFiles.share in the image calls this directly
+// MobileFiles.shareFiles in the image calls this directly
 void mobile_files_share(char **paths, int count, char *subject) {
     int attached;
     jmethodID id;
@@ -71,7 +71,7 @@ void mobile_files_share(char **paths, int count, char *subject) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// MobileFiles.share of a text in the image calls this directly
+// MobileFiles.shareText in the image calls this directly
 void mobile_files_share_text(char *text, char *subject) {
     int attached;
     jmethodID id;
@@ -87,7 +87,7 @@ void mobile_files_share_text(char *text, char *subject) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// MobileFiles.pick in the image calls this directly
+// MobileFiles.pickFiles in the image calls this directly
 int mobile_files_pick(char *directory, char **extensions, int count, long long request) {
     int attached;
     jmethodID id;

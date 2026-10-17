@@ -4,6 +4,7 @@
 #import <UIKit/UIKit.h>
 #import <AudioToolbox/AudioToolbox.h>
 #import <objc/message.h>
+#include <mach/mach_time.h>
 #include <sys/sysctl.h>
 #include "mobile_platform_isolate.h"
 
@@ -154,7 +155,7 @@ static void observePower(NSNotificationName name) {
 
 // MobilePlatform.Haptic's ordinals
 enum { HAPTIC_TAP, HAPTIC_SELECTION, HAPTIC_LONG_PRESS, HAPTIC_THRESHOLD, HAPTIC_TOGGLE_ON, HAPTIC_TOGGLE_OFF, HAPTIC_SUCCESS,
-    HAPTIC_ERROR };
+    HAPTIC_ERROR, HAPTIC_VIBRATE };
 
 // Main thread only, kept prepared so the next one plays without the engine's wake up delay
 static UIImpactFeedbackGenerator *lightGenerator;
@@ -162,9 +163,9 @@ static UIImpactFeedbackGenerator *mediumGenerator;
 static UISelectionFeedbackGenerator *selectionGenerator;
 static UINotificationFeedbackGenerator *notificationGenerator;
 
-// MobilePlatform.haptic and vibrate (-1) in the image call this directly
+// MobilePlatform.haptic in the image calls this directly
 void mobile_platform_haptic(int kind) {
-    if (kind < 0) {
+    if (kind == HAPTIC_VIBRATE) {
         AudioServicesPlaySystemSound(kSystemSoundID_Vibrate);
         return;
     }
@@ -204,6 +205,16 @@ void mobile_platform_haptic(int kind) {
     });
 }
 
+// MobilePlatform.clockNanos in the image calls this directly: mach_absolute_time in ns, the host
+// time clock that stamps capture buffers, CMLogItem and UITouch
+long long mobile_platform_clock_nanos(void) {
+    static mach_timebase_info_data_t timebase;
+    if (timebase.denom == 0) {
+        mach_timebase_info(&timebase);
+    }
+    return (long long) ((__int128) mach_absolute_time() * timebase.numer / timebase.denom);
+}
+
 // MobilePlatform.openAppSettings in the image calls this directly
 void mobile_platform_open_app_settings(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -229,7 +240,7 @@ int mobile_platform_date_time_pattern(int dateStyle, int timeStyle, char *chars,
     }
 }
 
-// MobilePlatform.checkPermission in the image calls this directly, from any thread: the ordinal of its
+// MobilePlatform.checkAndroidPermission in the image calls this directly, from any thread: the ordinal of its
 // PermissionStatus. The classes are looked up by name so that the base links neither AVFoundation nor
 // CoreLocation. An app without them has nothing to ask, as for the names that iOS asks for itself
 int mobile_platform_check_permission(char *name) {

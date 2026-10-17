@@ -29,17 +29,17 @@ class FilesPage extends VBox {
         super(24);
         Button one = new Button("Share file");
         one.setOnAction(event -> {
-            MobileFiles.share(List.of(write("shared.txt")), "A file of the services example");
+            MobileFiles.shareFiles(List.of(write("shared.txt")), "A file of the services example");
             say("shared one file");
         });
         Button two = new Button("Share two");
         two.setOnAction(event -> {
-            MobileFiles.share(List.of(write("shared.txt"), write("shared.csv")), "");
+            MobileFiles.shareFiles(List.of(write("shared.txt"), write("shared.csv")), "");
             say("shared two files");
         });
         Button link = new Button("Share text");
         link.setOnAction(event -> {
-            MobileFiles.share("https://www.hebirobotics.com", "A link of the services example");
+            MobileFiles.shareText("https://www.hebirobotics.com", "A link of the services example");
             say("shared a text");
         });
         Button any = new Button("Pick any");
@@ -60,7 +60,7 @@ class FilesPage extends VBox {
             throw new UncheckedIOException(e);
         }
         say("picker asked for " + (extensions.isEmpty() ? "any document" : extensions));
-        MobileFiles.pick(directory, extensions).thenAccept(copies -> {
+        MobileFiles.pickFiles(directory, extensions).thenAccept(copies -> {
             String thread = Thread.currentThread().getName();
             String text = copies.stream().map(FilesPage::describe).collect(Collectors.joining(", "));
             Platform.runLater(() -> say("picked " + copies.size() + (copies.isEmpty() ? "" : ": " + text) + ", thread " + thread));

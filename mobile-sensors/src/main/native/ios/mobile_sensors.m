@@ -186,3 +186,13 @@ int mobile_sensors_request_pressure(void) {
     });
     return -1;
 }
+
+// What mobile_sensors_request_pressure would find without asking: the ordinal of MobilePlatform.PermissionStatus,
+// 1 (denied) without an altimeter
+int mobile_sensors_motion_permission(void) {
+    if (!CMAltimeter.isRelativeAltitudeAvailable) {
+        return 1;
+    }
+    CMAuthorizationStatus status = CMAltimeter.authorizationStatus;
+    return status == CMAuthorizationStatusAuthorized ? 0 : status == CMAuthorizationStatusNotDetermined ? 1 : 2;
+}

@@ -54,7 +54,7 @@ import java.util.List;
  * Android 15, so the application keeps what matters inside MobileFxPlatform's safe area. It covers the
  * window with the window background of its theme until JavaFX rendered its first frame, as the
  * SurfaceView shows black until then. Files of the VIEW and SEND intent filters that the app gives
- * it go to the open listeners of MobilePlatform, for which it needs the launchMode singleTask: a
+ * it go to the file open listeners of MobilePlatform, for which it needs the launchMode singleTask: a
  * running app then takes them in onNewIntent, in the place of a second activity in the other app's task.
  * While TalkBack runs, the nodes of the scene that ScreenReader in the image sends are virtual views of the surface.
  *

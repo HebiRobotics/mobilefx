@@ -41,7 +41,7 @@ public final class MobilePictures {
      * Shows the system's camera screen over the app, from any thread, and stores the picture the
      * user takes as picture-&lt;epoch millis&gt;.jpg in the directory, next to what is there.
      * On Android an app whose manifest has the camera permission, as with mobile-camera, gets no
-     * screen until that is granted, so it asks with MobileCamera.requestCameraPermission() first.
+     * screen until that is granted, so it asks with MobileCamera.requestPermission() first.
      *
      * @param directory an existing directory of the app
      * @return the picture, completed on the host's main thread. Null when the user took none,

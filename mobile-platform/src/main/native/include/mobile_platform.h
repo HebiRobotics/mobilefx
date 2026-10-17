@@ -28,13 +28,13 @@ graal_isolatethread_t *mobile_platform_start(void);
 #ifdef __OBJC__
 #import <Foundation/Foundation.h>
 
-// Hands a file that another app opened this one with to the image's open listeners, see
-// MobilePlatform.addOpenListener: the URL of a UIOpenURLContext, of a scene's openURLContexts or of its
+// Hands a file that another app opened this one with to the image's file open listeners, see
+// MobilePlatform.addFileOpenListener: the URL of a UIOpenURLContext, of a scene's openURLContexts or of its
 // connection options after a start by the open, with the context's options.openInPlace. Copies the
 // original under its security scope, or moves the copy the system left in Documents/Inbox, into the
-// tmp directory's "opened" and calls the entry point mobile_platform_opened with the result. A URL
+// temp directory's "opened" and calls the entry point mobile_platform_opened with the result. A URL
 // that is no file, of a custom scheme or a universal link's (an NSUserActivity's webpageURL), goes to
-// the URL listeners (MobilePlatform.addUrlListener) as it is. Returns at once, on any thread.
+// the URL open listeners (MobilePlatform.addUrlOpenListener) as it is. Returns at once, on any thread.
 void mobile_platform_open_url(NSURL *url, bool inPlace);
 #endif
 #endif

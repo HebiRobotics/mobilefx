@@ -25,10 +25,10 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 /**
- * What the host app tells the image: where it may write, where its native libraries are, which
- * device and screen it runs on, and whether it is in the foreground. The host's start
- * (MobileHost.start on Android, mobile_platform_start on iOS) creates the isolate and calls
- * mobile_platform_init before any other Java code runs.
+ * What the host app tells the image: where it may write, which device and screen it runs on,
+ * and whether it is in the foreground. The host's start (MobileHost.start on Android,
+ * mobile_platform_start on iOS) creates the isolate and calls mobile_platform_init before any
+ * other Java code runs.
  * <p>
  * The platform's thread, which calls the listeners and completes the futures, is the main thread on
  * both systems: UIKit's on iOS and the app's UI thread on Android. A listener added with an executor
@@ -53,18 +53,34 @@ public final class MobilePlatform {
         }
     }
 
-    /** Thermal states on the scale of iOS's NSProcessInfoThermalState */
-    public static final int THERMAL_NOMINAL = 0, THERMAL_FAIR = 1, THERMAL_SERIOUS = 2, THERMAL_CRITICAL = 3;
+    /**
+     * What getThermalState answers, on the scale of iOS's NSProcessInfoThermalState. Android's
+     * light and moderate are fair, its severe is serious and all above is critical
+     */
+    public enum ThermalState {
+        NOMINAL,
+        FAIR,
+        SERIOUS,
+        CRITICAL;
 
-    public static Path getTmpDirectory() {
-        return tmpDirectory;
+        static ThermalState of(int code) {
+            return values()[code];
+        }
     }
 
     /**
-     * App-private storage that stays, also user.home
+     * App-private storage for temporary files, also java.io.tmpdir: Android's cacheDir, iOS's
+     * NSTemporaryDirectory
      */
-    public static Path getFilesDirectory() {
-        return filesDirectory;
+    public static Path getTempDirectory() {
+        return tempDirectory;
+    }
+
+    /**
+     * App-private storage that stays, also user.home: Android's filesDir, iOS's Library
+     */
+    public static Path getSupportDirectory() {
+        return supportDirectory;
     }
 
     /**
@@ -77,18 +93,10 @@ public final class MobilePlatform {
     /**
      * Storage for the user's files: Documents on iOS, which the Files app shows when the app's
      * Info.plist has UIFileSharingEnabled and LSSupportsOpeningDocumentsInPlace. Android has no
-     * such folder for an app, there it is the files directory
+     * such folder for an app, there it is the support directory
      */
     public static Path getDocumentsDirectory() {
         return documentsDirectory;
-    }
-
-    /**
-     * Where the libraries the host packaged are: the APK's extracted lib directory on Android, the
-     * app's Frameworks directory on iOS
-     */
-    public static Path getNativeLibraryDirectory() {
-        return nativeLibraryDirectory;
     }
 
     public static AppState getAppState() {
@@ -220,19 +228,9 @@ public final class MobilePlatform {
     }
 
     /**
-     * @return [degC] temperature of the battery on Android, NaN on iOS, which does not tell
+     * How far the system is into slowing the phone down for its heat. NOMINAL before Android 10
      */
-    public static double getBatteryTemperature() {
-        return batteryTemperature;
-    }
-
-    /**
-     * How far the system is into slowing the phone down for its heat. Android's light and moderate
-     * are fair, its severe is serious and all above is critical. Nominal before Android 10
-     *
-     * @return THERMAL_NOMINAL to THERMAL_CRITICAL
-     */
-    public static int getThermalState() {
+    public static ThermalState getThermalState() {
         return thermalState;
     }
 
@@ -257,13 +255,6 @@ public final class MobilePlatform {
     }
 
     /**
-     * A light tick under a press. On Android it follows the system's touch feedback setting
-     */
-    public static void tapHaptic() {
-        haptic(Haptic.TAP);
-    }
-
-    /**
      * What a haptic feedback tells, played as the system plays it for its own controls. On Android
      * they follow the system's touch feedback setting and need no VIBRATE permission
      */
@@ -283,7 +274,9 @@ public final class MobilePlatform {
         /** something worked out: UINotificationFeedbackGenerator success, CONFIRM from Android 11 */
         SUCCESS,
         /** something failed: UINotificationFeedbackGenerator error, REJECT from Android 11 */
-        ERROR
+        ERROR,
+        /** a vibration that calls for attention: kSystemSoundID_Vibrate, the short tick of LONG_PRESS on Android */
+        VIBRATE
     }
 
     /**
@@ -294,12 +287,14 @@ public final class MobilePlatform {
     }
 
     /**
-     * A vibration that calls for attention: the system's vibration on iOS. On Android it is the
-     * feedback of a long press, a short tick that needs no VIBRATE permission and follows the
-     * system's touch feedback setting
+     * The OS's monotonic clock that stamps sensor samples, locations and camera frames, and touches
+     * on iOS. Not System.nanoTime's
+     *
+     * @return [ns] now: elapsedRealtimeNanos on Android, which counts deep sleep, and
+     * mach_absolute_time in ns on iOS, which stops while the phone sleeps
      */
-    public static void vibrate() {
-        hapticNative(VIBRATION);
+    public static long clockNanos() {
+        return clockNanosNative();
     }
 
     /**
@@ -357,7 +352,7 @@ public final class MobilePlatform {
     /**
      * Files that another app hands to this one: Open with and Share on Android, Open in and AirDrop
      * on iOS, for the types the app's manifest or Info.plist takes. The host copies each into the
-     * tmp directory's "opened" while the system lets it read the original, under the original's
+     * temp directory's "opened" while the system lets it read the original, under the original's
      * name, so a later file of that name replaces it. Of two that arrive together the second is
      * name-1.pdf. The copy is the listener's to move or delete.
      *
@@ -365,18 +360,18 @@ public final class MobilePlatform {
      *                 one the app was started with, go to that one right here
      * @param executor runs the listener, also for the files that arrived before
      */
-    public static void addOpenListener(Consumer<Path> listener, Executor executor) {
-        addOpenListener(new Registration<>(listener, Objects.requireNonNull(executor, "executor")));
+    public static void addFileOpenListener(Consumer<Path> listener, Executor executor) {
+        addFileOpenListener(new Registration<>(listener, Objects.requireNonNull(executor, "executor")));
     }
 
     /**
-     * @param listener called on the platform's thread, as for addOpenListener(listener, executor)
+     * @param listener called on the platform's thread, as for addFileOpenListener(listener, executor)
      */
-    public static void addOpenListener(Consumer<Path> listener) {
-        addOpenListener(new Registration<>(listener, null));
+    public static void addFileOpenListener(Consumer<Path> listener) {
+        addFileOpenListener(new Registration<>(listener, null));
     }
 
-    private static void addOpenListener(Registration<Consumer<Path>> registration) {
+    private static void addFileOpenListener(Registration<Consumer<Path>> registration) {
         List<Path> waiting;
         synchronized (openedBefore) {
             openListeners.add(registration);
@@ -388,7 +383,7 @@ public final class MobilePlatform {
         }
     }
 
-    public static void removeOpenListener(Consumer<Path> listener) {
+    public static void removeFileOpenListener(Consumer<Path> listener) {
         remove(openListeners, listener);
     }
 
@@ -396,24 +391,24 @@ public final class MobilePlatform {
      * URLs that open the app: one of a custom scheme that the app's Info.plist (CFBundleURLTypes)
      * or its manifest (an intent filter of the activity for VIEW, DEFAULT and BROWSABLE with the
      * scheme) declares, and a universal link or an Android App Link of a domain associated with
-     * the app. Files go to the open listeners.
+     * the app. Files go to the file open listeners.
      *
      * @param listener called with the URL as the system gave it. URLs that arrived before the first
      *                 listener, as the one the app was started with, go to that one right here
      * @param executor runs the listener, also for the URLs that arrived before
      */
-    public static void addUrlListener(Consumer<String> listener, Executor executor) {
-        addUrlListener(new Registration<>(listener, Objects.requireNonNull(executor, "executor")));
+    public static void addUrlOpenListener(Consumer<String> listener, Executor executor) {
+        addUrlOpenListener(new Registration<>(listener, Objects.requireNonNull(executor, "executor")));
     }
 
     /**
-     * @param listener called on the platform's thread, as for addUrlListener(listener, executor)
+     * @param listener called on the platform's thread, as for addUrlOpenListener(listener, executor)
      */
-    public static void addUrlListener(Consumer<String> listener) {
-        addUrlListener(new Registration<>(listener, null));
+    public static void addUrlOpenListener(Consumer<String> listener) {
+        addUrlOpenListener(new Registration<>(listener, null));
     }
 
-    private static void addUrlListener(Registration<Consumer<String>> registration) {
+    private static void addUrlOpenListener(Registration<Consumer<String>> registration) {
         List<String> waiting;
         synchronized (urlsBefore) {
             urlListeners.add(registration);
@@ -425,41 +420,53 @@ public final class MobilePlatform {
         }
     }
 
-    public static void removeUrlListener(Consumer<String> listener) {
+    public static void removeUrlOpenListener(Consumer<String> listener) {
         remove(urlListeners, listener);
     }
 
     /**
-     * Asks the user for Android runtime permissions such as android.permission.CAMERA, which the
-     * app's manifest has to list as well (a module's android-permissions.txt does that). Only
-     * what is not granted yet shows a question, over whichever activity the app has in front.
+     * Asks the user for Android runtime permissions by their manifest strings such as
+     * android.permission.CAMERA, which the app's manifest has to list as well (a module's
+     * android-permissions.txt does that). Only what is not granted yet shows a question, over
+     * whichever activity the app has in front. The services' own requests (MobileCamera,
+     * MobileLocation) take care of iOS as well.
      *
-     * @return whether all are granted now. Without a question it is completed already, otherwise
-     * on the host's main thread. Always true on iOS, which asks when an API is first used
+     * @return GRANTED when all are granted now, otherwise BLOCKED if checkAndroidPermission reads
+     * any of them as blocked, else DENIED. Without a question it is completed already, otherwise on
+     * the host's main thread. GRANTED without asking on iOS, which asks when an API is first used
      */
-    public static CompletableFuture<Boolean> requestPermissions(String... permissions) {
-        CompletableFuture<Boolean> result = new CompletableFuture<>();
+    public static CompletableFuture<PermissionStatus> requestAndroidPermissions(String... permissions) {
         if (!Platform.includedIn(Platform.ANDROID.class)) {
-            result.complete(true);
-            return result;
+            return CompletableFuture.completedFuture(PermissionStatus.GRANTED);
         }
+        CompletableFuture<Boolean> granted = new CompletableFuture<>();
         long request = lastPermissionRequest.incrementAndGet();
-        permissionRequests.put(request, result);
+        permissionRequests.put(request, granted);
         int state;
         try (CTypeConversion.CCharPointerPointerHolder names = CTypeConversion.toCStrings(permissions)) {
             state = requestPermissionsNative(names.get(), permissions.length, request);
         }
         if (state != 0) {
             permissionRequests.remove(request);
-            result.complete(state > 0);
+            granted.complete(state > 0);
         }
-        return result;
+        return granted.thenApply(all -> all ? PermissionStatus.GRANTED : checkAndroidPermissions(permissions));
     }
 
-    /** What checkPermission answers */
+    // BLOCKED if any is, DENIED otherwise, for permissions that are not all granted
+    private static PermissionStatus checkAndroidPermissions(String... permissions) {
+        for (String permission : permissions) {
+            if (checkAndroidPermission(permission) == PermissionStatus.BLOCKED) {
+                return PermissionStatus.BLOCKED;
+            }
+        }
+        return PermissionStatus.DENIED;
+    }
+
+    /** What the permission checks and requests answer */
     public enum PermissionStatus {
         GRANTED,
-        /** not granted, requestPermissions asks the user */
+        /** not granted, a request asks the user */
         DENIED,
         /** not granted and no question shows any more, only the app's page of the settings changes it */
         BLOCKED
@@ -467,15 +474,16 @@ public final class MobilePlatform {
 
     /**
      * Whether the app has a permission, so it can tell a question it may ask again from one that
-     * only openAppSettings leaves to the user. On Android a runtime permission such as
-     * android.permission.CAMERA, which reads as blocked once the user denied a question of
-     * requestPermissions for good. One that was blocked in the system's settings without a question
-     * reads as denied, and a request then completes false without one. iOS takes the same names for
-     * the camera (CAMERA), the microphone (RECORD_AUDIO) and the location (ACCESS_FINE_LOCATION,
-     * ACCESS_COARSE_LOCATION), where not asked yet is denied, and any other name is granted, as
-     * requestPermissions completes. From any thread.
+     * only openAppSettings leaves to the user. On Android a runtime permission by its manifest
+     * string such as android.permission.CAMERA, which reads as blocked once the user denied a
+     * question of requestAndroidPermissions for good. One that was blocked in the system's settings
+     * without a question reads as denied, and a request then completes DENIED without one. iOS takes
+     * the same names for the camera (CAMERA), the microphone (RECORD_AUDIO) and the location
+     * (ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION), where not asked yet is denied, asked and
+     * denied or restricted is blocked as iOS never asks twice, and any other name is granted, as
+     * requestAndroidPermissions completes. From any thread.
      */
-    public static PermissionStatus checkPermission(String permission) {
+    public static PermissionStatus checkAndroidPermission(String permission) {
         Objects.requireNonNull(permission, "permission");
         try (CTypeConversion.CCharPointerHolder name = CTypeConversion.toCString(permission)) {
             return PermissionStatus.values()[checkPermissionNative(name.get())];
@@ -485,15 +493,14 @@ public final class MobilePlatform {
     @CEntryPoint(name = "mobile_platform_init")
     static void init(IsolateThread thread, CCharPointer tmp, CCharPointer files, CCharPointer cache, CCharPointer documents,
                      CCharPointer nativeLibDir) {
-        tmpDirectory = Path.of(CTypeConversion.toJavaString(tmp));
-        filesDirectory = Path.of(CTypeConversion.toJavaString(files));
+        tempDirectory = Path.of(CTypeConversion.toJavaString(tmp));
+        supportDirectory = Path.of(CTypeConversion.toJavaString(files));
         cacheDirectory = Path.of(CTypeConversion.toJavaString(cache));
         documentsDirectory = Path.of(CTypeConversion.toJavaString(documents));
-        nativeLibraryDirectory = Path.of(CTypeConversion.toJavaString(nativeLibDir));
         // Android has no /tmp an app can write. The JDK's temp files keep the value from startup, which
         // System.setProperty does not change
-        SystemPropertiesSupport.singleton().initializeProperty("java.io.tmpdir", tmpDirectory.toString());
-        SystemPropertiesSupport.singleton().initializeProperty("user.home", filesDirectory.toString());
+        SystemPropertiesSupport.singleton().initializeProperty("java.io.tmpdir", tempDirectory.toString());
+        SystemPropertiesSupport.singleton().initializeProperty("user.home", supportDirectory.toString());
         if (Platform.includedIn(Platform.IOS.class)) {
             observe();
         }
@@ -528,12 +535,11 @@ public final class MobilePlatform {
     }
 
     @CEntryPoint(name = "mobile_platform_power")
-    static void power(IsolateThread thread, double batteryPercent, double batteryCelsius, int thermal) {
+    static void power(IsolateThread thread, double batteryPercent, double batteryCelsius, int thermalCode) {
+        ThermalState thermal = ThermalState.of(thermalCode);
         // compare treats NaN as equal to itself
-        boolean changed = Double.compare(batteryPercent, batteryLevel) != 0 || Double.compare(batteryCelsius, batteryTemperature) != 0
-                || thermal != thermalState;
+        boolean changed = Double.compare(batteryPercent, batteryLevel) != 0 || thermal != thermalState;
         batteryLevel = batteryPercent;
-        batteryTemperature = batteryCelsius;
         thermalState = thermal;
         if (changed) {
             for (Registration<Runnable> registration : powerListeners) {
@@ -636,9 +642,13 @@ public final class MobilePlatform {
     @CFunction("mobile_platform_check_permission")
     private static native int checkPermissionNative(CCharPointer name);
 
-    // mobile_platform.c and .m: the ordinal of Haptic or VIBRATION, from any thread
+    // mobile_platform.c and .m: the ordinal of Haptic, from any thread
     @CFunction("mobile_platform_haptic")
     private static native void hapticNative(int kind);
+
+    // mobile_platform.c and .m, from any thread
+    @CFunction("mobile_platform_clock_nanos")
+    private static native long clockNanosNative();
 
     // mobile_platform.c and .m, from any thread
     @CFunction("mobile_platform_open_app_settings")
@@ -659,11 +669,10 @@ public final class MobilePlatform {
     private MobilePlatform() {
     }
 
-    private static volatile Path tmpDirectory;
-    private static volatile Path filesDirectory;
+    private static volatile Path tempDirectory;
+    private static volatile Path supportDirectory;
     private static volatile Path cacheDirectory;
     private static volatile Path documentsDirectory;
-    private static volatile Path nativeLibraryDirectory;
     private static volatile AppState appState = AppState.ACTIVE;
     private static volatile String deviceKind;
     private static volatile String deviceModel;
@@ -677,8 +686,7 @@ public final class MobilePlatform {
     private static volatile boolean reducedMotion;
     private static volatile boolean crossFade;
     private static volatile double batteryLevel = Double.NaN;
-    private static volatile double batteryTemperature = Double.NaN;
-    private static volatile int thermalState = THERMAL_NOMINAL;
+    private static volatile ThermalState thermalState = ThermalState.NOMINAL;
     private static final List<Registration<Runnable>> displayListeners = new CopyOnWriteArrayList<>();
     private static final List<Registration<Consumer<AppState>>> appStateListeners = new CopyOnWriteArrayList<>();
     private static final List<Registration<Runnable>> powerListeners = new CopyOnWriteArrayList<>();
@@ -688,6 +696,5 @@ public final class MobilePlatform {
     private static final List<String> urlsBefore = new ArrayList<>(); // as openedBefore
     private static final Map<Long, CompletableFuture<Boolean>> permissionRequests = new ConcurrentHashMap<>();
     private static final AtomicLong lastPermissionRequest = new AtomicLong();
-    private static final int VIBRATION = -1;
 
 }

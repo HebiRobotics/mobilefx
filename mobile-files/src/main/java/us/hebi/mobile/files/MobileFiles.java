@@ -25,8 +25,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * authority is the application id plus ".mobile.files".
  * <p>
  * Each method names the thread it calls back on, MobilePlatform's class doc has how to move a
- * future to another. In the background Android has no activity to show anything over, share then
- * does nothing and pick completes empty at once.
+ * future to another. In the background Android has no activity to show anything over, a share then
+ * does nothing and pickFiles completes empty at once.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -46,11 +46,11 @@ public final class MobileFiles {
      * tell whether the user sent the files anywhere.
      *
      * @param files   existing files. On Android only ones in the app's data directory, which the
-     *                files, documents, cache and tmp directories of MobilePlatform are in, others
+     *                support, documents, cache and temp directories of MobilePlatform are in, others
      *                reach no receiver. Nothing is shown there while the app has no activity in front
      * @param subject for receivers that have one, mail for example, may be empty
      */
-    public static void share(List<Path> files, String subject) {
+    public static void shareFiles(List<Path> files, String subject) {
         if (files.isEmpty()) {
             return;
         }
@@ -65,12 +65,12 @@ public final class MobileFiles {
     }
 
     /**
-     * Shows the system's share sheet for a text, a link for example, as share does for files. Needs
-     * no provider on Android.
+     * Shows the system's share sheet for a text, a link for example, as shareFiles does for files.
+     * Needs no provider on Android.
      *
      * @param subject for receivers that have one, mail for example, may be empty
      */
-    public static void share(String text, String subject) {
+    public static void shareText(String text, String subject) {
         Objects.requireNonNull(text, "text");
         try (CTypeConversion.CCharPointerHolder textChars = CTypeConversion.toCString(text);
              CTypeConversion.CCharPointerHolder subjectChars = CTypeConversion.toCString(subject == null ? "" : subject)) {
@@ -86,12 +86,13 @@ public final class MobileFiles {
      * @param directory  an existing directory of the app
      * @param extensions without the dot and in any case, "hrdf" for example. Documents with
      *                   another one are not copied, and iOS does not let the user pick them.
-     *                   Empty takes every document
-     * @return the copies, completed on the host's main thread. Empty when the user picked
-     * nothing, and completed already when no picker could be shown, as while another one is up
-     * on iOS
+     *                   An empty list takes any file
+     * @return the copies, completed on the host's main thread and never exceptionally. A document
+     * that could not be copied is left out. Empty on a cancel and when no picker could be shown,
+     * completed already on Android without an activity in front, later on iOS while another
+     * picker is up
      */
-    public static CompletableFuture<List<Path>> pick(Path directory, List<String> extensions) {
+    public static CompletableFuture<List<Path>> pickFiles(Path directory, List<String> extensions) {
         Objects.requireNonNull(directory, "directory");
         String[] wanted = new String[extensions.size()];
         for (int i = 0; i < wanted.length; i++) {

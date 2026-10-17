@@ -8,7 +8,6 @@
 #import <UIKit/UIKit.h>
 #import <AVFoundation/AVFoundation.h>
 #include <dlfcn.h>
-#include <mach/mach_time.h>
 #include <stdio.h>
 #include "mobile_platform.h"
 
@@ -73,15 +72,6 @@ static void sendFailure(const char *event, long code) {
 
 static int64_t toNanos(CMTime time) {
     return (int64_t) ((__int128) time.value * 1000000000 / time.timescale);
-}
-
-// The host time clock that stamps the capture buffers is mach_absolute_time
-static int64_t hostTimeNanos(void) {
-    static mach_timebase_info_data_t timebase;
-    if (timebase.denom == 0) {
-        mach_timebase_info(&timebase);
-    }
-    return (int64_t) ((__int128) mach_absolute_time() * timebase.numer / timebase.denom);
 }
 
 static BOOL loadCoreMedia(void) {
@@ -453,7 +443,7 @@ static void createWriter(NSURL *url, int fps, int rotation, BOOL audio) {
 }
 
 // Without the microphone permission the video has no audio, onStarted says so. 0 before the first
-// start of the camera has the image report camera-error -1
+// start of the camera has the image report INTERNAL
 int mobile_camera_start_recording(char *path, int fps, int audio) {
     // the queues exist from the first start of the camera
     if (captureQueue == nil) {
@@ -527,9 +517,4 @@ void mobile_camera_stop_recording(void) {
             }
         });
     }
-}
-
-// The host time clock that stamps the capture buffers, i.e. mach_absolute_time in ns
-long long mobile_camera_get_clock_nanos(void) {
-    return hostTimeNanos();
 }

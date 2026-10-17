@@ -37,9 +37,9 @@ class SensorsPage extends VBox {
         Button stop = new Button("Stop");
         stop.setOnAction(event -> stop());
         Button pressure = new Button("Ask for pressure");
-        pressure.setOnAction(event -> MobileSensors.requestPressurePermission().thenAcceptAsync(allowed -> {
-            pressure.setText("Pressure: " + (allowed ? "allowed" : "denied"));
-            System.out.println("services: pressure " + allowed);
+        pressure.setOnAction(event -> MobileSensors.requestMotionPermission().thenAcceptAsync(status -> {
+            pressure.setText("Pressure: " + status);
+            System.out.println("services: pressure " + status);
         }, Platform::runLater));
         buttons.getChildren().addAll(stop, pressure);
         getChildren().add(buttons);

@@ -255,14 +255,14 @@ public final class MobileHost {
     }
 
     /**
-     * Hands the files of an intent that another app started an activity with to the open listeners
-     * of MobilePlatform in the image: the data of a VIEW, the streams of a SEND or SEND_MULTIPLE.
+     * Hands the files of an intent that another app started an activity with to the file open
+     * listeners of MobilePlatform in the image: the data of a VIEW, the streams of a SEND or SEND_MULTIPLE.
      * Call after start with getIntent() in onCreate, unless the activity is recreated, and in
-     * onNewIntent. The files are copied into "opened" of the cache directory, the image's tmp
+     * onNewIntent. The files are copied into "opened" of the cache directory, the image's temp
      * directory, on a thread of their own. A copy that still runs when the activity finishes
      * fails, as the permission to read the file ends with the activity. A VIEW of a URL that is no
      * file, of a custom scheme or an App Link that the activity's intent filters take, goes to the
-     * URL listeners of MobilePlatform as it is, on this thread. An intent without either does nothing.
+     * URL open listeners of MobilePlatform as it is, on this thread. An intent without either does nothing.
      */
     public static void opened(Intent intent) {
         if (!started) {
@@ -379,7 +379,7 @@ public final class MobileHost {
         return name == null || name.isEmpty() ? "opened-" + index : name.replace('/', '_');
     }
 
-    // MobilePlatform.requestPermissions in the image, on any of its threads: 1 when all are granted, -1 when
+    // MobilePlatform.requestAndroidPermissions in the image, on any of its threads: 1 when all are granted, -1 when
     // no activity could show the question, 0 when RequestActivity answers later
     static int requestPermissions(String[] permissions, long request) {
         boolean granted = true;
@@ -401,7 +401,7 @@ public final class MobileHost {
         return 0;
     }
 
-    // MobilePlatform.checkPermission in the image, on any of its threads: the ordinal of its PermissionStatus.
+    // MobilePlatform.checkAndroidPermission in the image, on any of its threads: the ordinal of its PermissionStatus.
     // Android tells a permission denied for good only by the rationale it stops asking for, which a permission
     // never asked for lacks as well, so RequestActivity remembers the ones it saw go
     static int checkPermission(String permission) {
@@ -422,7 +422,7 @@ public final class MobileHost {
         app.getSharedPreferences(BLOCKED, Context.MODE_PRIVATE).edit().putBoolean(permission, true).apply();
     }
 
-    // MobilePlatform.haptic (the ordinal of its Haptic) and vibrate (-1) in the image, on any of its threads. A
+    // MobilePlatform.haptic (the ordinal of its Haptic) in the image, on any of its threads. A
     // view's feedback needs no permission, which a Vibrator does
     static void haptic(int kind) {
         final Activity activity = current;
@@ -457,7 +457,8 @@ public final class MobileHost {
                 return android11 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY;
             case 7: // ERROR
                 return android11 ? HapticFeedbackConstants.REJECT : HapticFeedbackConstants.LONG_PRESS;
-            default: // LONG_PRESS and the vibration
+            case 8: // VIBRATE
+            default: // LONG_PRESS
                 return HapticFeedbackConstants.LONG_PRESS;
         }
     }
@@ -559,7 +560,7 @@ public final class MobileHost {
                 Settings.Global.getFloat(app.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1) == 0);
     }
 
-    // The ints of MobilePlatform in the image, iOS's NSProcessInfoThermalState: light and moderate are fair, severe is serious
+    // The ordinals of MobilePlatform.ThermalState in the image, iOS's NSProcessInfoThermalState: light and moderate are fair, severe is serious
     private static int thermalState(int status) {
         switch (status) {
             case PowerManager.THERMAL_STATUS_NONE:

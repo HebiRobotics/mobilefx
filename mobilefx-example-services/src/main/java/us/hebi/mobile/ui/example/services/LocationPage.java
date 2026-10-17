@@ -7,6 +7,7 @@ import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 import us.hebi.mobile.location.MobileLocation;
 import us.hebi.mobile.location.MobileLocation.Location;
+import us.hebi.mobile.location.MobileLocation.LocationListener;
 
 import java.util.Locale;
 
@@ -23,46 +24,54 @@ class LocationPage extends VBox {
         super(24);
         Button ask = new Button("Ask for location");
         ask.setOnAction(event -> MobileLocation.requestPermission().thenAcceptAsync(
-                granted -> say("location " + (granted ? "allowed" : "denied")), Platform::runLater));
+                status -> say("location " + status), Platform::runLater));
         Button start = new Button("Start location");
         start.setOnAction(event -> {
             count = 0;
-            MobileLocation.start(this::onLocation);
-            say("location started");
+            MobileLocation.removeListener(shown);
+            MobileLocation.addListener(shown, Platform::runLater);
+            say(MobileLocation.start() ? "location started" : "location not started, enabled " + MobileLocation.isEnabled()
+                    + ", permission " + MobileLocation.checkPermission());
         });
         Button stop = new Button("Stop location");
         stop.setOnAction(event -> {
-            MobileLocation.stop();
+            stop();
             say("location stopped after " + count + " fixes");
         });
         Button fail = new Button("Throwing listener");
         fail.setOnAction(event -> {
-            MobileLocation.start(fix -> {
-                throw new IllegalStateException("thrown by the listener at " + fix.getNanos());
-            });
-            say("location started with a listener that throws");
+            MobileLocation.removeListener(throwing);
+            MobileLocation.addListener(throwing);
+            say(MobileLocation.start() ? "location started with a listener that throws" : "location not started");
         });
 
         said.setWrapText(true);
-        said.setText(MobileLocation.isAvailable() ? "location available" : "location not available");
+        said.setText((MobileLocation.isAvailable() ? "location available" : "location not available")
+                + (MobileLocation.isEnabled() ? ", on" : ", off"));
         getChildren().addAll(new FlowPane(12, 12, ask, start, stop, fail), said);
         sceneProperty().addListener((property, old, scene) -> {
             if (scene == null) {
-                MobileLocation.stop();
+                stop();
             }
         });
     }
 
-    // The OS's thread
+    private void stop() {
+        MobileLocation.stop();
+        MobileLocation.removeListener(shown);
+        MobileLocation.removeListener(throwing);
+    }
+
+    // The FX thread
     private void onLocation(Location fix) {
         String text = String.format(Locale.ROOT, "fix %.5f %.5f, altitude %.1f m, ellipsoidal %.1f m, accuracy %.1f m "
-                        + "and %.1f m, %.2f m/s heading %.0f deg, %.1f s old, utc %tT, thread %s",
+                        + "and %.1f m, %.2f m/s course %.0f deg, %.1f s old, utc %tT, thread %s",
                 fix.getLatitude(), fix.getLongitude(), fix.getAltitude(), fix.getEllipsoidalAltitude(),
-                fix.getHorizontalAccuracy(), fix.getVerticalAccuracy(), fix.getSpeed(), fix.getHeading(),
+                fix.getHorizontalAccuracy(), fix.getVerticalAccuracy(), fix.getSpeed(), fix.getCourse(),
                 (System.currentTimeMillis() - fix.getUtcMillis()) * 1E-3, fix.getUtcMillis(), Thread.currentThread().getName());
-        long gapMillis = lastNanos == 0 ? 0 : (fix.getNanos() - lastNanos) / 1_000_000;
-        lastNanos = fix.getNanos();
-        Platform.runLater(() -> say(++count + " " + text + ", " + gapMillis + " ms after the one before"));
+        long gapMillis = lastNanos == 0 ? 0 : (fix.getClockNanos() - lastNanos) / 1_000_000;
+        lastNanos = fix.getClockNanos();
+        say(++count + " " + text + ", " + gapMillis + " ms after the one before");
     }
 
     private void say(String text) {
@@ -71,6 +80,10 @@ class LocationPage extends VBox {
     }
 
     private final Label said = new Label();
+    private final LocationListener shown = this::onLocation;
+    private final LocationListener throwing = fix -> {
+        throw new IllegalStateException("thrown by the listener at " + fix.getClockNanos());
+    };
     private int count;
     private long lastNanos;
 

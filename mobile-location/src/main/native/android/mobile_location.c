@@ -55,6 +55,10 @@ int mobile_location_is_available(void) {
     return callBoolean("isAvailable");
 }
 
+int mobile_location_is_enabled(void) {
+    return callBoolean("isEnabled");
+}
+
 int mobile_location_is_granted(void) {
     return callBoolean("isGranted");
 }

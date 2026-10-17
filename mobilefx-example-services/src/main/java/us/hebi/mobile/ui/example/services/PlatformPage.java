@@ -25,12 +25,12 @@ class PlatformPage extends VBox {
         });
 
         Button camera = new Button("Check camera");
-        camera.setOnAction(event -> say("camera " + MobilePlatform.checkPermission(CAMERA)));
+        camera.setOnAction(event -> say("camera " + MobilePlatform.checkAndroidPermission(CAMERA)));
         Button location = new Button("Check location");
-        location.setOnAction(event -> say("location " + MobilePlatform.checkPermission(LOCATION)));
+        location.setOnAction(event -> say("location " + MobilePlatform.checkAndroidPermission(LOCATION)));
         Button ask = new Button("Ask camera");
-        ask.setOnAction(event -> MobilePlatform.requestPermissions(CAMERA).thenAccept(granted -> Platform.runLater(
-                () -> say("asked camera " + granted + ", now " + MobilePlatform.checkPermission(CAMERA)))));
+        ask.setOnAction(event -> MobilePlatform.requestAndroidPermissions(CAMERA).thenAcceptAsync(
+                status -> say("asked camera, " + status), Platform::runLater));
         Button settings = new Button("Settings");
         settings.setOnAction(event -> {
             MobilePlatform.openAppSettings();

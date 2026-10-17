@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 #include <android/log.h>
 #include "mobile_platform_isolate.h"
@@ -145,7 +146,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativePow
     mobile_platform_power(mobile_platform_thread(), batteryPercent, batteryCelsius, thermalState);
 }
 
-// MobilePlatform.requestPermissions in the image calls this directly. The return value is
+// MobilePlatform.requestAndroidPermissions in the image calls this directly. The return value is
 // MobileHost.requestPermissions', -1 also when Dalvik could not be reached
 int mobile_platform_request_permissions(char **names, int count, long long request) {
     int attached;
@@ -168,7 +169,7 @@ int mobile_platform_request_permissions(char **names, int count, long long reque
     return state;
 }
 
-// MobilePlatform.checkPermission in the image calls this directly. The return value is
+// MobilePlatform.checkAndroidPermission in the image calls this directly. The return value is
 // MobileHost.checkPermission's, 1 (denied) also when Dalvik could not be reached
 int mobile_platform_check_permission(char *name) {
     int attached;
@@ -190,7 +191,7 @@ int mobile_platform_check_permission(char *name) {
     return status;
 }
 
-// MobilePlatform.haptic and vibrate in the image call this directly
+// MobilePlatform.haptic in the image calls this directly
 void mobile_platform_haptic(int kind) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
@@ -202,6 +203,13 @@ void mobile_platform_haptic(int kind) {
         (*env)->CallStaticVoidMethod(env, hostClass, method, (jint) kind);
     }
     mobile_platform_detach_dalvik(env, attached);
+}
+
+// MobilePlatform.clockNanos in the image calls this directly: elapsedRealtimeNanos
+long long mobile_platform_clock_nanos(void) {
+    struct timespec now;
+    clock_gettime(CLOCK_BOOTTIME, &now);
+    return (long long) now.tv_sec * 1000000000LL + now.tv_nsec;
 }
 
 // MobilePlatform.openAppSettings in the image calls this directly

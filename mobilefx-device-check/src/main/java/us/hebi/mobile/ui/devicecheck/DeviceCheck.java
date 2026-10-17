@@ -69,9 +69,9 @@ public class DeviceCheck extends Application {
         });
 
         Button location = new Button("Ask for the location");
-        location.setOnAction(event -> MobilePlatform.requestPermissions(LOCATION).thenAcceptAsync(granted -> {
-            location.setText("Location: " + (granted ? "granted" : "denied"));
-            System.out.println("hellofx: location " + granted);
+        location.setOnAction(event -> MobilePlatform.requestAndroidPermissions(LOCATION).thenAcceptAsync(status -> {
+            location.setText("Location: " + status);
+            System.out.println("hellofx: location " + status);
         }, Platform::runLater));
 
         Button documents = new Button("Documents");
@@ -90,12 +90,12 @@ public class DeviceCheck extends Application {
 
         Button tap = new Button("Tap haptic");
         tap.setOnAction(event -> {
-            MobilePlatform.tapHaptic();
+            MobilePlatform.haptic(MobilePlatform.Haptic.TAP);
             say("tap haptic");
         });
         Button vibrate = new Button("Vibrate");
         vibrate.setOnAction(event -> {
-            MobilePlatform.vibrate();
+            MobilePlatform.haptic(MobilePlatform.Haptic.VIBRATE);
             say("vibrate");
         });
 
@@ -122,7 +122,7 @@ public class DeviceCheck extends Application {
         });
 
         // No button: another app opens or shares a text file with this one
-        MobilePlatform.addOpenListener(file -> {
+        MobilePlatform.addFileOpenListener(file -> {
             try {
                 say("opened " + file + ", " + Files.size(file) + " bytes");
             } catch (IOException e) {
@@ -193,8 +193,7 @@ public class DeviceCheck extends Application {
     }
 
     private static String power() {
-        return "battery " + MobilePlatform.getBatteryLevel() + " %, " + MobilePlatform.getBatteryTemperature() + " C, thermal state "
-                + MobilePlatform.getThermalState();
+        return "battery " + MobilePlatform.getBatteryLevel() + " %, thermal state " + MobilePlatform.getThermalState();
     }
 
     private int taps;
