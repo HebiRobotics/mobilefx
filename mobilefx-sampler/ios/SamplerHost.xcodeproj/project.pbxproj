@@ -8,8 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		B10000000000000000000001 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000001 /* main.swift */; };
-		B10000000000000000000002 /* Sampler.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002 /* Sampler.xcframework */; };
-		B10000000000000000000003 /* Sampler.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002 /* Sampler.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		B10000000000000000000002 /* Sampler.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002 /* Sampler.framework */; };
+		B10000000000000000000003 /* Sampler.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002 /* Sampler.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		B10000000000000000000004 /* MobileFxHost in Frameworks */ = {isa = PBXBuildFile; productRef = B90000000000000000000002 /* MobileFxHost */; };
 /* End PBXBuildFile section */
 
@@ -20,7 +20,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
-				B10000000000000000000003 /* Sampler.xcframework in Embed Frameworks */,
+				B10000000000000000000003 /* Sampler.framework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -29,7 +29,7 @@
 
 /* Begin PBXFileReference section */
 		B20000000000000000000001 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
-		B20000000000000000000002 /* Sampler.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Sampler.xcframework; path = ../target/Sampler.xcframework; sourceTree = SOURCE_ROOT; };
+		B20000000000000000000002 /* Sampler.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Sampler.framework; path = "../target/$(PLATFORM_NAME)/Sampler.framework"; sourceTree = SOURCE_ROOT; };
 		B20000000000000000000003 /* SamplerHost.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SamplerHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -38,7 +38,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B10000000000000000000002 /* Sampler.xcframework in Frameworks */,
+				B10000000000000000000002 /* Sampler.framework in Frameworks */,
 				B10000000000000000000004 /* MobileFxHost in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -66,7 +66,7 @@
 		B40000000000000000000003 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				B20000000000000000000002 /* Sampler.xcframework */,
+				B20000000000000000000002 /* Sampler.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -89,7 +89,6 @@
 				B30000000000000000000003 /* Sources */,
 				B30000000000000000000002 /* Frameworks */,
 				B30000000000000000000001 /* Embed Frameworks */,
-				B30000000000000000000006 /* Merge Info.plist Fragments */,
 			);
 			buildRules = (
 			);
@@ -133,25 +132,6 @@
 			);
 		};
 /* End PBXProject section */
-
-/* Begin PBXShellScriptBuildPhase section */
-		B30000000000000000000006 /* Merge Info.plist Fragments */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
-			);
-			name = "Merge Info.plist Fragments";
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "sh \"$SRCROOT/../../mobile-platform/ios/merge-info-plist.sh\" \"$SRCROOT/../target/ios/$PLATFORM_NAME/mobile\"\n";
-		};
-/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		B30000000000000000000003 /* Sources */ = {
@@ -202,7 +182,9 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
+				FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/../target/$(PLATFORM_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SamplerHost/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Mobile Sampler";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -227,7 +209,9 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
+				FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/../target/$(PLATFORM_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SamplerHost/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Mobile Sampler";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

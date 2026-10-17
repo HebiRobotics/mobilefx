@@ -31,6 +31,16 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- The functions a host calls, MobilePackageFeature puts them into the iOS framework -->
+            <resource>
+                <directory>src/main/native/include</directory>
+                <targetPath>META-INF/mobile/ios/include</targetPath>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

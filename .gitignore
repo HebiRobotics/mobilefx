@@ -1,4 +1,5 @@
 target/
+jdk-mobile-libs/
 build/
 .gradle/
 .kotlin/

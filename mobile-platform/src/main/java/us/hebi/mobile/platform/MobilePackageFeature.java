@@ -2,7 +2,12 @@ package us.hebi.mobile.platform;
 
 import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.hosted.Feature;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.xml.sax.SAXException;
 
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -11,6 +16,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -47,8 +53,17 @@ import java.util.zip.ZipOutputStream;
  * repo/                        the same library as a Maven repository. Written when the
  *                              build passes -Dmobile.aar.coordinates=group:artifact:version
  * </pre>
- * On iOS it is mobile/ios/&lt;jar&gt;-Partial-Info.plist for each ios/Partial-Info.plist, in a
- * directory that every build rewrites. The native archives are MobileLinkFeature's.
+ * On iOS it is a framework an Xcode project embeds, for lib&lt;name&gt;.dylib &lt;Name&gt;.framework, or the one
+ * -Dmobile.ios.framework names, in a directory per SDK:
+ * <pre>
+ * iphoneos/&lt;Name&gt;.framework     &lt;Name&gt;, the image as @rpath/&lt;Name&gt;.framework/&lt;Name&gt;
+ * (iphonesimulator/ for the      Headers/, the image's header and every ios/include/*.h
+ * simulator)                     Modules/module.modulemap, the module of those headers
+ *                                Info.plist
+ * mobile/ios/Info.plist.sample   an app Info.plist with the keys of all ios/Partial-Info.plist,
+ *                                to copy once and own from then on
+ * </pre>
+ * The native archives are MobileLinkFeature's.
  * <p>
  * Named in --features, not API.
  *
@@ -66,6 +81,8 @@ public class MobilePackageFeature implements Feature {
     private static final String FX_ACTIVITY = "us/hebi/mobile/ui/host/android/FxActivity";
     private static final String REQUEST_ACTIVITY = "us.hebi.mobile.platform.android.RequestActivity";
     private static final Pattern USES_PERMISSION = Pattern.compile("<uses-permission\\s[^>]*android:name=\"([^\"]+)\"");
+    private static final String IOS_HEADERS = "ios/include/";
+    private static final String PARTIAL_INFO_PLIST = "ios/Partial-Info.plist";
 
     // Class path entry name to its files below META-INF/mobile, aars by their file name
     private final Map<String, Map<String, byte[]>> sources = new LinkedHashMap<>();
@@ -90,7 +107,7 @@ public class MobilePackageFeature implements Feature {
             if (Platform.includedIn(Platform.ANDROID.class)) {
                 writeAndroid(image);
             } else {
-                writeIos(image.getParent().resolve("mobile").resolve("ios"));
+                writeIos(image);
             }
         } catch (IOException ioe) {
             throw new UncheckedIOException("Could not write what the host project of " + image + " needs", ioe);
@@ -310,13 +327,176 @@ public class MobilePackageFeature implements Feature {
         return bytes.toByteArray();
     }
 
-    private void writeIos(Path directory) throws IOException {
-        clear(directory);
-        for (Map.Entry<String, Map<String, byte[]>> source : sources.entrySet()) {
-            byte[] plist = source.getValue().get("ios/Partial-Info.plist");
-            if (plist != null) {
-                write(directory.resolve(source.getKey() + "-Partial-Info.plist"), plist);
+    private void writeIos(Path image) throws IOException {
+        String fileName = image.getFileName().toString();
+        String library = fileName.substring(0, fileName.lastIndexOf('.'));
+        String name = System.getProperty("mobile.ios.framework", frameworkName(library));
+        boolean simulator = MobileLinkFeature.osDirectory().equals("ios-simulator");
+        Path target = image.getParent();
+
+        Path framework = target.resolve(simulator ? "iphonesimulator" : "iphoneos").resolve(name + ".framework");
+        clear(framework);
+        Path binary = framework.resolve(name);
+        Files.copy(image, binary);
+        // Apps find the library as the framework's binary
+        run("install_name_tool", "-id", "@rpath/" + name + ".framework/" + name, binary.toString());
+        Path headers = framework.resolve("Headers");
+        write(headers.resolve("graal_isolate.h"), Files.readAllBytes(target.resolve("graal_isolate.h")));
+        // A framework module resolves the sibling header only with quotes
+        Files.writeString(headers.resolve(library + ".h"), Files.readString(target.resolve(library + ".h"))
+                .replace("#include <graal_isolate.h>", "#include \"graal_isolate.h\""));
+        Map<String, byte[]> included = new TreeMap<>();
+        sources.values().forEach(files -> files.forEach((path, content) -> {
+            if (path.startsWith(IOS_HEADERS) && path.indexOf('/', IOS_HEADERS.length()) < 0 && included.put(path.substring(IOS_HEADERS.length()), content) != null) {
+                throw new IllegalStateException("Two class path entries contain the header " + path);
             }
+        }));
+        for (Map.Entry<String, byte[]> header : included.entrySet()) {
+            write(headers.resolve(header.getKey()), header.getValue());
+        }
+        StringBuilder modules = new StringBuilder("framework module ").append(name).append(" {\n    header \"").append(library).append(".h\"\n");
+        included.keySet().forEach(header -> modules.append("    header \"").append(header).append("\"\n"));
+        write(framework.resolve("Modules").resolve("module.modulemap"), modules.append("    export *\n}\n").toString().getBytes(StandardCharsets.UTF_8));
+        Files.writeString(framework.resolve("Info.plist"), frameworkPlist(name, simulator ? "iPhoneSimulator" : "iPhoneOS"));
+
+        Map<String, byte[]> fragments = new TreeMap<>();
+        sources.forEach((source, files) -> {
+            if (files.containsKey(PARTIAL_INFO_PLIST)) {
+                fragments.put(source, files.get(PARTIAL_INFO_PLIST));
+            }
+        });
+        Path directory = target.resolve("mobile").resolve("ios");
+        clear(directory);
+        Files.writeString(directory.resolve("Info.plist.sample"), infoPlist(fileName, fragments));
+    }
+
+    // libsampler to Sampler, -Dmobile.ios.framework names another
+    private static String frameworkName(String library) {
+        String name = library.substring(library.startsWith("lib") ? 3 : 0);
+        return Character.toUpperCase(name.charAt(0)) + name.substring(1);
+    }
+
+    private static String frameworkPlist(String name, String platform) {
+        return """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+                <plist version="1.0">
+                <dict>
+                    <key>CFBundleExecutable</key>
+                    <string>%1$s</string>
+                    <key>CFBundleIdentifier</key>
+                    <string>us.hebi.mobile.image.%1$s</string>
+                    <key>CFBundleName</key>
+                    <string>%1$s</string>
+                    <key>CFBundlePackageType</key>
+                    <string>FMWK</string>
+                    <key>CFBundleShortVersionString</key>
+                    <string>1.0</string>
+                    <key>CFBundleVersion</key>
+                    <string>1</string>
+                    <key>CFBundleSupportedPlatforms</key>
+                    <array>
+                        <string>%2$s</string>
+                    </array>
+                    <key>MinimumOSVersion</key>
+                    <string>15.0</string>
+                </dict>
+                </plist>
+                """.formatted(name, platform);
+    }
+
+    // The top-level keys of the modules' Partial-Info.plist by class path entry name, of a key in several the one of
+    // the last name. The app's Info.plist is the app author's, this only shows what the modules ask for
+    static String infoPlist(String image, Map<String, byte[]> fragments) {
+        Map<String, Element> entries = new LinkedHashMap<>();
+        fragments.forEach((source, fragment) -> {
+            Element dict = topDict(source + "!" + MOBILE + PARTIAL_INFO_PLIST, fragment);
+            Element key = null;
+            for (Node node = dict.getFirstChild(); node != null; node = node.getNextSibling()) {
+                if (node instanceof Element element) {
+                    if (key == null) {
+                        key = element;
+                    } else {
+                        entries.put(key.getTextContent().strip(), element);
+                        key = null;
+                    }
+                }
+            }
+        });
+        StringBuilder plist = new StringBuilder("""
+                <?xml version="1.0" encoding="UTF-8"?>
+                <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+                <!-- A sample for the app that hosts %s: copy it into the Xcode project once as the target's Info.plist
+                     (INFOPLIST_FILE), from then on it is yours, the wording of the usage descriptions too. Xcode merges it
+                     with the keys the build settings generate. -->
+                <plist version="1.0">
+                <dict>
+                """.formatted(image));
+        entries.forEach((key, value) -> {
+            if (key.endsWith("UsageDescription") && value.getTextContent().isBlank()) {
+                System.out.println("MobilePackageFeature: App Store review rejects the empty " + key + " of a module");
+            }
+            plist.append("    <key>").append(escape(key)).append("</key>\n");
+            appendValue(plist, value, "    ");
+        });
+        return plist.append("</dict>\n</plist>\n").toString();
+    }
+
+    private static Element topDict(String file, byte[] fragment) {
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            // the DOCTYPE names Apple's DTD, which needs no download
+            factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+            Element plist = factory.newDocumentBuilder().parse(new ByteArrayInputStream(fragment)).getDocumentElement();
+            for (Node node = plist.getFirstChild(); node != null; node = node.getNextSibling()) {
+                if (node instanceof Element dict && dict.getTagName().equals("dict")) {
+                    return dict;
+                }
+            }
+        } catch (ParserConfigurationException | SAXException | IOException e) {
+            throw new IllegalStateException(file + " is not a property list", e);
+        }
+        throw new IllegalStateException(file + " has no <dict> of keys for the app's Info.plist");
+    }
+
+    // A value with what it contains, one element per line
+    private static void appendValue(StringBuilder plist, Element value, String indent) {
+        List<Element> children = new ArrayList<>();
+        for (Node node = value.getFirstChild(); node != null; node = node.getNextSibling()) {
+            if (node instanceof Element child) {
+                children.add(child);
+            }
+        }
+        String tag = value.getTagName();
+        if (tag.equals("array") || tag.equals("dict")) {
+            if (children.isEmpty()) {
+                plist.append(indent).append('<').append(tag).append("/>\n");
+                return;
+            }
+            plist.append(indent).append('<').append(tag).append(">\n");
+            children.forEach(child -> appendValue(plist, child, indent + "    "));
+            plist.append(indent).append("</").append(tag).append(">\n");
+        } else if (tag.equals("true") || tag.equals("false")) {
+            plist.append(indent).append('<').append(tag).append("/>\n");
+        } else {
+            plist.append(indent).append('<').append(tag).append('>').append(escape(value.getTextContent())).append("</").append(tag).append(">\n");
+        }
+    }
+
+    private static String escape(String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    private static void run(String... command) throws IOException {
+        Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
+        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();
+        try {
+            if (process.waitFor() != 0) {
+                throw new IOException(String.join(" ", command) + " failed\n" + output);
+            }
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted while running " + command[0], ie);
         }
     }
 

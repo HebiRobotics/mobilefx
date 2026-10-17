@@ -8,8 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* HelloApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* HelloApp.swift */; };
-		A10000000000000000000002 /* Hello.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* Hello.xcframework */; };
-		A10000000000000000000003 /* Hello.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* Hello.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000002 /* Hello.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* Hello.framework */; };
+		A10000000000000000000003 /* Hello.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* Hello.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -19,7 +19,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
-				A10000000000000000000003 /* Hello.xcframework in Embed Frameworks */,
+				A10000000000000000000003 /* Hello.framework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -28,7 +28,7 @@
 
 /* Begin PBXFileReference section */
 		A20000000000000000000001 /* HelloApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelloApp.swift; sourceTree = "<group>"; };
-		A20000000000000000000002 /* Hello.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Hello.xcframework; path = ../target/Hello.xcframework; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000002 /* Hello.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Hello.framework; path = "../target/$(PLATFORM_NAME)/Hello.framework"; sourceTree = SOURCE_ROOT; };
 		A20000000000000000000003 /* HelloHost.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HelloHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -37,7 +37,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000000000000000000002 /* Hello.xcframework in Frameworks */,
+				A10000000000000000000002 /* Hello.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -64,7 +64,7 @@
 		A40000000000000000000003 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				A20000000000000000000002 /* Hello.xcframework */,
+				A20000000000000000000002 /* Hello.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -87,7 +87,6 @@
 				A30000000000000000000003 /* Sources */,
 				A30000000000000000000002 /* Frameworks */,
 				A30000000000000000000001 /* Embed Frameworks */,
-				A30000000000000000000004 /* Merge Info.plist Fragments */,
 			);
 			buildRules = (
 			);
@@ -125,25 +124,6 @@
 			);
 		};
 /* End PBXProject section */
-
-/* Begin PBXShellScriptBuildPhase section */
-		A30000000000000000000004 /* Merge Info.plist Fragments */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
-			);
-			name = "Merge Info.plist Fragments";
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "sh \"$SRCROOT/../../mobile-platform/ios/merge-info-plist.sh\" \"$SRCROOT/../target/ios/$PLATFORM_NAME/mobile\"\n";
-		};
-/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		A30000000000000000000003 /* Sources */ = {
@@ -194,6 +174,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
+				FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/../target/$(PLATFORM_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Hello;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -216,6 +197,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
+				FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/../target/$(PLATFORM_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Hello;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

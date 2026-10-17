@@ -1,5 +1,7 @@
 package us.hebi.mobile.ui.host;
 
+import com.oracle.svm.core.annotate.Substitute;
+import com.oracle.svm.core.annotate.TargetClass;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.geometry.Bounds;
@@ -9,9 +11,13 @@ import javafx.scene.Scene;
 import javafx.stage.Window;
 import org.graalvm.nativeimage.IsolateThread;
 import org.graalvm.nativeimage.PinnedObject;
+import org.graalvm.nativeimage.Platform.ANDROID;
+import org.graalvm.nativeimage.Platform.IOS;
+import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.word.PointerBase;
+import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.ui.host.AccessibleTree.Element;
 
 import java.util.List;
@@ -36,7 +42,7 @@ final class ScreenReader {
             @Override
             public void onChanged(Change<? extends Window> change) {
                 Window.getWindows().removeListener(this);
-                observe();
+                observe0();
             }
         });
     }
@@ -144,7 +150,7 @@ final class ScreenReader {
         // the empty tree too, which a pinned array of no elements has no address for
         char[] chars = encoded.isEmpty() ? new char[1] : encoded.toCharArray();
         try (PinnedObject pinned = PinnedObject.create(chars)) {
-            tree(pinned.addressOfArrayElement(0), encoded.length());
+            tree0(pinned.addressOfArrayElement(0), encoded.length());
         }
     }
 
@@ -188,14 +194,6 @@ final class ScreenReader {
         }
     }
 
-    // mobile_jfx.c and mobile_jfx.m: the host reports whether the reader runs now and from then on each change
-    @CFunction("mobile_jfx_reader_observe")
-    private static native void observe();
-
-    // mobile_jfx.c and mobile_jfx.m: UTF-16, the encoded elements
-    @CFunction("mobile_jfx_reader_tree")
-    private static native void tree(PointerBase chars, int length);
-
     private ScreenReader() {
     }
 
@@ -219,5 +217,32 @@ final class ScreenReader {
     private static boolean scheduled;
     private static String last = "";
     private static int lastPane; // of the first element of the last tree sent, 0 for none
+
+    // ================== NATIVE SECTION ==================
+
+    // The host reports whether the reader runs now and from then on each change
+    private static void observe0() {
+        MobilePlatform.missingNative();
+    }
+
+    // UTF-16, the encoded elements
+    private static void tree0(PointerBase chars, int length) {
+        MobilePlatform.missingNative();
+    }
+
+}
+
+// see src/main/native/android/mobile_jfx.c and ios/mobile_jfx.m
+@Platforms({ANDROID.class, IOS.class})
+@TargetClass(ScreenReader.class)
+final class ScreenReaderSubstitutions {
+
+    @Substitute
+    @CFunction("mobile_jfx_reader_observe")
+    private static native void observe0();
+
+    @Substitute
+    @CFunction("mobile_jfx_reader_tree")
+    private static native void tree0(PointerBase chars, int length);
 
 }

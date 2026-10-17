@@ -67,47 +67,4 @@
         </plugins>
     </build>
 
-    <!-- The feature, archives and mobile classes for the images, the desktop JVM needs none of them -->
-    <profiles>
-        <profile>
-            <id>android</id>
-            <dependencies>
-                <dependency>
-                    <groupId>us.hebi.graalvm</groupId>
-                    <artifactId>jfx-static-feature</artifactId>
-                </dependency>
-                <dependency>
-                    <groupId>us.hebi.graalvm</groupId>
-                    <artifactId>jfx-mobile-libs</artifactId>
-                </dependency>
-            </dependencies>
-        </profile>
-        <profile>
-            <id>ios</id>
-            <dependencies>
-                <dependency>
-                    <groupId>us.hebi.graalvm</groupId>
-                    <artifactId>jfx-static-feature</artifactId>
-                </dependency>
-                <dependency>
-                    <groupId>us.hebi.graalvm</groupId>
-                    <artifactId>jfx-mobile-libs</artifactId>
-                </dependency>
-            </dependencies>
-        </profile>
-        <profile>
-            <id>ios-simulator</id>
-            <dependencies>
-                <dependency>
-                    <groupId>us.hebi.graalvm</groupId>
-                    <artifactId>jfx-static-feature</artifactId>
-                </dependency>
-                <dependency>
-                    <groupId>us.hebi.graalvm</groupId>
-                    <artifactId>jfx-mobile-libs</artifactId>
-                </dependency>
-            </dependencies>
-        </profile>
-    </profiles>
-
 </project>

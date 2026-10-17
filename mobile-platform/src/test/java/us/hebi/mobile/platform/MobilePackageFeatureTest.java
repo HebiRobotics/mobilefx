@@ -2,6 +2,7 @@ package us.hebi.mobile.platform;
 
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -101,6 +102,83 @@ public class MobilePackageFeatureTest {
         IllegalStateException refused = assertThrows(IllegalStateException.class, () -> MobilePackageFeature.applicationChildren("module!file",
                 "<meta-data android:name=\"com.google.ar.core\" android:value=\"optional\" />"));
         assertTrue(refused.getMessage().startsWith("module!file has no <application> ... </application>"), refused.getMessage());
+    }
+
+    @Test
+    public void keysOfModulesGoIntoTheInfoPlist() {
+        Map<String, byte[]> fragments = new TreeMap<>();
+        fragments.put("mobile-camera", plist("""
+                    <key>NSCameraUsageDescription</key>
+                    <string>Shows the camera &amp; records videos.</string>
+                    <key>UIApplicationSceneManifest</key>
+                    <dict>
+                        <key>UIApplicationSupportsMultipleScenes</key>
+                        <false/>
+                        <key>UISceneConfigurations</key>
+                        <dict/>
+                    </dict>
+                """));
+        fragments.put("mobile-pictures", plist("""
+                    <key>NSCameraUsageDescription</key>
+                    <string>Takes pictures.</string>
+                    <key>CFBundleURLTypes</key>
+                    <array>
+                        <dict>
+                            <key>CFBundleURLSchemes</key>
+                            <array>
+                                <string>hebi</string>
+                            </array>
+                        </dict>
+                    </array>
+                """));
+        assertEquals("""
+                <?xml version="1.0" encoding="UTF-8"?>
+                <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+                <!-- A sample for the app that hosts libhello.dylib: copy it into the Xcode project once as the target's Info.plist
+                     (INFOPLIST_FILE), from then on it is yours, the wording of the usage descriptions too. Xcode merges it
+                     with the keys the build settings generate. -->
+                <plist version="1.0">
+                <dict>
+                    <key>NSCameraUsageDescription</key>
+                    <string>Takes pictures.</string>
+                    <key>UIApplicationSceneManifest</key>
+                    <dict>
+                        <key>UIApplicationSupportsMultipleScenes</key>
+                        <false/>
+                        <key>UISceneConfigurations</key>
+                        <dict/>
+                    </dict>
+                    <key>CFBundleURLTypes</key>
+                    <array>
+                        <dict>
+                            <key>CFBundleURLSchemes</key>
+                            <array>
+                                <string>hebi</string>
+                            </array>
+                        </dict>
+                    </array>
+                </dict>
+                </plist>
+                """, MobilePackageFeature.infoPlist("libhello.dylib", fragments));
+    }
+
+    @Test
+    public void fragmentsWithoutDictAreRefused() {
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> MobilePackageFeature.infoPlist("libhello.dylib",
+                Map.of("module", "<plist version=\"1.0\"><array/></plist>".getBytes(StandardCharsets.UTF_8))));
+        assertEquals("module!META-INF/mobile/ios/Partial-Info.plist has no <dict> of keys for the app's Info.plist", refused.getMessage());
+    }
+
+    private static byte[] plist(String keys) {
+        return ("""
+                <?xml version="1.0" encoding="UTF-8"?>
+                <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+                <plist version="1.0">
+                <dict>
+                """ + keys + """
+                </dict>
+                </plist>
+                """).getBytes(StandardCharsets.UTF_8);
     }
 
 }

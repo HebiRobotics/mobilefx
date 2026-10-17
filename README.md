@@ -22,7 +22,7 @@ This is a try-out, not a release. It shows modules that bring native code for OS
 
 `mobilefx-example-services` is a JavaFX app with a page per service module, built and hosted like `mobilefx-example-hello`.
 
-`mobilefx-controls` is a JavaFX library with the look and motion of both platforms, which also runs on the desktop JVM. `MobileTheme.install()` makes the iOS or Android stylesheet the user-agent stylesheet of the whole application, so plain JavaFX controls follow it without app code, and its appearance (system, light or dark) becomes each scene's colour scheme, its animations (system, full, reduced, cross-fade or off) the scene's reduced motion. On the phones an app passes `MobileFxPlatform.darkProperty()` to `MobileTheme.setSystemDark` and `MobileFxPlatform.reducedMotionProperty()` to `MobileTheme.setSystemReducedMotion`, since glass reports no preferences there. Its own controls (shell with tabs, pages and sheets, top bar, rows, switch, pull to refresh, ...) and the motion engine come from Scope Mobile. Its [README](mobilefx-controls/README.md) lists every control with what differs between the two platforms and a few lines of its use. `mobilefx-styles` holds the SCSS of the two stylesheets on top of AtlantaFX, and `mobilefx-sampler` shows every control in both themes, the same app on the phones and in a phone-sized window on the desktop. There it runs as `us.hebi.mobile.ui.sampler.Sampler` from the IDE or with `java -cp` and the module's class path, since a main class that is not an `Application` starts with JavaFX on the class path.
+`mobilefx-controls` is a JavaFX library with the look and motion of both platforms, which also runs on the desktop JVM. `MobileTheme.install()` makes the iOS or Android stylesheet the user-agent stylesheet of the whole application, so plain JavaFX controls follow it without app code, and its appearance (system, light or dark) becomes each scene's colour scheme, its animations (system, full, reduced, cross-fade or off) the scene's reduced motion. On the phones an app passes `MobileFxPlatform.darkProperty()` to `MobileTheme.setSystemDark` and `MobileFxPlatform.reducedMotionProperty()` to `MobileTheme.setSystemReducedMotion`, since glass reports no preferences there. Its own controls (shell with tabs, pages and sheets, top bar, rows, switch, pull to refresh, ...) and the motion engine come from Scope Mobile. Its [README](mobilefx-controls/README.md) lists every control with what differs between the two platforms and a few lines of its use. `mobilefx-styles` holds the SCSS of the two stylesheets on top of AtlantaFX, and `mobilefx-sampler` shows every control in both themes, the same app on the phones and in a phone-sized window on the desktop. There it runs as `us.hebi.mobile.ui.sampler.Sampler` from the IDE or with `java -cp` and the module's class path, since a main class that is not an `Application` starts with JavaFX on the class path, and `mvn -Pdesktop package -pl mobilefx-sampler -am` builds it into an executable for the build host, `target/sampler`, with JavaFX linked in by `jfx-static-feature`.
 
 These three modules build against JavaFX 27 from Maven Central unless a target profile is active. The iOS theme uses the system font, which is SF on an iPhone. For the same look on a desktop without SF, point `-Dmobile.sampler.fonts` or `MOBILE_SAMPLER_FONTS` at a directory with `SF-Pro-Text-Regular.otf` and `SF-Pro-Text-Semibold.otf` from Apple's fonts (developer.apple.com/fonts, not redistributable), and the sampler and its snapshots use them. The Android theme uses Roboto, the system font on Android, and mobilefx-controls carries a copy (SIL Open Font License) that `MobileTheme` loads on an iPhone or a desktop.
 
@@ -129,16 +129,17 @@ The screen reader bridge of `mobilefx-host` (`AccessibleTree` and `ScreenReader`
 
 ## iOS
 
-The library builds on an Apple Silicon Mac with Xcode and Oracle GraalVM 25.4. A script runs the device and simulator builds and wraps them into an XCFramework:
+The library builds on an Apple Silicon Mac with Xcode and Oracle GraalVM 25.4. The `ios` profile builds it for iPhones and `ios-simulator` for the arm64 simulator, each into a framework of its SDK:
 
 ```
 export JAVA_HOME=/path/to/graalvm-25.4/Contents/Home
-mobile-example-hello/ios/build-xcframework.sh
+mvn -Pios package -pl mobile-example-hello -am
+mvn -Pios-simulator package -pl mobile-example-hello -am
 ```
 
-Then open `mobile-example-hello/ios/HelloHost.xcodeproj`, select your team under Signing & Capabilities and run it. The project embeds `mobile-example-hello/target/Hello.xcframework`.
+That leaves `mobile-example-hello/target/iphoneos/Hello.framework` and `target/iphonesimulator/Hello.framework`, named after the image, `libhello`, unless `-Dmobile.ios.framework` names another. Then open `mobile-example-hello/ios/HelloHost.xcodeproj`, select your team under Signing & Capabilities and run it. The project embeds `../target/$(PLATFORM_NAME)/Hello.framework`, with the same directory in its framework search paths, so it takes the build of the SDK it builds for. A `clean` removes both.
 
-The Xcode project, its `Info.plist` and the signing stay yours. A module can ask for entries in the app's `Info.plist`, a usage description for example, with a `META-INF/mobile/ios/Partial-Info.plist` in its jar. The script collects what all modules on the class path ask for in `mobile-example-hello/target/mobile/ios/Info.plist.sample`, which you copy into your project once and edit from there, the wording of usage descriptions included. The example projects show an optional alternative, a Run Script build phase that calls `mobile-platform/ios/merge-info-plist.sh` and adds the keys that the project does not set itself on every build.
+The Xcode project, its `Info.plist` and the signing stay yours. A module can ask for entries in the app's `Info.plist`, a usage description for example, with a `META-INF/mobile/ios/Partial-Info.plist` in its jar. Each build collects what all modules on the class path ask for in `target/mobile/ios/Info.plist.sample`, which you copy into your project once as the target's `Info.plist` and edit from there, the wording of usage descriptions included. Xcode merges it with the keys that the build settings generate, where the build settings win.
 
 ## Calling the library
 
@@ -163,7 +164,7 @@ The host passes the phone's time zone and language the same way, as `user.timezo
 
 ## Native code in a module
 
-A module that wants its natives in the image puts them into `src/main/native/android`, `src/main/native/ios` or `src/main/native/common`. The target profiles of the parent pom run `natives.sh` for every module, which compiles those sources into `META-INF/mobile/<os>/lib<name>.a` in the module's classes, with the artifact id as the name and dashes turned into underscores. An archive that defines `JNI_OnLoad_<name>` becomes a built-in JNI library that Java loads with `System.loadLibrary("<name>")`. On Android the functions in `mobile-platform/src/main/native/include/mobile_platform.h` lead from there to Dalvik and the application Context. The same header has `mobile_platform_thread`, which gives any thread its handle for calls to the image's entry points.
+A module that wants its natives in the image puts them into `src/main/native/android`, `src/main/native/ios` or `src/main/native/common`. The parent pom runs `natives.sh` for every module and every target the host builds, Android on Linux with `ANDROID_NDK_HOME` set and both iOS targets on a Mac, which compiles those sources into `META-INF/mobile/<os>/lib<name>.a` in the module's classes, with the artifact id as the name and dashes turned into underscores. An archive that defines `JNI_OnLoad_<name>` becomes a built-in JNI library that Java loads with `System.loadLibrary("<name>")`. On Android the functions in `mobile-platform/src/main/native/include/mobile_platform.h` lead from there to Dalvik and the application Context. The same header has `mobile_platform_thread`, which gives any thread its handle for calls to the image's entry points.
 
 ## What else a module brings
 
@@ -171,11 +172,12 @@ Beyond its native archive a module carries what each OS needs in one folder, `ME
 dependency delivers all of it. Reflection and resource config stays in the standard `META-INF/native-image/` metadata,
 which native-image reads itself. MobilePackageFeature handles these entries of every jar on the class path:
 
-- `META-INF/mobile/android/classes/` with the classes that run in Dalvik. A module keeps their sources in `src/main/native/android/dalvik`, and the android profile compiles them against `android.jar` at Java 8 level without lambdas. They go into the `classes.jar` of the generated library.
+- `META-INF/mobile/android/classes/` with the classes that run in Dalvik. A module keeps their sources in `src/main/native/android/dalvik`, and the Android natives step compiles them against `android.jar` at Java 8 level without lambdas. They go into the `classes.jar` of the generated library.
 - `META-INF/mobile/android/permissions.txt` with one permission name per line, which become `uses-permission` entries of the generated library's manifest.
 - `META-INF/mobile/android/manifest.xml` with children of `<application>` that the generated library's manifest takes over, a provider that shares files for example.
 - Any `.aar` in the jar. One that has only classes, a manifest and keep rules is merged into the generated library. Others are copied to `target/<name>.aar.libs`, and the app has to depend on them itself.
-- `META-INF/mobile/ios/Partial-Info.plist`, copied to `target/mobile/ios/<jar>-Partial-Info.plist`.
+- `META-INF/mobile/ios/Partial-Info.plist` with keys for the app's `Info.plist`, which go into `target/mobile/ios/Info.plist.sample`. Of a key that several modules set, the one of the last jar name is taken.
+- `META-INF/mobile/ios/include/*.h`, headers for the host that go into the framework and its module, as `mobile_platform.h` of the base does.
 
 The archives of the simulator live in `META-INF/mobile/ios-simulator/`, which simulator builds read in place of `ios`.
 
@@ -183,4 +185,4 @@ Permissions that Android grants at run time, location or the camera for example,
 
 The convention has no place for an activity, a service or a provider of a module. Such a module ships an `.aar` with a manifest of its own.
 
-The base jar brings its own native-image arguments, so an app passes none for MobileLinkFeature or MobilePackageFeature. What stays in the parent pom's profiles is what a jar cannot know: the target platform, the compiler and where the unpacked archives go.
+The base jar brings its own native-image arguments, so an app passes none for MobileLinkFeature or MobilePackageFeature. The libraries are plain dependencies without target profiles. The app that builds the image has one profile per target, which adds `jdk-mobile-libs` (and for JavaFX `jfx-static-feature` and `jfx-mobile-libs`) and passes what a jar cannot know: the target platform, on Android the NDK's compiler and the builder's FFM calling convention, and the simulator's target triple.

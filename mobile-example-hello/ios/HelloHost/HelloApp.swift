@@ -1,7 +1,7 @@
 import SwiftUI
 import Hello
 
-// Shows what the Java code in Hello.xcframework reports about itself and the phone
+// Shows what the Java code in Hello.framework reports about itself and the phone
 @main
 struct HelloApp: App {
     var body: some Scene {

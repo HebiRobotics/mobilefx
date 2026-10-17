@@ -144,7 +144,7 @@ public class MobileLinkFeature implements Feature {
         return name.startsWith("lib") && name.endsWith(".a");
     }
 
-    private static String osDirectory() {
+    static String osDirectory() {
         if (Platform.includedIn(Platform.ANDROID.class)) {
             return "android";
         }
