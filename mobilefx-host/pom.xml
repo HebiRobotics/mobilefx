@@ -27,17 +27,14 @@
         <dependency>
             <groupId>${javafx.group}</groupId>
             <artifactId>javafx-base</artifactId>
-            <classifier>${javafx.classifier}</classifier>
         </dependency>
         <dependency>
             <groupId>${javafx.group}</groupId>
             <artifactId>javafx-graphics</artifactId>
-            <classifier>${javafx.classifier}</classifier>
         </dependency>
         <dependency>
             <groupId>${javafx.group}</groupId>
             <artifactId>javafx-controls</artifactId>
-            <classifier>${javafx.classifier}</classifier>
         </dependency>
         <dependency>
             <groupId>org.graalvm.sdk</groupId>
@@ -70,19 +67,18 @@
         </plugins>
     </build>
 
-    <!-- The jfx fork's feature and natives for the images, the desktop JVM needs neither -->
+    <!-- The feature, archives and mobile classes for the images, the desktop JVM needs none of them -->
     <profiles>
         <profile>
             <id>android</id>
             <dependencies>
                 <dependency>
-                    <groupId>${mobile.javafx.group}</groupId>
+                    <groupId>us.hebi.graalvm</groupId>
                     <artifactId>jfx-static-feature</artifactId>
                 </dependency>
                 <dependency>
-                    <groupId>${mobile.javafx.group}</groupId>
-                    <artifactId>jfx-static-libs</artifactId>
-                    <classifier>${javafx.classifier}</classifier>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-mobile-libs</artifactId>
                 </dependency>
             </dependencies>
         </profile>
@@ -90,13 +86,12 @@
             <id>ios</id>
             <dependencies>
                 <dependency>
-                    <groupId>${mobile.javafx.group}</groupId>
+                    <groupId>us.hebi.graalvm</groupId>
                     <artifactId>jfx-static-feature</artifactId>
                 </dependency>
                 <dependency>
-                    <groupId>${mobile.javafx.group}</groupId>
-                    <artifactId>jfx-static-libs</artifactId>
-                    <classifier>${javafx.classifier}</classifier>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-mobile-libs</artifactId>
                 </dependency>
             </dependencies>
         </profile>
@@ -104,13 +99,12 @@
             <id>ios-simulator</id>
             <dependencies>
                 <dependency>
-                    <groupId>${mobile.javafx.group}</groupId>
+                    <groupId>us.hebi.graalvm</groupId>
                     <artifactId>jfx-static-feature</artifactId>
                 </dependency>
                 <dependency>
-                    <groupId>${mobile.javafx.group}</groupId>
-                    <artifactId>jfx-static-libs</artifactId>
-                    <classifier>${javafx.classifier}</classifier>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-mobile-libs</artifactId>
                 </dependency>
             </dependencies>
         </profile>

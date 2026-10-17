@@ -44,7 +44,7 @@
             <dependencies>
                 <dependency>
                     <groupId>us.hebi.graalvm</groupId>
-                    <artifactId>graalvm-static-mobile</artifactId>
+                    <artifactId>jdk-mobile-libs</artifactId>
                 </dependency>
             </dependencies>
         </profile>
@@ -53,7 +53,7 @@
             <dependencies>
                 <dependency>
                     <groupId>us.hebi.graalvm</groupId>
-                    <artifactId>graalvm-static-mobile</artifactId>
+                    <artifactId>jdk-mobile-libs</artifactId>
                 </dependency>
             </dependencies>
         </profile>
@@ -62,7 +62,7 @@
             <dependencies>
                 <dependency>
                     <groupId>us.hebi.graalvm</groupId>
-                    <artifactId>graalvm-static-mobile</artifactId>
+                    <artifactId>jdk-mobile-libs</artifactId>
                 </dependency>
             </dependencies>
         </profile>

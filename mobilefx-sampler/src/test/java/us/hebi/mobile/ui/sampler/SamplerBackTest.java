@@ -65,9 +65,9 @@ public class SamplerBackTest {
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
             assertTrue(combo.isShowing());
-            assertTrue(Sampler.back(page));
+            assertTrue(Sampler.systemBack(page));
             assertFalse(combo.isShowing(), "told by its onAutoHide");
-            assertFalse(Sampler.back(page), "nothing left, the app leaves");
+            assertFalse(Sampler.systemBack(page), "nothing left, the app leaves");
         });
     }
 
@@ -86,9 +86,9 @@ public class SamplerBackTest {
         FxPlatform.runAndWait(() -> {
             assertTrue(choice.isShowing());
             assertTrue(Window.getWindows().stream().noneMatch(window -> window instanceof PopupWindow), "in the scene");
-            assertTrue(Sampler.back(area));
+            assertTrue(Sampler.systemBack(area));
             assertFalse(choice.isShowing());
-            assertFalse(Sampler.back(area), "nothing left, the app leaves");
+            assertFalse(Sampler.systemBack(area), "nothing left, the app leaves");
         });
     }
 
@@ -101,10 +101,10 @@ public class SamplerBackTest {
             dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
             dialog.initOwner(page.getScene().getWindow());
             dialog.show();
-            assertTrue(Sampler.back(page));
+            assertTrue(Sampler.systemBack(page));
             assertFalse(dialog.isShowing());
             assertEquals(ButtonType.CANCEL, dialog.getResult());
-            assertFalse(Sampler.back(page), "nothing left, the app leaves");
+            assertFalse(Sampler.systemBack(page), "nothing left, the app leaves");
         });
     }
 
@@ -120,10 +120,10 @@ public class SamplerBackTest {
             opener.requestFocus();
             SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), opener, results::add);
             assertNotSame(opener, area.getScene().getFocusOwner(), "in the alert");
-            assertTrue(Sampler.back(area));
+            assertTrue(Sampler.systemBack(area));
             assertEquals(List.of(ButtonType.CANCEL), results);
             assertNull(area.lookup(".scene-dialog"));
-            assertFalse(Sampler.back(area), "nothing left, the app leaves");
+            assertFalse(Sampler.systemBack(area), "nothing left, the app leaves");
         });
         FxPlatform.waitForEvents();
         assertSame(opener, FxPlatform.runAndWait(() -> area.getScene().getFocusOwner()), "the focus is back, not on the page's first field");
@@ -138,7 +138,7 @@ public class SamplerBackTest {
         FxPlatform.runAndWait(() -> {
             int samples = area.lookupAll(".scene-dialog").size();
             assertTrue(samples > 0, "with its samples");
-            assertFalse(Sampler.back(area), "the app leaves");
+            assertFalse(Sampler.systemBack(area), "the app leaves");
             assertEquals(samples, area.lookupAll(".scene-dialog").size(), "the samples stay");
         });
     }
@@ -154,9 +154,9 @@ public class SamplerBackTest {
         show(page);
         FxPlatform.runAndWait(() -> {
             shell.push(detail);
-            assertTrue(Sampler.back(page));
+            assertTrue(Sampler.systemBack(page));
             assertNotSame(detail, shell.getCurrentPage(), "popped");
-            assertFalse(Sampler.back(page), "at the first tab's root");
+            assertFalse(Sampler.systemBack(page), "at the first tab's root");
         });
     }
 
@@ -180,10 +180,10 @@ public class SamplerBackTest {
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
             assertTrue(choice.isShowing());
-            assertTrue(Sampler.back(area));
+            assertTrue(Sampler.systemBack(area));
             assertFalse(choice.isShowing(), "the bar's menu first");
             assertSame(detail, shell.getCurrentPage());
-            assertTrue(Sampler.back(area));
+            assertTrue(Sampler.systemBack(area));
             assertNotSame(detail, shell.getCurrentPage(), "then the shell");
         });
     }

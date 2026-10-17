@@ -13,7 +13,7 @@
     <groupId>us.hebi.mobile.ui</groupId>
     <artifactId>mobilefx-sampler</artifactId>
     <name>mobilefx-sampler</name>
-    <description>Every stock JavaFX control and every control of mobilefx-controls on the iOS and Android themes, a desktop app</description>
+    <description>Every stock JavaFX control and every control of mobilefx-controls on the iOS and Android themes, an app for the phones and the desktop</description>
 
     <properties>
         <!-- The locales the phone app formats dates, times and numbers for, an image has en and en-US only otherwise.
@@ -29,18 +29,20 @@
     <dependencies>
         <dependency>
             <groupId>us.hebi.mobile.ui</groupId>
+            <artifactId>mobilefx-host</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>us.hebi.mobile.ui</groupId>
             <artifactId>mobilefx-controls</artifactId>
         </dependency>
         <dependency>
             <groupId>${javafx.group}</groupId>
             <artifactId>javafx-controls</artifactId>
-            <classifier>${javafx.classifier}</classifier>
         </dependency>
         <!-- the FXML page, which is in a phone image only with -Dsampler.fxml=true -->
         <dependency>
             <groupId>${javafx.group}</groupId>
             <artifactId>javafx-fxml</artifactId>
-            <classifier>${javafx.classifier}</classifier>
         </dependency>
         <!-- source retention, the FXML page's native-image metadata is generated at compile time -->
         <dependency>
@@ -63,43 +65,20 @@
     </dependencies>
 
     <build>
-        <pluginManagement>
-            <plugins>
-                <!-- The phone app of the target profiles, hosted by android/ and ios/ -->
-                <plugin>
-                    <groupId>org.codehaus.mojo</groupId>
-                    <artifactId>build-helper-maven-plugin</artifactId>
-                    <version>3.6.1</version>
-                    <executions>
-                        <execution>
-                            <id>mobile-sources</id>
-                            <goals>
-                                <goal>add-source</goal>
-                            </goals>
-                            <configuration>
-                                <sources>
-                                    <source>src/mobile/java</source>
-                                </sources>
-                            </configuration>
-                        </execution>
-                    </executions>
-                </plugin>
-                <plugin>
-                    <groupId>org.graalvm.buildtools</groupId>
-                    <artifactId>native-maven-plugin</artifactId>
-                    <configuration>
-                        <imageName>libsampler</imageName>
-                        <mainClass>us.hebi.mobile.ui.sampler.MobileSampler</mainClass>
-                        <buildArgs combine.children="append">
-                            <buildArg>-H:IncludeLocales=${sampler.locales}</buildArg>
-                            <buildArg>-Dmobile.sampler.fxml=${sampler.fxml}</buildArg>
-                            <buildArg>--initialize-at-build-time=us.hebi.mobile.ui.sampler.FxmlPage</buildArg>
-                        </buildArgs>
-                    </configuration>
-                </plugin>
-            </plugins>
-        </pluginManagement>
         <plugins>
+            <plugin>
+                <groupId>org.graalvm.buildtools</groupId>
+                <artifactId>native-maven-plugin</artifactId>
+                <configuration>
+                    <imageName>libsampler</imageName>
+                    <mainClass>us.hebi.mobile.ui.sampler.Sampler</mainClass>
+                    <buildArgs combine.children="append">
+                        <buildArg>-H:IncludeLocales=${sampler.locales}</buildArg>
+                        <buildArg>-Dmobile.sampler.fxml=${sampler.fxml}</buildArg>
+                        <buildArg>--initialize-at-build-time=us.hebi.mobile.ui.sampler.FxmlPage</buildArg>
+                    </buildArgs>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
@@ -113,124 +92,34 @@
         </plugins>
     </build>
 
+    <!-- The JDK's static libraries an image links, the desktop JVM needs none -->
     <profiles>
-        <!-- The desktop app, which a target profile turns off -->
-        <profile>
-            <id>desktop</id>
-            <activation>
-                <activeByDefault>true</activeByDefault>
-            </activation>
-            <build>
-                <plugins>
-                    <!-- java -jar target/mobilefx-sampler-1.0-SNAPSHOT.jar -->
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-dependency-plugin</artifactId>
-                        <version>3.9.0</version>
-                        <executions>
-                            <execution>
-                                <phase>package</phase>
-                                <goals>
-                                    <goal>copy-dependencies</goal>
-                                </goals>
-                                <configuration>
-                                    <includeScope>runtime</includeScope>
-                                    <outputDirectory>${project.build.directory}/lib</outputDirectory>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-jar-plugin</artifactId>
-                        <version>3.4.2</version>
-                        <configuration>
-                            <archive>
-                                <manifest>
-                                    <mainClass>us.hebi.mobile.ui.sampler.SamplerLauncher</mainClass>
-                                    <addClasspath>true</addClasspath>
-                                    <classpathPrefix>lib/</classpathPrefix>
-                                </manifest>
-                            </archive>
-                        </configuration>
-                    </plugin>
-                </plugins>
-            </build>
-        </profile>
         <profile>
             <id>android</id>
             <dependencies>
                 <dependency>
-                    <groupId>us.hebi.mobile.ui</groupId>
-                    <artifactId>mobilefx-host</artifactId>
-                </dependency>
-                <dependency>
                     <groupId>us.hebi.graalvm</groupId>
-                    <artifactId>graalvm-static-mobile</artifactId>
+                    <artifactId>jdk-mobile-libs</artifactId>
                 </dependency>
             </dependencies>
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.codehaus.mojo</groupId>
-                        <artifactId>build-helper-maven-plugin</artifactId>
-                    </plugin>
-                    <plugin>
-                        <groupId>org.graalvm.buildtools</groupId>
-                        <artifactId>native-maven-plugin</artifactId>
-                    </plugin>
-                </plugins>
-            </build>
         </profile>
         <profile>
             <id>ios</id>
             <dependencies>
                 <dependency>
-                    <groupId>us.hebi.mobile.ui</groupId>
-                    <artifactId>mobilefx-host</artifactId>
-                </dependency>
-                <dependency>
                     <groupId>us.hebi.graalvm</groupId>
-                    <artifactId>graalvm-static-mobile</artifactId>
+                    <artifactId>jdk-mobile-libs</artifactId>
                 </dependency>
             </dependencies>
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.codehaus.mojo</groupId>
-                        <artifactId>build-helper-maven-plugin</artifactId>
-                    </plugin>
-                    <plugin>
-                        <groupId>org.graalvm.buildtools</groupId>
-                        <artifactId>native-maven-plugin</artifactId>
-                    </plugin>
-                </plugins>
-            </build>
         </profile>
         <profile>
             <id>ios-simulator</id>
             <dependencies>
                 <dependency>
-                    <groupId>us.hebi.mobile.ui</groupId>
-                    <artifactId>mobilefx-host</artifactId>
-                </dependency>
-                <dependency>
                     <groupId>us.hebi.graalvm</groupId>
-                    <artifactId>graalvm-static-mobile</artifactId>
+                    <artifactId>jdk-mobile-libs</artifactId>
                 </dependency>
             </dependencies>
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.codehaus.mojo</groupId>
-                        <artifactId>build-helper-maven-plugin</artifactId>
-                    </plugin>
-                    <plugin>
-                        <groupId>org.graalvm.buildtools</groupId>
-                        <artifactId>native-maven-plugin</artifactId>
-                    </plugin>
-                </plugins>
-            </build>
         </profile>
     </profiles>
 

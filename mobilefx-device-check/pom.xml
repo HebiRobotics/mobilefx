@@ -23,7 +23,6 @@
         <dependency>
             <groupId>${javafx.group}</groupId>
             <artifactId>javafx-controls</artifactId>
-            <classifier>${javafx.classifier}</classifier>
         </dependency>
     </dependencies>
 
@@ -47,7 +46,7 @@
             <dependencies>
                 <dependency>
                     <groupId>us.hebi.graalvm</groupId>
-                    <artifactId>graalvm-static-mobile</artifactId>
+                    <artifactId>jdk-mobile-libs</artifactId>
                 </dependency>
             </dependencies>
         </profile>
@@ -56,7 +55,7 @@
             <dependencies>
                 <dependency>
                     <groupId>us.hebi.graalvm</groupId>
-                    <artifactId>graalvm-static-mobile</artifactId>
+                    <artifactId>jdk-mobile-libs</artifactId>
                 </dependency>
             </dependencies>
         </profile>
@@ -65,7 +64,7 @@
             <dependencies>
                 <dependency>
                     <groupId>us.hebi.graalvm</groupId>
-                    <artifactId>graalvm-static-mobile</artifactId>
+                    <artifactId>jdk-mobile-libs</artifactId>
                 </dependency>
             </dependencies>
         </profile>

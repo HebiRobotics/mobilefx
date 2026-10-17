@@ -3,7 +3,7 @@ import UIKit
 /// Runs a JavaFX application of a native-image built framework as the whole app. The app's main.swift is
 ///
 ///     import MobileFxHost
-///     MobileFxHost.run(application: "com.example.MyApplication")
+///     MobileFxHost.run(application: "com.example.MyApp")
 ///
 /// and its Info.plist needs a scene manifest (INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES),
 /// one scene, the host refuses a second window.
@@ -13,7 +13,7 @@ import UIKit
 /// that contains mobilefx-host.
 public enum MobileFxHost {
 
-    /// - Parameter application: dotted name of the javafx.application.Application subclass
+    /// - Parameter application: dotted name of the app's main class, the image's
     public static func run(application: String) -> Never {
         applicationClass = application
         exit(UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(AppDelegate.self)))

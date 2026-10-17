@@ -9,6 +9,7 @@ import javafx.scene.layout.VBox;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.host.MobileApplication;
+import us.hebi.mobile.ui.host.MobileFxLauncher;
 import us.hebi.mobile.ui.host.MobileFxPlatform;
 
 import java.util.LinkedHashMap;
@@ -22,15 +23,15 @@ import java.util.function.Supplier;
  * @author Florian Enner
  * @since 13 Oct 2026
  */
-public class ServicesApp extends MobileApplication {
+public class ServicesApp implements MobileApplication {
 
     // the native image's main class, the host launches it by name
     public static void main(String[] args) {
-        launch(args);
+        MobileFxLauncher.launch(new ServicesApp(), args);
     }
 
     @Override
-    protected void start(MobileRoot root) {
+    public void start(MobileRoot root) {
         pages.put("Platform", PlatformPage::new);
         pages.put("Network", NetworkPage::new);
         pages.put("Sensors", SensorsPage::new);
@@ -39,7 +40,6 @@ public class ServicesApp extends MobileApplication {
         pages.put("Camera", CameraPage::new);
         pages.put("Pictures", PicturesPage::new);
 
-        VBox list = new VBox(12, new Label("Services"));
         pages.forEach((name, create) -> {
             Button open = new Button(name);
             open.setOnAction(event -> show(new VBox(24, new Label(name), create.get(), back)));
@@ -48,13 +48,6 @@ public class ServicesApp extends MobileApplication {
         back.setOnAction(event -> show(list));
         // hebiservices: URLs, the scheme of the Android manifest and the Partial-Info.plist, also the one of a start
         MobilePlatform.addUrlOpenListener(url -> System.out.println("services: url " + url));
-        MobileFxPlatform.setBackHandler(() -> {
-            if (page.getChildren().contains(list)) {
-                return false;
-            }
-            show(list);
-            return true;
-        });
         show(list);
 
         page.paddingProperty().bind(Bindings.createObjectBinding(() -> {
@@ -64,11 +57,21 @@ public class ServicesApp extends MobileApplication {
         root.setContent(page);
     }
 
+    @Override
+    public boolean back(MobileRoot root) {
+        if (page.getChildren().contains(list)) {
+            return false;
+        }
+        show(list);
+        return true;
+    }
+
     private void show(Node content) {
         page.getChildren().setAll(content);
     }
 
     private final Map<String, Supplier<Node>> pages = new LinkedHashMap<>();
+    private final VBox list = new VBox(12, new Label("Services"));
     private final VBox page = new VBox();
     private final Button back = new Button("Back");
 

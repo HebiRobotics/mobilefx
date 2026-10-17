@@ -2,17 +2,17 @@
 
 JavaFX controls that look and move like those of iOS and Android, on the phones and on the desktop JVM. An app calls `MobileTheme.install()` once at the start. It makes the iOS or the Android stylesheet the user-agent stylesheet of the whole application, so the stock JavaFX controls, dialogs and popups get the platform's look without app code, many of them through skins of this library that the stylesheets name. For what JavaFX has no control for, the library has its own: a shell with tabs and a page stack, sheets, pickers, rows and a few more. The stylesheets are compiled from `mobilefx-styles`, whose README describes the colour tokens and how to brand them.
 
-The platform is `MobileOs.family()`: the system on a phone, and on the desktop iOS unless `-Dmobile.controls.platform=android`. `MobileTheme.setPlatform` switches the stylesheet live, also on a phone, e.g. for a preview of the other platform. `MobileTheme.appearanceProperty()` (system, light or dark) becomes each scene's colour scheme, and `MobileTheme.animationsProperty()` (system, full, reduced, cross-fade or off) its reduced motion, which every animation of the library follows. Reduced is iOS's Reduce Motion as measured on iOS 27: pages, sheets and the rest still slide, only what stretches, zooms or overshoots does not, so the knob of a switch slides without its stretch, the indicator of a segmented control fades in at the new segment and an alert fades in without its zoom. Cross-fade adds iOS's Prefer Cross-Fade Transitions: pages and sheets fade in place of their slide, a finger still drags them. Off is Android's Remove animations, everything changes at once. With the system setting both follow the OS, the system's reduced motion means reduced or cross-fade on iOS and off on Android. The stylesheets follow `:motion-reduced` (also set with cross-fade), `:motion-cross-fade` and `:motion-off`, which the theme sets on the root of each scene. On the phones glass reports neither, so the properties of `MobileFxPlatform` from `mobilefx-host` go to the `MobileTheme.setSystem...` methods before `install()` and before the first scene. `MobileApplication` of `mobilefx-host` does that, along with the keyboard and back, and on the desktop installs the theme only:
+The platform is `MobileOs.family()`: the system on a phone, and on the desktop iOS unless `-Dmobile.controls.platform=android`. `MobileTheme.setPlatform` switches the stylesheet live, also on a phone, e.g. for a preview of the other platform. `MobileTheme.appearanceProperty()` (system, light or dark) becomes each scene's colour scheme, and `MobileTheme.animationsProperty()` (system, full, reduced, cross-fade or off) its reduced motion, which every animation of the library follows. Reduced is iOS's Reduce Motion as measured on iOS 27: pages, sheets and the rest still slide, only what stretches, zooms or overshoots does not, so the knob of a switch slides without its stretch, the indicator of a segmented control fades in at the new segment and an alert fades in without its zoom. Cross-fade adds iOS's Prefer Cross-Fade Transitions: pages and sheets fade in place of their slide, a finger still drags them. Off is Android's Remove animations, everything changes at once. With the system setting both follow the OS, the system's reduced motion means reduced or cross-fade on iOS and off on Android. The stylesheets follow `:motion-reduced` (also set with cross-fade), `:motion-cross-fade` and `:motion-off`, which the theme sets on the root of each scene. On the phones glass reports neither, so the properties of `MobileFxPlatform` from `mobilefx-host` go to the `MobileTheme.setSystem...` methods before `install()` and before the first scene. `MobileApplication` of `mobilefx-host` does that, along with the keyboard, back and the app state, and on the desktop installs the theme only:
 
 ```java
-public class HelloApp extends MobileApplication {
+public class HelloApp implements MobileApplication {
 
     public static void main(String[] args) {
-        launch(args);
+        MobileFxLauncher.launch(new HelloApp(), args);
     }
 
     @Override
-    protected void start(MobileRoot root) {
+    public void start(MobileRoot root) {
         var count = new Label("No taps yet");
         var tap = new Button("Tap");
         tap.setOnAction(event -> count.setText("Taps: " + ++taps));

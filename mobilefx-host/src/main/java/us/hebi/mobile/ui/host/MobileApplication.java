@@ -1,96 +1,70 @@
 package us.hebi.mobile.ui.host;
 
-import javafx.application.Application;
 import javafx.geometry.Dimension2D;
-import javafx.scene.Scene;
-import javafx.stage.Stage;
-import us.hebi.mobile.platform.MobilePlatform;
-import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
-import us.hebi.mobile.ui.controls.MobileTheme;
 import us.hebi.mobile.ui.controls.Shell;
-import us.hebi.mobile.ui.controls.TouchSamples;
 
 /**
- * An app with one {@link MobileRoot} as its scene's root and the theme wired to the phone's settings, keyboard and
- * back. On the desktop it installs the theme only and shows the root in a window of {@link #desktopSize()}.
+ * An app with one {@link MobileRoot} as its scene's root and the theme wired to the phone's settings, keyboard,
+ * back and app state, started by {@link MobileFxLauncher#launch(MobileApplication, String[])} from the app's main.
+ * On the desktop it gets the theme only and the root in a window of {@link #desktopSize()}. The app never sees
+ * the stage or the scene.
  *
  * @author Florian Enner
  * @since 17 Oct 2026
  */
-public abstract class MobileApplication extends Application {
+public interface MobileApplication {
 
-    @Override
-    public final void start(Stage stage) {
-        this.stage = stage;
-        boolean phone = MobileOs.current() != MobileOs.DESKTOP;
-        if (phone) {
-            setSystemSettings();
-        }
-        MobileTheme.install();
+    /**
+     * Fills the root before the window shows, e.g. with {@code root.setContent(content)}. The root is in its scene
+     * already. The content keeps out of the system's bars itself, e.g.
+     * {@code content.paddingProperty().bind(MobileFxPlatform.safeAreaProperty())}.
+     */
+    void start(MobileRoot root);
 
-        root = new MobileRoot();
-        Scene scene;
-        if (phone) {
-            scene = new Scene(root);
-        } else {
-            var size = desktopSize();
-            scene = new Scene(root, size.getWidth(), size.getHeight());
-        }
-        stage.setScene(scene);
-        if (phone) {
-            forwardKeyboardAndBack();
-        }
-        start(root);
-        stage.show();
+    /**
+     * Left the background, once per return. On iOS before the app is active again
+     */
+    default void foreground() {
     }
 
     /**
-     * Fills the root before the stage shows, e.g. with {@code root.setContent(content)}. The content keeps out of the
-     * system's bars itself, e.g. {@code content.paddingProperty().bind(MobileFxPlatform.safeAreaProperty())}. Back closes
-     * the root's last overlay, else goes back in its shell; an app with its own back sets its own {@link MobileFxPlatform#setBackHandler} here.
+     * Takes input again after being inactive or in the background, not at the start
      */
-    protected abstract void start(MobileRoot root);
-
-    protected final Stage getStage() {
-        return stage;
+    default void active() {
     }
 
-    protected final MobileRoot getRoot() {
-        return root;
+    /**
+     * Stopped taking input while visible: a call, Control Center, and on the way to the background
+     */
+    default void inactive() {
+    }
+
+    /**
+     * Went to the background, the place to save the app's state. The system may end the app from there without stop()
+     */
+    default void background() {
+    }
+
+    /**
+     * A clean exit only, e.g. the desktop's window closed. A phone may never call it
+     */
+    default void stop() {
+    }
+
+    /**
+     * Android's system back on the FX thread, true if the app went back itself. Without, the app goes to the
+     * background. By default the root's last overlay closes, else the root's shell goes back
+     */
+    default boolean back(MobileRoot root) {
+        return root.back() || root.lookup(".shell") instanceof Shell shell && shell.back();
     }
 
     /**
      * The window's size on the desktop, a phone's by default
      */
-    protected Dimension2D desktopSize() {
+    default Dimension2D desktopSize() {
         return new Dimension2D(420, 900);
     }
-
-    // the only methods that load the platform libraries, which a desktop does not have
-    private static void setSystemSettings() {
-        MobileTheme.setSystemDark(MobileFxPlatform.darkProperty());
-        MobileTheme.setSystemAppearance(MobileFxPlatform::setAppearance);
-        MobileTheme.setSystemReducedMotion(MobileFxPlatform.reducedMotionProperty());
-        MobileTheme.setSystemCrossFade(MobileFxPlatform.crossFadeProperty());
-        MobileTheme.setSystemSafeArea(MobileFxPlatform.safeAreaProperty());
-        MobileTheme.setSystemTouch(() -> {
-            var touch = MobileFxPlatform.getTouch();
-            return new TouchSamples(touch.liftNanos(), touch.nanos(), touch.x(), touch.y());
-        });
-        MobileTheme.setSystemKeyboard(MobileFxPlatform::setKeyboardType);
-        MobileTheme.setSystemFocusWithoutKeyboard(MobileFxPlatform::focusWithoutKeyboard);
-        MobileTheme.setSystemDateTimePatterns(MobilePlatform::getDateTimePattern);
-        MobileTheme.setSystemHaptics(kind -> MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name())));
-    }
-
-    private void forwardKeyboardAndBack() {
-        MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) ->
-                root.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve()));
-        MobileFxPlatform.setBackHandler(() -> root.back() || root.lookup(".shell") instanceof Shell shell && shell.back());
-    }
-
-    private Stage stage;
-    private MobileRoot root;
 
 }

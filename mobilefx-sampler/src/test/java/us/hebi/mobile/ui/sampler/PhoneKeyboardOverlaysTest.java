@@ -353,7 +353,7 @@ public class PhoneKeyboardOverlaysTest {
         }
     }
 
-    // The "Edit menu" page in MobileSampler's scroll, whose pane takes the focus at a tap beside the field
+    // The "Edit menu" page in Sampler's scroll, whose pane takes the focus at a tap beside the field
     @TestFx
     public void tapBesideAFieldInTheScrollHidesTheKeyboard() throws Exception {
         for (Phone phone : Phone.values()) {
@@ -384,7 +384,7 @@ public class PhoneKeyboardOverlaysTest {
         }
     }
 
-    // MobileSampler's scene with the page in the phone's theme: its root as the scene's, with the bar and after it
+    // Sampler's scene with the page in the phone's theme: its root as the scene's, with the bar and after it
     // the page's own root between the system's bars as that root's content
     private static final class PhoneSampler {
 
@@ -440,7 +440,7 @@ public class PhoneKeyboardOverlaysTest {
             moveKeyboard(0);
         }
 
-        // as MobileSampler passes the system's animation on to both roots, until it is over
+        // as Sampler passes the system's animation on to both roots, until it is over
         private void moveKeyboard(double height) throws Exception {
             double covered = height;
             FxPlatform.runAndWait(() -> {

@@ -1,6 +1,6 @@
 # graalvm-mobile-platform
 
-An OS integration layer for Java code that GraalVM native-image builds into a shared library for Android and iOS. The library itself comes from graalvm-static-mobile, which supplies the JDK parts for both targets. This repository adds what an app needs next: a host that starts the library and tells it where it may write, and a way for optional modules to bring native code that talks to the operating system.
+An OS integration layer for Java code that GraalVM native-image builds into a shared library for Android and iOS. The library itself comes from jdk-mobile-libs, which supplies the JDK parts for both targets. This repository adds what an app needs next: a host that starts the library and tells it where it may write, and a way for optional modules to bring native code that talks to the operating system.
 
 This is a try-out, not a release. It shows modules that bring native code for OS services, and that a JavaFX app is one more module on the same base. The first example has run on a Galaxy S20, the iOS simulator and an iPhone 14 Pro.
 
@@ -10,7 +10,7 @@ This is a try-out, not a release. It shows modules that bring native code for OS
 
 `mobile-example-hello` is a hello app on `mobile-platform`. Its own JNI glue in `mobile-example-hello/src/main/native/android` goes into the image the same way as a module's natives.
 
-`mobilefx-host` adds what a JavaFX app needs and a library without a user interface does not. Its Java part launches the `Application` and sets up glass for the phone. The app's `Application` is the image's main class (`mainClass` next to `imageName` in its pom), which keeps it and its constructor in the image for the host to launch by name. Its Android part is the class `FxActivity`, which owns the surface JavaFX renders into and forwards touches. The base modules stay free of JavaFX.
+`mobilefx-host` adds what a JavaFX app needs and a library without a user interface does not. Its Java part sets up glass for the phone and runs the `main` of the app's main class, the image's (`mainClass` next to `imageName` in its pom), which MobileLinkFeature keeps in the image for the host to launch by name. `MobileApplication` is the app on top of it, with the theme wired to the phone and `MobileFxLauncher.launch` as its main. Its Android part is the class `FxActivity`, which owns the surface JavaFX renders into and forwards touches. The base modules stay free of JavaFX.
 
 `mobilefx-example-hello` is the smallest MobileFX app: one `Application` with a label and a button that counts its taps, and the Android and iOS projects that host it.
 
@@ -22,12 +22,7 @@ This is a try-out, not a release. It shows modules that bring native code for OS
 
 `mobilefx-example-services` is a JavaFX app with a page per service module, built and hosted like `mobilefx-example-hello`.
 
-`mobilefx-controls` is a JavaFX library with the look and motion of both platforms, which also runs on the desktop JVM. `MobileTheme.install()` makes the iOS or Android stylesheet the user-agent stylesheet of the whole application, so plain JavaFX controls follow it without app code, and its appearance (system, light or dark) becomes each scene's colour scheme, its animations (system, full, reduced, cross-fade or off) the scene's reduced motion. On the phones an app passes `MobileFxPlatform.darkProperty()` to `MobileTheme.setSystemDark` and `MobileFxPlatform.reducedMotionProperty()` to `MobileTheme.setSystemReducedMotion`, since glass reports no preferences there. Its own controls (shell with tabs, pages and sheets, top bar, rows, switch, pull to refresh, ...) and the motion engine come from Scope Mobile. Its [README](mobilefx-controls/README.md) lists every control with what differs between the two platforms and a few lines of its use. `mobilefx-styles` holds the SCSS of the two stylesheets on top of AtlantaFX, and `mobilefx-sampler` shows every control in both themes:
-
-```
-mvn package -pl mobilefx-sampler -am
-java -jar mobilefx-sampler/target/mobilefx-sampler-1.0-SNAPSHOT.jar
-```
+`mobilefx-controls` is a JavaFX library with the look and motion of both platforms, which also runs on the desktop JVM. `MobileTheme.install()` makes the iOS or Android stylesheet the user-agent stylesheet of the whole application, so plain JavaFX controls follow it without app code, and its appearance (system, light or dark) becomes each scene's colour scheme, its animations (system, full, reduced, cross-fade or off) the scene's reduced motion. On the phones an app passes `MobileFxPlatform.darkProperty()` to `MobileTheme.setSystemDark` and `MobileFxPlatform.reducedMotionProperty()` to `MobileTheme.setSystemReducedMotion`, since glass reports no preferences there. Its own controls (shell with tabs, pages and sheets, top bar, rows, switch, pull to refresh, ...) and the motion engine come from Scope Mobile. Its [README](mobilefx-controls/README.md) lists every control with what differs between the two platforms and a few lines of its use. `mobilefx-styles` holds the SCSS of the two stylesheets on top of AtlantaFX, and `mobilefx-sampler` shows every control in both themes, the same app on the phones and in a phone-sized window on the desktop. There it runs as `us.hebi.mobile.ui.sampler.Sampler` from the IDE or with `java -cp` and the module's class path, since a main class that is not an `Application` starts with JavaFX on the class path.
 
 These three modules build against JavaFX 27 from Maven Central unless a target profile is active. The iOS theme uses the system font, which is SF on an iPhone. For the same look on a desktop without SF, point `-Dmobile.sampler.fonts` or `MOBILE_SAMPLER_FONTS` at a directory with `SF-Pro-Text-Regular.otf` and `SF-Pro-Text-Semibold.otf` from Apple's fonts (developer.apple.com/fonts, not redistributable), and the sampler and its snapshots use them. The Android theme uses Roboto, the system font on Android, and mobilefx-controls carries a copy (SIL Open Font License) that `MobileTheme` loads on an iPhone or a desktop.
 
@@ -94,7 +89,7 @@ cd mobile-example-hello/android
 
 ## JavaFX
 
-A JavaFX app depends on `mobilefx-host` and writes a plain `Application` subclass, with no entry points and no registration. The Android host is a manifest entry: `FxActivity` reads the name of the `Application` subclass from a meta-data entry, starts the library and launches the application on a thread of its own. `mobilefx-example-hello/android/app/src/main/AndroidManifest.xml` shows them.
+A JavaFX app depends on `mobilefx-host` and writes a `MobileApplication` whose `main` calls `MobileFxLauncher.launch`, or a plain `Application` whose `main` calls `launch`, with no entry points and no registration. The Android host is a manifest entry: `FxActivity` reads the name of the app's main class from a meta-data entry, starts the library and runs its `main` on a thread of its own. `mobilefx-example-hello/android/app/src/main/AndroidManifest.xml` shows them.
 
 ```
 mvn package -Pandroid -pl mobilefx-example-hello -am
@@ -104,8 +99,7 @@ cd mobilefx-example-hello/android
 
 Other hosts call `mobile_jfx_launch` with the class name after the start, on a thread of their own. The call blocks for the lifetime of the application and returns nonzero when the application could not be launched, which `FxActivity` and `MobileFxHost` turn into a crash naming the class.
 
-JavaFX for Android and iOS is not released. The poms refer to builds of the jfx fork and of jfx-static-feature that have to be installed into the local Maven repository first, under the `us.hebi.graalvm.jfx.spike` group.
-
+JavaFX comes from Maven Central as on the desktop, and the images add `jfx-mobile-libs` and `jfx-static-feature` from the jfx-static-feature repository: the static JavaFX archives and the `javafx.graphics` classes that only the mobile builds contain. They complete the Linux jars of OpenJFX for Android and the macOS jars for iOS, so Android images are built on Linux and iOS images on a Mac.
 `MobileFxPlatform` has what a JavaFX app binds to, as read-only properties that change on the FX thread: the app state, the dark appearance and the orientation from the base, the safe area insets and the software keyboard with the duration and curve the system moves it with. `DeviceCheck` pads its root with the safe area. `FxActivity` draws below the system bars and a display cutout on every Android version, as Android does by itself since 15, so the scene has the whole screen on both systems and the insets say where the bars are. The bars are transparent and their icons are dark unless the system is set to its dark appearance. `setBackHandler` takes Android's system back on the FX thread: the handler says whether the app went back itself, and otherwise the app goes to the background. `setOrientationLock`, which keeps the app to portrait, a landscape side, both sides or every orientation, and `setKeepScreenOn` do what they say on both systems. `getTouch` gives a handler of a mouse event the finger behind it as the system sampled it: when it went down and when it lifted, and every sample of its last tenth of a second with its own time and its place in scene px. JavaFX's events have no time, whole px on Android and one place where the system took several, so the speed of a release comes from these samples, as `MobileTheme.setSystemTouch` of `mobilefx-controls` takes them. On Android `FxActivity` covers the window with the window background of its theme until JavaFX rendered its first frame, so the launch does not pass through the black of an empty surface.
 
 Both hosts pass on what opens the app. `MobilePlatform.addFileOpenListener` gets the files that another app hands over, and `MobilePlatform.addUrlOpenListener` the URLs of the app's custom schemes and its universal links or App Links, also the one the app was started with. Declaring them stays the app's: a scheme goes into `CFBundleURLTypes` of the `Info.plist`, or into an intent filter of `FxActivity` in the manifest with the action VIEW, the categories DEFAULT and BROWSABLE and a data element with the scheme. A web domain needs the associated domains entitlement on iOS and an intent filter with `autoVerify` plus the site's `assetlinks.json` on Android. `mobilefx-example-services` declares the scheme `hebiservices` both ways, the iOS one in a `Partial-Info.plist`. The other way round, `MobilePlatform.openUrl` opens a URL in the browser or in whichever app the system has for it.
@@ -190,5 +184,3 @@ Permissions that Android grants at run time, location or the camera for example,
 The convention has no place for an activity, a service or a provider of a module. Such a module ships an `.aar` with a manifest of its own.
 
 The base jar brings its own native-image arguments, so an app passes none for MobileLinkFeature or MobilePackageFeature. What stays in the parent pom's profiles is what a jar cannot know: the target platform, the compiler and where the unpacked archives go.
-
-The graalvm-static-mobile dependency is not released yet and has to be in the local Maven repository.

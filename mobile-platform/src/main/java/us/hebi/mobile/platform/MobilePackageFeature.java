@@ -220,14 +220,14 @@ public class MobilePackageFeature implements Feature {
     private static String sampleManifest(String image, boolean jfx) {
         String activity = jfx
                 ? """
-                        <!-- JavaFX renders into this activity, the value is your javafx.application.Application subclass.
+                        <!-- JavaFX renders into this activity, the value is your app's main class.
                              singleTask keeps it the only one when another app opens a file with yours -->
                         <activity
                             android:name="%s"
                             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
                             android:launchMode="singleTask"
                             android:exported="true">
-                            <meta-data android:name="us.hebi.mobile.ui.application" android:value="com.example.MainApplication" />
+                            <meta-data android:name="us.hebi.mobile.ui.application" android:value="com.example.MyApp" />
                 """.formatted(FX_ACTIVITY.replace('/', '.'))
                 : """
                         <!-- Your activity, which calls MobileHost.start(this) in onCreate before anything uses the library -->

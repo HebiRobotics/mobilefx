@@ -779,7 +779,7 @@ public class PhoneCheckPagesTest {
 
     // the phone sampler's back, from its area
     private static boolean back(Node content) {
-        return Sampler.back(content.getScene().getRoot());
+        return Sampler.systemBack(content.getScene().getRoot());
     }
 
     // the index of the root's child that shows the node, its layers lie above its content

@@ -8,7 +8,7 @@
             android:name="us.hebi.mobile.ui.host.android.FxActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
             android:exported="true">
-            <meta-data android:name="us.hebi.mobile.ui.application" android:value="us.hebi.mobile.ui.sampler.MobileSampler" />
+            <meta-data android:name="us.hebi.mobile.ui.application" android:value="us.hebi.mobile.ui.sampler.Sampler" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

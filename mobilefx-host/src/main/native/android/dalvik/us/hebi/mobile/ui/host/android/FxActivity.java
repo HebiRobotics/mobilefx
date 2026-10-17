@@ -48,7 +48,7 @@ import java.util.List;
  * into and that forwards its touches and keys, the editor that the software keyboard works on for
  * the node that takes text, and the reports of the window that MobileFxPlatform in the image turns into properties.
  * An app declares it in its manifest with the meta-data
- * {@value #APPLICATION} for the Application subclass and needs no code of its own. The library is
+ * {@value #APPLICATION} for the app's main class and needs no code of its own. The library is
  * the one MobileHost finds, unless the activity names another in {@value #LIBRARY}. The window
  * reaches below the system bars and a display cutout on every Android version, as it does since
  * Android 15, so the application keeps what matters inside MobileFxPlatform's safe area. It covers the

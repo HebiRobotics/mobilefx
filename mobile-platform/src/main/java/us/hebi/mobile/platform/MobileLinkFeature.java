@@ -7,6 +7,7 @@ import com.oracle.svm.hosted.c.NativeLibraries;
 import org.graalvm.nativeimage.ImageSingletons;
 import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.hosted.Feature;
+import org.graalvm.nativeimage.hosted.RuntimeReflection;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -29,7 +30,8 @@ import java.util.zip.ZipFile;
  * archives are linked whole, because the host calls into them as well (JNI functions of its own,
  * Objective-C classes), and their JNI symbols are exported, as are the functions of
  * mobile_platform.h that a host calls. iOS simulator builds take the archives from
- * META-INF/mobile/ios-simulator.
+ * META-INF/mobile/ios-simulator. The image's main class and its main are registered for a host that
+ * runs it by name.
  * <p>
  * Activated with --features=us.hebi.mobile.platform.MobileLinkFeature, so Substrate builds of
  * the same jars do not see it. Named in --features, not API.
@@ -52,6 +54,22 @@ public class MobileLinkFeature implements Feature {
         String nativeDirectory = "META-INF/mobile/" + osDirectory() + "/";
         for (Path entry : access.getApplicationClassPath()) {
             extractArchives(entry, nativeDirectory, directory);
+        }
+    }
+
+    // The host names the image's main class, whose main mobilefx-host's launcher runs by name
+    @Override
+    public void beforeAnalysis(BeforeAnalysisAccess access) {
+        String name = (String) optionValue("Class");
+        if (name.isEmpty()) {
+            return;
+        }
+        Class<?> mainClass = access.findClassByName(name);
+        try {
+            RuntimeReflection.register(mainClass);
+            RuntimeReflection.register(mainClass.getMethod("main", String[].class));
+        } catch (NoSuchMethodException e) {
+            throw UserError.abort("The main class " + name + " has no public static void main(String[])");
         }
     }
 

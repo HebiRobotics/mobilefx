@@ -3,8 +3,9 @@ package us.hebi.mobile.ui.sampler;
 import javafx.application.Application;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.ListView;
+import javafx.scene.control.ChoiceBox;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
@@ -12,7 +13,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.FxPlatform;
 import us.hebi.mobile.ui.controls.MobileRoot;
-import us.hebi.mobile.ui.controls.SearchBar;
+import us.hebi.mobile.ui.controls.MobileTheme;
 import us.hebi.mobile.ui.sampler.SamplerPages.SamplerPage;
 
 import java.util.List;
@@ -21,9 +22,8 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The desktop sampler's page list: what a page opened goes away with it, the overlays with the page's
- * own root and a dialog on the sampler's root when the page leaves the scene, and the search above it
- * lists the pages with the text in their name
+ * The sampler's page picker: what a page opened goes away with it, the overlays with the page's
+ * own root and a dialog on the sampler's root when the page leaves the scene
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -34,8 +34,15 @@ public class SamplerPageSwitchTest {
     public static void start() throws Exception {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
+            MobileTheme.install();
+            // again after a test class before this one reset it, install runs once per JVM
+            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
+            // as MobileFxApplication starts it on the desktop
+            var root = new MobileRoot();
             stage = new Stage();
-            new Sampler().start(stage);
+            stage.setScene(new Scene(root, 420, 900));
+            new Sampler().start(root);
+            stage.show();
         });
         FxPlatform.waitForEvents();
     }
@@ -90,49 +97,18 @@ public class SamplerPageSwitchTest {
         }
     }
 
-    @Test
-    public void searchFiltersThePages() {
-        var pages = pages();
-        FxPlatform.runAndWait(() -> {
-            var search = (SearchBar) stage.getScene().lookup(".search-bar");
-            var frame = (MobileRoot) stage.getScene().lookup(".mobile-root");
-            int all = pages.getItems().size();
-            pages.getSelectionModel().select(page(pages, "Buttons"));
-            var buttons = frame.getContent();
-
-            search.setText(" SHEET");
-            assertEquals(List.of("Overlays", "Sheets", "Sheet detents", "Side sheet"), names(pages), "the group's name over its pages");
-            assertSame(buttons, frame.getContent(), "the page that shows stays");
-            pages.getSelectionModel().select(page(pages, "Side sheet"));
-            assertNotSame(buttons, frame.getContent());
-            var sheet = frame.getContent();
-
-            search.setText("menu");
-            assertEquals(List.of("Menus", "Menus", "Checks", "Open menu button", "Menus at the bottom", "Long menus", "Edit menu"), names(pages));
-            search.setText("no such page");
-            assertEquals(List.of(), names(pages));
-
-            search.setText("");
-            assertEquals(all, pages.getItems().size());
-            assertEquals("Side sheet", String.valueOf(pages.getSelectionModel().getSelectedItem()), "selected again in the whole list");
-            assertSame(sheet, frame.getContent(), "and not created again");
-            pages.getSelectionModel().select(page(pages, "Buttons"));
-        });
-    }
-
+    // the bar's, the choice box of the pages
     @SuppressWarnings("unchecked")
-    private static ListView<Object> pages() {
-        return FxPlatform.runAndWait(() -> (ListView<Object>) stage.getScene().lookup(".list-view"));
+    private static ChoiceBox<Object> pages() {
+        return FxPlatform.runAndWait(() -> stage.getScene().getRoot().lookupAll(".choice-box").stream()
+                .map(box -> (ChoiceBox<Object>) box)
+                .filter(box -> box.getItems().stream().anyMatch(SamplerPage.class::isInstance))
+                .findFirst().orElseThrow());
     }
 
-    private static SamplerPage page(ListView<Object> pages, String name) {
+    private static SamplerPage page(ChoiceBox<Object> pages, String name) {
         return pages.getItems().stream().filter(SamplerPage.class::isInstance).map(SamplerPage.class::cast)
                 .filter(page -> page.getName().equals(name)).findFirst().orElseThrow();
-    }
-
-    // the groups' names and the pages' as the list has them
-    private static List<String> names(ListView<Object> pages) {
-        return pages.getItems().stream().map(Object::toString).toList();
     }
 
     // what shows on the layers above the frame's content

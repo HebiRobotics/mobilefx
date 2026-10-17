@@ -141,7 +141,7 @@ public class SamplerPagesTest {
                 MobileTheme.animationsProperty().set(Animations.OFF);
                 return PagePicker.create();
             });
-            // MobileSampler's bar in its root, which is the scene's, at an iPhone's size
+            // Sampler's bar in its root, which is the scene's, at an iPhone's size
             FxPlatform.showScene(() -> {
                 var bar = new HBox(8, picker);
                 bar.setAlignment(Pos.CENTER_LEFT);
@@ -385,7 +385,7 @@ public class SamplerPagesTest {
             if (sample.getName().equals("Selection")) {
                 continue;
             }
-            // MobileSampler's bar and page in its root, which is the scene's, and its scrolling without the stock bars
+            // Sampler's bar and page in its root, which is the scene's, and its scrolling without the stock bars
             var scene = FxPlatform.showScene(() -> {
                 var content = sample.create();
                 var frame = new BorderPane(content);
@@ -407,7 +407,7 @@ public class SamplerPagesTest {
         return pulsing;
     }
 
-    // ScreenReader.paneLine's pane in mobilefx-host, which is not on the desktop's path: the nearest node above
+    // ScreenReader.paneLine's pane, package-private in mobilefx-host: the nearest node above
     // with the role description "pane"
     private static Node paneOf(Node node) {
         for (Node parent = node; parent != null; parent = parent.getParent()) {

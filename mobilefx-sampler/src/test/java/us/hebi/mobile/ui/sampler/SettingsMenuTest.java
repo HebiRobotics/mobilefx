@@ -6,7 +6,6 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ChoiceBox;
-import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
@@ -18,7 +17,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.stage.Stage;
-import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -38,7 +36,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The sampler's settings menu in the phone sampler's bar, where it shows in the scene, and in the desktop's:
+ * The sampler's settings menu in the sampler's bar, where it shows in the scene:
  * four sections with a check at the current choice, a row sets its property and closes the menu, and the
  * checks follow the properties when it opens again
  *
@@ -165,50 +163,46 @@ public class SettingsMenuTest {
         assertEquals(List.of(), errors);
     }
 
-    // The desktop's bar is outside the page's root, so the menu is JavaFX's window, which the switch restyles too
+    // The sampler's own bar on the desktop, in its root as on a phone
     @Test
-    public void desktopBarOpensTheMenuInItsWindow() throws Exception {
+    public void samplersBarOpensTheMenuInItsRoot() throws Exception {
         for (MobileOs start : PLATFORMS) {
             MobileOs other = start == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS;
             var stage = FxPlatform.runAndWait(() -> {
                 MobileTheme.setPlatform(start);
                 MobileTheme.appearanceProperty().set(Appearance.SYSTEM);
                 MobileTheme.animationsProperty().set(Animations.SYSTEM);
+                // as MobileFxApplication starts it on the desktop
+                var root = new MobileRoot();
                 var created = new Stage();
-                new Sampler().start(created);
+                created.setScene(new Scene(root, 420, 900));
+                new Sampler().start(root);
+                created.show();
                 return created;
             });
             try {
                 FxPlatform.waitForEvents();
                 var button = FxPlatform.runAndWait(() -> (MenuButton) stage.getScene().lookup("#" + SettingsMenu.ID));
-                FxPlatform.runAndWait(button::show);
+                var root = FxPlatform.runAndWait(() -> MobileRoot.of(button));
+                FxPlatform.runAndWait(() -> button.getScene().getPreferences().setReducedMotion(true));
                 FxPlatform.waitForEvents();
+                open(button);
                 FxPlatform.runAndWait(() -> {
-                    assertNull(MobileRoot.of(button), start + " no root above the bar");
-                    var menu = window(button);
-                    assertEquals(List.of(start == MobileOs.IOS ? "iOS" : "Android", "System", "System", "Standard"), checked(button), start.name());
-                    tap(List.copyOf(menu.getSkin().getNode().lookupAll(".radio-menu-item")).get(other == MobileOs.IOS ? 0 : 1));
+                    assertSame(stage.getScene().getRoot(), root, start + " the scene's root");
+                    assertEquals(List.of(start == MobileOs.IOS ? "iOS" : "Android", "System", "System", "Standard"), texts(root, ".radio-menu-item:checked"), start.name());
+                    tap(rows(root, ".radio-menu-item").get(other == MobileOs.IOS ? 0 : 1));
                     assertEquals(other, MobileTheme.getPlatform(), start + " applied at once");
                     assertFalse(button.isShowing(), start + " and the menu closes");
-                    assertFalse(menu.isShowing(), start + " with its window");
                 });
                 FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(button::show);
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
-                    assertEquals(List.of(other == MobileOs.IOS ? "iOS" : "Android", "System", "System", "Standard"), checked(button), start + " in " + other);
-                    tap(List.copyOf(window(button).getSkin().getNode().lookupAll(".radio-menu-item")).get(4));
-                    assertEquals(Appearance.DARK, MobileTheme.appearanceProperty().get(), start.name());
-                    assertEquals(List.of(other == MobileOs.IOS ? "iOS" : "Android", "Dark", "System", "Standard"), checked(button), start.name());
-                    assertFalse(button.isShowing(), start.name());
-                });
+                assertNull(FxPlatform.runAndWait(() -> root.lookup(".scene-menu")), start + " gone from the root");
             } finally {
                 FxPlatform.runAndWait(stage::hide);
             }
         }
     }
 
-    // MobileSampler's bar with the page picker and the settings in its root, which is the scene's, at an iPhone's width
+    // Sampler's bar with the page picker and the settings in its root, which is the scene's, at an iPhone's width
     private static MenuButton showInThePhoneSamplersBar(MobileOs platform, Animations animations) throws Exception {
         var button = FxPlatform.runAndWait(() -> {
             MobileTheme.setPlatform(platform);
@@ -236,16 +230,6 @@ public class SettingsMenuTest {
     private static void open(MenuButton button) {
         FxPlatform.runAndWait(button::show);
         FxPlatform.waitForEvents();
-    }
-
-    // the stock menu's window over the button
-    private static ContextMenu window(MenuButton button) {
-        for (Window window : Window.getWindows()) {
-            if (window instanceof ContextMenu menu && menu.getOwnerNode() == button && menu.isShowing()) {
-                return menu;
-            }
-        }
-        throw new AssertionError("no menu showing");
     }
 
     private static List<String> checked(MenuButton button) {

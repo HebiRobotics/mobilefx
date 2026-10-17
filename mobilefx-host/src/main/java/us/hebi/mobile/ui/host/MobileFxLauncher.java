@@ -9,7 +9,7 @@ import us.hebi.mobile.platform.MobilePlatform;
 
 /**
  * Starts a JavaFX application in a library the host app loaded. The host calls mobile_jfx_launch
- * on a thread of its own after the start, with the name of the Application subclass.
+ * on a thread of its own after the start, with the name of the app's main class, the image's.
  *
  * @author Florian Enner
  * @since 10 Oct 2026
@@ -17,9 +17,17 @@ import us.hebi.mobile.platform.MobilePlatform;
 public final class MobileFxLauncher {
 
     /**
-     * Sets up glass for the phone and blocks for the lifetime of the application
+     * Launches the app from its main on every OS, blocks for the lifetime of the application
      */
-    private static void launch(Class<? extends Application> applicationClass) {
+    public static void launch(MobileApplication app, String[] args) {
+        MobileFxApplication.app = app;
+        Application.launch(MobileFxApplication.class, args);
+    }
+
+    /**
+     * Sets up glass for the phone, then runs the main class's main, which blocks for the lifetime of the application
+     */
+    private static void launch(Class<?> mainClass) throws ReflectiveOperationException {
         if (MobilePlatform.isAndroid()) {
             setAndroidProperties();
             AndroidStageBounds.watch();
@@ -30,15 +38,17 @@ public final class MobileFxLauncher {
             TextInput.watch();
             ScreenReader.watch();
         }
-        Application.launch(applicationClass);
+        // MobileLinkFeature registers the image's main class and its main
+        mainClass.getMethod("main", String[].class).invoke(null, (Object) new String[0]);
     }
 
-    // 0 once the application exited, 1 when it could not be loaded or the launch threw
+    // 0 once the application exited, 1 when it could not be loaded or the launch threw. Not an overload of
+    // launch, whose callers would need the types of the image's API on their class path
     @CEntryPoint(name = "mobile_jfx_launch")
-    static int launch(IsolateThread thread, CCharPointer applicationClass) {
-        String name = CTypeConversion.toJavaString(applicationClass);
+    static int launchByName(IsolateThread thread, CCharPointer mainClass) {
+        String name = CTypeConversion.toJavaString(mainClass);
         try {
-            launch(Class.forName(name).asSubclass(Application.class));
+            launch(Class.forName(name));
             return 0;
         } catch (Throwable t) {
             System.err.println("Could not launch the JavaFX application " + name);

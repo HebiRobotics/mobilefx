@@ -42,15 +42,13 @@
         <android.ndk>${env.ANDROID_NDK_HOME}</android.ndk>
         <android.api>26</android.api>
         <android.jar>${env.ANDROID_HOME}/platforms/android-36/android.jar</android.jar> <!-- for a module's Dalvik classes -->
-        <!-- JavaFX from Maven Central on the desktop JVM, the version HEBI-Java uses. The target profiles switch to the jfx fork -->
+        <!-- JavaFX from Maven Central, the version HEBI-Java uses. The images add the classes and archives of jfx-mobile-libs,
+             which complete the Linux jars for Android and the macOS jars for iOS -->
         <openjfx.version>27</openjfx.version>
         <javafx.group>org.openjfx</javafx.group>
         <javafx.version>${openjfx.version}</javafx.version>
-        <javafx.classifier/>
-        <!-- JavaFX for mobile is not released, scratch/toolchain/platform/install-fx.sh puts the jfx fork's builds into the local repository -->
-        <mobile.javafx.group>us.hebi.graalvm.jfx.spike</mobile.javafx.group>
-        <mobile.javafx.version>27-internal</mobile.javafx.version>
-        <jfx.static.feature.version>1.1-mobile-weights1</jfx.static.feature.version> <!-- mobile plus bugfixes.IosAdvances and IosFontWeights -->
+        <jfx.mobile.libs.version>27-2</jfx.mobile.libs.version>
+        <jfx.static.feature.version>1.1</jfx.static.feature.version>
         <junit.version>6.1.3</junit.version>
         <!-- what mobilefx-host's MobileFxLauncher sets on the phones, for the test JVM of -Ptouch -->
         <touch.argLine>-Dcom.sun.javafx.touch=true -Dcom.sun.javafx.multiTouch=true -Dcom.sun.javafx.isEmbedded=true -Dcom.sun.javafx.gestures.zoom=true -Dcom.sun.javafx.gestures.rotate=true -Dcom.sun.javafx.gestures.scroll=true</touch.argLine>
@@ -74,7 +72,7 @@
             </dependency>
             <dependency>
                 <groupId>us.hebi.graalvm</groupId>
-                <artifactId>graalvm-static-mobile</artifactId>
+                <artifactId>jdk-mobile-libs</artifactId>
                 <version>${graalvm.version}</version>
                 <scope>runtime</scope>
             </dependency>
@@ -127,36 +125,30 @@
                 <groupId>${javafx.group}</groupId>
                 <artifactId>javafx-base</artifactId>
                 <version>${javafx.version}</version>
-                <classifier>${javafx.classifier}</classifier>
             </dependency>
             <dependency>
                 <groupId>${javafx.group}</groupId>
                 <artifactId>javafx-graphics</artifactId>
                 <version>${javafx.version}</version>
-                <classifier>${javafx.classifier}</classifier>
             </dependency>
             <dependency>
                 <groupId>${javafx.group}</groupId>
                 <artifactId>javafx-controls</artifactId>
                 <version>${javafx.version}</version>
-                <classifier>${javafx.classifier}</classifier>
             </dependency>
-            <!-- for the phones from the same SDK zip by scratch/toolchain/platform/install-fxml.sh -->
             <dependency>
                 <groupId>${javafx.group}</groupId>
                 <artifactId>javafx-fxml</artifactId>
                 <version>${javafx.version}</version>
-                <classifier>${javafx.classifier}</classifier>
             </dependency>
             <dependency>
-                <groupId>${mobile.javafx.group}</groupId>
-                <artifactId>jfx-static-libs</artifactId>
-                <version>${mobile.javafx.version}</version>
-                <classifier>${javafx.classifier}</classifier>
+                <groupId>us.hebi.graalvm</groupId>
+                <artifactId>jfx-mobile-libs</artifactId>
+                <version>${jfx.mobile.libs.version}</version>
                 <scope>runtime</scope>
             </dependency>
             <dependency>
-                <groupId>${mobile.javafx.group}</groupId>
+                <groupId>us.hebi.graalvm</groupId>
                 <artifactId>jfx-static-feature</artifactId>
                 <version>${jfx.static.feature.version}</version>
                 <scope>runtime</scope>
@@ -231,8 +223,8 @@
                             <!-- MobilePackageFeature lays the Android library out as a Maven repository under these -->
                             <buildArg>-Dmobile.aar.coordinates=${project.groupId}:${project.artifactId}:${project.version}</buildArg>
                             <!-- native-image runs in the project directory, this keeps the unpacked archives in target -->
-                            <buildArg>-H:CAPCacheDir=${project.build.directory}/graalvm-static-mobile/cap</buildArg>
-                            <buildArg>-H:CLibraryPath=${project.build.directory}/graalvm-static-mobile/lib</buildArg>
+                            <buildArg>-H:CAPCacheDir=${project.build.directory}/jdk-mobile-libs/cap</buildArg>
+                            <buildArg>-H:CLibraryPath=${project.build.directory}/jdk-mobile-libs/lib</buildArg>
                         </buildArgs>
                         <metadataRepository>
                             <enabled>false</enabled>
@@ -271,9 +263,6 @@
             <id>android</id>
             <properties>
                 <skipNativeBuild>false</skipNativeBuild>
-                <javafx.group>${mobile.javafx.group}</javafx.group>
-                <javafx.version>${mobile.javafx.version}</javafx.version>
-                <javafx.classifier>android</javafx.classifier>
             </properties>
             <build>
                 <pluginManagement>
@@ -347,9 +336,6 @@
             <id>ios</id>
             <properties>
                 <skipNativeBuild>false</skipNativeBuild>
-                <javafx.group>${mobile.javafx.group}</javafx.group>
-                <javafx.version>${mobile.javafx.version}</javafx.version>
-                <javafx.classifier>ios</javafx.classifier>
             </properties>
             <build>
                 <pluginManagement>
@@ -396,9 +382,6 @@
             <id>ios-simulator</id>
             <properties>
                 <skipNativeBuild>false</skipNativeBuild>
-                <javafx.group>${mobile.javafx.group}</javafx.group>
-                <javafx.version>${mobile.javafx.version}</javafx.version>
-                <javafx.classifier>ios-simulator</javafx.classifier>
             </properties>
             <build>
                 <pluginManagement>

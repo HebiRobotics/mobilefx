@@ -20,17 +20,14 @@
         <dependency>
             <groupId>${javafx.group}</groupId>
             <artifactId>javafx-base</artifactId>
-            <classifier>${javafx.classifier}</classifier>
         </dependency>
         <dependency>
             <groupId>${javafx.group}</groupId>
             <artifactId>javafx-graphics</artifactId>
-            <classifier>${javafx.classifier}</classifier>
         </dependency>
         <dependency>
             <groupId>${javafx.group}</groupId>
             <artifactId>javafx-controls</artifactId>
-            <classifier>${javafx.classifier}</classifier>
         </dependency>
         <!-- source retention, the skins' native-image metadata is generated at compile time -->
         <dependency>
