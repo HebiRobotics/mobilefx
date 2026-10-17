@@ -7,7 +7,6 @@
 
 #import <UIKit/UIKit.h>
 #import <AVFoundation/AVFoundation.h>
-#include <dlfcn.h>
 #include <stdio.h>
 #include "mobile_platform.h"
 
@@ -16,14 +15,6 @@ void mobile_camera_on_started(void *thread, int width, int height, int fps, int 
 void mobile_camera_on_frame(void *thread, long long nanos);
 void mobile_camera_on_failed(void *thread, char *reason);
 void mobile_platform_permission_result(void *thread, long long request, int granted);
-
-// Substrate 0.0.65 links the Swift overlay libswiftCoreMedia ahead of CoreMedia.framework, so
-// CoreMedia functions bind to the overlay and are NULL on the phone (camera thread jumped to 0).
-// The few that are needed come from the CoreMedia that AVFoundation loads, the rest is avoided.
-// TODO: not checked whether the link without Substrate still needs this
-static CMTime (*getPresentationTime)(CMSampleBufferRef);
-static CMFormatDescriptionRef (*getFormatDescription)(CMSampleBufferRef);
-static CMVideoDimensions (*getDimensions)(CMVideoFormatDescriptionRef);
 
 typedef enum {
     VIDEO_IDLE,
@@ -74,13 +65,6 @@ static int64_t toNanos(CMTime time) {
     return (int64_t) ((__int128) time.value * 1000000000 / time.timescale);
 }
 
-static BOOL loadCoreMedia(void) {
-    getPresentationTime = dlsym(RTLD_DEFAULT, "CMSampleBufferGetPresentationTimeStamp");
-    getFormatDescription = dlsym(RTLD_DEFAULT, "CMSampleBufferGetFormatDescription");
-    getDimensions = dlsym(RTLD_DEFAULT, "CMVideoFormatDescriptionGetDimensions");
-    return getPresentationTime != NULL && getFormatDescription != NULL && getDimensions != NULL;
-}
-
 // Clockwise rotation from the sensor's landscape buffers (AVCaptureVideoOrientationLandscapeRight)
 static int rotationOf(UIInterfaceOrientation orientation) {
     switch (orientation) {
@@ -122,7 +106,7 @@ static UIWindow *keyWindow(void) {
         }
         return;
     }
-    CMTime pts = getPresentationTime(buffer);
+    CMTime pts = CMSampleBufferGetPresentationTimeStamp(buffer);
     if (videoState == VIDEO_WAITING) {
         if (![writer startWriting]) {
             NSLog(@"mobile-camera: could not start the writer: %@", writer.error);
@@ -139,7 +123,7 @@ static UIWindow *keyWindow(void) {
     void *thread = mobile_platform_thread();
     if (videoState == VIDEO_WAITING) {
         videoState = VIDEO_RECORDING;
-        CMVideoDimensions size = getDimensions(getFormatDescription(buffer));
+        CMVideoDimensions size = CMVideoFormatDescriptionGetDimensions(CMSampleBufferGetFormatDescription(buffer));
         if (thread != NULL) {
             mobile_camera_on_started(thread, size.width, size.height, videoFps, videoRotation, audioWriterInput != nil);
         }
@@ -181,11 +165,6 @@ static void configureFrameRate(int fps) {
 
 // Session queue. Returns NO and reports when there is no usable camera.
 static BOOL createSession(void) {
-    if (!loadCoreMedia()) {
-        NSLog(@"mobile-camera: CoreMedia functions not found");
-        sendFailure("camera-error", -2);
-        return NO;
-    }
     camera = [AVCaptureDevice defaultDeviceWithDeviceType:AVCaptureDeviceTypeBuiltInWideAngleCamera
                                                 mediaType:AVMediaTypeVideo position:AVCaptureDevicePositionBack];
     NSError *error;
@@ -266,10 +245,8 @@ static void layoutPreview(void) {
 
 static void updateInterfaceOrientation(void) {
     UIWindow *window = keyWindow();
-    if (@available(iOS 13.0, *)) {
-        if (window != nil && window.windowScene != nil) {
-            interfaceOrientation = window.windowScene.interfaceOrientation;
-        }
+    if (window != nil && window.windowScene != nil) {
+        interfaceOrientation = window.windowScene.interfaceOrientation;
     }
 }
 
@@ -422,7 +399,7 @@ static void createWriter(NSURL *url, int fps, int rotation, BOOL audio) {
         sendFailure("camera-error", error.code);
         return;
     }
-    CMVideoDimensions size = getDimensions(camera.activeFormat.formatDescription);
+    CMVideoDimensions size = CMVideoFormatDescriptionGetDimensions(camera.activeFormat.formatDescription);
     NSDictionary *settings = @{
             AVVideoCodecKey: AVVideoCodecTypeH264,
             AVVideoWidthKey: @(size.width),

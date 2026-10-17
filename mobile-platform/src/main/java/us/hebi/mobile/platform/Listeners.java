@@ -36,7 +36,7 @@ public final class Listeners<T> {
     }
 
     /**
-     * Hands each listener to the call through its executor. What one throws is printed, as the
+     * Hands each listener to the call through its executor. What one throws is logged, as the
      * natives deliver on the host's threads, which have no Java frame below to catch it. Only the
      * direct calls and the hand-over are caught, what a listener throws on its executor is the
      * executor's to handle
@@ -50,7 +50,7 @@ public final class Listeners<T> {
                     registration.executor.execute(() -> call.accept(registration.listener));
                 }
             } catch (Throwable t) {
-                t.printStackTrace();
+                System.getLogger("mobile-platform").log(System.Logger.Level.ERROR, "a listener threw", t);
             }
         }
     }

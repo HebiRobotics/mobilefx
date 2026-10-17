@@ -1,0 +1,42 @@
+// System.Logger of the image in logcat, see MobileLogger. The logger's name is the tag
+
+// __android_log_is_loggable is Android 11's, the image's API level is lower
+#define __ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__
+#include <stdlib.h>
+#include <string.h>
+#include <android/log.h>
+
+// System.Logger.Level's ordinals: ALL, TRACE, DEBUG, INFO, WARNING, ERROR
+static int priorityOf(int level) {
+    switch (level) {
+        case 0:
+        case 1: return ANDROID_LOG_VERBOSE;
+        case 2: return ANDROID_LOG_DEBUG;
+        case 3: return ANDROID_LOG_INFO;
+        case 4: return ANDROID_LOG_WARN;
+        default: return ANDROID_LOG_ERROR;
+    }
+}
+
+void *mobile_platform_log_open(char *name) {
+    return strdup(name);
+}
+
+// INFO and up unless setprop log.tag.<name> says otherwise, which the NDK reads from Android 11 on
+int mobile_platform_log_enabled(void *log, int level) {
+    if (__builtin_available(android 30, *)) {
+        return __android_log_is_loggable(priorityOf(level), log, ANDROID_LOG_INFO);
+    }
+    return priorityOf(level) >= ANDROID_LOG_INFO;
+}
+
+void mobile_platform_log_write(void *log, int level, char *chars, int length) {
+    char *message = malloc((size_t) length + 1);
+    if (message == NULL) {
+        return;
+    }
+    memcpy(message, chars, (size_t) length);
+    message[length] = '\0';
+    __android_log_write(priorityOf(level), log, message);
+    free(message);
+}

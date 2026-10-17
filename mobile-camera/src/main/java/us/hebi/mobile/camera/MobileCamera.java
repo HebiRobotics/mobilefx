@@ -264,7 +264,7 @@ public final class MobileCamera {
             current.onStarted(width, height, fps, rotationDegrees, audio != 0);
         } catch (Throwable t) {
             // the OS's thread has no Java frame below to catch it
-            t.printStackTrace();
+            System.getLogger("mobile-camera").log(System.Logger.Level.ERROR, "the recording listener threw", t);
         }
     }
 
@@ -280,7 +280,7 @@ public final class MobileCamera {
             frame.nanos = nanos;
             current.onFrame(frame);
         } catch (Throwable t) {
-            t.printStackTrace();
+            System.getLogger("mobile-camera").log(System.Logger.Level.ERROR, "the recording listener threw", t);
         }
     }
 

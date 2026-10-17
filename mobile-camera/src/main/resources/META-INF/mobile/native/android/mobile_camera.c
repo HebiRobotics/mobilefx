@@ -15,19 +15,7 @@ static jclass dalvikCameraClass; // a global ref in Dalvik
 
 // Dalvik's JNIEnv for a call of DalvikCamera.<method>, NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
-    if (dalvikCameraClass == NULL) {
-        dalvikCameraClass = mobile_platform_load_dalvik_class("us.hebi.mobile.camera.android.DalvikCamera");
-    }
-    JNIEnv *dalvikEnv = dalvikCameraClass == NULL ? NULL : mobile_platform_attach_dalvik(attached);
-    if (dalvikEnv == NULL) {
-        return NULL;
-    }
-    *id = (*dalvikEnv)->GetStaticMethodID(dalvikEnv, dalvikCameraClass, method, signature);
-    if (*id == NULL) {
-        mobile_platform_detach_dalvik(dalvikEnv, *attached);
-        return NULL;
-    }
-    return dalvikEnv;
+    return mobile_platform_find_dalvik("us.hebi.mobile.camera.android.DalvikCamera", &dalvikCameraClass, method, signature, id, attached);
 }
 
 static void callVoid(const char *method) {

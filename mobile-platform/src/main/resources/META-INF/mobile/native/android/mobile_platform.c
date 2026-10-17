@@ -353,6 +353,23 @@ jclass mobile_platform_load_dalvik_class(const char *className) {
     return result;
 }
 
+JNIEnv *mobile_platform_find_dalvik(const char *className, jclass *cache, const char *method, const char *signature,
+        jmethodID *id, int *attached) {
+    if (*cache == NULL) {
+        *cache = mobile_platform_load_dalvik_class(className);
+    }
+    JNIEnv *dalvikEnv = *cache == NULL ? NULL : mobile_platform_attach_dalvik(attached);
+    if (dalvikEnv == NULL) {
+        return NULL;
+    }
+    *id = (*dalvikEnv)->GetStaticMethodID(dalvikEnv, *cache, method, signature);
+    if (*id == NULL) {
+        mobile_platform_detach_dalvik(dalvikEnv, *attached);
+        return NULL;
+    }
+    return dalvikEnv;
+}
+
 // An unpaired surrogate becomes U+FFFD. At most 3 bytes per UTF-16 unit
 char *mobile_platform_utf8_chars(JNIEnv *env, jstring string) {
     if (string == NULL) {

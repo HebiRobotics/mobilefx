@@ -9,14 +9,8 @@
         android:enableOnBackInvokedCallback="true">
         <activity
             android:name="us.hebi.mobile.ui.host.android.FxActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
-            android:launchMode="singleTask"
-            android:exported="true">
+            android:launchMode="singleTask">
             <meta-data android:name="us.hebi.mobile.ui.application" android:value="us.hebi.mobile.ui.devicecheck.DeviceCheck" />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <!-- Open with and Share of text files, which DeviceCheck's file open listener gets as copies. They need
                  the singleTask above, or a second FxActivity would start in the other app's task -->
             <intent-filter>

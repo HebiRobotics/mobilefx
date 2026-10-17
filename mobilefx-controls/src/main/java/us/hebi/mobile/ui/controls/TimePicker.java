@@ -110,7 +110,8 @@ public class TimePicker extends Control {
             } catch (IllegalArgumentException e) {
                 if (!rejectedLogged) {
                     rejectedLogged = true;
-                    System.err.println("mobilefx-controls: the JDK's date and time patterns in place of the system's \"" + system + "\": " + e.getMessage());
+                    System.getLogger("mobilefx-controls").log(System.Logger.Level.WARNING,
+                            "the JDK's date and time patterns in place of the system's \"" + system + "\": " + e.getMessage());
                 }
             }
         }

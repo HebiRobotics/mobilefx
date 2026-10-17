@@ -65,6 +65,12 @@ void mobile_platform_detach_dalvik(JNIEnv *env, int attached);
 // ref or NULL.
 jclass mobile_platform_load_dalvik_class(const char *className);
 
+// Dalvik's JNIEnv for a call of a static method of one of the app's classes, NULL if there is none. The
+// class is loaded once into the caller's cache, which starts out NULL. Pair it with
+// mobile_platform_detach_dalvik.
+JNIEnv *mobile_platform_find_dalvik(const char *className, jclass *cache, const char *method, const char *signature,
+        jmethodID *id, int *attached);
+
 // A Dalvik string as the standard UTF-8 that the image reads, since GetStringUTFChars hands out
 // modified UTF-8. NULL for NULL, the caller frees the result.
 char *mobile_platform_utf8_chars(JNIEnv *env, jstring string);

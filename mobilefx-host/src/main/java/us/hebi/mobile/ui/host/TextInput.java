@@ -418,7 +418,7 @@ final class TextInput {
                 bounds.write(3, area.getHeight());
             }
         } catch (RuntimeException e) {
-            e.printStackTrace();
+            System.getLogger("mobilefx-host").log(System.Logger.Level.ERROR, "could not tell the text's bounds", e);
         }
     }
 

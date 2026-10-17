@@ -243,7 +243,7 @@ public class MobilePackageFeature implements Feature {
         String fileName = androidLibrary(image);
 
         Map<String, byte[]> classes = new TreeMap<>(dalvikClasses);
-        // Attach's libraries all have the same namespace, which AGP refuses for two libraries of one app
+        // .aar files with only classes and permissions are merged, because they often share a namespace, which AGP refuses for two libraries of one app
         Set<String> permissions = new TreeSet<>(lines("android/permissions.txt"));
         Map<String, byte[]> libraries = new TreeMap<>();
         StringBuilder mergedRules = new StringBuilder();

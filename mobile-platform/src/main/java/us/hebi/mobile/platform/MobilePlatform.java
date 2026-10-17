@@ -671,7 +671,7 @@ public final class MobilePlatform {
         }
     }
 
-    // MobileHost.back on Android. What the handler throws is printed, as for the listeners, and the app stays
+    // MobileHost.back on Android. What the handler throws is logged, as for the listeners, and the app stays
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_back")
     static void back(IsolateThread thread) {
@@ -681,7 +681,7 @@ public final class MobilePlatform {
                 moveToBack0();
             }
         } catch (Throwable t) {
-            t.printStackTrace();
+            System.getLogger("mobile-platform").log(System.Logger.Level.ERROR, "the back handler threw", t);
         }
     }
 

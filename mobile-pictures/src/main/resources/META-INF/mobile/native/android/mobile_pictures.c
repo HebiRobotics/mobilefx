@@ -13,19 +13,7 @@ static jclass dalvikPicturesClass; // a global ref in Dalvik
 
 // Dalvik's JNIEnv for a call of DalvikPictures.<method>, NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
-    if (dalvikPicturesClass == NULL) {
-        dalvikPicturesClass = mobile_platform_load_dalvik_class("us.hebi.mobile.pictures.android.DalvikPictures");
-    }
-    JNIEnv *dalvikEnv = dalvikPicturesClass == NULL ? NULL : mobile_platform_attach_dalvik(attached);
-    if (dalvikEnv == NULL) {
-        return NULL;
-    }
-    *id = (*dalvikEnv)->GetStaticMethodID(dalvikEnv, dalvikPicturesClass, method, signature);
-    if (*id == NULL) {
-        mobile_platform_detach_dalvik(dalvikEnv, *attached);
-        return NULL;
-    }
-    return dalvikEnv;
+    return mobile_platform_find_dalvik("us.hebi.mobile.pictures.android.DalvikPictures", &dalvikPicturesClass, method, signature, id, attached);
 }
 
 // MobilePictures.isAvailable in the image calls this directly

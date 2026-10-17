@@ -14,19 +14,7 @@ static jclass dalvikFilesClass; // a global ref in Dalvik
 
 // Dalvik's JNIEnv for a call of DalvikFiles.<method>, NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
-    if (dalvikFilesClass == NULL) {
-        dalvikFilesClass = mobile_platform_load_dalvik_class("us.hebi.mobile.files.android.DalvikFiles");
-    }
-    JNIEnv *dalvikEnv = dalvikFilesClass == NULL ? NULL : mobile_platform_attach_dalvik(attached);
-    if (dalvikEnv == NULL) {
-        return NULL;
-    }
-    *id = (*dalvikEnv)->GetStaticMethodID(dalvikEnv, dalvikFilesClass, method, signature);
-    if (*id == NULL) {
-        mobile_platform_detach_dalvik(dalvikEnv, *attached);
-        return NULL;
-    }
-    return dalvikEnv;
+    return mobile_platform_find_dalvik("us.hebi.mobile.files.android.DalvikFiles", &dalvikFilesClass, method, signature, id, attached);
 }
 
 // Strings have to live in the VM that reads them. The caller deletes the array

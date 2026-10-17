@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What every app that hosts JavaFX has in common, the app adds the meta-data with its main class (and a launchMode
+     or more intent filters if it wants them) to the activity of the same name -->
+<application xmlns:android="http://schemas.android.com/apk/res/android">
+    <activity
+        android:name="us.hebi.mobile.ui.host.android.FxActivity"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+        android:exported="true">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+    </activity>
+</application>

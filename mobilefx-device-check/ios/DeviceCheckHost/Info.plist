@@ -25,14 +25,5 @@
     <!-- From mobilefx-device-check/target/mobile/ios/Info.plist.sample, what the modules ask for -->
     <key>CADisableMinimumFrameDurationOnPhone</key>
     <true/>
-    <key>UIApplicationSceneManifest</key>
-    <dict>
-        <key>UIApplicationSupportsMultipleScenes</key>
-        <false/>
-        <key>UISceneConfigurations</key>
-        <dict/>
-    </dict>
-    <key>UILaunchScreen</key>
-    <dict/>
 </dict>
 </plist>

@@ -13,19 +13,7 @@ static jclass dalvikLocationClass; // a global ref in Dalvik
 
 // Dalvik's JNIEnv for a call of DalvikLocation.<method>(Context), NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
-    if (dalvikLocationClass == NULL) {
-        dalvikLocationClass = mobile_platform_load_dalvik_class("us.hebi.mobile.location.android.DalvikLocation");
-    }
-    JNIEnv *dalvikEnv = dalvikLocationClass == NULL ? NULL : mobile_platform_attach_dalvik(attached);
-    if (dalvikEnv == NULL) {
-        return NULL;
-    }
-    *id = (*dalvikEnv)->GetStaticMethodID(dalvikEnv, dalvikLocationClass, method, signature);
-    if (*id == NULL) {
-        mobile_platform_detach_dalvik(dalvikEnv, *attached);
-        return NULL;
-    }
-    return dalvikEnv;
+    return mobile_platform_find_dalvik("us.hebi.mobile.location.android.DalvikLocation", &dalvikLocationClass, method, signature, id, attached);
 }
 
 static jboolean callBoolean(const char *method) {

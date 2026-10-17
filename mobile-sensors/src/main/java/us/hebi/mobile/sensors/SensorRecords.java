@@ -32,7 +32,7 @@ final class SensorRecords {
                         buffer.getDouble(offset + VALUES + 16), buffer.getDouble(offset + VALUES + 24));
             } catch (RuntimeException e) {
                 // The app's exception, the records after this one still go out
-                e.printStackTrace();
+                System.getLogger("mobile-sensors").log(System.Logger.Level.ERROR, "a sample listener threw", e);
             }
         }
     }

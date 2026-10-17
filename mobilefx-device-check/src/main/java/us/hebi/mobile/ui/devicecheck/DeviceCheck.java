@@ -57,11 +57,11 @@ public class DeviceCheck extends Application {
         Button button = new Button("Taps: 0");
         button.setOnAction(event -> {
             button.setText("Taps: " + ++taps);
-            System.out.println("hellofx: taps " + taps);
+            System.out.println("devicecheck: taps " + taps);
         });
 
         MobileFxPlatform.setBackHandler(() -> {
-            System.out.println("hellofx: back with taps " + taps);
+            System.out.println("devicecheck: back with taps " + taps);
             if (taps == 0) {
                 return false;
             }
@@ -74,12 +74,12 @@ public class DeviceCheck extends Application {
         Button location = new Button("Ask for the location");
         location.setOnAction(event -> MobilePermission.android(LOCATION).request().thenAcceptAsync(status -> {
             location.setText("Location: " + status);
-            System.out.println("hellofx: location " + status);
+            System.out.println("devicecheck: location " + status);
         }, Platform::runLater));
 
         Button documents = new Button("Documents");
         documents.setOnAction(event -> {
-            Path file = MobilePlatform.getDocumentsDirectory().resolve("hellofx.txt");
+            Path file = MobilePlatform.getDocumentsDirectory().resolve("devicecheck.txt");
             try {
                 Files.writeString(file, "Written by DeviceCheck at " + Instant.now() + '\n');
                 say("documents wrote " + file + ", " + Files.size(file) + " bytes");
@@ -140,8 +140,8 @@ public class DeviceCheck extends Application {
         window.textProperty().bind(Bindings.createStringBinding(DeviceCheck::window, MobileFxPlatform.safeAreaProperty(),
                 MobileFxPlatform.keyboardProperty(), MobileFxPlatform.darkProperty(), MobileFxPlatform.landscapeProperty(),
                 MobileFxPlatform.appStateProperty()));
-        window.textProperty().addListener((property, old, text) -> System.out.println("hellofx: " + text.replace('\n', ',')));
-        System.out.println("hellofx: " + window.getText().replace('\n', ','));
+        window.textProperty().addListener((property, old, text) -> System.out.println("devicecheck: " + text.replace('\n', ',')));
+        System.out.println("devicecheck: " + window.getText().replace('\n', ','));
 
         CheckBox landscape = new CheckBox("Landscape only");
         landscape.setOnAction(event -> MobilePlatform.setOrientationLock(
@@ -151,13 +151,13 @@ public class DeviceCheck extends Application {
 
         TextField field = new TextField();
         field.setPromptText("Brings up the keyboard");
-        field.textProperty().addListener((property, old, text) -> System.out.println("hellofx: text " + text));
-        field.setOnAction(event -> System.out.println("hellofx: entered " + field.getText()));
+        field.textProperty().addListener((property, old, text) -> System.out.println("devicecheck: text " + text));
+        field.setOnAction(event -> System.out.println("devicecheck: entered " + field.getText()));
 
         Spinner<Integer> count = new Spinner<>(0, 100, 5);
         count.setEditable(true);
         MobileFxPlatform.setKeyboardType(count, Keys.NUMBER);
-        count.valueProperty().addListener((property, old, value) -> System.out.println("hellofx: count " + value));
+        count.valueProperty().addListener((property, old, value) -> System.out.println("devicecheck: count " + value));
 
         VBox root = new VBox(24, label, button, location, field, count, window, landscape, screenOn, additions, said);
         root.paddingProperty().bind(Bindings.createObjectBinding(() -> {
@@ -179,7 +179,7 @@ public class DeviceCheck extends Application {
                     .filter(pressed -> names.contains(pressed.getText()))
                     .forEach(Button::fire));
         }
-        MobilePlatform.addAppStateListener(state -> System.out.println("hellofx: app state " + state));
+        MobilePlatform.addAppStateListener(state -> System.out.println("devicecheck: app state " + state));
     }
 
     private static String window() {
@@ -193,7 +193,7 @@ public class DeviceCheck extends Application {
 
     // What a button of the additions did, for the console and for a screenshot
     private void say(String text) {
-        System.out.println("hellofx: " + text);
+        System.out.println("devicecheck: " + text);
         said.setText(text);
     }
 

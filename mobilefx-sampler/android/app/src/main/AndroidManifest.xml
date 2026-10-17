@@ -4,15 +4,8 @@
     <application
         android:label="Mobile Sampler"
         android:enableOnBackInvokedCallback="true">
-        <activity
-            android:name="us.hebi.mobile.ui.host.android.FxActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
-            android:exported="true">
+        <activity android:name="us.hebi.mobile.ui.host.android.FxActivity">
             <meta-data android:name="us.hebi.mobile.ui.application" android:value="us.hebi.mobile.ui.sampler.Sampler" />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity>
     </application>
 

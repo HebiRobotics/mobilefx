@@ -51,8 +51,7 @@ public final class MobileFxLauncher {
             launch(Class.forName(name));
             return 0;
         } catch (Throwable t) {
-            System.err.println("Could not launch the JavaFX application " + name);
-            t.printStackTrace();
+            System.getLogger("mobilefx-host").log(System.Logger.Level.ERROR, "could not launch the JavaFX application " + name, t);
             return 1;
         }
     }
