@@ -1,10 +1,16 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.css.PseudoClass;
+import javafx.geometry.HPos;
+import javafx.geometry.VPos;
 import javafx.scene.AccessibleAttribute;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -13,7 +19,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * The main action of a page, e.g. a new recording. A Button with the style class "fab": Material 3's
  * FAB with the ripple of Android's buttons, medium, large or extended with a label by style class, and small,
  * which Material 3 Expressive deprecates. iOS has no FAB, so a {@link Shell} shows the action as the last
- * button of the top bar there instead.
+ * button of the top bar there instead, with the text as its title after the icon.
  * A screen reader says the label, or the icon's text unless the app sets the accessible text. On a
  * {@link Page} the shell controls its visibility.
  *
@@ -81,11 +87,55 @@ public class FloatingActionButton extends Button {
         return super.queryAccessibleAttribute(attribute, parameters);
     }
 
-    // the same action as a plain icon button, for the top bar or the toolbar on iOS
+    // the same action as an icon button for the top bar or the toolbar on iOS, while the FAB has a text a bar item with
+    // it as the title after the icon, as SwiftUI's toolbar Label with titleAndIcon
     IconButton toolbarButton() {
         if (toolbarButton == null) {
-            toolbarButton = new IconButton(null, this::fire);
+            var title = new Label();
+            title.getStyleClass().addAll("title", TextRole.BODY.getStyleClass());
+            title.textProperty().bind(textProperty());
+            title.visibleProperty().bind(textProperty().isNotEmpty());
+            title.managedProperty().bind(title.visibleProperty());
+            title.setMinWidth(Region.USE_PREF_SIZE);
+            toolbarButton = new IconButton(null, this::fire) {
+                @Override
+                protected double computePrefWidth(double height) {
+                    if (!title.isManaged()) {
+                        return super.computePrefWidth(height);
+                    }
+                    var icon = icon();
+                    double iconWidth = icon == null ? 0 : icon.prefWidth(-1) + title.getGraphicTextGap();
+                    return snappedLeftInset() + iconWidth + title.prefWidth(-1) + snappedRightInset();
+                }
+
+                @Override
+                protected void layoutChildren() {
+                    if (!title.isManaged()) {
+                        super.layoutChildren();
+                        return;
+                    }
+                    double x = snappedLeftInset();
+                    double y = snappedTopInset();
+                    double height = getHeight() - y - snappedBottomInset();
+                    var icon = icon();
+                    if (icon != null) {
+                        double iconWidth = icon.prefWidth(-1);
+                        layoutInArea(icon, x, y, iconWidth, height, 0, HPos.LEFT, VPos.CENTER);
+                        x += iconWidth + title.getGraphicTextGap();
+                    }
+                    layoutInArea(title, x, y, title.prefWidth(-1), height, 0, HPos.LEFT, VPos.CENTER);
+                }
+
+                private Node icon() {
+                    var first = getChildren().getFirst();
+                    return first == title ? null : first;
+                }
+            };
+            toolbarButton.getChildren().add(title);
             toolbarButton.getStyleClass().add("fab-action");
+            InvalidationListener titled = obs -> toolbarButton.pseudoClassStateChanged(TITLED, title.isVisible());
+            title.visibleProperty().addListener(titled);
+            titled.invalidated(null);
             toolbarButton.iconProperty().bind(iconProperty());
             toolbarButton.disableProperty().bind(disableProperty());
             toolbarButton.accessibleTextProperty().bind(Bindings.createStringBinding(() -> {
@@ -114,5 +164,7 @@ public class FloatingActionButton extends Button {
     private final ObjectProperty<Icon> icon = new SimpleObjectProperty<>(this, "icon");
     private IconButton toolbarButton;
     private FloatingActionButton railButton;
+
+    private static final PseudoClass TITLED = PseudoClass.getPseudoClass("titled");
 
 }

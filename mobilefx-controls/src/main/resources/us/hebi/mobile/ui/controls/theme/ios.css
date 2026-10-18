@@ -6307,6 +6307,14 @@ Text {
   -color-icon-button-fg: -color-bg-default;
 }
 
+.icon-button.fab-action:titled {
+  -fx-max-width: -1;
+  -fx-padding: 0 12px;
+}
+.icon-button.fab-action:titled > .title {
+  -fx-graphic-text-gap: 6px;
+}
+
 .badge-dot, .badge-count {
   -fx-background-color: -color-danger-fg;
   -fx-background-radius: 999px;
@@ -8377,6 +8385,9 @@ Text {
 }
 .bottom-app-bar > .items > .icon-button:active {
   -fx-background-color: -color-border-default, -color-bottom-app-bar-bg, -color-bg-pressed;
+}
+.bottom-app-bar > .items > .icon-button:titled {
+  -fx-max-width: -1;
 }
 
 /* generated from mobilefx-styles/src/ios.scss by the build, do not edit */

@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * A short message about something that just happened, with at most one action, that goes away by
@@ -47,6 +48,16 @@ import java.util.List;
  */
 @Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class Snackbar extends StackPane {
+
+    /**
+     * How it went away, Compose's SnackbarResult
+     */
+    public enum Result {
+        /** It timed out, was swiped or hidden, or another one sent it away */
+        DISMISSED,
+        /** Its action was tapped and has run */
+        ACTION_PERFORMED
+    }
 
     public Snackbar() {
         getStyleClass().add("snackbar");
@@ -95,7 +106,8 @@ public class Snackbar extends StackPane {
     }
 
     /**
-     * A text button at the end, e.g. Undo. A tap closes the snackbar, then runs.
+     * A text button at the end, e.g. Undo. A tap closes the snackbar, then runs, then reports
+     * {@link Result#ACTION_PERFORMED}. A tap while it leaves does nothing.
      */
     public Snackbar action(String text, Runnable action) {
         var button = Gestures.buttonLabel(text);
@@ -103,8 +115,9 @@ public class Snackbar extends StackPane {
         // keeps its whole label, the message wraps beside it as in Compose
         button.setMinWidth(Region.USE_PREF_SIZE);
         Gestures.install(button).onTap(() -> {
-            hide();
-            action.run();
+            if (isShowing()) {
+                close(Result.ACTION_PERFORMED, action);
+            }
         });
         bar.getChildren().add(button);
         return this;
@@ -133,7 +146,19 @@ public class Snackbar extends StackPane {
      * @param from a node below the root, e.g. the shell
      */
     public void show(Node from) {
+        show(from, null);
+    }
+
+    /**
+     * Shows it as {@link #show(Node)} does and reports once how it went away, as Compose's showSnackbar returns
+     * its SnackbarResult: right as it starts to leave, after the action has run, or when it closes while it waits.
+     *
+     * @param from     a node below the root, e.g. the shell
+     * @param onResult receives the result once, null for none
+     */
+    public void show(Node from, Consumer<Result> onResult) {
         this.from = from;
+        this.onResult = onResult;
         var host = MobileRoot.host(MobileRoot.Layer.SNACKBAR, from);
         var overlays = host.children();
         var showing = overlays.stream()
@@ -145,10 +170,10 @@ public class Snackbar extends StackPane {
             boolean sendsAway = showing.get().sendsAway();
             if (sendsAway) {
                 // the newest one alone waits
-                for (Snackbar dropped : waiting) {
-                    dropped.waitingOn = null;
+                waiting.remove(this);
+                for (Snackbar dropped : List.copyOf(waiting)) {
+                    dropped.hide();
                 }
-                waiting.clear();
             }
             if (!waiting.contains(this)) {
                 waiting.add(this);
@@ -208,9 +233,25 @@ public class Snackbar extends StackPane {
     }
 
     /**
-     * Goes away, or no longer shows after the one it waits for
+     * Goes away, or no longer shows after the one it waits for, and reports {@link Result#DISMISSED}
      */
     public void hide() {
+        close(Result.DISMISSED, null);
+    }
+
+    private void close(Result result, Runnable action) {
+        var report = onResult;
+        onResult = null;
+        exit();
+        if (action != null) {
+            action.run();
+        }
+        if (report != null) {
+            report.accept(result);
+        }
+    }
+
+    private void exit() {
         stopTimeout();
         if (waitingOn != null) {
             waiting(waitingOn).remove(this);
@@ -260,7 +301,7 @@ public class Snackbar extends StackPane {
         var next = waiting(host).poll();
         if (next != null) {
             next.waitingOn = null;
-            next.show(next.from);
+            next.show(next.from, next.onResult);
         }
     }
 
@@ -354,6 +395,8 @@ public class Snackbar extends StackPane {
     private boolean leaving;
     // the node it was shown from
     private Node from;
+    // until it reports, then null
+    private Consumer<Result> onResult;
     // the layer it shows on once the one there has gone
     private Region waitingOn;
 

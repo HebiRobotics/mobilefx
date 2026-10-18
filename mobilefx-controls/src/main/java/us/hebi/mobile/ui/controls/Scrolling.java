@@ -195,17 +195,28 @@ public class Scrolling {
     }
 
     /**
-     * Drags along the axis that start on the node are the node's own, e.g. a wheel picker in a scrolling page
+     * Drags along the axis that start on the node are the node's own, e.g. a wheel picker in a scrolling page.
+     * On a ScrollPane as with {@link #ownsDrags(Node)}
      */
     public static void ownsDrags(Node node, Orientation axis) {
+        uninstallFrom(node);
         node.getProperties().put(Scrolling.class, axis);
     }
 
     /**
-     * Drags either way that start on the node are the node's own, e.g. a joystick in a scrolling page
+     * Drags either way that start on the node are the node's own, e.g. a joystick in a scrolling page. A ScrollPane
+     * goes without the finger scrolling of {@link ScrollingScrollPaneSkin}, e.g. for an app's own drag scrolling,
+     * also when its skin installed it already
      */
     public static void ownsDrags(Node node) {
+        uninstallFrom(node);
         node.getProperties().put(Scrolling.class, Boolean.TRUE);
+    }
+
+    private static void uninstallFrom(Node node) {
+        if (node.getProperties().get(Scrolling.class) instanceof Scrolling installed) {
+            installed.uninstall();
+        }
     }
 
     /**

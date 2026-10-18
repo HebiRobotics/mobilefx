@@ -5,6 +5,7 @@ import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -296,6 +297,80 @@ public class SnackbarTest {
             snackbar.hide();
         });
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !shown(host).contains(snackbar)));
+    }
+
+    // Compose's SnackbarResult, for an undo that deletes for good once it went without one, also with motion off where
+    // the snackbar left before its action ran
+    @TestFx
+    public void reportsTheActionOnceAfterItRan() throws Exception {
+        for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.OFF, MobileTheme.Animations.FULL}) {
+            var host = host(level, MobileTheme.AndroidMotion.STANDARD);
+            var events = new ArrayList<String>();
+            var snackbar = new Snackbar("Deleted").action("Undo", () -> events.add("undo"));
+            snackbar.show(host, result -> events.add(result.name()));
+            FxPlatform.finishTransitions();
+            var action = snackbar.lookup(".action");
+            action.executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(List.of("undo", "ACTION_PERFORMED"), events, level.name());
+            // a tap while it leaves, and a hide after it went
+            action.executeAccessibleAction(AccessibleAction.FIRE);
+            FxPlatform.finishTransitions();
+            snackbar.hide();
+            assertEquals(List.of("undo", "ACTION_PERFORMED"), events, level.name());
+            assertTrue(shown(host).isEmpty(), level.name());
+        }
+    }
+
+    @TestFx
+    public void reportsDismissedOnceItGoesAway() throws Exception {
+        for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.OFF, MobileTheme.Animations.FULL}) {
+            var host = host(level, MobileTheme.AndroidMotion.STANDARD);
+            var results = new ArrayList<Snackbar.Result>();
+            var timedOut = snackbar("Saved", Duration.millis(100)).action("View", () -> fail("not tapped"));
+            timedOut.show(host, results::add);
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> !shown(host).contains(timedOut));
+            assertEquals(List.of(Snackbar.Result.DISMISSED), results, level.name());
+
+            var hidden = snackbar("Saved", Duration.minutes(1));
+            hidden.show(host, results::add);
+            hidden.hide();
+            hidden.hide();
+            FxPlatform.finishTransitions();
+            assertEquals(List.of(Snackbar.Result.DISMISSED, Snackbar.Result.DISMISSED), results, level.name());
+        }
+    }
+
+    // the one showing sent away and the one waiting dropped, Views' SnackbarManager
+    @TestFx
+    public void replacedIsDismissed() throws Exception {
+        for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.OFF, MobileTheme.Animations.FULL}) {
+            var host = host(level, MobileTheme.AndroidMotion.VIEWS);
+            var events = new ArrayList<String>();
+            var first = snackbar("First", Duration.minutes(1));
+            var second = snackbar("Second", Duration.minutes(1));
+            var third = snackbar("Third", Duration.minutes(1));
+            first.show(host, result -> events.add("first " + result));
+            second.show(host, result -> events.add("second " + result));
+            third.show(host, result -> events.add("third " + result));
+            FxPlatform.finishTransitions();
+            assertEquals(List.of(third), shown(host), level.name());
+            assertEquals(List.of("first DISMISSED", "second DISMISSED"), events, level.name());
+            third.hide();
+            FxPlatform.finishTransitions();
+            assertEquals(List.of("first DISMISSED", "second DISMISSED", "third DISMISSED"), events, level.name());
+        }
+    }
+
+    private static MobileRoot host(MobileTheme.Animations level, MobileTheme.AndroidMotion scheme) throws Exception {
+        var host = new MobileRoot();
+        var scene = FxPlatform.showScene(() -> {
+            var created = new Scene(host);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            return created;
+        }, 393, 600);
+        FxPlatform.setAnimations(scene, level);
+        FxPlatform.setAndroidMotion(scene, scheme);
+        return host;
     }
 
     // on the root's snackbar layer

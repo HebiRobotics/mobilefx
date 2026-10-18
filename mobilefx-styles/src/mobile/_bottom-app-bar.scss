@@ -41,6 +41,11 @@ $item-outline-width: 0 !default;
       &:active {
         -fx-background-color: -color-border-default, -color-bottom-app-bar-bg, -color-bg-pressed;
       }
+
+      // a capsule around an icon with a title
+      &:titled {
+        -fx-max-width: -1;
+      }
     }
   }
 }

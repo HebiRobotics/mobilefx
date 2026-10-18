@@ -2,6 +2,8 @@ package us.hebi.mobile.ui.host;
 
 import javafx.application.Application;
 import javafx.scene.Scene;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.AppState;
@@ -31,6 +33,9 @@ public final class MobileFxApplication extends Application {
         var size = app.desktopSize();
         stage.setScene(phone ? new Scene(root) : new Scene(root, size.getWidth(), size.getHeight()));
         forward(root);
+        if (!phone) {
+            escapeGoesBack(stage, root);
+        }
         app.start(root);
         stage.show();
     }
@@ -64,6 +69,22 @@ public final class MobileFxApplication extends Application {
         MobileFxPlatform.appStateProperty().addListener((obs, old, state) -> changed(old, state));
     }
 
+    // The desktop's system back, ahead of the Escape of the root and the shell, which go back without the app.
+    // Not one whose press a focused control took, e.g. a field that cancelled its edit.
+    void escapeGoesBack(Stage stage, MobileRoot root) {
+        stage.addEventFilter(KeyEvent.KEY_PRESSED, event -> escapePressed = false);
+        stage.addEventHandler(KeyEvent.KEY_PRESSED, event -> escapePressed = event.getCode() == KeyCode.ESCAPE);
+        stage.addEventFilter(KeyEvent.KEY_RELEASED, event -> {
+            if (event.getCode() == KeyCode.ESCAPE) {
+                if (escapePressed) {
+                    app.back(root);
+                }
+                escapePressed = false;
+                event.consume();
+            }
+        });
+    }
+
     private static void changed(AppState old, AppState state) {
         if (state == AppState.BACKGROUND) {
             app.background();
@@ -78,6 +99,9 @@ public final class MobileFxApplication extends Application {
             app.active();
         }
     }
+
+    // see escapeGoesBack
+    private boolean escapePressed;
 
     // MobileFxLauncher's, before Application.launch makes this
     static MobileApplication app;

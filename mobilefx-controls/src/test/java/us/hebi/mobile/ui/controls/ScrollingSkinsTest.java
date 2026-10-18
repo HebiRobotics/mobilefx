@@ -80,6 +80,38 @@ public class ScrollingSkinsTest {
         });
     }
 
+    // an app's own drag scrolling, from before the skin or after it scrolled by the finger
+    @TestFx
+    public void paneWhoseDragsAreItsOwnGetsNoScrolling() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var before = new ScrollPane(rows(40));
+                Scrolling.ownsDrags(before);
+                var after = new ScrollPane(rows(40));
+                var plain = new ScrollPane(rows(40));
+                for (var scroll : List.of(before, after, plain)) {
+                    scroll.setPrefSize(300, 400);
+                }
+                layOut(platform, before, after, plain);
+                drag(after.getContent(), 300, 200);
+                assertTrue(Scrolling.getOffset(after) > 50, platform + " scrolled " + Scrolling.getOffset(after));
+                Scrolling.ownsDrags(after);
+                after.setVvalue(0);
+
+                for (var scroll : List.of(before, after, plain)) {
+                    var what = platform + (scroll == before ? " before" : scroll == after ? " after" : " plain");
+                    assertInstanceOf(ScrollingScrollPaneSkin.class, scroll.getSkin(), what);
+                    assertEquals(scroll == plain, scroll.getProperties().get(Scrolling.class) instanceof Scrolling, what);
+                    drag(scroll.getContent(), 300, 100);
+                    // with JavaFX's touch input the stock skin pans by itself
+                    if (scroll == plain || !FxPlatform.isTouch()) {
+                        assertEquals(scroll == plain, Scrolling.getOffset(scroll) > 150, what + " scrolled " + Scrolling.getOffset(scroll));
+                    }
+                }
+            }
+        });
+    }
+
     // with the theme's -mobile-motion and -mobile-motion-scheme, also when the sampler switches them
     @TestFx
     public void textAreaScrollsOnEveryMotion() throws Exception {

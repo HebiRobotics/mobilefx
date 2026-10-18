@@ -197,12 +197,13 @@ page.setBottomBar(new BottomAppBar(
 
 ### FloatingActionButton
 
-The main action of a page, e.g. a new recording, as a `Button` with the style class `fab`. On Android it is Material 3's FAB with the ripple, over the bottom right of the content, at the end of a bottom app bar, or on top of the navigation rail from the medium width on. iOS has no FAB, so the shell shows the same action as the last button of the top bar, or of the toolbar when the page has a bottom bar. The style classes `medium` and `large` pick the other sizes, and `small`, which Material 3 Expressive deprecates, is still there, and the constructor with a text makes the extended FAB with a label.
+The main action of a page, e.g. a new recording, as a `Button` with the style class `fab`. On Android it is Material 3's FAB with the ripple, over the bottom right of the content, at the end of a bottom app bar, or on top of the navigation rail from the medium width on. iOS has no FAB, so the shell shows the same action as the last button of the top bar, or of the toolbar when the page has a bottom bar. The style classes `medium` and `large` pick the other sizes, and `small`, which Material 3 Expressive deprecates, is still there, and the constructor with a text makes the extended FAB with a label. On iOS the same text is the title of the bar button after its icon, as SwiftUI's toolbar Label with titleAndIcon, so `setText` can carry state such as a running recording time on both platforms. Without a text it is the icon alone.
 
 ```java
 page.setFab(new FloatingActionButton(Icons.ADD, this::record));
 var small = new FloatingActionButton(Icons.ADD, this::record).withStyle("small");
 var extended = new FloatingActionButton(Icons.ADD, "Record", this::record);
+extended.setText("00:42");
 ```
 
 ## Buttons and cards
@@ -284,8 +285,14 @@ button.setOnAction(event -> popover.show(button));
 
 A short message about something that just happened, with at most one action, that goes away by itself after 4 s or the time given to `duration`. On Android it is Material's snackbar, a dark bar above the tab bar or the FAB that fades in while it grows. iOS has no snackbar, so it is a light banner like a notification that slides down from under the status bar. A swipe dismisses it and a finger on the bar holds it until it lifts. A new one on the same root waits until the one showing and those before it have gone, as Compose's SnackbarHostState queues them, and back leaves it alone, as Android's does. With the Views scheme on Android it sends the one showing away instead and only the newest waits, as Views' SnackbarManager.
 
+A tapped action closes it, then runs. `show(from, onResult)` also reports once how it went, as Compose's SnackbarResult: `ACTION_PERFORMED` after the action has run, or `DISMISSED` when it timed out, was swiped or hidden, or another one sent it away. It reports as it starts to leave, not after its exit motion, so an undo deletes for good on `DISMISSED` and needs no listener on the snackbar's parent.
+
 ```java
-new Snackbar("Arm deleted").action("Undo", this::restore).show(shell);
+new Snackbar("Arm deleted").action("Undo", this::restore).show(shell, result -> {
+    if (result == Snackbar.Result.DISMISSED) {
+        deleteForGood();
+    }
+});
 ```
 
 ## Inputs
@@ -510,7 +517,7 @@ var content = pull.getArea();
 
 ### ScrollPane and ListView
 
-A plain `ScrollPane` gets `ScrollingScrollPaneSkin` and a plain `ListView` `ScrollingListViewSkin`, which a finger scrolls once a drag passes the touch slop, go on after the release as far and as long as the platform's fling, UIScrollView's on iOS and RecyclerView's on Android, and show a thin scroll bar only while they move. On iOS the bar is UIScrollView's indicator, a thumb of 3 pt that stays 3 pt off the edge, with no track behind it. On Android the fling is the one of AOSP's OverScroller, and a vendor's own lists on the same phone may differ, as One UI's go farther after a slow flick. A press during a fling stops it and is no tap, and a tap on a list cell selects it even when the finger moved a little. Past an edge iOS has UIScrollView's rubber band and bounce, also for content shorter than the pane, and Android the stretch of Android 12's edge effect, only when the content overflows. A `ScrollPane` scrolls sideways when only its horizontal bar may show or when its content overflows only sideways, e.g. a plot in a page, and leaves a drag up or down to the page around it. A list inside a list of the same direction scrolls by itself while it overflows, a drag that starts at its end goes to the outer one, and a `TextArea` keeps its stock scrolling, since its drags select text. On iOS a `ListView` looks like a plain UITableView, without a frame and with a line under each row that starts and ends at the margins like the text. On Android it keeps its outline and has no dividers.
+A plain `ScrollPane` gets `ScrollingScrollPaneSkin` and a plain `ListView` `ScrollingListViewSkin`, which a finger scrolls once a drag passes the touch slop, go on after the release as far and as long as the platform's fling, UIScrollView's on iOS and RecyclerView's on Android, and show a thin scroll bar only while they move. On iOS the bar is UIScrollView's indicator, a thumb of 3 pt that stays 3 pt off the edge, with no track behind it. On Android the fling is the one of AOSP's OverScroller, and a vendor's own lists on the same phone may differ, as One UI's go farther after a slow flick. A press during a fling stops it and is no tap, and a tap on a list cell selects it even when the finger moved a little. Past an edge iOS has UIScrollView's rubber band and bounce, also for content shorter than the pane, and Android the stretch of Android 12's edge effect, only when the content overflows. A `ScrollPane` scrolls sideways when only its horizontal bar may show or when its content overflows only sideways, e.g. a plot in a page, and leaves a drag up or down to the page around it. A list inside a list of the same direction scrolls by itself while it overflows, a drag that starts at its end goes to the outer one, and a `TextArea` keeps its stock scrolling, since its drags select text. A pane whose drags the app handles itself, e.g. plots it pages through, goes without the finger scrolling with `Scrolling.ownsDrags(pane)`, before or after its skin is made. On iOS a `ListView` looks like a plain UITableView, without a frame and with a line under each row that starts and ends at the margins like the text. On Android it keeps its outline and has no dividers.
 
 ### Carousel
 

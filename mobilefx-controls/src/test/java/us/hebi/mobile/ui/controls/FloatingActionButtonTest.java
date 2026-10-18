@@ -8,6 +8,7 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -281,6 +282,44 @@ public class FloatingActionButtonTest {
             assertEquals(0, bar.snappedTopInset(), "no hairline");
             // the page ends where it does over UITabBar's capsule
             assertEquals(852 - 83, inShell(bar).getMinY());
+        });
+    }
+
+    // a bar item with a title as UIKit shows one, e.g. Scope's running recording time, in the top bar and the toolbar
+    @TestFx
+    public void textAsTheTitleOnIos() {
+        FxPlatform.runAndWait(() -> {
+            var page = page();
+            var bottom = page();
+            bottom.setBottomBar(new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
+            })));
+            for (var shown : new Page[]{page, bottom}) {
+                var shell = shell(shown, MobileOs.IOS);
+                var fab = shown.getFab();
+                var action = fab.toolbarButton();
+                var title = (Label) action.lookup(".title");
+                assertFalse(title.isVisible(), "an icon alone without a text");
+                double iconOnly = action.getWidth();
+
+                fab.setText("00:42");
+                MobileRoot.of(shell).applyCss();
+                MobileRoot.of(shell).layout();
+                assertTrue(title.isVisible());
+                assertEquals("00:42", title.getText());
+                var icon = action.lookup(".icon");
+                assertTrue(inShell(title).getMinX() >= inShell(icon).getMaxX(), "after the icon");
+                assertTrue(inShell(title).getMaxX() <= inShell(action).getMaxX(), "inside the capsule");
+                assertTrue(action.getWidth() > iconOnly);
+
+                fab.setText("00:43");
+                assertEquals("00:43", title.getText());
+                assertEquals("00:43", text(action));
+                fab.setText("");
+                MobileRoot.of(shell).applyCss();
+                MobileRoot.of(shell).layout();
+                assertFalse(title.isVisible());
+                assertEquals(iconOnly, action.getWidth());
+            }
         });
     }
 

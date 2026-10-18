@@ -1495,6 +1495,19 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
+// The FAB's action in a bar on iOS with the FAB's text as its title, a capsule around the icon and the text, not
+// measured
+@if $ios {
+  .icon-button.fab-action:titled {
+    -fx-max-width: -1;
+    -fx-padding: 0 12px;
+
+    > .title {
+      -fx-graphic-text-gap: 6px;
+    }
+  }
+}
+
 // IconButton and Shell lay a badge out at the icon's corner, the translate moves it from there and mirrors with the
 // layout under RTL
 .badge-dot, .badge-count {

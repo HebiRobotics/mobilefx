@@ -23,7 +23,8 @@ import java.util.List;
  * ScrollPane's own skin that a finger scrolls like a Shell page ({@link Scrolling}), sideways when
  * only the horizontal bar may show by the policies the skin is created with, or when both may and the
  * content overflows only sideways. A pane that scrolls
- * already keeps its own, e.g. a sheet's, and a text area's scrolls by the finger.
+ * already keeps its own, e.g. a sheet's, one whose drags are its own by {@link Scrolling#ownsDrags(javafx.scene.Node)}
+ * gets none, e.g. for an app's own drag scrolling, and a text area's scrolls by the finger.
  * Either goes past an edge by the skin's -mobile-motion. As a {@link Page}'s content it shows on under a bar
  * that floats over its end and scrolls the end clear of the bar, and on above its top where Material's top app
  * bar scrolled away. A list header with the style class sticky pins at its top, as in a plain UITableView.
@@ -41,7 +42,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
             // (measured) and a Compose text field's in a verticalScroll do, also on the Views scheme, where an
             // EditText in a ScrollView never scrolls by the finger (measured)
             scrolling = install(control).asTextField();
-        } else if (!(control.getProperties().get(Scrolling.class) instanceof Scrolling)) {
+        } else if (!control.getProperties().containsKey(Scrolling.class)) {
             scrolling = install(control);
         }
         // over the viewport, under the bars
