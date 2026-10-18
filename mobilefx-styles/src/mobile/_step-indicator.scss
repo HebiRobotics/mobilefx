@@ -34,14 +34,14 @@ $color-line: -color-border-default !default;
     > .icon {
       -fx-scale-x: $icon-scale;
       -fx-scale-y: $icon-scale;
-      -fx-border-color: -color-fg-emphasis;
+      -fx-border-color: -color-fg-on-accent;
     }
 
     &:current, &:done {
       -fx-background-color: -color-accent;
 
       > .number {
-        -fx-text-fill: -color-fg-emphasis;
+        -fx-text-fill: -color-fg-on-accent;
       }
     }
   }

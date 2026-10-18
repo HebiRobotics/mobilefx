@@ -27,6 +27,10 @@ $tab-fg-selected: -color-fg-default !default;
   $color-bg-hover: -color-button-bg,
   $color-border-focused: -color-button-border,
   $color-bg-pressed: -color-button-bg,
+  $color-accent-fg: -color-fg-on-accent,
+  $color-accent-fg-hover: -color-fg-on-accent,
+  $color-accent-fg-focused: -color-fg-on-accent,
+  $color-accent-fg-pressed: -color-fg-on-accent,
   $color-accent-bg-focused: -color-accent-emphasis,
   $color-success-bg-focused: -color-success-emphasis,
   $color-danger-bg-focused: -color-danger-emphasis,
@@ -39,7 +43,8 @@ $tab-fg-selected: -color-fg-default !default;
 @forward "components/checkbox" as checkbox-* with (
   $color-box-indeterminate: -color-accent-emphasis,
   $color-border-indeterminate: -color-accent-emphasis,
-  $color-mark-indeterminate: -color-fg-emphasis
+  $color-mark-selected: -color-fg-on-accent,
+  $color-mark-indeterminate: -color-fg-on-accent
 );
 
 // UIKit's pull-down buttons mark the menu with chevron.up.chevron.down in the tint
@@ -53,7 +58,6 @@ $tab-fg-selected: -color-fg-default !default;
 @forward "components/data" as data-* with (
   $color-cell-bg-selected: -color-bg-hover
 );
-
 // no desktop icon in an Alert, a TextInputDialog or a ChoiceDialog, an app's own graphic stays
 @forward "components/dialog" as dialog-* with (
   $image-info: none,
@@ -129,6 +133,10 @@ $tab-fg-selected: -color-fg-default !default;
   $color-tb-border-selected: transparent,
   $color-tb-fg-selected: $tab-fg-selected,
   $color-lr-bg-selected: -color-bg-hover-raised
+);
+
+@forward "components/toggle-button" as toggle-button-* with (
+  $color-fg-selected: -color-fg-on-accent
 );
 
 @forward "components/toolbar" as toolbar-* with (

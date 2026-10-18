@@ -23,9 +23,11 @@ import java.util.stream.IntStream;
 /**
  * Avatar: a person's picture in a circle, or without one the initials of their name ("initials") on a tint, after
  * M3's avatar and the iOS Contacts monogram. The initials are those of the first and the last word, as Contacts
- * writes them. The size is a style class ("small", "medium", "large") that the theme gives its measures, and a
- * screen reader says the name. The tint is the platform's one (-color-avatar-bg and -color-avatar-fg), or with the
- * style class "by-name" one of the theme's eight tones, the same for the same name.
+ * writes them, or a short text of the app's own ("initials"), e.g. a device's model. The size is a style class
+ * ("small", "medium", "large") that the theme gives its measures, a text of more than two letters takes the
+ * pseudo-class :long for a smaller type that fits the circle, and a screen reader says the name. The tint is the
+ * platform's one (-color-avatar-bg and -color-avatar-fg), or with the style class "by-name" one of the theme's eight
+ * tones, the same for the same name.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -39,10 +41,10 @@ public class Avatar extends Region {
     public Avatar() {
         getStyleClass().addAll("avatar", "medium");
         setAccessibleRole(AccessibleRole.TEXT);
-        initials.getStyleClass().add("initials");
+        text.getStyleClass().add("initials");
         view.getStyleClass().add("image");
         view.setClip(clip);
-        getChildren().addAll(initials, view);
+        getChildren().addAll(text, view);
         update();
     }
 
@@ -69,6 +71,21 @@ public class Avatar extends Region {
 
     public final void setName(String value) {
         name.set(value);
+    }
+
+    /**
+     * The text in place of the initials of the name, up to three letters, e.g. "T25"; null for those of the name
+     */
+    public final StringProperty initialsProperty() {
+        return initials;
+    }
+
+    public final String getInitials() {
+        return initials.get();
+    }
+
+    public final void setInitials(String value) {
+        initials.set(value);
     }
 
     /**
@@ -131,16 +148,10 @@ public class Avatar extends Region {
         return ((name == null ? 0 : name.hashCode()) * 0x9E3779B9 >>> 29) + 1;
     }
 
-    // instead of the initials, for the "+N" of an AvatarGroup
-    void setText(String text) {
-        override = text;
-        update();
-    }
-
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.TEXT) {
-            return getAccessibleText() != null ? getAccessibleText() : override != null ? override : getName();
+            return getAccessibleText() != null ? getAccessibleText() : getName() != null ? getName() : text.getText();
         }
         return super.queryAccessibleAttribute(attribute, parameters);
     }
@@ -153,7 +164,7 @@ public class Avatar extends Region {
         double diameter = Math.max(0, Math.min(width, height));
         double x = snappedLeftInset() + (width - diameter) / 2;
         double y = snappedTopInset() + (height - diameter) / 2;
-        initials.resizeRelocate(x, y, diameter, diameter);
+        text.resizeRelocate(x, y, diameter, diameter);
         var picture = getImage();
         if (picture != null && picture.getWidth() > 0 && picture.getHeight() > 0) {
             double side = Math.min(picture.getWidth(), picture.getHeight());
@@ -172,8 +183,10 @@ public class Avatar extends Region {
         boolean shown = picture != null && !picture.isError() && picture.getProgress() >= 1;
         view.setImage(shown ? picture : null);
         view.setVisible(shown);
-        initials.setText(override != null ? override : initials(getName()));
-        initials.setVisible(!shown);
+        String shownText = getInitials() != null ? getInitials() : initials(getName());
+        text.setText(shownText);
+        text.setVisible(!shown);
+        pseudoClassStateChanged(LONG, shownText.codePointCount(0, shownText.length()) > 2);
         int tone = tone(getName());
         for (int i = 0; i < TONES.length; i++) {
             pseudoClassStateChanged(TONES[i], i + 1 == tone);
@@ -181,12 +194,17 @@ public class Avatar extends Region {
         requestLayout();
     }
 
-    private final Label initials = new Label();
+    private final Label text = new Label();
     private final ImageView view = new ImageView();
     private final Circle clip = new Circle();
-    private String override;
     private final InvalidationListener onLoaded = obs -> update();
     private final StringProperty name = new SimpleStringProperty(this, "name") {
+        @Override
+        protected void invalidated() {
+            update();
+        }
+    };
+    private final StringProperty initials = new SimpleStringProperty(this, "initials") {
         @Override
         protected void invalidated() {
             update();
@@ -219,6 +237,7 @@ public class Avatar extends Region {
             getStyleClass().add(old.name().toLowerCase(Locale.ROOT));
         }
     };
+    private static final PseudoClass LONG = PseudoClass.getPseudoClass("long");
     private static final PseudoClass[] TONES = IntStream.rangeClosed(1, 8)
             .mapToObj(i -> PseudoClass.getPseudoClass("tone-" + i))
             .toArray(PseudoClass[]::new);

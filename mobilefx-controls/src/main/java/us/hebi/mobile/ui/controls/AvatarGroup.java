@@ -64,7 +64,7 @@ public class AvatarGroup extends HBox {
         int shown = overflows ? Math.max(0, max - 1) : avatars.size();
         var children = new ArrayList<Node>(avatars.subList(0, shown));
         if (overflows) {
-            overflow.setText("+" + (avatars.size() - shown));
+            overflow.setInitials("+" + (avatars.size() - shown));
             overflow.setSize(avatars.get(0).getSize());
             children.add(overflow);
         }

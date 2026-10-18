@@ -118,7 +118,7 @@ The looked-up colours the themes declare, where each theme declares one first, o
 | `-color-button-fg-focused` | `.button` | android, ios |
 | `-color-button-fg-hover` | `.button` | android, ios |
 | `-color-button-fg-pressed` | `.button` | android, ios |
-| `-color-button-fg-selected` | `.tool-bar>.container .toggle-button` | android, ios |
+| `-color-button-fg-selected` | `.toggle-button` | android, ios |
 | `-color-button-shadow` | `.button` | android, ios |
 | `-color-calendar-nav` | `.calendar-view` | android, ios |
 | `-color-card-bg` | `.root` | android, ios |
@@ -202,6 +202,7 @@ The looked-up colours the themes declare, where each theme declares one first, o
 | `-color-fg-default` | `.root` | android, ios |
 | `-color-fg-emphasis` | `.root` | android, ios |
 | `-color-fg-muted` | `.root` | android, ios |
+| `-color-fg-on-accent` | `.root` | android, ios |
 | `-color-fg-subtle` | `.root` | android, ios |
 | `-color-header-bg` | `.table-view` | android, ios |
 | `-color-header-fg` | `.table-view` | android, ios |

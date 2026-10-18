@@ -202,6 +202,25 @@ public class ThemesTest {
         }
     }
 
+    // the label on an accent fill follows -color-fg-on-accent, a danger fill keeps -color-fg-emphasis
+    @TestFx
+    public void fgOnAccentReachesAccentFillsOnly() {
+        for (String name : THEMES) {
+            FxPlatform.runAndWait(() -> {
+                var accent = new Button("Save");
+                accent.setDefaultButton(true);
+                var danger = new Button("Delete");
+                danger.getStyleClass().add("danger");
+                var root = new VBox(accent, danger);
+                root.setStyle("-color-fg-on-accent: red;");
+                new Scene(root).setUserAgentStylesheet(ThemesTest.class.getResource(PATH + name).toExternalForm());
+                root.applyCss();
+                assertEquals(Color.RED, textFill(accent), name + " default button");
+                assertNotEquals(Color.RED, textFill(danger), name + " danger button");
+            });
+        }
+    }
+
     private static Color textFill(Labeled labeled) {
         return (Color) labeled.getTextFill();
     }

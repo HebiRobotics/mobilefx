@@ -27,7 +27,7 @@ $close-icon-size: 24px !default;
 $color-bg: -color-neutral-muted !default;
 $color-border: transparent !default;
 $color-bg-selected: -color-accent !default;
-$color-fg-selected: -color-fg-emphasis !default;
+$color-fg-selected: -color-fg-on-accent !default;
 $inset: ($target - $height) * 0.5;
 
 .toggle-button.chip, .button.chip {

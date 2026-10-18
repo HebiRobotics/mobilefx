@@ -103,7 +103,7 @@ $year-role: body !default;
 
     &:selected {
       -fx-background-color: -color-accent-emphasis;
-      -fx-text-fill: -color-fg-emphasis;
+      -fx-text-fill: -color-fg-on-accent;
       -fx-font-weight: $selected-font-weight;
     }
 
@@ -138,7 +138,7 @@ $year-role: body !default;
 
       &:selected {
         -fx-background-color: -color-accent-emphasis;
-        -fx-text-fill: -color-fg-emphasis;
+        -fx-text-fill: -color-fg-on-accent;
         -fx-font-weight: $selected-font-weight;
       }
     }

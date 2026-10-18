@@ -1,6 +1,7 @@
 // The parts of the colour tokens that are the same on both platforms. The accent is one token,
 // -color-accent, and every other accent colour derives from it, so an app restyles all of them with
-// .root { -color-accent: ...; } in its own stylesheet.
+// .root { -color-accent: ...; } in its own stylesheet. The label on an accent fill is -color-fg-on-accent,
+// AtlantaFX's fg-onEmphasis until an app with a light accent sets it.
 @use "sass:color";
 @use "sass:map";
 
@@ -22,6 +23,7 @@ $accent-light: (
   accent-emphasis: -color-accent,
   accent-muted: derive(-color-accent, 55%),
   accent-subtle: derive(-color-accent, 85%),
+  fg-on-accent: -color-fg-emphasis,
 );
 
 $accent-dark: (
@@ -29,6 +31,7 @@ $accent-dark: (
   accent-emphasis: -color-accent,
   accent-muted: derive(-color-accent, -45%),
   accent-subtle: derive(-color-accent, -75%),
+  fg-on-accent: -color-fg-emphasis,
 );
 
 // AtlantaFX's defaults

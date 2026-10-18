@@ -1,5 +1,6 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.css.PseudoClass;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -12,6 +13,8 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Circle;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextBoundsType;
 import org.junit.jupiter.api.BeforeAll;
 
 import java.util.List;
@@ -19,7 +22,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Initials from a name, a picture cut to a circle in their place, the theme's sizes, a tone by the name when asked
+ * Initials from a name or a short text of the app's own that fits the circle, a picture cut to a circle in their
+ * place, the theme's sizes, a tone by the name when asked
  * for, the name for a screen reader, and a group that overlaps its avatars and counts the rest
  *
  * @author Florian Enner
@@ -66,6 +70,45 @@ public class AvatarTest {
                 assertEquals("AL", initials(medium).getText());
                 assertEquals(medium.getWidth(), initials(medium).getWidth(), "centred in the circle");
             });
+        }
+    }
+
+    // Scope Mobile's model of a device ("X8", "T25") under the module's name
+    @TestFx
+    public void textOfTheAppsOwnFitsTheCircle() throws Exception {
+        for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            for (String text : List.of("T25", "MMM", "+12")) {
+                var avatars = FxPlatform.runAndWait(() -> List.of(new Avatar("Shoulder Joint"), new Avatar("Shoulder Joint"), new Avatar("Shoulder Joint")));
+                FxPlatform.runAndWait(() -> {
+                    avatars.get(0).setSize(Avatar.Size.SMALL);
+                    avatars.get(2).setSize(Avatar.Size.LARGE);
+                    avatars.forEach(avatar -> avatar.setInitials(text));
+                });
+                show(platform, new VBox(avatars.toArray(Node[]::new)));
+                FxPlatform.runAndWait(() -> {
+                    for (Avatar avatar : avatars) {
+                        String on = platform + " " + avatar.getSize() + " " + text;
+                        var label = initials(avatar);
+                        assertEquals(text, label.getText(), on);
+                        assertEquals(text, ((Text) label.lookup(".text")).getText(), on + " without an ellipsis");
+                        assertTrue(avatar.getPseudoClassStates().contains(PseudoClass.getPseudoClass("long")), on);
+                        var glyphs = new Text(text);
+                        glyphs.setFont(label.getFont());
+                        glyphs.setBoundsType(TextBoundsType.VISUAL);
+                        double radius = avatar.getWidth() / 2;
+                        double halfHeight = glyphs.getLayoutBounds().getHeight() / 2;
+                        double chord = 2 * Math.sqrt(radius * radius - halfHeight * halfHeight);
+                        assertTrue(glyphs.getLayoutBounds().getWidth() <= chord,
+                                on + ": " + glyphs.getLayoutBounds().getWidth() + " px within the circle's " + chord + " px");
+                        assertEquals("Shoulder Joint", avatar.queryAccessibleAttribute(AccessibleAttribute.TEXT), on);
+                    }
+                    var avatar = avatars.get(1);
+                    avatar.setInitials(null);
+                    avatar.applyCss();
+                    assertEquals("SJ", initials(avatar).getText(), "the name's without one");
+                    assertFalse(avatar.getPseudoClassStates().contains(PseudoClass.getPseudoClass("long")));
+                });
+            }
         }
     }
 

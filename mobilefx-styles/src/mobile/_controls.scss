@@ -1417,12 +1417,12 @@ $ios-safe-area-bottom: 34px !default;
     -fx-background-color: -color-accent-emphasis;
 
     > .title {
-      -fx-text-fill: -color-fg-emphasis;
+      -fx-text-fill: -color-fg-on-accent;
     }
 
     > .navigation, > .actions {
       .icon {
-        -fx-border-color: -color-fg-emphasis;
+        -fx-border-color: -color-fg-on-accent;
       }
     }
   }
@@ -1482,7 +1482,7 @@ $ios-safe-area-bottom: 34px !default;
 
   &.filled, &.filled:toggle:selected {
     -color-icon-button-bg: -color-accent-emphasis;
-    -color-icon-button-fg: -color-fg-emphasis;
+    -color-icon-button-fg: -color-fg-on-accent;
   }
 
   // FilledIconToggleButton's unselected container, surfaceContainer
@@ -1967,7 +1967,7 @@ $ios-safe-area-bottom: 34px !default;
       -fx-background-color: -color-accent, -color-accent;
 
       > .thumb {
-        -fx-background-color: transparent, -color-fg-emphasis;
+        -fx-background-color: transparent, -color-fg-on-accent;
         -fx-scale-x: 0.857;
         -fx-scale-y: 0.857;
       }
@@ -1982,7 +1982,7 @@ $ios-safe-area-bottom: 34px !default;
     }
 
     &:selected:armed > .track > .thumb {
-      -fx-background-color: -color-bg-pressed, -color-fg-emphasis;
+      -fx-background-color: -color-bg-pressed, -color-fg-on-accent;
     }
   }
 }

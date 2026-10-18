@@ -4,8 +4,11 @@ import javafx.animation.Animation;
 import javafx.animation.Interpolator;
 import javafx.application.Platform;
 import javafx.beans.DefaultProperty;
+import javafx.beans.InvalidationListener;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyDoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -38,6 +41,7 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
@@ -54,7 +58,8 @@ import java.util.Objects;
  * does, and a sheet or a dialog gives the focus back when it closes. The handles of the focused text control
  * have a layer between the snackbars and the menus ({@link SelectionHandles}), the lens over its text one above
  * all others ({@link Magnifier}), each with one set of nodes for the root. With -mobile-tooltips false a long
- * press shows no tooltip below it.
+ * press shows no tooltip below it. {@link #overlayShowingProperty} tells an app when to hide a native view drawn
+ * above the scene.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -76,6 +81,11 @@ public class MobileRoot extends Region {
         // a tooltip never takes a tap, nor the lens over a finger
         layers.get(Layer.TOOLTIP).setMouseTransparent(true);
         layers.get(Layer.MAGNIFIER).setMouseTransparent(true);
+        InvalidationListener covering = obs -> overlayShowing.set(Arrays.stream(COVERING)
+                .anyMatch(layer -> !layers.get(layer).children().isEmpty()));
+        for (Layer layer : COVERING) {
+            layers.get(layer).children().addListener(covering);
+        }
         content.addListener((obs, old, node) -> {
             if (old != null) {
                 getChildren().remove(old);
@@ -166,6 +176,19 @@ public class MobileRoot extends Region {
 
     public void hideOverlay(Region overlay) {
         hide(Layer.POPOVER, overlay);
+    }
+
+    /**
+     * Whether a sheet, dialog, popover, menu or an app's own overlay is on the root, from its show until it left
+     * after its exit animation. An app hides or pauses a native view drawn above the scene while it is true, e.g. a
+     * camera preview, the library never touches one. A snackbar or a tooltip does not count.
+     */
+    public ReadOnlyBooleanProperty overlayShowingProperty() {
+        return overlayShowing.getReadOnlyProperty();
+    }
+
+    public boolean isOverlayShowing() {
+        return overlayShowing.get();
     }
 
     /**
@@ -744,6 +767,7 @@ public class MobileRoot extends Region {
     private SelectionHandles.Panes textHandles;
     private Magnifier.Lens magnifier;
     private final DoubleProperty keyboard = new SimpleDoubleProperty();
+    private final ReadOnlyBooleanWrapper overlayShowing = new ReadOnlyBooleanWrapper(this, "overlayShowing");
     private final ContextMenuPress contextMenuPress = ContextMenuPress.follow(this);
     private final EventHandler<KeyEvent> escape = this::onKeyReleased;
     private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
@@ -786,6 +810,8 @@ public class MobileRoot extends Region {
     // top to bottom, back leaves a snackbar alone as Android's does
     private static final Layer[] BACK_ORDER = {Layer.TOOLTIP, Layer.MENU, Layer.POPOVER, Layer.DIALOG, Layer.SHEET};
     private static final Layer[] NAVIGATION_ORDER = {Layer.MENU, Layer.POPOVER, Layer.SHEET};
+    // the layers of what covers the app, for overlayShowing
+    private static final Layer[] COVERING = {Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.MENU};
     // the layers of what an app shows, which the keyboard and a finished transition reach
     static final Layer[] OVERLAYS = {Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.SNACKBAR, Layer.MENU, Layer.TOOLTIP};
 

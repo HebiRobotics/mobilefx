@@ -303,7 +303,7 @@ $list-max-width: null !default;
         -fx-background-color: -color-accent, -color-accent;
 
         > .mark {
-          -fx-background-color: -color-fg-emphasis;
+          -fx-background-color: -color-fg-on-accent;
         }
       }
     }

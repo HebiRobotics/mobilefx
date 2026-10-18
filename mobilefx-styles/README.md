@@ -20,7 +20,7 @@ Branding is one line in the app's stylesheet:
 .root { -color-accent: #E96E38; }
 ```
 
-The accent has two tokens. `-color-accent` fills: buttons, switches, the slider, a selected tab's pill. `-color-accent-fg` draws text and strokes in the accent: links, flat buttons, a selected tab's label, check marks. It follows `-color-accent` unless the app sets it, which a light accent needs for readable text. HEBI's Field Orange is about 3:1 on white, short of the 4.5:1 for text, so its text takes a darker orange in the light scheme and the accent itself in the dark one:
+The accent has three tokens. `-color-accent` fills: buttons, switches, the slider, a selected tab's pill. `-color-accent-fg` draws text and strokes in the accent: links, flat buttons, a selected tab's label, check marks. It follows `-color-accent` unless the app sets it, which a light accent needs for readable text. `-color-fg-on-accent` is the label, icon or mark on an accent fill: a filled button's text, a selected chip, the mark in a checked box, the selected day. It is AtlantaFX's `-color-fg-emphasis` (its fg-onEmphasis, which success and danger fills keep), so an app with a light accent sets it next to `-color-accent`. HEBI's Field Orange is about 3:1 on white, short of the 4.5:1 for text, so its text takes a darker orange in the light scheme and the accent itself in the dark one; its fills keep white labels as iOS's own tints do:
 
 ```css
 .root { -color-accent: #E96E38; -color-accent-fg: #B5501F; }
