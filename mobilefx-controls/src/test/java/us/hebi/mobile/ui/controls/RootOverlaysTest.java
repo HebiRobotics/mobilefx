@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * The library's overlays on the root's layers: each on its own layer and none in the shell, back and Escape
  * from the top down, a navigation that leaves the dialog, the focus a sheet takes and gives back, on Android
  * without the keyboard, the focus that Android's alert leaves with a field, the bounce of a sheet's list, the keyboard under
- * a sheet without a shell, the drag that lets Android's sheet go and how it slides, a sheet in place of a shown one, and the error where there is no root.
+ * a sheet without a shell, the drag that lets Android's sheet go and how it slides, a sheet over a shown one, and the error where there is no root.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -243,15 +243,18 @@ public class RootOverlaysTest {
                 assertNull(sheet.getParent(), platform.name());
                 assertSame(field, scene.getFocusOwner(), platform + " back after the sheet");
 
-                // a sheet in the place of another passes it on
-                var replaced = ModalSheet.show(content, new BottomSheet("First"), null);
+                // a sheet over another gives it back to the one below
+                var below = ModalSheet.show(content, new BottomSheet("First"), null);
                 var second = ModalSheet.show(content, new BottomSheet("Second"), null);
-                assertNull(replaced.getParent(), platform.name());
+                assertNotNull(below.getParent(), platform.name());
                 assertSame(second, scene.getFocusOwner(), platform.name());
                 second.hide();
+                assertSame(below, scene.getFocusOwner(), platform + " back to the sheet below");
+                below.hide();
                 assertSame(field, scene.getFocusOwner(), platform + " back after the second of two");
 
-                // also one that is still on its way out, and not by way of the field, whose keyboard would come up
+                // over one that is still on its way out, which passes it on, and not by way of the field, whose keyboard
+                // would come up
                 var leaving = ModalSheet.show(content, new BottomSheet("First"), null);
                 scene.getPreferences().setReducedMotion(false);
                 leaving.hide();
@@ -260,6 +263,9 @@ public class RootOverlaysTest {
                 ChangeListener<Node> watch = (obs, old, owner) -> owners.add(owner);
                 scene.focusOwnerProperty().addListener(watch);
                 var following = ModalSheet.show(content, new BottomSheet("Second"), null);
+                assertNotNull(leaving.getParent(), platform + " keeps leaving underneath");
+                leaving.finishMotion();
+                following.finishMotion();
                 scene.focusOwnerProperty().removeListener(watch);
                 scene.getPreferences().setReducedMotion(true);
                 assertNull(leaving.getParent(), platform.name());
@@ -658,41 +664,102 @@ public class RootOverlaysTest {
         }
     }
 
-    // as a presented iOS sheet's next page and a Material sheet's new content, one on its way out comes up anew
+    // as UIKit's sheet presented from a sheet and Compose's stacked ModalBottomSheets: the new one comes up on top with
+    // its own scrim over the lower one, which stays as it is, and the scrim's tap and back close only the top one
     @TestFx
-    public void sheetInPlaceOfAShownOneComesUpOnlyAfterAHide() {
+    public void sheetOverAShownOneStacks() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 var shell = shell();
                 var root = root(platform, shell);
-                root.getScene().getPreferences().setReducedMotion(false);
+                var scene = root.getScene();
+                scene.getPreferences().setReducedMotion(false);
                 var closed = new ArrayList<String>();
-                var first = new BottomSheet("Settings").message("Message");
+                var first = new BottomSheet("Settings").message("Message")
+                        .action(Icons.CHECK, "One", null, () -> closed.add("One"))
+                        .action(Icons.CHECK, "Two", null, () -> closed.add("Two"))
+                        .action(Icons.CHECK, "Three", null, () -> closed.add("Three"));
                 shell.showSheet(first, () -> closed.add("Settings"));
-                var shown = ModalSheet.of(first);
-                shown.finishMotion();
+                var lower = ModalSheet.of(first);
+                lower.finishMotion();
                 layOut(root);
-                double dim = shown.lookup(".scrim").getOpacity();
+                var lowerScroll = (Region) lower.lookup(".sheet-scroll");
+                double translate = lowerScroll.getTranslateY();
+                double height = lowerScroll.getHeight();
 
                 var second = new BottomSheet("Rate").message("Message");
-                shell.showSheet(second);
-                var swapped = ModalSheet.of(second);
-                assertEquals(List.of("Settings"), closed, platform + " the first one's onClose");
-                assertNull(shown.getParent(), platform + " in its place");
-                assertNull(swapped.motion, platform + " no entrance");
-                assertEquals(dim, swapped.lookup(".scrim").getOpacity(), platform + " the scrim as it was");
-                assertEquals(0, swapped.lookup(".sheet-scroll").getTranslateY(), platform + " at rest");
-                assertEquals(1, swapped.lookup(".sheet-scroll").getOpacity(), platform.name());
+                shell.showSheet(second, () -> closed.add("Rate"));
+                var upper = ModalSheet.of(second);
+                assertNotNull(upper.motion, platform + " comes up as it does alone");
+                assertEquals(0, upper.lookup(".scrim").getOpacity(), platform + " its own scrim from nothing");
+                upper.finishMotion();
                 layOut(root);
-                assertEquals(0, swapped.lookup(".sheet-scroll").getTranslateY(), platform + " at rest after its layout");
+                assertEquals(List.of(lower, upper), overlays(root, Layer.SHEET), platform + " on top");
+                assertEquals(List.of(), closed, platform + " the lower one stays");
+                assertTrue(lower.isShowing() && shell.isSheetShowing(), platform.name());
+                assertNull(lower.motion, platform + " unmoved");
+                assertEquals(translate, lowerScroll.getTranslateY(), platform.name());
+                assertEquals(height, lowerScroll.getHeight(), platform.name());
+                assertEquals(1, upper.lookup(".scrim").getOpacity(), platform + " dims the lower one");
+                assertSame(upper, scene.getFocusOwner(), platform.name());
+                double lowerTop = bounds(lowerScroll).getMinY();
+                assertTrue(bounds(upper.lookup(".sheet-scroll")).getMinY() > lowerTop + 20, platform + " shorter than the lower one");
 
-                swapped.hide();
-                var third = new BottomSheet("Settings").message("Message");
-                shell.showSheet(third);
-                var anew = ModalSheet.of(third);
-                assertNotNull(anew.motion, platform + " comes up after a hide");
-                assertEquals(0, anew.lookup(".scrim").getOpacity(), platform + " over a fading scrim");
-                anew.finishMotion();
+                // the top scrim takes the press on the lower sheet
+                press(scene, lowerScroll, lowerTop + 10);
+                assertFalse(upper.isShowing(), platform + " the scrim's tap closes the top one");
+                upper.finishMotion();
+                assertEquals(List.of("Rate"), closed, platform + " only its onClose");
+                assertEquals(List.of(lower), overlays(root, Layer.SHEET), platform.name());
+                assertTrue(lower.isShowing() && shell.isSheetShowing(), platform.name());
+                assertNull(lower.motion, platform + " no entrance");
+                assertEquals(translate, lowerScroll.getTranslateY(), platform.name());
+                assertSame(lower, scene.getFocusOwner(), platform + " the focus back where it was");
+
+                // back as well
+                var third = new BottomSheet("Rate").message("Message");
+                shell.showSheet(third, () -> closed.add("Rate again"));
+                ModalSheet.of(third).finishMotion();
+                assertTrue(shell.back(), platform.name());
+                assertFalse(third.isShowing(), platform + " back closes the top one");
+                ModalSheet.of(third).finishMotion();
+                assertTrue(lower.isShowing(), platform.name());
+                assertNull(lower.motion, platform + " no entrance after back");
+
+                // the lower one takes presses again
+                layOut(root);
+                press(scene, lower.lookup(".scrim"), 10);
+                assertFalse(lower.isShowing(), platform + " its own scrim's tap");
+                lower.finishMotion();
+                assertEquals(List.of("Rate", "Rate again", "Settings"), closed, platform + " onClose per sheet");
+                assertFalse(shell.isSheetShowing(), platform.name());
+                assertTrue(overlays(root, Layer.SHEET).isEmpty(), platform.name());
+            });
+        }
+    }
+
+    @TestFx
+    public void navigationClosesStackedSheets() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = shell();
+                var root = root(platform, shell);
+                var closed = new ArrayList<String>();
+                shell.showSheet(new BottomSheet("Settings"), () -> closed.add("Settings"));
+                shell.showSheet(new BottomSheet("Rate"), () -> closed.add("Rate"));
+                assertEquals(2, overlays(root, Layer.SHEET).size(), platform.name());
+
+                shell.push(page("Pushed"));
+                assertEquals(List.of("Settings", "Rate"), closed, platform + " both");
+                assertFalse(shell.isSheetShowing(), platform.name());
+                assertTrue(overlays(root, Layer.SHEET).isEmpty(), platform.name());
+
+                shell.showSheet(new BottomSheet("Settings"), () -> closed.add("Settings"));
+                shell.showSheet(new BottomSheet("Rate"), () -> closed.add("Rate"));
+                shell.hideSheet();
+                assertEquals(List.of("Settings", "Rate", "Rate", "Settings"), closed, platform + " the shell's hide, from the top");
+                assertFalse(shell.isSheetShowing(), platform.name());
+                assertTrue(overlays(root, Layer.SHEET).isEmpty(), platform.name());
             });
         }
     }

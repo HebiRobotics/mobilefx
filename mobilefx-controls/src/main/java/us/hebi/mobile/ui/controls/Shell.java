@@ -363,27 +363,31 @@ public class Shell extends StackPane {
     }
 
     /**
-     * In place of a sheet that shows, at rest without coming up again
+     * On top of a sheet that shows, which stays as it is until this one closes
      *
-     * @param onClose runs when the sheet goes away, also when another sheet replaces it
+     * @param onClose runs when the sheet goes away
      */
     public void showSheet(Region content, Runnable onClose) {
-        sheet = ModalSheet.show(this, content, () -> {
-            sheet = null;
+        var sheet = ModalSheet.show(this, content, () -> {
+            sheets.removeIf(shown -> !shown.isShowing());
             if (onClose != null) {
                 onClose.run();
             }
         });
+        sheets.add(sheet);
     }
 
+    /**
+     * Hides its sheets, all of them where several stack, as UIKit's dismiss of the one they were presented from
+     */
     public void hideSheet() {
-        if (sheet != null) {
+        for (var sheet : List.copyOf(sheets).reversed()) {
             sheet.hide();
         }
     }
 
     public boolean isSheetShowing() {
-        return sheet != null;
+        return !sheets.isEmpty();
     }
 
     /**
@@ -404,7 +408,7 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Slides the drawer in, in place of a sheet
+     * Slides the drawer in, in place of its sheets
      */
     public void openDrawer() {
         if (drawer != null) {
@@ -414,7 +418,8 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Hides the tab bar or bottom bar and the app bar of the current page, e.g. for a full screen plot. Comes back
+     * Hides the tab bar or bottom bar, the app bar of the current page and its FAB unless it {@link Page#keepsFab()},
+     * e.g. for a full screen plot. Comes back
      * with the next navigation. A {@link Page#isFullScreen()} page never shows the tab bar.
      */
     public void setChromeVisible(boolean visible) {
@@ -467,7 +472,7 @@ public class Shell extends StackPane {
             return ModalSheet.show(from, content, onClose);
         }
         shell.showSheet(content, onClose);
-        return shell.sheet;
+        return shell.sheets.getLast();
     }
 
     /**
@@ -732,7 +737,7 @@ public class Shell extends StackPane {
     }
 
     private boolean tiles(ListDetailPage page) {
-        return widthClass.get().compareTo(Objects.requireNonNullElse(page.getTiledFrom(), WidthClass.EXPANDED)) >= 0;
+        return page.getTiledFrom() != null && widthClass.get().compareTo(page.getTiledFrom()) >= 0;
     }
 
     // From ListDetailPage.showDetail: into the pane beside the list, else pushed above the page, popped, or swapped
@@ -1155,7 +1160,7 @@ public class Shell extends StackPane {
             return;
         }
         chrome.apply(page);
-        if (sheet != null) {
+        for (var sheet : sheets) {
             sheet.pad();
         }
         var root = MobileRoot.of(this);
@@ -1483,8 +1488,8 @@ public class Shell extends StackPane {
     private MobileRoot keyboardRoot;
     private Tab current;
     private VBox shownView;
-    // the sheet of showSheet until it closes
-    private ModalSheet sheet;
+    // the sheets of showSheet until they close, from the lowest
+    private final List<ModalSheet> sheets = new ArrayList<>();
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     private NavigationDrawer drawer;

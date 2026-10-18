@@ -285,7 +285,8 @@ public class TopAppBar extends HBox {
             width += overflowWidth();
             count++;
         }
-        if (fabAction != null) {
+        // not the iOS twin that Android hides
+        if (fabAction != null && fabAction.isManaged()) {
             width += widthOf(fabAction);
             count++;
         }

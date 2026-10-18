@@ -215,6 +215,22 @@ public class ListDetailPageTest {
         });
     }
 
+    // a large phone in landscape is EXPANDED
+    @TestFx
+    public void neverTiledWithoutTiledFrom() {
+        FxPlatform.runAndWait(() -> {
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            var shell = shell(MobileOs.IOS, split, 852);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            assertSame(split, shell.getCurrentPage(), "in its pane at EXPANDED by default");
+
+            split.setTiledFrom(null);
+            assertSame(detail, shell.getCurrentPage(), "pushed");
+            assertTrue(detail.getTopAppBar().getNavigation().getStyleClass().contains("back-button"));
+        });
+    }
+
     @TestFx
     public void tiledFromMovesTheDetail() {
         FxPlatform.runAndWait(() -> {

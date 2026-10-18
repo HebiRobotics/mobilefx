@@ -44,21 +44,19 @@ import java.util.stream.DoubleStream;
 class ModalSheet extends StackPane implements Overlay {
 
     /**
-     * Shows the content over the root above the node, in place of a sheet that shows there, at rest without coming up
-     * again
+     * Shows the content over the root above the node, on top of a sheet that shows there, which stays as it is under
+     * the new one's scrim, as UIKit's sheet presented from a sheet and Compose's stacked ModalBottomSheets
      *
-     * @param onClose runs when the sheet goes away, also when another sheet replaces it, null for none
+     * @param onClose runs when the sheet goes away, null for none
      */
     static ModalSheet show(Node from, Region content, Runnable onClose) {
         var host = MobileRoot.host(MobileRoot.Layer.SHEET, from);
         var overlays = host.children();
         Node focusBefore = null;
-        boolean replaces = false;
         for (Node node : host.snapshot()) {
-            if (node instanceof ModalSheet previous) {
-                // as a presented iOS sheet's next page and a Material sheet's new content, one on its way out comes up anew
-                replaces |= previous.showing && !previous.alert;
-                // the new sheet gives the focus back in its place, also for one that is still on its way out
+            if (node instanceof ModalSheet previous && previous.content == content) {
+                // the content's sheet shown before goes at once, and the new one gives the focus back in its place, also
+                // for one that is still on its way out
                 focusBefore = previous.focusBefore;
                 previous.focusBefore = null;
                 previous.finishMotion();
@@ -77,7 +75,7 @@ class ModalSheet extends StackPane implements Overlay {
         // styled as it joins, as MobileRoot.setContent does, and its motion style decides what it is, where and how it
         // comes in, and its padding
         sheet.applyCss();
-        sheet.appear(replaces);
+        sheet.appear();
         return sheet;
     }
 
@@ -314,10 +312,7 @@ class ModalSheet extends StackPane implements Overlay {
         }
     }
 
-    /**
-     * @param replaces in place of a sheet that showed, which shows it at rest over the scrim as it is
-     */
-    private void appear(boolean replaces) {
+    private void appear() {
         // for the sheet's whole life, so its drag and close match how it came up
         material = style.get() == Motion.Style.ANDROID;
         // UIAlertController's action sheet of iOS 27 without a source is a card in the middle
@@ -331,12 +326,7 @@ class ModalSheet extends StackPane implements Overlay {
         pad();
         // a text field under the scrim would keep its keyboard up
         requestFocus();
-        if (replaces && !alert) {
-            // a drag and a detent's change on iOS move it by its progress
-            progress = new SpringTransition(PRECISION, this::place);
-            progress.set(1);
-            placeShown();
-        } else if (alert) {
+        if (alert) {
             scroll.setOpacity(0);
             alert(1, Motion.isReduced(this) ? 1 : ALERT_FROM, this::placeShown);
         } else if (Motion.isCrossFade(this) && !material) {
@@ -439,6 +429,13 @@ class ModalSheet extends StackPane implements Overlay {
     private void remove() {
         if (getParent() != null) {
             host.children().remove(this);
+            // a sheet above that leaves after this one, e.g. both on a navigation, gives the focus back in its place
+            for (Node node : host.children()) {
+                if (node instanceof ModalSheet above && above.focusBefore != null && of(above.focusBefore) == this) {
+                    above.focusBefore = focusBefore;
+                    focusBefore = null;
+                }
+            }
             MobileRoot.returnFocus(host, focusBefore, style.get());
         }
         // a sheet that the app keeps would hold on to the page's node

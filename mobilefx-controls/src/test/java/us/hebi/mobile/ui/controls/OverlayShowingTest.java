@@ -115,6 +115,24 @@ public class OverlayShowingTest {
         });
     }
 
+    // until the last of stacked sheets left, whichever closes first
+    @TestFx
+    public void staysTrueUntilTheLastStackedSheet() {
+        for (boolean lowerFirst : new boolean[]{false, true}) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(content);
+                var lower = ModalSheet.show(content, new BottomSheet("Settings"), null);
+                var upper = ModalSheet.show(content, new BottomSheet("Rate"), null);
+                assertEquals(2, root.getLayer(Layer.SHEET).children().size());
+                (lowerFirst ? lower : upper).hide();
+                assertTrue(root.isOverlayShowing(), "one still shows");
+                (lowerFirst ? upper : lower).hide();
+                assertFalse(root.isOverlayShowing());
+            });
+        }
+    }
+
     // until the sheet left its layer, not as it starts to leave
     @TestFx
     public void falseAfterTheExitAnimation() {

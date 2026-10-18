@@ -91,7 +91,6 @@ public class Popover extends StackPane implements Overlay {
                 : host.getWidth() < Shell.MEDIUM_WIDTH);
         if (inSheet && !compact) {
             // the leaving sheet keeps its height on the way out while the bubble takes the content
-            var sheet = (Region) getContent().getParent();
             sheet.setPrefHeight(sheet.getHeight());
             hide();
         }
@@ -100,9 +99,13 @@ public class Popover extends StackPane implements Overlay {
         if (compact) {
             arrowSide = null;
             scroll.setContent(null);
-            var sheet = new VBox(getContent());
-            sheet.getStyleClass().addAll("bottom-sheet", "popover-sheet");
-            // after the sheet it replaces, maybe its own, said that it closed
+            if (sheet == null) {
+                sheet = new VBox();
+                sheet.getStyleClass().addAll("bottom-sheet", "popover-sheet");
+            }
+            sheet.setPrefHeight(Region.USE_COMPUTED_SIZE);
+            sheet.getChildren().setAll(getContent());
+            // after its own sheet that this one replaces said that it closed
             modal = Shell.showSheet(anchor, sheet, () -> {
                 inSheet = false;
                 if (shell != null) {
@@ -438,6 +441,8 @@ public class Popover extends StackPane implements Overlay {
     private Node anchor;
     // of the content at the compact width
     private ModalSheet modal;
+    // holds the content at the compact width, the same each time, so a new show takes over its own sheet (ModalSheet.show)
+    private VBox sheet;
     private Side arrowSide;
     private boolean inSheet;
     private boolean closing;

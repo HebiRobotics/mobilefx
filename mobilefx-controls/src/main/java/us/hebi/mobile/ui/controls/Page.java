@@ -89,6 +89,14 @@ public class Page {
         return false;
     }
 
+    /**
+     * @return true to keep the FAB over the content while the shell hides its chrome, also on iOS, e.g. a camera's
+     * shutter over a full screen view. A FAB in a bottom bar goes with the bar.
+     */
+    public boolean keepsFab() {
+        return false;
+    }
+
     public void onShow() {
     }
 

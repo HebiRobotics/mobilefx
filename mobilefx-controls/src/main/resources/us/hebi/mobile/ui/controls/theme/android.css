@@ -7356,13 +7356,17 @@ Text {
   -fx-background-color: -color-bg-pressed;
 }
 
-.segmented-control > .indicator, .segmented-control > .segment:armed, .segmented-control > .segment:selected:armed {
+.segmented-control.multiple > .segment:selected, .segmented-control.multiple > .segment:selected:focused, .segmented-control.multiple > .segment:selected:armed {
+  -fx-background-color: -color-segment-bg-selected;
+}
+
+.segmented-control > .indicator, .segmented-control > .segment:armed, .segmented-control > .segment:selected:armed, .segmented-control.multiple > .segment:selected {
   -fx-background-radius: 0;
 }
-.segmented-control > .indicator:first, .segmented-control > .segment:armed:first, .segmented-control > .segment:selected:armed:first {
+.segmented-control > .indicator:first, .segmented-control > .segment:armed:first, .segmented-control > .segment:selected:armed:first, .segmented-control.multiple > .segment:selected:first {
   -fx-background-radius: 999px 0 0 999px;
 }
-.segmented-control > .indicator:last, .segmented-control > .segment:armed:last, .segmented-control > .segment:selected:armed:last {
+.segmented-control > .indicator:last, .segmented-control > .segment:armed:last, .segmented-control > .segment:selected:armed:last, .segmented-control.multiple > .segment:selected:last {
   -fx-background-radius: 0 999px 999px 0;
 }
 .segmented-control > .segment {

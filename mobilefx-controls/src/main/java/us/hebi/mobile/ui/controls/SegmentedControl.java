@@ -2,12 +2,16 @@ package us.hebi.mobile.ui.controls;
 
 import javafx.beans.DefaultProperty;
 import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.scene.AccessibleRole;
 import javafx.scene.control.Control;
+import javafx.scene.control.SelectionMode;
 import javafx.scene.control.Skin;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
@@ -19,13 +23,17 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * segmented buttons on Android ({@link SegmentedControlSkin}). The segments are ToggleButtons with
  * the style class "segment" in the control's ToggleGroup, which keeps one selected once one is. A screen
  * reader gets each as a radio button, a selected button on iOS as UISegmentedControl's and a RadioButton on
- * Android as MaterialButtonToggleGroup's.
+ * Android as MaterialButtonToggleGroup's. With {@link SelectionMode#MULTIPLE} the segments leave the group and
+ * each toggles on its own, Compose's MultiChoiceSegmentedButtonRow on Android and on iOS, which has no such
+ * UISegmentedControl, one highlighted on its own as macOS NSSegmentedControl's selectAny tracking. A screen
+ * reader then gets each as a toggle button, as UIButton's toggles and MaterialButtonToggleGroup's non-single mode.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
  */
 @DefaultProperty("segments")
 @Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFXML.class, classes = SelectionMode.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
 public class SegmentedControl extends Control {
 
     public SegmentedControl() {
@@ -56,8 +64,27 @@ public class SegmentedControl extends Control {
     }
 
     /**
+     * Whether one segment is selected at a time, the default, or any number of them, each read from its
+     * selectedProperty. A limit on how many is the app's, e.g. a listener that turns another one off. Back to
+     * {@link SelectionMode#SINGLE} the first selected segment stays selected.
+     */
+    public final ObjectProperty<SelectionMode> selectionModeProperty() {
+        return selectionMode;
+    }
+
+    public final SelectionMode getSelectionMode() {
+        return selectionMode.get();
+    }
+
+    public final void setSelectionMode(SelectionMode mode) {
+        selectionMode.set(mode);
+    }
+
+    /**
      * The index of the selected segment, -1 without a selection. One past the segments selects nothing until that
-     * segment is added, e.g. from FXML, whose attributes come before the segments.
+     * segment is added, e.g. from FXML, whose attributes come before the segments. With
+     * {@link SelectionMode#MULTIPLE} it is the lowest selected index, setting one selects that segment as well and
+     * -1 clears them all.
      */
     public final IntegerProperty selectedIndexProperty() {
         return selectedIndex;
@@ -84,25 +111,77 @@ public class SegmentedControl extends Control {
         while (change.next()) {
             for (ToggleButton segment : change.getRemoved()) {
                 segment.getStyleClass().removeAll("segment", TextRole.CHIP.getStyleClass());
+                segment.selectedProperty().removeListener(onSegmentSelected);
                 segment.setToggleGroup(null);
                 segment.setAccessibleRole(AccessibleRole.TOGGLE_BUTTON);
             }
             for (ToggleButton segment : change.getAddedSubList()) {
                 segment.getStyleClass().addAll("segment", TextRole.CHIP.getStyleClass());
-                segment.setToggleGroup(toggleGroup);
-                segment.setAccessibleRole(AccessibleRole.RADIO_BUTTON);
+                segment.selectedProperty().addListener(onSegmentSelected);
+                enter(segment);
             }
         }
         // the segment of an index set before it was there
         int index = getSelectedIndex();
-        if (toggleGroup.getSelectedToggle() == null && index >= 0 && index < segments.size()) {
+        if (selected() < 0 && index >= 0 && index < segments.size()) {
             segments.get(index).setSelected(true);
-        } else if (toggleGroup.getSelectedToggle() != null || index < segments.size()) {
+        } else if (selected() >= 0 || index < segments.size()) {
             syncIndex();
         }
     }
 
+    private void onModeChanged() {
+        // a style class, as a pseudo-class only in the segments' selectors that the control had before its skin took
+        // the skin's -mobile-motion along once cleared (JavaFX 27)
+        if (isMultiple()) {
+            if (!getStyleClass().contains("multiple")) {
+                getStyleClass().add("multiple");
+            }
+        } else {
+            getStyleClass().remove("multiple");
+            // the group would keep the last selected one that joins
+            for (int i = firstSelected() + 1; i < segments.size(); i++) {
+                segments.get(i).setSelected(false);
+            }
+        }
+        segments.forEach(this::enter);
+        syncIndex();
+    }
+
+    private void enter(ToggleButton segment) {
+        segment.setToggleGroup(isMultiple() ? null : toggleGroup);
+        segment.setAccessibleRole(isMultiple() ? AccessibleRole.TOGGLE_BUTTON : AccessibleRole.RADIO_BUTTON);
+    }
+
+    private boolean isMultiple() {
+        return getSelectionMode() == SelectionMode.MULTIPLE;
+    }
+
+    private int selected() {
+        return isMultiple() ? firstSelected() : segments.indexOf(toggleGroup.getSelectedToggle());
+    }
+
+    private int firstSelected() {
+        for (int i = 0; i < segments.size(); i++) {
+            if (segments.get(i).isSelected()) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     private void selectIndex(int index) {
+        if (isMultiple()) {
+            if (index >= 0 && index < segments.size()) {
+                segments.get(index).setSelected(true);
+                syncIndex();
+            } else if (index < 0) {
+                segments.forEach(segment -> segment.setSelected(false));
+            } else if (firstSelected() >= 0) {
+                syncIndex();
+            }
+            return;
+        }
         var selected = toggleGroup.getSelectedToggle();
         if (index >= 0 && index < segments.size()) {
             segments.get(index).setSelected(true);
@@ -121,7 +200,7 @@ public class SegmentedControl extends Control {
     private void syncIndex() {
         syncing = true;
         try {
-            selectedIndex.set(segments.indexOf(toggleGroup.getSelectedToggle()));
+            selectedIndex.set(selected());
         } finally {
             syncing = false;
         }
@@ -135,6 +214,18 @@ public class SegmentedControl extends Control {
             if (!syncing) {
                 selectIndex(get());
             }
+        }
+    };
+    private final ObjectProperty<SelectionMode> selectionMode = new SimpleObjectProperty<>(this, "selectionMode", SelectionMode.SINGLE) {
+        @Override
+        protected void invalidated() {
+            onModeChanged();
+        }
+    };
+    // the lowest selected index, which no group reports with several
+    private final ChangeListener<Boolean> onSegmentSelected = (obs, old, selected) -> {
+        if (isMultiple()) {
+            syncIndex();
         }
     };
     private boolean syncing;

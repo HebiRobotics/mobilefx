@@ -67,6 +67,13 @@ $check-gap: 8px !default;
   }
 }
 
+// with several selected (SelectionMode.MULTIPLE) each one has the indicator's fill, there is no indicator
+.segmented-control.multiple > .segment {
+  &:selected, &:selected:focused, &:selected:armed {
+    -fx-background-color: -color-segment-bg-selected;
+  }
+}
+
 @if $ios {
   // a white indicator with a soft shadow, the separators fade beside it
   .segmented-control {
@@ -95,6 +102,13 @@ $check-gap: 8px !default;
     }
   }
 
+  // a thumb of its own, as NSSegmentedControl's selectAny, with the track between two of them
+  .segmented-control.multiple > .segment {
+    &:selected, &:selected:focused, &:selected:armed {
+      -fx-background-insets: 0 1px;
+    }
+  }
+
   .segmented-control > .separator {
     transition: -fx-opacity 200ms ease-out;
   }
@@ -107,7 +121,7 @@ $check-gap: 8px !default;
   // the outline's corners on the end segments, square between them, also for Material's state layer over a
   // pressed segment
   .segmented-control {
-    > .indicator, > .segment:armed, > .segment:selected:armed {
+    > .indicator, > .segment:armed, > .segment:selected:armed, &.multiple > .segment:selected {
       -fx-background-radius: 0;
 
       &:first {

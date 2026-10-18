@@ -279,11 +279,12 @@ public class FxmlTest {
         var expected = new TreeSet<String>();
         for (Class<?> control : publicControls()) {
             expected.add(control.getName());
-            // the package's enums an attribute names, which FXML coerces through their valueOf
+            // the enums an attribute names, which FXML coerces through their valueOf: the package's, and JavaFX's in a
+            // property of the control's own, e.g. SegmentedControl's SelectionMode
             for (Method setter : control.getMethods()) {
                 var types = setter.getParameterTypes();
                 if (setter.getName().startsWith("set") && types.length == 1 && types[0].isEnum()
-                        && types[0].getPackage() == MobileRoot.class.getPackage()) {
+                        && (types[0].getPackage() == MobileRoot.class.getPackage() || setter.getDeclaringClass() == control)) {
                     expected.add(types[0].getName());
                 }
             }

@@ -257,7 +257,7 @@ public class BottomSheet extends VBox {
     }
 
     /**
-     * Shows it over the {@link MobileRoot} above the node, through the shell above it where there is one, in place of
+     * Shows it over the {@link MobileRoot} above the node, through the shell above it where there is one, on top of
      * a sheet that shows there. Without a root above the node it throws.
      */
     public void show(Node from) {

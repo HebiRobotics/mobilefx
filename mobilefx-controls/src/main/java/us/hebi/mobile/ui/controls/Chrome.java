@@ -108,7 +108,7 @@ class Chrome {
             setBarVisible(pane.getTopAppBar(), visible);
             pane.getTopAppBar().setMaterial(material);
             if (pane.getFab() != null) {
-                setBarVisible(pane.getFab(), visible && material && !(fabInRail && pane == first));
+                setBarVisible(pane.getFab(), visible ? material && !(fabInRail && pane == first) : pane.keepsFab());
                 setBarVisible(pane.getFab().toolbarButton(), !material);
             }
         }

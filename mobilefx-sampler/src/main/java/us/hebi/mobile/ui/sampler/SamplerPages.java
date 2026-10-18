@@ -36,6 +36,7 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.SelectionMode;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Slider;
 import javafx.scene.control.Spinner;
@@ -413,6 +414,10 @@ public class SamplerPages {
         segments.select(1);
         var ends = new SegmentedControl("First", "Last");
         ends.select(0);
+        var views = new SegmentedControl("Charts", "3D", "Video");
+        views.setSelectionMode(SelectionMode.MULTIPLE);
+        views.getSegments().get(0).setSelected(true);
+        views.getSegments().get(2).setDisable(true);
         var tokens = new FlowPane(8, 8);
         for (String text : List.of("Arm", "Gripper")) {
             tokens.getChildren().add(new InputChip(text, () -> tokens.getChildren().removeIf(chip -> chip instanceof InputChip input
@@ -424,7 +429,7 @@ public class SamplerPages {
                 section("RadioButton"), first, second,
                 section("ToggleButton in a group"), flow(left, right),
                 section("Switch"), flow(new Switch(), on),
-                section("SegmentedControl"), segments, ends,
+                section("SegmentedControl"), segments, ends, views,
                 section("FilterChip"), flow(chip("Modules", true), chip("Arms", false), chip("Grippers", true)),
                 section("InputChip and AssistChip"), tokens);
     }

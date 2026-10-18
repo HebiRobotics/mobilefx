@@ -14,6 +14,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -151,6 +152,39 @@ public class FloatingActionButtonTest {
             shell.layout();
             assertEquals(700 - 34 - 16, inShell(fullScreen.getFab()).getMaxY());
         });
+    }
+
+    // a camera's shutter over a full screen plot
+    @TestFx
+    public void keptWhileTheChromeHides() {
+        for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            FxPlatform.runAndWait(() -> {
+                var page = new Page("Live") {
+                    @Override
+                    public Node getContent() {
+                        return content;
+                    }
+
+                    @Override
+                    public boolean keepsFab() {
+                        return true;
+                    }
+
+                    private final Node content = new StackPane();
+                };
+                page.setFab(new FloatingActionButton(Icons.ADD, "Record", () -> {
+                }));
+                var shell = shell(page, platform);
+                var fab = page.getFab();
+                shell.setChromeVisible(false);
+                shell.layout();
+                assertTrue(fab.isVisible(), platform + " over the content");
+                assertEquals(700 - 34 - 16, inShell(fab).getMaxY(), platform + " above the home indicator");
+                assertFalse(page.getTopAppBar().isVisible(), platform + " the bar with the iOS twin hidden");
+                shell.setChromeVisible(true);
+                assertEquals(platform == MobileOs.ANDROID, fab.isVisible(), platform + " back as before");
+            });
+        }
     }
 
     @TestFx

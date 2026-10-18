@@ -169,6 +169,30 @@ public class TopAppBarOverflowTest {
         });
     }
 
+    // the FAB's iOS twin takes room only where it shows
+    @TestFx
+    public void hiddenFabActionTakesNoRoom() {
+        FxPlatform.runAndWait(() -> {
+            var search = new IconButton(Icons.SEARCH, () -> {
+            });
+            var refresh = new IconButton(Icons.REFRESH, () -> {
+            });
+            var bar = bar(393, search, refresh);
+            var actions = (Parent) bar.lookup(".actions");
+            double fits = 393 - bar.lookup(".title").getLayoutBounds().getWidth() + 96;
+            var twin = new IconButton(Icons.ADD, () -> {
+            });
+            Chrome.setBarVisible(twin, false);
+            bar.setFabAction(twin);
+            resize(bar, fits);
+            assertEquals(List.of(search, refresh, twin), actions.getChildrenUnmodifiable(), "as Android hides it");
+
+            Chrome.setBarVisible(twin, true);
+            resize(bar, fits);
+            assertEquals(List.of(bar.lookup(".overflow"), twin), actions.getChildrenUnmodifiable(), "both make room for it");
+        });
+    }
+
     @TestFx
     public void maxActions() {
         FxPlatform.runAndWait(() -> {

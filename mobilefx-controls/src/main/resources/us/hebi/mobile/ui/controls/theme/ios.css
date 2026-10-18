@@ -7253,6 +7253,10 @@ Text {
   -fx-background-color: -color-bg-pressed;
 }
 
+.segmented-control.multiple > .segment:selected, .segmented-control.multiple > .segment:selected:focused, .segmented-control.multiple > .segment:selected:armed {
+  -fx-background-color: -color-segment-bg-selected;
+}
+
 .segmented-control > .indicator {
   -fx-effect: dropshadow(gaussian, -color-shadow-default, 8, 0, 0, 3);
 }
@@ -7269,6 +7273,10 @@ Text {
 .segmented-control > .segment:selected:armed {
   -fx-background-color: transparent;
   -fx-opacity: 1;
+}
+
+.segmented-control.multiple > .segment:selected, .segmented-control.multiple > .segment:selected:focused, .segmented-control.multiple > .segment:selected:armed {
+  -fx-background-insets: 0 1px;
 }
 
 .segmented-control > .separator {

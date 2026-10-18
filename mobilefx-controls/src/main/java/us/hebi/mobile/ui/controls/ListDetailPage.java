@@ -80,7 +80,7 @@ public class ListDetailPage extends Page {
 
     /**
      * The narrowest width class at which the list and detail show side by side, as Compose's pane scaffold directive
-     * (maxHorizontalPartitions), e.g. MEDIUM tiles a phone in landscape. Null is EXPANDED, the default.
+     * (maxHorizontalPartitions), e.g. MEDIUM tiles a phone in landscape. EXPANDED by default, null never tiles.
      */
     public ObjectProperty<Shell.WidthClass> tiledFromProperty() {
         return tiledFrom;
