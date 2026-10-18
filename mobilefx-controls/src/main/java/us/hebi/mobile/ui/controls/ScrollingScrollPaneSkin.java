@@ -127,7 +127,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     }
 
     // the stock skin's viewRect
-    private Region viewport() {
+    Region viewport() {
         for (var child : getChildren()) {
             if (child.getStyleClass().contains("viewport") && child instanceof Region region) {
                 return region;

@@ -3,6 +3,7 @@
 
     <application
         android:label="Services"
+        android:icon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true">
         <activity
             android:name="us.hebi.mobile.ui.host.android.FxActivity"

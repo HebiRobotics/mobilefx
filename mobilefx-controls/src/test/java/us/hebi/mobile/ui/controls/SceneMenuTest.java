@@ -1300,11 +1300,21 @@ public class SceneMenuTest {
                     assertEquals(Animation.Status.RUNNING, bounce.getStatus(), what + ": goes on past the start");
                     double cycle = bounce.getCycleDuration().toSeconds();
                     double peak = 0;
+                    boolean cached = false;
                     for (double s = 0; s < cycle; s += 0.001) {
                         SpringTransitions.interpolate(bounce, s / cycle);
                         peak = Math.max(peak, pastTheEdge(rows.getContent()));
+                        // a texture of the rows as they show, the whole list's outgrows a 3x phone's
+                        for (Node node = rows.getContent(); node != rows; node = node.getParent()) {
+                            if (node.isCache()) {
+                                cached = true;
+                                assertTrue(node.getBoundsInLocal().getHeight() <= rows.getHeight() + 0.5,
+                                        what + ": cached " + node.getBoundsInLocal().getHeight() + " px of " + rows.getHeight());
+                            }
+                        }
                     }
                     assertTrue(peak > (ios ? 10 : 0.005), what + ": " + (ios ? "the rows' way past the start " : "the stretch ") + peak);
+                    assertTrue(cached, what + ": cached while past the end");
                     SpringTransitions.interpolate(bounce, 1);
                     assertEquals(0, pastTheEdge(rows.getContent()), 0, what + ": back at the start");
                     assertEquals(0, rows.getScroll(), 0, what);
@@ -2230,11 +2240,14 @@ public class SceneMenuTest {
     // [px] the rubber band shows the rows past an end, or the part the stretch makes them longer by, 0 at rest
     private static double pastTheEdge(Node content) {
         double past = 0;
-        for (var transform : content.getTransforms()) {
-            if (transform instanceof Translate shift) {
-                past += Math.abs(shift.getY());
-            } else if (transform instanceof Scale stretch) {
-                past += Math.abs(stretch.getY() - 1);
+        // on a viewport up to the scroller
+        for (Node node = content; node != null && !(node.getProperties().get(Scrolling.class) instanceof Scrolling); node = node.getParent()) {
+            for (var transform : node.getTransforms()) {
+                if (transform instanceof Translate shift) {
+                    past += Math.abs(shift.getY());
+                } else if (transform instanceof Scale stretch) {
+                    past += Math.abs(stretch.getY() - 1);
+                }
             }
         }
         return past;

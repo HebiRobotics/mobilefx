@@ -3,6 +3,7 @@
 
     <application
         android:label="Mobile Sampler"
+        android:icon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true">
         <activity android:name="us.hebi.mobile.ui.host.android.FxActivity">
             <meta-data android:name="us.hebi.mobile.ui.application" android:value="us.hebi.mobile.ui.sampler.Sampler" />

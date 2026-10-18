@@ -3,6 +3,7 @@ package us.hebi.mobile.ui.controls;
 import javafx.animation.AnimationTimer;
 import javafx.event.Event;
 import javafx.event.EventType;
+import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ScrollPane;
@@ -97,9 +98,9 @@ public class AndroidStretchTest {
         return page;
     }
 
-    // drag steps from the row, stretched along the scroll axis only and cached while stretched
+    // drag steps from the row, stretched along the scroll axis only and cached while stretched, a texture no taller
+    // than the screen where the whole content's outgrows a 3x phone's
     private static void pull(RowsPage page, Node row, double step) {
-        var content = page.scroll.getContent();
         double right = rightX(row);
         double y = sceneY(row) + 10;
         FxPlatform.runAndWait(() -> fire(row, MouseEvent.MOUSE_PRESSED, y));
@@ -107,11 +108,16 @@ public class AndroidStretchTest {
             double to = y + step * i;
             FxPlatform.runAndWait(() -> fire(row, MouseEvent.MOUSE_DRAGGED, to));
             FxPlatform.waitForEvents();
-            assertEquals(FxPlatform.runAndWait(() -> isStretched(content)), FxPlatform.runAndWait(content::isCache),
-                    "cached while stretched at drag step " + i);
+            var stretched = FxPlatform.runAndWait(() -> stretched(page));
+            var cached = FxPlatform.runAndWait(() -> cached(page));
+            assertEquals(stretched, cached, "cached while stretched at drag step " + i);
+            if (cached != null) {
+                double height = FxPlatform.runAndWait(() -> cached.getBoundsInLocal().getHeight());
+                assertTrue(height <= page.scroll.getScene().getHeight(), "a cache of " + height + " px at drag step " + i);
+            }
             assertEquals(right, rightX(row), 0, "no sideways growth at drag step " + i);
         }
-        assertTrue(FxPlatform.runAndWait(() -> isStretched(content)), "stretched at the end of the pull");
+        assertNotNull(FxPlatform.runAndWait(() -> stretched(page)), "stretched at the end of the pull");
         FxPlatform.runAndWait(() -> fire(row, MouseEvent.MOUSE_RELEASED, y + step * STEPS));
     }
 
@@ -120,14 +126,13 @@ public class AndroidStretchTest {
         var ys = new ArrayList<Double>();
         var rights = new ArrayList<Double>();
         var done = new CompletableFuture<Void>();
-        var content = page.scroll.getContent();
         FxPlatform.runAndWait(() -> new AnimationTimer() {
 
             @Override
             public void handle(long now) {
                 ys.add(row.localToScene(0, 0).getY());
                 rights.add(row.localToScene(row.getLayoutBounds().getWidth(), 0).getX());
-                if (!isStretched(content) || ys.size() == MAX_PULSES) {
+                if (stretched(page) == null || ys.size() == MAX_PULSES) {
                     stop();
                     done.complete(null);
                 }
@@ -143,11 +148,28 @@ public class AndroidStretchTest {
             assertEquals(rights.getFirst(), rights.get(i), 0, "no sideways growth at pulse " + i);
         }
         assertEquals(rest, ys.getLast(), 0.5, "back at rest");
-        assertFalse(FxPlatform.runAndWait(content::isCache), "the cache goes with the stretch");
+        assertNull(FxPlatform.runAndWait(() -> cached(page)), "the cache goes with the stretch");
+        assertNull(FxPlatform.runAndWait(page.scroll::getClip), "no clip at rest");
     }
 
-    private static boolean isStretched(Node content) {
-        return content.getTransforms().stream().anyMatch(t -> t instanceof Scale scale && scale.getY() != 1);
+    // the content or a viewport up to the pane, whichever the stretch is on
+    private static Node stretched(RowsPage page) {
+        for (Node node = page.scroll.getContent(); node != page.scroll; node = node.getParent()) {
+            if (node.getTransforms().stream().anyMatch(t -> t instanceof Scale scale && scale.getY() != 1)) {
+                return node;
+            }
+        }
+        return null;
+    }
+
+    // a texture that scales, the stock viewport's own cache repaints at each new scale
+    private static Node cached(RowsPage page) {
+        for (Node node = page.scroll.getContent(); node != page.scroll; node = node.getParent()) {
+            if (node.isCache() && node.getCacheHint() == CacheHint.SCALE) {
+                return node;
+            }
+        }
+        return null;
     }
 
     private static double sceneY(Node node) {

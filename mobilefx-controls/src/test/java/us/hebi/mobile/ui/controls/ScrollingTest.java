@@ -28,6 +28,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.transform.Scale;
+import javafx.scene.transform.Transform;
 import javafx.scene.transform.Translate;
 import us.hebi.mobile.ui.controls.motion.SpringTransition;
 import us.hebi.mobile.ui.controls.motion.SpringTransitions;
@@ -805,7 +806,7 @@ public class ScrollingTest {
                 var bounce = Scrolling.install(scroll).bounce;
                 SpringTransitions.interpolate(bounce, 1);
                 bounce.stop();
-                assertEquals(List.of(), content.getTransforms(), platform + " back at the top");
+                assertEquals(List.of(), transforms(content), platform + " back at the top");
             }
         });
     }
@@ -1680,7 +1681,7 @@ public class ScrollingTest {
     // [px] the rubber band shows the content past an edge or the part the stretch makes it longer by, 0 at rest
     private static double pastTheEdge(Node content) {
         double past = 0;
-        for (var transform : content.getTransforms()) {
+        for (var transform : transforms(content)) {
             if (transform instanceof Translate shift) {
                 past += Math.abs(shift.getY());
             } else if (transform instanceof Scale stretch) {
@@ -1688,6 +1689,15 @@ public class ScrollingTest {
             }
         }
         return past;
+    }
+
+    // the content's and its viewports' up to the scroller, where the stretch and the rubber band go
+    private static List<Transform> transforms(Node content) {
+        var transforms = new ArrayList<Transform>();
+        for (Node node = content; node != null && !(node.getProperties().get(Scrolling.class) instanceof Scrolling); node = node.getParent()) {
+            transforms.addAll(node.getTransforms());
+        }
+        return transforms;
     }
 
     private static void fire(Node target, EventType<MouseEvent> type, Point2D scene) {

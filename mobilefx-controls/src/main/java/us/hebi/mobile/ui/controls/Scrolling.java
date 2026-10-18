@@ -23,6 +23,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
 import javafx.util.Duration;
@@ -821,21 +822,23 @@ public class Scrolling {
             return;
         }
         var content = target.content();
+        var node = target.overscrolled();
         var transform = android ? stretch : shift;
-        if (content != overscrolled) {
+        // before the transform, see cache
+        cache(node);
+        if (node != overscrolled) {
             if (overscrolled != null) {
                 overscrolled.getTransforms().remove(transform);
             }
-            overscrolled = content;
-            if (content != null) {
-                content.getTransforms().add(transform);
+            overscrolled = node;
+            if (node != null) {
+                node.getTransforms().add(transform);
             }
         }
         double dimension = viewport();
         if (android) {
-            cache(value != 0 ? content : null);
             double scale = 1 + stretch(value, dimension);
-            double pivot = stretchPivot(value, target.offset(), dimension);
+            double pivot = stretchPivot(value, node == content ? target.offset() : 0, dimension);
             if (horizontal) {
                 stretch.setX(scale);
                 stretch.setPivotX(pivot);
@@ -850,21 +853,40 @@ public class Scrolling {
         }
     }
 
-    // a stretch repaints the whole viewport at each scale (45-80 ms a frame on the S20), a cached one scales a texture
+    // a stretch repaints the whole viewport at each scale (45-80 ms a frame on the S20), a rubber band at each offset (a
+    // page of controls on the iPhone lagged), a cached one scales or moves a texture
     // JavaFX draws a cache under a Scale along one axis off by the scale of its last repaint, see jfx-static-feature's bugfixes.CacheFilterScale
-    private void cache(Node content) {
-        if (content == cached) {
+    private void cache(Node node) {
+        if (node == cached) {
             return;
         }
         if (cached != null) {
-            cached.setCache(false);
-            cached.setCacheHint(CacheHint.DEFAULT);
+            cached.setCache(wasCache);
+            cached.setCacheHint(wasHint);
         }
-        // one the app caches itself stays as it is
-        cached = content != null && !content.isCache() ? content : null;
+        if (clipped != null) {
+            clipped.setClip(null);
+            clipped = null;
+        }
+        // content the app caches itself stays as it is, a skin's viewport goes back to the stock skin's cache
+        cached = node != null && (!node.isCache() || node != target.content()) ? node : null;
         if (cached != null) {
+            wasCache = cached.isCache();
+            wasHint = cached.getCacheHint();
             cached.setCacheHint(CacheHint.SCALE);
             cached.setCache(true);
+        }
+        // a viewport's own clip grows with it, its parent's keeps what shows where the viewport's clip is at rest
+        var parent = node == null || node == target.content() || node.getClip() == null ? null : node.getParent();
+        if (parent != null && parent.getClip() == null) {
+            var at = node.getClip().getBoundsInParent();
+            var bounds = parent.getLayoutBounds();
+            double minX = Math.min(bounds.getMinX(), node.getLayoutX() + at.getMinX());
+            double minY = Math.min(bounds.getMinY(), node.getLayoutY() + at.getMinY());
+            double maxX = Math.max(bounds.getMaxX(), node.getLayoutX() + at.getMaxX());
+            double maxY = Math.max(bounds.getMaxY(), node.getLayoutY() + at.getMaxY());
+            clipped = parent;
+            clipped.setClip(new Rectangle(minX, minY, maxX - minX, maxY - minY));
         }
     }
 
@@ -1112,8 +1134,12 @@ public class Scrolling {
         // pixels it is scrolled, in the coordinates of content()
         double offset();
 
-        // what goes past an edge
+        // what scrolls
         Node content();
+
+        // what goes past an edge, the viewport in place of a content that a cache at a phone's 3x cannot hold, which
+        // then repaints each frame
+        Node overscrolled();
 
         // -mobile-motion from the theme's skin, null without one
         Motion.Style motion();
@@ -1180,6 +1206,11 @@ public class Scrolling {
         @Override
         public Node content() {
             return scroll.getContent();
+        }
+
+        @Override
+        public Node overscrolled() {
+            return scroll.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.viewport() : scroll.getContent();
         }
 
         @Override
@@ -1267,6 +1298,12 @@ public class Scrolling {
             return flow.getSheet();
         }
 
+        // the cells of the viewport only
+        @Override
+        public Node overscrolled() {
+            return flow.getSheet();
+        }
+
         @Override
         public Motion.Style motion() {
             return flow.getMotion();
@@ -1319,6 +1356,11 @@ public class Scrolling {
         @Override
         public Node content() {
             return rows.getContent();
+        }
+
+        @Override
+        public Node overscrolled() {
+            return rows.getViewport();
         }
 
         // the theme's, a menu has no skin
@@ -1390,6 +1432,9 @@ public class Scrolling {
     private Node overscrolled;
     // while stretched, see cache
     private Node cached;
+    private boolean wasCache;
+    private CacheHint wasHint;
+    private Parent clipped;
     // stretches past an edge, see followTheme
     private boolean android;
     // see asTextField

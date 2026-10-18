@@ -200,10 +200,15 @@ JNIEXPORT jint JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeLaun
 
 static ANativeWindow *window; // the host owns the reference ANativeWindow_fromSurface acquired, glass only borrows it
 
+// Glass sizes its screen from the window's width and height, which after a resize report the old size until the
+// next buffer is queued. Set, they report the surface's size
 JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeSetSurface(
-        JNIEnv *env, jclass type, jobject surface, jfloat density) {
+        JNIEnv *env, jclass type, jobject surface, jint width, jint height, jfloat density) {
     ANativeWindow *previous = window;
     window = surface != NULL ? ANativeWindow_fromSurface(env, surface) : NULL;
+    if (window != NULL && width > 0 && height > 0) {
+        ANativeWindow_setBuffersGeometry(window, width, height, 0);
+    }
     androidJfx_setNativeWindow(window);
     if (previous != NULL) {
         ANativeWindow_release(previous);

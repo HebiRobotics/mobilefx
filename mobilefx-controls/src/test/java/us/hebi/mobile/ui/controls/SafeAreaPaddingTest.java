@@ -41,6 +41,21 @@ public class SafeAreaPaddingTest {
         }
     }
 
+    // the iOS look on an Android phone, whose navigation bar holds buttons where an iPhone's home indicator lies
+    @TestFx
+    public void floatingTabBarClearsAndroidsNavigationBar() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var shell = phone(MobileOs.IOS, 393, 700, null);
+            shell.safeAreaProperty().set(new Insets(24, 0, 48, 0));
+            layOut(shell);
+            layOut(shell);
+            var tabBar = (Region) shell.lookup(".tab-bar");
+            double below = Motion.ANDROID ? 48 : 0;
+            assertEquals(700 - below, tabBar.localToScene(tabBar.getLayoutBounds()).getMaxY(), 0.5);
+            assertEquals(tabBar.getHeight() + below, shell.getCurrentPage().getContentInset(), 0.5);
+        });
+    }
+
     @TestFx
     public void bottomBarAndRailKeepTheAppsPadding() throws Exception {
         FxPlatform.runAndWait(() -> {

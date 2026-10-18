@@ -8,6 +8,7 @@ import android.content.res.TypedArray;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -411,7 +412,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     @Override
     public void surfaceCreated(SurfaceHolder holder) {
-        nativeSetSurface(holder.getSurface(), density);
+        Rect frame = holder.getSurfaceFrame();
+        nativeSetSurface(holder.getSurface(), frame.width(), frame.height(), density);
         if (!launched) {
             launched = true;
             new Launch(application).start();
@@ -446,12 +448,12 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     @Override
     public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
-        nativeSetSurface(holder.getSurface(), density);
+        nativeSetSurface(holder.getSurface(), width, height, density);
     }
 
     @Override
     public void surfaceDestroyed(SurfaceHolder holder) {
-        nativeSetSurface(null, density);
+        nativeSetSurface(null, 0, 0, density);
     }
 
     // Glass sizes its screen from the ANativeWindow at the time of the request (nativeBridge.c), which right
@@ -718,7 +720,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     // Blocks for the lifetime of the application, nonzero when it could not be launched
     private static native int nativeLaunch(String applicationClass);
 
-    private static native void nativeSetSurface(Surface surface, float density);
+    private static native void nativeSetSurface(Surface surface, int width, int height, float density);
 
     private static native void nativeRedraw();
 

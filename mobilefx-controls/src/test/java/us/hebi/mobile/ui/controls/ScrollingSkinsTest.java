@@ -638,20 +638,28 @@ public class ScrollingSkinsTest {
         return scroll.lookup(".list-header.pinned") instanceof Label copy && copy.isVisible() ? copy : null;
     }
 
-    // of the overscroll along the scroll axis, 1 at rest
+    // of the overscroll along the scroll axis, 1 at rest, on the content or a viewport up to its scroller
     private static double stretch(Node content) {
-        return content.getTransforms().stream()
-                .filter(Scale.class::isInstance)
-                .mapToDouble(transform -> ((Scale) transform).getY())
-                .reduce(1, (a, b) -> a * b);
+        double stretch = 1;
+        for (Node node = content; node != null && !(node.getProperties().get(Scrolling.class) instanceof Scrolling); node = node.getParent()) {
+            stretch *= node.getTransforms().stream()
+                    .filter(Scale.class::isInstance)
+                    .mapToDouble(transform -> ((Scale) transform).getY())
+                    .reduce(1, (a, b) -> a * b);
+        }
+        return stretch;
     }
 
-    // [px] of the overscroll down, 0 at rest
+    // [px] of the overscroll down, 0 at rest, on the content or a viewport up to its scroller
     private static double shift(Node content) {
-        return content.getTransforms().stream()
-                .filter(Translate.class::isInstance)
-                .mapToDouble(transform -> ((Translate) transform).getY())
-                .sum();
+        double shift = 0;
+        for (Node node = content; node != null && !(node.getProperties().get(Scrolling.class) instanceof Scrolling); node = node.getParent()) {
+            shift += node.getTransforms().stream()
+                    .filter(Translate.class::isInstance)
+                    .mapToDouble(transform -> ((Translate) transform).getY())
+                    .sum();
+        }
+        return shift;
     }
 
     private static ListView<String> list(int rows) {

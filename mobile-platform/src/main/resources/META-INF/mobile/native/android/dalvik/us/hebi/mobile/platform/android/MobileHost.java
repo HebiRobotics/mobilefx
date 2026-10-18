@@ -578,6 +578,7 @@ public final class MobileHost {
     // the app was before
     static void setOrientationLock(final int lock) {
         final Activity activity = current;
+        Log.d(TAG, "orientation lock " + lock + (activity == null ? " without an activity" : ""));
         if (activity == null) {
             return;
         }
@@ -592,14 +593,15 @@ public final class MobileHost {
                     }
                     orientationLock = lock;
                     activity.setRequestedOrientation(requestedOrientationOf(lock));
-                    return;
+                } else {
+                    orientationLock = LOCK_NONE;
+                    held.disable();
+                    if (portraitBeforeLock && heldDegrees == OrientationEventListener.ORIENTATION_UNKNOWN) {
+                        activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                    }
+                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
                 }
-                orientationLock = LOCK_NONE;
-                held.disable();
-                if (portraitBeforeLock && heldDegrees == OrientationEventListener.ORIENTATION_UNKNOWN) {
-                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-                }
-                activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                Log.d(TAG, "requested orientation " + activity.getRequestedOrientation());
             }
         });
     }

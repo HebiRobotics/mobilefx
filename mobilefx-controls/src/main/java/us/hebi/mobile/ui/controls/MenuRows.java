@@ -36,6 +36,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.input.TouchEvent;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
@@ -72,7 +73,10 @@ final class MenuRows extends Region {
         this.onReplaced = onReplaced;
         getStyleClass().add("menu-rows");
         box.setManaged(false);
-        getChildren().add(box);
+        viewport.setManaged(false);
+        viewport.setClip(viewportClip);
+        viewport.getChildren().add(box);
+        getChildren().add(viewport);
         setClip(clip);
         // before the rows' own filters, which ask it whether a press caught the rows on their way
         scrolling = Scrolling.install(this);
@@ -248,6 +252,11 @@ final class MenuRows extends Region {
         return box;
     }
 
+    // what goes past an end, the rows as they show
+    Node getViewport() {
+        return viewport;
+    }
+
     private void activate(Row row) {
         if (active != null) {
             active.pseudoClassStateChanged(Gestures.ACTIVE, false);
@@ -348,7 +357,7 @@ final class MenuRows extends Region {
             fade.stop();
             fade = null;
         }
-        getChildren().retainAll(box);
+        getChildren().retainAll(viewport);
         box.setOpacity(1);
     }
 
@@ -463,6 +472,9 @@ final class MenuRows extends Region {
         }
         clip.setWidth(width);
         clip.setHeight(height);
+        viewport.resize(width, height);
+        viewportClip.setWidth(width);
+        viewportClip.setHeight(height);
     }
 
     /**
@@ -685,6 +697,9 @@ final class MenuRows extends Region {
     private final Runnable onReplaced;
     private final Box box = new Box();
     private final Rectangle clip = new Rectangle();
+    // the rows' own, which goes past an end inside the rounded clip
+    private final Pane viewport = new Pane();
+    private final Rectangle viewportClip = new Rectangle();
     private final List<Runnable> cleanup = new ArrayList<>();
     // the finger's drag, the fling after it and the rubber band or stretch past the ends, as a page's
     private final Scrolling scrolling;

@@ -37,7 +37,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <graalvm.version>25.4.4.1.1</graalvm.version> <!-- the GraalVM that builds the image -->
         <reachability.version>1.0.0-RC5</reachability.version>
-        <native.optimization>b</native.optimization> <!-- -Dnative.optimization=b for quick exploration builds -->
+        <native.optimization>2</native.optimization> <!-- -Dnative.optimization=b for quick exploration builds -->
         <skipNativeBuild>true</skipNativeBuild> <!-- a target profile turns it on -->
         <maven.deploy.skip>true</maven.deploy.skip>
         <android.ndk>${env.ANDROID_NDK_HOME}</android.ndk>

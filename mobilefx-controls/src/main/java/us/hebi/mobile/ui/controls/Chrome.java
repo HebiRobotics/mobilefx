@@ -56,10 +56,14 @@ class Chrome {
         return body;
     }
 
-    // [px] how far the bar covers the end of the pages, 0 for one below them
+    // [px] how far the bar and the system's bar below it cover the end of the pages, 0 for one below them
     double getFloatingHeight() {
         var bar = floating.getBottom();
-        return bar != null && bar.isVisible() ? floating.snapSizeY(bar.prefHeight(-1)) : 0;
+        if (bar == null || !bar.isVisible()) {
+            return 0;
+        }
+        var margin = BorderPane.getMargin(bar);
+        return floating.snapSizeY(bar.prefHeight(-1) + (margin == null ? 0 : margin.getBottom()));
     }
 
     void addTab(Node button) {
@@ -123,8 +127,10 @@ class Chrome {
         frame.setPadding(none ? Insets.EMPTY : new Insets(
                 visible ? 0 : insets.getTop(), insets.getRight(),
                 bottomVisible ? 0 : insets.getBottom(), insets.getLeft()));
-        // UIKit's bars float over the home indicator where the stylesheet puts them, the tab bar except in landscape
+        // UIKit's bars float over the home indicator where the stylesheet puts them, the tab bar except in landscape.
+        // Android's navigation bar holds buttons there, so on an Android phone they float above it.
         padForSafeArea(tabBar, none || floats ? null : new Insets(0, 0, insets.getBottom(), 0));
+        BorderPane.setMargin(bottom, none || !floats || !Motion.ANDROID ? null : new Insets(0, 0, insets.getBottom(), 0));
         if (bottomBar != null) {
             padForSafeArea(bottomBar, none || !material ? null : new Insets(0, 0, insets.getBottom(), 0));
         }
