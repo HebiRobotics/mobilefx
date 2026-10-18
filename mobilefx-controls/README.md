@@ -105,12 +105,14 @@ MobileRoot.of(button).showOverlay(overlay);
 
 ### Shell
 
-The pages of an app, as the content of a `MobileRoot`: a stack of pages per tab and the tab bar at the bottom. Its sheets and the drawer show on the root's layers. `push` shows a page, `replace` swaps the top page for a sibling, and `back()` cancels the window of a stock `Dialog`, closes a popup window of JavaFX, then what the root's `back()` closes, before it pops a page or returns to the first tab. A tap on the tab that is already showing pops it to its root. `addTab` returns the tab, which `select` shows and whose `setBadge` puts a dot or a count at its icon, and `selectedTabProperty()` is the one that shows. On iOS a pushed page slides in from the right with UIKit's spring over the darkening page below, and a swipe from the left edge drags it back. On Android pages move with Material's shared axis transition, tabs change with fade through while on iOS the tab's content switches at once as UITabBarController does, and the system back comes from the app's back handler. From the medium width on (`widthClassProperty()`) Android shows the tabs on Material's navigation rail at the left, while iOS keeps its tab bar. The shell pads its bars for `safeAreaProperty()`, except on iOS the tab bar of a phone in portrait and a page's toolbar, which float over the home indicator as on iOS 27, the tab bar as a capsule with the selected tab in a capsule of its own. In portrait they also float over the end of the page: a `ScrollPane` or `ListView` as the page's content runs on under them to the shell's bottom and scrolls its last row clear of them (`Page.getContentInset()`), other content ends above them. The root's `setKeyboard` lifts the bottom of the shell's pages above the software keyboard along with the sheets, also for a shell that ends above the scene's bottom edge. A page that cannot scroll keeps its size: on Android the shell moves it up with its bars by just enough that the focused field's bottom sits on the keyboard, as Android pans a window without a scroll container, and on iOS the keyboard covers its end, as UIKit moves nothing.
+The pages of an app, as the content of a `MobileRoot`: a stack of pages per tab and the tab bar at the bottom. Its sheets and the drawer show on the root's layers. `push` shows a page, `replace` swaps the top page for a sibling, and `back()` cancels the window of a stock `Dialog`, closes a popup window of JavaFX, then what the root's `back()` closes, before it pops a page or returns to the first tab. A tap on the tab that is already showing pops it to its root. `addTab` returns the tab, which `select` shows and whose `setBadge` puts a dot or a count at its icon, and `selectedTabProperty()` is the one that shows. Given a function in place of the page, `addTab` creates the tab's root page on its first select, as SwiftUI's TabView and a Compose NavHost do, so the page may take the handles of its own tab and of the tabs added after it. The first tab shows at once and creates its page in `addTab`. On iOS a pushed page slides in from the right with UIKit's spring over the darkening page below, and a swipe from the left edge drags it back. On Android pages move with Material's shared axis transition, tabs change with fade through while on iOS the tab's content switches at once as UITabBarController does, and the system back comes from the app's back handler. From the medium width on (`widthClassProperty()`) Android shows the tabs on Material's navigation rail at the left, while iOS keeps its tab bar. The shell pads its bars for `safeAreaProperty()`, except on iOS the tab bar of a phone in portrait and a page's toolbar, which float over the home indicator as on iOS 27, the tab bar as a capsule with the selected tab in a capsule of its own. In portrait they also float over the end of the page: a `ScrollPane` or `ListView` as the page's content runs on under them to the shell's bottom and scrolls its last row clear of them (`Page.getContentInset()`), other content ends above them. The root's `setKeyboard` lifts the bottom of the shell's pages above the software keyboard along with the sheets, also for a shell that ends above the scene's bottom edge. A page that cannot scroll keeps its size: on Android the shell moves it up with its bars by just enough that the focused field's bottom sits on the keyboard, as Android pans a window without a scroll container, and on iOS the keyboard covers its end, as UIKit moves nothing.
 
 ```java
 var shell = new Shell();
 shell.addTab("Devices", Icons.SEARCH, new DevicesPage());
-shell.addTab("Settings", Icons.CHECK, new SettingsPage());
+// created on its first select, by when the field holds the settings tab it moves to
+logs = shell.addTab("Logs", Icons.REFRESH, tab -> new LogsPage(shell, settings));
+settings = shell.addTab("Settings", Icons.CHECK, new SettingsPage());
 var root = new MobileRoot(shell);
 MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) ->
         root.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve()));
@@ -146,12 +148,14 @@ class DevicesPage extends Page {
 
 ### TopAppBar
 
-The app bar of a page, with a navigation button, the title and action buttons. On iOS the title is centred and semibold like UINavigationBar's, on Android it sits at the start like Material's top app bar. The shell sets the back button of a pushed page, a chevron on iOS and Material's arrow on Android, and the menu button of the drawer. `setTitleSize(MEDIUM)` or `LARGE` puts a large title above the page's content that collapses into the bar's title while it scrolls: UINavigationBar's large title on iOS, which has one size, and Material 3's medium and large top app bars on Android. It needs a page whose content is a `ScrollPane`. `setScrollBehavior(ENTER_ALWAYS)` is Material 3's enter always scroll behaviour for such a page: the bar hides with the finger as the page scrolls down and shows again on any scroll up, and at rest it shows or hides whole, whichever is nearer, as Compose's does. `PINNED`, the default, keeps the bar in place, and iOS always does. On iOS a page that a finger lets go with the title half under the bar settles so that the title shows whole or not at all. `setContextual(true)` turns the bar into a selection bar in the accent colour, and `setDetail` puts a second bar into the same row for a list beside its detail.
+The app bar of a page, with a navigation button, the title and action buttons. On iOS the title is centred and semibold like UINavigationBar's, on Android it sits at the start like Material's top app bar. The shell sets the back button of a pushed page, a chevron on iOS and Material's arrow on Android, and the menu button of the drawer. `setTitleSize(MEDIUM)` or `LARGE` puts a large title above the page's content that collapses into the bar's title while it scrolls: UINavigationBar's large title on iOS, which has one size, and Material 3's medium and large top app bars on Android. It needs a page whose content is a `ScrollPane`. `setScrollBehavior(ENTER_ALWAYS)` is Material 3's enter always scroll behaviour for such a page: the bar hides with the finger as the page scrolls down and shows again on any scroll up, and at rest it shows or hides whole, whichever is nearer, as Compose's does. `PINNED`, the default, keeps the bar in place, and iOS always does. On iOS a page that a finger lets go with the title half under the bar settles so that the title shows whole or not at all. `setContextual(true)` turns the bar into Material 3's contextual top app bar in the accent colour, also on iOS in place of UIKit's edit mode: the page sets the title, e.g. the selection's count, and a close button covers the navigation, e.g. the shell's back button, until `setContextual(false)` or the close ends it and the back button returns with its action. `setOnContextualClose` runs after the close, e.g. to clear the selection. `setDetail` puts a second bar into the same row for a list beside its detail.
 
 ```java
 page.getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
-var selection = new TopAppBar("2 selected");
-selection.setContextual(true);
+var bar = page.getTopAppBar();
+bar.setOnContextualClose(selection::clear);
+bar.setTitle(selection.size() + " selected");
+bar.setContextual(true);
 ```
 
 ### Tabs in a page
@@ -209,10 +213,11 @@ Plain `Button` and `ToggleButton` take the theme's touch size and shapes, and At
 
 ### IconButton
 
-`IconButton` is a 48x48 touch target around a 24x24 icon, for the bars and rows, and a screen reader says the icon's text. It runs its action on a tap and looks the same on both platforms apart from the theme's colours and fonts.
+`IconButton` is a 48x48 touch target around a 24x24 icon, for the bars and rows, and a screen reader says the icon's text. It runs its action on a tap and looks the same on both platforms apart from the theme's colours and fonts. An action that takes the button gets it, e.g. to show a sheet from it.
 
 ```java
 var refresh = new IconButton(Icons.REFRESH, this::refresh);
+var more = new IconButton(Icons.MORE, button -> actions.show(button));
 ```
 
 ### Cards
@@ -228,7 +233,7 @@ card.getStyleClass().addAll("card", "elevated");
 
 ### BottomSheet
 
-A sheet over the bottom of the screen that `show` brings up over a fading scrim, through the shell above the node where there is one, and that a drag down or back closes. It holds grouped actions with an optional hint, choices with a check on the current one, a message with buttons, or a list in a `scrollArea` that scrolls below a fixed top. `Style.DANGER` marks an action as destructive and `Style.DISABLED` greys it out. An action does not close the sheet by itself, the app calls `hide()`. On iOS the sheet moves with UIKit's spring. On Android it moves as Compose's ModalBottomSheet with the Standard and Expressive motion schemes: it slides up from the bottom edge on the DefaultSpatial spring, goes back down on FastEffects, and a drag that lets it go flings it away on DefaultSpatial with the finger's speed. With the Views scheme it moves as Views' BottomSheetDialog, whose window rises a little while it fades in.
+A sheet over the bottom of the screen that `show` brings up over a fading scrim, through the shell above the node where there is one, and that a drag down or back closes. It holds grouped actions with an optional hint, choices with a check on the current one, a message with buttons, or a list in a `scrollArea` that scrolls below a fixed top. `Style.DESTRUCTIVE` marks an action as destructive and `Style.DISABLED` greys it out. An action does not close the sheet by itself, the app calls `hide()`. On iOS the sheet moves with UIKit's spring. On Android it moves as Compose's ModalBottomSheet with the Standard and Expressive motion schemes: it slides up from the bottom edge on the DefaultSpatial spring, goes back down on FastEffects, and a drag that lets it go flings it away on DefaultSpatial with the finger's speed. With the Views scheme it moves as Views' BottomSheetDialog, whose window rises a little while it fades in.
 
 By default the sheet rests at its whole height, as tall as its content up to most of the screen. `detents(Detent.MEDIUM, Detent.LARGE)` lets it rest at part of its height as well, as the detents of UISheetPresentationController and the partially expanded state of Compose's ModalBottomSheet: about half the screen on iOS, half the sheet and at most half the screen with Compose's motion schemes on Android, BottomSheetBehavior's peek height with the Views scheme. It opens at the smallest, a drag or a fling moves it between them or away from the smallest, and a drag up below the largest moves the sheet before its content scrolls. `selectedDetentProperty()` is where it rests, which the app can set to move it or, before the sheet shows, to open it at another detent. It goes back to null when the sheet closes, so the next show opens it at the smallest again, as Compose's show(). On Android with Compose's schemes back first takes it from the largest down to the medium one. Where Compose's spring overshoots the largest detent the sheet stops at its top, while Compose stretches the sheet over the gap.
 
@@ -236,7 +241,7 @@ By default the sheet rests at its whole height, as tall as its content up to mos
 new BottomSheet("Arm")
         .section("Actions")
         .action(Icons.REFRESH, "Restart", "takes a few seconds", this::restart)
-        .action(Icons.CLOSE, "Remove", null, this::remove, BottomSheet.Style.DANGER)
+        .action(Icons.CLOSE, "Remove", null, this::remove, BottomSheet.Style.DESTRUCTIVE)
         .show(shell);
 
 new BottomSheet("Modules").detents(Detent.MEDIUM, Detent.LARGE).scrollArea(modules).show(shell);
@@ -472,12 +477,25 @@ row.gestures().onTap(() -> shell.push(new ArmPage()));
 
 ### SwipeRow
 
-A row that a finger drags to the left to uncover actions behind it, like the mail lists of both platforms. Let go past half of the actions or with a flick and it stays open, otherwise it goes back, and a tap on the open row closes it. So does a touch anywhere else: on iOS that is all the touch does, as in a UITableView, on Android it also taps or scrolls what it hit. A button in the row lets go of its press once the row swipes. On iOS the row follows the finger past its actions, and let go past about half of its width it runs the first action, the one at the edge, like UIKit's full swipe. On iOS it settles with a spring that keeps the finger's speed, on Android in 200 ms on Material's standard curve. `SwipeRow.Style.DANGER` draws an action red. `setSwipeEnabled(false)` closes the row and ignores drags, e.g. while the list selects.
+A row that a finger drags to the left to uncover actions behind it, like the mail lists of both platforms. Let go past half of the actions or with a flick and it stays open, otherwise it goes back, and a tap on the open row closes it. So does a touch anywhere else: on iOS that is all the touch does, as in a UITableView, on Android it also taps or scrolls what it hit. A button in the row lets go of its press once the row swipes. On iOS the row follows the finger past its actions, and let go past about half of its width it runs the first action, the one at the edge, like UIKit's full swipe. On iOS it settles with a spring that keeps the finger's speed, on Android in 200 ms on Material's standard curve. `SwipeRow.Style.DESTRUCTIVE` draws an action red. `setSwipeEnabled(false)` closes the row and ignores drags, e.g. while the list selects.
 
 ```java
 var swipe = new SwipeRow(row)
         .action(Icons.REFRESH, "Again", this::repeat)
-        .action(Icons.CLOSE, "Delete", this::delete, SwipeRow.Style.DANGER);
+        .action(Icons.CLOSE, "Delete", this::delete, SwipeRow.Style.DESTRUCTIVE);
+```
+
+The actions are the lists `getActions()` and `getLeadingActions()`, from the edge inwards, and `action` and `leadingAction` add to them. A change closes the row and the next swipe shows the new actions, as UIKit asks for a row's actions at each swipe, so an action can come and go with the state of what the row shows.
+
+```java
+var remove = new SwipeRow.Action(Icons.CLOSE, "Remove", this::remove, SwipeRow.Style.DESTRUCTIVE);
+module.onlineProperty().subscribe(online -> {
+    if (online) {
+        swipe.getActions().remove(remove);
+    } else if (!swipe.getActions().contains(remove)) {
+        swipe.getActions().add(0, remove);
+    }
+});
 ```
 
 ### PullToRefresh

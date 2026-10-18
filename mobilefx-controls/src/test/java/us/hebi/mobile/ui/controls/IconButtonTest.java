@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeAll;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -117,7 +118,25 @@ public class IconButtonTest {
     // at once rather than at the first tap
     @TestFx
     public void nullActionThrows() {
-        FxPlatform.runAndWait(() -> assertThrows(NullPointerException.class, () -> new IconButton(Icons.CHECK, null)));
+        FxPlatform.runAndWait(() -> {
+            assertThrows(NullPointerException.class, () -> new IconButton(Icons.CHECK, (Runnable) null));
+            assertThrows(NullPointerException.class, () -> new IconButton(Icons.CHECK, (Consumer<IconButton>) null));
+        });
+    }
+
+    // the button for an action that needs its source, e.g. to show a sheet from it
+    @TestFx
+    public void actionGetsTheButton() {
+        FxPlatform.runAndWait(() -> {
+            var sources = new ArrayList<IconButton>();
+            var button = new IconButton(Icons.MORE, sources::add);
+            var root = new StackPane(button);
+            new Scene(root, 200, 200).setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            layOut(root);
+            tap(button);
+            button.executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(List.of(button, button), sources);
+        });
     }
 
     // Compose's IconToggleButton: a tap flips selected before the action, a plain icon button stays as it is

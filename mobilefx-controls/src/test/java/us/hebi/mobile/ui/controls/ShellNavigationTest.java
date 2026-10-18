@@ -913,6 +913,69 @@ public class ShellNavigationTest {
         });
     }
 
+    // Material's contextual top app bar closes with an X in the back button's place, which comes back with its action
+    @TestFx
+    public void contextualCloseInPlaceOfBack() {
+        FxPlatform.runAndWait(() -> {
+            var shell = new Shell();
+            shell.addTab("First", Icons.CHECK, page("First"));
+            var selection = page("Selection");
+            shell.push(selection);
+            var bar = selection.getTopAppBar();
+            var back = bar.getNavigation();
+            var closed = new AtomicInteger();
+            bar.setOnContextualClose(closed::incrementAndGet);
+
+            bar.setContextual(true);
+            var close = (IconButton) bar.lookup(".navigation > .icon-button");
+            assertEquals(Icons.CLOSE, close.getIcon());
+            assertSame(back, bar.getNavigation(), "kept behind it");
+            shell.push(page("Detail"));
+            shell.back();
+            assertSame(selection, shell.getCurrentPage());
+            assertSame(close, bar.lookup(".navigation > .icon-button"), "still closes after a pop to it");
+
+            fire(close);
+            assertFalse(bar.isContextual());
+            assertEquals(1, closed.get());
+            assertSame(back, bar.lookup(".navigation > .icon-button"));
+            fire(back);
+            assertEquals("First", shell.getCurrentPage().getTopAppBar().getTitle(), "the back button's own action");
+        });
+    }
+
+    // the two phases of Scope Mobile's tabs in one, a root page that moves to a tab added after its own
+    @TestFx
+    public void rootPageOnTheFirstSelect() {
+        FxPlatform.runAndWait(() -> {
+            var shell = new Shell();
+            var later = new Shell.Tab[1];
+            var created = new ArrayList<Shell.Tab>();
+            shell.addTab("First", Icons.CHECK, tab -> {
+                created.add(tab);
+                return page("First");
+            });
+            assertEquals(1, created.size(), "the first one shows at once");
+            var second = shell.addTab("Second", Icons.REFRESH, tab -> {
+                created.add(tab);
+                var third = later[0];
+                assertNotNull(third, "added before this page");
+                var page = page("Second");
+                page.getTopAppBar().setActions(new IconButton(Icons.SEARCH, () -> shell.select(third)));
+                return page;
+            });
+            later[0] = shell.addTab("Third", Icons.SEARCH, page("Third"));
+            assertEquals(1, created.size(), "none for a tab that was not selected");
+
+            shell.select(second);
+            assertSame(second, created.get(1), "its own tab");
+            fire(shell.getCurrentPage().getTopAppBar().getActions().getFirst());
+            assertSame(later[0], shell.getSelectedTab());
+            shell.select(second);
+            assertEquals(2, created.size(), "once");
+        });
+    }
+
     // UITabBarItem's badgeValue and Compose's BadgedBox in NavigationBarItem at the icon's top trailing corner, a dot
     // for "", also under RTL, and the tab's reader text with it
     @TestFx

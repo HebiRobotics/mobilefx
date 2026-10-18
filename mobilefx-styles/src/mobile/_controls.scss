@@ -1700,7 +1700,7 @@ $ios-safe-area-bottom: 34px !default;
     -fx-background-color: derive(-color-neutral-muted, -10%);
   }
 
-  &.delete {
+  &.destructive {
     -fx-background-color: -color-danger-fg;
 
     .label {
@@ -2022,7 +2022,7 @@ $ios-safe-area-bottom: 34px !default;
       -fx-border-color: -color-accent-fg;
     }
 
-    &.danger {
+    &.destructive {
       .label, .hint {
         -fx-text-fill: -color-danger-fg;
       }

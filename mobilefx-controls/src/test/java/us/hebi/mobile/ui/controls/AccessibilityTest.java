@@ -242,7 +242,7 @@ public class AccessibilityTest {
     public void swipeRowActions() {
         FxPlatform.runAndWait(() -> {
             var runs = new AtomicInteger();
-            var swipe = new SwipeRow(new ListItem()).action(Icons.CLOSE, "Delete", runs::incrementAndGet, SwipeRow.Style.DANGER);
+            var swipe = new SwipeRow(new ListItem()).action(Icons.CLOSE, "Delete", runs::incrementAndGet, SwipeRow.Style.DESTRUCTIVE);
             layOut(new StackPane(swipe));
             var action = swipe.lookup(".swipe-action");
             assertButton(action, "Delete");

@@ -932,7 +932,7 @@ public class SamplerPages {
         swipeContent.getTrailing().add(open);
         var swipe = new SwipeRow(swipeContent)
                 .action(Icons.CHECK, "Delete", () -> {
-                }, SwipeRow.Style.DANGER)
+                }, SwipeRow.Style.DESTRUCTIVE)
                 .action(Icons.REFRESH, "Again", () -> {
                 })
                 .leadingAction(Icons.CHECK, "Done", () -> {
@@ -1039,7 +1039,7 @@ public class SamplerPages {
                 .action(Icons.REFRESH, "Refresh", "a hint", () -> {
                 })
                 .action(Icons.CHECK, "Remove", null, () -> {
-                }, BottomSheet.Style.DANGER)
+                }, BottomSheet.Style.DESTRUCTIVE)
                 .choice("Chosen", true, () -> {
                 })
                 .choice("Not chosen", false, () -> {

@@ -1,5 +1,6 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.NodeOrientation;
@@ -43,7 +44,7 @@ public class SwipeRowTest {
             return created;
         });
         var swipe = FxPlatform.runAndWait(() -> new SwipeRow(row).action(Icons.CLOSE, "Delete", () -> {
-        }, SwipeRow.Style.DANGER));
+        }, SwipeRow.Style.DESTRUCTIVE));
         var scene = FxPlatform.showScene(() -> {
             var created = new Scene(new VBox(swipe), 393, 600);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -84,9 +85,9 @@ public class SwipeRowTest {
             var first = FxPlatform.runAndWait(() -> new ListItem());
             var second = FxPlatform.runAndWait(() -> new ListItem());
             var other = FxPlatform.runAndWait(() -> new ListItem());
-            var swipe = FxPlatform.runAndWait(() -> new SwipeRow(first).action(Icons.CLOSE, "Delete", actions::incrementAndGet, SwipeRow.Style.DANGER));
+            var swipe = FxPlatform.runAndWait(() -> new SwipeRow(first).action(Icons.CLOSE, "Delete", actions::incrementAndGet, SwipeRow.Style.DESTRUCTIVE));
             var next = FxPlatform.runAndWait(() -> new SwipeRow(second).action(Icons.CLOSE, "Delete", () -> {
-            }, SwipeRow.Style.DANGER));
+            }, SwipeRow.Style.DESTRUCTIVE));
             var shown = FxPlatform.showScene(() -> {
                 other.gestures().onTap(taps::incrementAndGet);
                 var scene = new Scene(new VBox(swipe, next, other), 393, 600);
@@ -143,7 +144,7 @@ public class SwipeRowTest {
             var haptics = new ArrayList<MobileTheme.Haptic>();
             var row = FxPlatform.runAndWait(() -> new ListItem());
             var swipe = FxPlatform.runAndWait(() -> new SwipeRow(row)
-                    .action(Icons.CLOSE, "Delete", deletes::incrementAndGet, SwipeRow.Style.DANGER)
+                    .action(Icons.CLOSE, "Delete", deletes::incrementAndGet, SwipeRow.Style.DESTRUCTIVE)
                     .action(Icons.REFRESH, "Again", others::incrementAndGet));
             var shown = FxPlatform.showScene(() -> {
                 var scene = new Scene(new VBox(swipe), 393, 600);
@@ -156,7 +157,7 @@ public class SwipeRowTest {
             FxPlatform.runAndWait(() -> MobileTheme.setSystemHaptics(haptics::add));
             FxPlatform.runAndWait(() -> {
                 var actions = (Region) swipe.lookup(".swipe-actions");
-                var delete = (Region) swipe.lookup(".swipe-action.delete");
+                var delete = (Region) swipe.lookup(".swipe-action.destructive");
                 var again = action(swipe, "Again");
                 double width = actions.getWidth();
                 assertEquals(actions.getWidth(), delete.getBoundsInParent().getMaxX(), 0.5, platform + " the first action at the edge");
@@ -237,7 +238,7 @@ public class SwipeRowTest {
                 var sides = FxPlatform.runAndWait(() -> new SwipeRow(both)
                         .leadingAction(Icons.CHECK, "Done", () -> {
                         })
-                        .action(Icons.CLOSE, "Delete", deletes::incrementAndGet, SwipeRow.Style.DANGER));
+                        .action(Icons.CLOSE, "Delete", deletes::incrementAndGet, SwipeRow.Style.DESTRUCTIVE));
                 var shown = FxPlatform.showScene(() -> {
                     var scene = new Scene(new VBox(leading, sides), 393, 600);
                     scene.getRoot().setNodeOrientation(orientation);
@@ -302,6 +303,67 @@ public class SwipeRowTest {
                     assertEquals(0, deletes.get(), where);
                 });
             }
+        }
+    }
+
+    // A swipe shows the actions of the lists as they are, e.g. Remove only for a module that went offline. A change
+    // while the row is open closes it, as does one during a swipe, and the next swipe shows the new ones.
+    @TestFx
+    public void actionsFollowTheLists() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var removes = new AtomicInteger();
+            var row = FxPlatform.runAndWait(() -> new ListItem());
+            var swipe = FxPlatform.runAndWait(() -> new SwipeRow(row).action(Icons.REFRESH, "Again", () -> {
+            }));
+            var remove = new SwipeRow.Action(Icons.CLOSE, "Remove", removes::incrementAndGet, SwipeRow.Style.DESTRUCTIVE);
+            var shown = FxPlatform.showScene(() -> {
+                var scene = new Scene(new VBox(swipe), 393, 600);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                return scene;
+            }, 393, 600);
+            // after the show, where an installed MobileTheme sets the scene's preferences
+            FxPlatform.runAndWait(() -> shown.getPreferences().setReducedMotion(true));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                flick(row);
+                assertTrue(swipe.isOpen(), platform.name());
+                assertEquals(List.of("Again"), actionTexts(swipe), platform.name());
+
+                // added while open
+                swipe.getActions().add(0, remove);
+                assertFalse(swipe.isOpen(), platform + " closed by the change");
+                assertEquals(0, row.getTranslateX(), platform.name());
+                flick(row);
+                assertTrue(swipe.isOpen(), platform.name());
+                swipe.layout();
+                assertEquals(List.of("Again", "Remove"), actionTexts(swipe), platform + " the new one at the edge");
+                var removeButton = action(swipe, "Remove");
+                fire(removeButton, MouseEvent.MOUSE_PRESSED, removeButton.localToScene(removeButton.getWidth() / 2, 0).getX());
+                fire(removeButton, MouseEvent.MOUSE_RELEASED, removeButton.localToScene(removeButton.getWidth() / 2, 0).getX());
+                assertEquals(1, removes.get(), platform.name());
+                assertFalse(swipe.isOpen(), platform.name());
+
+                // removed during a swipe, which lets go of the row
+                drag(row, 380, 300);
+                assertTrue(row.getTranslateX() < 0, platform.name());
+                swipe.getActions().remove(remove);
+                assertEquals(0, row.getTranslateX(), platform + " back with the change");
+                fire(row, MouseEvent.MOUSE_DRAGGED, 200);
+                fire(row, MouseEvent.MOUSE_RELEASED, 200);
+                assertFalse(swipe.isOpen(), platform + " the rest of that swipe does nothing");
+                assertEquals(0, row.getTranslateX(), platform.name());
+                flick(row);
+                assertTrue(swipe.isOpen(), platform.name());
+                assertEquals(List.of("Again"), actionTexts(swipe), platform.name());
+
+                // none left, nothing to swipe to
+                swipe.getActions().clear();
+                assertFalse(swipe.isOpen(), platform.name());
+                assertFalse(swipe.getPseudoClassStates().contains(PseudoClass.getPseudoClass("swipeable")), platform.name());
+                flick(row);
+                assertFalse(swipe.isOpen(), platform.name());
+                assertEquals(0, row.getTranslateX(), platform.name());
+            });
         }
     }
 
@@ -382,7 +444,7 @@ public class SwipeRowTest {
     // a row with one action in a scene that jumps, so a release shows at once how it settles
     private static SwipeRow swipeRow(MobileOs platform) {
         var swipe = new SwipeRow(new ListItem()).action(Icons.CLOSE, "Delete", () -> {
-        }, SwipeRow.Style.DANGER);
+        }, SwipeRow.Style.DESTRUCTIVE);
         var root = new VBox(swipe);
         var scene = new Scene(root, 393, 600);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -459,6 +521,11 @@ public class SwipeRowTest {
     private static Region action(SwipeRow swipe, String text) {
         return (Region) swipe.lookupAll(".swipe-action").stream()
                 .filter(action -> text.equals(action.getAccessibleText())).findFirst().orElseThrow();
+    }
+
+    // of the trailing actions in the scene from left to right
+    private static List<String> actionTexts(SwipeRow swipe) {
+        return swipe.lookupAll(".swipe-action").stream().map(Node::getAccessibleText).toList();
     }
 
     private static double sceneMinX(Node node) {

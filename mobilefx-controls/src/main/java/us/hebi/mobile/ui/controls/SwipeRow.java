@@ -10,6 +10,8 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.Styleable;
@@ -41,6 +43,7 @@ import us.hebi.mobile.ui.controls.motion.SpringTransition;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.LongSupplier;
 
 /**
@@ -68,7 +71,42 @@ public class SwipeRow extends StackPane {
         /**
          * Destructive, e.g. Delete, which the themes draw red
          */
-        DANGER
+        DESTRUCTIVE
+    }
+
+    /**
+     * An action behind the row, which closes the row before it runs
+     */
+    public static final class Action {
+
+        public Action(Icon icon, String text, Runnable onAction, Style... styles) {
+            this.icon = Objects.requireNonNull(icon, "icon");
+            this.text = Objects.requireNonNull(text, "text");
+            this.onAction = Objects.requireNonNull(onAction, "onAction");
+            this.styles = List.of(styles);
+        }
+
+        public Icon getIcon() {
+            return icon;
+        }
+
+        public String getText() {
+            return text;
+        }
+
+        public Runnable getOnAction() {
+            return onAction;
+        }
+
+        public List<Style> getStyles() {
+            return styles;
+        }
+
+        private final Icon icon;
+        private final String text;
+        private final Runnable onAction;
+        private final List<Style> styles;
+
     }
 
     public SwipeRow() {
@@ -120,6 +158,8 @@ public class SwipeRow extends StackPane {
             }
             updateSwipeable();
         });
+        actionList.addListener((InvalidationListener) obs -> actionsChanged());
+        leadingActionList.addListener((InvalidationListener) obs -> actionsChanged());
     }
 
     public SwipeRow(Region row) {
@@ -143,35 +183,71 @@ public class SwipeRow extends StackPane {
     }
 
     /**
-     * Adds an action at the trailing edge, from the edge inwards, e.g. Delete. It closes the row first.
+     * The actions at the trailing edge, from the edge inwards, e.g. Delete. A change closes the row and the next
+     * swipe shows the new ones, as UIKit asks for a row's actions at each swipe.
+     */
+    public final ObservableList<Action> getActions() {
+        return actionList;
+    }
+
+    /**
+     * The actions at the leading edge, from the edge inwards, e.g. Archive or Unread. A change closes the row.
+     */
+    public final ObservableList<Action> getLeadingActions() {
+        return leadingActionList;
+    }
+
+    /**
+     * Adds an action to {@link #getActions()}
      */
     public SwipeRow action(Icon icon, String text, Runnable action, Style... styles) {
-        var tap = actionButton(icon, text, action, styles, actions, 0);
-        if (actions.getChildren().size() == 1) {
-            onFullSwipe = tap;
-        }
+        actionList.add(new Action(icon, text, action, styles));
         return this;
     }
 
     /**
-     * Adds an action at the leading edge, from the edge inwards, e.g. Archive or Unread. It closes the row first.
+     * Adds an action to {@link #getLeadingActions()}
      */
     public SwipeRow leadingAction(Icon icon, String text, Runnable action, Style... styles) {
-        if (leadingActions.getParent() == null) {
-            getChildren().add(0, leadingActions);
-        }
-        var tap = actionButton(icon, text, action, styles, leadingActions, leadingActions.getChildren().size());
-        if (leadingActions.getChildren().size() == 1) {
-            onLeadingFullSwipe = tap;
-        }
+        leadingActionList.add(new Action(icon, text, action, styles));
         return this;
     }
 
-    // the button's tap, the first of a side stretches over what the row uncovers
-    private Runnable actionButton(Icon icon, String text, Runnable action, Style[] styles, HBox side, int index) {
+    // A swipe that is under way lets go, the row closes and the next swipe sees the new actions
+    private void actionsChanged() {
+        if (tracking) {
+            tracking = false;
+            startX = Double.NaN;
+        }
+        setFull(null);
+        rebuild(actions, actionList, true);
+        rebuild(leadingActions, leadingActionList, false);
+        if (leadingActions.getChildren().isEmpty()) {
+            getChildren().remove(leadingActions);
+        } else if (leadingActions.getParent() == null) {
+            getChildren().add(0, leadingActions);
+        }
+        close();
+        updateSwipeable();
+    }
+
+    private void rebuild(HBox side, List<Action> list, boolean trailing) {
+        var buttons = new ArrayList<Node>(list.size());
+        for (Action action : list) {
+            buttons.add(actionButton(action, buttons.isEmpty()));
+        }
+        if (trailing) {
+            Collections.reverse(buttons);
+        }
+        side.getChildren().setAll(buttons);
+    }
+
+    // the one at the edge stretches over what the row uncovers
+    private Region actionButton(Action action, boolean edge) {
+        var text = action.getText();
         var label = new Label(text);
         label.getStyleClass().add(TextRole.LABEL.getStyleClass());
-        var button = new VBox(icon.create(), label) {
+        var button = new VBox(action.getIcon().create(), label) {
             @Override
             public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
                 if (!Gestures.fire(this, action)) {
@@ -180,24 +256,23 @@ public class SwipeRow extends StackPane {
             }
         };
         button.getStyleClass().add("swipe-action");
-        for (Style style : styles) {
+        for (Style style : action.getStyles()) {
             switch (style) {
-                case DANGER -> button.getStyleClass().add("delete");
+                case DESTRUCTIVE -> button.getStyleClass().add("destructive");
             }
         }
         button.setAccessibleRole(AccessibleRole.BUTTON);
         button.setAccessibleText(text);
-        Runnable tap = () -> {
-            close();
-            action.run();
-        };
-        Gestures.install(button).onTap(tap);
-        if (side.getChildren().isEmpty()) {
+        Gestures.install(button).onTap(() -> run(action));
+        if (edge) {
             HBox.setHgrow(button, Priority.ALWAYS);
         }
-        side.getChildren().add(index, button);
-        updateSwipeable();
-        return tap;
+        return button;
+    }
+
+    private void run(Action action) {
+        close();
+        action.getOnAction().run();
     }
 
     /**
@@ -339,9 +414,9 @@ public class SwipeRow extends StackPane {
         }
         tracking = false;
         if (full != null) {
-            var fullSwipe = full == leadingActions ? onLeadingFullSwipe : onFullSwipe;
+            var edge = (full == leadingActions ? leadingActionList : actionList).get(0);
             setFull(null);
-            fullSwipe.run();
+            run(edge);
             return;
         }
         double offset = getRow().getTranslateX();
@@ -517,9 +592,8 @@ public class SwipeRow extends StackPane {
     private final EventHandler<MouseEvent> onTouch = this::touched;
     private Scene watched;
     private final ObjectProperty<Runnable> onOpened = new SimpleObjectProperty<>(this, "onOpened");
-    // the tap of the action at the edge of each side
-    private Runnable onFullSwipe;
-    private Runnable onLeadingFullSwipe;
+    private final ObservableList<Action> actionList = FXCollections.observableArrayList();
+    private final ObservableList<Action> leadingActionList = FXCollections.observableArrayList();
     private final BooleanProperty swipeEnabled = new SimpleBooleanProperty(this, "swipeEnabled", true);
     private boolean open;
     // the side that is open or was last

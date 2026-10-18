@@ -60,6 +60,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 /**
@@ -243,6 +245,15 @@ public class Shell extends StackPane {
     }
 
     public Tab addTab(String name, Icon icon, Page root) {
+        return addTab(name, icon, tab -> root);
+    }
+
+    /**
+     * A tab whose root page is created on the tab's first select, as a TabView's tab content and a Compose NavHost's
+     * destination, so it may take the handles of its own tab and of the tabs added after it. The first tab added is
+     * selected and created by this call.
+     */
+    public Tab addTab(String name, Icon icon, Function<Tab, Page> root) {
         var tab = new Tab(name, icon, root);
         // tapping the tab that is already showing goes back to its root, as on both platforms
         Gestures.install(tab.button).onTap(() -> {
@@ -254,9 +265,6 @@ public class Shell extends StackPane {
         });
         tabs.add(tab);
         chrome.addTab(tab.button);
-        if (drawer != null) {
-            root.getTopAppBar().setNavigation(menuButton());
-        }
         if (current == null) {
             select(tab);
         }
@@ -369,7 +377,9 @@ public class Shell extends StackPane {
     public void setDrawer(NavigationDrawer drawer) {
         this.drawer = drawer;
         for (Tab tab : tabs) {
-            tab.stack.getLast().getTopAppBar().setNavigation(drawer == null ? null : menuButton());
+            if (!tab.stack.isEmpty()) {
+                tab.stack.getLast().getTopAppBar().setNavigation(drawer == null ? null : menuButton());
+            }
         }
     }
 
@@ -535,6 +545,13 @@ public class Shell extends StackPane {
             throw new IllegalArgumentException("not a tab of this shell: " + (tab == null ? null : tab.name));
         }
         closeOverlays();
+        if (tab.stack.isEmpty()) {
+            var root = Objects.requireNonNull(tab.root.apply(tab), () -> "no root page for tab " + tab.name);
+            if (drawer != null) {
+                root.getTopAppBar().setNavigation(menuButton());
+            }
+            tab.stack.push(root);
+        }
         if (current != null) {
             current.button.pseudoClassStateChanged(SELECTED, false);
             current.button.notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
@@ -1152,9 +1169,9 @@ public class Shell extends StackPane {
      */
     public static final class Tab {
 
-        private Tab(String name, Icon icon, Page root) {
+        private Tab(String name, Icon icon, Function<Tab, Page> root) {
             this.name = name;
-            stack.push(root);
+            this.root = root;
             var iconNode = icon.create();
             pill = new StackPane(iconNode) {
                 @Override
@@ -1208,6 +1225,8 @@ public class Shell extends StackPane {
         }
 
         final String name;
+        final Function<Tab, Page> root;
+        // empty until the first select creates the root
         final Deque<Page> stack = new ArrayDeque<>();
         final VBox button;
         private final StackPane pill;

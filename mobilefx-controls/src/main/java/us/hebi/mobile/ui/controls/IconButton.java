@@ -20,6 +20,7 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * A 48x48 touch target around a 24x24 icon, e.g. back, the bulb in a row or the app bar actions. A
@@ -56,6 +57,16 @@ public class IconButton extends StackPane {
         Objects.requireNonNull(action, "action");
         setIcon(icon);
         setOnAction(event -> action.run());
+    }
+
+    /**
+     * An action that gets the button, e.g. as the source of an {@link ActionSheet} or a {@link BottomSheet}
+     */
+    public IconButton(Icon icon, Consumer<IconButton> action) {
+        this();
+        Objects.requireNonNull(action, "action");
+        setIcon(icon);
+        setOnAction(event -> action.accept(this));
     }
 
     public final ObjectProperty<Icon> iconProperty() {

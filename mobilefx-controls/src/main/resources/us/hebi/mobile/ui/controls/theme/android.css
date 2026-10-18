@@ -6443,16 +6443,16 @@ Text {
 .swipe-action:active {
   -fx-background-color: derive(-color-neutral-muted, -10%);
 }
-.swipe-action.delete {
+.swipe-action.destructive {
   -fx-background-color: -color-danger-fg;
 }
-.swipe-action.delete .label {
+.swipe-action.destructive .label {
   -fx-text-fill: -color-fg-emphasis;
 }
-.swipe-action.delete .icon {
+.swipe-action.destructive .icon {
   -fx-border-color: -color-fg-emphasis;
 }
-.swipe-action.delete:active {
+.swipe-action.destructive:active {
   -fx-background-color: derive(-color-danger-fg, -15%);
 }
 
@@ -6718,10 +6718,10 @@ Text {
   visibility: visible;
   -fx-border-color: -color-accent-fg;
 }
-.bottom-sheet .action.danger .label, .bottom-sheet .action.danger .hint {
+.bottom-sheet .action.destructive .label, .bottom-sheet .action.destructive .hint {
   -fx-text-fill: -color-danger-fg;
 }
-.bottom-sheet .action.danger .icon {
+.bottom-sheet .action.destructive .icon {
   -fx-border-color: -color-danger-fg;
 }
 .bottom-sheet .action:disabled .icon, .bottom-sheet .action:disabled .label {

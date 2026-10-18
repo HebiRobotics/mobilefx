@@ -62,7 +62,7 @@ public class BottomSheet extends VBox {
         /**
          * Destructive, e.g. Remove
          */
-        DANGER,
+        DESTRUCTIVE,
         /**
          * Greyed out and ignores taps, its hint says why
          */
@@ -161,7 +161,7 @@ public class BottomSheet extends VBox {
         Gestures.install(row).onTap(action);
         for (Style style : styles) {
             switch (style) {
-                case DANGER -> row.getStyleClass().add("danger");
+                case DESTRUCTIVE -> row.getStyleClass().add("destructive");
                 case DISABLED -> row.setDisable(true);
             }
         }

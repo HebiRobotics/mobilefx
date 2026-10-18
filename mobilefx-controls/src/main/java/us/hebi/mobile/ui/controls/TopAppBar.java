@@ -76,14 +76,7 @@ public class TopAppBar extends HBox {
             restWith();
         });
         applyTitleSize();
-        navigationButton.addListener((obs, old, button) -> {
-            if (button == null) {
-                navigation.getChildren().clear();
-            } else {
-                navigation.getChildren().setAll(button);
-            }
-            markSearchNeighbours();
-        });
+        navigationButton.addListener(obs -> showNavigation());
         actionButtons.addListener((ListChangeListener<Node>) change -> layoutActions());
         searchSlot.getStyleClass().add("search-slot");
         search.addListener(obs -> placeSearch());
@@ -110,7 +103,7 @@ public class TopAppBar extends HBox {
     }
 
     /**
-     * Back or close on the left, null for none
+     * Back or close on the left, null for none. The contextual bar shows its own close in its place.
      */
     public final ObjectProperty<Node> navigationProperty() {
         return navigationButton;
@@ -122,6 +115,29 @@ public class TopAppBar extends HBox {
 
     public final void setNavigation(Node button) {
         navigationButton.set(button);
+    }
+
+    // the contextual bar's close in place of the navigation, which comes back with it
+    private void showNavigation() {
+        var button = contextual ? closeButton() : getNavigation();
+        if (button == null) {
+            navigation.getChildren().clear();
+        } else {
+            navigation.getChildren().setAll(button);
+        }
+        markSearchNeighbours();
+    }
+
+    private IconButton closeButton() {
+        if (close == null) {
+            close = new IconButton(Icons.CLOSE, () -> {
+                setContextual(false);
+                if (onContextualClose != null) {
+                    onContextualClose.run();
+                }
+            });
+        }
+        return close;
     }
 
     /**
@@ -549,10 +565,27 @@ public class TopAppBar extends HBox {
         title.setTranslateX(snapPositionX(x) - title.getLayoutX());
     }
 
+    /**
+     * The selection bar of Material 3's contextual top app bar, whose close button takes the place of the navigation,
+     * e.g. the shell's back button, until it ends. iOS has no such bar and gets the same one in place of UIKit's edit
+     * mode. The page sets the title, e.g. "3 selected".
+     */
     public void setContextual(boolean value) {
         contextual = value;
         pseudoClassStateChanged(CONTEXTUAL, value);
+        showNavigation();
         placeSearch();
+    }
+
+    public boolean isContextual() {
+        return contextual;
+    }
+
+    /**
+     * Runs after the close button ended the contextual bar, e.g. to clear the selection
+     */
+    public void setOnContextualClose(Runnable action) {
+        onContextualClose = action;
     }
 
     // The bar alone along a way on Android's fling spline, until the way is over or the bar stops at an end, then it
@@ -617,6 +650,8 @@ public class TopAppBar extends HBox {
     private double heightOffset;
     private boolean material;
     private boolean contextual;
+    private IconButton close;
+    private Runnable onContextualClose;
     private final Rectangle barClip = new Rectangle();
     // package-private for the tests, see settle
     final BarFling barFling = new BarFling();
