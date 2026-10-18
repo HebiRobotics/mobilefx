@@ -1,17 +1,26 @@
 package us.hebi.mobile.platform;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The manifest of the generated Android library with what modules add to the application
+ * The manifest of the generated Android library with what modules add to the application, and the class path
+ * of the Dalvik sources
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -181,6 +190,39 @@ public class MobilePackageFeatureTest {
         IllegalStateException refused = assertThrows(IllegalStateException.class, () -> MobilePackageFeature.infoPlist("libhello.dylib",
                 Map.of("module", "<plist version=\"1.0\"><array/></plist>".getBytes(StandardCharsets.UTF_8))));
         assertEquals("module!META-INF/mobile/ios/Partial-Info.plist has no <dict> of keys for the app's Info.plist", refused.getMessage());
+    }
+
+    // the host's libraries after android.jar, an aar as its classes.jar and without one as nothing
+    @Test
+    public void androidLibrariesJoinTheDalvikClassPath(@TempDir Path directory) throws IOException {
+        Path androidJar = Files.write(directory.resolve("android.jar"), new byte[0]);
+        Path jar = Files.write(directory.resolve("plain.jar"), new byte[0]);
+        Path aar = Files.write(directory.resolve("core-1.56.0.aar"), zip("classes.jar", "the classes"));
+        Path resources = Files.write(directory.resolve("resources.aar"), zip("res/values/values.xml", "<resources/>"));
+        Path extracted = directory.resolve("libraries");
+        String classPath = MobilePackageFeature.javacClassPath(androidJar,
+                String.join(File.pathSeparator, jar.toString(), "", aar.toString(), resources.toString()), extracted);
+        Path classes = extracted.resolve("2-core-1.56.0.aar.jar");
+        assertEquals(String.join(File.pathSeparator, androidJar.toString(), jar.toString(), classes.toString()), classPath);
+        assertEquals("the classes", Files.readString(classes));
+        assertEquals(androidJar.toString(), MobilePackageFeature.javacClassPath(androidJar, null, extracted));
+    }
+
+    @Test
+    public void missingAndroidLibrariesAreRefused(@TempDir Path directory) {
+        Path missing = directory.resolve("missing.aar");
+        IllegalStateException refused = assertThrows(IllegalStateException.class,
+                () -> MobilePackageFeature.javacClassPath(directory.resolve("android.jar"), missing.toString(), directory));
+        assertEquals("-Dmobile.android.classpath names " + missing + ", which is no file", refused.getMessage());
+    }
+
+    private static byte[] zip(String name, String content) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
+            zip.putNextEntry(new ZipEntry(name));
+            zip.write(content.getBytes(StandardCharsets.UTF_8));
+        }
+        return bytes.toByteArray();
     }
 
     private static byte[] plist(String keys) {

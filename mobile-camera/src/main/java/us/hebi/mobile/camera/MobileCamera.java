@@ -156,17 +156,22 @@ public final class MobileCamera {
     }
 
     /**
-     * Runs the back camera and its preview until stopPreview(). The preview is hidden until
-     * setPreviewBounds places it. A start that fails later tells the failure listener.
+     * Runs the back camera and its preview until stopPreview(). The preview shows where the last
+     * setPreviewBounds placed it, hidden if it was never placed or hidePreview came after. A start
+     * that fails later tells the failure listener.
      *
      * @return false without a back camera or the permission, and on Android without an activity
      * in front, and nothing starts
      */
     public static boolean startPreview() {
-        if (!isAvailable() || checkPermission() != PermissionStatus.GRANTED) {
+        if (!isAvailable() || checkPermission() != PermissionStatus.GRANTED || start0() == 0) {
             return false;
         }
-        return start0() != 0;
+        double[] bounds = previewBounds;
+        if (bounds != null) {
+            setPreviewBounds0(bounds[0], bounds[1], bounds[2], bounds[3]);
+        }
+        return true;
     }
 
     /**
@@ -177,19 +182,22 @@ public final class MobileCamera {
     }
 
     /**
-     * Places the preview above the scene, the whole frame letterboxed. Call after every
-     * startPreview(), and again when the scene's layout or the display's rotation changes.
+     * Places the preview above the scene, the whole frame letterboxed, also for the next
+     * startPreview(). Call again when the scene's layout or the display's rotation changes.
      *
      * @param x [scene px] like the other three, which are points on iOS and dp on Android
      */
     public static void setPreviewBounds(double x, double y, double width, double height) {
+        previewBounds = new double[]{x, y, width, height};
         setPreviewBounds0(x, y, width, height);
     }
 
     /**
-     * Hides the preview while the camera keeps running, until setPreviewBounds places it again
+     * Hides the preview while the camera keeps running, also for the next startPreview(), until
+     * setPreviewBounds places it again
      */
     public static void hidePreview() {
+        previewBounds = null;
         setPreviewBounds0(0, 0, 0, 0);
     }
 
@@ -335,6 +343,8 @@ public final class MobileCamera {
     private static final MobilePermission IOS_CAMERA = MobilePermission.of(() -> permission0(0), request -> request0(0, request));
     private static final MobilePermission IOS_MICROPHONE = MobilePermission.of(() -> permission0(1), request -> request0(1, request));
     private static volatile RecordingListener recordingListener;
+    // x, y, width, height of the last setPreviewBounds, null while hidden
+    private static volatile double[] previewBounds;
     private static final Frame frame = new Frame(); // the camera's thread
     private static final Listeners<Consumer<Failure>> failureListeners = new Listeners<>();
 

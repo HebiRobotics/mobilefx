@@ -10,6 +10,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -62,7 +63,8 @@ import java.util.zip.ZipOutputStream;
  *                                to copy once and own from then on
  * </pre>
  * The Dalvik sources of all jars are compiled together, against the android.jar of the newest
- * platform in the SDK that -Dmobile.android.sdk names. The native sources are MobileLinkFeature's.
+ * platform in the SDK that -Dmobile.android.sdk names and the libraries of -Dmobile.android.classpath.
+ * The native sources are MobileLinkFeature's.
  * <p>
  * Named in --features, not API.
  *
@@ -108,7 +110,8 @@ public class MobilePackageFeature implements Feature {
         }
     }
 
-    // One javac run for all jars, so the modules see the base's classes. Java 8's API from the JDK, android.* from android.jar
+    // One javac run for all jars, so the modules see the base's classes. Java 8's API from the JDK, android.* from android.jar,
+    // the host's libraries from -Dmobile.android.classpath
     private void compileDalvikClasses() throws IOException {
         Map<String, byte[]> javaSources = new TreeMap<>();
         Set<String> owners = new TreeSet<>();
@@ -123,13 +126,14 @@ public class MobilePackageFeature implements Feature {
         if (javaSources.isEmpty()) {
             return;
         }
-        String androidJar = androidJar(owners).toString();
+        Path androidJar = androidJar(owners);
         Path directory = Files.createTempDirectory("mobile-dalvik");
         try {
             Path sourceDirectory = directory.resolve("sources");
             Path classDirectory = directory.resolve("classes");
+            String classPath = javacClassPath(androidJar, System.getProperty("mobile.android.classpath"), directory.resolve("libraries"));
             List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "javac").toString(),
-                    "--release", "8", "-Xlint:-options", "-classpath", androidJar, "-d", classDirectory.toString()));
+                    "--release", "8", "-Xlint:-options", "-classpath", classPath, "-d", classDirectory.toString()));
             for (Map.Entry<String, byte[]> source : javaSources.entrySet()) {
                 Path file = sourceDirectory.resolve(source.getKey());
                 write(file, source.getValue());
@@ -160,6 +164,41 @@ public class MobilePackageFeature implements Feature {
                     .max(Comparator.comparingInt(jar -> apiLevel(jar.getParent())))
                     .orElseThrow(() -> new IllegalStateException("The Android SDK " + sdk + " has no platforms/android-<api>/android.jar"));
         }
+    }
+
+    /**
+     * android.jar and the Android libraries that -Dmobile.android.classpath names, jars and aars separated as a class
+     * path is, which the Dalvik sources compile against but which stay out of the generated library: the app's host
+     * depends on them, as it does on ARCore. An aar's classes.jar is extracted into the directory.
+     */
+    static String javacClassPath(Path androidJar, String libraries, Path directory) throws IOException {
+        List<String> entries = new ArrayList<>(List.of(androidJar.toString()));
+        if (libraries != null) {
+            for (String library : libraries.split(File.pathSeparator)) {
+                if (library.isBlank()) {
+                    continue;
+                }
+                Path file = Path.of(library.strip());
+                if (!Files.isRegularFile(file)) {
+                    throw new IllegalStateException("-Dmobile.android.classpath names " + file + ", which is no file");
+                }
+                if (!file.getFileName().toString().endsWith(".aar")) {
+                    entries.add(file.toString());
+                    continue;
+                }
+                try (ZipFile aar = new ZipFile(file.toFile())) {
+                    ZipEntry classes = aar.getEntry("classes.jar");
+                    if (classes != null) {
+                        Path jar = directory.resolve(entries.size() + "-" + file.getFileName() + ".jar");
+                        try (InputStream in = aar.getInputStream(classes)) {
+                            write(jar, in.readAllBytes());
+                        }
+                        entries.add(jar.toString());
+                    }
+                }
+            }
+        }
+        return String.join(File.pathSeparator, entries);
     }
 
     // android-36.1 as 36001, -1 for a preview or extension platform

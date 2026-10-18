@@ -14,6 +14,8 @@ import java.nio.ByteBuffer;
 final class SensorRecords {
 
     static final int BYTES = 48;
+    static final int KIND = 8;
+    static final int VALUES = 16;
 
     /**
      * Calls each of the first count records' listener, by the sensor's ordinal. A record whose
@@ -39,8 +41,5 @@ final class SensorRecords {
 
     private SensorRecords() {
     }
-
-    private static final int KIND = 8;
-    private static final int VALUES = 16;
 
 }
