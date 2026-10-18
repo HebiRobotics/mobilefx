@@ -11,14 +11,18 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * The time of the controls' own timers, Delay and the caret's blink: System.nanoTime and one timer thread, or the
- * stepped time of a test, which runs them only when it steps past them. FX thread only, apart from the timer thread.
+ * stepped time of a test, which runs them only when it steps past them, as Compose's MainTestClock. Public for an
+ * app's tests, e.g. a harness on a fixed pulse. FX thread only, apart from the timer thread.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
  */
-final class ControlClock {
+public final class ControlClock {
 
-    static long nanos() {
+    /**
+     * The controls' time now, System.nanoTime's or the stepped one
+     */
+    public static long nanos() {
         return stepped ? steppedNanos : System.nanoTime();
     }
 
@@ -39,7 +43,7 @@ final class ControlClock {
      * A test's time from now on, standing still until {@link #advance}, or the system's again. The timers of the
      * other time are dropped.
      */
-    static void step(boolean on) {
+    public static void step(boolean on) {
         stepped = on;
         steppedNanos = System.nanoTime();
         timers.clear();
@@ -48,7 +52,7 @@ final class ControlClock {
     /**
      * Moves the stepped time on and runs the timers it passes, in their order, each at its own time
      */
-    static void advance(long nanos) {
+    public static void advance(long nanos) {
         long end = steppedNanos + nanos;
         while (true) {
             var next = timers.stream().filter(timer -> timer.due <= end).min(ORDER).orElse(null);

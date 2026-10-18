@@ -6156,7 +6156,7 @@ Text {
 .shell:compact .tab-bar {
   -fx-padding: 0 0 2px 0;
 }
-.shell:compact .top-app-bar .title {
+.shell:compact .top-app-bar > .title {
   -fx-min-height: 48px;
 }
 
@@ -6202,13 +6202,13 @@ Text {
   -fx-padding: 0 4px;
   -fx-background-color: -color-bg-default;
 }
-.top-app-bar .title {
+.top-app-bar > .title {
   -fx-min-height: 64px;
   -fx-padding: 0 0 0 12px;
   -fx-font-weight: normal;
   -fx-alignment: center-left;
 }
-.top-app-bar .title, .type-title {
+.top-app-bar > .title, .type-title {
   -fx-font-size: 22px;
 }
 

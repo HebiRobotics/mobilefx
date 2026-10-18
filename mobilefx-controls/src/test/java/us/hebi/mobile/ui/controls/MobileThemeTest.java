@@ -17,6 +17,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.control.skin.ButtonSkin;
 import javafx.scene.control.skin.RadioButtonSkin;
 import javafx.scene.control.skin.ToggleButtonSkin;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -419,6 +420,54 @@ public class MobileThemeTest {
                 MobileTheme.setPlatform(MobileOs.IOS);
             });
         }
+    }
+
+    // a seed restyles Android's accent and tinted neutrals, iOS's accent alone, and null brings the stock colours back
+    @TestFx
+    public void accentRestylesLive() throws Exception {
+        var accentProbe = new Region();
+        accentProbe.setStyle("-fx-background-color: -color-accent;");
+        var neutralProbe = new Region();
+        neutralProbe.setStyle("-fx-background-color: -color-bg-default;");
+        var scene = FxPlatform.showScene(() -> new Scene(new VBox(accentProbe, neutralProbe)), 300, 200);
+        try {
+            for (var platform : List.of(MobileOs.ANDROID, MobileOs.IOS)) {
+                FxPlatform.runAndWait(() -> {
+                    MobileTheme.setPlatform(platform);
+                    MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT);
+                });
+                FxPlatform.waitForEvents();
+                var stockAccent = fill(accentProbe);
+                var stockNeutral = fill(neutralProbe);
+
+                FxPlatform.runAndWait(() -> MobileTheme.setAccent(Color.web("#E96E38")));
+                FxPlatform.waitForEvents();
+                assertNotEquals(stockAccent, fill(accentProbe), platform + " accent");
+                if (platform == MobileOs.ANDROID) {
+                    assertEquals(Color.web("#a53c05"), fill(accentProbe), "primary");
+                    assertNotEquals(stockNeutral, fill(neutralProbe), "the tinted surface");
+                } else {
+                    assertEquals(Color.web("#E96E38"), fill(accentProbe), "the seed itself");
+                    assertEquals(stockNeutral, fill(neutralProbe), "the system's neutrals");
+                }
+
+                FxPlatform.runAndWait(() -> MobileTheme.setAccent(null));
+                FxPlatform.waitForEvents();
+                assertEquals(stockAccent, fill(accentProbe), platform + " stock accent");
+                assertEquals(stockNeutral, fill(neutralProbe), platform + " stock neutral");
+            }
+            assertEquals(1, FxPlatform.runAndWait(() -> scene.getStylesheets().size()), "the accent's sheet is gone");
+        } finally {
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.setAccent(null);
+                MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
+                MobileTheme.setPlatform(MobileOs.IOS);
+            });
+        }
+    }
+
+    private static Color fill(Region region) {
+        return FxPlatform.runAndWait(() -> (Color) region.getBackground().getFills().get(0).getFill());
     }
 
     // On a system without Roboto the Android theme's text is in the bundled one, bold text in its Bold, and

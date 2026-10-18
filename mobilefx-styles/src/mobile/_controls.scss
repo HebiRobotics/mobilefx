@@ -1324,7 +1324,7 @@ $ios-safe-area-bottom: 34px !default;
     }
   }
 
-  .top-app-bar .title {
+  .top-app-bar > .title {
     -fx-min-height: $min-target;
   }
 }
@@ -1380,7 +1380,7 @@ $ios-safe-area-bottom: 34px !default;
   -fx-background-color: -color-bg-default;
 
   // a min height on the bar itself would replace its padding, which carries the safe area
-  .title {
+  > .title {
     -fx-min-height: $bar-height;
     -fx-padding: $bar-title-padding;
     @if $ios {

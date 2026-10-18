@@ -308,6 +308,8 @@ public class FloatingActionButtonTest {
                 assertEquals("00:42", title.getText());
                 var icon = action.lookup(".icon");
                 assertTrue(inShell(title).getMinX() >= inShell(icon).getMaxX(), "after the icon");
+                assertEquals(Insets.EMPTY, title.getPadding(), "not the top bar title's padding");
+                assertEquals("Regular", title.getFont().getStyle(), "not the top bar title's weight");
                 assertTrue(inShell(title).getMaxX() <= inShell(action).getMaxX(), "inside the capsule");
                 assertTrue(action.getWidth() > iconOnly);
 

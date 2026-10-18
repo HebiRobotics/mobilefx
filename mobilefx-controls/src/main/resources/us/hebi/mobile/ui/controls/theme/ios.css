@@ -6188,7 +6188,7 @@ Text {
 .shell:compact .tab-bar .tab:active .pill {
   -fx-background-color: -color-bg-pressed;
 }
-.shell:compact .top-app-bar .title {
+.shell:compact .top-app-bar > .title {
   -fx-min-height: 44px;
 }
 
@@ -6234,13 +6234,13 @@ Text {
   -fx-padding: 0 4px;
   -fx-background-color: -color-bg-default;
 }
-.top-app-bar .title {
+.top-app-bar > .title {
   -fx-min-height: 44px;
   -fx-padding: 0 8px;
   -fx-font-weight: bold;
   -fx-alignment: center;
 }
-.top-app-bar .title, .type-title {
+.top-app-bar > .title, .type-title {
   -fx-font-size: 17px;
 }
 

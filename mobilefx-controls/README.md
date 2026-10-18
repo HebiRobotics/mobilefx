@@ -46,6 +46,12 @@ The controls size their text by the role it plays, a `TextRole` such as `BODY`, 
 TextRole.apply(subtitle, TextRole.SECONDARY);
 ```
 
+`MobileTheme.setAccent(color)` restyles the accent from one seed colour and `null` brings the stock colours back. On Android the seed becomes a Material 3 scheme, the primary and its containers at the seed's own chroma as Material's fidelity scheme keeps a brand colour, the neutrals that Material tints as Android's dynamic colour derives them. On iOS it is the tint as it is, with a darker text colour where the seed is too light to read on the page and white labels on its fills, and the system's greys stay. An app's own stylesheet still wins over it, see the accent tokens in [mobilefx-styles](../mobilefx-styles/README.md).
+
+```java
+MobileTheme.setAccent(Color.web("#E96E38"));
+```
+
 The library's CSS properties (`-mobile-...`) and the themes' colour tokens (`-color-...`) are listed in the [CSS reference](docs/css-reference.md), which a test regenerates.
 
 ## Which one do I use
@@ -701,3 +707,7 @@ Against the platforms:
 ## Building blocks
 
 The controls are built from public pieces that an app's own controls can use as well. `Gestures` gives a node tap, long press and swipe with the `:active` state, `Drag` follows one finger by its touch point, and `Scrolling` is the finger scrolling of the skins above. `Motion.isOn(node)` says whether the node's scene allows motion, `Motion.isReduced(node)` whether it leaves out stretches and zooms and `Motion.isCrossFade(node)` whether pages and sheets fade in place of their slide, the durations, curves and springs of the skins stay inside the library. `Spring` and `SpringTransition` move a value with a damped spring that a new target redirects without a jump, and `MotionSkin` is the base of the skins that move by the platform.
+
+## Third-party code
+
+The package `us.hebi.mobile.ui.controls.color` is `Hct`, `Cam16`, `HctSolver`, `ViewingConditions`, `TonalPalette`, `ColorUtils` and `MathUtils` of Google's [material-color-utilities](https://github.com/material-foundation/material-color-utilities/tree/dd62982dfdefdfc9232ce8d76e122fb1c6d188ae/java) (Apache License 2.0) at commit dd62982dfdefdfc9232ce8d76e122fb1c6d188ae, with its licence header in each file, the packages and imports changed and an Error Prone suppression left out. It is public only for the library's own use, not part of its API.

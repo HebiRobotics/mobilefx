@@ -30,6 +30,8 @@ The accent has three tokens. `-color-accent` fills: buttons, switches, the slide
 }
 ```
 
+`MobileTheme.setAccent(color)` of mobilefx-controls does this from code and goes further on Android: it derives a Material 3 scheme from the seed, the primary palette at the seed's own chroma as Material's fidelity scheme keeps a brand colour, the others as the tonal spot scheme of Android's dynamic colour, and sets `-color-accent` to its primary, `-color-fg-on-accent` to onPrimary, `-color-accent-subtle` to primaryContainer, `-color-accent-muted` to inversePrimary, `-color-neutral-muted` to secondaryContainer, and the surfaces, outlines and `-color-base-*` scale to the seed's neutral palettes, so the stock purple tint goes with it. On iOS it sets only `-color-accent` to the seed, `-color-accent-fg` to the seed darkened until it reaches 4.5:1 on the grey page (the seed itself in dark where it reaches that on a cell), and `-color-fg-on-accent` to white as on UIKit's filled buttons, black only on a tint where white falls below 3:1. Its tokens come in a scene stylesheet before the app's own, so an app's rule for a token still wins. The CSS line above keeps the stock neutrals and takes the colour exactly as given.
+
 On iOS `-color-bg-default` is the white of a grouped cell and `-color-bg-subtle` the grey page behind it, where AtlantaFX's `-color-bg-default` is the page itself, so a component written for AtlantaFX that paints its background with it stands out white on an iOS page.
 
 Light or dark is the scene's colour scheme, which `MobileTheme` sets from the system or from the app's choice, and the dark tokens follow it. The root of each scene carries `:ios` or `:android`, so an app's rule can differ by platform, e.g. `.root:ios .my-header { ... }`.

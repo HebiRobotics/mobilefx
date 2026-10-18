@@ -1209,8 +1209,8 @@ public class SamplerPages {
 
     // The bars of a shell, a tab each over its tab bar: UINavigationBar's large title on iOS and Material 3's large
     // top app bar on Android, then the bottom app bar on a pushed page, a toolbar on iOS with the FAB's action as its
-    // last button; on the tab the FAB alone, over Android's tab bar and in iOS's top bar. The last tab's bar scrolls
-    // away on Android (enterAlways).
+    // last button; on the tab the extended FAB alone, over Android's tab bar and as a titled item in iOS's top bar.
+    // The last tab's bar scrolls away on Android (enterAlways).
     private static Region bars() {
         var toolbar = new SamplePage("Bottom app bar");
         toolbar.setBottomBar(new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
@@ -1221,7 +1221,7 @@ public class SamplerPages {
         }));
         var shell = pageShell();
         var recordings = new SamplePage("Recordings");
-        recordings.setFab(new FloatingActionButton(Icons.ADD, () -> {
+        recordings.setFab(new FloatingActionButton(Icons.ADD, "Record", () -> {
         }));
         var push = listItem("With a bottom app bar", null, ListItem.Accessory.DISCLOSURE);
         push.gestures().onTap(() -> shell.push(toolbar));

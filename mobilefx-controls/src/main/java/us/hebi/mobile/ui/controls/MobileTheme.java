@@ -22,6 +22,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.PopupControl;
+import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.stage.Modality;
 import javafx.stage.PopupWindow;
@@ -48,6 +49,7 @@ import java.util.function.Supplier;
  * :motion-reduced, :motion-cross-fade or :motion-off on its root, which {@link Motion} and the stylesheets'
  * transitions follow, as they follow Android's motion scheme ({@link #androidMotionProperty()}), and the
  * root of each scene gets :ios or :android and :dark ({@link #darkProperty()}) for the app's own stylesheets.
+ * A seed colour ({@link #accentProperty()}) restyles the accent, on Android also the neutrals that Material tints.
  * A long press shows a node's tooltip on its root, a finger held past iOS's long press still acts when it lifts ({@link TouchHold}),
  * and on iOS a button also acts at a lift close to it ({@link LiftBand}).
  * Everything switches live, on the FX thread. The Android theme brings its Roboto along, also for
@@ -132,6 +134,7 @@ public final class MobileTheme {
         Platform.getPreferences().colorSchemeProperty().addListener(obs -> followScheme());
         animations.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
         androidMotion.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
+        accent.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
         // for the level of SYSTEM without a source, as on the desktop
         Platform.getPreferences().reducedMotionProperty().addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
         Window.getWindows().addListener((ListChangeListener<Window>) change -> {
@@ -349,6 +352,21 @@ public final class MobileTheme {
      */
     public static ObjectProperty<AndroidMotion> androidMotionProperty() {
         return androidMotion;
+    }
+
+    /**
+     * The accent's seed, a Material 3 scheme at the seed's chroma on Android and the tint alone on iOS, null for the stock colours
+     */
+    public static ObjectProperty<Color> accentProperty() {
+        return accent;
+    }
+
+    public static Color getAccent() {
+        return accent.get();
+    }
+
+    public static void setAccent(Color value) {
+        accent.set(value);
     }
 
     /**
@@ -609,15 +627,9 @@ public final class MobileTheme {
         }
         scene.getPreferences().setColorScheme(colorScheme());
         scene.getPreferences().setReducedMotion(reducedMotion());
-        // first, so the app's own stylesheets win over it. A popup's scene has its owner's (PopupWindow) already.
-        String sheet = FontScaleSheet.of(platform.get(), systemFontScale);
-        Object old = scene.getProperties().put(FontScaleSheet.class, sheet);
-        if (!sheet.equals(old)) {
-            scene.getStylesheets().remove(old);
-            if (!scene.getStylesheets().contains(sheet)) {
-                scene.getStylesheets().add(0, sheet);
-            }
-        }
+        // first, so the app's own stylesheets win over them. A popup's scene has its owner's (PopupWindow) already.
+        putSheet(scene, FontScaleSheet.class, FontScaleSheet.of(platform.get(), systemFontScale));
+        putSheet(scene, AccentSheet.class, accent.get() == null ? null : AccentSheet.of(platform.get(), dark.get(), accent.get()));
         var root = scene.getRoot();
         if (root != null) {
             root.pseudoClassStateChanged(IOS, platform.get() == MobileOs.IOS);
@@ -630,6 +642,17 @@ public final class MobileTheme {
             root.pseudoClassStateChanged(MOTION_STANDARD, androidMotion.get() == AndroidMotion.STANDARD);
             root.pseudoClassStateChanged(MOTION_EXPRESSIVE, androidMotion.get() == AndroidMotion.EXPRESSIVE);
             root.pseudoClassStateChanged(MOTION_VIEWS, androidMotion.get() == AndroidMotion.VIEWS);
+        }
+    }
+
+    // in place of the one before under the same key, null for none
+    private static void putSheet(Scene scene, Class<?> key, String sheet) {
+        Object old = scene.getProperties().put(key, sheet);
+        if (!Objects.equals(sheet, old)) {
+            scene.getStylesheets().remove(old);
+            if (sheet != null && !scene.getStylesheets().contains(sheet)) {
+                scene.getStylesheets().add(0, sheet);
+            }
         }
     }
 
@@ -735,6 +758,7 @@ public final class MobileTheme {
             super.set(Objects.requireNonNull(value));
         }
     };
+    private static final ObjectProperty<Color> accent = new SimpleObjectProperty<>();
     private static ObservableBooleanValue systemDark;
     private static Consumer<Appearance> systemAppearance;
     private static ObservableBooleanValue systemReducedMotion;
