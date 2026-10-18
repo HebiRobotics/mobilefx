@@ -15,7 +15,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * @author Florian Enner
  * @since 13 Oct 2026
  */
-@Reachable(condition = ListCell.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
+@Reachable(condition = ListCell.class, classes = {CheckmarkListCellSkin.class, ListCellSkin.class}, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
 public class CheckmarkListCellSkin<T> extends ListCellSkin<T> {
 
     public CheckmarkListCellSkin(ListCell<T> control) {

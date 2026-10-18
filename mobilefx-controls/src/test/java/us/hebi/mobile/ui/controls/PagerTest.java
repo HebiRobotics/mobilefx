@@ -13,6 +13,9 @@ import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -87,6 +90,23 @@ public class PagerTest {
             pager.setCurrentPage(7);
             assertEquals(2, pager.getCurrentPage(), platform + " as far as there are pages");
         }
+    }
+
+    // A listener never sees a page out of range, also without a skin and as pages go
+    @TestFx
+    public void currentPageClamps() {
+        var seen = new ArrayList<Integer>();
+        var pager = new Pager();
+        pager.currentPageProperty().addListener((obs, old, page) -> seen.add(page.intValue()));
+        pager.setCurrentPage(2);
+        pager.getPages().addAll(new Region(), new Region());
+        assertEquals(1, pager.getCurrentPage(), "set before the pages");
+        pager.setCurrentPage(pager.getCurrentPage() + 1);
+        pager.setCurrentPage(-1);
+        assertEquals(0, pager.getCurrentPage());
+        pager.setCurrentPage(1);
+        pager.getPages().remove(1);
+        assertEquals(List.of(2, 1, 0, 1, 0), seen);
     }
 
     @TestFx

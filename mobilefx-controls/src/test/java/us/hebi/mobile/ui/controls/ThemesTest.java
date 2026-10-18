@@ -2,6 +2,7 @@ package us.hebi.mobile.ui.controls;
 
 import javafx.application.ColorScheme;
 import javafx.css.CssParser;
+import javafx.css.Rule;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -24,6 +25,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
@@ -34,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The compiled themes as JavaFX reads them: no parse errors, the dark tokens under a top level
  * prefers-color-scheme that a live change of the scene's colour scheme applies from the
- * user-agent stylesheet, and every looked-up colour resolves
+ * user-agent stylesheet, every looked-up colour resolves, and both name a skin for the same selectors
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -65,6 +68,22 @@ public class ThemesTest {
                         name + " has the dark tokens at the top level");
             }
         }
+    }
+
+    // CSS never resets a control's skin, so a switch of the platform keeps a skin that only the other theme names
+    @TestFx
+    public void bothThemesNameTheSkins() throws Exception {
+        var skinned = new ArrayList<Set<String>>();
+        for (String name : THEMES) {
+            var selectors = new TreeSet<String>();
+            for (Rule rule : new CssParser().parse(ThemesTest.class.getResource(PATH + name)).getRules()) {
+                if (rule.getDeclarations().stream().anyMatch(declaration -> declaration.getProperty().equals("-fx-skin"))) {
+                    rule.getSelectors().forEach(selector -> selectors.add(selector.toString()));
+                }
+            }
+            skinned.add(selectors);
+        }
+        assertEquals(skinned.get(0), skinned.get(1));
     }
 
     @TestFx

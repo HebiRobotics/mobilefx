@@ -74,6 +74,24 @@ public class TextRoleTest {
         assertEquals(List.of(), problems);
     }
 
+    // A role wins over AtlantaFX's size classes (text-caption, title-1, ...) on the same node, as theirs come first
+    @TestFx
+    public void rolesFollowSizeClasses() throws IOException {
+        for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            var rules = rules(platform);
+            int firstRole = -1;
+            for (int i = 0; i < rules.size(); i++) {
+                var rule = rules.get(i);
+                if (firstRole < 0 && rule.selectors.stream().anyMatch(selector -> selector.startsWith(".type-"))) {
+                    firstRole = i;
+                }
+                if (firstRole >= 0 && rule.fontSize != null && SIZE_CLASS.matcher(String.join(", ", rule.selectors)).matches()) {
+                    fail(platform + ": after the first role: " + rule);
+                }
+            }
+        }
+    }
+
     // No font size in Java but the role sizes of FontScaleSheet, the copies of a node's font and the font loader's
     // nominal size
     @TestFx
@@ -151,6 +169,7 @@ public class TextRoleTest {
             ".rich-text-area .context-menu",
             ".pagination > .pagination-control > .control-box > .left-arrow-button, "
                     + ".pagination > .pagination-control > .control-box > .right-arrow-button");
+    private static final Pattern SIZE_CLASS = Pattern.compile("\\.(text|title)-[\\w-]+");
     private static final Pattern CSS_SIZE = Pattern.compile("\"[^\"]*-fx-font-size");
     private static final Pattern FONT_SIZE = Pattern.compile("\\bFont\\.(font|loadFont)\\([^)]*\\d|new Font\\(");
     private static final Pattern COMMENT = Pattern.compile("/\\*.*?\\*/", Pattern.DOTALL);

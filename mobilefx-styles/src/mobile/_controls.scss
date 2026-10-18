@@ -383,6 +383,16 @@ $badge-offset-y: 9px !default;
 }
 
 @if $ios {
+  // the stock skins in place of Android's ripple. JavaFX never resets a skin from CSS to the default, so where one
+  // theme names a skin the other names one too, or a switch of the platform keeps it.
+  .button {
+    -fx-skin: "javafx.scene.control.skin.ButtonSkin";
+  }
+
+  .toggle-button {
+    -fx-skin: "javafx.scene.control.skin.ToggleButtonSkin";
+  }
+
   // UIAlertController of iOS 27: the title in Headline over the message in Subheadline, the actions as capsules
   // over their whole height, two side by side with Cancel first or more stacked (CupertinoButtonBarSkin)
   .dialog-pane {
@@ -688,6 +698,11 @@ $badge-offset-y: 9px !default;
 
   .toggle-button {
     -fx-skin: "us.hebi.mobile.ui.controls.RippleToggleButtonSkin";
+  }
+
+  // the stock skin in place of iOS's checkmark
+  .radio-button {
+    -fx-skin: "javafx.scene.control.skin.RadioButtonSkin";
   }
 
   .button, .toggle-button {

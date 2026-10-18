@@ -18,13 +18,14 @@
   $radius-large: 18px
 );
 
+// before the type roles, so a type-<role> wins over AtlantaFX's size classes
+@use "general/text";
 @use "mobile/type" with ($platform: ios);
 @use "mobile/root" with (
   $light: palette.$light,
   $dark: palette.$dark,
   $font-family: "System"
 );
-@use "general/text";
 @use "general/extras";
 @use "mobile/atlantafx" with ($platform: ios);
 @use "mobile/controls" with (

@@ -333,18 +333,16 @@ public class PopupsTest {
                     }
                 });
                 MobileTheme.setPlatform(MobileOs.ANDROID);
-                return List.of(ios, own, new DatePicker(date));
+                return List.of(ios, own);
             });
-            FxPlatform.showScene(() -> new Scene(new VBox(pickers.get(0), pickers.get(1), pickers.get(2))), 393, 600);
+            FxPlatform.showScene(() -> new Scene(new VBox(pickers.get(0), pickers.get(1))), 393, 600);
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
-                // the platform of the theme when the skin is made
+                assertEquals("10/11/2026", pickers.get(0).getEditor().getText(), "Android");
+                // the platform of the theme when the skin is made, which a switch makes again
                 MobileTheme.setPlatform(MobileOs.IOS);
-                pickers.get(0).setSkin(new CalendarDatePickerSkin(pickers.get(0)));
-                pickers.get(1).setSkin(new CalendarDatePickerSkin(pickers.get(1)));
                 assertEquals("Oct 11, 2026", pickers.get(0).getEditor().getText());
                 assertEquals("own 2026-10-11", pickers.get(1).getEditor().getText(), "the app's converter");
-                assertEquals("10/11/2026", pickers.get(2).getEditor().getText(), "Android");
                 pickers.get(0).setSkin(new DatePickerSkin(pickers.get(0)));
                 assertEquals("10/11/2026", pickers.get(0).getEditor().getText(), "the stock skin's");
             });

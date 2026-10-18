@@ -16,7 +16,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * @author Florian Enner
  * @since 13 Oct 2026
  */
-@Reachable(condition = RadioButton.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
+@Reachable(condition = RadioButton.class, classes = {CheckmarkRadioButtonSkin.class, RadioButtonSkin.class}, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
 public class CheckmarkRadioButtonSkin extends RadioButtonSkin {
 
     public CheckmarkRadioButtonSkin(RadioButton control) {

@@ -21,6 +21,8 @@
   $radius-extra-large: 48px
 );
 
+// before the type roles, so a type-<role> wins over AtlantaFX's size classes
+@use "general/text";
 @use "mobile/type" with (
   $platform: android,
   $medium-font-family: "Roboto Medium",
@@ -31,7 +33,6 @@
   $dark: palette.$dark,
   $font-family: "Roboto"
 );
-@use "general/text";
 @use "general/extras";
 // Material's tonal button, outlined segmented buttons with a tonal indicator, the slider's knob and the tabs'
 // selected label in the primary

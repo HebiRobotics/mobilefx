@@ -12,7 +12,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * @author Florian Enner
  * @since 12 Oct 2026
  */
-@Reachable(condition = ToggleButton.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
+@Reachable(condition = ToggleButton.class, classes = {RippleToggleButtonSkin.class, ToggleButtonSkin.class}, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
 public class RippleToggleButtonSkin extends ToggleButtonSkin {
 
     public RippleToggleButtonSkin(ToggleButton control) {

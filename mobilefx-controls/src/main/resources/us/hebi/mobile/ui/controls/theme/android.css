@@ -1,4 +1,104 @@
 /* generated from mobilefx-styles/src/android.scss by the build, do not edit */
+/*! @module:text:start */
+.text {
+  -fx-font-smoothing-type: lcd;
+  -fx-bounds-type: logical_vertical_center;
+}
+
+Text {
+  -fx-fill: -color-fg-default;
+}
+
+.title-1 {
+  -fx-font-size: 2em;
+  -fx-font-weight: bolder;
+}
+
+.title-2 {
+  -fx-font-size: 1.75em;
+  -fx-font-weight: bolder;
+}
+
+.title-3 {
+  -fx-font-size: 1.5em;
+  -fx-font-weight: bolder;
+}
+
+.title-4 {
+  -fx-font-size: 1.25em;
+  -fx-font-weight: normal;
+}
+
+.text-caption {
+  -fx-font-size: 1em;
+  -fx-font-weight: bold;
+}
+
+.text-small {
+  -fx-font-size: 0.8em;
+}
+
+.text.accent {
+  -fx-fill: -color-accent-fg;
+}
+
+.text.success {
+  -fx-fill: -color-success-fg;
+}
+
+.text.warning {
+  -fx-fill: -color-warning-fg;
+}
+
+.text.danger {
+  -fx-fill: -color-danger-fg;
+}
+
+.text-muted {
+  -fx-fill: -color-fg-muted;
+}
+
+.text-subtle {
+  -fx-fill: -color-fg-subtle;
+}
+
+.text-on-emphasis {
+  -fx-fill: -color-fg-emphasis;
+}
+
+.text-bold {
+  -fx-font-weight: bold;
+}
+
+.text-bolder {
+  -fx-font-weight: bolder;
+}
+
+.text-normal {
+  -fx-font-weight: normal;
+}
+
+.text-lighter {
+  -fx-font-weight: lighter;
+}
+
+.text-italic {
+  -fx-font-style: italic;
+}
+
+.text-oblique {
+  -fx-font-style: oblique;
+}
+
+.text-underlined {
+  -fx-underline: true;
+}
+
+.text-strikethrough {
+  -fx-strikethrough: true;
+}
+
+/*! @module:text:end */
 .type-body {
   -fx-font-size: 16px;
 }
@@ -79,7 +179,6 @@
   -fx-font-size: 45px;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .root {
   -color-dark: #000000;
   -color-light: #ffffff;
@@ -313,106 +412,6 @@
   -fx-stroke: transparent;
 }
 
-/*! @module:text:start */
-.text {
-  -fx-font-smoothing-type: lcd;
-  -fx-bounds-type: logical_vertical_center;
-}
-
-Text {
-  -fx-fill: -color-fg-default;
-}
-
-.title-1 {
-  -fx-font-size: 2em;
-  -fx-font-weight: bolder;
-}
-
-.title-2 {
-  -fx-font-size: 1.75em;
-  -fx-font-weight: bolder;
-}
-
-.title-3 {
-  -fx-font-size: 1.5em;
-  -fx-font-weight: bolder;
-}
-
-.title-4 {
-  -fx-font-size: 1.25em;
-  -fx-font-weight: normal;
-}
-
-.text-caption {
-  -fx-font-size: 1em;
-  -fx-font-weight: bold;
-}
-
-.text-small {
-  -fx-font-size: 0.8em;
-}
-
-.text.accent {
-  -fx-fill: -color-accent-fg;
-}
-
-.text.success {
-  -fx-fill: -color-success-fg;
-}
-
-.text.warning {
-  -fx-fill: -color-warning-fg;
-}
-
-.text.danger {
-  -fx-fill: -color-danger-fg;
-}
-
-.text-muted {
-  -fx-fill: -color-fg-muted;
-}
-
-.text-subtle {
-  -fx-fill: -color-fg-subtle;
-}
-
-.text-on-emphasis {
-  -fx-fill: -color-fg-emphasis;
-}
-
-.text-bold {
-  -fx-font-weight: bold;
-}
-
-.text-bolder {
-  -fx-font-weight: bolder;
-}
-
-.text-normal {
-  -fx-font-weight: normal;
-}
-
-.text-lighter {
-  -fx-font-weight: lighter;
-}
-
-.text-italic {
-  -fx-font-style: italic;
-}
-
-.text-oblique {
-  -fx-font-style: oblique;
-}
-
-.text-underlined {
-  -fx-underline: true;
-}
-
-.text-strikethrough {
-  -fx-strikethrough: true;
-}
-
-/*! @module:text:end */
 /*! @module:extras:start */
 .bb-code .sub {
   -fx-translate-y: 0.3em;
@@ -5619,7 +5618,6 @@ Text {
 
 /*! @module:tooltip:end */
 /*! @module:button:start */
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 * {
   -mobile-motion: android;
 }
@@ -5746,6 +5744,10 @@ Text {
 
 .toggle-button {
   -fx-skin: "us.hebi.mobile.ui.controls.RippleToggleButtonSkin";
+}
+
+.radio-button {
+  -fx-skin: "javafx.scene.control.skin.RadioButtonSkin";
 }
 
 .button > .ripple, .toggle-button > .ripple {
@@ -6914,7 +6916,6 @@ Text {
   transition: all 0ms !important;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .list-item {
   -color-list-item-bg-selected: -color-accent-subtle;
   -fx-min-height: 56px;
@@ -7016,7 +7017,6 @@ Text {
 }
 
 /*! @module:button:start */
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .context-menu, .combo-box-popup, .menu-surface {
   -color-menu-bg: -color-bg-overlay;
   -color-menu-separator: -color-border-muted;
@@ -7202,6 +7202,7 @@ Text {
   -fx-border-width: 0;
   -fx-padding: 8px 0;
   -fx-effect: dropshadow(gaussian, -color-shadow-default, 8px, 0, 0, 2px);
+  -fx-fixed-cell-size: 48px;
 }
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell {
   -fx-cell-size: 48px;
@@ -7209,6 +7210,7 @@ Text {
   -fx-background-radius: 0;
   -fx-background-color: transparent;
   -fx-text-fill: -color-fg-default;
+  -fx-skin: "javafx.scene.control.skin.ListCellSkin";
 }
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:hover {
   -fx-background-color: transparent;
@@ -7265,7 +7267,6 @@ Text {
   -fx-stroke: -color-accent;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .text-menu {
   -color-text-menu-bg: -color-bg-overlay;
   -color-text-menu-fg: -color-fg-default;
@@ -7305,7 +7306,6 @@ Text {
   -fx-min-height: 48px;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .segmented-control {
   -color-segment-separator: -color-segment-border;
   -fx-background-color: -color-segment-bg;
@@ -7370,7 +7370,6 @@ Text {
   -fx-border-color: -color-segment-fg-selected;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .tab-pane {
   -fx-skin: "us.hebi.mobile.ui.controls.IndicatorTabPaneSkin";
   -mobile-tab-indicator: label;
@@ -7429,7 +7428,6 @@ Text {
   -fx-fill: -color-fg-default;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .tooltip {
   -color-tooltip-bg: -color-neutral-emphasis-plus;
   -color-tooltip-fg: -color-bg-default;
@@ -7445,7 +7443,6 @@ Text {
   -fx-font-size: 12px;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .search-bar, .search-view {
   -color-search-bar-bg: -color-bg-inset;
   -color-search-view-bg: -color-bg-inset;
@@ -7555,7 +7552,6 @@ Text {
   visibility: hidden;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .action-sheet {
   -color-action-sheet-bg: -color-bg-overlay;
   -fx-padding: 8px 0 16px 0;
@@ -7615,7 +7611,6 @@ Text {
   -fx-text-fill: -color-danger-fg;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .snackbar {
   -color-snackbar-bg: -color-neutral-emphasis-plus;
   -color-snackbar-fg: -color-bg-default;
@@ -7653,7 +7648,6 @@ Text {
   -fx-background-color: -color-bg-pressed;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .toggle-button.chip, .button.chip {
   -color-chip-bg: transparent;
   -color-chip-fg: -color-fg-default;
@@ -7737,7 +7731,6 @@ Text {
   -fx-border-color: -color-chip-fg;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .range-slider {
   -color-range-slider-track: -color-neutral-muted;
   -color-range-slider-active: -color-accent;
@@ -7805,7 +7798,6 @@ Text {
   visibility: visible;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .scene-dialog {
   -color-scene-dialog-bg: -color-bg-overlay;
   -fx-padding: 24px;
@@ -7840,7 +7832,6 @@ Text {
   -fx-padding: 0 8px;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .wheel-picker {
   -color-wheel-picker-selection: -color-neutral-muted;
   -mobile-selected-scale: 1;
@@ -7893,7 +7884,6 @@ Text {
   visibility: hidden;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .calendar-view {
   -color-calendar-nav: -color-fg-muted;
   -mobile-weekday-style: narrow-standalone;
@@ -8012,7 +8002,6 @@ Text {
   -mobile-width: widest;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .scene-dialog.date-picker-dialog > .dialog-pane {
   -fx-pref-width: 360px;
   -fx-max-width: 360px;
@@ -8065,7 +8054,6 @@ Text {
   -fx-padding: 0 6px 0 0;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .time-picker {
   -fx-skin: "us.hebi.mobile.ui.controls.DialTimePickerSkin";
 }
@@ -8330,7 +8318,6 @@ Text {
   -fx-pref-height: 200px;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .titled-pane {
   -fx-skin: "us.hebi.mobile.ui.controls.DisclosureTitledPaneSkin";
   -mobile-chevron-rotate: 90;
@@ -8457,7 +8444,6 @@ Text {
   -fx-spacing: 0;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .large-title {
   -fx-alignment: bottom-left;
 }
@@ -8510,7 +8496,6 @@ Text {
   -fx-shape: "M 0 13 L 13 0 L 26 13 Z";
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .side-sheet {
   -color-side-sheet-bg: -color-bg-subtle;
   -fx-padding: 0 0 0 56px;
@@ -8862,7 +8847,6 @@ Text {
   -fx-opacity: 0;
 }
 
-/* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .avatar {
   -color-avatar-bg: -color-accent-subtle;
   -color-avatar-fg: -color-accent-fg;

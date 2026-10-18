@@ -331,10 +331,8 @@ $list-max-width: null !default;
   @include container();
   -fx-min-width: $list-min-width;
   -fx-max-width: $list-max-width;
-  @if $ios {
-    // CSS makes the rows' skin in one pass and sizes them in the next, the list measures them in between
-    -fx-fixed-cell-size: $row-height;
-  }
+  // CSS makes the rows' skin in one pass and sizes them in the next, the list measures them in between
+  -fx-fixed-cell-size: $row-height;
 
   > .virtual-flow > .clipped-container > .sheet > .list-cell {
     -fx-cell-size: $row-height;
@@ -387,6 +385,8 @@ $list-max-width: null !default;
       &:filled:selected > .left-container > .check {
         -fx-background-color: -color-fg-default;
       }
+    } @else {
+      -fx-skin: "javafx.scene.control.skin.ListCellSkin";
     }
 
     // after the skin above, which Sass moves up into the rule

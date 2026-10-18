@@ -9,8 +9,14 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.skin.ButtonSkin;
+import javafx.scene.control.skin.RadioButtonSkin;
+import javafx.scene.control.skin.ToggleButtonSkin;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -20,6 +26,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -28,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The appearance as the scene's colour scheme, the animations as its reduced motion and the root's level of
- * motion, Android's motion scheme as the root's pseudo-class and -mobile-motion-scheme, and the platform as the application's stylesheet, all switched live on a showing scene, the
+ * motion, Android's motion scheme as the root's pseudo-class and -mobile-motion-scheme, and the platform as the application's stylesheet and the controls' skins, all switched live on a showing scene, the
  * system's text size by the text roles, and the Android theme's own Roboto
  *
  * @author Florian Enner
@@ -337,6 +344,50 @@ public class MobileThemeTest {
 
         FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         assertThrows(IllegalArgumentException.class, () -> MobileTheme.setPlatform(MobileOs.DESKTOP));
+    }
+
+    // a skin that only one theme names goes with the switch, as the stock skin in the other
+    @TestFx
+    public void platformSwapsTheSkins() throws Exception {
+        var button = new Button("button");
+        var toggle = new ToggleButton("toggle");
+        var radio = new RadioButton("radio");
+        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+        try {
+            FxPlatform.showScene(() -> new Scene(new VBox(button, toggle, radio)), 300, 200);
+            FxPlatform.waitForEvents();
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
+                FxPlatform.waitForEvents();
+                boolean ios = platform == MobileOs.IOS;
+                assertEquals(ios ? ButtonSkin.class : RippleButtonSkin.class, FxPlatform.runAndWait(() -> button.getSkin().getClass()), platform.name());
+                assertEquals(ios ? ToggleButtonSkin.class : RippleToggleButtonSkin.class, FxPlatform.runAndWait(() -> toggle.getSkin().getClass()), platform.name());
+                assertEquals(ios ? CheckmarkRadioButtonSkin.class : RadioButtonSkin.class, FxPlatform.runAndWait(() -> radio.getSkin().getClass()), platform.name());
+            }
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        }
+    }
+
+    // a DatePicker as a new one on the platform: UIDatePicker's compact style takes no text, Android's field does
+    @TestFx
+    public void platformRemakesTheDatePicker() throws Exception {
+        var picker = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 18)));
+        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        try {
+            FxPlatform.showScene(() -> new Scene(new VBox(picker)), 300, 200);
+            FxPlatform.waitForEvents();
+            for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
+                FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
+                FxPlatform.waitForEvents();
+                boolean ios = platform == MobileOs.IOS;
+                assertInstanceOf(CalendarDatePickerSkin.class, FxPlatform.runAndWait(picker::getSkin), platform.name());
+                assertEquals(!ios, FxPlatform.runAndWait(picker::isEditable), platform.name());
+                assertEquals(ios, FxPlatform.runAndWait(() -> picker.getEditor().isMouseTransparent()), platform.name());
+            }
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        }
     }
 
     // a text of the body role follows the system's text size through the scene's FontScaleSheet, swapped in place

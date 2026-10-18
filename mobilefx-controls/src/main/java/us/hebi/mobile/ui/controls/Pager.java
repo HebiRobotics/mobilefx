@@ -37,7 +37,12 @@ public class Pager extends Control {
     public Pager() {
         getStyleClass().add("pager");
         setAccessibleRole(AccessibleRole.SCROLL_PANE);
-        pages.addListener((InvalidationListener) obs -> pageCount.set(pages.size()));
+        pages.addListener((InvalidationListener) obs -> {
+            pageCount.set(pages.size());
+            if (!currentPage.isBound()) {
+                setCurrentPage(getCurrentPage());
+            }
+        });
     }
 
     public Pager(Collection<? extends Node> pages) {
@@ -54,7 +59,8 @@ public class Pager extends Control {
 
     /**
      * The page on screen from 0, which changes as a drag comes to rest on another one. Setting it moves there as a
-     * swipe would, as far as there are pages.
+     * swipe would, clamped to the pages, so {@code setCurrentPage(getCurrentPage() + 1)} stops at the last one. Set
+     * before there are pages it clamps as they come.
      */
     public final IntegerProperty currentPageProperty() {
         return currentPage;
@@ -122,7 +128,12 @@ public class Pager extends Control {
     }
 
     private final ObservableList<Node> pages = FXCollections.observableArrayList();
-    private final IntegerProperty currentPage = new SimpleIntegerProperty(this, "currentPage", 0);
+    private final IntegerProperty currentPage = new SimpleIntegerProperty(this, "currentPage", 0) {
+        @Override
+        public void set(int value) {
+            super.set(Math.max(0, pages.isEmpty() ? value : Math.min(pages.size() - 1, value)));
+        }
+    };
     private final ReadOnlyIntegerWrapper pageCount = new ReadOnlyIntegerWrapper(this, "pageCount");
     private final BooleanProperty pannable = new SimpleBooleanProperty(this, "pannable", true);
 

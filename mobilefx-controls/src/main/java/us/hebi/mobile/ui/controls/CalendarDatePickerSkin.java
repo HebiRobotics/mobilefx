@@ -73,6 +73,12 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
             control.getEditor().setText(mediumConverter.toString(control.getValue()));
         }
         registerChangeListener(control.getEditor().textProperty(), obs -> control.requestLayout());
+        // both themes name this skin, which CSS then keeps, and the compact style is made here. Closed first, as
+        // DatePickerSkin's constructor shows a showing one before this one's is done.
+        registerChangeListener(MobileTheme.platformProperty(), obs -> {
+            control.hide();
+            control.setSkin(new CalendarDatePickerSkin(control));
+        });
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
