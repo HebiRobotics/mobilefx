@@ -247,6 +247,34 @@ public class ShellContentInsetTest {
         });
     }
 
+    // Material's lists pad their end clear of the FAB over them: the rows run on under it and the last one ends a
+    // margin above it, while the page keeps its size. iOS has the FAB in its bar.
+    @TestFx
+    public void scrollerEndsAboveTheFab() {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
+                var rows = rows(40);
+                var scroll = new ScrollPane(rows);
+                var page = page(scroll);
+                var fab = new FloatingActionButton(Icons.ADD, () -> {
+                });
+                page.setFab(fab);
+                var shell = phone(platform, WIDTH, HEIGHT, page);
+                double pageEnd = inScene(scroll).getMaxY();
+                scroll.setVvalue(1);
+                layOut(shell);
+                double last = inScene(rows.getChildren().getLast()).getMaxY();
+                if (platform == MobileOs.ANDROID) {
+                    assertEquals(inScene(shell.lookup(".tab-bar")).getMinY(), pageEnd, "the page keeps its size");
+                    assertEquals(inScene(fab).getMinY() - Chrome.FAB_MARGIN, last, 0.5, "the last row above the FAB");
+                } else {
+                    assertFalse(fab.isVisible());
+                    assertEquals(page.getContentInset(), Page.contentInset(scroll), "nothing for a FAB in the bar");
+                }
+            }
+        });
+    }
+
     // the keyboard covers the capsule, so the page ends at the keyboard and comes back to rest above the capsule
     @TestFx
     public void keyboardTakesTheInset() {

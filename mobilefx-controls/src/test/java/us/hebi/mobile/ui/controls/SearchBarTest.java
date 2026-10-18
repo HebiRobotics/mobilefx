@@ -111,10 +111,13 @@ public class SearchBarTest {
                 FxPlatform.runAndWait(() -> {
                     assertEquals(11 + 44, cancel(control).getWidth(), 0.5);
                     assertEquals(44, cancel(control).getHeight());
+                    assertTrue(cancel(control).isVisible());
                 });
             } else {
                 FxPlatform.waitForEvents();
                 assertEquals(0, FxPlatform.runAndWait(() -> cancel(control).getWidth()));
+                // closed, no target of zero width for a finger or a screen reader
+                assertFalse(FxPlatform.runAndWait(() -> cancel(control).isVisible()));
             }
         }
     }

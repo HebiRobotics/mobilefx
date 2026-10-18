@@ -79,7 +79,8 @@ class Chrome {
     // The only place that shows or hides the bars and pads them for the safe area. A hidden bar's edge pads
     // the frame instead. Also shows or hides the FAB or its twin.
     void apply(Page page) {
-        var bottomBar = page.getBottomBar();
+        var panes = Shell.panes(page);
+        var bottomBar = Shell.bottomPane(page).getBottomBar();
         Region bottom = bottomBar != null ? bottomBar : tabBar;
         boolean material = shell.isMaterial();
         // UIKit's bars float over the end of the page, which scrolls on under them, except in landscape
@@ -100,15 +101,18 @@ class Chrome {
         boolean bottomVisible = visible && (bottomBar != null || !showRail && !page.isFullScreen());
         setBarVisible(bottom, bottomVisible);
         setBarVisible(rail, visible && showRail && !page.isFullScreen());
-        setBarVisible(page.getTopAppBar(), visible);
-        page.getTopAppBar().setMaterial(material);
-        // the FAB on top of the rail, as a twin without the label
-        boolean fabInRail = showRail && page.getFab() != null && bottomBar == null;
-        if (page.getFab() != null) {
-            setBarVisible(page.getFab(), visible && material && !fabInRail);
-            setBarVisible(page.getFab().toolbarButton(), !material);
+        // the FAB on top of the rail, as a twin without the label, the list's beside its detail
+        var first = panes.getFirst();
+        boolean fabInRail = showRail && first.getFab() != null && first.getBottomBar() == null;
+        for (Page pane : panes) {
+            setBarVisible(pane.getTopAppBar(), visible);
+            pane.getTopAppBar().setMaterial(material);
+            if (pane.getFab() != null) {
+                setBarVisible(pane.getFab(), visible && material && !(fabInRail && pane == first));
+                setBarVisible(pane.getFab().toolbarButton(), !material);
+            }
         }
-        railFab.getChildren().setAll(fabInRail ? List.of(page.getFab().railButton()) : List.of());
+        railFab.getChildren().setAll(fabInRail ? List.of(first.getFab().railButton()) : List.of());
         setBarVisible(railFab, fabInRail);
         if (bottomBar != null) {
             bottomBar.arrange(!material);
@@ -124,7 +128,9 @@ class Chrome {
         if (bottomBar != null) {
             padForSafeArea(bottomBar, none || !material ? null : new Insets(0, 0, insets.getBottom(), 0));
         }
-        padForSafeArea(page.getTopAppBar(), none ? null : new Insets(insets.getTop(), 0, 0, 0));
+        for (Page pane : panes) {
+            padForSafeArea(pane.getTopAppBar(), none ? null : new Insets(insets.getTop(), 0, 0, 0));
+        }
         padForSafeArea(rail, none ? null : new Insets(insets.getTop(), 0, 0, 0));
     }
 
@@ -147,7 +153,7 @@ class Chrome {
             if (bottom.isVisible()) {
                 below = bottom.prefHeight(-1);
             }
-            var page = shell.getCurrentPage();
+            var page = shell.getCurrentPage() == null ? null : Shell.bottomPane(shell.getCurrentPage());
             if (page != null && page.getFab() != null && page.getFab().isVisible() && page.getBottomBar() == null) {
                 below += FAB_MARGIN + page.getFab().prefHeight(-1);
             }

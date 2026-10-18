@@ -1145,6 +1145,13 @@ $badge-offset-y: 9px !default;
   -fx-background-color: -color-bg-default;
 }
 
+// between the list and the detail of a ListDetailPage
+.list-detail-divider {
+  -fx-min-width: 1px;
+  -fx-pref-width: 1px;
+  -fx-background-color: -color-border-default;
+}
+
 $top-app-bar-padding: 0 4px !default;
 $bottom-sheet-padding: 8px 0 16px 0 !default;
 $bottom-sheet-radius: shape.$radius-large !default;

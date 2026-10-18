@@ -1,10 +1,12 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.event.Event;
+import javafx.geometry.Orientation;
 import javafx.event.EventTarget;
 import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ComboBoxBase;
@@ -12,14 +14,18 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.ScrollBar;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 
 import java.util.List;
@@ -31,6 +37,7 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 /**
  * Back and Escape hide an open popup of a stock control before they pop the page, the innermost
  * first, leave a ComboBox or DatePicker that opens on the next tap, close an action sheet before the page, and leave a snackbar alone.
+ * A page whose onHide throws still leaves.
  * iOS's swipe from the left edge goes back by the speed of the finger's samples, with the shell's clock the test's.
  *
  * @author Florian Enner
@@ -41,6 +48,28 @@ public class ShellBackTest {
     @BeforeAll
     public static void startFx() throws Exception {
         FxPlatform.startOrAttach();
+    }
+
+    // a throw from onHide left the stack popped under the page that still showed, and the next back left the app
+    @TestFx
+    public void pageThatThrowsStillLeaves() throws Exception {
+        var first = FxPlatform.runAndWait(() -> page(new StackPane()));
+        var throwing = FxPlatform.runAndWait(() -> new Page("Throwing", new StackPane()) {
+            @Override
+            public void onHide() {
+                throw new IllegalStateException("onHide of the test");
+            }
+        });
+        var shell = show();
+        FxPlatform.runAndWait(() -> {
+            var root = shell.getCurrentPage();
+            shell.push(first);
+            shell.push(throwing);
+            assertTrue(shell.back());
+            assertSame(first, shell.getCurrentPage(), "the previous page shows");
+            assertTrue(shell.back());
+            assertSame(root, shell.getCurrentPage(), "a second back as usual");
+        });
     }
 
     @TestFx
@@ -203,6 +232,17 @@ public class ShellBackTest {
         });
     }
 
+    // without motion the page still follows the finger, as a scroller does, and lands at once where it goes
+    @TestFx
+    public void edgeSwipeWithoutMotion() {
+        assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
+        FxPlatform.runAndWait(() -> {
+            for (double[] release : EDGE_RELEASES) {
+                assertEquals(release[2] == 1, swipesBack(release, 1, 0, true), release[0] + " px/s");
+            }
+        });
+    }
+
     @TestFx
     public void edgeSwipeGoesAtTheSpeedOfTheSystemsSamples() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
@@ -235,6 +275,89 @@ public class ShellBackTest {
         });
     }
 
+    // A row of chips with the bar policies a ScrollPane comes with, as tall as its chips: the desktop's horizontal bar
+    // takes its height from the viewport, the row still scrolls sideways and both bars show only while it moves
+    @TestFx
+    public void edgeSwipeOverAChipRowLeavesItsBarsHidden() {
+        assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
+        FxPlatform.runAndWait(() -> {
+            for (boolean explicit : new boolean[]{false, true})
+            for (boolean scrolledFirst : new boolean[]{false, true}) {
+                for (double[] release : EDGE_RELEASES) {
+                    String what = release[0] + " px/s" + (scrolledFirst ? ", scrolled first" : "") + (explicit ? ", explicit" : "");
+                    var chips = new HBox(8);
+                    for (int i = 0; i < 15; i++) {
+                        chips.getChildren().add(new Button("Chip " + i));
+                    }
+                    var row = new ScrollPane(chips);
+                    if (explicit) {
+                        // without bars and installed before its skin, as an app's row of chips does
+                        row.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+                        row.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+                        Scrolling.installHorizontal(row);
+                    }
+                    var shell = new Shell();
+                    shell.addTab("Root", Icons.CHECK, page(new StackPane()));
+                    var scene = new Scene(new MobileRoot(shell), 393, 700);
+                    scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+                    layOut(shell);
+                    var pushed = page(new VBox(row));
+                    shell.push(pushed);
+                    FxPlatform.finishTransitions();
+                    layOut(shell);
+                    assertBarsHidden(row, what + ", pushed");
+
+                    var chip = chips.getChildren().getFirst();
+                    double y = chip.localToScene(0, 10).getY();
+                    long[] nanos = {0};
+                    shell.nanoTime = () -> nanos[0];
+                    ((Scrolling) row.getProperties().get(Scrolling.class)).nanoTime = () -> nanos[0];
+                    if (scrolledFirst) {
+                        // a slow drag to the left that rests before the lift, whose bar is still shown
+                        fire(chip, MouseEvent.MOUSE_PRESSED, 200, y);
+                        for (int i = 1; i <= 10; i++) {
+                            nanos[0] += TOUCH_NANOS;
+                            fire(chip, MouseEvent.MOUSE_DRAGGED, 200 - 5 * i, y);
+                        }
+                        nanos[0] += 100_000_000;
+                        fire(chip, MouseEvent.MOUSE_DRAGGED, 150, y);
+                        fire(chip, MouseEvent.MOUSE_RELEASED, 150, y);
+                        FxPlatform.advance(Duration.millis(300));
+                        assertTrue(row.getHvalue() > 0, what + ", the row went with the finger");
+                        assertEquals(1, horizontalBar(row).getOpacity(), what + ", the bar shows");
+                    }
+
+                    int drags = (int) release[1];
+                    fire(chip, MouseEvent.MOUSE_PRESSED, finger(release, 0), y);
+                    for (int i = 1; i <= drags; i++) {
+                        nanos[0] += TOUCH_NANOS;
+                        fire(chip, MouseEvent.MOUSE_DRAGGED, finger(release, i), y);
+                    }
+                    fire(chip, MouseEvent.MOUSE_RELEASED, finger(release, drags), y);
+                    FxPlatform.finishTransitions();
+                    FxPlatform.advance(Duration.seconds(2));
+                    assertEquals(release[2] == 1, shell.getCurrentPage() != pushed, what);
+                    assertBarsHidden(row, what);
+                }
+            }
+        });
+    }
+
+    private static void assertBarsHidden(ScrollPane scroll, String what) {
+        for (Node node : scroll.lookupAll(".scroll-bar")) {
+            assertEquals(0, node.getOpacity(), what + ", " + ((ScrollBar) node).getOrientation());
+        }
+    }
+
+    private static ScrollBar horizontalBar(ScrollPane scroll) {
+        for (Node node : scroll.lookupAll(".scroll-bar")) {
+            if (node instanceof ScrollBar bar && bar.getOrientation() == Orientation.HORIZONTAL) {
+                return bar;
+            }
+        }
+        throw new AssertionError("no horizontal bar in " + scroll);
+    }
+
     /**
      * Presses the left edge of a pushed page and drags to the right at a steady speed, which the screen reports
      * every 8 ms, then lifts with the last drag
@@ -245,12 +368,16 @@ public class ShellBackTest {
      * @return whether the page is popped
      */
     private static boolean swipesBack(double[] release, int batch, long gapNanos) {
+        return swipesBack(release, batch, gapNanos, false);
+    }
+
+    // without motion: a reduced motion that the scene has without MobileTheme's level, as under its OFF
+    private static boolean swipesBack(double[] release, int batch, long gapNanos, boolean withoutMotion) {
         var shell = new Shell();
         shell.addTab("Root", Icons.CHECK, page(new StackPane()));
         var scene = new Scene(new MobileRoot(shell), 393, 700);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
-        // the swipe is a motion, there is none under reduced motion
-        scene.getPreferences().setReducedMotion(false);
+        scene.getPreferences().setReducedMotion(withoutMotion);
         layOut(shell);
         var content = new StackPane();
         var pushed = page(content);
@@ -269,6 +396,9 @@ public class ShellBackTest {
         nanos[0] += gapNanos;
         fire(content, MouseEvent.MOUSE_RELEASED, finger(release, drags));
         boolean back = shell.getCurrentPage() != pushed;
+        if (withoutMotion) {
+            assertEquals(back, content.getScene() == null, "landed at the release");
+        }
         FxPlatform.finishTransitions();
         return back;
     }
@@ -304,7 +434,11 @@ public class ShellBackTest {
 
     // synthesized, as JavaFX makes them from touch
     private static void fire(Node target, EventType<MouseEvent> type, double sceneX) {
-        Event.fireEvent(target, new MouseEvent(type, sceneX, EDGE_Y, sceneX, EDGE_Y, MouseButton.PRIMARY, 1,
+        fire(target, type, sceneX, EDGE_Y);
+    }
+
+    private static void fire(Node target, EventType<MouseEvent> type, double sceneX, double sceneY) {
+        Event.fireEvent(target, new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 

@@ -6044,6 +6044,12 @@ Text {
   -fx-background-color: -color-bg-default;
 }
 
+.list-detail-divider {
+  -fx-min-width: 1px;
+  -fx-pref-width: 1px;
+  -fx-background-color: -color-border-default;
+}
+
 .mobile-root:ios .shell .top-app-bar, .shell:ios .top-app-bar {
   -fx-padding: 59px 4px 0 4px;
 }

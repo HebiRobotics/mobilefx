@@ -140,6 +140,8 @@ public class Scrolling {
         }
         var along = install(scroll, sideways);
         along.textField = textField;
+        // the pane stays the finger's, uninstall gave this way's bar back opaque
+        hideBarNow.invalidated(null);
         return along;
     }
 
@@ -932,6 +934,19 @@ public class Scrolling {
         }
     }
 
+    private void hideBars() {
+        // also the other way's, which no finger scrolls, so the theme's opacity would leave it lit
+        for (Node node : scroll.getChildrenUnmodifiable()) {
+            if (node instanceof ScrollBar other) {
+                other.setOpacity(0);
+            }
+        }
+        var bar = bar();
+        if (bar != null) {
+            bar.setOpacity(0);
+        }
+    }
+
     // looked up once per skin, a lookup parses the selector and collects a set
     private ScrollBar bar() {
         var skin = scroll instanceof Control control ? control.getSkin() : null;
@@ -1340,12 +1355,7 @@ public class Scrolling {
             showBar();
         }
     };
-    private final InvalidationListener hideBarNow = obs -> {
-        var bar = bar();
-        if (bar != null) {
-            bar.setOpacity(0);
-        }
-    };
+    private final InvalidationListener hideBarNow = obs -> hideBars();
     // package-private for the tests, which play them by hand
     final Coast fling = new Coast();
     final SpringTransition bounce = new SpringTransition(BOUNCE_PRECISION, this::bounced);

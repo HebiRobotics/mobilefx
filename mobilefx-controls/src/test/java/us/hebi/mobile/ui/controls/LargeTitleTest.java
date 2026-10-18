@@ -233,6 +233,34 @@ public class LargeTitleTest {
         });
     }
 
+    // a page whose content wraps its ScrollPane, e.g. under an empty state, names it as UIKit's contentScrollView
+    @TestFx
+    public void wrappedScrollerNamedByThePage() {
+        FxPlatform.runAndWait(() -> {
+            var scrolling = new ScrollPage(TopAppBar.TitleSize.LARGE);
+            var empty = new Label("No modules");
+            var content = new StackPane(scrolling.scroll, empty);
+            var page = new Page("Modules") {
+                @Override
+                public Node getContent() {
+                    return content;
+                }
+
+                @Override
+                public Node getScroller() {
+                    return scrolling.scroll;
+                }
+            };
+            page.getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
+            var shell = shell(MobileOs.IOS, page, true);
+            var large = page.getTopAppBar().getLargeTitle();
+            assertSame(large.getParent(), scrolling.scroll.getContent());
+            assertTrue(large.isVisible());
+            scrollTo(shell, scrolling.scroll, 100);
+            assertTrue(page.getTopAppBar().lookup(".title").isVisible());
+        });
+    }
+
     // UINavigationBar's title is centred in the bar, which must not make each layout of the bar ask for the next one
     @TestFx
     public void barRestsAfterItsLayout() {

@@ -83,9 +83,10 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         super.layoutChildren(x, y, w, h - inset);
         updateSticky();
         var control = getSkinnable();
-        // with both bars allowed the finger goes the way the content overflows
+        // With both bars allowed the finger goes the way the content overflows. The desktop's horizontal bar takes its
+        // height from the viewport, which alone made a row of chips as tall as the pane overflow downward too.
         if (scrolling != null && control.getVbarPolicy() != ScrollBarPolicy.NEVER && control.getHbarPolicy() != ScrollBarPolicy.NEVER) {
-            scrolling = scrolling.along(control, overflows(getHorizontalScrollBar()) && !overflows(getVerticalScrollBar()));
+            scrolling = scrolling.along(control, overflows(getHorizontalScrollBar()) && !overflowsDown(h - inset));
         }
         if (touch) {
             showVerticalBar(w, h - inset);
@@ -178,6 +179,12 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     // the skin's own measure of the viewport against the content, from the layout above
     private static boolean overflows(ScrollBar bar) {
         return bar.getVisibleAmount() > 0 && bar.getVisibleAmount() * (bar.getMax() - bar.getMin()) < 1;
+    }
+
+    // the content's height by the same measure, rounded to a pixel, against a height with the horizontal bar's
+    private boolean overflowsDown(double height) {
+        var bar = getVerticalScrollBar();
+        return overflows(bar) && snapPositionY(viewport().getHeight() / (bar.getVisibleAmount() * (bar.getMax() - bar.getMin()))) > height;
     }
 
     @Override

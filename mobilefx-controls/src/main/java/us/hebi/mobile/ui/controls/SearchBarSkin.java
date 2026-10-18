@@ -274,6 +274,8 @@ public class SearchBarSkin extends SkinBase<SearchBar> {
             field.resizeRelocate(x, snapPositionY(y + (height - fieldHeight) / 2), fieldWidth, fieldHeight);
             double cancelHeight = snapSizeY(Math.min(height, cancel.prefHeight(-1)));
             cancel.resizeRelocate(x + fieldWidth, snapPositionY(y + (height - cancelHeight) / 2), cancelWidth, cancelHeight);
+            // closed, it is no button for a finger, the keyboard or a screen reader
+            cancel.setVisible(cancelWidth > 0);
         }
 
         // its pref width up to the max width that the theme sets and moves

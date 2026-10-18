@@ -3,7 +3,6 @@ package us.hebi.mobile.ui.controls;
 import javafx.animation.Interpolator;
 import javafx.animation.Transition;
 import javafx.beans.DefaultProperty;
-import javafx.beans.binding.Bindings;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
@@ -518,26 +517,6 @@ public class TopAppBar extends HBox {
     }
 
     /**
-     * Another bar in this one's row, e.g. the module's beside the devices list, while this bar keeps
-     * the given width. Null for none.
-     */
-    public void setDetail(TopAppBar detail, double width) {
-        title.prefWidthProperty().unbind();
-        if (detail == null) {
-            title.setPrefWidth(Region.USE_COMPUTED_SIZE);
-            HBox.setHgrow(title, Priority.ALWAYS);
-            getChildren().setAll(scrolledContainer, navigation, isSearchInRow() ? getSearch() : title, actions);
-            return;
-        }
-        title.prefWidthProperty().bind(Bindings.createDoubleBinding(
-                () -> width - snappedLeftInset() - navigation.getWidth() - actions.getWidth(),
-                insetsProperty(), navigation.widthProperty(), actions.widthProperty()));
-        HBox.setHgrow(title, Priority.NEVER);
-        HBox.setHgrow(detail, Priority.ALWAYS);
-        getChildren().setAll(scrolledContainer, navigation, isSearchInRow() ? getSearch() : title, actions, detail);
-    }
-
-    /**
      * A centered title (iOS) sits in the middle of the bar like UINavigationBar's, it moves aside or
      * truncates only where the buttons would cover it
      */
@@ -550,7 +529,7 @@ public class TopAppBar extends HBox {
         if (heightOffset != 0) {
             applyHeightOffset();
         }
-        if (title.getAlignment().getHpos() != HPos.CENTER || getChildren().size() != 4 || title.getParent() != this) {
+        if (title.getAlignment().getHpos() != HPos.CENTER || title.getParent() != this) {
             title.setTranslateX(0);
             return;
         }

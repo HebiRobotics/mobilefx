@@ -35,6 +35,16 @@ public class Page {
     }
 
     /**
+     * What scrolls the page, as UIKit's contentScrollView: a medium or large title collapses with it,
+     * and it scrolls its end clear of the shell's floating bar. A ScrollPane, a ListView or a
+     * PullToRefresh area, by default the content. A page that wraps it, e.g. under an empty state,
+     * returns it here. Read when the page's view is built.
+     */
+    public Node getScroller() {
+        return getContent();
+    }
+
+    /**
      * The page's main action, which the shell shows over the bottom right of the content or in the
      * bottom bar on Android and in the top bar or the bottom bar on iOS. Null for none.
      */
@@ -86,9 +96,9 @@ public class Page {
     }
 
     /**
-     * [px] how far the shell's bar floats over the bottom of the content, as UIKit's adjustedContentInset. A
-     * ScrollPane or ListView as the content shows under the bar and scrolls its end clear of it, other content
-     * ends above the bar.
+     * [px] how far the shell's bar floats over the bottom of the content, as UIKit's adjustedContentInset. The
+     * page's scroller shows under the bar and scrolls its end clear of it and of a FAB over it, as the bottom
+     * content padding of Material's lists, other content ends above the bar.
      */
     public double getContentInset() {
         return contentInset;
@@ -98,9 +108,18 @@ public class Page {
         this.contentInset = contentInset;
     }
 
-    // of the page whose content the scroller is, 0 for any other
+    // of the page whose scroller it is, 0 for any other
     static double contentInset(Node scroller) {
-        return scroller.getProperties().get(Page.class) instanceof Page page ? page.contentInset : 0;
+        return scroller.getProperties().get(Page.class) instanceof Page page ? page.scrollerInset : 0;
+    }
+
+    // the content inset and a FAB over the scroller, from the shell's layout
+    double getScrollerInset() {
+        return scrollerInset;
+    }
+
+    void setScrollerInset(double scrollerInset) {
+        this.scrollerInset = scrollerInset;
     }
 
     /**
@@ -119,6 +138,7 @@ public class Page {
     private final ObjectProperty<FloatingActionButton> fab = new SimpleObjectProperty<>(this, "fab");
     private final ObjectProperty<BottomAppBar> bottomBar = new SimpleObjectProperty<>(this, "bottomBar");
     private double contentInset;
+    private double scrollerInset;
 
     public static final double COLUMN_WIDTH = 720;
 

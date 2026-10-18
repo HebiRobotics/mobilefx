@@ -43,6 +43,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -134,6 +135,9 @@ public class Shell extends StackPane {
         widthClass.addListener((obs, old, value) -> {
             pseudoClassStateChanged(MEDIUM, value == WidthClass.MEDIUM);
             pseudoClassStateChanged(EXPANDED, value == WidthClass.EXPANDED);
+            if ((old == WidthClass.EXPANDED) != (value == WidthClass.EXPANDED)) {
+                retile(value == WidthClass.EXPANDED);
+            }
             applyChrome();
             applyCss();
         });
@@ -283,14 +287,18 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Swaps the top page for a sibling, e.g. the next module, which slides in from the side it comes from
+     * Swaps the top page for a sibling, e.g. the next module, which slides in from the side it comes from. The
+     * pushed detail of a {@link ListDetailPage} swaps for its sibling as the page's detail.
      *
      * @param next true when it comes from the right
      */
     public void replace(Page page, boolean next) {
         closeOverlays();
         setBackButton(page);
-        current.stack.pop();
+        var replaced = current.stack.pop();
+        if (current.stack.peek() instanceof ListDetailPage split && split.getDetail() == replaced) {
+            split.setDetail(page);
+        }
         current.stack.push(page);
         show(page, next ? Move.NEXT : Move.PREVIOUS);
     }
@@ -320,7 +328,7 @@ public class Shell extends StackPane {
             return true;
         }
         if (current.stack.size() > 1) {
-            current.stack.pop();
+            pop();
             show(current.stack.peek(), Move.BACK);
             return true;
         }
@@ -339,9 +347,17 @@ public class Shell extends StackPane {
         closeOverlays();
         var move = current.stack.size() > 1 ? Move.BACK : Move.NONE;
         while (current.stack.size() > 1) {
-            current.stack.pop();
+            pop();
         }
         show(current.stack.peek(), move);
+    }
+
+    // a detail that leaves the stack leaves its list-detail page without one
+    private void pop() {
+        var page = current.stack.pop();
+        if (current.stack.peek() instanceof ListDetailPage split && split.getDetail() == page) {
+            split.setDetail(null);
+        }
     }
 
     public void showSheet(Region content) {
@@ -517,6 +533,14 @@ public class Shell extends StackPane {
         }
     }
 
+    // a detail beside its list goes back through the list's page
+    private static void clearBackButton(Page page) {
+        var navigation = page.getTopAppBar().getNavigation();
+        if (navigation != null && navigation.getStyleClass().contains("back-button")) {
+            page.getTopAppBar().setNavigation(null);
+        }
+    }
+
     private IconButton menuButton() {
         return new IconButton(Icons.MENU, this::openDrawer);
     }
@@ -571,6 +595,14 @@ public class Shell extends StackPane {
         cancelEdgeSwipe();
         finishPageMotion();
         leave(previous);
+        if (page instanceof ListDetailPage split) {
+            split.setShell(this);
+            split.setTiled(isTiled());
+            // on top of the stack it shows no pushed detail
+            if (!split.isTiled()) {
+                split.setDetail(null);
+            }
+        }
 
         var view = createView(page);
         var outgoing = shownView;
@@ -647,10 +679,15 @@ public class Shell extends StackPane {
             requestFocus();
         }
         if (previous != null) {
-            previous.fabProperty().removeListener(barsChanged);
-            previous.bottomBarProperty().removeListener(barsChanged);
-            previous.onHide();
-            Chrome.setBarVisible(previous.getTopAppBar(), true);
+            listen(previous, false);
+            try {
+                previous.onHide();
+            } catch (RuntimeException e) {
+                logThrown("onHide", previous, e);
+            }
+            for (Page pane : panes(previous)) {
+                Chrome.setBarVisible(pane.getTopAppBar(), true);
+            }
             chrome.setVisible(true);
         }
     }
@@ -658,9 +695,143 @@ public class Shell extends StackPane {
     private void arrive(Page page) {
         currentPage.set(page);
         applyChrome();
-        page.fabProperty().addListener(barsChanged);
-        page.bottomBarProperty().addListener(barsChanged);
-        page.onShow();
+        listen(page, true);
+        try {
+            page.onShow();
+        } catch (RuntimeException e) {
+            logThrown("onShow", page, e);
+        }
+    }
+
+    // the navigation goes on, a throw half way would leave the stack popped under the page that still shows
+    private static void logThrown(String callback, Page page, RuntimeException e) {
+        System.getLogger("mobilefx-controls").log(System.Logger.Level.ERROR,
+                "the " + callback + " of page \"" + page.getTopAppBar().titleProperty().get() + "\" threw", e);
+    }
+
+    private void listen(Page page, boolean on) {
+        for (Page pane : panes(page)) {
+            if (on) {
+                pane.fabProperty().addListener(barsChanged);
+                pane.bottomBarProperty().addListener(barsChanged);
+            } else {
+                pane.fabProperty().removeListener(barsChanged);
+                pane.bottomBarProperty().removeListener(barsChanged);
+            }
+        }
+    }
+
+    // the pages that show for the page, each with its own bars
+    static List<Page> panes(Page page) {
+        return page instanceof ListDetailPage split ? split.panes() : List.of(page);
+    }
+
+    // the page whose bottom bar takes the shell's slot
+    static Page bottomPane(Page page) {
+        return page instanceof ListDetailPage split ? split.bottomPane() : page;
+    }
+
+    private boolean isTiled() {
+        return widthClass.get() == WidthClass.EXPANDED;
+    }
+
+    // From ListDetailPage.showDetail: into the pane beside the list, else pushed above the page, popped, or swapped
+    // as replace does, without motion for a null next
+    void showDetail(ListDetailPage page, Page detail, Boolean next) {
+        var swap = next == null ? Move.NONE : next ? Move.NEXT : Move.PREVIOUS;
+        var old = page.getDetail();
+        if (page.isTiled()) {
+            boolean shows = page == getCurrentPage();
+            if (shows) {
+                closeOverlays();
+                var focused = getScene() == null ? null : getScene().getFocusOwner();
+                if (isIn(focused, page.panes().getLast().getTopAppBar().getParent())) {
+                    requestFocus();
+                }
+                listen(page, false);
+            }
+            if (detail != null) {
+                clearBackButton(detail);
+            }
+            page.setDetail(detail);
+            if (shows) {
+                fill(shownView, page);
+                shownView.applyCss();
+                listen(page, true);
+                applyChrome();
+            }
+            return;
+        }
+        var tab = tabs.stream().filter(candidate -> candidate.stack.contains(page)).findFirst().orElse(null);
+        if (tab == null) {
+            page.setDetail(detail);
+            return;
+        }
+        var top = tab == current ? tab.stack.peek() : null;
+        if (old != null) {
+            tab.stack.remove(old);
+        }
+        if (detail != null) {
+            setBackButton(detail);
+            insertAbove(tab.stack, page, detail);
+        }
+        page.setDetail(detail);
+        if (top == page || top != null && top == old) {
+            closeOverlays();
+            show(tab.stack.peek(), detail == null ? Move.BACK : old == null ? Move.FORWARD : swap);
+        }
+    }
+
+    // Across the expanded width the detail of each list-detail page moves between its pane and the stack, right above
+    // the page, and what shows is shown anew without motion
+    private void retile(boolean tiled) {
+        var shown = getCurrentPage();
+        boolean reshow = shown instanceof ListDetailPage
+                || shown != null && current.stack.size() > 1 && List.copyOf(current.stack).get(1) instanceof ListDetailPage split && split.getDetail() == shown;
+        if (reshow) {
+            cancelEdgeSwipe();
+            finishPageMotion();
+            leave(shown);
+        }
+        for (Tab tab : tabs) {
+            for (Page page : List.copyOf(tab.stack)) {
+                if (page instanceof ListDetailPage split) {
+                    var detail = split.getDetail();
+                    if (detail != null && tiled) {
+                        tab.stack.remove(detail);
+                        clearBackButton(detail);
+                    } else if (detail != null) {
+                        setBackButton(detail);
+                        insertAbove(tab.stack, split, detail);
+                    }
+                    split.setTiled(tiled);
+                }
+            }
+        }
+        if (reshow) {
+            var page = current.stack.peek();
+            shownView = createView(page);
+            pages.getChildren().setAll(shownView);
+            shownView.applyCss();
+            arrive(page);
+        }
+    }
+
+    // the stack's top comes first
+    private static void insertAbove(Deque<Page> stack, Page below, Page page) {
+        var pages = new ArrayList<>(stack);
+        pages.add(pages.indexOf(below), page);
+        stack.clear();
+        stack.addAll(pages);
+    }
+
+    private static boolean isIn(Node node, Node parent) {
+        for (Node at = node; at != null; at = at.getParent()) {
+            if (at == parent) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // a FAB or bottom bar set while the page shows goes into the shown view at once, so a running motion goes on,
@@ -690,8 +861,12 @@ public class Shell extends StackPane {
     }
 
     private static void fill(VBox view, Page page) {
+        if (page instanceof ListDetailPage split) {
+            fillPanes(view, split);
+            return;
+        }
         var content = page.getContent();
-        if (scroller(content) instanceof ScrollPane scroll) {
+        if (scroller(page.getScroller()) instanceof ScrollPane scroll) {
             page.getTopAppBar().collapseWith(scroll);
             page.getTopAppBar().enterWith(scroll);
         }
@@ -714,9 +889,33 @@ public class Shell extends StackPane {
         inset(view, page);
     }
 
+    // The list alone, or beside the detail or the placeholder, each pane a page's view of its own
+    private static void fillPanes(VBox view, ListDetailPage page) {
+        var panes = page.panes();
+        for (Page pane : panes) {
+            pane.setContentInset(page.getContentInset());
+        }
+        if (panes.size() == 1) {
+            fill(view, panes.getFirst());
+            return;
+        }
+        var list = createView(panes.getFirst());
+        list.setMinWidth(ListDetailPage.LIST_WIDTH);
+        list.setPrefWidth(ListDetailPage.LIST_WIDTH);
+        list.setMaxWidth(ListDetailPage.LIST_WIDTH);
+        var divider = new Region();
+        divider.getStyleClass().add("list-detail-divider");
+        var detail = createView(panes.getLast());
+        HBox.setHgrow(detail, Priority.ALWAYS);
+        var row = new HBox(list, divider, detail);
+        VBox.setVgrow(row, Priority.ALWAYS);
+        view.setPadding(Insets.EMPTY);
+        view.getChildren().setAll(row);
+    }
+
     // A scroller as the content takes the page's inset in its skin, other content ends above the floating bar
     private static void inset(VBox view, Page page) {
-        var scroller = scroller(page.getContent());
+        var scroller = scroller(page.getScroller());
         if (scroller != null) {
             scroller.getProperties().put(Page.class, page);
             scroller.requestLayout();
@@ -725,12 +924,12 @@ public class Shell extends StackPane {
         }
     }
 
-    // a ScrollPane or ListView as the content, or the ScrollPane of a PullToRefresh area
-    private static Parent scroller(Node content) {
-        if (content instanceof ScrollPane || content instanceof ListView<?>) {
-            return (Parent) content;
+    // a page's ScrollPane or ListView, or the ScrollPane of its PullToRefresh area
+    private static Parent scroller(Node node) {
+        if (node instanceof ScrollPane || node instanceof ListView<?>) {
+            return (Parent) node;
         }
-        return content.getProperties().get(PullToRefresh.class) instanceof PullToRefresh pull ? pull.getScroll() : null;
+        return node != null && node.getProperties().get(PullToRefresh.class) instanceof PullToRefresh pull ? pull.getScroll() : null;
     }
 
     // What the floating bar covers of the current page, less the keyboard's lift, which takes the page off the bar. The
@@ -740,9 +939,20 @@ public class Shell extends StackPane {
     protected void layoutChildren() {
         var page = getCurrentPage();
         double inset = Math.max(0, chrome.getFloatingHeight() - pages.getPadding().getBottom());
-        if (page != null && page.getContentInset() != inset) {
+        if (page != null) {
+            boolean changed = page.getContentInset() != inset;
             page.setContentInset(inset);
-            inset(shownView, page);
+            for (Page pane : panes(page)) {
+                // the end of a scroller also clear of the FAB over it, with the FAB's margin above it as well
+                var fab = pane.getFab();
+                double scrollerInset = inset + (fab != null && fab.isVisible() && pane.getBottomBar() == null
+                        ? snapSizeY(fab.prefHeight(-1)) + 2 * Chrome.FAB_MARGIN : 0);
+                if (changed || pane.getScrollerInset() != scrollerInset) {
+                    pane.setContentInset(inset);
+                    pane.setScrollerInset(scrollerInset);
+                    inset(pane == page ? shownView : (VBox) pane.getTopAppBar().getParent(), pane);
+                }
+            }
         }
         var root = MobileRoot.of(this);
         if (root != null) {
@@ -770,7 +980,8 @@ public class Shell extends StackPane {
             settleEdgeSwipe();
         }
         edgeStart = null;
-        if (event.getButton() != MouseButton.PRIMARY || !Motion.isOn(this) || current == null || current.stack.size() < 2 || isSheetShowing()
+        // also without motion, where the page follows the finger as a scroller does and lands at once
+        if (event.getButton() != MouseButton.PRIMARY || current == null || current.stack.size() < 2 || isSheetShowing()
                 || pages.sceneToLocal(event.getSceneX(), event.getSceneY()).getX() > EDGE_WIDTH
                 || Drag.isWithin(event.getPickResult().getIntersectedNode())) {
             return;
@@ -843,7 +1054,7 @@ public class Shell extends StackPane {
             springPages(Move.BACK, under, outgoing, Motion.EDGE_SWIPE, progress, velocity, false);
             return;
         }
-        current.stack.pop();
+        pop();
         leave(getCurrentPage());
         shownView = under;
         outgoing.setMouseTransparent(true);
@@ -1095,9 +1306,13 @@ public class Shell extends StackPane {
      * @param velocity [progress/s] e.g. from the finger that let go
      */
     private void springPages(Move move, Node incoming, Node outgoing, Spring spring, double progress, double velocity, boolean complete) {
+        var kept = complete ? incoming : outgoing;
+        if (!Motion.isOn(this)) {
+            keepOnly(kept);
+            return;
+        }
         var motion = new SpringTransition(PAGE_PRECISION, value -> slide(move, incoming, outgoing, value));
         motion.set(progress);
-        var kept = complete ? incoming : outgoing;
         pageMotionEnd = () -> keepOnly(kept);
         pageMotion = motion;
         motion.setOnFinished(e -> finishPageMotion());

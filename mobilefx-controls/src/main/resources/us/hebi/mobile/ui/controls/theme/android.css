@@ -6092,6 +6092,12 @@ Text {
   -fx-background-color: -color-bg-default;
 }
 
+.list-detail-divider {
+  -fx-min-width: 1px;
+  -fx-pref-width: 1px;
+  -fx-background-color: -color-border-default;
+}
+
 .tab-bar {
   -fx-background-color: -color-bg-default;
   -fx-padding: 4px 0 8px 0;
