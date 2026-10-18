@@ -87,13 +87,13 @@ public class TimePickerDialog extends SceneDialog {
         am.setText(english ? periods.format(LocalTime.MIDNIGHT).toUpperCase(locale) : periods.format(LocalTime.MIDNIGHT));
         pm.setText(english ? periods.format(LocalTime.NOON).toUpperCase(locale) : periods.format(LocalTime.NOON));
 
-        title.getStyleClass().addAll("title", TextRole.CAPTION.styleClass());
+        title.getStyleClass().addAll("title", TextRole.CAPTION.getStyleClass());
         StackPane.setAlignment(title, Pos.TOP_LEFT);
         header.getChildren().setAll(title);
         header.getStyleClass().add("time-header");
 
         for (var selector : new ToggleButton[]{hour, minute}) {
-            selector.getStyleClass().addAll("selector", TextRole.TIME.styleClass());
+            selector.getStyleClass().addAll("selector", TextRole.TIME.getStyleClass());
             selector.setAccessibleRole(AccessibleRole.RADIO_BUTTON);
         }
         hour.getStyleClass().add("hour");
@@ -101,7 +101,7 @@ public class TimePickerDialog extends SceneDialog {
         hour.setOnAction(event -> select(false));
         minute.setOnAction(event -> select(true));
         for (var half : new ToggleButton[]{am, pm}) {
-            half.getStyleClass().addAll("half", TextRole.LABEL.styleClass());
+            half.getStyleClass().addAll("half", TextRole.LABEL.getStyleClass());
             half.setAccessibleRole(AccessibleRole.RADIO_BUTTON);
             half.setMaxWidth(Double.MAX_VALUE);
             half.setMaxHeight(Double.MAX_VALUE);
@@ -122,8 +122,8 @@ public class TimePickerDialog extends SceneDialog {
         side.getStyleClass().add("side");
         landscape.getStyleClass().add("landscape");
 
-        hourField.getStyleClass().addAll("hour-field", TextRole.TIME_INPUT.styleClass());
-        minuteField.getStyleClass().addAll("minute-field", TextRole.TIME_INPUT.styleClass());
+        hourField.getStyleClass().addAll("hour-field", TextRole.TIME_INPUT.getStyleClass());
+        minuteField.getStyleClass().addAll("minute-field", TextRole.TIME_INPUT.getStyleClass());
         hourField.setAccessibleText(Strings.get("time.hour-field"));
         minuteField.setAccessibleText(Strings.get("time.minute-field"));
         for (var field : new TextField[]{hourField, minuteField}) {
@@ -143,8 +143,8 @@ public class TimePickerDialog extends SceneDialog {
                 dial.setShowingMinutes(true);
             }
         });
-        hourSupport.getStyleClass().addAll("supporting", TextRole.CAPTION.styleClass());
-        minuteSupport.getStyleClass().addAll("supporting", TextRole.CAPTION.styleClass());
+        hourSupport.getStyleClass().addAll("supporting", TextRole.CAPTION.getStyleClass());
+        minuteSupport.getStyleClass().addAll("supporting", TextRole.CAPTION.getStyleClass());
         var hourColumn = new VBox(hourField, hourSupport);
         var minuteColumn = new VBox(minuteField, minuteSupport);
         hourColumn.getStyleClass().add("field-column");
@@ -455,7 +455,7 @@ public class TimePickerDialog extends SceneDialog {
 
     private static Label separator() {
         var separator = new Label(":");
-        separator.getStyleClass().addAll("separator", TextRole.TIME.styleClass());
+        separator.getStyleClass().addAll("separator", TextRole.TIME.getStyleClass());
         return separator;
     }
 

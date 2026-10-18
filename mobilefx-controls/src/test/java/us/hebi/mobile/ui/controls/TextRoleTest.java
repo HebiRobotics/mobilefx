@@ -1,5 +1,6 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.scene.layout.Region;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -32,7 +33,7 @@ public class TextRoleTest {
                 for (String selector : rule.selectors) {
                     if (selector.startsWith(".type-")) {
                         var role = Arrays.stream(TextRole.values())
-                                .filter(value -> selector.equals("." + value.styleClass()))
+                                .filter(value -> selector.equals("." + value.getStyleClass()))
                                 .findFirst()
                                 .orElseThrow(() -> new AssertionError(platform + ": no TextRole for " + selector));
                         assertEquals(role.basePx(platform) + "px", rule.fontSize, platform + ": " + rule);
@@ -42,6 +43,18 @@ public class TextRoleTest {
             }
             assertEquals(EnumSet.allOf(TextRole.class), seen, platform + ": every role in the css");
         }
+    }
+
+    // A node has one role, which apply sets once and replaces, the node's other classes stay
+    @TestFx
+    public void applySetsOneRole() {
+        var text = new Region();
+        text.getStyleClass().add("subtitle");
+        TextRole.apply(text, TextRole.SECONDARY);
+        TextRole.apply(text, TextRole.SECONDARY);
+        assertEquals(List.of("subtitle", "type-secondary"), text.getStyleClass());
+        TextRole.apply(text, TextRole.LARGE_TITLE);
+        assertEquals(List.of("subtitle", "type-large-title"), text.getStyleClass());
     }
 
     // An absolute font size only in a rule that also has the role's style class, as the type mixin of _type.scss

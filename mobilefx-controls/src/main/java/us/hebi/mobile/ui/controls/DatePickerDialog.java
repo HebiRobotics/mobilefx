@@ -76,8 +76,8 @@ public class DatePickerDialog extends SceneDialog {
         var allowed = Pattern.compile("[0-9" + (delimiter.find() ? Pattern.quote(delimiter.group()) : "") + "]*");
 
         title.setText(Strings.get("date.title"));
-        title.getStyleClass().addAll("title", TextRole.LABEL.styleClass());
-        headline.getStyleClass().addAll("headline", TextRole.HEADLINE.styleClass());
+        title.getStyleClass().addAll("title", TextRole.LABEL.getStyleClass());
+        headline.getStyleClass().addAll("headline", TextRole.HEADLINE.getStyleClass());
         headline.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(headline, Priority.ALWAYS);
         mode.getStyleClass().add("mode");

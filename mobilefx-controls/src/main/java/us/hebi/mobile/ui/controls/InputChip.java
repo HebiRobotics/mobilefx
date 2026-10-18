@@ -23,7 +23,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 public class InputChip extends Button {
 
     public InputChip() {
-        getStyleClass().addAll("chip", "input", TextRole.CHIP.styleClass());
+        getStyleClass().addAll("chip", "input", TextRole.CHIP.getStyleClass());
         close.setIcon(Icons.CLOSE);
         close.getStyleClass().add("close");
         close.accessibleTextProperty().bind(Bindings.createStringBinding(() -> Strings.format("chip.remove", getText()), textProperty()));

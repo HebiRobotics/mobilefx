@@ -62,8 +62,8 @@ public class ListItem extends HBox {
 
     public ListItem(boolean tappable) {
         getStyleClass().add("list-item");
-        title.getStyleClass().addAll("title", TextRole.BODY.styleClass());
-        subtitle.getStyleClass().addAll("subtitle", TextRole.SECONDARY.styleClass());
+        title.getStyleClass().addAll("title", TextRole.BODY.getStyleClass());
+        subtitle.getStyleClass().addAll("subtitle", TextRole.SECONDARY.getStyleClass());
         leading.getStyleClass().add("leading");
         // a row without a status dot or icon starts with its text
         leading.managedProperty().bind(Bindings.isNotEmpty(leading.getChildren()));

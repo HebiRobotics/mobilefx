@@ -113,6 +113,47 @@ public class MobileThemeTest {
         FxPlatform.runAndWait(() -> MobileTheme.setSystemDark(null));
     }
 
+    // what the theme draws, for an app's own colours: the property and :dark on the root, also for SYSTEM
+    @TestFx
+    public void darkFollowsTheAppearance() throws Exception {
+        var scene = FxPlatform.showScene(() -> new Scene(new StackPane(new Label("plain"))), 300, 200);
+        var systemDark = new SimpleBooleanProperty(false);
+        try {
+            FxPlatform.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM));
+            assertDark(scene, FxPlatform.runAndWait(() -> Platform.getPreferences().getColorScheme() == ColorScheme.DARK),
+                    "SYSTEM without a source is the platform's");
+            FxPlatform.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
+            assertDark(scene, true, "DARK");
+            FxPlatform.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT));
+            assertDark(scene, false, "LIGHT");
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.setSystemDark(systemDark);
+                MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
+            });
+            assertDark(scene, false, "SYSTEM light");
+            FxPlatform.runAndWait(() -> systemDark.set(true));
+            assertDark(scene, true, "SYSTEM dark");
+            FxPlatform.runAndWait(() -> systemDark.set(false));
+            assertDark(scene, false, "SYSTEM light again");
+            FxPlatform.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
+            assertDark(scene, true, "DARK over a light system");
+        } finally {
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
+                MobileTheme.setSystemDark(null);
+            });
+        }
+    }
+
+    private static void assertDark(Scene scene, boolean dark, String message) {
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertEquals(dark, MobileTheme.isDark(), message);
+            assertEquals(dark, MobileTheme.darkProperty().get(), message);
+            assertEquals(dark, scene.getRoot().getPseudoClassStates().contains(PseudoClass.getPseudoClass("dark")), message);
+        });
+    }
+
     // the icons of Android's system bars on a light app under a dark system were white on white
     @TestFx
     public void appearanceTellsTheSystem() {

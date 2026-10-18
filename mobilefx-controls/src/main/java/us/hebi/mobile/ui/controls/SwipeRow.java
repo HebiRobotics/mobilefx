@@ -170,7 +170,7 @@ public class SwipeRow extends StackPane {
     // the button's tap, the first of a side stretches over what the row uncovers
     private Runnable actionButton(Icon icon, String text, Runnable action, Style[] styles, HBox side, int index) {
         var label = new Label(text);
-        label.getStyleClass().add(TextRole.LABEL.styleClass());
+        label.getStyleClass().add(TextRole.LABEL.getStyleClass());
         var button = new VBox(icon.create(), label) {
             @Override
             public void executeAccessibleAction(AccessibleAction action, Object... parameters) {

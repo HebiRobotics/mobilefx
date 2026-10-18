@@ -40,7 +40,7 @@ public class MaterialSliderSkin extends SliderSkin {
         inactive.getStyleClass().add("inactive-track");
         stop.getStyleClass().add("stop");
         bubble.getStyleClass().add("value-indicator");
-        bubbleLabel.getStyleClass().add(TextRole.LABEL.styleClass());
+        bubbleLabel.getStyleClass().add(TextRole.LABEL.getStyleClass());
         bubble.getChildren().add(bubbleLabel);
         for (Region part : List.of(active, inactive, stop, bubble)) {
             part.setManaged(false);

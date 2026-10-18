@@ -19,7 +19,7 @@ final class FontScaleSheet {
     static String of(MobileOs platform, double scale) {
         var css = new StringBuilder();
         for (TextRole role : TextRole.values()) {
-            css.append('.').append(role.styleClass())
+            css.append('.').append(role.getStyleClass())
                     .append(" { -fx-font-size: ").append(Math.round(role.basePx(platform) * factor(scale))).append("px; }\n");
         }
         return "data:text/css;base64," + Base64.getEncoder().encodeToString(css.toString().getBytes(StandardCharsets.UTF_8));

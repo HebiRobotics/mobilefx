@@ -99,7 +99,7 @@ public class BottomSheet extends VBox {
                         : getSelectedDetent() != null && getSelectedDetent() != largestDetent() ? "sheet.expand.android" : "sheet.close.android"),
                 selectedDetent, detents, MobileTheme.platformProperty()));
         selectedDetent.addListener(obs -> grab.notifyAccessibleAttributeChanged(AccessibleAttribute.VALUE_STRING));
-        titleLabel.getStyleClass().addAll("title", TextRole.TITLE.styleClass());
+        titleLabel.getStyleClass().addAll("title", TextRole.TITLE.getStyleClass());
         titleLabel.setWrapText(true);
         getChildren().addAll(new StackPane(grab), titleLabel);
     }
@@ -123,7 +123,7 @@ public class BottomSheet extends VBox {
 
     public BottomSheet section(String name) {
         var label = new Label(name);
-        label.getStyleClass().addAll("section", TextRole.SECTION.styleClass());
+        label.getStyleClass().addAll("section", TextRole.SECTION.getStyleClass());
         getChildren().add(label);
         return this;
     }
@@ -155,7 +155,7 @@ public class BottomSheet extends VBox {
         row.getChildren().add(label);
         if (hint != null) {
             var hintLabel = new Label(hint);
-            hintLabel.getStyleClass().addAll("hint", TextRole.SECONDARY.styleClass());
+            hintLabel.getStyleClass().addAll("hint", TextRole.SECONDARY.getStyleClass());
             row.getChildren().add(hintLabel);
         }
         Gestures.install(row).onTap(action);

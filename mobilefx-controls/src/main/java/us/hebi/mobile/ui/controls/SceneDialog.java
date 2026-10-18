@@ -48,6 +48,8 @@ import java.util.function.Consumer;
  * the root without one. On Android one without a text field leaves the focus and the keyboard with a text
  * field that has it. The node ("scene-dialog") fills the root's dialog layer, the scrim ("scrim") lies under the pane. An app's own
  * Dialog or Alert shows in one through {@link #show(Dialog, Node, Consumer)} and closes by its own rules.
+ * It finds its root from the node given to show, so a service made before the first scene keeps no target and
+ * passes a node of the scene when it shows one.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

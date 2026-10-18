@@ -161,13 +161,13 @@ public class StepIndicator extends Region {
                 children.add(line);
             }
             var number = new Label(String.valueOf(i + 1));
-            number.getStyleClass().addAll("number", TextRole.CAPTION.styleClass());
+            number.getStyleClass().addAll("number", TextRole.CAPTION.getStyleClass());
             var check = Icons.CHECK.create();
             var circle = new StackPane(number, check);
             circle.getStyleClass().add("circle");
             circles.add(circle);
             var label = new Label(steps.get(i));
-            label.getStyleClass().addAll("name", TextRole.CAPTION.styleClass());
+            label.getStyleClass().addAll("name", TextRole.CAPTION.getStyleClass());
             label.setWrapText(true);
             boolean named = steps.get(i) != null && !steps.get(i).isEmpty();
             label.setVisible(named);

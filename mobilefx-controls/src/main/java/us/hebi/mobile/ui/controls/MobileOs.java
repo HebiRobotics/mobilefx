@@ -25,7 +25,8 @@ public enum MobileOs {
     }
 
     /**
-     * The phone whose look and motion the controls follow, IOS or ANDROID
+     * The phone whose look and motion the controls follow, IOS or ANDROID. On the desktop it is Android unless
+     * -Dmobile.controls.platform=ios, so an app's CSS for .root:android applies there too.
      */
     public static MobileOs family() {
         var os = current();

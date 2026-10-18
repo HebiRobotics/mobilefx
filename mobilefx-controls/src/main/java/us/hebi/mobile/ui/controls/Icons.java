@@ -1,12 +1,8 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.scene.Node;
-import javafx.scene.layout.Region;
-import javafx.scene.shape.SVGPath;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
-
-import java.util.regex.Pattern;
 
 /**
  * Stroked line icons from the concept's renderings, drawn in a 24x24 view box. Size, stroke color, width
@@ -66,43 +62,8 @@ public enum Icons implements Icon {
      */
     @Override
     public Node create() {
-        var shape = new SVGPath();
-        var icon = new Region();
-        icon.setShape(shape);
-        // A shape the region scales gets an inner stroke, which leaves nothing of an open line (JDK-8088335)
-        icon.setScaleShape(false);
-        icon.setCenterShape(false);
-        // Prism rasterizes a stroked shape again for every frame, 2 to 3 ms an icon on the S20's Mali, a cached one
-        // draws a texture
-        icon.setCache(true);
-        icon.widthProperty().addListener(observable -> shape.setContent(scaled(icon.getWidth() / VIEW_BOX)));
-        icon.getStyleClass().addAll("icon", "icon-" + name().toLowerCase());
-        return icon;
+        return PathIcon.create(name().toLowerCase(), path);
     }
-
-    // The path with its lengths times the factor, an arc's rotation and flags stay as they are
-    private String scaled(double factor) {
-        var scaled = new StringBuilder();
-        var tokens = TOKEN.matcher(path);
-        char command = 0;
-        int argument = 0;
-        while (tokens.find()) {
-            String token = tokens.group();
-            if (Character.isLetter(token.charAt(0))) {
-                command = Character.toLowerCase(token.charAt(0));
-                argument = 0;
-                scaled.append(token);
-                continue;
-            }
-            boolean length = command != 'a' || argument % 7 < 2 || argument % 7 > 4;
-            scaled.append(length ? String.valueOf(Double.parseDouble(token) * factor) : token).append(' ');
-            argument++;
-        }
-        return scaled.toString();
-    }
-
-    private static final double VIEW_BOX = 24;
-    private static final Pattern TOKEN = Pattern.compile("[a-zA-Z]|-?\\d*\\.?\\d+");
 
     private final String textKey;
     private final String path;

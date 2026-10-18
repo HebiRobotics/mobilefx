@@ -18,7 +18,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 public class AssistChip extends Button {
 
     public AssistChip() {
-        getStyleClass().addAll("chip", "assist", TextRole.CHIP.styleClass());
+        getStyleClass().addAll("chip", "assist", TextRole.CHIP.getStyleClass());
         icon.addListener((obs, old, value) -> setGraphic(value == null ? null : value.create()));
     }
 

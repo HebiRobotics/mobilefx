@@ -216,7 +216,7 @@ public class OneTimeCodeField extends Region {
         var created = new ArrayList<Label>(count);
         for (int i = 0; i < count; i++) {
             var box = new Label();
-            box.getStyleClass().addAll("box", TextRole.DISPLAY.styleClass());
+            box.getStyleClass().addAll("box", TextRole.DISPLAY.getStyleClass());
             created.add(box);
         }
         boxes.getChildren().setAll(created);

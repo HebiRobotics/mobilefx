@@ -65,7 +65,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         selected.setClip(selectedClip);
         for (int i = 0; i < selectedRows.length; i++) {
             selectedRows[i] = new Label();
-            selectedRows[i].getStyleClass().addAll("selected-item", TextRole.WHEEL.styleClass());
+            selectedRows[i].getStyleClass().addAll("selected-item", TextRole.WHEEL.getStyleClass());
             // placed like the rows, and a new text asks no parent for a layout
             selectedRows[i].setManaged(false);
             selectedRows[i].setVisible(false);
@@ -278,7 +278,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         rows.clear();
         for (int i = 0; i < turns * count; i++) {
             var row = new Label(control.getConverter().toString(control.getItems().get(i % count)));
-            row.getStyleClass().addAll("item", TextRole.WHEEL.styleClass());
+            row.getStyleClass().addAll("item", TextRole.WHEEL.getStyleClass());
             row.setMaxWidth(Double.MAX_VALUE);
             // until placeRows shows it
             row.setVisible(false);

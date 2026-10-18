@@ -5,6 +5,8 @@ import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
@@ -45,8 +47,8 @@ import java.util.function.Supplier;
  * which the dark tokens of the stylesheets follow, the animations its reduced motion preference and
  * :motion-reduced, :motion-cross-fade or :motion-off on its root, which {@link Motion} and the stylesheets'
  * transitions follow, as they follow Android's motion scheme ({@link #androidMotionProperty()}), and the
- * root of each scene gets :ios or :android for the app's own stylesheets. A long press shows a node's
- * tooltip on its root, a finger held past iOS's long press still acts when it lifts ({@link TouchHold}),
+ * root of each scene gets :ios or :android and :dark ({@link #darkProperty()}) for the app's own stylesheets.
+ * A long press shows a node's tooltip on its root, a finger held past iOS's long press still acts when it lifts ({@link TouchHold}),
  * and on iOS a button also acts at a lift close to it ({@link LiftBand}).
  * Everything switches live, on the FX thread. The Android theme brings its Roboto along, also for
  * Android, whose own JavaFX finds as regular only.
@@ -119,12 +121,15 @@ public final class MobileTheme {
             return;
         }
         installed = true;
+        updateDark();
         Application.setUserAgentStylesheet(getStylesheet(platform.get()));
         platform.addListener((obs, old, value) -> {
             Application.setUserAgentStylesheet(getStylesheet(value));
             Window.getWindows().forEach(MobileTheme::follow);
         });
-        appearance.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
+        appearance.addListener(obs -> followScheme());
+        // for the scheme of SYSTEM without a source, as on the desktop
+        Platform.getPreferences().colorSchemeProperty().addListener(obs -> followScheme());
         animations.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
         androidMotion.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
         // for the level of SYSTEM without a source, as on the desktop
@@ -195,7 +200,7 @@ public final class MobileTheme {
      * The stylesheet of a platform, e.g. for Scene.setUserAgentStylesheet without {@link #install}. The
      * popup of a ComboBox or DatePicker then takes its first CSS pass with the application's stylesheet,
      * Modena, whose lookups fail and log warnings, as JavaFX copies the scene's only when it shows.
-     * The first call for Android loads the theme's Roboto.
+     * The first call for Android loads the theme's Roboto ({@link #loadFonts}).
      */
     public static String getStylesheet(MobileOs platform) {
         String name = switch (platform) {
@@ -204,19 +209,24 @@ public final class MobileTheme {
             case DESKTOP -> throw new IllegalArgumentException("no theme for " + platform);
         };
         if (platform == MobileOs.ANDROID) {
-            loadRoboto();
+            loadFonts();
         }
         return Objects.requireNonNull(MobileTheme.class.getResource("theme/" + name), name).toExternalForm();
     }
 
-    // JavaFX knows a regular and a bold font per family, so Medium becomes a family of its own, "Roboto Medium",
-    // which Android's own Roboto lacks. On Android 13 (S20) JavaFX's AndroidFontFinder has no system_fonts.xml and
-    // links Roboto only as DroidSans, regular and bold both to the default instance of one variable font.
-    private static void loadRoboto() {
-        if (robotoLoaded) {
+    /**
+     * Loads the Android theme's Roboto, Regular and Bold as "Roboto" and Medium as "Roboto Medium", once.
+     * {@link #install} does it for Android, an app that sets the theme's stylesheet itself calls it before the
+     * first scene.
+     */
+    public static void loadFonts() {
+        if (fontsLoaded) {
             return;
         }
-        robotoLoaded = true;
+        fontsLoaded = true;
+        // JavaFX knows a regular and a bold font per family, so Medium becomes a family of its own, "Roboto Medium",
+        // which Android's own Roboto lacks. On Android 13 (S20) JavaFX's AndroidFontFinder has no system_fonts.xml and
+        // links Roboto only as DroidSans, regular and bold both to the default instance of one variable font.
         for (String weight : List.of("Regular", "Medium", "Bold")) {
             String name = "theme/fonts/Roboto-" + weight + ".ttf";
             try (var font = Objects.requireNonNull(MobileTheme.class.getResourceAsStream(name), name)) {
@@ -269,8 +279,40 @@ public final class MobileTheme {
             dark.addListener(systemListener);
         }
         if (installed) {
-            Window.getWindows().forEach(MobileTheme::follow);
+            followScheme();
         }
+    }
+
+    /**
+     * Whether the theme draws dark: the appearance, for SYSTEM the source given to {@link #setSystemDark} or else
+     * JavaFX's platform preferences. Also :dark on the root of each scene for the app's own stylesheets. False until
+     * {@link #install}.
+     */
+    public static ReadOnlyBooleanProperty darkProperty() {
+        return dark.getReadOnlyProperty();
+    }
+
+    public static boolean isDark() {
+        return dark.get();
+    }
+
+    private static void followScheme() {
+        updateDark();
+        Window.getWindows().forEach(MobileTheme::follow);
+    }
+
+    // the platform preferences need the toolkit
+    private static void updateDark() {
+        if (!installed) {
+            return;
+        }
+        dark.set(switch (appearance.get()) {
+            case LIGHT -> false;
+            case DARK -> true;
+            case SYSTEM -> systemDark != null
+                    ? systemDark.get()
+                    : Platform.getPreferences().getColorScheme() == ColorScheme.DARK;
+        });
     }
 
     /**
@@ -370,9 +412,8 @@ public final class MobileTheme {
     }
 
     /**
-     * The system's text size, which the controls' text follows by its role, the style class "type-body",
-     * "type-title" and so on, also on an app's own nodes. 1.0 is the platform's default size; takes effect at
-     * once on every window.
+     * The system's text size, which the controls' text follows by its {@link TextRole}, also on an app's own
+     * nodes. 1.0 is the platform's default size; takes effect at once on every window.
      *
      * @param scale of the platform's default size, e.g. Android's fontScale
      */
@@ -581,6 +622,7 @@ public final class MobileTheme {
         if (root != null) {
             root.pseudoClassStateChanged(IOS, platform.get() == MobileOs.IOS);
             root.pseudoClassStateChanged(ANDROID, platform.get() == MobileOs.ANDROID);
+            root.pseudoClassStateChanged(DARK, dark.get());
             var level = level();
             root.pseudoClassStateChanged(MOTION_REDUCED, level == Animations.REDUCED || level == Animations.CROSS_FADE);
             root.pseudoClassStateChanged(MOTION_CROSS_FADE, level == Animations.CROSS_FADE);
@@ -668,7 +710,7 @@ public final class MobileTheme {
     }
 
     private static boolean installed;
-    private static boolean robotoLoaded;
+    private static boolean fontsLoaded;
     private static final ReadOnlyObjectWrapper<MobileOs> platform = new ReadOnlyObjectWrapper<>(MobileOs.family());
     private static final ObjectProperty<Appearance> appearance = new SimpleObjectProperty<>(Appearance.SYSTEM) {
         @Override
@@ -704,10 +746,12 @@ public final class MobileTheme {
     private static Consumer<Node> systemFocusWithoutKeyboard;
     private static BiFunction<FormatStyle, FormatStyle, String> systemDateTimePatterns;
     private static Consumer<Haptic> systemHaptics;
-    private static final InvalidationListener systemListener = obs -> Window.getWindows().forEach(MobileTheme::follow);
+    private static final InvalidationListener systemListener = obs -> followScheme();
+    private static final ReadOnlyBooleanWrapper dark = new ReadOnlyBooleanWrapper();
 
     private static final PseudoClass IOS = PseudoClass.getPseudoClass("ios");
     private static final PseudoClass ANDROID = PseudoClass.getPseudoClass("android");
+    private static final PseudoClass DARK = PseudoClass.getPseudoClass("dark");
     // also for Motion.isReduced and isCrossFade. CROSS_FADE sets both of the first two.
     static final PseudoClass MOTION_REDUCED = PseudoClass.getPseudoClass("motion-reduced");
     static final PseudoClass MOTION_CROSS_FADE = PseudoClass.getPseudoClass("motion-cross-fade");

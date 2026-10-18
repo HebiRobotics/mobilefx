@@ -72,6 +72,28 @@ public class IconsTest {
         });
     }
 
+    // an app's icon of a path is drawn like the library's of the same path
+    @TestFx
+    public void pathIconIsDrawnLikeIcons() {
+        FxPlatform.runAndWait(() -> {
+            var own = Icon.ofPath("done", "Done", "M5 12.5l4.5 4.5L19 7.5");
+            assertEquals("Done", own.getText());
+            var icon = (Region) own.create();
+            assertEquals(List.of("icon", "icon-done"), icon.getStyleClass());
+            assertTrue(icon.isCache());
+            assertFalse(icon.isScaleShape());
+
+            var library = (Region) Icons.CHECK.create();
+            for (double size : new double[]{24, 30, 48}) {
+                layOut(MobileOs.IOS, icon, size(size));
+                layOut(MobileOs.IOS, library, size(size));
+                assertEquals(size, icon.getWidth(), "at " + size);
+                assertEquals(library.getBoundsInLocal(), icon.getBoundsInLocal(), "at " + size);
+            }
+            assertBounds(5 * 2 - 0.9, 7.5 * 2 - 0.9, 19 * 2 + 0.9, 17 * 2 + 0.9, icon.getBoundsInLocal(), "48");
+        });
+    }
+
     // the circles of INFO and SEARCH are arcs, whose rotation and flags are no lengths
     @TestFx
     public void arcsScaleWithTheirBox() {

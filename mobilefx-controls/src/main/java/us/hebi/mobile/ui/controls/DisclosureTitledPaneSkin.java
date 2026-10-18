@@ -40,7 +40,7 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
 
     public DisclosureTitledPaneSkin(TitledPane control) {
         super(control);
-        text.getStyleClass().addAll("text", TextRole.BODY.styleClass());
+        text.getStyleClass().addAll("text", TextRole.BODY.getStyleClass());
         text.textProperty().bind(control.textProperty());
         text.graphicProperty().bind(control.graphicProperty());
         text.setMaxWidth(Double.MAX_VALUE);

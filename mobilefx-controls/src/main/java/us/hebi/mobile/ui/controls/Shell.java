@@ -1167,7 +1167,7 @@ public class Shell extends StackPane {
             };
             pill.getStyleClass().add("pill");
             var label = new Label(name);
-            label.getStyleClass().add(TextRole.TAB.styleClass());
+            label.getStyleClass().add(TextRole.TAB.getStyleClass());
             button = new VBox(pill, label) {
                 @Override
                 public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {

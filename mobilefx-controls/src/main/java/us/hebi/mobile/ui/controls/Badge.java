@@ -20,7 +20,7 @@ public class Badge extends Label {
     public enum Kind {OK, WARNING, ERROR, MUTED}
 
     public Badge() {
-        getStyleClass().addAll("badge", TextRole.BADGE.styleClass());
+        getStyleClass().addAll("badge", TextRole.BADGE.getStyleClass());
         kind.addListener((obs, old, value) -> {
             if (old != null) {
                 getStyleClass().remove(old.name().toLowerCase());

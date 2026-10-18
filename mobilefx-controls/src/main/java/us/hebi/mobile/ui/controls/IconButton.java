@@ -154,7 +154,7 @@ public class IconButton extends StackPane {
         if (value.isEmpty()) {
             label.getStyleClass().setAll("badge-dot");
         } else {
-            label.getStyleClass().setAll("badge-count", TextRole.COUNT.styleClass());
+            label.getStyleClass().setAll("badge-count", TextRole.COUNT.getStyleClass());
         }
         label.setManaged(false);
         label.setMouseTransparent(true);

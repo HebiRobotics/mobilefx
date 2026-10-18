@@ -52,7 +52,7 @@ public class Snackbar extends StackPane {
         getStyleClass().add("snackbar");
         setPickOnBounds(false);
         setMaxHeight(Region.USE_PREF_SIZE);
-        message.getStyleClass().addAll("message", TextRole.SECONDARY.styleClass());
+        message.getStyleClass().addAll("message", TextRole.SECONDARY.getStyleClass());
         message.setWrapText(true);
         message.setMaxWidth(Double.MAX_VALUE);
         // a screen reader says it as it appears, Compose's snackbar is a polite live region
@@ -99,7 +99,7 @@ public class Snackbar extends StackPane {
      */
     public Snackbar action(String text, Runnable action) {
         var button = Gestures.buttonLabel(text);
-        button.getStyleClass().addAll("action", TextRole.LABEL.styleClass());
+        button.getStyleClass().addAll("action", TextRole.LABEL.getStyleClass());
         // keeps its whole label, the message wraps beside it as in Compose
         button.setMinWidth(Region.USE_PREF_SIZE);
         Gestures.install(button).onTap(() -> {

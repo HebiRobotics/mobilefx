@@ -41,29 +41,29 @@ public class FormField extends VBox {
     private FormField(TextField field) {
         this.field = field;
         getStyleClass().add("form-field");
-        name.getStyleClass().addAll("name", TextRole.SMALL.styleClass());
+        name.getStyleClass().addAll("name", TextRole.SMALL.getStyleClass());
         name.textProperty().addListener((obs, old, text) -> {
             field.setPromptText(text);
             pseudoClassStateChanged(NAMED, text != null && !text.isEmpty());
         });
         // a screen reader says the name as the field's label, not once more before it
         name.setLabelFor(field);
-        field.getStyleClass().add(TextRole.BODY.styleClass());
+        field.getStyleClass().add(TextRole.BODY.getStyleClass());
         // focus only on a tap, a focused field at start would open the keyboard
         field.setFocusTraversable(false);
-        problem.getStyleClass().addAll("problem", TextRole.SMALL.styleClass());
+        problem.getStyleClass().addAll("problem", TextRole.SMALL.getStyleClass());
         problem.setWrapText(true);
         problem.visibleProperty().bind(problem.textProperty().isNotEmpty());
         problem.managedProperty().bind(problem.visibleProperty());
         problem.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(problem, Priority.ALWAYS);
-        supporting.getStyleClass().addAll("supporting", TextRole.SMALL.styleClass());
+        supporting.getStyleClass().addAll("supporting", TextRole.SMALL.getStyleClass());
         supporting.setWrapText(true);
         supporting.visibleProperty().bind(supporting.textProperty().isNotEmpty().and(problem.visibleProperty().not()));
         supporting.managedProperty().bind(supporting.visibleProperty());
         supporting.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(supporting, Priority.ALWAYS);
-        counter.getStyleClass().addAll("counter", TextRole.SMALL.styleClass());
+        counter.getStyleClass().addAll("counter", TextRole.SMALL.getStyleClass());
         counter.visibleProperty().bind(counter.textProperty().isNotEmpty());
         counter.managedProperty().bind(counter.visibleProperty());
         field.textProperty().addListener(obs -> updateCounter());
@@ -77,8 +77,8 @@ public class FormField extends VBox {
         HBox.setHgrow(field, Priority.ALWAYS);
         leading.getStyleClass().add("leading");
         trailing.getStyleClass().add("trailing");
-        prefix.getStyleClass().addAll("prefix", TextRole.BODY.styleClass());
-        suffix.getStyleClass().addAll("suffix", TextRole.BODY.styleClass());
+        prefix.getStyleClass().addAll("prefix", TextRole.BODY.getStyleClass());
+        suffix.getStyleClass().addAll("suffix", TextRole.BODY.getStyleClass());
         prefix.textProperty().addListener(obs -> updateSlots());
         suffix.textProperty().addListener(obs -> updateSlots());
         box.getChildren().addAll(leading, prefix, field, suffix, trailing);
