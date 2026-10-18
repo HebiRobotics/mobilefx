@@ -1,15 +1,18 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleObjectProperty;
 
 import java.util.List;
 import java.util.Objects;
 
 /**
- * A list beside the detail of its selection, as Compose's ListDetailPaneScaffold and UISplitViewController. At the
- * expanded width each pane shows with its own bars, the placeholder in the detail's pane while there is no detail.
- * Narrower, the list shows alone and a detail is pushed onto the tab's stack above it.
+ * A list beside the detail of its selection, as Compose's ListDetailPaneScaffold and UISplitViewController. From the
+ * tiledFrom width class, the expanded one by default, each pane shows with its own bars, the placeholder in the
+ * detail's pane while there is no detail. Narrower, the list shows alone and a detail is pushed onto the tab's stack
+ * above it.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -73,6 +76,22 @@ public class ListDetailPage extends Page {
 
     public Page getList() {
         return list;
+    }
+
+    /**
+     * The narrowest width class at which the list and detail show side by side, as Compose's pane scaffold directive
+     * (maxHorizontalPartitions), e.g. MEDIUM tiles a phone in landscape. Null is EXPANDED, the default.
+     */
+    public ObjectProperty<Shell.WidthClass> tiledFromProperty() {
+        return tiledFrom;
+    }
+
+    public Shell.WidthClass getTiledFrom() {
+        return tiledFrom.get();
+    }
+
+    public void setTiledFrom(Shell.WidthClass value) {
+        tiledFrom.set(value);
     }
 
     /**
@@ -156,6 +175,15 @@ public class ListDetailPage extends Page {
     private final Page list;
     private final Page placeholder;
     private final ReadOnlyObjectWrapper<Page> detail = new ReadOnlyObjectWrapper<>(this, "detail");
+    private final ObjectProperty<Shell.WidthClass> tiledFrom = new SimpleObjectProperty<>(this, "tiledFrom",
+            Shell.WidthClass.EXPANDED) {
+        @Override
+        protected void invalidated() {
+            if (shell != null) {
+                shell.retile();
+            }
+        }
+    };
     // the shell that showed the page last
     private Shell shell;
     private boolean tiled;

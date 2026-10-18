@@ -44,7 +44,8 @@ import java.util.stream.DoubleStream;
 class ModalSheet extends StackPane implements Overlay {
 
     /**
-     * Shows the content over the root above the node, in place of a sheet that shows there
+     * Shows the content over the root above the node, in place of a sheet that shows there, at rest without coming up
+     * again
      *
      * @param onClose runs when the sheet goes away, also when another sheet replaces it, null for none
      */
@@ -52,8 +53,11 @@ class ModalSheet extends StackPane implements Overlay {
         var host = MobileRoot.host(MobileRoot.Layer.SHEET, from);
         var overlays = host.children();
         Node focusBefore = null;
+        boolean replaces = false;
         for (Node node : host.snapshot()) {
             if (node instanceof ModalSheet previous) {
+                // as a presented iOS sheet's next page and a Material sheet's new content, one on its way out comes up anew
+                replaces |= previous.showing && !previous.alert;
                 // the new sheet gives the focus back in its place, also for one that is still on its way out
                 focusBefore = previous.focusBefore;
                 previous.focusBefore = null;
@@ -73,7 +77,7 @@ class ModalSheet extends StackPane implements Overlay {
         // styled as it joins, as MobileRoot.setContent does, and its motion style decides what it is, where and how it
         // comes in, and its padding
         sheet.applyCss();
-        sheet.appear();
+        sheet.appear(replaces);
         return sheet;
     }
 
@@ -310,7 +314,10 @@ class ModalSheet extends StackPane implements Overlay {
         }
     }
 
-    private void appear() {
+    /**
+     * @param replaces in place of a sheet that showed, which shows it at rest over the scrim as it is
+     */
+    private void appear(boolean replaces) {
         // for the sheet's whole life, so its drag and close match how it came up
         material = style.get() == Motion.Style.ANDROID;
         // UIAlertController's action sheet of iOS 27 without a source is a card in the middle
@@ -324,7 +331,12 @@ class ModalSheet extends StackPane implements Overlay {
         pad();
         // a text field under the scrim would keep its keyboard up
         requestFocus();
-        if (alert) {
+        if (replaces && !alert) {
+            // a drag and a detent's change on iOS move it by its progress
+            progress = new SpringTransition(PRECISION, this::place);
+            progress.set(1);
+            placeShown();
+        } else if (alert) {
             scroll.setOpacity(0);
             alert(1, Motion.isReduced(this) ? 1 : ALERT_FROM, this::placeShown);
         } else if (Motion.isCrossFade(this) && !material) {

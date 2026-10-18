@@ -135,9 +135,7 @@ public class Shell extends StackPane {
         widthClass.addListener((obs, old, value) -> {
             pseudoClassStateChanged(MEDIUM, value == WidthClass.MEDIUM);
             pseudoClassStateChanged(EXPANDED, value == WidthClass.EXPANDED);
-            if ((old == WidthClass.EXPANDED) != (value == WidthClass.EXPANDED)) {
-                retile(value == WidthClass.EXPANDED);
-            }
+            retile();
             applyChrome();
             applyCss();
         });
@@ -365,6 +363,8 @@ public class Shell extends StackPane {
     }
 
     /**
+     * In place of a sheet that shows, at rest without coming up again
+     *
      * @param onClose runs when the sheet goes away, also when another sheet replaces it
      */
     public void showSheet(Region content, Runnable onClose) {
@@ -597,7 +597,7 @@ public class Shell extends StackPane {
         leave(previous);
         if (page instanceof ListDetailPage split) {
             split.setShell(this);
-            split.setTiled(isTiled());
+            split.setTiled(tiles(split));
             // on top of the stack it shows no pushed detail
             if (!split.isTiled()) {
                 split.setDetail(null);
@@ -731,8 +731,8 @@ public class Shell extends StackPane {
         return page instanceof ListDetailPage split ? split.bottomPane() : page;
     }
 
-    private boolean isTiled() {
-        return widthClass.get() == WidthClass.EXPANDED;
+    private boolean tiles(ListDetailPage page) {
+        return widthClass.get().compareTo(Objects.requireNonNullElse(page.getTiledFrom(), WidthClass.EXPANDED)) >= 0;
     }
 
     // From ListDetailPage.showDetail: into the pane beside the list, else pushed above the page, popped, or swapped
@@ -782,12 +782,13 @@ public class Shell extends StackPane {
         }
     }
 
-    // Across the expanded width the detail of each list-detail page moves between its pane and the stack, right above
-    // the page, and what shows is shown anew without motion
-    private void retile(boolean tiled) {
+    // Across the width class a list-detail page tiles from, e.g. on a width change or a new tiledFrom, its detail moves
+    // between its pane and the stack, right above the page, and what shows is shown anew without motion
+    void retile() {
         var shown = getCurrentPage();
-        boolean reshow = shown instanceof ListDetailPage
-                || shown != null && current.stack.size() > 1 && List.copyOf(current.stack).get(1) instanceof ListDetailPage split && split.getDetail() == shown;
+        boolean reshow = shown instanceof ListDetailPage page && tiles(page) != page.isTiled()
+                || shown != null && current.stack.size() > 1 && List.copyOf(current.stack).get(1) instanceof ListDetailPage split
+                && split.getDetail() == shown && tiles(split) != split.isTiled();
         if (reshow) {
             cancelEdgeSwipe();
             finishPageMotion();
@@ -795,7 +796,8 @@ public class Shell extends StackPane {
         }
         for (Tab tab : tabs) {
             for (Page page : List.copyOf(tab.stack)) {
-                if (page instanceof ListDetailPage split) {
+                if (page instanceof ListDetailPage split && tiles(split) != split.isTiled()) {
+                    boolean tiled = tiles(split);
                     var detail = split.getDetail();
                     if (detail != null && tiled) {
                         tab.stack.remove(detail);

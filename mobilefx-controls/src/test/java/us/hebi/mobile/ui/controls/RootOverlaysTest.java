@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * The library's overlays on the root's layers: each on its own layer and none in the shell, back and Escape
  * from the top down, a navigation that leaves the dialog, the focus a sheet takes and gives back, on Android
  * without the keyboard, the focus that Android's alert leaves with a field, the bounce of a sheet's list, the keyboard under
- * a sheet without a shell, the drag that lets Android's sheet go and how it slides, and the error where there is no root.
+ * a sheet without a shell, the drag that lets Android's sheet go and how it slides, a sheet in place of a shown one, and the error where there is no root.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -654,6 +654,45 @@ public class RootOverlaysTest {
                 assertFalse(dragged.isShowing(), scheme + " flung away");
                 assertEquals(compose, dragged.motion instanceof SpringTransition, scheme + " flung on a spring");
                 dragged.finishMotion();
+            });
+        }
+    }
+
+    // as a presented iOS sheet's next page and a Material sheet's new content, one on its way out comes up anew
+    @TestFx
+    public void sheetInPlaceOfAShownOneComesUpOnlyAfterAHide() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = shell();
+                var root = root(platform, shell);
+                root.getScene().getPreferences().setReducedMotion(false);
+                var closed = new ArrayList<String>();
+                var first = new BottomSheet("Settings").message("Message");
+                shell.showSheet(first, () -> closed.add("Settings"));
+                var shown = ModalSheet.of(first);
+                shown.finishMotion();
+                layOut(root);
+                double dim = shown.lookup(".scrim").getOpacity();
+
+                var second = new BottomSheet("Rate").message("Message");
+                shell.showSheet(second);
+                var swapped = ModalSheet.of(second);
+                assertEquals(List.of("Settings"), closed, platform + " the first one's onClose");
+                assertNull(shown.getParent(), platform + " in its place");
+                assertNull(swapped.motion, platform + " no entrance");
+                assertEquals(dim, swapped.lookup(".scrim").getOpacity(), platform + " the scrim as it was");
+                assertEquals(0, swapped.lookup(".sheet-scroll").getTranslateY(), platform + " at rest");
+                assertEquals(1, swapped.lookup(".sheet-scroll").getOpacity(), platform.name());
+                layOut(root);
+                assertEquals(0, swapped.lookup(".sheet-scroll").getTranslateY(), platform + " at rest after its layout");
+
+                swapped.hide();
+                var third = new BottomSheet("Settings").message("Message");
+                shell.showSheet(third);
+                var anew = ModalSheet.of(third);
+                assertNotNull(anew.motion, platform + " comes up after a hide");
+                assertEquals(0, anew.lookup(".scrim").getOpacity(), platform + " over a fading scrim");
+                anew.finishMotion();
             });
         }
     }

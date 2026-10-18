@@ -17,6 +17,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
@@ -1209,7 +1210,8 @@ public class SamplerPages {
 
     // The bars of a shell, a tab each over its tab bar: UINavigationBar's large title on iOS and Material 3's large
     // top app bar on Android, then the bottom app bar on a pushed page, a toolbar on iOS with the FAB's action as its
-    // last button; on the tab the extended FAB alone, over Android's tab bar and as a titled item in iOS's top bar.
+    // last button; on the tab the extended FAB alone, over Android's tab bar and as a titled item in iOS's top bar
+    // after the overflow menu.
     // The last tab's bar scrolls away on Android (enterAlways).
     private static Region bars() {
         var toolbar = new SamplePage("Bottom app bar");
@@ -1223,6 +1225,8 @@ public class SamplerPages {
         var recordings = new SamplePage("Recordings");
         recordings.setFab(new FloatingActionButton(Icons.ADD, "Record", () -> {
         }));
+        recordings.getTopAppBar().getOverflowItems().addAll(new CheckMenuItem("Camera"), new CheckMenuItem("Microphone"),
+                new MenuItem("Export all"));
         var push = listItem("With a bottom app bar", null, ListItem.Accessory.DISCLOSURE);
         push.gestures().onTap(() -> shell.push(toolbar));
         recordings.content.getChildren().add(push);

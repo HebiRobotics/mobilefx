@@ -3,7 +3,10 @@ package us.hebi.mobile.ui.controls;
 import javafx.animation.Interpolator;
 import javafx.animation.Transition;
 import javafx.beans.DefaultProperty;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
@@ -13,7 +16,10 @@ import javafx.css.PseudoClass;
 import javafx.geometry.HPos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -25,10 +31,13 @@ import us.hebi.mobile.ui.controls.motion.SpringTransition;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * App bar of a page: optional navigation button, title and action buttons. The contextual state
+ * App bar of a page: optional navigation button, title, action buttons and overflow menu. The contextual state
  * turns it into the selection bar ("3 selected") in the accent color. A medium or large title
  * sits on top of the page's scrolling content and collapses into the bar's own title as it scrolls. A
  * {@link SearchBar} takes the title's place on Android and sits below the large title on iOS.
@@ -77,6 +86,8 @@ public class TopAppBar extends HBox {
         applyTitleSize();
         navigationButton.addListener(obs -> showNavigation());
         actionButtons.addListener((ListChangeListener<Node>) change -> layoutActions());
+        overflowItems.addListener((ListChangeListener<MenuItem>) change -> layoutActions());
+        maxActions.addListener(obs -> requestLayout());
         searchSlot.getStyleClass().add("search-slot");
         search.addListener(obs -> placeSearch());
         largeTitle.localToSceneTransformProperty().addListener(obs -> collapse());
@@ -140,7 +151,9 @@ public class TopAppBar extends HBox {
     }
 
     /**
-     * The buttons on the right, before the FAB's action that a shell adds on iOS
+     * The buttons on the right, before the FAB's action that a shell adds on iOS. Those beyond {@link #maxActionsProperty()}
+     * or the bar's width go into the overflow menu from the last, as Compose's AppBarRow and UINavigationBar's items do:
+     * an {@link IconButton}, a ToggleButton or a Button with words, any other node stays in the bar.
      */
     public final ObservableList<Node> getActions() {
         return actionButtons;
@@ -156,12 +169,143 @@ public class TopAppBar extends HBox {
         layoutActions();
     }
 
+    /**
+     * The most actions the bar shows, the others go into the overflow menu, Compose's maxItemCount. Unlimited by default.
+     */
+    public final IntegerProperty maxActionsProperty() {
+        return maxActions;
+    }
+
+    public final int getMaxActions() {
+        return maxActions.get();
+    }
+
+    public final void setMaxActions(int value) {
+        maxActions.set(value);
+    }
+
+    /**
+     * The items that are always in the overflow menu, after the actions that went there, UIKit's
+     * additionalOverflowItems
+     */
+    public final ObservableList<MenuItem> getOverflowItems() {
+        return overflowItems;
+    }
+
+    // Material's more_vert on Android and SF Symbols' ellipsis on iOS, each with its platform's words
+    private MenuButton overflowButton() {
+        if (overflow == null) {
+            overflow = new MenuButton();
+            overflow.getStyleClass().addAll("button-icon", "overflow");
+            overflow.graphicProperty().bind(Bindings.createObjectBinding(
+                    () -> (MobileTheme.getPlatform() == MobileOs.IOS ? Icons.MORE_HORIZ : Icons.MORE).create(),
+                    MobileTheme.platformProperty()));
+            overflow.accessibleTextProperty().bind(Bindings.createStringBinding(
+                    () -> Strings.get("overflow", MobileTheme.getPlatform() == MobileOs.IOS),
+                    MobileTheme.platformProperty()));
+        }
+        return overflow;
+    }
+
+    // The actions that stay, the overflow button while its menu has items, then the FAB's action. An open menu and
+    // its button stay while the items stay the same.
     private void layoutActions() {
-        actions.getChildren().setAll(actionButtons);
+        overflowed.retainAll(actionButtons);
+        menuItems.keySet().retainAll(actionButtons);
+        var shown = new ArrayList<Node>(actionButtons);
+        shown.removeAll(overflowed);
+        var items = new ArrayList<MenuItem>();
+        for (Node action : overflowed) {
+            items.add(menuItems.computeIfAbsent(action, ActionMenuItem::of));
+        }
+        if (!items.isEmpty() && !overflowItems.isEmpty()) {
+            items.add(overflowSeparator);
+        }
+        items.addAll(overflowItems);
+        if (!items.isEmpty()) {
+            var button = overflowButton();
+            if (!button.getItems().equals(items)) {
+                button.getItems().setAll(items);
+            }
+            shown.add(button);
+        } else if (overflow != null) {
+            overflow.getItems().clear();
+        }
         if (fabAction != null) {
-            actions.getChildren().add(fabAction);
+            shown.add(fabAction);
+        }
+        if (!actions.getChildren().equals(shown)) {
+            actions.getChildren().setAll(shown);
         }
         markSearchNeighbours();
+    }
+
+    // From the last, the actions with a menu item go into the overflow menu beyond maxActions and while they would
+    // take more than the bar leaves them next to the navigation and the title's minimum. The widths of the buttons
+    // decide alone, so a layout ends where it started.
+    private void fitActions() {
+        var out = new ArrayList<Node>();
+        int shown = actionButtons.size();
+        for (int i = actionButtons.size() - 1; i >= 0 && shown > Math.max(0, getMaxActions()); i--) {
+            if (hasMenuItem(actionButtons.get(i))) {
+                out.add(actionButtons.get(i));
+                shown--;
+            }
+        }
+        double room = getWidth() - snappedLeftInset() - snappedRightInset() - snapSizeX(navigation.prefWidth(-1))
+                - TITLE_MIN_WIDTH - 2 * getSpacing() - actions.snappedLeftInset() - actions.snappedRightInset();
+        for (int i = actionButtons.size() - 1; i >= 0 && getWidth() > 0 && actionsWidth(out) > room; i--) {
+            if (!out.contains(actionButtons.get(i)) && hasMenuItem(actionButtons.get(i))) {
+                out.add(actionButtons.get(i));
+            }
+        }
+        var overflowed = new ArrayList<>(actionButtons);
+        overflowed.retainAll(out);
+        if (!overflowed.equals(this.overflowed)) {
+            this.overflowed = overflowed;
+            layoutActions();
+        }
+    }
+
+    private boolean hasMenuItem(Node action) {
+        return menuItems.computeIfAbsent(action, ActionMenuItem::of) != null;
+    }
+
+    // [px] of the buttons that stay, the overflow button and the FAB's action, without the actions' insets
+    private double actionsWidth(List<Node> out) {
+        double width = 0;
+        int count = 0;
+        for (Node action : actionButtons) {
+            if (!out.contains(action)) {
+                width += widthOf(action);
+                count++;
+            }
+        }
+        if (!out.isEmpty() || !overflowItems.isEmpty()) {
+            width += overflowWidth();
+            count++;
+        }
+        if (fabAction != null) {
+            width += widthOf(fabAction);
+            count++;
+        }
+        return width + Math.max(0, count - 1) * actions.getSpacing();
+    }
+
+    // styled in the bar for a moment while it does not show
+    private double overflowWidth() {
+        var button = overflowButton();
+        if (button.getParent() == null && getScene() != null) {
+            actions.getChildren().add(button);
+            button.applyCss();
+            actions.getChildren().remove(button);
+        }
+        return widthOf(button);
+    }
+
+    // as HBox lays it out, e.g. an icon button's 48 px target around a smaller icon
+    private double widthOf(Node node) {
+        return snapSizeX(Math.max(node.minWidth(-1), node.prefWidth(-1)));
     }
 
     public final StringProperty titleProperty() {
@@ -522,6 +666,7 @@ public class TopAppBar extends HBox {
      */
     @Override
     protected void layoutChildren() {
+        fitActions();
         super.layoutChildren();
         scrolledContainer.resizeRelocate(0, 0, getWidth(), getHeight());
         // within the row's new height, and the clips at the new places
@@ -611,6 +756,13 @@ public class TopAppBar extends HBox {
     private final HBox actions = new HBox();
     private final ObjectProperty<Node> navigationButton = new SimpleObjectProperty<>(this, "navigation");
     private final ObservableList<Node> actionButtons = FXCollections.observableArrayList();
+    private final IntegerProperty maxActions = new SimpleIntegerProperty(this, "maxActions", Integer.MAX_VALUE);
+    private final ObservableList<MenuItem> overflowItems = FXCollections.observableArrayList();
+    private MenuButton overflow;
+    // the actions in the overflow menu, in their order, as of the last fitActions
+    private List<Node> overflowed = new ArrayList<>();
+    private final Map<Node, MenuItem> menuItems = new IdentityHashMap<>();
+    private final SeparatorMenuItem overflowSeparator = new SeparatorMenuItem();
     private Node fabAction;
     private final Label largeTitleText = new Label();
     private final StackPane largeTitle = new StackPane(largeTitleText);
@@ -653,6 +805,9 @@ public class TopAppBar extends HBox {
     private static final double SNAP_PRECISION = 0.5;
     // of the row, Compose's overlappedFraction for the scrolled container colour
     private static final double SCROLLED_FRACTION = 0.01;
+    // [px] the title keeps beside the actions, two of Material's 48 dp targets: a short title or a few letters of a
+    // long one on a 360 dp phone with a navigation button and four actions
+    private static final double TITLE_MIN_WIDTH = 96;
     private static final String HEADING = "heading"; // the role description AccessibleTree in mobilefx-host flags
 
 }

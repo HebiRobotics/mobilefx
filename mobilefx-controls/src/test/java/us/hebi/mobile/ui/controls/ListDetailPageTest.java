@@ -191,6 +191,58 @@ public class ListDetailPageTest {
         });
     }
 
+    // a phone in landscape
+    @TestFx
+    public void tiledFromMedium() {
+        FxPlatform.runAndWait(() -> {
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            split.setTiledFrom(Shell.WidthClass.MEDIUM);
+            var shell = shell(MobileOs.ANDROID, split, 700);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            assertSame(split, shell.getCurrentPage(), "in its pane");
+            assertNotNull(detail.getTopAppBar().getScene());
+            assertNull(detail.getTopAppBar().getNavigation());
+
+            layOut(shell, 393);
+            assertSame(detail, shell.getCurrentPage(), "pushed at COMPACT");
+
+            var other = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            var defaultShell = shell(MobileOs.ANDROID, other, 700);
+            var pushed = new CountingPage("Module");
+            other.showDetail(pushed);
+            assertSame(pushed, defaultShell.getCurrentPage(), "pushed at MEDIUM by default");
+        });
+    }
+
+    @TestFx
+    public void tiledFromMovesTheDetail() {
+        FxPlatform.runAndWait(() -> {
+            var list = new CountingPage("Devices");
+            var split = new ListDetailPage(list, new CountingPage(""));
+            var shell = shell(MobileOs.ANDROID, split, 700);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            assertSame(detail, shell.getCurrentPage());
+
+            split.setTiledFrom(Shell.WidthClass.MEDIUM);
+            assertSame(split, shell.getCurrentPage(), "into the pane");
+            assertSame(detail, split.getDetail());
+            assertNull(detail.getTopAppBar().getNavigation(), "no back button beside the list");
+            assertNotNull(list.getTopAppBar().getScene());
+            assertEquals(2, detail.shows, "shown once in its pane");
+
+            split.setTiledFrom(Shell.WidthClass.EXPANDED);
+            assertSame(detail, shell.getCurrentPage(), "pushed again");
+            assertTrue(detail.getTopAppBar().getNavigation().getStyleClass().contains("back-button"));
+            assertNull(list.getTopAppBar().getScene());
+            assertEquals(3, detail.shows);
+            assertTrue(shell.back());
+            assertSame(split, shell.getCurrentPage());
+            assertNull(split.getDetail());
+        });
+    }
+
     @TestFx
     public void placeholderWithoutADetail() {
         FxPlatform.runAndWait(() -> {
