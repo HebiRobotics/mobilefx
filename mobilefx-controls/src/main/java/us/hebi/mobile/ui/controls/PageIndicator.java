@@ -3,6 +3,7 @@ package us.hebi.mobile.ui.controls;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ObjectPropertyBase;
+import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
@@ -14,9 +15,10 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * PageIndicator as UIPageControl, the dots that Compose apps draw under a HorizontalPager on Android: a dot per page
- * with the current one marked ({@link PageIndicatorSkin}), for a {@link Carousel} through {@link #setCarousel} or for
- * any pager through its page count and current page. A tap beside the current dot moves a page to that side, a finger
- * along the dots moves page by page. A screen reader sees an adjustable "Page 2 of 5".
+ * with the current one marked ({@link PageIndicatorSkin}), for a {@link Carousel} through {@link #setCarousel}, a
+ * {@link Pager} through {@link #setPager} or for any other pager through its page count and current page. A tap
+ * beside the current dot moves a page to that side, a finger along the dots moves page by page. A screen reader sees
+ * an adjustable "Page 2 of 5".
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -32,6 +34,11 @@ public class PageIndicator extends Control {
     public PageIndicator(Carousel carousel) {
         this();
         setCarousel(carousel);
+    }
+
+    public PageIndicator(Pager pager) {
+        this();
+        setPager(pager);
     }
 
     /**
@@ -80,6 +87,37 @@ public class PageIndicator extends Control {
         carousel.set(value);
     }
 
+    /**
+     * The pager whose pages it shows and moves, null for none, bound as {@link #carouselProperty()}
+     */
+    public final ObjectProperty<Pager> pagerProperty() {
+        return pager;
+    }
+
+    public final Pager getPager() {
+        return pager.get();
+    }
+
+    public final void setPager(Pager value) {
+        pager.set(value);
+    }
+
+    // in place of the one followed before
+    private void follow(ReadOnlyIntegerProperty count, IntegerProperty current) {
+        unfollow(followed);
+        pageCount.bind(count);
+        currentPage.bindBidirectional(current);
+        followed = current;
+    }
+
+    private void unfollow(IntegerProperty current) {
+        if (current != null && current == followed) {
+            pageCount.unbind();
+            currentPage.unbindBidirectional(current);
+            followed = null;
+        }
+    }
+
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.VALUE_STRING) {
@@ -115,13 +153,11 @@ public class PageIndicator extends Control {
         @Override
         protected void invalidated() {
             if (bound != null) {
-                pageCount.unbind();
-                currentPage.unbindBidirectional(bound.indexProperty());
+                unfollow(bound.indexProperty());
             }
             bound = get();
             if (bound != null) {
-                pageCount.bind(bound.pageCountProperty());
-                currentPage.bindBidirectional(bound.indexProperty());
+                follow(bound.pageCountProperty(), bound.indexProperty());
             }
         }
 
@@ -137,5 +173,31 @@ public class PageIndicator extends Control {
 
         private Carousel bound;
     };
+    private final ObjectProperty<Pager> pager = new ObjectPropertyBase<>() {
+        @Override
+        protected void invalidated() {
+            if (bound != null) {
+                unfollow(bound.currentPageProperty());
+            }
+            bound = get();
+            if (bound != null) {
+                follow(bound.pageCountProperty(), bound.currentPageProperty());
+            }
+        }
+
+        @Override
+        public Object getBean() {
+            return PageIndicator.this;
+        }
+
+        @Override
+        public String getName() {
+            return "pager";
+        }
+
+        private Pager bound;
+    };
+    // the current page of the carousel or pager, the last one set
+    private IntegerProperty followed;
 
 }

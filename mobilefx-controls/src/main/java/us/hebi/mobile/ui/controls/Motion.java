@@ -243,6 +243,8 @@ public class Motion {
     static final Interpolator WHEEL_TAP_CURVE = Interpolator.SPLINE(0.3, 0, 0.55, 1);
     // a carousel onto its item after the release, with the finger's velocity, not measured
     static final Spring CAROUSEL = new Spring(0.40, 1.0);
+    // a pager onto its page after the release or to a page set by code, as a paged UIScrollView, not measured
+    static final Spring PAGER = new Spring(0.40, 1.0);
     // a calendar onto the next month after a chevron or a swipe, on Android LONG with STANDARD, not measured
     static final Spring CALENDAR = new Spring(0.40, 1.0);
     // a section that opens or closes, SwiftUI's default spring of a DisclosureGroup (duration 0.5, no bounce) from
@@ -357,6 +359,10 @@ public class Motion {
     // a photo viewer's pager onto a photo as Compose's HorizontalPager snaps, spring(StiffnessMediumLow) without a
     // bounce (PagerDefaults, from memory of the source, not measured), also with the Views scheme
     static final Spring PHOTO_PAGE_COMPOSE = new Spring(2 * Math.PI / Math.sqrt(400), 1);
+    // a pager onto its page after the release and to a page set by code, as HorizontalPager's snap and its
+    // animateScrollToPage, both spring(StiffnessMediumLow) without a bounce (from memory of the source, not measured),
+    // also with the Views scheme
+    static final Spring PAGER_COMPOSE = new Spring(2 * Math.PI / Math.sqrt(400), 1);
     // its zoom with the Views scheme as PhotoView's: DEFAULT_ZOOM_DURATION with ACCELERATE_DECELERATE (from memory of
     // its source, not measured)
     static final Duration PHOTO_ZOOM_VIEWS = Duration.millis(200);

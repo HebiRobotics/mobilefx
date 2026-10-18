@@ -72,6 +72,7 @@ Switching what shows:
 - `Shell` tabs for the app's top-level destinations, each with its own stack of pages.
 - `TabPane` for sections within one page, Material 3's tabs on Android and the look of a segmented control on iOS, which has no tabs inside a page.
 - `SegmentedControl` for one of a few values that changes what a page shows, e.g. a day, week or month.
+- `Pager` for full-width pages of the same kind that a finger swipes through, e.g. a plot per page, with a `PageIndicator`.
 
 ## Navigation
 
@@ -528,6 +529,16 @@ var carousel = new Carousel(cards);
 carousel.setLayout(Carousel.Layout.HERO);
 ```
 
+### Pager
+
+Pages as wide as the pager, one at a time, that a finger drags sideways onto the next, as Compose's `HorizontalPager` and the scroll style of UIPageViewController. A release comes to rest on the page before or after the finger, on iOS where a paged UIScrollView's deceleration would stop and on Android on in the direction of a flick or else on the nearer page, and either moves a page at most. `currentPageProperty()` is the page on screen and moves there when set, on the same spring as after a release, in place with a cross-fade under `CROSS_FADE` and at once with animations `OFF`. Unlike JavaFX's `Pagination`, which builds a page when it shows, every page stays in the scene at the full size and the ones out of sight are hidden, so e.g. the axes of plots on hidden pages keep up. `setPannable(false)` leaves sideways drags to the content, e.g. a plot that a finger scrubs, and the pages then move only by code. A `PageIndicator` shows the dots, and a screen reader reads the page that shows and scrolls a page at a time.
+
+```java
+var pager = new Pager(charts);
+var dots = new PageIndicator(pager);
+next.setOnAction(event -> pager.setCurrentPage(pager.getCurrentPage() + 1));
+```
+
 ### Avatar
 
 A person's picture in a circle, or without one the initials of their name on a tint, after Material 3's avatar and the iOS Contacts monogram: grey with white initials on iOS, Material's primary container on Android. The initials are those of the first and the last word of the name, and a screen reader says the name. The tint is `-color-avatar-bg` with initials in `-color-avatar-fg`, which an app sets in its stylesheet or on one avatar. The style class `by-name` picks one of the theme's eight tones by the name instead (`-color-avatar-1` to `-color-avatar-8` and their `-fg`), the same for the same name, while an app's own `-color-avatar-bg` still wins. `Avatar.Size` is `SMALL`, `MEDIUM` or `LARGE`, which the theme sizes. An `AvatarGroup` overlaps its avatars, each with a ring of the background, and shows a "+N" avatar for the people past `maxShown`.
@@ -608,7 +619,7 @@ The words the controls bring along, such as the cancel button of an action sheet
 
 ## FXML
 
-Every control has a no-argument constructor and plain bean properties, so FXML and SceneBuilder build them like the stock controls. The child elements of a container go to its natural list or slot: the actions of a `TopAppBar` or a `BottomAppBar`, the items of a `Carousel` or a `WheelPicker`, the segments of a `SegmentedControl`, the avatars of an `AvatarGroup`, the names of a `StepIndicator`'s steps, the content of a `MobileRoot`, a `SideSheet`, a `Popover` or a `Skeleton`, the row of a `SwipeRow` and the pane of a `SceneDialog`. A button's action is `onAction` on the controller, an input chip's close `onClose`, a code field's `onComplete`, and an icon is an `fx:constant` of `Icons` or of an app's own icon enum, `<icon><Icons fx:constant="REFRESH"/></icon>`.
+Every control has a no-argument constructor and plain bean properties, so FXML and SceneBuilder build them like the stock controls. The child elements of a container go to its natural list or slot: the actions of a `TopAppBar` or a `BottomAppBar`, the items of a `Carousel` or a `WheelPicker`, the pages of a `Pager`, the segments of a `SegmentedControl`, the avatars of an `AvatarGroup`, the names of a `StepIndicator`'s steps, the content of a `MobileRoot`, a `SideSheet`, a `Popover` or a `Skeleton`, the row of a `SwipeRow` and the pane of a `SceneDialog`. A button's action is `onAction` on the controller, an input chip's close `onClose`, a code field's `onComplete`, and an icon is an `fx:constant` of `Icons` or of an app's own icon enum, `<icon><Icons fx:constant="REFRESH"/></icon>`.
 
 Pages are code and page bodies are FXML: a `Page` loads its file once and its `getContent()` returns what `FXMLLoader` built, and the shell's tabs stay `addTab` calls. The overlays are declared in the file like any node and shown from the controller with their `show` methods, they never show where the file puts them.
 

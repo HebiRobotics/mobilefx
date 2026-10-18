@@ -86,6 +86,7 @@ import us.hebi.mobile.ui.controls.NavigationDrawer;
 import us.hebi.mobile.ui.controls.OneTimeCodeField;
 import us.hebi.mobile.ui.controls.Page;
 import us.hebi.mobile.ui.controls.PageIndicator;
+import us.hebi.mobile.ui.controls.Pager;
 import us.hebi.mobile.ui.controls.PhotoViewer;
 import us.hebi.mobile.ui.controls.Popover;
 import us.hebi.mobile.ui.controls.PullToRefresh;
@@ -605,12 +606,14 @@ public class SamplerPages {
         end.setIndex(end.getItems().size() - 1);
         // last, so the carousels above stay where the phone scripts find them
         var paged = carousel(Carousel.Layout.HERO, 200);
+        var pager = new Pager(colouredCards(200));
         return column(
                 section("Carousel, multi-browse"), carousel(Carousel.Layout.MULTI_BROWSE, 160),
                 section("Carousel, multi-browse at the end"), end,
                 section("Carousel, hero"), carousel(Carousel.Layout.HERO, 200),
                 section("Carousel, uncontained"), carousel(Carousel.Layout.UNCONTAINED, 120),
-                section("Carousel, hero, with a PageIndicator"), paged, new StackPane(new PageIndicator(paged)));
+                section("Carousel, hero, with a PageIndicator"), paged, new StackPane(new PageIndicator(paged)),
+                section("Pager with a PageIndicator"), pager, new StackPane(new PageIndicator(pager)));
     }
 
     // the three that open a menu, to tap, the button's with a submenu last
@@ -1576,10 +1579,15 @@ public class SamplerPages {
         return card;
     }
 
-    // coloured cards in place of images
     private static Carousel carousel(Carousel.Layout layout, double height) {
-        var carousel = new Carousel();
+        var carousel = new Carousel(colouredCards(height));
         carousel.setLayout(layout);
+        return carousel;
+    }
+
+    // in place of images
+    private static List<Node> colouredCards(double height) {
+        var cards = new ArrayList<Node>();
         for (int i = 0; i < 8; i++) {
             var number = new Label(String.valueOf(i + 1));
             number.getStyleClass().add("title-2");
@@ -1588,9 +1596,9 @@ public class SamplerPages {
             card.setPrefHeight(height);
             card.setBackground(Background.fill(Color.hsb(i * 45, 0.55, 0.8)));
             card.setAccessibleText("Card " + (i + 1));
-            carousel.getItems().add(card);
+            cards.add(card);
         }
-        return carousel;
+        return cards;
     }
 
     private static FilterChip chip(String text, boolean selected) {

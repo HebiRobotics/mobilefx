@@ -57,6 +57,9 @@ public class FxmlTest {
             assertEquals(Carousel.Layout.HERO, controller.carousel.getLayout());
             assertSame(controller.carousel, controller.pageIndicator.getCarousel());
             assertEquals(2, controller.pageIndicator.getPageCount(), "the carousel's pages");
+            assertEquals(3, controller.pager.getPages().size(), "the default property");
+            assertFalse(controller.pager.isPannable());
+            assertEquals(3, controller.pagerIndicator.getPageCount(), "the pager's pages");
             assertEquals(ListItem.Accessory.DISCLOSURE, controller.listItem.getAccessory());
             assertEquals("Arm", controller.listItem.getTitleLabel().getText());
             assertEquals("3 modules", controller.listItem.getSubtitleLabel().getText());
@@ -329,6 +332,8 @@ public class FxmlTest {
         public CalendarView calendarView;
         public Carousel carousel;
         public PageIndicator pageIndicator;
+        public Pager pager;
+        public PageIndicator pagerIndicator;
         public ColorGrid colorGrid;
         public ListItem listItem;
         public ListSection listSection;

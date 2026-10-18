@@ -1,0 +1,208 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
+import org.junit.jupiter.api.BeforeAll;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Three pages of a 393 px wide pager: a release held still comes to rest on the nearer page, a flick of a fifth of a
+ * page goes on to the next, a page set by code slides there and settles, cross-fades in place under CROSS_FADE and
+ * jumps with animations OFF. Pages out of sight keep the full size. The skin's clock is the test's.
+ *
+ * @author Florian Enner
+ * @since 18 Oct 2026
+ */
+public class PagerTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @TestFx
+    public void dragPastHalfSnapsToTheNext() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var pager = pager();
+            show(platform, pager, MobileTheme.Animations.FULL);
+            drag(pager, 0.4 * WIDTH, 30, REST_NANOS);
+            assertEquals(0, pager.getCurrentPage(), platform + " back from less than half");
+            FxPlatform.finishTransitions();
+            assertEquals(0, left(pager, 0), platform.name());
+
+            drag(pager, 0.6 * WIDTH, 30, REST_NANOS);
+            assertEquals(1, pager.getCurrentPage(), platform + " on from more than half, at the release");
+            assertTrue(left(pager, 1) > 0, platform + " still on its way");
+            FxPlatform.finishTransitions();
+            assertEquals(0, left(pager, 1), platform.name());
+            assertFalse(pager.getPages().get(0).isVisible(), platform + " out of sight");
+        }
+    }
+
+    @TestFx
+    public void flingGoesOnAPage() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var pager = pager();
+            show(platform, pager, MobileTheme.Animations.FULL);
+            // about 2500 px/s, past the projection of a paged UIScrollView and Compose's 400 dp/s
+            drag(pager, 0.2 * WIDTH, 4, 0);
+            assertEquals(1, pager.getCurrentPage(), platform.name());
+            FxPlatform.finishTransitions();
+            assertEquals(0, left(pager, 1), platform.name());
+
+            drag(pager, 0.9 * WIDTH, 6, 0);
+            assertEquals(2, pager.getCurrentPage(), platform.name());
+            FxPlatform.finishTransitions();
+            assertEquals(0, left(pager, 2), platform.name());
+        }
+    }
+
+    @TestFx
+    public void setPageSlidesThereAndSettles() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var pager = pager();
+            show(platform, pager, MobileTheme.Animations.FULL);
+            pager.setCurrentPage(2);
+            assertEquals(2, pager.getCurrentPage(), platform.name());
+            FxPlatform.advance(Duration.millis(50));
+            double on = left(pager, 2);
+            assertTrue(on > 0 && on < 2 * WIDTH, platform + " on its way " + on);
+            FxPlatform.finishTransitions();
+            assertEquals(0, left(pager, 2), platform.name());
+            for (Node page : pager.getPages()) {
+                assertEquals(WIDTH, ((Region) page).getWidth(), platform + " every page at the full size");
+            }
+            assertFalse(pager.getPages().get(0).isVisible(), platform.name());
+
+            pager.setCurrentPage(7);
+            assertEquals(2, pager.getCurrentPage(), platform + " as far as there are pages");
+        }
+    }
+
+    @TestFx
+    public void animationsOffJumps() throws Exception {
+        var pager = pager();
+        show(MobileOs.IOS, pager, MobileTheme.Animations.OFF);
+        pager.setCurrentPage(1);
+        assertEquals(0, left(pager, 1), "at once");
+        assertFalse(pager.getPages().get(0).isVisible());
+
+        drag(pager, 0.6 * WIDTH, 30, REST_NANOS);
+        assertEquals(2, pager.getCurrentPage());
+        assertEquals(0, left(pager, 2), "at rest at the release");
+    }
+
+    @TestFx
+    public void crossFadeInPlaceOfTheSlide() throws Exception {
+        var pager = pager();
+        show(MobileOs.IOS, pager, MobileTheme.Animations.CROSS_FADE);
+        var first = pager.getPages().get(0);
+        var last = pager.getPages().get(2);
+        pager.setCurrentPage(2);
+        assertEquals(0, left(pager, 2), "in place");
+        assertTrue(first.isVisible(), "the old page fades out");
+        FxPlatform.advance(Duration.millis(200));
+        assertTrue(last.getOpacity() > 0 && last.getOpacity() < 1, "fades in " + last.getOpacity());
+        assertTrue(first.getOpacity() > 0 && first.getOpacity() < 1, "fades out " + first.getOpacity());
+        FxPlatform.finishTransitions();
+        assertEquals(1, last.getOpacity());
+        assertEquals(1, first.getOpacity());
+        assertFalse(first.isVisible());
+    }
+
+    @TestFx
+    public void notPannableLeavesDragsAlone() throws Exception {
+        var pager = pager();
+        pager.setPannable(false);
+        show(MobileOs.ANDROID, pager, MobileTheme.Animations.FULL);
+        drag(pager, 0.6 * WIDTH, 30, REST_NANOS);
+        FxPlatform.finishTransitions();
+        assertEquals(0, pager.getCurrentPage());
+        assertEquals(0, left(pager, 0));
+    }
+
+    @TestFx
+    public void pageIndicatorAndScreenReader() throws Exception {
+        var pager = pager();
+        var indicator = new PageIndicator(pager);
+        assertEquals(3, indicator.getPageCount());
+        indicator.setCurrentPage(1);
+        assertEquals(1, pager.getCurrentPage(), "the dots move the pager");
+        pager.setCurrentPage(2);
+        assertEquals(2, indicator.getCurrentPage(), "and follow it");
+
+        assertEquals(Strings.format("page.position", 3, 3), pager.queryAccessibleAttribute(AccessibleAttribute.VALUE_STRING));
+        pager.executeAccessibleAction(AccessibleAction.INCREMENT);
+        assertEquals(2, pager.getCurrentPage(), "not past the last");
+        pager.executeAccessibleAction(AccessibleAction.DECREMENT);
+        assertEquals(1, pager.getCurrentPage());
+    }
+
+    private static Pager pager() {
+        var pager = new Pager();
+        for (int i = 0; i < 3; i++) {
+            var page = new Region();
+            page.setPrefHeight(200);
+            pager.getPages().add(page);
+        }
+        return pager;
+    }
+
+    private static Scene show(MobileOs platform, Pager pager, MobileTheme.Animations level) throws Exception {
+        var scene = FxPlatform.showScene(() -> {
+            var created = new Scene(new StackPane(pager), WIDTH, 400);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+            return created;
+        }, WIDTH, 400);
+        // after the show, where an installed MobileTheme sets the scene's own
+        FxPlatform.setAnimations(scene, level);
+        FxPlatform.waitForEvents();
+        return scene;
+    }
+
+    /**
+     * Presses the pager and drags the finger to the left by the distance, a drag every 8 ms, then lifts
+     *
+     * @param restNanos between the last drag and the lift, past 100 ms the finger is still
+     */
+    private static void drag(Pager pager, double distance, int drags, long restNanos) {
+        long[] nanos = {0};
+        ((PagerSkin) pager.getSkin()).nanoTime = () -> nanos[0];
+        fire(pager, MouseEvent.MOUSE_PRESSED, FINGER);
+        for (int i = 1; i <= drags; i++) {
+            nanos[0] = i * TOUCH_NANOS;
+            fire(pager, MouseEvent.MOUSE_DRAGGED, FINGER - distance * i / drags);
+        }
+        nanos[0] += restNanos;
+        fire(pager, MouseEvent.MOUSE_RELEASED, FINGER - distance);
+    }
+
+    // [px] of the page from the pager's left edge
+    private static double left(Pager pager, int index) {
+        return pager.getPages().get(index).getLayoutX();
+    }
+
+    private static void fire(Node target, EventType<MouseEvent> type, double sceneX) {
+        Event.fireEvent(target, new MouseEvent(type, sceneX, 100, sceneX, 100, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
+    private static final double WIDTH = 393;
+    // [scene px] where a drag starts
+    private static final double FINGER = 380;
+    // between two drags of a 120 Hz screen
+    private static final long TOUCH_NANOS = 8_000_000;
+    private static final long REST_NANOS = 150_000_000;
+
+}
