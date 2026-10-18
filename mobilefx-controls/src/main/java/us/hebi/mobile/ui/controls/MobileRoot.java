@@ -114,6 +114,11 @@ public class MobileRoot extends Region {
                 // a node can join a scene after this pulse's pre-layout listeners, e.g. a skin's part created in the
                 // CSS pass or a node added during the layout
                 preLayoutHooks.run();
+                // JavaFX gives a scene without a focus owner its first control in the next pulse (Scene.focusInitial),
+                // e.g. a search field whose keyboard comes up: nothing has the focus on a native screen until a tap
+                if (scene.getFocusOwner() == null) {
+                    requestFocus();
+                }
             }
         });
     }

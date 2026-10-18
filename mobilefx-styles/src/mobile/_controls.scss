@@ -357,18 +357,24 @@ $badge-offset-y: 9px !default;
 }
 
 // UIButton's capsule 34 pt tall inside the 44 pt target, dimmed while pressed, Material's pill 40 dp tall
-// inside the 48 dp target
+// inside the 48 dp target. The padding keeps content taller than the capsule, such as an icon above the text,
+// inside it.
 .button, .toggle-button, .toggle-button:selected, .toggle-button:selected:focused, .menu-button,
 .split-menu-button {
   -fx-background-insets: $button-inset 0;
   -fx-background-radius: $button-radius;
-  -fx-padding: 0 $button-padding-x;
+  -fx-padding: $button-inset $button-padding-x;
 
   @if $ios {
     &:armed, &:showing {
       -fx-opacity: 0.6;
     }
   }
+}
+
+// a menu button's label and arrow carry AtlantaFX's padding inside the target
+.menu-button, .split-menu-button {
+  -fx-padding: 0 $button-padding-x;
 }
 
 // AtlantaFX underlines a flat button under the pointer, a touch leaves :hover on it
@@ -1631,9 +1637,8 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 .badge {
-  -fx-font-weight: bold;
-  // "monospace" resolves to Courier on iOS (Droid Sans Mono on Android)
-  -fx-font-family: if($ios, "Menlo", "monospace");
+  // the platform's text font as a label: Material's Label Small in Roboto Medium, the bold of System on iOS
+  @include medium;
   -fx-padding: 2px 6px;
   -fx-background-radius: 4px;
   @include type(badge);

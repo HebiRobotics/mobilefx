@@ -1,7 +1,5 @@
 package us.hebi.mobile.platform;
 
-import com.oracle.svm.core.LinkerInvocation;
-import com.oracle.svm.hosted.FeatureImpl.BeforeImageWriteAccessImpl;
 import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.hosted.Feature;
 import org.w3c.dom.Element;
@@ -15,8 +13,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -39,8 +35,7 @@ import java.util.zip.ZipOutputStream;
 /**
  * Reads what a jar carries under META-INF/mobile/&lt;os&gt; for the host project and puts it
  * next to the image, with names derived from the image's, a CamelCase name like DeviceCheck. On
- * Android that is one library an app depends on as a file, with the name in snake_case, device_check,
- * which is also the image's soname lib&lt;name&gt;.so:
+ * Android that is one library an app depends on as a file, with the name in snake_case, device_check:
  * <pre>
  * &lt;name&gt;.aar                   jni/arm64-v8a/lib&lt;name&gt;.so, the image
  *                              classes.jar, the classes of native/android/dalvik of all
@@ -184,31 +179,6 @@ public class MobilePackageFeature implements Feature {
             }
         } catch (IOException ioe) {
             throw new UncheckedIOException("Could not write what the host project of " + image + " needs", ioe);
-        }
-    }
-
-    // The soname has to be the lib<name>.so the .aar stores. jdk-mobile-libs sets it to the image's file, DeviceCheck.so,
-    // in a transformer that may run after this one, and the linker takes the last, so it goes onto the finished command
-    @Override
-    public void beforeImageWrite(BeforeImageWriteAccess access) {
-        if (Platform.includedIn(Platform.ANDROID.class)) {
-            ((BeforeImageWriteAccessImpl) access).registerLinkerInvocationTransformer(linkerInvocation -> (LinkerInvocation) Proxy.newProxyInstance(
-                    LinkerInvocation.class.getClassLoader(), new Class<?>[]{LinkerInvocation.class}, (proxy, method, args) -> {
-                        Object result;
-                        try {
-                            result = method.invoke(linkerInvocation, args);
-                        } catch (InvocationTargetException e) {
-                            throw e.getCause();
-                        }
-                        if (!method.getName().equals("getCommand")) {
-                            return result;
-                        }
-                        @SuppressWarnings("unchecked")
-                        List<String> command = new ArrayList<>((List<String>) result);
-                        command.removeIf(option -> option.startsWith("-Wl,-soname,"));
-                        command.add("-Wl,-soname," + androidLibrary(linkerInvocation.getOutputFile()));
-                        return command;
-                    }));
         }
     }
 

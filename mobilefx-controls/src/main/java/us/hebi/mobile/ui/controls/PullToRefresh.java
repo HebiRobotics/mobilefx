@@ -32,7 +32,8 @@ import java.util.function.BooleanSupplier;
 public class PullToRefresh implements Scrolling.Pull {
 
     /**
-     * @param list    the content of the scroll pane that follows the finger
+     * @param list    the content of the scroll pane that follows the finger, on iOS with a large title or search bar
+     *                that the page's app bar puts above it
      * @param refresh refreshes and returns true, or false when it cannot right now and the list springs back
      */
     public PullToRefresh(ScrollPane scroll, Node list, BooleanSupplier refresh) {
@@ -62,12 +63,24 @@ public class PullToRefresh implements Scrolling.Pull {
                 .then(ProgressIndicator.INDETERMINATE_PROGRESS).otherwise(0));
         spinner.rotateProperty().bind(indicator.rotateProperty().negate());
         StackPane.setAlignment(indicator, Pos.TOP_CENTER);
-        area = new StackPane(scroll, indicator);
+        layer.setMouseTransparent(true);
+        clipToSize(layer);
+        area = new StackPane(scroll, layer);
         area.getStyleClass().add("list-area");
+        clipToSize(area);
+        // for the shell, whose app bar puts a large title and search bar above the list
+        area.getProperties().put(PullToRefresh.class, this);
+    }
+
+    private static void clipToSize(Region region) {
         var clip = new Rectangle();
-        clip.widthProperty().bind(area.widthProperty());
-        clip.heightProperty().bind(area.heightProperty());
-        area.setClip(clip);
+        clip.widthProperty().bind(region.widthProperty());
+        clip.heightProperty().bind(region.heightProperty());
+        region.setClip(clip);
+    }
+
+    ScrollPane getScroll() {
+        return scroll;
     }
 
     /**
@@ -81,7 +94,8 @@ public class PullToRefresh implements Scrolling.Pull {
     public void pulled(double pixels) {
         motion.stop();
         double offset = Math.min(MAX_PULL, pixels * PULL_RESISTANCE);
-        list.setTranslateY(listShift(offset));
+        follower().setTranslateY(listShift(offset));
+        placeLayer();
         indicator.setTranslateY(offset - INDICATOR_SIZE);
         indicator.setRotate(offset * DEGREES_PER_PIXEL);
         boolean armed = offset >= REFRESH_PULL;
@@ -113,7 +127,7 @@ public class PullToRefresh implements Scrolling.Pull {
             showRest();
         } else {
             motion = new Timeline(new KeyFrame(SETTLE,
-                    new KeyValue(list.translateYProperty(), 0, Motion.ENTER),
+                    new KeyValue(follower().translateYProperty(), 0, Motion.ENTER),
                     new KeyValue(indicator.translateYProperty(), -INDICATOR_SIZE, Motion.ENTER)));
             motion.play();
         }
@@ -126,15 +140,17 @@ public class PullToRefresh implements Scrolling.Pull {
         // holds at the threshold while the indicator turns at least once, then everything slides back
         motion.stop();
         showSpokes(1);
+        placeLayer();
+        var follower = follower();
         if (!Motion.isOn(area)) {
             // at the threshold at once, the turn still shows the refresh as a progress indicator does
-            list.setTranslateY(listShift(REFRESH_PULL));
+            follower.setTranslateY(listShift(REFRESH_PULL));
             indicator.setTranslateY(REFRESH_PULL - INDICATOR_SIZE);
         }
         motion = new Timeline(
-                new KeyFrame(SETTLE, new KeyValue(list.translateYProperty(), listShift(REFRESH_PULL), Motion.ENTER),
+                new KeyFrame(SETTLE, new KeyValue(follower.translateYProperty(), listShift(REFRESH_PULL), Motion.ENTER),
                         new KeyValue(indicator.translateYProperty(), REFRESH_PULL - INDICATOR_SIZE, Motion.ENTER)),
-                new KeyFrame(SETTLE.add(SPIN), new KeyValue(list.translateYProperty(), listShift(REFRESH_PULL)),
+                new KeyFrame(SETTLE.add(SPIN), new KeyValue(follower.translateYProperty(), listShift(REFRESH_PULL)),
                         new KeyValue(indicator.translateYProperty(), REFRESH_PULL - INDICATOR_SIZE),
                         new KeyValue(indicator.rotateProperty(), indicator.getRotate() + 360, Motion.ENTER)));
         motion.setOnFinished(event -> turnOrReturn());
@@ -157,15 +173,33 @@ public class PullToRefresh implements Scrolling.Pull {
             return;
         } else {
             motion = new Timeline(new KeyFrame(SETTLE,
-                    new KeyValue(list.translateYProperty(), 0, Motion.EXIT),
+                    new KeyValue(follower().translateYProperty(), 0, Motion.EXIT),
                     new KeyValue(indicator.translateYProperty(), -INDICATOR_SIZE, Motion.EXIT)));
         }
         motion.play();
     }
 
     private void showRest() {
-        list.setTranslateY(0);
+        follower().setTranslateY(0);
         indicator.setTranslateY(-INDICATOR_SIZE);
+    }
+
+    // the scroll pane's whole content, with the large title and search bar that the app bar puts above the list
+    // on iOS, as they go down with a UIRefreshControl's list
+    private Node follower() {
+        return scroll.getContent() != null ? scroll.getContent() : list;
+    }
+
+    // the indicator comes down from below what the content has above the list on Android, a large title, as
+    // Compose's PullToRefreshBox does below the top app bar, and on iOS from the top above the large title
+    private void placeLayer() {
+        double top = 0;
+        Node node = list;
+        while (node != null && node != scroll.getContent()) {
+            top += node.getLayoutY();
+            node = node.getParent();
+        }
+        layer.setTranslateY(node != null && listShift(1) == 0 ? top : 0);
     }
 
     // UIRefreshControl's spokes come one by one with the pull. Here the last one comes at the pull that refreshes,
@@ -190,6 +224,7 @@ public class PullToRefresh implements Scrolling.Pull {
     private final BooleanSupplier busy;
     private final ProgressIndicator spinner = new ProgressIndicator();
     private final StackPane indicator = new StackPane(Icons.REFRESH.create(), spinner);
+    private final StackPane layer = new StackPane(indicator);
     private final StackPane area;
     private final ChangeListener<Scene> turnWhenBack = new ChangeListener<>() {
         @Override

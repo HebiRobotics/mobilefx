@@ -18,11 +18,15 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
@@ -45,7 +49,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * finger's samples decides, the side sheet that a navigation
  * closes, the order of back, the jump under reduced motion, the slides and fades that end in place, the cached page of
  * Material's fade through, the drawer's close as
- * measured on Android, the tabs' badges, what a screen reader sees, and the back icon of the theme
+ * measured on Android, the tabs' badges, what a screen reader sees, the back icon of the theme, and the focus that
+ * no field takes by itself
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -622,6 +627,23 @@ public class ShellNavigationTest {
         });
     }
 
+    // the tab that shows, as a tap on it, and the others keep their pages
+    @TestFx
+    public void popToRootPopsTheCurrentTab() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var first = page("First detail");
+            shell.push(first);
+            select(shell, "Second");
+            var second = shell.getCurrentPage();
+            shell.push(page("Second detail"));
+            shell.popToRoot();
+            assertSame(second, shell.getCurrentPage());
+            select(shell, "First");
+            assertSame(first, shell.getCurrentPage());
+        });
+    }
+
     // a page pushed again or swapped back in keeps the back button of its first push
     @TestFx
     public void pushReusesThePagesBackButton() {
@@ -837,6 +859,43 @@ public class ShellNavigationTest {
         });
     }
 
+    // a FAB that a tab's page sets in its onShow joins the view that fades in, without cutting the fade
+    @TestFx
+    public void fabSetOnShowKeepsTheFade() {
+        FxPlatform.runAndWait(() -> {
+            var fab = new FloatingActionButton(Icons.ADD, () -> {
+            });
+            var content = new StackPane();
+            var shown = new Page("Shown") {
+                @Override
+                public Node getContent() {
+                    return content;
+                }
+
+                @Override
+                public void onShow() {
+                    setFab(fab);
+                }
+            };
+            var shell = new Shell();
+            shell.addTab("First", Icons.CHECK, page("First"));
+            shell.addTab("Second", Icons.REFRESH, shown);
+            show(shell, MobileOs.ANDROID, 393, false);
+            select(shell, "Second");
+            var incoming = shown.getTopAppBar().getParent();
+            assertTrue(incoming.getScaleX() < 1, "still on its way in");
+            assertEquals(2, incoming.getParent().getChildrenUnmodifiable().size(), "the old tab fades out");
+            assertTrue(isIn(fab, incoming), "the FAB in the incoming view");
+            FxPlatform.finishTransitions();
+            assertEquals(1, incoming.getScaleX(), "there");
+            assertEquals(List.of(incoming), incoming.getParent().getChildrenUnmodifiable());
+            assertTrue(isIn(fab, incoming));
+
+            shown.setFab(null);
+            assertFalse(isIn(fab, incoming), "taken out of the shown view");
+        });
+    }
+
     @TestFx
     public void selectsItsOwnTabs() {
         FxPlatform.runAndWait(() -> {
@@ -981,6 +1040,58 @@ public class ShellNavigationTest {
         });
     }
 
+    // JavaFX gives a scene without a focus owner, or one whose owner left with a page, its first control, which brought
+    // up the keyboard for the search field of Scope Mobile's first tab at every start and return to the tab
+    @TestFx
+    public void noFieldTakesTheFocusByItself() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var search = new SearchBar();
+            var button = new Button("Second");
+            var shell = new Shell();
+            shell.addTab("First", Icons.CHECK, page("First", search));
+            shell.addTab("Second", Icons.REFRESH, page("Second", button));
+            var scene = FxPlatform.showScene(() -> {
+                var created = new Scene(new MobileRoot(shell), 393, 700);
+                created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                return created;
+            }, 393, 700);
+            FxPlatform.finishTransitions();
+            assertNoFieldFocused(scene, platform + " after the start");
+
+            select(shell, "Second");
+            FxPlatform.finishTransitions();
+            assertNoFieldFocused(scene, platform + " on the second tab");
+            // as a click on the desktop
+            button.requestFocus();
+            select(shell, "First");
+            FxPlatform.finishTransitions();
+            assertNoFieldFocused(scene, platform + " back on the first tab");
+
+            shell.push(page("Pushed", new TextField("Pushed")));
+            FxPlatform.finishTransitions();
+            assertNoFieldFocused(scene, platform + " after a push");
+            shell.back();
+            FxPlatform.finishTransitions();
+            assertNoFieldFocused(scene, platform + " after a pop");
+
+            search.getEditor().requestFocus();
+            assertSame(search.getEditor(), scene.getFocusOwner(), platform + " a tap still focuses it");
+            shell.push(page("Pushed", new TextField("Pushed")));
+            FxPlatform.finishTransitions();
+            assertNoFieldFocused(scene, platform + " after a push from the field");
+            shell.back();
+            FxPlatform.finishTransitions();
+            assertNoFieldFocused(scene, platform + " after a pop to the field");
+            // the Tab key on the desktop still goes on from there
+            Event.fireEvent(scene.getFocusOwner(), new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB, false, false, false, false));
+            assertTrue(scene.getFocusOwner().isFocusTraversable(), platform + " traversed to " + scene.getFocusOwner());
+        }
+    }
+
+    private static void assertNoFieldFocused(Scene scene, String message) {
+        assertFalse(scene.getFocusOwner() instanceof TextInputControl, message + ": " + scene.getFocusOwner());
+    }
+
     // UIKit's chevron in the iOS theme and Material's arrow in the Android one, also for a shell that is not the
     // scene's root and after the theme of its scene changed
     @TestFx
@@ -1072,6 +1183,15 @@ public class ShellNavigationTest {
         return node.localToScene(node.getLayoutBounds());
     }
 
+    private static boolean isIn(Node node, Node parent) {
+        for (Node at = node; at != null; at = at.getParent()) {
+            if (at == parent) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // what the topmost fill of its background covers, in the scene
     private static Bounds fill(Region region) {
         var bounds = inScene(region);
@@ -1090,7 +1210,10 @@ public class ShellNavigationTest {
     }
 
     private static Page page(String title) {
-        var content = new StackPane();
+        return page(title, new StackPane());
+    }
+
+    private static Page page(String title, Node content) {
         return new Page(title) {
             @Override
             public Node getContent() {

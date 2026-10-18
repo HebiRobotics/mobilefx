@@ -184,4 +184,4 @@ The base jar brings its own native-image arguments, so an app passes none for Mo
 | iOS | `DeviceCheck.dylib` | `iphoneos/DeviceCheck.framework`, `iphonesimulator/DeviceCheck.framework` for the simulator |
 | Desktop | `DeviceCheck` (`.exe` on Windows) | |
 
-Android takes the name in snake_case, the convention of its library names: a word starts at an upper-case letter after a lower-case letter or digit, and at the last capital of a run of them, so `HTTPServer` becomes `http_server` and `Mp3Player` `mp3_player`, while a lower-case name stays as it is. The image's soname is set to `lib<snake_case>.so` as well, the file it is stored as, where `jdk-mobile-libs` alone would name it after the image's file.
+Android takes the name in snake_case, the convention of its library names: a word starts at an upper-case letter after a lower-case letter or digit, and at the last capital of a run of them, so `HTTPServer` becomes `http_server` and `Mp3Player` `mp3_player`, while a lower-case name stays as it is.

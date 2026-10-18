@@ -39,7 +39,6 @@
         <reachability.version>1.0.0-RC5</reachability.version>
         <native.optimization>b</native.optimization> <!-- -Dnative.optimization=b for quick exploration builds -->
         <skipNativeBuild>true</skipNativeBuild> <!-- a target profile turns it on -->
-        <maven.install.skip>true</maven.install.skip>
         <maven.deploy.skip>true</maven.deploy.skip>
         <android.ndk>${env.ANDROID_NDK_HOME}</android.ndk>
         <android.api>26</android.api>

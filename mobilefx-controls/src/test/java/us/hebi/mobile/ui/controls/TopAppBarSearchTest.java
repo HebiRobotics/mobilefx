@@ -2,6 +2,7 @@ package us.hebi.mobile.ui.controls;
 
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -139,6 +140,55 @@ public class TopAppBarSearchTest {
             assertNull(page.search.getParent());
             assertNotNull(bar.lookup(".title"));
             assertTrue(bar.getLargeTitle().isManaged());
+        });
+    }
+
+    // Material's contextual bar replaces AppBarWithSearch while the selection lasts, the page's content stays
+    @TestFx
+    public void contextualBarReplacesItOnAndroid() {
+        FxPlatform.runAndWait(() -> {
+            for (var size : TopAppBar.TitleSize.values()) {
+                var page = new ScrollPage(size);
+                var shell = shell(MobileOs.ANDROID, page);
+                var bar = page.getTopAppBar();
+                String of = size.name();
+                double rows = page.rows.localToScene(0, 0).getY();
+
+                bar.setTitle("1 selected");
+                bar.setContextual(true);
+                shell.applyCss();
+                shell.layout();
+                assertNull(page.search.getParent(), of + " no search bar");
+                var title = (Label) bar.lookup(".title");
+                assertNotNull(title, of + " the title in the row");
+                assertTrue(title.isVisible(), of);
+                assertEquals(1, title.getOpacity(), of);
+                assertFalse(bar.getLargeTitle().isVisible(), of + " no large title");
+                assertEquals(rows, page.rows.localToScene(0, 0).getY(), 0.5, of + " the content stays");
+
+                bar.setContextual(false);
+                shell.applyCss();
+                shell.layout();
+                assertSame(bar, page.search.getParent(), of + " the search bar back");
+                assertNull(bar.lookup(".title"), of);
+            }
+        });
+    }
+
+    // UIKit's edit mode leaves the navigation item's search controller where it is
+    @TestFx
+    public void staysBelowTheTitleInSelectionOnIos() {
+        FxPlatform.runAndWait(() -> {
+            var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
+            var shell = shell(MobileOs.IOS, page);
+            var bar = page.getTopAppBar();
+            var large = bar.getLargeTitle();
+            var column = (VBox) large.getParent();
+            bar.setContextual(true);
+            shell.applyCss();
+            shell.layout();
+            assertEquals(List.of(large, page.search.getParent(), page.rows), column.getChildren());
+            assertTrue(large.isVisible());
         });
     }
 

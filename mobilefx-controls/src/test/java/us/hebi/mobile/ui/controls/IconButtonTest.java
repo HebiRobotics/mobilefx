@@ -114,6 +114,12 @@ public class IconButtonTest {
         });
     }
 
+    // at once rather than at the first tap
+    @TestFx
+    public void nullActionThrows() {
+        FxPlatform.runAndWait(() -> assertThrows(NullPointerException.class, () -> new IconButton(Icons.CHECK, null)));
+    }
+
     // Compose's IconToggleButton: a tap flips selected before the action, a plain icon button stays as it is
     @TestFx
     public void toggle() {

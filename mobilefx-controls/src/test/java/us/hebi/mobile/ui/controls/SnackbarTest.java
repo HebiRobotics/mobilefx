@@ -7,10 +7,12 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -60,6 +62,29 @@ public class SnackbarTest {
                 assertNotNull(second.lookup(".action"));
                 // its timeout would hide it during a later test
                 second.hide();
+            });
+        }
+    }
+
+    // a long message wraps beside the action, which keeps its label
+    @TestFx
+    public void longMessageKeepsTheAction() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var host = new MobileRoot();
+                var scene = new Scene(host, 393, 600);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getPreferences().setReducedMotion(true);
+                var snackbar = new Snackbar("Log saved: 2026-10-18_01-50-44.175.hebilog, 3 modules, 773.5 kB").action("View", () -> {
+                });
+                snackbar.show(host);
+                host.layout();
+                for (String selector : new String[]{".message", ".action"}) {
+                    var label = (Label) snackbar.lookup(selector);
+                    var rendered = (Text) label.lookup(".text");
+                    assertEquals(label.getText(), rendered.getText(), platform.name() + " " + selector);
+                }
+                snackbar.hide();
             });
         }
     }

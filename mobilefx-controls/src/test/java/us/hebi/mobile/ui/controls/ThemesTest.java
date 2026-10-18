@@ -6,6 +6,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ListView;
@@ -14,6 +15,7 @@ import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.Background;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
@@ -151,6 +153,33 @@ public class ThemesTest {
             FxPlatform.waitForEvents();
             var expected = name.equals("ios.css") ? Motion.Style.IOS : Motion.Style.ANDROID;
             assertEquals(expected, FxPlatform.runAndWait(() -> ((MotionSkin<?>) toggle.getSkin()).getMotion()), name);
+        }
+    }
+
+    // an icon above the text stays inside the button's capsule, a plain button keeps the target's height
+    @TestFx
+    public void buttonCapsuleHoldsContentDisplayTop() {
+        for (String name : THEMES) {
+            FxPlatform.runAndWait(() -> {
+                var icon = new Region();
+                icon.setPrefSize(24, 24);
+                var stacked = new Button("Scan", icon);
+                stacked.setContentDisplay(ContentDisplay.TOP);
+                var plain = new Button("Scan");
+                var root = new VBox(stacked, plain);
+                new Scene(root).setUserAgentStylesheet(ThemesTest.class.getResource(PATH + name).toExternalForm());
+                root.applyCss();
+                root.layout();
+                boolean ios = name.equals("ios.css");
+                double inset = ios ? 5 : 4;
+                var text = stacked.lookup(".text").getBoundsInParent();
+                double content = 24 + stacked.getGraphicTextGap() + text.getHeight();
+                assertTrue(stacked.getHeight() >= content + 2 * inset, name + " " + stacked.getHeight());
+                assertTrue(icon.getBoundsInParent().getMinY() >= inset, name + " icon inside the capsule");
+                assertTrue(text.getMaxY() <= stacked.getHeight() - inset, name + " text inside the capsule");
+                assertEquals(ios ? 44 : 48, plain.getHeight(), name + " plain button");
+                assertEquals(plain.getHeight() / 2, plain.lookup(".text").getBoundsInParent().getCenterY(), 0.5, name);
+            });
         }
     }
 

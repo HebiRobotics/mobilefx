@@ -260,6 +260,99 @@ public class PullToRefreshTest {
         });
     }
 
+    // UIRefreshControl above the large title and the search bar, which go down with the list as in Mail
+    @TestFx
+    public void aboveTheLargeTitleAndSearchOnIos() {
+        FxPlatform.runAndWait(() -> {
+            var page = new RefreshPage(TopAppBar.TitleSize.LARGE);
+            page.getTopAppBar().setSearch(page.search);
+            shell(MobileOs.IOS, page);
+            var large = page.getTopAppBar().getLargeTitle();
+            assertTrue(large.isVisible(), "the large title");
+            assertSame(page.scroll.getContent(), large.getParent());
+            assertNotNull(page.search.getParent(), "the search bar");
+            assertSame(page.scroll.getContent(), page.search.getParent().getParent(), "below the title");
+            double title = large.localToScene(0, 0).getY();
+            double search = page.search.localToScene(0, 0).getY();
+
+            page.pull.pulled(100);
+            var indicator = (Region) page.pull.getArea().lookup(".pull-indicator");
+            assertEquals(title + 50, large.localToScene(0, 0).getY(), 0.5, "the title goes down with the list");
+            assertEquals(search + 50, page.search.localToScene(0, 0).getY(), 0.5, "the search bar too");
+            // by its middle, which it turns around, 40 px high
+            assertEquals(title + 50 - 20, indicator.localToScene(20, 20).getY(), 0.5, "the indicator above them");
+            page.pull.pulled(0);
+            assertEquals(title, large.localToScene(0, 0).getY(), 0.5);
+        });
+    }
+
+    // Compose's PullToRefreshBox below the expanded medium or large top app bar, or at the top below the bar with
+    // its search bar, which replaces the large title
+    @TestFx
+    public void belowTheExpandedTitleOnAndroid() {
+        FxPlatform.runAndWait(() -> {
+            for (var size : new TopAppBar.TitleSize[]{TopAppBar.TitleSize.MEDIUM, TopAppBar.TitleSize.LARGE}) {
+                for (boolean search : new boolean[]{false, true}) {
+                    String of = size + (search ? " with search" : "");
+                    var page = new RefreshPage(size);
+                    page.getTopAppBar().setSearch(search ? page.search : null);
+                    shell(MobileOs.ANDROID, page);
+                    var large = page.getTopAppBar().getLargeTitle();
+                    assertEquals(!search, large.isVisible(), of + " the large title");
+                    double rows = page.rows.localToScene(0, 0).getY();
+                    double top = search ? page.scroll.localToScene(0, 0).getY() : large.localToScene(0, large.getHeight()).getY();
+
+                    page.pull.pulled(100);
+                    var indicator = (Region) page.pull.getArea().lookup(".pull-indicator");
+                    assertEquals(rows, page.rows.localToScene(0, 0).getY(), 0.5, of + " the list stays");
+                    assertEquals(top + 50 - 20, indicator.localToScene(20, 20).getY(), 0.5, of + " the indicator's middle");
+                    assertTrue(indicator.isVisible(), of);
+                    page.pull.pulled(0);
+                }
+            }
+        });
+    }
+
+    private static Shell shell(MobileOs platform, Page page) {
+        var shell = new Shell();
+        shell.addTab("First", Icons.CHECK, page);
+        var root = new MobileRoot(shell);
+        var scene = new Scene(root, 393, 700);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        root.applyCss();
+        root.layout();
+        // the shell's paddings and Material's bar once it has the scene, see Shell.applyChrome
+        root.applyCss();
+        root.layout();
+        return shell;
+    }
+
+    private static class RefreshPage extends Page {
+
+        RefreshPage(TopAppBar.TitleSize size) {
+            super("Modules");
+            getTopAppBar().setTitleSize(size);
+            for (int i = 0; i < 30; i++) {
+                var row = new Region();
+                row.setPrefHeight(60);
+                rows.getChildren().add(row);
+            }
+            scroll.setFitToWidth(true);
+        }
+
+        @Override
+        public Node getContent() {
+            return pull.getArea();
+        }
+
+        final SearchBar search = new SearchBar();
+        final VBox rows = new VBox();
+        final ScrollPane scroll = new ScrollPane(rows);
+        final PullToRefresh pull = new PullToRefresh(scroll, rows, () -> true);
+
+    }
+
     private static PullToRefresh shown(MobileOs platform) throws Exception {
         var pull = FxPlatform.runAndWait(() -> {
             var rows = new VBox(new Region());

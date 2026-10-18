@@ -17,6 +17,7 @@
 
     <properties>
         <app.name>Sampler</app.name>
+        <maven.install.skip>true</maven.install.skip>
         <!-- The locales the phone app formats dates, times and numbers for, an image has en and en-US only otherwise.
              German, English, Spanish, French, Japanese and Chinese with every region the JDK has for them
              (Locale.getAvailableLocales), since a region that is missing formats as its language does: en-DE as en-US.

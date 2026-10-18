@@ -112,6 +112,25 @@ public class ShellContentInsetTest {
         });
     }
 
+    // the ScrollPane of a PullToRefresh area takes the inset like a bare one
+    @TestFx
+    public void pullToRefreshRunsOnUnderTheCapsule() {
+        FxPlatform.runAndWait(() -> {
+            var rows = rows(40);
+            var scroll = new ScrollPane(rows);
+            var pull = new PullToRefresh(scroll, rows, () -> false);
+            var page = page(pull.getArea());
+            var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page);
+            double capsuleTop = inScene(shell.lookup(".tab-bar")).getMinY();
+            assertEquals(HEIGHT - capsuleTop, page.getContentInset());
+            assertEquals(HEIGHT, inScene(scroll).getMaxY(), "to the shell's bottom");
+            assertEquals(capsuleTop, inScene(scroll.lookup(".viewport")).getMaxY(), "the room that scrolls");
+            scroll.setVvalue(1);
+            layOut(shell);
+            assertEquals(capsuleTop, inScene(rows.getChildren().getLast()).getMaxY(), 0.5, "the last row rests above the capsule");
+        });
+    }
+
     @TestFx
     public void pushedPageAndToolbar() {
         FxPlatform.runAndWait(() -> {

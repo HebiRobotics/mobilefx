@@ -162,8 +162,9 @@ public class TopAppBar extends HBox {
     }
 
     /**
-     * Takes effect when the page shows next, and only for a page whose content is a ScrollPane. Its
-     * content, also one set later, then gets wrapped in a VBox ("large-title-content") below the title.
+     * Takes effect when the page shows next, and only for a page whose content is a ScrollPane or a
+     * {@link PullToRefresh}'s area. Its content, also one set later, then gets wrapped in a VBox
+     * ("large-title-content") below the title.
      */
     public final ObjectProperty<TitleSize> titleSizeProperty() {
         return titleSize;
@@ -181,8 +182,9 @@ public class TopAppBar extends HBox {
      * A search bar in the app bar, null for none. On Android Compose's AppBarWithSearch: in place of the title
      * between the navigation and the action buttons, also for a medium or large title, which it replaces. On iOS
      * UINavigationItem's searchController stacked below the medium or large title, which needs a page whose content
-     * is a ScrollPane: it scrolls away with the title as with hidesSearchBarWhenScrolling and both snap at rest.
-     * iOS leaves it out below a small title.
+     * is a ScrollPane or a PullToRefresh's area: it scrolls away with the title as with hidesSearchBarWhenScrolling
+     * and both snap at rest. iOS leaves it out below a small title. The contextual bar replaces it on Android while
+     * it shows, iOS keeps it as in UIKit's edit mode.
      */
     public final ObjectProperty<SearchBar> searchProperty() {
         return search;
@@ -212,9 +214,9 @@ public class TopAppBar extends HBox {
         markSearchNeighbours();
         if (bar != null) {
             HBox.setHgrow(bar, Priority.ALWAYS);
-            int at = getChildren().indexOf(isSearchInBar() ? title : bar);
+            int at = getChildren().indexOf(isSearchInRow() ? title : bar);
             if (at >= 0) {
-                getChildren().set(at, isSearchInBar() ? bar : title);
+                getChildren().set(at, isSearchInRow() ? bar : title);
             }
             if (isSearchInBar()) {
                 searchSlot.getChildren().clear();
@@ -238,13 +240,18 @@ public class TopAppBar extends HBox {
     private void markSearchNeighbours() {
         var bar = getSearch();
         if (bar != null) {
-            bar.pseudoClassStateChanged(AFTER_NAVIGATION, isSearchInBar() && getNavigation() != null);
-            bar.pseudoClassStateChanged(BEFORE_ACTIONS, isSearchInBar() && !actions.getChildren().isEmpty());
+            bar.pseudoClassStateChanged(AFTER_NAVIGATION, isSearchInRow() && getNavigation() != null);
+            bar.pseudoClassStateChanged(BEFORE_ACTIONS, isSearchInRow() && !actions.getChildren().isEmpty());
         }
     }
 
     private boolean isSearchInBar() {
         return material && getSearch() != null;
+    }
+
+    // Material's contextual bar shows the title in the search bar's place, and keeps the large title out as it was
+    private boolean isSearchInRow() {
+        return isSearchInBar() && !contextual;
     }
 
     // the large title, iOS's search bar and the page's content
@@ -253,7 +260,7 @@ public class TopAppBar extends HBox {
     }
 
     /**
-     * Only for a page whose content is a ScrollPane with the theme's skin
+     * Only for a page whose content is a ScrollPane with the theme's skin, also in a PullToRefresh's area
      */
     public final ObjectProperty<ScrollBehavior> scrollBehaviorProperty() {
         return scrollBehavior;
@@ -503,7 +510,7 @@ public class TopAppBar extends HBox {
         if (detail == null) {
             title.setPrefWidth(Region.USE_COMPUTED_SIZE);
             HBox.setHgrow(title, Priority.ALWAYS);
-            getChildren().setAll(scrolledContainer, navigation, isSearchInBar() ? getSearch() : title, actions);
+            getChildren().setAll(scrolledContainer, navigation, isSearchInRow() ? getSearch() : title, actions);
             return;
         }
         title.prefWidthProperty().bind(Bindings.createDoubleBinding(
@@ -511,7 +518,7 @@ public class TopAppBar extends HBox {
                 insetsProperty(), navigation.widthProperty(), actions.widthProperty()));
         HBox.setHgrow(title, Priority.NEVER);
         HBox.setHgrow(detail, Priority.ALWAYS);
-        getChildren().setAll(scrolledContainer, navigation, isSearchInBar() ? getSearch() : title, actions, detail);
+        getChildren().setAll(scrolledContainer, navigation, isSearchInRow() ? getSearch() : title, actions, detail);
     }
 
     /**
@@ -543,7 +550,9 @@ public class TopAppBar extends HBox {
     }
 
     public void setContextual(boolean value) {
+        contextual = value;
         pseudoClassStateChanged(CONTEXTUAL, value);
+        placeSearch();
     }
 
     // The bar alone along a way on Android's fling spline, until the way is over or the bar stops at an end, then it
@@ -607,6 +616,7 @@ public class TopAppBar extends HBox {
     private double scrollOffset;
     private double heightOffset;
     private boolean material;
+    private boolean contextual;
     private final Rectangle barClip = new Rectangle();
     // package-private for the tests, see settle
     final BarFling barFling = new BarFling();

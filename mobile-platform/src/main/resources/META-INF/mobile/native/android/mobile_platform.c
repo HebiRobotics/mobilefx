@@ -32,27 +32,39 @@ static jobject context;
 static jclass hostClass; // MobileHost
 static jobject activity; // MobileHost.current
 
-// The image writes System.out/err to fds 1 and 2, which Android discards unless the host asks for them in logcat
-static int logPipe[2];
+// The image writes System.out/err to fds 1 and 2, which Android discards unless the host asks for them in logcat.
+// They show under the tags stdout and stderr, like Android's own log.redirect-stdio
+typedef struct {
+    int pipe[2];
+    const char *tag;
+} LogPipe;
 
-static void *pumpLog(void *unused) {
+static LogPipe stdoutPipe = {.tag = "stdout"};
+static LogPipe stderrPipe = {.tag = "stderr"};
+
+static void *pumpLog(void *arg) {
+    LogPipe *log = arg;
     char line[1024];
-    FILE *in = fdopen(logPipe[0], "r");
+    FILE *in = fdopen(log->pipe[0], "r");
     while (fgets(line, sizeof(line), in) != NULL) {
-        __android_log_write(ANDROID_LOG_INFO, LOG_TAG, line);
+        __android_log_write(ANDROID_LOG_INFO, log->tag, line);
     }
     return NULL;
+}
+
+static void redirectFd(int fd, LogPipe *log) {
+    pipe(log->pipe);
+    dup2(log->pipe[1], fd);
+    pthread_t thread;
+    pthread_create(&thread, NULL, pumpLog, log);
+    pthread_detach(thread);
 }
 
 static void redirectOutput(void) {
     setvbuf(stdout, NULL, _IOLBF, 0);
     setvbuf(stderr, NULL, _IONBF, 0);
-    pipe(logPipe);
-    dup2(logPipe[1], 1);
-    dup2(logPipe[1], 2);
-    pthread_t thread;
-    pthread_create(&thread, NULL, pumpLog, NULL);
-    pthread_detach(thread);
+    redirectFd(1, &stdoutPipe);
+    redirectFd(2, &stderrPipe);
 }
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {

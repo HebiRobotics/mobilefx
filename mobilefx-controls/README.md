@@ -533,7 +533,7 @@ next.setOnAction(event -> steps.setCurrentStep(steps.getCurrentStep() + 1));
 
 ### Badge
 
-A short status label in a tinted box, e.g. a temperature warning in a row. `Badge.Kind` is `OK`, `WARNING`, `ERROR` or `MUTED`. It looks the same on both platforms, in the monospaced font of each.
+A short status label in a tinted box, e.g. a temperature warning in a row. `Badge.Kind` is `OK`, `WARNING`, `ERROR` or `MUTED`. It looks the same on both platforms, in the medium weight of each one's text font.
 
 ```java
 row.getTrailing().add(new Badge(Badge.Kind.ERROR, "ERR"));

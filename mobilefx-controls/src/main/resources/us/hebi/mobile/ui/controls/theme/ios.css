@@ -5707,12 +5707,16 @@ Text {
 .split-menu-button {
   -fx-background-insets: 5px 0;
   -fx-background-radius: 999px;
-  -fx-padding: 0 14px;
+  -fx-padding: 5px 14px;
 }
 .button:armed, .button:showing, .toggle-button:armed, .toggle-button:showing, .toggle-button:selected:armed, .toggle-button:selected:showing, .toggle-button:selected:focused:armed, .toggle-button:selected:focused:showing, .menu-button:armed, .menu-button:showing,
 .split-menu-button:armed,
 .split-menu-button:showing {
   -fx-opacity: 0.6;
+}
+
+.menu-button, .split-menu-button {
+  -fx-padding: 0 14px;
 }
 
 .button.flat:hover {
@@ -6411,7 +6415,6 @@ Text {
 
 .badge {
   -fx-font-weight: bold;
-  -fx-font-family: "Menlo";
   -fx-padding: 2px 6px;
   -fx-background-radius: 4px;
 }

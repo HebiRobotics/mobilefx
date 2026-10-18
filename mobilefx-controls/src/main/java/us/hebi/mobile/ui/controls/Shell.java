@@ -324,7 +324,8 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Pops every tab to its root, e.g. after the device list was cleared
+     * Pops the current tab to its root, as a second tap on it does, e.g. after selecting the tab for a file that
+     * came from elsewhere
      */
     public void popToRoot() {
         closeOverlays();
@@ -624,6 +625,10 @@ public class Shell extends StackPane {
     }
 
     private void leave(Page previous) {
+        // a focus that left with the page would go to the scene's first control, e.g. the next page's field
+        if (getScene() != null && isInPages(getScene().getFocusOwner())) {
+            requestFocus();
+        }
         if (previous != null) {
             previous.fabProperty().removeListener(barsChanged);
             previous.bottomBarProperty().removeListener(barsChanged);
@@ -641,24 +646,35 @@ public class Shell extends StackPane {
         page.onShow();
     }
 
-    // a FAB or bottom bar set while the page shows replaces the shown one at once
+    // a FAB or bottom bar set while the page shows goes into the shown view at once, so a running motion goes on,
+    // e.g. a tab's fade when its onShow sets a FAB
     private void onBarsChanged(ObservableValue<?> obs, Object old, Object value) {
         var page = getCurrentPage();
         if (old instanceof BottomAppBar bar) {
             bar.setFab(null);
         }
-        cancelEdgeSwipe();
-        finishPageMotion();
-        var view = createView(page);
-        shownView = view;
-        pages.getChildren().setAll(view);
-        view.applyCss();
+        fill(shownView, page);
+        shownView.applyCss();
         applyChrome();
     }
 
     private static VBox createView(Page page) {
+        var view = new VBox() {
+            // a screen reader's pane, named by the page's title
+            @Override
+            public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+                Object pane = MobileRoot.pane(attribute, page.getTopAppBar().getTitle());
+                return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
+            }
+        };
+        view.getStyleClass().add("page");
+        fill(view, page);
+        return view;
+    }
+
+    private static void fill(VBox view, Page page) {
         var content = page.getContent();
-        if (content instanceof ScrollPane scroll) {
+        if (scroller(content) instanceof ScrollPane scroll) {
             page.getTopAppBar().collapseWith(scroll);
             page.getTopAppBar().enterWith(scroll);
         }
@@ -676,29 +692,28 @@ public class Shell extends StackPane {
             area.setAlignment(Pos.TOP_LEFT);
             content = area;
         }
-        var view = new VBox(page.getTopAppBar(), content) {
-            // a screen reader's pane, named by the page's title
-            @Override
-            public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
-                Object pane = MobileRoot.pane(attribute, page.getTopAppBar().getTitle());
-                return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
-            }
-        };
-        view.getStyleClass().add("page");
+        view.getChildren().setAll(page.getTopAppBar(), content);
         VBox.setVgrow(content, Priority.ALWAYS);
         inset(view, page);
-        return view;
     }
 
     // A scroller as the content takes the page's inset in its skin, other content ends above the floating bar
     private static void inset(VBox view, Page page) {
-        var content = page.getContent();
-        if (content instanceof ScrollPane || content instanceof ListView<?>) {
-            content.getProperties().put(Page.class, page);
-            ((Parent) content).requestLayout();
+        var scroller = scroller(page.getContent());
+        if (scroller != null) {
+            scroller.getProperties().put(Page.class, page);
+            scroller.requestLayout();
         } else {
             view.setPadding(new Insets(0, 0, page.getContentInset(), 0));
         }
+    }
+
+    // a ScrollPane or ListView as the content, or the ScrollPane of a PullToRefresh area
+    private static Parent scroller(Node content) {
+        if (content instanceof ScrollPane || content instanceof ListView<?>) {
+            return (Parent) content;
+        }
+        return content.getProperties().get(PullToRefresh.class) instanceof PullToRefresh pull ? pull.getScroll() : null;
     }
 
     // What the floating bar covers of the current page, less the keyboard's lift, which takes the page off the bar. The

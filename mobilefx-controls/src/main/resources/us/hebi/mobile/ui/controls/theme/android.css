@@ -5729,6 +5729,10 @@ Text {
 .split-menu-button {
   -fx-background-insets: 4px 0;
   -fx-background-radius: 20px;
+  -fx-padding: 4px 24px;
+}
+
+.menu-button, .split-menu-button {
   -fx-padding: 0 24px;
 }
 
@@ -6381,8 +6385,8 @@ Text {
 }
 
 .badge {
-  -fx-font-weight: bold;
-  -fx-font-family: "monospace";
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
   -fx-padding: 2px 6px;
   -fx-background-radius: 4px;
 }

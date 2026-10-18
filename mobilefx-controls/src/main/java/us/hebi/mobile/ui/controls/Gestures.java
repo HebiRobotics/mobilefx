@@ -278,7 +278,7 @@ public class Gestures {
      * Fired at the pressed node when another gesture takes the finger over, e.g. the edge swipe back
      * or a scroll, which keeps the drags and the release from then on
      */
-    public static final EventType<Event> CANCELED = new EventType<>(Event.ANY, "GESTURE_CANCELED");
+    public static final EventType<Event> CANCELED = new EventType<>(Event.ANY, "MOBILEFX_GESTURE_CANCELED");
     public static final String TAPPABLE = "tappable";
     // not :pressed, which JavaFX sets on every node of the press chain, so the row lit up under its bulb
     public static final PseudoClass ACTIVE = PseudoClass.getPseudoClass("active");

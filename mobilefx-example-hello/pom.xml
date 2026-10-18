@@ -17,6 +17,7 @@
 
     <properties>
         <app.name>HelloFx</app.name>
+        <maven.install.skip>true</maven.install.skip>
     </properties>
 
     <dependencies>

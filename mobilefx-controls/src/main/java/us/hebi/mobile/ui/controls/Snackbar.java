@@ -100,6 +100,8 @@ public class Snackbar extends StackPane {
     public Snackbar action(String text, Runnable action) {
         var button = Gestures.buttonLabel(text);
         button.getStyleClass().addAll("action", TextRole.LABEL.styleClass());
+        // keeps its whole label, the message wraps beside it as in Compose
+        button.setMinWidth(Region.USE_PREF_SIZE);
         Gestures.install(button).onTap(() -> {
             hide();
             action.run();

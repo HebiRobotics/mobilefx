@@ -17,6 +17,7 @@
 
     <properties>
         <app.name>Services</app.name>
+        <maven.install.skip>true</maven.install.skip>
     </properties>
 
     <dependencies>

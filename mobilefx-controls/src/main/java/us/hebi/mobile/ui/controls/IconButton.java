@@ -19,6 +19,8 @@ import javafx.scene.layout.StackPane;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
+import java.util.Objects;
+
 /**
  * A 48x48 touch target around a 24x24 icon, e.g. back, the bulb in a row or the app bar actions. A
  * screen reader says the icon's text unless the app sets the accessible text.
@@ -51,6 +53,7 @@ public class IconButton extends StackPane {
 
     public IconButton(Icon icon, Runnable action) {
         this();
+        Objects.requireNonNull(action, "action");
         setIcon(icon);
         setOnAction(event -> action.run());
     }

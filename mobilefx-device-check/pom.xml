@@ -17,6 +17,7 @@
 
     <properties>
         <app.name>DeviceCheck</app.name>
+        <maven.install.skip>true</maven.install.skip>
     </properties>
 
     <dependencies>

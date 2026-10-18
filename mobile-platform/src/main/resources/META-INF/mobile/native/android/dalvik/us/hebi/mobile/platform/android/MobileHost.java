@@ -103,7 +103,7 @@ public final class MobileHost {
     }
 
     /**
-     * Same as the three argument start with System.out and System.err in logcat
+     * Same as the three argument start with System.out and System.err in logcat as the tags stdout and stderr
      */
     public static void start(Context context, String libraryName) {
         start(context, libraryName, true);
@@ -115,7 +115,7 @@ public final class MobileHost {
      * from any thread with mobile_platform_thread() of mobile_platform.h. Throws when the isolate
      * does not start.
      *
-     * @param logOutput sends the library's System.out and System.err to logcat, Android drops them otherwise
+     * @param logOutput sends the library's System.out and System.err to logcat as the tags stdout and stderr, Android drops them otherwise
      */
     public static void start(Context context, String libraryName, boolean logOutput) {
         if (started) {
