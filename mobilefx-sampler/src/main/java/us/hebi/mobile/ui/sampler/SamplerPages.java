@@ -1299,13 +1299,12 @@ public class SamplerPages {
     }
 
     // MotionRef's Text page: "Hamburgefonstiv 0123" at 13, 17 and 34 and the l's at 34, each in regular, the theme's
-    // semibold or medium and bold, black on white in either colour scheme. A 34 row runs past the S20's screen.
-    // Below them, for a device check, the candidate names of SF's Medium and Semibold faces.
+    // semibold or medium and bold, black on white in light and white on black in dark. A 34 row runs past the S20's
+    // screen. Below them, for a device check, the candidate names of SF's Medium and Semibold faces.
     private static Region text() {
         var page = new Pane();
         page.getStyleClass().add("text-page");
         page.getStylesheets().add(TEXT_WEIGHTS);
-        page.setStyle("-fx-background-color: white;");
         double y = 16;
         for (int size : new int[]{13, 17, 34}) {
             y = textRows(page, "Hamburgefonstiv 0123", size, y);
@@ -1320,7 +1319,7 @@ public class SamplerPages {
         var column = new VBox(4);
         for (String family : SF_CANDIDATES) {
             var label = new Label(family);
-            label.setStyle("-fx-font-family: \"" + family + "\"; -fx-font-size: 15px; -fx-text-fill: black;");
+            label.setStyle("-fx-font-family: \"" + family + "\"; -fx-font-size: 15px;");
             label.fontProperty().addListener((obs, old, font) -> label.setText(family + ": " + font.getName()));
             column.getChildren().add(label);
         }
@@ -1335,7 +1334,7 @@ public class SamplerPages {
             double pitch = 2 * size + 8;
             var text = new Text(string);
             text.getStyleClass().add(weight);
-            text.setStyle("-fx-font-size: " + size + "px; -fx-fill: black;");
+            text.setStyle("-fx-font-size: " + size + "px;");
             text.setTextOrigin(VPos.CENTER);
             text.setLayoutX(16);
             text.setLayoutY(y + pitch / 2);
@@ -1649,7 +1648,11 @@ public class SamplerPages {
     private static final String TEXT_WEIGHTS = "data:text/css;base64," + Base64.getEncoder().encodeToString((
             ".root:ios .text-page .medium { -fx-font-weight: 600; } .text-page .bold { -fx-font-weight: bold; }"
                     + " .root:ios .text-page .bold { -fx-font-weight: 800; }"
-                    + " .root:android .text-page .medium { -fx-font-family: \"Roboto Medium\"; }").getBytes(StandardCharsets.UTF_8));
+                    + " .root:android .text-page .medium { -fx-font-family: \"Roboto Medium\"; }"
+                    + " .text-page { -fx-background-color: white; } .text-page > Text { -fx-fill: black; }"
+                    + " .text-page .label { -fx-text-fill: black; }"
+                    + " .root:dark .text-page { -fx-background-color: black; } .root:dark .text-page > Text { -fx-fill: white; }"
+                    + " .root:dark .text-page .label { -fx-text-fill: white; }").getBytes(StandardCharsets.UTF_8));
 
     private SamplerPages() {
     }
