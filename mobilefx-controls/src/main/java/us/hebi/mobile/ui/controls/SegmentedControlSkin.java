@@ -355,6 +355,11 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         }
         if (index == getSkinnable().getSelectedIndex()) {
             position.animateTo(index, Motion.SEGMENT_TAP);
+        } else if (getSkinnable().getSegments().get(index).isDisabled()) {
+            // a disabled segment is never picked, the indicator goes back to the selected one
+            if (following) {
+                position.animateTo(getSkinnable().getSelectedIndex(), Motion.SEGMENT_TAP);
+            }
         } else {
             tapped = true;
             getSkinnable().select(index);
@@ -374,12 +379,12 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         }
     }
 
-    // The segment under a finger that came from another one looks pressed like the one a press went down on,
-    // -1 for none. The release is the skin's, so an armed segment does not fire.
+    // The segment under a finger that came from another one looks pressed like the one a press went down on, a
+    // disabled one not, -1 for none. The release is the skin's, so an armed segment does not fire.
     private void armOnly(int index) {
         var segments = getSkinnable().getSegments();
         for (int i = 0; i < segments.size(); i++) {
-            if (i == index) {
+            if (i == index && !segments.get(i).isDisabled()) {
                 segments.get(i).arm();
             } else {
                 segments.get(i).disarm();

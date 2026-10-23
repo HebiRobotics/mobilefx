@@ -204,6 +204,7 @@ Text {
   -color-fg-subtle: #8a8a8e;
   -color-fg-emphasis: #ffffff;
   -color-bg-default: #ffffff;
+  -color-bg-fade: rgba(255, 255, 255, 0);
   -color-bg-overlay: #ffffff;
   -color-bg-subtle: #f2f2f7;
   -color-bg-inset: #e9e9ee;
@@ -353,6 +354,7 @@ Text {
     -color-fg-muted: #aeaeb2;
     -color-fg-subtle: #8e8e93;
     -color-bg-default: #1c1c1e;
+    -color-bg-fade: rgba(28, 28, 30, 0);
     -color-bg-overlay: #2c2c2e;
     -color-bg-subtle: #000000;
     -color-bg-inset: #2c2c2e;
@@ -6150,6 +6152,15 @@ Text {
   -fx-background-color: transparent;
 }
 
+.shell .edge-fade {
+  -fx-background-color: linear-gradient(to bottom, -color-bg-fade, -color-bg-default);
+  -fx-opacity: 0;
+}
+
+.shell .edge-fade:content-under {
+  -fx-opacity: 0.9;
+}
+
 .shell:compact .tab-bar .tab {
   -fx-min-height: 44px;
   -fx-padding: 2px 0 0 0;
@@ -7252,6 +7263,9 @@ Text {
 .segmented-control > .segment:armed, .segmented-control > .segment:selected:armed {
   -fx-background-color: -color-bg-pressed;
 }
+.segmented-control > .segment:disabled:armed {
+  -fx-background-color: transparent;
+}
 
 .segmented-control.multiple > .segment:selected, .segmented-control.multiple > .segment:selected:focused, .segmented-control.multiple > .segment:selected:armed {
   -fx-background-color: -color-segment-bg-selected;
@@ -7279,12 +7293,20 @@ Text {
   -fx-background-insets: 0 1px;
 }
 
+.segmented-control > .segment:disabled, .segmented-control > .segment:disabled:armed, .segmented-control > .segment:disabled:selected:armed {
+  -fx-opacity: 0.3;
+}
+
 .segmented-control > .separator {
   transition: -fx-opacity 200ms ease-out;
 }
 
 .segmented-control > .segment:armed {
   transition: -fx-opacity 400ms ease-out;
+}
+
+.segmented-control:disabled > .segment, .segmented-control:disabled > .segment:armed, .segmented-control:disabled > .segment:selected:armed {
+  -fx-opacity: 1;
 }
 
 .tab-pane {

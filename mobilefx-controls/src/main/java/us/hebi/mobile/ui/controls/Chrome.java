@@ -6,7 +6,12 @@ import javafx.css.PseudoClass;
 import javafx.css.StyleOrigin;
 import javafx.css.StyleableProperty;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.SkinBase;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -20,8 +25,8 @@ import java.util.Objects;
 
 /**
  * The frame of a {@link Shell} around its pages: the tab bar or a page's bottom bar, below the pages or
- * floating over their end as UIKit's, Material's navigation rail, the FAB or its twins, and their paddings
- * for the safe area
+ * floating over their end as UIKit's with a fade behind, Material's navigation rail, the FAB or its twins, and
+ * their paddings for the safe area
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -33,7 +38,11 @@ class Chrome {
         frame.getStyleClass().add("frame");
         // the pages take the touches above the bar
         floating.setPickOnBounds(false);
-        body.getChildren().addAll(pages, floating);
+        edgeFade.getStyleClass().add("edge-fade");
+        edgeFade.setMouseTransparent(true);
+        edgeFade.setMaxHeight(Region.USE_PREF_SIZE);
+        StackPane.setAlignment(edgeFade, Pos.BOTTOM_CENTER);
+        body.getChildren().addAll(pages, edgeFade, floating);
         frame.setCenter(body);
         tabBar.getStyleClass().add("tab-bar");
         // only what the theme draws of it, the page takes the touches beside and below UITabBar's capsule
@@ -64,6 +73,12 @@ class Chrome {
         }
         var margin = BorderPane.getMargin(bar);
         return floating.snapSizeY(bar.prefHeight(-1) + (margin == null ? 0 : margin.getBottom()));
+    }
+
+    // UIKit's scroll edge effect under a bar that floats over the end of the page, from the bottom to
+    // EDGE_FADE_REACH above the bar, none while the keyboard takes the inset. In the shell's layout.
+    void sizeEdgeFade(double inset) {
+        edgeFade.setPrefHeight(inset > 0 ? getFloatingHeight() + EDGE_FADE_REACH : 0);
     }
 
     void addTab(Node button) {
@@ -121,6 +136,7 @@ class Chrome {
         if (bottomBar != null) {
             bottomBar.arrange(!material);
         }
+        followEdge(Shell.scroller(Shell.bottomPane(page).getScroller()));
 
         var insets = shell.getAppliedSafeArea();
         boolean none = insets == null || insets.equals(Insets.EMPTY);
@@ -168,6 +184,67 @@ class Chrome {
         } else {
             padForSafeArea(snackbar, new Insets(insets.getTop(), insets.getRight(), 0, insets.getLeft()));
         }
+    }
+
+    // the page's ScrollPane or ListView, whose content the fade tells about
+    private void followEdge(Parent scroller) {
+        if (scroller == edgeScroller) {
+            return;
+        }
+        if (edgeScroller != null) {
+            edgeScroller.needsLayoutProperty().removeListener(edgeChanged);
+            if (edgeScroller instanceof ScrollPane scroll) {
+                scroll.vvalueProperty().removeListener(edgeChanged);
+            } else if (edgeScroller instanceof ListView<?> list) {
+                list.skinProperty().removeListener(edgeChanged);
+            }
+        }
+        edgeScroller = scroller;
+        if (scroller != null) {
+            // after its layout, which sizes the content
+            scroller.needsLayoutProperty().addListener(edgeChanged);
+            if (scroller instanceof ScrollPane scroll) {
+                scroll.vvalueProperty().addListener(edgeChanged);
+            } else if (scroller instanceof ListView<?> list) {
+                list.skinProperty().addListener(edgeChanged);
+            }
+        }
+        showEdgeFade();
+    }
+
+    // :content-under while the content runs on below the viewport, i.e. under the bar
+    private void showEdgeFade() {
+        var flow = edgeScroller instanceof ListView<?> list ? flow(list) : null;
+        if (flow != edgeFlow) {
+            if (edgeFlow != null) {
+                edgeFlow.positionProperty().removeListener(edgeChanged);
+            }
+            if (flow != null) {
+                flow.positionProperty().addListener(edgeChanged);
+            }
+            edgeFlow = flow;
+        }
+        boolean under;
+        if (flow != null) {
+            under = flow.isVertical() && flow.overflows() && flow.getPosition() < 1;
+        } else if (edgeScroller instanceof ScrollPane scroll && scroll.getContent() != null && scroll.getViewportBounds() != null) {
+            under = scroll.getContent().getLayoutBounds().getHeight() > scroll.getViewportBounds().getHeight()
+                    && scroll.getVvalue() < scroll.getVmax();
+        } else {
+            under = false;
+        }
+        edgeFade.pseudoClassStateChanged(CONTENT_UNDER, under);
+    }
+
+    private static ScrollingVirtualFlow<?> flow(ListView<?> list) {
+        if (list.getSkin() instanceof SkinBase<?> skin) {
+            for (var child : skin.getChildren()) {
+                if (child instanceof ScrollingVirtualFlow<?> flow) {
+                    return flow;
+                }
+            }
+        }
+        return null;
     }
 
     static void setBarVisible(Node bar, boolean visible) {
@@ -253,6 +330,11 @@ class Chrome {
     private final StackPane body = new StackPane();
     // holds the bottom bar while it floats over the pages, the frame's own slot holds it otherwise
     private final BorderPane floating = new BorderPane();
+    // between the pages and the floating bar, the stylesheet draws it on iOS
+    private final Region edgeFade = new Region();
+    private final ChangeListener<Object> edgeChanged = (obs, old, value) -> showEdgeFade();
+    private Parent edgeScroller;
+    private ScrollingVirtualFlow<?> edgeFlow;
     private final HBox tabBar = new HBox();
     // takes the tab buttons from the tab bar while it shows
     private final VBox rail = new VBox();
@@ -264,6 +346,10 @@ class Chrome {
 
     // Material's 16 dp between the FAB and the edges of the content
     static final double FAB_MARGIN = 16;
+    // [px] UIKit's ScrollEdgeEffectView at the top reaches 40 pt below the navigation bar's 113 (153 pt, iPhone 14 Pro,
+    // MotionRef), taken for the bottom one
+    static final double EDGE_FADE_REACH = 40;
     private static final PseudoClass SAFE_AREA = PseudoClass.getPseudoClass("safe-area");
+    private static final PseudoClass CONTENT_UNDER = PseudoClass.getPseudoClass("content-under");
 
 }

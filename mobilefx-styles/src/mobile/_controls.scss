@@ -1277,6 +1277,19 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
+@if $ios {
+  // UIKit's scroll edge effect of iOS 26 behind a bar that floats over the end of the page, without its blur: the
+  // page's background from clear to nearly opaque at the bottom, while the content runs on under the bar
+  .shell .edge-fade {
+    -fx-background-color: linear-gradient(to bottom, -color-bg-fade, -color-bg-default);
+    -fx-opacity: 0;
+  }
+
+  .shell .edge-fade:content-under {
+    -fx-opacity: 0.9;
+  }
+}
+
 // short screens (phones in landscape) give the list more room
 .shell:compact {
   .tab-bar .tab {

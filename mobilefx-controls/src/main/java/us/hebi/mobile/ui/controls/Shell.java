@@ -941,7 +941,7 @@ public class Shell extends StackPane {
     }
 
     // a page's ScrollPane or ListView, or the ScrollPane of its PullToRefresh area
-    private static Parent scroller(Node node) {
+    static Parent scroller(Node node) {
         if (node instanceof ScrollPane || node instanceof ListView<?>) {
             return (Parent) node;
         }
@@ -955,6 +955,7 @@ public class Shell extends StackPane {
     protected void layoutChildren() {
         var page = getCurrentPage();
         double inset = Math.max(0, chrome.getFloatingHeight() - pages.getPadding().getBottom());
+        chrome.sizeEdgeFade(inset);
         if (page != null) {
             boolean changed = page.getContentInset() != inset;
             page.setContentInset(inset);

@@ -7355,6 +7355,9 @@ Text {
 .segmented-control > .segment:armed, .segmented-control > .segment:selected:armed {
   -fx-background-color: -color-bg-pressed;
 }
+.segmented-control > .segment:disabled:armed {
+  -fx-background-color: transparent;
+}
 
 .segmented-control.multiple > .segment:selected, .segmented-control.multiple > .segment:selected:focused, .segmented-control.multiple > .segment:selected:armed {
   -fx-background-color: -color-segment-bg-selected;
@@ -7380,6 +7383,13 @@ Text {
   -fx-max-width: 18px;
   -fx-max-height: 18px;
   -fx-border-color: -color-segment-fg-selected;
+}
+.segmented-control > .segment:disabled, .segmented-control > .segment:disabled:armed, .segmented-control > .segment:disabled:selected:armed {
+  -fx-opacity: 0.38;
+}
+
+.segmented-control:disabled > .segment, .segmented-control:disabled > .segment:armed, .segmented-control:disabled > .segment:selected:armed {
+  -fx-opacity: 1;
 }
 
 .tab-pane {

@@ -112,6 +112,54 @@ public class ShellContentInsetTest {
         });
     }
 
+    // UIKit's scroll edge effect: a fade over the page and under the capsule, from 40 pt above it to the bottom, that
+    // shows while rows run on under the capsule and takes no touch
+    @TestFx
+    public void edgeFadeShowsWhileContentRunsUnderTheBar() {
+        FxPlatform.runAndWait(() -> {
+            var scroll = new ScrollPane(rows(40));
+            var list = list(100);
+            var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page(scroll), page(list));
+            var fade = shell.lookup(".edge-fade");
+            var tabBar = shell.lookup(".tab-bar");
+            var layers = fade.getParent().getChildrenUnmodifiable();
+            assertTrue(layers.indexOf(shell.lookup(".pages")) < layers.indexOf(fade), "over the pages");
+            assertTrue(layers.indexOf(fade) < layers.indexOf(tabBar.getParent()), "under the bar");
+            assertTrue(fade.isMouseTransparent());
+            assertEquals(HEIGHT, inScene(fade).getMaxY());
+            assertEquals(inScene(tabBar).getMinY() - Chrome.EDGE_FADE_REACH, inScene(fade).getMinY());
+            // styled in the pulse after the layout that measured the rows
+            layOut(shell);
+            assertTrue(fade.getOpacity() > 0, "rows under the capsule");
+            scroll.setVvalue(1);
+            layOut(shell);
+            assertEquals(0, fade.getOpacity(), "the last row above it");
+
+            shell.lookup("#tab-two").executeAccessibleAction(AccessibleAction.FIRE);
+            layOutList(shell);
+            assertTrue(fade.getOpacity() > 0, "the list's rows under the capsule");
+            list.scrollTo(99);
+            layOutList(shell);
+            assertEquals(0, fade.getOpacity(), "the list's end above it");
+
+            // rows that end above the capsule
+            shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page(new ScrollPane(rows(3))));
+            layOut(shell);
+            assertEquals(0, shell.lookup(".edge-fade").getOpacity());
+        });
+    }
+
+    // Material's bars are opaque surfaces below the page
+    @TestFx
+    public void noEdgeFadeOnMaterial() {
+        FxPlatform.runAndWait(() -> {
+            var shell = phone(MobileOs.ANDROID, WIDTH, HEIGHT, page(new ScrollPane(rows(40))));
+            var fade = (Region) shell.lookup(".edge-fade");
+            assertEquals(0, fade.getHeight());
+            assertTrue(fade.getBackground() == null || fade.getBackground().getFills().isEmpty());
+        });
+    }
+
     // the ScrollPane of a PullToRefresh area takes the inset like a bare one
     @TestFx
     public void pullToRefreshRunsOnUnderTheCapsule() {
@@ -407,6 +455,13 @@ public class ShellContentInsetTest {
 
     private static void layOut(Shell shell) {
         FxPlatform.layoutPulse(shell.getScene());
+    }
+
+    // a list lays its cells out over two layouts, the fade's style follows in the next pulse
+    private static void layOutList(Shell shell) {
+        for (int i = 0; i < 3; i++) {
+            layOut(shell);
+        }
     }
 
     private static Page page(Node content) {

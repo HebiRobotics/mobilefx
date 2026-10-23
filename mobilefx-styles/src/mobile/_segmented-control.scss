@@ -64,6 +64,11 @@ $check-gap: 8px !default;
     &:armed, &:selected:armed {
       -fx-background-color: -color-bg-pressed;
     }
+
+    // a disabled one shows no press
+    &:disabled:armed {
+      -fx-background-color: transparent;
+    }
   }
 }
 
@@ -109,6 +114,13 @@ $check-gap: 8px !default;
     }
   }
 
+  // UISegmentedControl's disabled segment, the label at tertiaryLabel's 30 %, the track and the indicator as they are
+  .segmented-control > .segment {
+    &:disabled, &:disabled:armed, &:disabled:selected:armed {
+      -fx-opacity: 0.3;
+    }
+  }
+
   .segmented-control > .separator {
     transition: -fx-opacity 200ms ease-out;
   }
@@ -146,5 +158,19 @@ $check-gap: 8px !default;
       -fx-max-height: $check-size;
       -fx-border-color: -color-segment-fg-selected;
     }
+
+    // Material's 38 % of disabled content on the label
+    > .segment {
+      &:disabled, &:disabled:armed, &:disabled:selected:armed {
+        -fx-opacity: 0.38;
+      }
+    }
+  }
+}
+
+// a disabled control dims as a whole, its segments not again
+.segmented-control:disabled > .segment {
+  &, &:armed, &:selected:armed {
+    -fx-opacity: 1;
   }
 }

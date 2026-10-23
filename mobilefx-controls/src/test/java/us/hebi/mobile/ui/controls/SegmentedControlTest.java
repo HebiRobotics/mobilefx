@@ -640,6 +640,54 @@ public class SegmentedControlTest {
         });
     }
 
+    // UISegmentedControl never selects a disabled segment by a drag, the indicator goes back where it started
+    @TestFx
+    public void iosIndicatorDraggedOntoADisabledSegmentGoesBack() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new SegmentedControl("One", "Two", "Three");
+            control.select(0);
+            control.getSegments().get(1).setDisable(true);
+            layOut(MobileOs.IOS, true, control);
+            var first = control.getSegments().get(0);
+            var second = control.getSegments().get(1);
+            double y = middleY(first);
+            fire(first, MouseEvent.MOUSE_PRESSED, middleX(first), y);
+            fire(first, MouseEvent.MOUSE_DRAGGED, middleX(first) + 20, y + 2);
+            fire(first, MouseEvent.MOUSE_DRAGGED, middleX(second), y);
+            fire(first, MouseEvent.MOUSE_RELEASED, middleX(second), y);
+            assertEquals(0, control.getSelectedIndex());
+            assertFalse(second.isSelected());
+            assertEquals(first.getLayoutX(), indicator(control).getLayoutX(), "back where it started");
+        });
+    }
+
+    // nor arms one on the way from another segment, and a lift there changes nothing
+    @TestFx
+    public void iosLiftOnADisabledSegmentSelectsNothing() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new SegmentedControl("One", "Two", "Three");
+            control.select(0);
+            control.getSegments().get(2).setDisable(true);
+            layOut(MobileOs.IOS, true, control);
+            var first = control.getSegments().get(0);
+            var second = control.getSegments().get(1);
+            var last = control.getSegments().get(2);
+            double y = middleY(first);
+            fire(second, MouseEvent.MOUSE_PRESSED, middleX(second), y);
+            fire(second, MouseEvent.MOUSE_DRAGGED, middleX(second) + 20, y + 2);
+            fire(second, MouseEvent.MOUSE_DRAGGED, middleX(last), y);
+            assertFalse(last.isArmed(), "not armed under the finger");
+            assertFalse(second.isArmed());
+            fire(second, MouseEvent.MOUSE_RELEASED, middleX(last), y);
+            assertEquals(0, control.getSelectedIndex());
+            assertFalse(last.isSelected());
+            assertEquals(first.getLayoutX(), indicator(control).getLayoutX());
+            for (var segment : control.getSegments()) {
+                assertFalse(segment.isArmed(), segment.getText() + " after the lift");
+            }
+        });
+    }
+
     @TestFx
     public void androidDragLeavesTheIndicator() throws Exception {
         FxPlatform.runAndWait(() -> {
