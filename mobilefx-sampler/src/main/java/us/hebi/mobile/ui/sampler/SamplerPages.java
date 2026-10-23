@@ -298,6 +298,9 @@ public class SamplerPages {
      */
     public static List<SamplerPage> all() {
         var pages = new ArrayList<>(List.of(
+                new SamplerPage(FOUNDATIONS, "Typography", "The platform's type scale", TypographyPage::create),
+                new SamplerPage(FOUNDATIONS, "Colour", "The colour tokens of the theme", ColourPage::create),
+                new SamplerPage(FOUNDATIONS, "Icons", "Every glyph of Icons with its name", IconsPage::create),
                 new SamplerPage(CONTROLS, "Buttons", "Button, toggle, icon and floating buttons", SamplerPages::buttons),
                 new SamplerPage(CONTROLS, "Text input", "Text fields, form fields, masks, steps and empty state",
                         () -> refreshing(joined(new ListSection("Text input"), textInput(), new ListSection("Forms"), forms()))),
@@ -1736,6 +1739,7 @@ public class SamplerPages {
         return link;
     }
 
+    static final String FOUNDATIONS = "Foundations";
     static final String CONTROLS = "Controls";
     static final String LISTS = "Lists and content";
     static final String NAVIGATION = "Navigation";

@@ -28,6 +28,9 @@ final class CatalogIcons {
      */
     static Node tile(SamplerPage page) {
         return switch (page.getName()) {
+            case "Typography" -> tile(TEXT, Tint.INDIGO);
+            case "Colour" -> tile(PALETTE, Tint.PINK);
+            case "Icons" -> tile(SHAPES, Tint.ORANGE);
             case "Buttons" -> tile(BUTTONS, Tint.BLUE);
             case "Text input" -> tile(TEXT_INPUT, Tint.GRAY);
             case "Selection" -> tile(SELECTION, Tint.GREEN);
@@ -85,6 +88,13 @@ final class CatalogIcons {
 
     private static final String STYLESHEET = CatalogIcons.class.getResource("catalog.css").toExternalForm();
 
+    // Material's palette, a dab of paint with three dots of colour
+    private static final Icon PALETTE = Icon.ofPath("palette", "Colour",
+            "M12 21a9 9 0 1 1 9-9c0 2-1.5 3.5-3.5 3.5h-2a1.75 1.75 0 0 0 -1.3 2.9c.3 .4 .5 .8 .5 1.2 0 .8-.7 1.4-2.7 1.4z"
+                    + "M7.5 12.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM10 8.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM14.5 8.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2z");
+    // a circle, a square, a triangle and a plus, as the glyphs of a set
+    private static final Icon SHAPES = Icon.ofPath("shapes", "Icons",
+            "M7 10.5a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM14 4.5h6v6h-6zM7 13.5l3.5 6h-7zM17 13.5v6M14 16.5h6");
     private static final Icon BUTTONS = Icon.ofPath("buttons", "Buttons", "M8 7h8a5 5 0 0 1 0 10h-8a5 5 0 0 1 0-10zM9 12h6");
     // a field with its caret
     private static final Icon TEXT_INPUT = Icon.ofPath("text_input", "Text input",
