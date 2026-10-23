@@ -34,9 +34,10 @@ import java.util.Map;
  * as UISegmentedControl: from the selected segment it takes the indicator along, from another one the segment
  * under it is :armed and the indicator moves at the lift. The indicator and the end segments
  * have :first and :last at the ends, a separator :beside-selected next to the selection, so a theme can
- * round the ends or hide the separators by CSS alone. With {@link SelectionMode#MULTIPLE} (the control's style
- * class "multiple") there is no indicator and no drag, each selected segment has its own fill and on Android its own
- * check, which comes and goes at once.
+ * round the ends or hide the separators by CSS alone. A disabled segment of an enabled control has :dimmed, and so
+ * has the check on it, for Android's own disabled colours of the outline, the label and the check. With
+ * {@link SelectionMode#MULTIPLE} (the control's style class "multiple") there is no indicator and no drag, each
+ * selected segment has its own fill and on Android its own check, which comes and goes at once.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -59,12 +60,15 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
                 for (Object removed : change.getRemoved()) {
                     unshift((Node) removed);
                     ((ToggleButton) removed).selectedProperty().removeListener(onSegmentSelected);
+                    ((ToggleButton) removed).disabledProperty().removeListener(onSegmentDisabled);
+                    ((Node) removed).pseudoClassStateChanged(DIMMED, false);
                 }
             }
             rebuild();
         });
         // the check's room comes and goes with the scheme
         registerChangeListener(motionSchemeProperty(), obs -> control.requestLayout());
+        registerChangeListener(control.disabledProperty(), obs -> updateDimmed());
         registerChangeListener(control.selectionModeProperty(), obs -> {
             dissolve.stop();
             indicator.setOpacity(1);
@@ -79,6 +83,7 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
                 return;
             }
             moveCheck(index);
+            updateDimmed();
             if (index >= 0) {
                 // UISegmentedControl under Reduce Motion, unless a finger took the indicator there already
                 if (isReduced() && getMotion() == Motion.Style.IOS && position.get() != index) {
@@ -110,6 +115,7 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         for (ToggleButton segment : getSkinnable().getSegments()) {
             unshift(segment);
             segment.selectedProperty().removeListener(onSegmentSelected);
+            segment.disabledProperty().removeListener(onSegmentDisabled);
         }
         super.dispose();
     }
@@ -432,6 +438,8 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
             segments.get(i).pseudoClassStateChanged(LAST, i == segments.size() - 1);
             segments.get(i).selectedProperty().removeListener(onSegmentSelected);
             segments.get(i).selectedProperty().addListener(onSegmentSelected);
+            segments.get(i).disabledProperty().removeListener(onSegmentDisabled);
+            segments.get(i).disabledProperty().addListener(onSegmentDisabled);
         }
         updateStates(getSkinnable().getSelectedIndex());
         position.set(Math.max(0, getSkinnable().getSelectedIndex()));
@@ -439,6 +447,21 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         unchecked = -1;
         checkedShift.set(1);
         checkFade.set(1);
+        updateDimmed();
+    }
+
+    // a disabled segment of an enabled control and its check, where a disabled control dims as a whole
+    private void updateDimmed() {
+        var segments = getSkinnable().getSegments();
+        boolean enabled = !getSkinnable().isDisabled();
+        for (int i = 0; i < segments.size(); i++) {
+            boolean dimmed = enabled && segments.get(i).isDisabled();
+            segments.get(i).pseudoClassStateChanged(DIMMED, dimmed);
+            if (i < checks.size()) {
+                checks.get(i).pseudoClassStateChanged(DIMMED, dimmed);
+            }
+        }
+        check.pseudoClassStateChanged(DIMMED, enabled && checked >= 0 && checked < segments.size() && segments.get(checked).isDisabled());
     }
 
     private void updateStates(int index) {
@@ -488,6 +511,7 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
             placeCheck();
         }
     };
+    private final ChangeListener<Boolean> onSegmentDisabled = (obs, old, disabled) -> updateDimmed();
     private boolean tapped;
     // where a press went down on iOS, until it drags or lifts
     private Point2D grab;
@@ -506,5 +530,6 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     private static final PseudoClass FIRST = PseudoClass.getPseudoClass("first");
     private static final PseudoClass LAST = PseudoClass.getPseudoClass("last");
     private static final PseudoClass BESIDE_SELECTED = PseudoClass.getPseudoClass("beside-selected");
+    private static final PseudoClass DIMMED = PseudoClass.getPseudoClass("dimmed");
 
 }

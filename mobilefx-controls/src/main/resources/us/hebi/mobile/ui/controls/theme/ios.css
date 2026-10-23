@@ -7271,6 +7271,7 @@ Text {
 
 .segmented-control {
   -color-segment-separator: -color-border-muted;
+  -color-segment-outline: transparent;
   -fx-background-color: -color-segment-bg;
   -fx-background-radius: 10px;
   -fx-border-color: -color-segment-border;
@@ -7299,7 +7300,7 @@ Text {
   -fx-background-color: transparent;
   -fx-background-insets: 0;
   -fx-background-radius: 8px;
-  -fx-border-color: transparent;
+  -fx-border-color: -color-segment-outline;
   -fx-effect: none;
   -fx-opacity: 1;
   -fx-text-fill: -color-segment-fg;

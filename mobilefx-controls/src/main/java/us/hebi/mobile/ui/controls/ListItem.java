@@ -86,6 +86,8 @@ public class ListItem extends HBox {
         divider.setManaged(false);
         divider.setMouseTransparent(true);
         getChildren().addAll(ripple, leading, text, trailing, accessory, divider);
+        // the ripple follows the corners of a grouped row while they morph, which lays out nothing
+        backgroundProperty().addListener(obs -> ripple.cover(getWidth(), getHeight(), getBackground()));
         gestures = tappable ? Gestures.install(this) : null;
         if (tappable) {
             gestures.afterTap(() -> fireEvent(new ActionEvent()));

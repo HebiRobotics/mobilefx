@@ -24,6 +24,7 @@ import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobile.ui.controls.BottomSheet;
 import us.hebi.mobile.ui.controls.FxPlatform;
 import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
@@ -139,6 +140,21 @@ public class SamplerSnapshotTest {
                     var demoImage = FxPlatform.runAndWait(() -> withPopups(root, demo));
                     images.put(page.getName() + " - demo", demoImage);
                     write(demoImage, DIRECTORY.resolve(theme).resolve(fileName(page.getName() + " - demo") + ".png"));
+                    // its intro in the sheet of its info button
+                    FxPlatform.runAndWait(() -> {
+                        demo.lookup(".info-button").executeAccessibleAction(AccessibleAction.FIRE);
+                        FxPlatform.finishTransitions();
+                    });
+                    FxPlatform.waitForEvents();
+                    var introImage = FxPlatform.runAndWait(() -> withPopups(root, demo));
+                    images.put(page.getName() + " - intro", introImage);
+                    write(introImage, DIRECTORY.resolve(theme).resolve(fileName(page.getName() + " - intro") + ".png"));
+                    FxPlatform.runAndWait(() -> {
+                        root.lookupAll(".bottom-sheet").stream().filter(sheet -> sheet instanceof BottomSheet bottom && bottom.isShowing())
+                                .forEach(sheet -> ((BottomSheet) sheet).hide());
+                        FxPlatform.finishTransitions();
+                    });
+                    FxPlatform.waitForEvents();
                     for (Node tab : FxPlatform.runAndWait(() -> furtherTabs(demo))) {
                         String name = page.getName() + " - " + FxPlatform.runAndWait(() -> ((Label) tab.lookup(".label")).getText());
                         FxPlatform.runAndWait(() -> {

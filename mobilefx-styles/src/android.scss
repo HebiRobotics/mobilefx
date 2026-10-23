@@ -141,11 +141,14 @@
   $color-bg-selected: -color-accent-subtle,
   // ListItemDefaults.segmentedShapes of androidx-main: 16 dp from the sides, 2 dp between rows, 4 dp corners and
   // 16 dp outer ones, on surfaceContainer. The subheader as much above its text as below, at the rows' text.
+  // CornerLarge all round while pressed or selected (ListItemDefaults.shapes, ListTokens.ItemPressedContainerExpressiveShape
+  // and ItemSelectedContainerExpressiveShape, androidx-main e8bbe89, 2026-09-09).
   $group-inset: 16px,
   $group-radius: 16px,
   $group-inner-radius: 4px,
   $group-gap: 2px,
   $group-row-bg: -color-bg-overlay,
+  $group-pressed-radius: 16px,
   $group-spacing: 16px,
   $group-header-gap: 16px
 );
@@ -223,7 +226,9 @@
   // Compose's SegmentedButtonDefaults.IconSize (OutlinedSegmentedButtonTokens) and IconSpacing
   $check-size: 18px,
   $check-gap: 8px,
-  $color-separator: -color-segment-border
+  $color-separator: -color-segment-border,
+  $color-border-disabled: -color-segment-border-disabled,
+  $color-fg-disabled: -color-segment-fg-disabled
 );
 @use "mobile/tab-pane" with (
   $platform: android,

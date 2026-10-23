@@ -5,7 +5,6 @@ import javafx.event.ActionEvent;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
@@ -131,18 +130,18 @@ public class CatalogTest {
         });
     }
 
-    // a demo opens full screen from its page, back pops inside it, then closes it over the page that opened it
+    // a demo opens full screen from its row, back pops inside it, then closes it over the catalog
     @Test
     public void backPopsInsideTheDemoThenClosesIt() throws Exception {
         var root = startSampler(393, 852);
         var split = split(root);
         var shell = (Shell) root.getContent();
         open(split, "Shell");
-        FxPlatform.waitForEvents();
         var demo = openDemo(root);
         var demoRoot = FxPlatform.runAndWait(demo::getCurrentPage);
         FxPlatform.runAndWait(() -> {
             assertNotNull(demoRoot.getTopAppBar().lookup(".close-button"), "a way out on iOS");
+            assertNotNull(demoRoot.getTopAppBar().lookup(".info-button"), "the intro");
             demo.push(new Page("Pushed", new Label()));
         });
         FxPlatform.waitForEvents();
@@ -152,8 +151,7 @@ public class CatalogTest {
             assertTrue(root.isFullScreenShowing(), "the demo stays");
             assertTrue(Sampler.systemBack(root));
             assertFalse(root.isFullScreenShowing(), "then it closes");
-            assertEquals("Shell", shell.getCurrentPage().getTopAppBar().getTitle(), "over the sampler's page");
-            assertNotNull(shell.getCurrentPage().getContent().lookup("#" + SamplerPages.OPEN_DEMO));
+            assertSame(split, shell.getCurrentPage(), "over the catalog");
         });
         FxPlatform.waitOut(Duration.seconds(1));
         FxPlatform.runAndWait(() -> assertNull(root.lookup(".full-screen-cover"), "gone after its exit"));
@@ -172,10 +170,10 @@ public class CatalogTest {
             assertEquals(expected, lines(rows(checks)));
             assertEquals("Checks", checks.getTopAppBar().getTitle());
         });
-        open(checks, "Keyboard pan");
+        open(checks, "Long list");
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
-            assertEquals("Keyboard pan", shell.getCurrentPage().getTopAppBar().getTitle(), "pushed over the checks");
+            assertEquals("Long list", shell.getCurrentPage().getTopAppBar().getTitle(), "pushed over the checks");
             assertTrue(Sampler.systemBack(root));
             assertSame(checks, shell.getCurrentPage(), "back at the checks");
         });
@@ -196,10 +194,9 @@ public class CatalogTest {
     }
 
     /**
-     * A tap on Open of the demo's page that shows, and the demo's shell once it is up
+     * The demo's shell once it is up, after a tap on its row
      */
     static Shell openDemo(MobileRoot sampler) throws Exception {
-        FxPlatform.runAndWait(() -> ((Button) sampler.lookup("#" + SamplerPages.OPEN_DEMO)).fire());
         FxPlatform.waitOut(Duration.seconds(1));
         return FxPlatform.runAndWait(() -> (Shell) sampler.lookup(".full-screen-cover .shell"));
     }

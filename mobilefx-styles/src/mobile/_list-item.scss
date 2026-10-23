@@ -3,6 +3,7 @@
 // on Android, with the ripple, no chevron and no dividers unless an ancestor or the row has the style
 // class dividers. Heights by lines: one, two (a subtitle) or three (a line below it).
 @use "type" as *;
+@use "controls";
 
 $platform: ios !default;
 
@@ -40,6 +41,8 @@ $group-inner-radius: 0 !default;
 $group-gap: 0 !default;
 $group-row-bg: -color-bg-default !default;
 $group-spacing: 24px !default;
+// the corners all round of a pressed or selected row, none to keep its corners by place
+$group-pressed-radius: null !default;
 // the header's colour and the air between it and its rows
 $group-header-color: -color-fg-muted !default;
 $group-header-gap: 10px !default;
@@ -220,6 +223,12 @@ $grouped-bg: null !default;
       &:selected {
         -fx-background-color: -color-list-item-bg-selected;
       }
+
+      @if $group-pressed-radius {
+        &:active, &:selected {
+          -fx-background-radius: $group-pressed-radius;
+        }
+      }
     }
   }
 }
@@ -238,6 +247,26 @@ $grouped-bg: null !default;
 .list-item:active {
   // "none" fails to parse in JavaFX 27
   transition: all 0ms;
+}
+
+// Compose's segmented list item morphs its corners on FastSpatial (InteractiveListItem in ListItem.kt, androidx-main
+// 97b0679, 2026-09-14), also with the Views scheme, which has no such item
+@if $group-pressed-radius {
+  .list-group > .rows > .list-item {
+    transition: -fx-background-color 200ms ease-out, -fx-background-radius controls.$spatial-fast-standard;
+  }
+
+  .list-group > .rows > .list-item:active {
+    transition: -fx-background-color 0ms, -fx-background-radius controls.$spatial-fast-standard;
+  }
+
+  .root:motion-expressive .list-group > .rows > .list-item {
+    transition: -fx-background-color 200ms ease-out, -fx-background-radius controls.$spatial-fast-expressive;
+  }
+
+  .root:motion-expressive .list-group > .rows > .list-item:active {
+    transition: -fx-background-color 0ms, -fx-background-radius controls.$spatial-fast-expressive;
+  }
 }
 
 @if $ios {

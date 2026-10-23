@@ -12,9 +12,11 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.FxPlatform;
+import us.hebi.mobile.ui.controls.IconButton;
 import us.hebi.mobile.ui.controls.ListDetailPage;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
+import us.hebi.mobile.ui.controls.MobileTheme.Appearance;
 import us.hebi.mobile.ui.controls.Shell;
 
 import java.util.List;
@@ -24,7 +26,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The sampler's catalog: what a page opened goes away with it, the overlays with the page's
- * own root and a dialog on the sampler's root when the next page takes its place
+ * own root and a dialog on the sampler's root when the next page takes its place, and the page bar's light and dark
+ * switch that shows the mode a tap goes to
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -60,7 +63,7 @@ public class SamplerPageSwitchTest {
 
     @Test
     public void noPageShowsOnTheSamplersRoot() {
-        var pages = SamplerPages.all();
+        var pages = SamplerPages.all().stream().filter(page -> !page.isDemo()).toList();
         var frame = FxPlatform.runAndWait(() -> (MobileRoot) stage.getScene().lookup(".mobile-root"));
         for (int i = 0; i <= pages.size(); i++) {
             var page = pages.get(i % pages.size()).getName();
@@ -92,6 +95,23 @@ public class SamplerPageSwitchTest {
             // which it leaves by its motion
             FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> overlays(frame).isEmpty()));
         }
+    }
+
+    @Test
+    public void theAppearanceSwitchShowsTheModeATapGoesTo() {
+        FxPlatform.runAndWait(() -> {
+            var bar = Sampler.detail(SamplerPages.all().get(0)).getTopAppBar();
+            var button = bar.getActions().stream().map(IconButton.class::cast)
+                    .filter(action -> action.getIcon().getText().startsWith("Switch to")).findFirst().orElseThrow();
+            try {
+                MobileTheme.appearanceProperty().set(Appearance.LIGHT);
+                assertEquals("Switch to dark", button.getIcon().getText());
+                MobileTheme.appearanceProperty().set(Appearance.DARK);
+                assertEquals("Switch to light", button.getIcon().getText());
+            } finally {
+                MobileTheme.appearanceProperty().set(Appearance.SYSTEM);
+            }
+        });
     }
 
     // a check under Settings, a component on its tab

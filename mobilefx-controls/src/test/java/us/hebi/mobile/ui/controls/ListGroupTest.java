@@ -1,11 +1,16 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.css.PseudoClass;
+import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 
 import java.util.List;
@@ -14,7 +19,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * ListGroup's rows know their place, first and last, also after rows come and go, the outer corners and the gaps
- * of the platform follow it, and its header shows only with a text
+ * of the platform follow it, on Android also the morph of a pressed or selected row's corners, and its header shows
+ * only with a text
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -96,6 +102,65 @@ public class ListGroupTest {
             assertEquals(ios, first.lookup(".divider").isVisible(), platform.name() + " between rows on iOS only");
             assertFalse(last.lookup(".divider").isVisible(), platform.name() + " none under the last row");
         }
+    }
+
+    // Compose's segmented list item turns CornerLarge all round while pressed or selected and back, on FastSpatial, the
+    // ripple's clip with it
+    @TestFx
+    public void androidPressedAndSelectedCornersMorph() throws Exception {
+        var first = row("First");
+        var middle = row("Middle");
+        var last = row("Last");
+        var group = new ListGroup("Group", first, middle, last);
+        var scene = FxPlatform.showScene(() -> {
+            var created = new Scene(new MobileRoot(group), 393, 400);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            return created;
+        }, 393, 400);
+        FxPlatform.setAnimations(scene, MobileTheme.Animations.FULL);
+        FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.STANDARD);
+        FxPlatform.finishTransitions();
+        assertCorners(first, 16, 4, MobileOs.ANDROID);
+
+        first.fireEvent(mouse(first, MouseEvent.MOUSE_PRESSED));
+        FxPlatform.advance(Duration.millis(50));
+        double bottom = bottomRadius(first);
+        assertTrue(bottom > 4 && bottom < 16, "on its way: " + bottom);
+        assertEquals(bottom, rippleBottomRadius(first), 1e-6, "the ripple's clip follows");
+        FxPlatform.finishTransitions();
+        assertCorners(first, 16, 16, MobileOs.ANDROID);
+        assertEquals(16, rippleBottomRadius(first), 1e-6);
+
+        first.fireEvent(mouse(first, MouseEvent.MOUSE_RELEASED));
+        FxPlatform.advance(Duration.millis(50));
+        bottom = bottomRadius(first);
+        assertTrue(bottom > 4 && bottom < 16, "on its way back: " + bottom);
+        FxPlatform.finishTransitions();
+        assertCorners(first, 16, 4, MobileOs.ANDROID);
+        assertEquals(4, rippleBottomRadius(first), 1e-6);
+
+        middle.setSelected(true);
+        FxPlatform.finishTransitions();
+        assertCorners(middle, 16, 16, MobileOs.ANDROID);
+        middle.setSelected(false);
+        FxPlatform.finishTransitions();
+        assertCorners(middle, 4, 4, MobileOs.ANDROID);
+    }
+
+    private static double bottomRadius(Region row) {
+        return row.getBackground().getFills().getFirst().getRadii().getBottomLeftHorizontalRadius();
+    }
+
+    // a plain rectangle's arc for even corners, the fill of a region for corners that differ
+    private static double rippleBottomRadius(Region row) {
+        var clip = row.lookup(".ripple").getClip();
+        return clip instanceof Rectangle rectangle ? rectangle.getArcWidth() / 2 : bottomRadius((Region) clip);
+    }
+
+    private static MouseEvent mouse(Node node, EventType<MouseEvent> type) {
+        var scene = node.localToScene(10, 10);
+        return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
+                false, false, false, false, true, false, false, true, false, false, null);
     }
 
     private static void layOut(MobileOs platform, ListGroup group) {

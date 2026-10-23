@@ -69,7 +69,7 @@ public class SamplerPagesTest {
             assertTrue(page.getGroup().equals(last) || groups.add(page.getGroup()), page + " apart from its group " + page.getGroup());
             last = page.getGroup();
         }
-        assertEquals(List.of("Controls", "Lists and content", "Navigation", "Overlays", "Checks"), List.copyOf(groups));
+        assertEquals(List.of("Controls", "Lists and content", "Navigation", "Overlays", "Miscellaneous", "Checks"), List.copyOf(groups));
         assertEquals(SamplerPages.all().size(), SamplerPages.all().stream().map(SamplerPage::getName).distinct().count(), "a name once");
     }
 
@@ -146,7 +146,7 @@ public class SamplerPagesTest {
         var sent = new ArrayList<String>();
         Node last = null;
         String shown = null;
-        for (String name : List.of("Buttons", "Text input", "Text input", "Shell", "Buttons")) {
+        for (String name : List.of("Shell", "Buttons", "Text input", "Text input", "Buttons")) {
             if (!name.equals(shown)) {
                 CatalogTest.open(split, name);
                 shown = name;
@@ -160,6 +160,7 @@ public class SamplerPagesTest {
                     assertEquals("First", demoPane.queryAccessibleAttribute(AccessibleAttribute.TEXT), "the demo's page");
                     root.hideFullScreen(demo);
                 });
+                continue;
             }
             // the page's bar is the tree's first element
             var pane = FxPlatform.runAndWait(() -> paneOf(page.getTopAppBar()));
@@ -167,7 +168,7 @@ public class SamplerPagesTest {
             last = pane;
         }
         FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.SYSTEM));
-        assertEquals(List.of("pane	Buttons", "pane	Text input", "", "pane	Shell", "pane	Buttons"), sent, "a line per new page");
+        assertEquals(List.of("pane	Buttons", "pane	Text input", "", "pane	Buttons"), sent, "a line per new page");
     }
 
     // The long list laid itself out in every pulse in the phone sampler's scroll pane, which kept the Android 16 phone at 60 pulses/s

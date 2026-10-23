@@ -73,14 +73,18 @@ final class Catalog extends Page {
             row.setAccessory(ListItem.Accessory.DISCLOSURE);
             row.setOnAction(event -> {
                 search.setExpanded(false);
-                onOpen.accept(page);
+                if (page.isDemo()) {
+                    page.openDemo(row);
+                } else {
+                    onOpen.accept(page);
+                }
             });
             group.getRows().add(row);
         }
     }
 
     /**
-     * What a tap on a page's row does, set after the list-detail page that takes the catalog
+     * What a tap on the row of a page that is no demo does, set after the list-detail page that takes the catalog
      */
     void setOnOpen(Consumer<SamplerPage> onOpen) {
         this.onOpen = onOpen;

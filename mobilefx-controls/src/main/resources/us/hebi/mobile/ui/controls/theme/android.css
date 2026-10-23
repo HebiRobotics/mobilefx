@@ -187,6 +187,8 @@ Text {
   -color-switch-track: #e6e0e9;
   -color-joystick-fill: rgba(29, 27, 32, 0.12);
   -color-joystick-fill-active: rgba(29, 27, 32, 0.16);
+  -color-segment-border-disabled: rgba(121, 116, 126, 0.12);
+  -color-segment-fg-disabled: rgba(29, 27, 32, 0.38);
   -color-card-bg: #e6e0e9;
   -color-card-bg-elevated: #f7f2fa;
   -color-base-0: #f5eff7;
@@ -337,6 +339,8 @@ Text {
     -color-switch-track: #36343b;
     -color-joystick-fill: rgba(230, 224, 233, 0.16);
     -color-joystick-fill-active: rgba(230, 224, 233, 0.24);
+    -color-segment-border-disabled: rgba(147, 143, 153, 0.12);
+    -color-segment-fg-disabled: rgba(230, 224, 233, 0.38);
     -color-card-bg: #36343b;
     -color-card-bg-elevated: #1d1b20;
     -color-base-0: #f5eff7;
@@ -7046,6 +7050,9 @@ Text {
 .list-group > .rows > .list-item:selected {
   -fx-background-color: -color-list-item-bg-selected;
 }
+.list-group > .rows > .list-item:active, .list-group > .rows > .list-item:selected {
+  -fx-background-radius: 16px;
+}
 
 .list-item {
   transition: -fx-background-color 200ms ease-out;
@@ -7053,6 +7060,22 @@ Text {
 
 .list-item:active {
   transition: all 0ms;
+}
+
+.list-group > .rows > .list-item {
+  transition: -fx-background-color 200ms ease-out, -fx-background-radius 165ms cubic-bezier(0.3, 0.3, 0.19, 1);
+}
+
+.list-group > .rows > .list-item:active {
+  transition: -fx-background-color 0ms, -fx-background-radius 165ms cubic-bezier(0.3, 0.3, 0.19, 1);
+}
+
+.root:motion-expressive .list-group > .rows > .list-item {
+  transition: -fx-background-color 200ms ease-out, -fx-background-radius 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96);
+}
+
+.root:motion-expressive .list-group > .rows > .list-item:active {
+  transition: -fx-background-color 0ms, -fx-background-radius 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96);
 }
 
 /*! @module:button:start */
@@ -7347,6 +7370,7 @@ Text {
 
 .segmented-control {
   -color-segment-separator: -color-segment-border;
+  -color-segment-outline: transparent;
   -fx-background-color: -color-segment-bg;
   -fx-background-radius: 999px;
   -fx-border-color: -color-segment-border;
@@ -7375,7 +7399,7 @@ Text {
   -fx-background-color: transparent;
   -fx-background-insets: 0;
   -fx-background-radius: 998px;
-  -fx-border-color: transparent;
+  -fx-border-color: -color-segment-outline;
   -fx-effect: none;
   -fx-opacity: 1;
   -fx-text-fill: -color-segment-fg;
@@ -7394,6 +7418,9 @@ Text {
   -fx-background-color: -color-segment-bg-selected;
 }
 
+.segmented-control {
+  -fx-border-color: transparent;
+}
 .segmented-control > .indicator, .segmented-control > .segment:armed, .segmented-control > .segment:selected:armed, .segmented-control.multiple > .segment:selected {
   -fx-background-radius: 0;
 }
@@ -7415,8 +7442,36 @@ Text {
   -fx-max-height: 18px;
   -fx-border-color: -color-segment-fg-selected;
 }
+.segmented-control > .segment {
+  -color-segment-outline: -color-segment-border;
+  -fx-border-width: 1px 0;
+  -fx-border-insets: -1px 0;
+}
+.segmented-control > .segment:first {
+  -fx-border-width: 1px 0 1px 1px;
+  -fx-border-insets: -1px 0 -1px -1px;
+  -fx-border-radius: 999px 0 0 999px;
+}
+.segmented-control > .segment:last {
+  -fx-border-width: 1px 1px 1px 0;
+  -fx-border-insets: -1px -1px -1px 0;
+  -fx-border-radius: 0 999px 999px 0;
+}
+.segmented-control > .segment:first:last {
+  -fx-border-width: 1px;
+  -fx-border-insets: -1px;
+  -fx-border-radius: 999px;
+}
+.segmented-control > .segment:dimmed {
+  -color-segment-outline: -color-segment-border-disabled;
+  -color-segment-fg: -color-segment-fg-disabled;
+  -color-segment-fg-selected: -color-segment-fg-disabled;
+}
 .segmented-control > .segment:disabled, .segmented-control > .segment:disabled:armed, .segmented-control > .segment:disabled:selected:armed {
-  -fx-opacity: 0.38;
+  -fx-opacity: 1;
+}
+.segmented-control > .check:dimmed {
+  -fx-border-color: -color-segment-fg-disabled;
 }
 
 .segmented-control:disabled > .segment, .segmented-control:disabled > .segment:armed, .segmented-control:disabled > .segment:selected:armed {

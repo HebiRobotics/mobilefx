@@ -1,5 +1,6 @@
 package us.hebi.mobile.ui.sampler;
 
+import javafx.beans.binding.Bindings;
 import javafx.event.ActionEvent;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -125,8 +126,12 @@ public class Sampler implements MobileApplication {
         var detail = new Page(sample.getName(), refreshing(content, page, scroll));
         detail.getTopAppBar().getActions().add(new IconButton(SWITCH_PLATFORM, () -> MobileTheme.setPlatform(
                 MobileTheme.getPlatform() == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS)));
-        detail.getTopAppBar().getActions().add(new IconButton(SWITCH_APPEARANCE, () -> MobileTheme.appearanceProperty().set(
-                MobileTheme.isDark() ? Appearance.LIGHT : Appearance.DARK)));
+        var appearance = new IconButton(SWITCH_TO_DARK, () -> MobileTheme.appearanceProperty().set(
+                MobileTheme.isDark() ? Appearance.LIGHT : Appearance.DARK));
+        // the mode a tap goes to
+        appearance.iconProperty().bind(Bindings.createObjectBinding(
+                () -> MobileTheme.isDark() ? SWITCH_TO_LIGHT : SWITCH_TO_DARK, MobileTheme.darkProperty()));
+        detail.getTopAppBar().getActions().add(appearance);
         return detail;
     }
 
@@ -181,8 +186,11 @@ public class Sampler implements MobileApplication {
     private static final Icon SWITCH_PLATFORM = Icon.ofPath("switch_platform", "Switch platform",
             "M5 3h6a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z"
                     + "M13 7h6a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z");
-    // Material's contrast, a circle split into its light and dark half
-    private static final Icon SWITCH_APPEARANCE = Icon.ofPath("switch_appearance", "Switch light and dark",
-            "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 3v18");
+    // Material's dark_mode and light_mode, outlined: the moon while light and the sun while dark
+    private static final Icon SWITCH_TO_DARK = Icon.ofPath("switch_to_dark", "Switch to dark",
+            "M20 14A8.5 8.5 0 1 1 10 4a7.5 7.5 0 0 0 10 10z");
+    private static final Icon SWITCH_TO_LIGHT = Icon.ofPath("switch_to_light", "Switch to light",
+            "M12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2"
+                    + "M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4");
 
 }

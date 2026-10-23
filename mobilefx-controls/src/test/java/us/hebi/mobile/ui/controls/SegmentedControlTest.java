@@ -225,6 +225,36 @@ public class SegmentedControlTest {
         }
     }
 
+    // Compose's SegmentedButton dims a disabled segment's outline to 12 % and its label and check to 38 %, where a
+    // disabled segment's label alone dimmed. A disabled control dims as a whole.
+    @TestFx
+    public void androidDisabledSegmentDimsItsOutlineAndCheck() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new SegmentedControl("One", "Two", "Three");
+            control.select(1);
+            control.getSegments().get(1).setDisable(true);
+            layOut(MobileOs.ANDROID, true, control);
+            var check = (Region) control.lookup(".check");
+            var segments = control.getSegments();
+            assertTrue(hasState(segments.get(1), "dimmed"));
+            assertTrue(hasState(check, "dimmed"));
+            assertFalse(hasState(segments.get(2), "dimmed"));
+            assertEquals(0.12, outline(segments.get(1)).getOpacity(), 0.01, "dimmed outline");
+            assertEquals(1, outline(segments.get(2)).getOpacity(), "enabled outline");
+            assertEquals(0.38, ((Color) segments.get(1).getTextFill()).getOpacity(), 0.01, "dimmed label");
+            assertEquals(1, segments.get(1).getOpacity(), "the label by its colour, the outline not twice");
+            assertEquals(0.38, ((Color) check.getBorder().getStrokes().get(0).getTopStroke()).getOpacity(), 0.01, "dimmed check");
+
+            control.select(2);
+            assertFalse(hasState(check, "dimmed"), "the check on an enabled segment");
+            control.setDisable(true);
+            assertFalse(hasState(segments.get(1), "dimmed"), "in a disabled control");
+            control.setDisable(false);
+            segments.get(1).setDisable(false);
+            assertFalse(hasState(segments.get(1), "dimmed"), "enabled again");
+        });
+    }
+
     // grows and fades in on the scheme's springs while the label moves aside and the other one's back; the Views scheme has none
     // as Views' MaterialButtonToggleGroup
     @TestFx
@@ -742,6 +772,10 @@ public class SegmentedControlTest {
 
     private static boolean hasState(Node node, String pseudoClass) {
         return node.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals(pseudoClass));
+    }
+
+    private static Color outline(ToggleButton segment) {
+        return (Color) segment.getBorder().getStrokes().get(0).getTopStroke();
     }
 
     private static boolean isFilled(ToggleButton segment) {

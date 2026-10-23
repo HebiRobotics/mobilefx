@@ -20,9 +20,13 @@ $color-separator: -color-border-muted !default;
 // Android's check before the selected label and the space between them
 $check-size: 18px !default;
 $check-gap: 8px !default;
+// Android's disabled segment: the outline, and the label and the check
+$color-border-disabled: -color-segment-border !default;
+$color-fg-disabled: -color-segment-fg !default;
 
 .segmented-control {
   -color-segment-separator: $color-separator;
+  -color-segment-outline: transparent;
   -fx-background-color: -color-segment-bg;
   -fx-background-radius: $radius;
   -fx-border-color: -color-segment-border;
@@ -50,7 +54,7 @@ $check-gap: 8px !default;
       -fx-background-color: transparent;
       -fx-background-insets: 0;
       -fx-background-radius: $radius - $inset;
-      -fx-border-color: transparent;
+      -fx-border-color: -color-segment-outline;
       -fx-effect: none;
       -fx-opacity: 1;
       -fx-text-fill: -color-segment-fg;
@@ -159,11 +163,50 @@ $check-gap: 8px !default;
       -fx-border-color: -color-segment-fg-selected;
     }
 
-    // Material's 38 % of disabled content on the label
+    // each segment draws its part of the outline over the control's border, the ends round
+    -fx-border-color: transparent;
+
+    > .segment {
+      -color-segment-outline: -color-segment-border;
+      -fx-border-width: $border-width 0;
+      -fx-border-insets: -$border-width 0;
+
+      &:first {
+        -fx-border-width: $border-width 0 $border-width $border-width;
+        -fx-border-insets: -$border-width 0 (-$border-width) (-$border-width);
+        -fx-border-radius: $radius 0 0 $radius;
+      }
+
+      &:last {
+        -fx-border-width: $border-width $border-width $border-width 0;
+        -fx-border-insets: -$border-width (-$border-width) (-$border-width) 0;
+        -fx-border-radius: 0 $radius $radius 0;
+      }
+
+      &:first:last {
+        -fx-border-width: $border-width;
+        -fx-border-insets: -$border-width;
+        -fx-border-radius: $radius;
+      }
+    }
+
+    // Compose's SegmentedButtonDefaults.colors (SegmentedButton.kt of androidx-main 080d2b3, 2026-07-23): a disabled
+    // segment's outline in outline at 12 %, its label and check in onSurface at 38 %, the selected container as it is
+    > .segment:dimmed {
+      -color-segment-outline: $color-border-disabled;
+      -color-segment-fg: $color-fg-disabled;
+      -color-segment-fg-selected: $color-fg-disabled;
+    }
+
+    // by its colours, so the outline is not dimmed twice
     > .segment {
       &:disabled, &:disabled:armed, &:disabled:selected:armed {
-        -fx-opacity: 0.38;
+        -fx-opacity: 1;
       }
+    }
+
+    > .check:dimmed {
+      -fx-border-color: $color-fg-disabled;
     }
   }
 }

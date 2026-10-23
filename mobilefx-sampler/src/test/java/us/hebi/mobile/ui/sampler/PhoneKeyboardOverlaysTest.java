@@ -9,7 +9,6 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
@@ -390,11 +389,12 @@ public class PhoneKeyboardOverlaysTest {
 
         PhoneSampler(Phone phone, String page) throws Exception {
             this.phone = phone;
-            var intro = FxPlatform.runAndWait(() -> {
+            var sample = FxPlatform.runAndWait(() -> {
                 MobileTheme.setPlatform(phone.platform);
                 MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(phone.safeArea));
-                return SamplerPages.all().stream().filter(sample -> sample.getName().equals(page)).findFirst().orElseThrow().create();
+                return SamplerPages.all().stream().filter(each -> each.getName().equals(page)).findFirst().orElseThrow();
             });
+            var intro = FxPlatform.runAndWait(sample::create);
             root = FxPlatform.runAndWait(() -> new MobileRoot());
             FxPlatform.showScene(() -> {
                 var bar = new Region();
@@ -407,7 +407,7 @@ public class PhoneKeyboardOverlaysTest {
                 return new Scene(root);
             }, phone.width, phone.height);
             FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> ((Button) intro.lookup("#" + SamplerPages.OPEN_DEMO)).fire());
+            FxPlatform.runAndWait(() -> sample.openDemo(intro));
             FxPlatform.finishTransitions();
             FxPlatform.waitForEvents();
             shell = FxPlatform.runAndWait(() -> (Shell) root.lookup(".full-screen-cover .shell"));

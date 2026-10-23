@@ -756,7 +756,7 @@ public class PhoneCheckPagesTest {
         if (!sample.isDemo()) {
             return content;
         }
-        FxPlatform.runAndWait(() -> ((Button) content.lookup("#" + SamplerPages.OPEN_DEMO)).fire());
+        FxPlatform.runAndWait(() -> sample.openDemo(content));
         FxPlatform.waitForEvents();
         return FxPlatform.runAndWait(() -> (Shell) scene.getRoot().lookup(".full-screen-cover .shell"));
     }

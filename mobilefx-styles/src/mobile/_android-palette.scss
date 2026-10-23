@@ -10,6 +10,8 @@ $light: map.merge(map.merge(map.merge(map.merge((
   switch-track: #e6e0e9, // surfaceContainerHighest, the switch's off track
   joystick-fill: rgba(29, 27, 32, 0.12), // onSurface at a state layer's alpha, translucent on a card, not measured
   joystick-fill-active: rgba(29, 27, 32, 0.16),
+  segment-border-disabled: rgba(121, 116, 126, 0.12), // outline at DisabledOutlineOpacity
+  segment-fg-disabled: rgba(29, 27, 32, 0.38), // onSurface at DisabledLabelTextOpacity
   card-bg: #e6e0e9, // surfaceContainerHighest, the filled card
   card-bg-elevated: #f7f2fa, // surfaceContainerLow, the elevated card
   // the neutral tonal palette from tone 95 down to 10
@@ -62,6 +64,8 @@ $dark: map.merge((
   switch-track: #36343b,
   joystick-fill: rgba(230, 224, 233, 0.16),
   joystick-fill-active: rgba(230, 224, 233, 0.24),
+  segment-border-disabled: rgba(147, 143, 153, 0.12),
+  segment-fg-disabled: rgba(230, 224, 233, 0.38),
   card-bg: #36343b,
   card-bg-elevated: #1d1b20,
   base-0: #f5eff7,
