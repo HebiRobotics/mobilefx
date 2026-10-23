@@ -133,6 +133,14 @@ public final class MobileFxPlatform {
     }
 
     /**
+     * The time of the frame being made, on the system's clock for touches as {@link Touch}: the vsync of the display
+     * link's frame on iOS. 0 on Android and the desktop, and while iOS's display link is paused
+     */
+    public static long getFrameNanos() {
+        return frameNanos0();
+    }
+
+    /**
      * MobilePlatform.setBackHandler with the handler on the FX thread
      *
      * @param handler called on the FX thread for Android's system back, true if the app went back
@@ -292,6 +300,11 @@ public final class MobileFxPlatform {
         MobilePlatform.missingNative();
     }
 
+    // mobile_jfx.m on iOS
+    private static long frameNanos0() {
+        return 0;
+    }
+
 }
 
 // see META-INF/mobile/native/android/mobile_jfx.c and ios/mobile_jfx.m
@@ -302,5 +315,16 @@ final class MobileFxPlatformSubstitutions {
     @Substitute
     @CFunction("mobile_jfx_observe")
     private static native void observe0();
+
+}
+
+// see META-INF/mobile/native/ios/mobile_jfx.m
+@Platforms(IOS.class)
+@TargetClass(MobileFxPlatform.class)
+final class MobileFxPlatformIos {
+
+    @Substitute
+    @CFunction("mobile_jfx_frame_nanos")
+    private static native long frameNanos0();
 
 }

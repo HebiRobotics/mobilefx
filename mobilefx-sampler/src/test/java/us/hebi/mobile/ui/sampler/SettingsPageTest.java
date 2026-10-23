@@ -11,8 +11,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.FxPlatform;
+import us.hebi.mobile.ui.controls.ListGroup;
 import us.hebi.mobile.ui.controls.ListItem;
-import us.hebi.mobile.ui.controls.ListSection;
 import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
@@ -179,22 +179,29 @@ public class SettingsPageTest {
 
     private static VBox rows(MobileRoot root) {
         // in the scroll pane, below the large title that the app bar puts above them
-        return FxPlatform.runAndWait(() -> (VBox) ((Shell) root.getContent()).getCurrentPage().getContent().lookup(".list-item").getParent());
+        return FxPlatform.runAndWait(() -> (VBox) ((Shell) root.getContent()).getCurrentPage().getContent().lookup(".list-group").getParent());
     }
 
     private static ListItem row(VBox rows, String title) {
-        return rows.getChildren().stream().filter(node -> node instanceof ListItem row && title.equals(row.getTitle()))
-                .map(ListItem.class::cast).findFirst().orElseThrow();
+        return items(rows).stream().filter(row -> title.equals(row.getTitle())).findFirst().orElseThrow();
     }
 
-    // a section's title after a #, a row's title
+    private static List<ListItem> items(VBox rows) {
+        return rows.getChildren().stream().filter(ListGroup.class::isInstance).flatMap(group -> ((ListGroup) group).getRows().stream())
+                .filter(ListItem.class::isInstance).map(ListItem.class::cast).toList();
+    }
+
+    // a group's header after a #, a row's title
     private static List<String> lines(VBox rows) {
         var lines = new ArrayList<String>();
         for (Node node : rows.getChildren()) {
-            if (node instanceof ListSection section) {
-                lines.add("# " + section.getText());
-            } else if (node instanceof ListItem row) {
-                lines.add(row.getTitle());
+            if (node instanceof ListGroup group) {
+                lines.add("# " + group.getHeader());
+                for (Node row : group.getRows()) {
+                    if (row instanceof ListItem item) {
+                        lines.add(item.getTitle());
+                    }
+                }
             }
         }
         return lines;
@@ -208,8 +215,8 @@ public class SettingsPageTest {
     // the value at the end of each row that opens a sheet
     private static List<String> values(VBox rows) {
         var values = new ArrayList<String>();
-        for (Node node : rows.getChildren()) {
-            if (node instanceof ListItem row && !row.getTrailing().isEmpty() && row.getTrailing().getFirst() instanceof Label value) {
+        for (ListItem row : items(rows)) {
+            if (!row.getTrailing().isEmpty() && row.getTrailing().getFirst() instanceof Label value) {
                 values.add(value.getText());
             }
         }

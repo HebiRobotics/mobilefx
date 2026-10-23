@@ -132,7 +132,9 @@ extern CADisplayLink *displayLink;
 
 // IosFrames in the image calls this from quantum's timer, on any thread. Glass pulses on every frame, also with
 // nothing to do, at 60 Hz since it asks for no frame rate. Paused while quantum is idle it costs nothing, so it asks
-// for ProMotion's 120 Hz while it runs, which iPhones grant with CADisableMinimumFrameDurationOnPhone in Info.plist
+// for the screen's fastest rate while it runs, which iPhones grant with CADisableMinimumFrameDurationOnPhone in
+// Info.plist, and lets iOS go down to 60 Hz, as Flutter's VSyncClient does. The fastest rate drops to 60 Hz in Low
+// Power Mode and when the phone runs hot, read again each time the link starts
 void mobile_jfx_frames(int on) {
     if (!NSThread.isMainThread) {
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -143,10 +145,21 @@ void mobile_jfx_frames(int on) {
     if (displayLink == nil) {
         return;
     }
-    if (on && displayLink.preferredFrameRateRange.preferred != 120) {
-        displayLink.preferredFrameRateRange = CAFrameRateRangeMake(80, 120, 120);
+    float fastest = (glassWindow().windowScene.screen ?: UIScreen.mainScreen).maximumFramesPerSecond;
+    if (on && displayLink.preferredFrameRateRange.preferred != fastest) {
+        displayLink.preferredFrameRateRange = CAFrameRateRangeMake(MAX(fastest / 2, 60), fastest, fastest);
     }
     displayLink.paused = !on;
+}
+
+// MobileFxPlatform.getFrameNanos in the image calls this on the FX thread, which is the main thread, during a pulse,
+// which glass's display link runs: the vsync of the frame being made, on the clock of the touches' timestamps
+// (mobile_jfx_touch)
+long long mobile_jfx_frame_nanos(void) {
+    if (displayLink == nil || displayLink.paused) {
+        return 0;
+    }
+    return llround(displayLink.timestamp * 1e9);
 }
 
 // iOS drops the drawable of a GL layer in the background, and glass asks JavaFX for no repaint when the app comes

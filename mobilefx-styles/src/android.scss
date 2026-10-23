@@ -138,7 +138,16 @@
   $divider-width: 1px,
   $header-height: 48px,
   $header-role: section,
-  $color-bg-selected: -color-accent-subtle
+  $color-bg-selected: -color-accent-subtle,
+  // ListItemDefaults.segmentedShapes of androidx-main: 16 dp from the sides, 2 dp between rows, 4 dp corners and
+  // 16 dp outer ones, on surfaceContainer. The subheader as much above its text as below, at the rows' text.
+  $group-inset: 16px,
+  $group-radius: 16px,
+  $group-inner-radius: 4px,
+  $group-gap: 2px,
+  $group-row-bg: -color-bg-overlay,
+  $group-spacing: 16px,
+  $group-header-gap: 16px
 );
 // PopupMenu of Material Components 1.13 (S20 Android 13, the Android 16 phone): 8 dp above the first row and below the
 // last, labels 17.5 dp from the card's side, between groups a 1 dp divider edge to edge with 4 dp each side. A

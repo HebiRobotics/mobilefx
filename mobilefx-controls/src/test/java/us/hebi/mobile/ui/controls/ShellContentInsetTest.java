@@ -160,6 +160,30 @@ public class ShellContentInsetTest {
         });
     }
 
+    // a page whose content has the style class grouped gives its bar and the fade :grouped, a plain page takes it off
+    @TestFx
+    public void groupedPageGroupsTheBarAndTheFade() {
+        FxPlatform.runAndWait(() -> {
+            var content = new ScrollPane(rows(40));
+            content.getStyleClass().add("grouped");
+            var grouped = page(content);
+            var plain = page(new ScrollPane(rows(40)));
+            var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, grouped, plain);
+            var fade = shell.lookup(".edge-fade");
+            assertTrue(grouped.getTopAppBar().getPseudoClassStates().contains(Shell.GROUPED));
+            assertTrue(fade.getPseudoClassStates().contains(Shell.GROUPED));
+
+            shell.lookup("#tab-two").executeAccessibleAction(AccessibleAction.FIRE);
+            assertFalse(plain.getTopAppBar().getPseudoClassStates().contains(Shell.GROUPED));
+            assertFalse(fade.getPseudoClassStates().contains(Shell.GROUPED), "off on the plain page");
+
+            shell.lookup("#tab-one").executeAccessibleAction(AccessibleAction.FIRE);
+            assertTrue(fade.getPseudoClassStates().contains(Shell.GROUPED), "on again");
+            shell.push(page(new ScrollPane(rows(3))));
+            assertFalse(fade.getPseudoClassStates().contains(Shell.GROUPED), "off on a pushed plain page");
+        });
+    }
+
     // the ScrollPane of a PullToRefresh area takes the inset like a bare one
     @TestFx
     public void pullToRefreshRunsOnUnderTheCapsule() {

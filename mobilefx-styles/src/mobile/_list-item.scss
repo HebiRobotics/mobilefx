@@ -32,6 +32,19 @@ $header-role: body !default;
 $header-pinned-bg: -color-bg-default !default;
 // UITableViewCell's systemGray4 highlight by default, also for the press
 $color-bg-selected: -color-base-2 !default;
+// ListGroup, rows inset from the sides with rounded outer corners: the inset, the corners at the group's top and
+// bottom and between rows, the gap between rows, the rows' fill and the air between one group and the next header
+$group-inset: 16px !default;
+$group-radius: 26px !default;
+$group-inner-radius: 0 !default;
+$group-gap: 0 !default;
+$group-row-bg: -color-bg-default !default;
+$group-spacing: 24px !default;
+// the header's colour and the air between it and its rows
+$group-header-color: -color-fg-muted !default;
+$group-header-gap: 10px !default;
+// the background of a page of groups, the style class grouped on its content, which a theme without it leaves alone
+$grouped-bg: null !default;
 
 .list-item {
   -color-list-item-bg-selected: $color-bg-selected;
@@ -157,6 +170,63 @@ $color-bg-selected: -color-base-2 !default;
     &.pinned {
       -fx-background-color: $header-pinned-bg;
     }
+  }
+}
+
+// UITableView's inset-grouped section and Compose's segmented list items: the corners follow a row's place in the
+// group, the press and the selection fill the same shape, the divider only between rows
+.list-group {
+  -fx-padding: 0 $group-inset $group-spacing $group-inset;
+
+  > .list-header {
+    -fx-min-height: 0;
+    -fx-padding: 0 $padding-x $group-header-gap $padding-x;
+    -fx-text-fill: $group-header-color;
+  }
+
+  > .rows {
+    -fx-spacing: $group-gap;
+
+    > .list-item {
+      -fx-background-color: $group-row-bg;
+      -fx-background-radius: $group-inner-radius;
+
+      &:first {
+        -fx-background-radius: $group-radius $group-radius $group-inner-radius $group-inner-radius;
+      }
+
+      &:last {
+        -fx-background-radius: $group-inner-radius $group-inner-radius $group-radius $group-radius;
+      }
+
+      &:first:last {
+        -fx-background-radius: $group-radius;
+      }
+
+      @if $ios {
+        &:last > .divider {
+          visibility: hidden;
+        }
+
+        &:active {
+          -fx-background-color: -color-list-item-bg-selected;
+        }
+      } @else {
+        > .divider {
+          visibility: hidden;
+        }
+      }
+
+      &:selected {
+        -fx-background-color: -color-list-item-bg-selected;
+      }
+    }
+  }
+}
+
+@if $grouped-bg {
+  .grouped {
+    -fx-background-color: $grouped-bg;
   }
 }
 

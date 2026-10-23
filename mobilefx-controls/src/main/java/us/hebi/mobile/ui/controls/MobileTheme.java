@@ -39,6 +39,7 @@ import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -464,6 +465,22 @@ public final class MobileTheme {
     }
 
     /**
+     * The system's time of the frame being made, on the clock of the touch samples ({@link #setSystemTouch}), for
+     * where a drag shows the finger. Takes effect at once.
+     *
+     * @param frameNanos asked on the FX thread during a pulse, 0 where unknown, null for the pulses' times, as on
+     *                   the desktop
+     */
+    public static void setSystemFrameNanos(LongSupplier frameNanos) {
+        systemFrameNanos = frameNanos;
+    }
+
+    // 0 without a source
+    static long getSystemFrameNanos() {
+        return systemFrameNanos == null ? 0 : systemFrameNanos.getAsLong();
+    }
+
+    /**
      * What a node's text is typed with, for a software keyboard that offers those keys. It is the keys the user
      * is offered, not a limit on what the node takes
      */
@@ -766,6 +783,7 @@ public final class MobileTheme {
     private static final ObjectProperty<Insets> systemSafeArea = new SimpleObjectProperty<>();
     private static double systemFontScale = 1;
     private static Supplier<TouchSamples> systemTouch;
+    private static LongSupplier systemFrameNanos;
     private static BiConsumer<Node, Keys> systemKeyboard;
     private static Consumer<Node> systemFocusWithoutKeyboard;
     private static BiFunction<FormatStyle, FormatStyle, String> systemDateTimePatterns;

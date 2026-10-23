@@ -2,6 +2,8 @@ package us.hebi.mobile.ui.controls;
 
 import javafx.animation.AnimationTimer;
 import javafx.css.PseudoClass;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Insets;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
@@ -10,10 +12,14 @@ import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.skin.ButtonSkin;
+import javafx.scene.layout.Background;
+import javafx.scene.layout.BackgroundFill;
+import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
+import javafx.scene.shape.Rectangle;
 import org.junit.jupiter.api.BeforeAll;
 
 import java.util.ArrayList;
@@ -116,6 +122,51 @@ public class RippleButtonSkinTest {
             assertInstanceOf(Ripple.class, button.getChildrenUnmodifiable().get(0));
             assertEquals(3, button.getChildrenUnmodifiable().size());
         });
+    }
+
+    @TestFx
+    public void clipFollowsEachCorner() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var ripple = new Ripple();
+            double width = 200;
+            double height = 60;
+            double[] radii = {16, 8, 4, 2};
+            ripple.cover(width, height, new Background(new BackgroundFill(Color.GRAY,
+                    new CornerRadii(radii[0], radii[1], radii[2], radii[3], false), new Insets(1))));
+            var clip = ripple.getClip();
+            assertTrue(clip.contains(width / 2, height / 2));
+            for (int corner = 0; corner < 4; corner++) {
+                // the arc cuts a corner's diagonal at 0.29 of its radius
+                double[] out = corner(corner, 1 + 0.2 * radii[corner], width, height);
+                double[] in = corner(corner, 1 + 0.4 * radii[corner], width, height);
+                assertFalse(clip.contains(out[0], out[1]), "outside corner " + corner);
+                assertTrue(clip.contains(in[0], in[1]), "inside corner " + corner);
+            }
+            assertTrue(ripple.isCache());
+        });
+    }
+
+    @TestFx
+    public void uniformClipIsARoundedRectangle() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var ripple = new Ripple();
+            ripple.cover(100, 40, new Background(new BackgroundFill(Color.GRAY, new CornerRadii(100), new Insets(1))));
+            var clip = (Rectangle) ripple.getClip();
+            assertEquals(new BoundingBox(1, 1, 98, 38), clip.getLayoutBounds());
+            assertEquals(38, clip.getArcWidth());
+            assertEquals(38, clip.getArcHeight());
+            assertTrue(ripple.isCache());
+            ripple.cover(100, 40, null);
+            assertEquals(0, clip.getArcWidth());
+            assertFalse(ripple.isCache());
+        });
+    }
+
+    // a point at this distance from both edges of a corner, clockwise from the top left
+    private static double[] corner(int corner, double distance, double width, double height) {
+        double x = corner == 0 || corner == 3 ? distance : width - distance;
+        double y = corner < 2 ? distance : height - distance;
+        return new double[]{x, y};
     }
 
     @TestFx

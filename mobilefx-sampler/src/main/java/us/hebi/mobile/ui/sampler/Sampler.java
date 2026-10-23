@@ -118,6 +118,10 @@ public class Sampler implements MobileApplication {
         var scroll = new ScrollPane(page);
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        // the bar takes a grouped page's background from the page's own content
+        if (content.getStyleClass().contains("grouped")) {
+            scroll.getStyleClass().add("grouped");
+        }
         var detail = new Page(sample.getName(), refreshing(content, page, scroll));
         detail.getTopAppBar().getActions().add(new IconButton(SWITCH_PLATFORM, () -> MobileTheme.setPlatform(
                 MobileTheme.getPlatform() == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS)));

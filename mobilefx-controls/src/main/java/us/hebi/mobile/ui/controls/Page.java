@@ -116,6 +116,12 @@ public class Page {
         this.contentInset = contentInset;
     }
 
+    // the content has the style class grouped, whose background the bar and the edge fade take on iOS
+    boolean isGrouped() {
+        var content = getContent();
+        return content != null && content.getStyleClass().contains("grouped");
+    }
+
     // of the page whose scroller it is, 0 for any other
     static double contentInset(Node scroller) {
         return scroller.getProperties().get(Page.class) instanceof Page page ? page.scrollerInset : 0;

@@ -1288,6 +1288,11 @@ $ios-safe-area-bottom: 34px !default;
   .shell .edge-fade:content-under {
     -fx-opacity: 0.9;
   }
+
+  // over a grouped page, as the bar above it
+  .shell .edge-fade:grouped {
+    -fx-background-color: linear-gradient(to bottom, -color-bg-subtle-fade, -color-bg-subtle);
+  }
 }
 
 // short screens (phones in landscape) give the list more room
@@ -1408,6 +1413,13 @@ $ios-safe-area-bottom: 34px !default;
       -fx-alignment: center-left;
     }
     @include type(title);
+  }
+
+  @if $ios {
+    // UINavigationBar takes a grouped page's background, as in Settings, also while the page scrolls under it
+    &:grouped {
+      -fx-background-color: -color-bg-subtle;
+    }
   }
 
   @if not $ios {

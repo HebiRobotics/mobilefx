@@ -12,7 +12,10 @@ import javafx.scene.Node;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Background;
+import javafx.scene.layout.BackgroundFill;
+import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
+import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
@@ -36,6 +39,7 @@ final class Ripple extends Region {
         wave.setOpacity(0);
         getChildren().add(wave);
         setClip(clip);
+        shapedClip.setPickOnBounds(false);
         setManaged(false);
         setMouseTransparent(true);
         enter.setOnFinished(event -> {
@@ -82,16 +86,29 @@ final class Ripple extends Region {
     void cover(double width, double height, Background background) {
         resizeRelocate(0, 0, width, height);
         Insets insets = Insets.EMPTY;
-        double radius = 0;
+        CornerRadii radii = CornerRadii.EMPTY;
         if (background != null && !background.getFills().isEmpty()) {
             var fill = background.getFills().get(0);
             insets = fill.getInsets();
-            var radii = fill.getRadii();
-            radius = radii.getTopLeftHorizontalRadius();
-            if (radii.isTopLeftHorizontalRadiusAsPercentage()) {
-                radius *= Math.min(width, height);
-            }
+            radii = fill.getRadii();
         }
+        if (!radii.isUniform()) {
+            // corners that differ, e.g. a grouped row's, drawn as the control draws its fill
+            var outline = new Background(new BackgroundFill(Color.BLACK, radii, insets));
+            if (!outline.equals(shapedClip.getBackground())) {
+                shapedClip.setBackground(outline);
+            }
+            shapedClip.resize(width, height);
+            setClip(shapedClip);
+            // not a plain rectangle, cached for the opacity as below
+            setCache(true);
+            return;
+        }
+        double radius = radii.getTopLeftHorizontalRadius();
+        if (radii.isTopLeftHorizontalRadiusAsPercentage()) {
+            radius *= Math.min(width, height);
+        }
+        setClip(clip);
         clip.setX(insets.getLeft());
         clip.setY(insets.getTop());
         clip.setWidth(Math.max(0, width - insets.getLeft() - insets.getRight()));
@@ -162,6 +179,7 @@ final class Ripple extends Region {
 
     private final Circle wave = new Circle();
     private final Rectangle clip = new Rectangle();
+    private final Region shapedClip = new Region();
     private double radius;
     private double fadeFrom;
     private boolean released = true;

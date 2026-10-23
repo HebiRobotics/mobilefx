@@ -1,6 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.animation.Animation;
+import javafx.animation.AnimationTimer;
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.Transition;
@@ -249,6 +250,9 @@ public class Scrolling {
         this.target = target;
         finger = new DragVelocity(horizontal ? Orientation.HORIZONTAL : Orientation.VERTICAL);
         settle = new SpringTransition(BOUNCE_PRECISION, offset -> target.move(offset - target.offset()));
+        fling.statusProperty().addListener(motionChanged);
+        bounce.statusProperty().addListener(motionChanged);
+        settle.statusProperty().addListener(motionChanged);
         scroll.getProperties().put(Scrolling.class, this);
         if (scroll instanceof Control control) {
             control.skinProperty().addListener(hideBarNow);
@@ -271,6 +275,7 @@ public class Scrolling {
         }
         scroll.getProperties().remove(Scrolling.class);
         stopKeepingTextFocus();
+        stopResampling();
         fling.stop();
         bounce.stop();
         settle.stop();
@@ -281,6 +286,8 @@ public class Scrolling {
             overscrolled = null;
         }
         cache(null);
+        fractional = false;
+        target.fractional(false);
         var bar = bar();
         if (bar != null) {
             bar.setOpacity(1);
@@ -306,11 +313,13 @@ public class Scrolling {
         bounce.stop();
         settle.stop();
         start = Double.NaN;
+        stopResampling();
         dragging = false;
         past = 0;
         if (overscroll != 0) {
             showOverscroll(0);
         }
+        moved();
     }
 
     /**
@@ -352,12 +361,16 @@ public class Scrolling {
         start = along(event);
         startAcross = across(event);
         lastY = start;
+        stopResampling();
         dragging = false;
         scrolled = wasFlinging;
         // a pull whose release never came, e.g. the app went to the background under the finger
         cancelPull();
         pressNanos = nanoTime.getAsLong();
         finger.press(pressNanos, start, event.isSynthesized());
+        touchClock = Long.MAX_VALUE;
+        sampleAges = 0;
+        sampleClock(event);
         if (wasFlinging) {
             event.consume();
         }
@@ -396,6 +409,7 @@ public class Scrolling {
             return;
         }
         double y = along(event);
+        sampleClock(event);
         if (!dragging) {
             double dy = Math.abs(y - start);
             if (dy <= Gestures.TOUCH_SLOP || dy < Math.abs(across(event) - startAcross)) {
@@ -423,10 +437,117 @@ public class Scrolling {
             lastY = y;
             showBar();
             cancelPress(event.getTarget());
+            moved();
+            startResampling();
         }
-        scrollBy(lastY - y, true);
+        if (!resampling) {
+            scrollBy(lastY - y, true);
+        }
         lastY = y;
         finger.add(nanoTime.getAsLong(), y);
+    }
+
+    // The touch clock against nanoTime's, from the newest sample at each event of the drag. Each handler runs some time
+    // after its sample, the least of these differences is the nearest to none.
+    private void sampleClock(MouseEvent event) {
+        var touch = resamples && event.isSynthesized() ? MobileTheme.getSystemTouch() : null;
+        if (touch != null && touch.nanos.length > 0) {
+            touchClock = Math.min(touchClock, nanoTime.getAsLong() - touch.nanos[touch.nanos.length - 1]);
+        }
+    }
+
+    // iOS hands the samples of a finger over as they come, not with the frames: at slow speeds a frame got none and the
+    // next two, and the content stepped 0 and 2 pixels. As Android's InputConsumer does for every app, the frames move it
+    // to where the finger was a little before each, from the drag's start on, the mouse events only keep count.
+    private void startResampling() {
+        var touch = touchClock != Long.MAX_VALUE ? MobileTheme.getSystemTouch() : null;
+        if (touch == null || touch.nanos.length == 0) {
+            return;
+        }
+        shown = fingerAt(touch, touchNanos(nanoTime.getAsLong()), RESAMPLE_LATENCY);
+        resampling = true;
+        resample.start();
+    }
+
+    private void stopResampling() {
+        if (resampling) {
+            resampling = false;
+            resample.stop();
+        }
+    }
+
+    /**
+     * Moves the content to where the finger was a little before the frame, while the frames move it
+     *
+     * @param nanos of the frame, on the clock of {@link #nanoTime}
+     */
+    void frame(long nanos) {
+        var touch = resampling ? MobileTheme.getSystemTouch() : null;
+        if (touch == null || touch.nanos.length == 0) {
+            return;
+        }
+        double at = fingerAt(touch, touchNanos(nanos), resampleLatency(touch));
+        scrollBy(shown - at, true);
+        shown = at;
+    }
+
+    // [ns] on the touch clock: the system's time of the frame, which the start of a pulse wobbles against, else the time
+    // through touchClock
+    private long touchNanos(long nanos) {
+        long frame = MobileTheme.getSystemFrameNanos();
+        return frame != 0 ? frame : nanos - touchClock;
+    }
+
+    // [ns] before the system's frame time that the frame shows the finger: the least age of the newest sample in the last
+    // frames and RESAMPLE_MARGIN. On iOS 27 (iPhone 14 Pro) it was 12 to 15 ms old in every frame, so Android's 5 ms
+    // predicted 7 to 10 ms in each and a frame whose sample came late stood still. Without the frame times RESAMPLE_LATENCY.
+    private long resampleLatency(TouchSamples touch) {
+        long frame = MobileTheme.getSystemFrameNanos();
+        if (frame == 0) {
+            return RESAMPLE_LATENCY;
+        }
+        sampleAge[sampleAges++ % sampleAge.length] = frame - touch.nanos[touch.nanos.length - 1];
+        if (sampleAges == 2 * sampleAge.length) {
+            sampleAges = sampleAge.length;
+        }
+        long least = Long.MAX_VALUE;
+        for (int i = Math.min(sampleAges, sampleAge.length) - 1; i >= 0; i--) {
+            least = Math.min(least, sampleAge[i]);
+        }
+        return least + RESAMPLE_MARGIN;
+    }
+
+    /**
+     * InputConsumer::resampleTouchState: the finger at the latency before the time, between the two samples around
+     * it, or past the newest along the last two by RESAMPLE_MAX_PREDICTION at most. Not by half their gap as Android,
+     * which a frame without a sample of a 120 Hz finger would outrun.
+     *
+     * @param nanos   on the clock of the touch samples
+     * @param latency [ns]
+     * @return [scene px] along the axis
+     */
+    private double fingerAt(TouchSamples touch, long nanos, long latency) {
+        long[] times = touch.nanos;
+        double[] positions = horizontal ? touch.x : touch.y;
+        long at = nanos - latency;
+        int i = times.length - 1;
+        while (i > 0 && times[i] > at) {
+            i--;
+        }
+        if (times[i] > at) {
+            return positions[0];
+        }
+        if (i < times.length - 1) {
+            long delta = times[i + 1] - times[i];
+            return delta < RESAMPLE_MIN_DELTA ? positions[i]
+                    : positions[i] + (positions[i + 1] - positions[i]) * (at - times[i]) / delta;
+        }
+        long delta = i > 0 ? times[i] - times[i - 1] : 0;
+        if (delta < RESAMPLE_MIN_DELTA || delta > RESAMPLE_MAX_DELTA) {
+            return positions[i];
+        }
+        long until = Math.min(at, times[i] + RESAMPLE_MAX_PREDICTION);
+        return positions[i] + (positions[i] - positions[i - 1]) * (until - times[i]) / delta;
     }
 
     private void released(MouseEvent event) {
@@ -450,6 +571,14 @@ public class Scrolling {
             return;
         }
         dragging = false;
+        if (resampling) {
+            stopResampling();
+            // the way the frames had left to the last sample
+            var touch = MobileTheme.getSystemTouch();
+            if (touch != null && touch.nanos.length > 0) {
+                scrollBy(shown - (horizontal ? touch.x : touch.y)[touch.nanos.length - 1], true);
+            }
+        }
         // [px/s] of the content, positive when scrolling down
         double velocity = -finger.lift(nanoTime.getAsLong(), android ? Motion.Style.ANDROID : Motion.Style.IOS);
         if (letGo(velocity)) {
@@ -602,6 +731,17 @@ public class Scrolling {
                 || settle.getStatus() == Animation.Status.RUNNING || overscroll != 0;
     }
 
+    // While it moves the content goes by fractions of a pixel, as Flutter's and Compose's offsets do: rounded to whole
+    // ones a slow fling's tail stepped 0 or 1 device pixel a frame unevenly (iPhone 14 Pro). At rest it snaps again.
+    private void moved() {
+        boolean moving = dragging || fling.getStatus() == Animation.Status.RUNNING
+                || bounce.getStatus() == Animation.Status.RUNNING || settle.getStatus() == Animation.Status.RUNNING;
+        if (moving != fractional) {
+            fractional = moving;
+            target.fractional(moving);
+        }
+    }
+
     // a nested one that cannot move passes the drag up, like a UIScrollView in a scrolling one
     private boolean leavesDragToOuter() {
         if (target.overflows()) {
@@ -649,6 +789,7 @@ public class Scrolling {
         cancelPull();
         settleOverscroll(0);
         if (dragging) {
+            stopResampling();
             dragging = false;
             rest(0);
             hideBar.start(BAR_VISIBLE_AFTER);
@@ -1144,6 +1285,9 @@ public class Scrolling {
         // -mobile-motion from the theme's skin, null without one
         Motion.Style motion();
 
+        // placed by fractions of a pixel while it moves and on whole ones again at rest, see moved
+        void fractional(boolean on);
+
         void dispose();
 
     }
@@ -1216,6 +1360,13 @@ public class Scrolling {
         @Override
         public Motion.Style motion() {
             return scroll.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getMotion() : null;
+        }
+
+        @Override
+        public void fractional(boolean on) {
+            if (scroll.getSkin() instanceof ScrollingScrollPaneSkin skin) {
+                skin.setFractional(on);
+            }
         }
 
         @Override
@@ -1310,6 +1461,11 @@ public class Scrolling {
         }
 
         @Override
+        public void fractional(boolean on) {
+            flow.setFractional(on);
+        }
+
+        @Override
         public void dispose() {
         }
 
@@ -1369,6 +1525,11 @@ public class Scrolling {
             return null;
         }
 
+        // MenuRows places its rows itself
+        @Override
+        public void fractional(boolean on) {
+        }
+
         @Override
         public void dispose() {
         }
@@ -1380,11 +1541,20 @@ public class Scrolling {
     private final Region scroll;
     private final boolean horizontal;
     private final Target target;
-    private final EventHandler<MouseEvent> onPressed = this::pressed;
+    private final EventHandler<MouseEvent> onPressed = event -> {
+        pressed(event);
+        moved();
+    };
     private final EventHandler<MouseEvent> onDragged = this::dragged;
-    private final EventHandler<MouseEvent> onReleased = this::released;
+    private final EventHandler<MouseEvent> onReleased = event -> {
+        released(event);
+        moved();
+    };
     private final EventHandler<MouseEvent> onEntered = this::entered;
-    private final EventHandler<Event> onCanceled = event -> canceled();
+    private final EventHandler<Event> onCanceled = event -> {
+        canceled();
+        moved();
+    };
     private final EventHandler<MouseEvent> keepFocus = event -> {
         stopKeepingTextFocus();
         event.consume();
@@ -1398,6 +1568,7 @@ public class Scrolling {
         }
     };
     private final InvalidationListener hideBarNow = obs -> hideBars();
+    private final InvalidationListener motionChanged = obs -> moved();
     // package-private for the tests, which play them by hand
     final Coast fling = new Coast();
     final SpringTransition bounce = new SpringTransition(BOUNCE_PRECISION, this::bounced);
@@ -1410,6 +1581,23 @@ public class Scrolling {
     private final DragVelocity finger;
     // the ControlClock's, a test's own clock in its place
     LongSupplier nanoTime = ControlClock::nanos;
+    // the system's samples of a finger come out of phase with the frames, see startResampling, a test's choice in its place
+    boolean resamples = MobileOs.current() == MobileOs.IOS;
+    private boolean resampling;
+    private final AnimationTimer resample = new AnimationTimer() {
+        @Override
+        public void handle(long now) {
+            frame(now);
+        }
+    };
+    // [ns] from the touch clock to nanoTime's, see sampleClock
+    private long touchClock;
+    // [ns] of the newest sample before the frame times of the drag's last frames, and how many were written, see
+    // resampleLatency
+    private final long[] sampleAge = new long[8];
+    private int sampleAges;
+    // [scene px] of the resampled finger that the content shows
+    private double shown;
     private long pressNanos;
     private ScrollBar bar;
     private Skin<?> barSkin;
@@ -1440,6 +1628,8 @@ public class Scrolling {
     // see asTextField
     private boolean textField;
     private boolean dragging;
+    // the content's place goes by fractions of a pixel, see moved
+    private boolean fractional;
     private boolean scrolled;
     private boolean canceling;
     // the pane's child that ends a press beside a focused text, see keepTextFocus
@@ -1450,6 +1640,13 @@ public class Scrolling {
     // of the finger: UIScrollView's way followed its speed up to the 7766 pt/s that were measured, no cap seen.
     private static final double MAX_FLING = 8000;
     private static final double TAP_STOPS_FLING = 100;
+    // [ns] AOSP InputConsumer's RESAMPLE_LATENCY, RESAMPLE_MIN_DELTA, RESAMPLE_MAX_DELTA and RESAMPLE_MAX_PREDICTION
+    private static final long RESAMPLE_LATENCY = 5_000_000;
+    private static final long RESAMPLE_MIN_DELTA = 2_000_000;
+    private static final long RESAMPLE_MAX_DELTA = 20_000_000;
+    private static final long RESAMPLE_MAX_PREDICTION = 8_000_000;
+    // [ns] past the newest sample's least age on the system's frame times, see resampleLatency
+    private static final long RESAMPLE_MARGIN = 3_000_000;
     private static final Duration BAR_FADE_IN = Motion.SHORT;
     private static final Duration BAR_FADE_OUT = Motion.LONG;
     private static final Duration BAR_VISIBLE_AFTER = Duration.millis(600);

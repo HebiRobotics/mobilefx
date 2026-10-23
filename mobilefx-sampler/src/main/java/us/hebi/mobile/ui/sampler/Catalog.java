@@ -5,8 +5,8 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
 import us.hebi.mobile.ui.controls.EmptyState;
 import us.hebi.mobile.ui.controls.Icons;
+import us.hebi.mobile.ui.controls.ListGroup;
 import us.hebi.mobile.ui.controls.ListItem;
-import us.hebi.mobile.ui.controls.ListSection;
 import us.hebi.mobile.ui.controls.Page;
 import us.hebi.mobile.ui.controls.SearchBar;
 import us.hebi.mobile.ui.controls.TopAppBar;
@@ -17,7 +17,7 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
- * The sampler's pages as Compose's Material Catalog lists its components: a section per group, a row per page that
+ * The sampler's pages as Compose's Material Catalog lists its components: a list group per group, a row per page that
  * names what it shows, and a search over both
  *
  * @author Florian Enner
@@ -33,6 +33,7 @@ final class Catalog extends Page {
         var results = new ScrollPane(matches);
         results.setFitToWidth(true);
         results.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        results.getStyleClass().add("grouped");
         search.setPromptText("Search " + title.toLowerCase(Locale.ROOT));
         search.setResults(results);
         search.textProperty().addListener(obs -> match());
@@ -42,6 +43,7 @@ final class Catalog extends Page {
         scroll = new ScrollPane(rows);
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.getStyleClass().add("grouped");
     }
 
     // by name and by what the page shows, a group's title only above a match
@@ -58,11 +60,11 @@ final class Catalog extends Page {
     }
 
     private void add(VBox rows, List<SamplerPage> pages) {
-        String group = null;
+        ListGroup group = null;
         for (SamplerPage page : pages) {
-            if (!page.getGroup().equals(group)) {
-                group = page.getGroup();
-                rows.getChildren().add(new ListSection(group));
+            if (group == null || !page.getGroup().equals(group.getHeader())) {
+                group = new ListGroup(page.getGroup());
+                rows.getChildren().add(group);
             }
             var row = new ListItem();
             row.setLeading(CatalogIcons.tile(page));
@@ -73,7 +75,7 @@ final class Catalog extends Page {
                 search.setExpanded(false);
                 onOpen.accept(page);
             });
-            rows.getChildren().add(row);
+            group.getRows().add(row);
         }
     }
 

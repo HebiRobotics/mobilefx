@@ -205,6 +205,7 @@ Text {
   -color-fg-emphasis: #ffffff;
   -color-bg-default: #ffffff;
   -color-bg-fade: rgba(255, 255, 255, 0);
+  -color-bg-subtle-fade: rgba(242, 242, 247, 0);
   -color-bg-overlay: #ffffff;
   -color-bg-subtle: #f2f2f7;
   -color-bg-inset: #e9e9ee;
@@ -355,6 +356,7 @@ Text {
     -color-fg-subtle: #8e8e93;
     -color-bg-default: #1c1c1e;
     -color-bg-fade: rgba(28, 28, 30, 0);
+    -color-bg-subtle-fade: rgba(0, 0, 0, 0);
     -color-bg-overlay: #2c2c2e;
     -color-bg-subtle: #000000;
     -color-bg-inset: #2c2c2e;
@@ -6161,6 +6163,10 @@ Text {
   -fx-opacity: 0.9;
 }
 
+.shell .edge-fade:grouped {
+  -fx-background-color: linear-gradient(to bottom, -color-bg-subtle-fade, -color-bg-subtle);
+}
+
 .shell:compact .tab-bar .tab {
   -fx-min-height: 44px;
   -fx-padding: 2px 0 0 0;
@@ -6255,6 +6261,9 @@ Text {
   -fx-font-size: 17px;
 }
 
+.top-app-bar:grouped {
+  -fx-background-color: -color-bg-subtle;
+}
 .top-app-bar:contextual {
   -fx-background-color: -color-accent-emphasis;
 }
@@ -6930,6 +6939,44 @@ Text {
 }
 
 .list-header.pinned {
+  -fx-background-color: -color-bg-subtle;
+}
+
+.list-group {
+  -fx-padding: 0 16px 24px 16px;
+}
+.list-group > .list-header {
+  -fx-min-height: 0;
+  -fx-padding: 0 16px 10px 16px;
+  -fx-text-fill: -color-fg-subtle;
+}
+.list-group > .rows {
+  -fx-spacing: 0;
+}
+.list-group > .rows > .list-item {
+  -fx-background-color: -color-bg-default;
+  -fx-background-radius: 0;
+}
+.list-group > .rows > .list-item:first {
+  -fx-background-radius: 26px 26px 0 0;
+}
+.list-group > .rows > .list-item:last {
+  -fx-background-radius: 0 0 26px 26px;
+}
+.list-group > .rows > .list-item:first:last {
+  -fx-background-radius: 26px;
+}
+.list-group > .rows > .list-item:last > .divider {
+  visibility: hidden;
+}
+.list-group > .rows > .list-item:active {
+  -fx-background-color: -color-list-item-bg-selected;
+}
+.list-group > .rows > .list-item:selected {
+  -fx-background-color: -color-list-item-bg-selected;
+}
+
+.grouped {
   -fx-background-color: -color-bg-subtle;
 }
 

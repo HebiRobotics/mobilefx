@@ -1,0 +1,140 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.css.PseudoClass;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.layout.CornerRadii;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import org.junit.jupiter.api.BeforeAll;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * ListGroup's rows know their place, first and last, also after rows come and go, the outer corners and the gaps
+ * of the platform follow it, and its header shows only with a text
+ *
+ * @author Florian Enner
+ * @since 23 Oct 2026
+ */
+public class ListGroupTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @TestFx
+    public void firstAndLast() {
+        var one = row("One");
+        var two = row("Two");
+        var three = row("Three");
+        var group = new ListGroup("Group", one);
+        assertPlaces(group, "both");
+
+        group.getRows().add(two);
+        assertPlaces(group, "first", "last");
+
+        group.getRows().add(three);
+        assertPlaces(group, "first", "none", "last");
+
+        group.getRows().remove(two);
+        assertPlaces(group, "first", "last");
+        assertPlace(two, "none");
+
+        group.getRows().remove(three);
+        assertPlaces(group, "both");
+        assertPlace(three, "none");
+
+        group.getRows().addFirst(three);
+        assertPlaces(group, "first", "last");
+        assertEquals(List.of(three, one), group.getRows());
+    }
+
+    @TestFx
+    public void header() {
+        var group = new ListGroup();
+        var header = (ListSection) group.lookup(".list-header");
+        assertNull(group.getHeader());
+        assertFalse(header.isVisible());
+        assertFalse(header.isManaged());
+
+        group.setHeader("Look");
+        assertTrue(header.isVisible());
+        assertTrue(header.isManaged());
+        assertEquals("Look", header.getText());
+
+        group.setHeader("");
+        assertFalse(header.isVisible());
+        assertFalse(header.isManaged());
+
+        assertEquals(List.of("list-header", "rows"), group.getChildrenUnmodifiable().stream()
+                .map(node -> node.getStyleClass().getLast()).toList());
+        assertTrue(new ListGroup("Motion").lookup(".list-header").isVisible());
+    }
+
+    // iOS's 26 pt outer corners without a gap, Compose's 16 dp outer and 4 dp inner corners 2 dp apart
+    @TestFx
+    public void corners() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            boolean ios = platform == MobileOs.IOS;
+            var first = row("First");
+            var middle = row("Middle");
+            var last = row("Last");
+            var group = new ListGroup("Group", first, middle, last);
+            layOut(platform, group);
+            double outer = ios ? 26 : 16;
+            double inner = ios ? 0 : 4;
+            assertCorners(first, outer, inner, platform);
+            assertCorners(middle, inner, inner, platform);
+            assertCorners(last, inner, outer, platform);
+            assertEquals(16, first.localToScene(0, 0).getX(), 0.5, platform.name());
+            assertEquals(393 - 16, first.localToScene(first.getWidth(), 0).getX(), 0.5, platform.name());
+            assertEquals(ios ? 0 : 2, middle.getBoundsInParent().getMinY() - first.getBoundsInParent().getMaxY(), 0.5, platform.name());
+            assertEquals(ios, first.lookup(".divider").isVisible(), platform.name() + " between rows on iOS only");
+            assertFalse(last.lookup(".divider").isVisible(), platform.name() + " none under the last row");
+        }
+    }
+
+    private static void layOut(MobileOs platform, ListGroup group) {
+        var root = new StackPane(group);
+        var scene = new Scene(root, 393, 400);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        root.applyCss();
+        root.layout();
+    }
+
+    private static void assertCorners(Region row, double top, double bottom, MobileOs platform) {
+        CornerRadii radii = row.getBackground().getFills().getFirst().getRadii();
+        assertEquals(top, radii.getTopLeftHorizontalRadius(), platform + " " + row);
+        assertEquals(top, radii.getTopRightHorizontalRadius(), platform + " " + row);
+        assertEquals(bottom, radii.getBottomLeftHorizontalRadius(), platform + " " + row);
+        assertEquals(bottom, radii.getBottomRightHorizontalRadius(), platform + " " + row);
+    }
+
+    private static void assertPlaces(ListGroup group, String... places) {
+        assertEquals(places.length, group.getRows().size());
+        for (int i = 0; i < places.length; i++) {
+            assertPlace(group.getRows().get(i), places[i]);
+        }
+    }
+
+    // first, last, both or none
+    private static void assertPlace(Node row, String place) {
+        boolean first = row.getPseudoClassStates().contains(FIRST);
+        boolean last = row.getPseudoClassStates().contains(LAST);
+        assertEquals(place, first && last ? "both" : first ? "first" : last ? "last" : "none", row.toString());
+    }
+
+    private static ListItem row(String title) {
+        var row = new ListItem();
+        row.setTitle(title);
+        return row;
+    }
+
+    private static final PseudoClass FIRST = PseudoClass.getPseudoClass("first");
+    private static final PseudoClass LAST = PseudoClass.getPseudoClass("last");
+
+}

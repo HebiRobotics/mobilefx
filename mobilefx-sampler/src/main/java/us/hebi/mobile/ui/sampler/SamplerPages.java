@@ -81,6 +81,7 @@ import us.hebi.mobile.ui.controls.Icons;
 import us.hebi.mobile.ui.controls.InputChip;
 import us.hebi.mobile.ui.controls.InputMasks;
 import us.hebi.mobile.ui.controls.Joystick;
+import us.hebi.mobile.ui.controls.ListGroup;
 import us.hebi.mobile.ui.controls.ListItem;
 import us.hebi.mobile.ui.controls.ListSection;
 import us.hebi.mobile.ui.controls.MobileRoot;
@@ -227,14 +228,15 @@ public class SamplerPages {
             open.setOnAction(event -> openDemo(open));
             var top = new VBox(16, about, open);
             top.setPadding(new Insets(16));
-            var page = new VBox(top, new ListSection("Try"));
+            var steps = new ListGroup("Try");
             for (String step : tries) {
                 var row = new ListItem(false);
                 row.setTitle(step);
                 row.getTitleLabel().setWrapText(true);
-                page.getChildren().add(row);
+                steps.getRows().add(row);
             }
-            page.getStyleClass().add("page");
+            var page = new VBox(top, steps);
+            page.getStyleClass().addAll("page", "grouped");
             return page;
         }
 
@@ -1182,12 +1184,11 @@ public class SamplerPages {
         return content;
     }
 
-    // The first page's FAB is the last action of the top bar on iOS, the menu button opens the drawer. Its last
-    // row pushes a page, which iOS's swipe from the left edge leaves, the row before it opens an action sheet
-    // without a source and the button in its bar one from the button. As an app's, its overlays show on the root
-    // of the window.
+    // The first page's FAB is the last action of the top bar on iOS. Its last row pushes a page, which iOS's swipe
+    // from the left edge leaves, the row before it opens an action sheet without a source and the button in its bar
+    // one from the button. As an app's, its overlays show on the root of the window.
     private static Shell shell() {
-        var shell = sampleShell(true);
+        var shell = sampleShell(true, false);
         var first = (SamplePage) shell.getCurrentPage();
         var centered = listItem("Action sheet without a source", null, ListItem.Accessory.NONE);
         centered.gestures().onTap(() -> actionSheet().showCentered(shell));
@@ -1210,13 +1211,13 @@ public class SamplerPages {
     }
 
     private static Shell navigationDrawer() {
-        var shell = sampleShell(false);
+        var shell = sampleShell(false, true);
         return opening(shell, shell::openDrawer);
     }
 
     // A sheet with a medium and a large detent, open at the medium one for the snapshots, and a row that opens it again
     private static Shell sheetDetents() {
-        var shell = sampleShell(false);
+        var shell = sampleShell(false, false);
         var open = listItem("Sheet with two detents", null, ListItem.Accessory.NONE);
         open.gestures().onTap(() -> detentSheet().show(shell));
         ((SamplePage) shell.getCurrentPage()).content.getChildren().add(open);
@@ -1235,7 +1236,7 @@ public class SamplerPages {
 
     // open for the snapshots, and a row that opens it again
     private static Shell sideSheet() {
-        var shell = sampleShell(false);
+        var shell = sampleShell(false, false);
         var open = listItem("Side sheet", null, ListItem.Accessory.NONE);
         open.gestures().onTap(() -> filtersSheet().show(shell));
         ((SamplePage) shell.getCurrentPage()).content.getChildren().add(open);
@@ -1296,11 +1297,11 @@ public class SamplerPages {
 
     // the tabs on Material's navigation rail with the FAB on top on a tablet, iOS keeps its tab bar
     private static Shell wideShell() {
-        return sampleShell(false);
+        return sampleShell(false, false);
     }
 
-    // badges: a dot on the first tab and a count on the second
-    private static Shell sampleShell(boolean badges) {
+    // badges: a dot on the first tab and a count on the second, drawer: a menu button that opens a navigation drawer
+    private static Shell sampleShell(boolean badges, boolean drawer) {
         var first = new SamplePage("First");
         first.setFab(new FloatingActionButton(Icons.ADD, () -> {
         }));
@@ -1311,13 +1312,15 @@ public class SamplerPages {
             firstTab.setBadge("");
             secondTab.setBadge("3");
         }
-        var drawer = new NavigationDrawer("Sampler")
-                .addItem("First", Icons.CHECK, () -> shell.select(firstTab))
-                .addItem("Second", Icons.REFRESH, () -> shell.select(secondTab));
-        drawer.setSelected(shell.getSelectedTab().getName());
-        // also after a tap on a tab
-        shell.selectedTabProperty().addListener((obs, old, tab) -> drawer.setSelected(tab.getName()));
-        shell.setDrawer(drawer);
+        if (drawer) {
+            var menu = new NavigationDrawer("Sampler")
+                    .addItem("First", Icons.CHECK, () -> shell.select(firstTab))
+                    .addItem("Second", Icons.REFRESH, () -> shell.select(secondTab));
+            menu.setSelected(shell.getSelectedTab().getName());
+            // also after a tap on a tab
+            shell.selectedTabProperty().addListener((obs, old, tab) -> menu.setSelected(tab.getName()));
+            shell.setDrawer(menu);
+        }
         return shell;
     }
 

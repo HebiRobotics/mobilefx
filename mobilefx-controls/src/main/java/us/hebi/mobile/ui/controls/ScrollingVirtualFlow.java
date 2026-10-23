@@ -115,6 +115,38 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
         return motion.get();
     }
 
+    /**
+     * @param on whether the cells go by fractions of a pixel, while a finger or a fling moves them. Off puts them on
+     *           whole ones again, which VirtualFlow's layout skips for a position it laid out
+     *           already.
+     */
+    void setFractional(boolean on) {
+        if (fractional == on) {
+            return;
+        }
+        fractional = on;
+        if (!on) {
+            for (var cell : ((Group) getSheet()).getChildren()) {
+                if (isVertical()) {
+                    cell.setLayoutY(snapSpaceY(cell.getLayoutY()));
+                } else {
+                    cell.setLayoutX(snapSpaceX(cell.getLayoutX()));
+                }
+            }
+        }
+    }
+
+    // VirtualFlow.positionCell places the cells with these
+    @Override
+    public double snapSpaceX(double value) {
+        return fractional ? value : super.snapSpaceX(value);
+    }
+
+    @Override
+    public double snapSpaceY(double value) {
+        return fractional ? value : super.snapSpaceY(value);
+    }
+
     // the group of cells inside the clipped container
     Node getSheet() {
         if (sheet == null) {
@@ -136,6 +168,7 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     private double endInset;
     // in place of the clipped container's own, taller by the inset
     private Rectangle clip;
+    private boolean fractional;
     private final List<T> below = new ArrayList<>();
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
 

@@ -195,8 +195,9 @@ public class Motion {
     // a flung page: UIScrollView's time constant and end speed [px/s], measured on a UITableView as the same from
     // 304 to 7766 pt/s
     static final Fling SCROLL_DECAY = Fling.decay(0.4995, 10);
-    // [px/s] a slower release does not fling, measured on a UITableView as between 250 and 304 pt/s
-    static final double SCROLL_DECAY_MIN = 300;
+    // [px/s] a slower release does not fling: Flutter's for iOS, picked by hand on the iPhone 14 Pro over CMP's 167 and
+    // the 250 to 304 pt/s measured on a UITableView, with which slow strokes stopped dead
+    static final double SCROLL_DECAY_MIN = 100;
     // a banner in and out from the top edge, not measured
     static final Spring BANNER = new Spring(0.40, 0.85);
     // UISearchController's presentation and dismissal: the field, the page under it, the large title and the bar

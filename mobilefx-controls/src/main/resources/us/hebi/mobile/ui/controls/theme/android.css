@@ -7016,6 +7016,37 @@ Text {
   -fx-background-color: -color-bg-default;
 }
 
+.list-group {
+  -fx-padding: 0 16px 16px 16px;
+}
+.list-group > .list-header {
+  -fx-min-height: 0;
+  -fx-padding: 0 16px 16px 16px;
+  -fx-text-fill: -color-fg-muted;
+}
+.list-group > .rows {
+  -fx-spacing: 2px;
+}
+.list-group > .rows > .list-item {
+  -fx-background-color: -color-bg-overlay;
+  -fx-background-radius: 4px;
+}
+.list-group > .rows > .list-item:first {
+  -fx-background-radius: 16px 16px 4px 4px;
+}
+.list-group > .rows > .list-item:last {
+  -fx-background-radius: 4px 4px 16px 16px;
+}
+.list-group > .rows > .list-item:first:last {
+  -fx-background-radius: 16px;
+}
+.list-group > .rows > .list-item > .divider {
+  visibility: hidden;
+}
+.list-group > .rows > .list-item:selected {
+  -fx-background-color: -color-list-item-bg-selected;
+}
+
 .list-item {
   transition: -fx-background-color 200ms ease-out;
 }

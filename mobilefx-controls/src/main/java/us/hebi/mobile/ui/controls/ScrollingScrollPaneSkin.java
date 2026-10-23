@@ -184,7 +184,31 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     // the content's height by the same measure, rounded to a pixel, against a height with the horizontal bar's
     private boolean overflowsDown(double height) {
         var bar = getVerticalScrollBar();
-        return overflows(bar) && snapPositionY(viewport().getHeight() / (bar.getVisibleAmount() * (bar.getMax() - bar.getMin()))) > height;
+        return overflows(bar) && getSkinnable().snapPositionY(viewport().getHeight() / (bar.getVisibleAmount() * (bar.getMax() - bar.getMin()))) > height;
+    }
+
+    /**
+     * @param on whether the content goes by fractions of a pixel, while a finger or a fling moves it. Off lays it out on
+     *           whole ones again.
+     */
+    void setFractional(boolean on) {
+        if (fractional != on) {
+            fractional = on;
+            if (!on) {
+                getSkinnable().requestLayout();
+            }
+        }
+    }
+
+    // ScrollPaneSkin.updatePosX and updatePosY place the content with these
+    @Override
+    protected double snapPositionX(double value) {
+        return fractional ? value : super.snapPositionX(value);
+    }
+
+    @Override
+    protected double snapPositionY(double value) {
+        return fractional ? value : super.snapPositionY(value);
     }
 
     @Override
@@ -200,6 +224,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     private final StickyHeader sticky = new StickyHeader();
     // [px] see setAbove
     private double above;
+    private boolean fractional;
     // the phones, where the stock skin hides its bars
     private final boolean touch = Platform.isSupported(ConditionalFeature.INPUT_TOUCH);
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);

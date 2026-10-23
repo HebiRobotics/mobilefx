@@ -137,6 +137,7 @@ class Chrome {
             bottomBar.arrange(!material);
         }
         followEdge(Shell.scroller(Shell.bottomPane(page).getScroller()));
+        edgeFade.pseudoClassStateChanged(Shell.GROUPED, Shell.bottomPane(page).isGrouped());
 
         var insets = shell.getAppliedSafeArea();
         boolean none = insets == null || insets.equals(Insets.EMPTY);

@@ -29,6 +29,7 @@ $light: map.merge(map.merge(map.merge(map.merge((
   fg-emphasis: #ffffff,
   bg-default: #ffffff, // secondarySystemGroupedBackground
   bg-fade: rgba(255, 255, 255, 0), // bg-default, clear, where the fade under a floating bar starts
+  bg-subtle-fade: rgba(242, 242, 247, 0), // bg-subtle, clear, the same over a grouped page
   bg-overlay: #ffffff,
   bg-subtle: #f2f2f7, // systemGroupedBackground
   bg-inset: #e9e9ee,
@@ -80,6 +81,7 @@ $dark: map.merge((
   fg-subtle: #8e8e93,
   bg-default: #1c1c1e, // secondarySystemGroupedBackground
   bg-fade: rgba(28, 28, 30, 0),
+  bg-subtle-fade: rgba(0, 0, 0, 0),
   bg-overlay: #2c2c2e,
   bg-subtle: #000000, // systemGroupedBackground
   bg-inset: #2c2c2e,

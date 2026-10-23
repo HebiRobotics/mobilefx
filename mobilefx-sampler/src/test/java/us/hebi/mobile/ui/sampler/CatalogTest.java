@@ -18,8 +18,8 @@ import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.EmptyState;
 import us.hebi.mobile.ui.controls.FxPlatform;
 import us.hebi.mobile.ui.controls.ListDetailPage;
+import us.hebi.mobile.ui.controls.ListGroup;
 import us.hebi.mobile.ui.controls.ListItem;
-import us.hebi.mobile.ui.controls.ListSection;
 import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
@@ -240,28 +240,32 @@ public class CatalogTest {
     }
 
     private static void open(Catalog catalog, String name) {
-        FxPlatform.runAndWait(() -> rows(catalog).getChildren().stream()
-                .filter(row -> row instanceof ListItem item && name.equals(item.getTitle()))
+        FxPlatform.runAndWait(() -> items(rows(catalog)).stream()
+                .filter(row -> name.equals(row.getTitle()))
                 .findFirst().orElseThrow().fireEvent(new ActionEvent()));
     }
 
     // in the scroll pane, below the large title and the search bar that the app bar puts above them
     private static VBox rows(Catalog catalog) {
-        return (VBox) catalog.getContent().lookup(".list-item").getParent();
+        return (VBox) catalog.getContent().lookup(".list-group").getParent();
     }
 
     private static List<ListItem> items(VBox rows) {
-        return rows.getChildren().stream().filter(ListItem.class::isInstance).map(ListItem.class::cast).toList();
+        return rows.getChildren().stream().filter(ListGroup.class::isInstance).flatMap(group -> ((ListGroup) group).getRows().stream())
+                .filter(ListItem.class::isInstance).map(ListItem.class::cast).toList();
     }
 
-    // a section's title after a #, a row's title and subtitle
+    // a group's header after a #, a row's title and subtitle
     private static List<String> lines(VBox rows) {
         var lines = new ArrayList<String>();
         for (Node node : rows.getChildren()) {
-            if (node instanceof ListSection section) {
-                lines.add("# " + section.getText());
-            } else if (node instanceof ListItem row) {
-                lines.add(row.getTitle() + " - " + row.getSubtitle());
+            if (node instanceof ListGroup group) {
+                lines.add("# " + group.getHeader());
+                for (Node row : group.getRows()) {
+                    if (row instanceof ListItem item) {
+                        lines.add(item.getTitle() + " - " + item.getSubtitle());
+                    }
+                }
             }
         }
         return lines;

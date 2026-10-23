@@ -56,6 +56,9 @@ public final class MobileFxApplication extends Application {
             var touch = MobileFxPlatform.getTouch();
             return new TouchSamples(touch.liftNanos(), touch.nanos(), touch.x(), touch.y());
         });
+        if (MobilePlatform.isIos()) {
+            MobileTheme.setSystemFrameNanos(MobileFxPlatform::getFrameNanos);
+        }
         MobileTheme.setSystemKeyboard(MobileFxPlatform::setKeyboardType);
         MobileTheme.setSystemFocusWithoutKeyboard(MobileFxPlatform::focusWithoutKeyboard);
         MobileTheme.setSystemDateTimePatterns(MobilePlatform::getDateTimePattern);

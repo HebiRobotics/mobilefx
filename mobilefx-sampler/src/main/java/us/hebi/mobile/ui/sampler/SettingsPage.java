@@ -8,8 +8,8 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import us.hebi.mobile.ui.controls.BottomSheet;
+import us.hebi.mobile.ui.controls.ListGroup;
 import us.hebi.mobile.ui.controls.ListItem;
-import us.hebi.mobile.ui.controls.ListSection;
 import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileTheme;
 import us.hebi.mobile.ui.controls.MobileTheme.AndroidMotion;
@@ -41,23 +41,22 @@ final class SettingsPage extends Page {
         super("Settings");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         var rows = new VBox(
-                new ListSection("Look"),
-                choices("Platform", MobileTheme.platformProperty(), MobileTheme::setPlatform, List.of(MobileOs.IOS, MobileOs.ANDROID), "iOS", "Android"),
-                choices("Appearance", MobileTheme.appearanceProperty(), MobileTheme.appearanceProperty()::set,
-                        List.of(Appearance.SYSTEM, Appearance.LIGHT, Appearance.DARK), "System", "Light", "Dark"),
-                choices("Accent", MobileTheme.accentProperty(), MobileTheme::setAccent, Arrays.asList(null, FIELD_ORANGE), "Stock", "Field Orange"),
-                new ListSection("Motion"),
-                choices("Animations", MobileTheme.animationsProperty(), MobileTheme.animationsProperty()::set, List.of(Animations.SYSTEM,
-                        Animations.FULL, Animations.REDUCED, Animations.CROSS_FADE, Animations.OFF), "System", "Full", "Reduced", "Cross-fade", "Off"),
-                choices("Android motion", MobileTheme.androidMotionProperty(), MobileTheme.androidMotionProperty()::set,
-                        List.of(AndroidMotion.STANDARD, AndroidMotion.EXPRESSIVE, AndroidMotion.VIEWS), "Standard", "Expressive", "Views"),
-                new ListSection("Debug"),
-                frameCounter(),
-                new ListSection("Developer"),
-                checks(checks));
+                new ListGroup("Look",
+                        choices("Platform", MobileTheme.platformProperty(), MobileTheme::setPlatform, List.of(MobileOs.IOS, MobileOs.ANDROID), "iOS", "Android"),
+                        choices("Appearance", MobileTheme.appearanceProperty(), MobileTheme.appearanceProperty()::set,
+                                List.of(Appearance.SYSTEM, Appearance.LIGHT, Appearance.DARK), "System", "Light", "Dark"),
+                        choices("Accent", MobileTheme.accentProperty(), MobileTheme::setAccent, Arrays.asList(null, FIELD_ORANGE), "Stock", "Field Orange")),
+                new ListGroup("Motion",
+                        choices("Animations", MobileTheme.animationsProperty(), MobileTheme.animationsProperty()::set, List.of(Animations.SYSTEM,
+                                Animations.FULL, Animations.REDUCED, Animations.CROSS_FADE, Animations.OFF), "System", "Full", "Reduced", "Cross-fade", "Off"),
+                        choices("Android motion", MobileTheme.androidMotionProperty(), MobileTheme.androidMotionProperty()::set,
+                                List.of(AndroidMotion.STANDARD, AndroidMotion.EXPRESSIVE, AndroidMotion.VIEWS), "Standard", "Expressive", "Views")),
+                new ListGroup("Debug", frameCounter()),
+                new ListGroup("Developer", checks(checks)));
         scroll = new ScrollPane(rows);
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.getStyleClass().add("grouped");
     }
 
     // The current value at the end, a tap opens a sheet with a check at it, as iOS's settings and Android's preference

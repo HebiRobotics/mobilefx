@@ -7,6 +7,7 @@ import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
@@ -34,9 +35,11 @@ import us.hebi.mobile.ui.controls.motion.SpringTransition;
 import us.hebi.mobile.ui.controls.motion.SpringTransitions;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.DoubleSupplier;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -457,7 +460,7 @@ public class ScrollingTest {
             for (MobileOs platform : PLATFORMS) {
                 boolean ios = platform == MobileOs.IOS;
                 var scroll = longPage(platform);
-                var fling = flick(scroll, ios ? 200 : 40, 40, 1, 0).fling;
+                var fling = flick(scroll, ios ? 80 : 40, 40, 1, 0).fling;
                 assertTrue(Scrolling.getOffset(scroll) > 0, platform + " scrolled under the finger");
                 assertEquals(Animation.Status.STOPPED, fling.getStatus(), platform + " stays after a slow release");
 
@@ -573,6 +576,216 @@ public class ScrollingTest {
                 assertEquals(released + nativeDistance(platform, 1000), offset(flow), 1, platform.name());
             }
         });
+    }
+
+    // the content of a page and the cells of a list go by fractions of a pixel in a fling and lie on whole ones at rest
+    @TestFx
+    public void movesByFractionsOfAPixel() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var scroll = longPage(platform);
+                var content = scroll.getContent();
+                assertFractionalInFlight(platform + " page", flick(scroll, 1010, 16, 1, 0).fling, scroll,
+                        () -> content.localToScene(0, 0).getY());
+
+                var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, 500).mapToObj(i -> "Row " + i).toList()));
+                var scene = new Scene(list, 300, 400);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getPreferences().setReducedMotion(false);
+                list.applyCss();
+                list.applyCss();
+                list.layout();
+                var flow = (VirtualFlow<?>) list.lookup(".virtual-flow");
+                assertFractionalInFlight(platform + " list", flick(flow, flow, false, 1010, 16, 1, 0).fling, list,
+                        () -> flow.getFirstVisibleCell().getLayoutY());
+            }
+        });
+    }
+
+    private static void assertFractionalInFlight(String name, Scrolling.Coast fling, Parent scroller, DoubleSupplier y) {
+        assertEquals(Animation.Status.RUNNING, fling.getStatus(), name + " flung");
+        double seconds = fling.getCycleDuration().toSeconds();
+        int frames = 0;
+        int fractional = 0;
+        for (double t = FRAME_SECONDS; t < seconds; t += FRAME_SECONDS) {
+            fling.interpolate(t / seconds);
+            scroller.layout();
+            frames++;
+            if (Math.abs(y.getAsDouble() - Math.rint(y.getAsDouble())) > 1E-6) {
+                fractional++;
+            }
+        }
+        assertTrue(fractional > frames / 2, name + " by fractions in " + fractional + " of " + frames + " frames");
+        fling.interpolate(1);
+        scroller.layout();
+        assertEquals(Math.rint(y.getAsDouble()), y.getAsDouble(), 0, name + " at rest");
+    }
+
+    // The samples of a slow finger on iOS reach the handlers two in one frame and none in the next. The frames move the
+    // content evenly, to where the finger was a little before each, and the lift to its last sample. Without the
+    // system's samples, and on Android, whose system resamples them itself, each drag moves it.
+    @TestFx
+    public void resamplesASlowDragToTheFrames() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            double[] resampled = slowDrag(true, true, false);
+            double[] android = slowDrag(false, true, false);
+            double[] desktop = slowDrag(true, false, false);
+            int moving = 0;
+            while (android[moving] == 0) {
+                moving++;
+            }
+            for (int frame = moving + 1; frame < SLOW_FRAMES; frame++) {
+                assertEquals(SLOW_STEP, resampled[frame], 1E-9, "resampled in frame " + frame);
+                assertEquals(frame % 2 == 0 ? 0 : 2 * SLOW_STEP, android[frame], 1E-9, "android in frame " + frame);
+                assertEquals(android[frame], desktop[frame], 0, "without samples in frame " + frame);
+            }
+            // the last frame showed the finger 2 ms before its last sample
+            double framed = IntStream.range(0, SLOW_FRAMES).mapToDouble(frame -> resampled[frame]).sum();
+            assertEquals(SLOW_STEP * 2 * MILLI / FRAME_NANOS, resampled[SLOW_FRAMES] - framed, 1E-9, "the lift's step to the last sample");
+            assertEquals(android[SLOW_FRAMES], resampled[SLOW_FRAMES], SLOW_STEP, "about the way of each drag");
+            assertEquals(android[SLOW_FRAMES], desktop[SLOW_FRAMES], 0, "the same way without samples");
+        });
+    }
+
+    // The pulses start up to 3 ms off the frames they make, iOS's display link has the frame's own time
+    @TestFx
+    public void resamplesAtTheSystemsFrameTimes() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            double[] resampled = slowDrag(true, true, true);
+            int moving = 0;
+            while (resampled[moving] == 0) {
+                moving++;
+            }
+            for (int frame = moving + 1; frame < SLOW_FRAMES; frame++) {
+                assertEquals(SLOW_STEP, resampled[frame], 1E-9, "resampled in frame " + frame);
+            }
+        });
+    }
+
+    // iOS's newest sample is 12 to 15 ms older than the display link's time and now and then a frame's comes with the
+    // next. The frames show the finger between the samples, and one whose sample is late predicts a little.
+    @TestFx
+    public void resamplesBehindLateSamples() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            var scroll = longPage(MobileOs.IOS);
+            var scrolling = Scrolling.install(scroll);
+            var content = scroll.getContent();
+            long[] nanos = {MILLI};
+            scrolling.nanoTime = () -> nanos[0];
+            scrolling.resamples = true;
+            // [ms] off the 120 Hz frames that each sample was taken, seven of them in turn
+            double[] jitter = {0, 1.5, -1, 0.5, -1.5, 1, -0.5};
+            long[] times = new long[SLOW_FRAMES + 1];
+            double[] x = new double[SLOW_FRAMES + 1];
+            double[] y = new double[SLOW_FRAMES + 1];
+            for (int i = 0; i <= SLOW_FRAMES; i++) {
+                times[i] = UPTIME_NANOS + i * FRAME_NANOS + (long) (jitter[i % jitter.length] * MILLI);
+                x[i] = 150;
+                y[i] = FINGER - SLOW_STEP * (times[i] - times[0]) / FRAME_NANOS;
+            }
+            var touch = new TouchSamples[]{new TouchSamples(0, new long[]{times[0]}, new double[]{x[0]}, new double[]{y[0]})};
+            MobileTheme.setSystemTouch(() -> touch[0]);
+            long[] vsync = {0};
+            MobileTheme.setSystemFrameNanos(() -> vsync[0]);
+            try {
+                fire(content, MouseEvent.MOUSE_PRESSED, new Point2D(x[0], y[0]));
+                double[] steps = new double[SLOW_FRAMES];
+                int delivered = 1;
+                for (int frame = 1; frame <= SLOW_FRAMES; frame++) {
+                    double before = Scrolling.getOffset(scroll);
+                    nanos[0] = frame * FRAME_NANOS + MILLI;
+                    // every 8th sample comes with the next frame's
+                    for (; frame % 8 != 0 && delivered <= frame; delivered++) {
+                        touch[0] = new TouchSamples(0, Arrays.copyOf(times, delivered + 1), Arrays.copyOf(x, delivered + 1),
+                                Arrays.copyOf(y, delivered + 1));
+                        fire(content, MouseEvent.MOUSE_DRAGGED, new Point2D(x[delivered], y[delivered]));
+                    }
+                    vsync[0] = UPTIME_NANOS + frame * FRAME_NANOS + 13 * MILLI;
+                    nanos[0] = frame * FRAME_NANOS + 4 * MILLI;
+                    scrolling.frame(nanos[0]);
+                    steps[frame - 1] = Scrolling.getOffset(scroll) - before;
+                }
+                fire(content, MouseEvent.MOUSE_RELEASED, new Point2D(x[SLOW_FRAMES], y[SLOW_FRAMES]));
+                int moving = 0;
+                while (steps[moving] == 0) {
+                    moving++;
+                }
+                for (int frame = moving + 1; frame < SLOW_FRAMES; frame++) {
+                    assertEquals(SLOW_STEP, steps[frame], 0.2, "in frame " + frame);
+                }
+            } finally {
+                MobileTheme.setSystemTouch(null);
+                MobileTheme.setSystemFrameNanos(null);
+            }
+        });
+    }
+
+    /**
+     * Drags a page up at a slow 60 px/s, sampled every frame of a 120 Hz screen, and lifts. The samples of frames 2n - 1
+     * and 2n reach the handlers together, 1 ms after the latter, and each frame starts 4 ms after its sample.
+     *
+     * @param resamples    whether the platform hands the samples over out of phase with the frames, as iOS
+     * @param systemTouch  whether the app hands the system's samples to the controls
+     * @param systemFrames whether the app hands the system's frame times to the controls, while the pulses start
+     *                     3 ms early and late in turn
+     * @return [px] the content moved in each frame, and last in all, once the finger lifted
+     */
+    private static double[] slowDrag(boolean resamples, boolean systemTouch, boolean systemFrames) {
+        var scroll = longPage(MobileOs.IOS);
+        var scrolling = Scrolling.install(scroll);
+        var content = scroll.getContent();
+        long[] nanos = {MILLI};
+        scrolling.nanoTime = () -> nanos[0];
+        scrolling.resamples = resamples;
+        long[] times = new long[SLOW_FRAMES + 1];
+        double[] x = new double[SLOW_FRAMES + 1];
+        double[] y = new double[SLOW_FRAMES + 1];
+        for (int i = 0; i <= SLOW_FRAMES; i++) {
+            times[i] = UPTIME_NANOS + i * FRAME_NANOS;
+            x[i] = 150;
+            y[i] = FINGER - i * SLOW_STEP;
+        }
+        var touch = new TouchSamples[]{new TouchSamples(0, new long[]{times[0]}, new double[]{x[0]}, new double[]{y[0]})};
+        MobileTheme.setSystemTouch(systemTouch ? () -> touch[0] : null);
+        // [ns] the frame's own time on the touch clock, where the pulse would start without the wobble
+        long[] vsync = {0};
+        MobileTheme.setSystemFrameNanos(systemFrames ? () -> vsync[0] : null);
+        try {
+            fire(content, MouseEvent.MOUSE_PRESSED, new Point2D(x[0], y[0]));
+            double pressed = Scrolling.getOffset(scroll);
+            double[] steps = new double[SLOW_FRAMES + 1];
+            for (int frame = 1; frame <= SLOW_FRAMES; frame++) {
+                double before = Scrolling.getOffset(scroll);
+                if (frame % 2 == 0) {
+                    nanos[0] = frame * FRAME_NANOS + MILLI;
+                    for (int i = frame - 1; i <= frame; i++) {
+                        int count = i + 1;
+                        touch[0] = new TouchSamples(0, Arrays.copyOf(times, count), Arrays.copyOf(x, count), Arrays.copyOf(y, count));
+                        fire(content, MouseEvent.MOUSE_DRAGGED, new Point2D(x[i], y[i]));
+                    }
+                }
+                nanos[0] = frame * FRAME_NANOS + 4 * MILLI;
+                if (systemFrames) {
+                    vsync[0] = times[frame] + 3 * MILLI;
+                    nanos[0] += frame % 2 == 0 ? 3 * MILLI : -3 * MILLI;
+                }
+                scrolling.frame(nanos[0]);
+                steps[frame - 1] = Scrolling.getOffset(scroll) - before;
+            }
+            nanos[0] = SLOW_FRAMES * FRAME_NANOS + 5 * MILLI;
+            touch[0] = new TouchSamples(times[SLOW_FRAMES] + 4 * MILLI, times, x, y);
+            fire(content, MouseEvent.MOUSE_RELEASED, new Point2D(x[SLOW_FRAMES], y[SLOW_FRAMES]));
+            assertFalse(scrolling.fling.running, "no fling");
+            steps[SLOW_FRAMES] = Scrolling.getOffset(scroll) - pressed;
+            return steps;
+        } finally {
+            MobileTheme.setSystemTouch(null);
+            MobileTheme.setSystemFrameNanos(null);
+        }
     }
 
     // [px] a list of rows of one height is scrolled
@@ -1839,6 +2052,11 @@ public class ScrollingTest {
     // between two drags and between two pulses of a 120 Hz screen
     private static final long TOUCH_NANOS = 8_000_000;
     private static final double FRAME_SECONDS = 1 / 120.0;
+    private static final long FRAME_NANOS = 1_000_000_000L / 120;
+    private static final long MILLI = 1_000_000;
+    // frames of a slow drag and the [px] its finger moves in each, 60 px/s
+    private static final int SLOW_FRAMES = 120;
+    private static final double SLOW_STEP = 0.5;
     // [scene px] where a flick starts along its axis
     private static final double FINGER = 300;
     // [px] the speed is the slope of a line through samples that lie on one and the content is put where the fling's

@@ -900,6 +900,7 @@ public class Shell extends StackPane {
             area.setAlignment(Pos.TOP_LEFT);
             content = area;
         }
+        page.getTopAppBar().pseudoClassStateChanged(GROUPED, page.isGrouped());
         view.getChildren().setAll(page.getTopAppBar(), content);
         VBox.setVgrow(content, Priority.ALWAYS);
         inset(view, page);
@@ -1524,6 +1525,7 @@ public class Shell extends StackPane {
     private static final PseudoClass COMPACT = PseudoClass.getPseudoClass("compact");
     private static final PseudoClass MEDIUM = PseudoClass.getPseudoClass("medium");
     private static final PseudoClass EXPANDED = PseudoClass.getPseudoClass("expanded");
+    static final PseudoClass GROUPED = PseudoClass.getPseudoClass("grouped");
     // below this a phone is in landscape
     private static final double COMPACT_HEIGHT = 520;
     // in scene px, which are points on iOS and dp on Android

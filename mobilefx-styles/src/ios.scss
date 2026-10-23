@@ -130,7 +130,16 @@
   $divider-width: 1px,
   $divider-insets: 0 16px 0 0,
   $header-height: 28px,
-  $header-pinned-bg: -color-bg-subtle
+  $header-pinned-bg: -color-bg-subtle,
+  // iOS 26 Settings' inset-grouped sections, community-measured: 16 pt from the sides, 26 pt outer corners, the header
+  // 17 pt semibold in secondaryLabel 16 pt in from the group and 10 pt above it, on systemGroupedBackground
+  $group-inset: 16px,
+  $group-radius: 26px,
+  $group-row-bg: -color-bg-default,
+  $group-spacing: 24px,
+  $group-header-color: -color-fg-subtle,
+  $group-header-gap: 10px,
+  $grouped-bg: -color-bg-subtle
 );
 // UIMenu of iOS 27: a 1 pt line inset 24.5 pt between groups, 10 pt of air each side, in the palette's
 // -color-menu-separator, titles 13 pt semibold, cap 14 pt below the card top. A checkmark of about 10 pt at 23 pt
