@@ -1,47 +1,50 @@
 package us.hebi.mobile.ui.sampler;
 
-import javafx.beans.value.ObservableValue;
 import javafx.event.ActionEvent;
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.SeparatorMenuItem;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.ui.controls.EmptyState;
+import us.hebi.mobile.ui.controls.Icon;
+import us.hebi.mobile.ui.controls.IconButton;
+import us.hebi.mobile.ui.controls.Icons;
+import us.hebi.mobile.ui.controls.ListDetailPage;
 import us.hebi.mobile.ui.controls.MobileFXML;
+import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
 import us.hebi.mobile.ui.controls.Motion;
+import us.hebi.mobile.ui.controls.Page;
 import us.hebi.mobile.ui.controls.PullToRefresh;
-import us.hebi.mobile.ui.controls.SceneMenu;
-import us.hebi.mobile.ui.controls.Scrolling;
 import us.hebi.mobile.ui.controls.Shell;
 import us.hebi.mobile.ui.host.MobileApplication;
 import us.hebi.mobile.ui.host.MobileFxLauncher;
 import us.hebi.mobile.ui.host.MobileFxPlatform;
+import us.hebi.mobile.ui.sampler.SamplerPages.SamplerPage;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.time.temporal.WeekFields;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Locale;
 
 /**
- * The sampler: one page at a time below the {@link PagePicker} and the {@link SettingsMenu}, in a phone-sized window on the desktop.
- * On a phone with the system's dark mode, reduced motion and touches from the platform library, and the host's frame counter in
- * the settings menu. At the start it logs the locale and time zone it started with, then every change of the scene's colour scheme
- * and reduced motion. A stylesheet pushed into the theme directory of its files replaces the theme's ({@link CssReload}).
+ * The sampler: a shell whose Components tab lists the pages in the {@link Catalog} beside or above the page that
+ * shows, and whose Settings tab is the {@link SettingsPage}, in a phone-sized window on the desktop. On a phone with
+ * the system's dark mode, reduced motion and touches from the platform library, and the host's frame counter in the
+ * settings. At the start it logs the locale and time zone it started with, then every change of the scene's
+ * colour scheme and reduced motion. A stylesheet pushed into the theme directory of its files replaces the theme's
+ * ({@link CssReload}).
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -64,48 +67,21 @@ public class Sampler implements MobileApplication {
             MobileFXML.enableReflection();
         }
 
-        var page = new StackPane();
-        page.setAlignment(Pos.TOP_CENTER);
-        var scroll = new ScrollPane(page);
-        scroll.setFitToWidth(true);
-        // Picker and settings as an app's own bar in its root: an overlay of the page covers them. The root is the scene's and
-        // the frame keeps out of the system's bars, so a scrim dims the whole screen.
-        var frame = new BorderPane();
-        ObservableValue<Insets> safeArea = MobileFxPlatform.safeAreaProperty();
-        frame.paddingProperty().bind(safeArea);
-        root.setContent(frame);
-
-        var pages = PagePicker.create();
-        pages.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) -> {
-            // not a group's title, which the keys can reach
-            if (selected instanceof SamplerPages.SamplerPage sample) {
-                show(sample.create(), page, scroll, frame, safeArea);
-                root.setContent(SamplerPages.screen(frame, sample));
-            }
-        });
-        var spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        var settings = SettingsMenu.create();
-        var frameCounter = new CheckMenuItem("Frame counter");
-        frameCounter.selectedProperty().bindBidirectional(MobileFxPlatform.frameCounterProperty());
-        settings.getItems().addAll(new SeparatorMenuItem(), SceneMenu.title("Debug"), frameCounter);
-        var bar = new HBox(8, pages, spacer, settings);
-        bar.setAlignment(Pos.CENTER_LEFT);
-        bar.setStyle("-fx-padding: 8 12 8 12");
-        // the page after the bar, so that one that pans up with the keyboard lies over it as a window's top leaves the screen
-        frame.setTop(bar);
-        frame.setCenter(scroll);
+        var shell = new Shell();
+        shell.addTab("Components", COMPONENTS, tab -> components());
+        shell.addTab("Settings", Icons.SETTINGS, tab -> new SettingsPage(SamplerPages.all().stream()
+                .filter(page -> page.getGroup().equals(SamplerPages.CHECKS)).toList()));
+        root.setContent(shell);
 
         var scene = root.getScene();
         // a page whose overlays show from the start has a root of its own
-        MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) -> {
-            if (root.lookup(".shell") instanceof Shell shell && MobileRoot.of(shell) != root) {
-                MobileRoot.of(shell).setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve());
-            }
-        });
+        MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) -> root.lookupAll(".shell").stream()
+                .map(MobileRoot::of)
+                .filter(own -> own != root)
+                .findFirst()
+                .ifPresent(own -> own.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve())));
         CssReload.start(MobilePlatform.getSupportDirectory().resolve("theme"));
         SamplerFonts.install(scene);
-        pages.getSelectionModel().select(PagePicker.page(pages, 0));
 
         scene.getPreferences().colorSchemeProperty().addListener(obs -> log(scene));
         scene.getPreferences().reducedMotionProperty().addListener(obs -> log(scene));
@@ -118,44 +94,55 @@ public class Sampler implements MobileApplication {
         return systemBack(root);
     }
 
-    // Android's back on the phone: an open popup closes, then a menu or a dialog in the scene, then the page's shell
-    // goes back. The Overlays page's dialogs on roots of their own are samples on the page, not open.
+    // Android's back on the phone: an open popup closes, then a menu or a dialog in the scene, then a demo's shell,
+    // then the sampler's. The Overlays page's dialogs on roots of their own are samples on the page, not open.
     static boolean systemBack(Parent page) {
         if (page.getScene() != null && MobileTheme.hidePopup(page.getScene().getWindow())) {
             return true;
         }
-        // on the root that also holds the bar's menus over a page with a shell of its own
         if (MobileRoot.of(page) instanceof MobileRoot root && root.back()) {
             return true;
         }
-        if (page.lookup(".shell") instanceof Shell shell) {
-            return shell.back();
+        // a demo's shell on the page before the sampler's
+        var shells = new ArrayList<>(page.lookupAll(".shell"));
+        Collections.reverse(shells);
+        for (Node node : shells) {
+            if (node instanceof Shell shell && shell.back()) {
+                return true;
+            }
         }
         return false;
     }
 
-    // A page with a shell fills the area below the bar as an app's would, instead of the
-    // phone-sized one in the scrolling page, whose tab bar would end below the screen
-    private static void show(Region content, StackPane page, ScrollPane scroll, BorderPane frame, ObservableValue<Insets> safeArea) {
+    // the catalog beside a placeholder, or alone with the page pushed above it
+    private static Page components() {
+        var placeholder = new Page("", new EmptyState(COMPONENTS, "Pick a component", ""));
+        var catalog = new Catalog("Components", SamplerPages.all().stream()
+                .filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).toList());
+        var split = new ListDetailPage(catalog, placeholder);
+        catalog.setOnOpen(sample -> split.showDetail(detail(sample)));
+        return split;
+    }
+
+    // The page in a scroll, a page with a shell at the size it gives itself, and a button that shows it in the
+    // other platform's look
+    static Page detail(SamplerPage sample) {
+        var content = sample.create();
         logMenuItems(content);
-        SamplerPages.padPhoneFrame(frame, content, safeArea);
-        if (content.lookup(".shell") instanceof Shell shell) {
-            shell.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
-            shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-            // no taller than the area also in landscape with more rows than fit, so its root's snackbar stays on the screen
-            content.setMinHeight(0);
-            page.getChildren().clear();
-            frame.setCenter(content);
-        } else {
-            page.getChildren().setAll(content);
-            frame.setCenter(refreshing(content, page, scroll));
-        }
+        var page = new StackPane(content);
+        page.setAlignment(Pos.TOP_CENTER);
+        var scroll = new ScrollPane(page);
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        var detail = new Page(sample.getName(), refreshing(content, page, scroll));
+        detail.getTopAppBar().getActions().add(new IconButton(SWITCH_PLATFORM, () -> MobileTheme.setPlatform(
+                MobileTheme.getPlatform() == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS)));
+        return detail;
     }
 
     // the scroll, with a pull at its top above it for a page that refreshes
-    private static Region refreshing(Region content, StackPane page, ScrollPane scroll) {
+    private static Node refreshing(Region content, StackPane page, ScrollPane scroll) {
         if (!SamplerPages.refreshes(content)) {
-            Scrolling.install(scroll).onPullDown(null);
             return scroll;
         }
         return new PullToRefresh(scroll, page, () -> {
@@ -193,5 +180,16 @@ public class Sampler implements MobileApplication {
                 + ", short " + DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).format(now)
                 + " " + DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(now));
     }
+
+    // four rounded squares, as the catalogs' own icon for their components
+    private static final Icon COMPONENTS = Icon.ofPath("components", "Components",
+            "M5.5 4h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z"
+                    + "M15 4h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z"
+                    + "M5.5 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z"
+                    + "M15 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z");
+    // two phones, one behind the other
+    private static final Icon SWITCH_PLATFORM = Icon.ofPath("switch_platform", "Switch platform",
+            "M5 3h6a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z"
+                    + "M13 7h6a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z");
 
 }

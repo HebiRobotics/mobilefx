@@ -1,20 +1,21 @@
 package us.hebi.mobile.ui.sampler;
 
 import javafx.application.Application;
+import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.ChoiceBox;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.FxPlatform;
+import us.hebi.mobile.ui.controls.ListDetailPage;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
-import us.hebi.mobile.ui.sampler.SamplerPages.SamplerPage;
+import us.hebi.mobile.ui.controls.Shell;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -22,8 +23,8 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The sampler's page picker: what a page opened goes away with it, the overlays with the page's
- * own root and a dialog on the sampler's root when the page leaves the scene
+ * The sampler's catalog: what a page opened goes away with it, the overlays with the page's
+ * own root and a dialog on the sampler's root when the next page takes its place
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -43,6 +44,8 @@ public class SamplerPageSwitchTest {
             stage.setScene(new Scene(root, 420, 900));
             new Sampler().start(root);
             stage.show();
+            // the tab's root, the catalog beside or below the page
+            split = (ListDetailPage) ((Shell) root.getContent()).getCurrentPage();
         });
         FxPlatform.waitForEvents();
     }
@@ -57,18 +60,13 @@ public class SamplerPageSwitchTest {
 
     @Test
     public void noPageShowsOnTheSamplersRoot() {
-        var pages = pages();
+        var pages = SamplerPages.all();
         var frame = FxPlatform.runAndWait(() -> (MobileRoot) stage.getScene().lookup(".mobile-root"));
-        for (int i = 0; i <= pages.getItems().size(); i++) {
-            int index = i % pages.getItems().size();
-            // not a group's name
-            if (!(pages.getItems().get(index) instanceof SamplerPage)) {
-                continue;
-            }
-            FxPlatform.runAndWait(() -> pages.getSelectionModel().select(index));
+        for (int i = 0; i <= pages.size(); i++) {
+            var page = pages.get(i % pages.size()).getName();
+            open(page);
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
-                var page = pages.getItems().get(index);
                 assertSame(frame, stage.getScene().lookup(".mobile-root"), page + " in the sampler's frame");
                 // the frame's layers above its content
                 for (var layer : frame.getChildrenUnmodifiable().subList(1, frame.getChildrenUnmodifiable().size())) {
@@ -80,35 +78,35 @@ public class SamplerPageSwitchTest {
 
     @Test
     public void theNextPageClosesADialogOnTheSamplersRoot() throws Exception {
-        var pages = pages();
         var frame = FxPlatform.runAndWait(() -> (MobileRoot) stage.getScene().lookup(".mobile-root"));
         for (String button : new String[]{"Open a dialog", "Open an alert"}) {
-            FxPlatform.runAndWait(() -> pages.getSelectionModel().select(page(pages, "Overlays")));
+            open("Overlays");
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
                 stage.getScene().getRoot().lookupAll(".button").stream().map(Button.class::cast)
                         .filter(onPage -> button.equals(onPage.getText())).findFirst().orElseThrow().fire();
                 assertEquals(0, dialogs(), button + " without a window");
                 assertEquals(1, overlays(frame).size(), button + " over the page");
-                pages.getSelectionModel().select(page(pages, "Buttons"));
+                open("Buttons");
             });
             // which it leaves by its motion
             FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> overlays(frame).isEmpty()));
         }
     }
 
-    // the bar's, the choice box of the pages
-    @SuppressWarnings("unchecked")
-    private static ChoiceBox<Object> pages() {
-        return FxPlatform.runAndWait(() -> stage.getScene().getRoot().lookupAll(".choice-box").stream()
-                .map(box -> (ChoiceBox<Object>) box)
-                .filter(box -> box.getItems().stream().anyMatch(SamplerPage.class::isInstance))
-                .findFirst().orElseThrow());
-    }
-
-    private static SamplerPage page(ChoiceBox<Object> pages, String name) {
-        return pages.getItems().stream().filter(SamplerPage.class::isInstance).map(SamplerPage.class::cast)
-                .filter(page -> page.getName().equals(name)).findFirst().orElseThrow();
+    // a check under Settings, a component on its tab
+    private static void open(String name) {
+        var root = (MobileRoot) stage.getScene().getRoot();
+        if (SamplerPages.all().stream().anyMatch(page -> page.getName().equals(name) && page.getGroup().equals(SamplerPages.CHECKS))) {
+            CatalogTest.openCheck(root, name);
+            return;
+        }
+        FxPlatform.runAndWait(() -> {
+            if (!((Shell) root.getContent()).getSelectedTab().getName().equals("Components")) {
+                root.lookup("#tab-components").executeAccessibleAction(AccessibleAction.FIRE);
+            }
+        });
+        CatalogTest.open(split, name);
     }
 
     // what shows on the layers above the frame's content
@@ -124,5 +122,6 @@ public class SamplerPageSwitchTest {
     }
 
     private static Stage stage;
+    private static ListDetailPage split;
 
 }

@@ -9,6 +9,7 @@ import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -32,8 +33,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Android's back in the phone sampler: a page's shell goes back, a page without one closes an open
- * popup or dialog, also one in the scene, and with nothing open the app leaves
+ * Android's back in the phone sampler: an open popup or dialog closes, also one in the scene, then the
+ * sampler's shell takes the page off, and with nothing left the app leaves
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -71,7 +72,7 @@ public class SamplerBackTest {
         });
     }
 
-    // the phone sampler's area is the root of its pages, where a ChoiceBox's menu shows in the scene
+    // the sampler's root is the root of its pages, where a ChoiceBox's menu shows in the scene
     @Test
     public void closesTheSceneMenuOfAPageWithoutShell() throws Exception {
         var choice = FxPlatform.runAndWait(() -> {
@@ -132,14 +133,18 @@ public class SamplerBackTest {
     // its dialogs on roots of their own are samples on the page, which back leaves as they are (S20 round df1d783)
     @Test
     public void leavesTheOverlaysPagesSamples() throws Exception {
-        var area = FxPlatform.runAndWait(() -> new MobileRoot(SamplerPages.all().stream()
-                .filter(page -> page.getName().equals("Overlays")).findFirst().orElseThrow().create()));
-        show(new StackPane(area));
+        var root = CatalogTest.startSampler(393, 700);
+        var split = CatalogTest.split(root);
+        CatalogTest.open(split, "Overlays");
+        FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
-            int samples = area.lookupAll(".scene-dialog").size();
+            var page = split.getDetail().getContent();
+            int samples = page.lookupAll(".scene-dialog").size();
             assertTrue(samples > 0, "with its samples");
-            assertFalse(Sampler.systemBack(area), "the app leaves");
-            assertEquals(samples, area.lookupAll(".scene-dialog").size(), "the samples stay");
+            assertTrue(Sampler.systemBack(root));
+            assertSame(split, ((Shell) root.getContent()).getCurrentPage(), "the page goes");
+            assertEquals(samples, page.lookupAll(".scene-dialog").size(), "the samples stay");
+            assertFalse(Sampler.systemBack(root), "then the app leaves");
         });
     }
 
@@ -160,31 +165,27 @@ public class SamplerBackTest {
         });
     }
 
-    // the phone sampler's bar is on the area's root, above a page whose shell has a root of its own
+    // a page's menu shows on the sampler's root, above the page that the sampler's shell pushed
     @Test
-    public void closesTheBarsMenuBeforeTheShellGoesBack() throws Exception {
-        var choice = FxPlatform.runAndWait(() -> {
-            var created = new ChoiceBox<String>();
-            created.getItems().addAll("One", "Two");
-            return created;
-        });
-        var shell = FxPlatform.runAndWait(Shell::new);
-        var detail = FxPlatform.runAndWait(() -> page(new Label("Detail")));
-        var area = FxPlatform.runAndWait(() -> {
-            shell.addTab("Root", Icons.CHECK, page(new Label("Root")));
-            return new MobileRoot(new VBox(choice, new MobileRoot(shell)));
-        });
-        show(new StackPane(area));
-        FxPlatform.runAndWait(() -> shell.push(detail));
-        FxPlatform.runAndWait(choice::show);
+    public void closesThePagesMenuBeforeTheShellGoesBack() throws Exception {
+        var root = CatalogTest.startSampler(393, 700);
+        var split = CatalogTest.split(root);
+        var shell = (Shell) root.getContent();
+        CatalogTest.open(split, "Menus");
+        FxPlatform.waitForEvents();
+        var menu = FxPlatform.runAndWait(() -> (MenuButton) split.getDetail().getContent().lookup(".menu-button"));
+        FxPlatform.runAndWait(() -> root.getScene().getPreferences().setReducedMotion(true));
+        FxPlatform.runAndWait(menu::show);
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
-            assertTrue(choice.isShowing());
-            assertTrue(Sampler.systemBack(area));
-            assertFalse(choice.isShowing(), "the bar's menu first");
+            var detail = split.getDetail();
+            assertTrue(menu.isShowing());
+            assertTrue(Sampler.systemBack(root));
+            assertFalse(menu.isShowing(), "the page's menu first");
             assertSame(detail, shell.getCurrentPage());
-            assertTrue(Sampler.systemBack(area));
-            assertNotSame(detail, shell.getCurrentPage(), "then the shell");
+            assertTrue(Sampler.systemBack(root));
+            assertSame(split, shell.getCurrentPage(), "then the shell");
+            assertFalse(Sampler.systemBack(root), "then the app leaves");
         });
     }
 

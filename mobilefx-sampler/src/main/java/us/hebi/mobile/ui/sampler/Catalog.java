@@ -1,0 +1,98 @@
+package us.hebi.mobile.ui.sampler;
+
+import javafx.scene.Node;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.VBox;
+import us.hebi.mobile.ui.controls.EmptyState;
+import us.hebi.mobile.ui.controls.Icons;
+import us.hebi.mobile.ui.controls.ListItem;
+import us.hebi.mobile.ui.controls.ListSection;
+import us.hebi.mobile.ui.controls.Page;
+import us.hebi.mobile.ui.controls.SearchBar;
+import us.hebi.mobile.ui.controls.TopAppBar;
+import us.hebi.mobile.ui.sampler.SamplerPages.SamplerPage;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
+
+/**
+ * The sampler's pages as Compose's Material Catalog lists its components: a section per group, a row per page that
+ * names what it shows, and a search over both
+ *
+ * @author Florian Enner
+ * @since 23 Oct 2026
+ */
+final class Catalog extends Page {
+
+    Catalog(String title, List<SamplerPage> pages) {
+        super(title);
+        this.pages = pages;
+        var rows = new VBox();
+        add(rows, pages);
+        var results = new ScrollPane(matches);
+        results.setFitToWidth(true);
+        results.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        search.setPromptText("Search " + title.toLowerCase(Locale.ROOT));
+        search.setResults(results);
+        search.textProperty().addListener(obs -> match());
+        match();
+        getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
+        getTopAppBar().setSearch(search);
+        scroll = new ScrollPane(rows);
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+    }
+
+    // by name and by what the page shows, a group's title only above a match
+    private void match() {
+        String query = search.getText().strip().toLowerCase(Locale.ROOT);
+        var found = pages.stream().filter(page -> page.getName().toLowerCase(Locale.ROOT).contains(query)
+                || page.getDescription().toLowerCase(Locale.ROOT).contains(query)).toList();
+        matches.getChildren().clear();
+        if (found.isEmpty()) {
+            matches.getChildren().add(new EmptyState(Icons.SEARCH, "No matches", "No page shows \"" + search.getText().strip() + "\""));
+        } else {
+            add(matches, found);
+        }
+    }
+
+    private void add(VBox rows, List<SamplerPage> pages) {
+        String group = null;
+        for (SamplerPage page : pages) {
+            if (!page.getGroup().equals(group)) {
+                group = page.getGroup();
+                rows.getChildren().add(new ListSection(group));
+            }
+            var row = new ListItem();
+            row.setTitle(page.getName());
+            row.setSubtitle(page.getDescription());
+            row.setAccessory(ListItem.Accessory.DISCLOSURE);
+            row.setOnAction(event -> {
+                search.setExpanded(false);
+                onOpen.accept(page);
+            });
+            rows.getChildren().add(row);
+        }
+    }
+
+    /**
+     * What a tap on a page's row does, set after the list-detail page that takes the catalog
+     */
+    void setOnOpen(Consumer<SamplerPage> onOpen) {
+        this.onOpen = onOpen;
+    }
+
+    @Override
+    public Node getContent() {
+        return scroll;
+    }
+
+    final SearchBar search = new SearchBar();
+    private final VBox matches = new VBox();
+    private final ScrollPane scroll;
+    private final List<SamplerPage> pages;
+    private Consumer<SamplerPage> onOpen = page -> {
+    };
+
+}

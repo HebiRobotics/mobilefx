@@ -114,11 +114,12 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         super.dispose();
     }
 
+    // whole pixels per segment, which the layout splits the width into, so no label is a fraction short and cut off
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         double width = 0;
         for (ToggleButton segment : getSkinnable().getSegments()) {
-            width = Math.max(width, segment.minWidth(-1));
+            width = Math.max(width, snapSizeX(segment.minWidth(-1)));
         }
         return leftInset + (width + checkRoom()) * getSkinnable().getSegments().size() + rightInset;
     }
@@ -127,7 +128,7 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         double width = 0;
         for (ToggleButton segment : getSkinnable().getSegments()) {
-            width = Math.max(width, segment.prefWidth(-1));
+            width = Math.max(width, snapSizeX(segment.prefWidth(-1)));
         }
         return leftInset + (width + checkRoom()) * getSkinnable().getSegments().size() + rightInset;
     }
