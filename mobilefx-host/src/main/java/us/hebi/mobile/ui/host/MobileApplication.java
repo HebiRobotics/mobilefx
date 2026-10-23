@@ -54,7 +54,8 @@ public interface MobileApplication {
 
     /**
      * Android's system back as MobilePlatform's back handler, on the FX thread, true if the app went back itself.
-     * Without, the app goes to the background. By default the root's last overlay closes, else the root's shell goes back.
+     * Without, the app goes to the background. By default the root's last overlay closes, else its topmost full-screen
+     * content goes back ({@link MobileRoot#back}), else the root's shell.
      * On the desktop Escape calls it, unless a focused control took the key's press
      */
     default boolean back(MobileRoot root) {

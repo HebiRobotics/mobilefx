@@ -174,9 +174,10 @@ public class Shell extends StackPane {
         }
     }
 
-    // Escape over a popup goes back like anywhere else, which hides the topmost popup
+    // Escape over a popup goes back like anywhere else, which hides the topmost popup, once with the filter of a
+    // second shell on the window, e.g. one shown full screen
     private void onPopupKey(KeyEvent event) {
-        if (event.getCode() != KeyCode.ESCAPE) {
+        if (event.getCode() != KeyCode.ESCAPE || event.isConsumed()) {
             return;
         }
         if (event.getEventType() == KeyEvent.KEY_RELEASED) {
@@ -306,7 +307,7 @@ public class Shell extends StackPane {
      * {@link MobileRoot#back} closes, the one that was shown last: a tooltip, a menu, a {@link Popover}, a
      * {@link SceneDialog} unless it is not cancelable, the drawer, a {@link SideSheet} or a sheet. Then it lets
      * the page handle it, then pops, then goes to the first tab. A {@link Snackbar} stays, as Android's takes no
-     * back.
+     * back. While a full-screen content shows, the root goes back in that instead.
      *
      * @return false when there was nothing left to go back to
      */
@@ -316,6 +317,14 @@ public class Shell extends StackPane {
         }
         var root = MobileRoot.of(this);
         if (root != null && root.back()) {
+            return true;
+        }
+        return backInShell();
+    }
+
+    // Back without the root's overlays, from the root for the shell of a full-screen cover
+    boolean backInShell() {
+        if (hidePopup()) {
             return true;
         }
         // before the first tab, e.g. one that the app adds once it loaded
@@ -962,7 +971,7 @@ public class Shell extends StackPane {
             }
         }
         var root = MobileRoot.of(this);
-        if (root != null) {
+        if (root != null && !root.isCovered(this)) {
             for (Node overlay : root.overlays()) {
                 if (overlay instanceof Snackbar snackbar) {
                     chrome.padSnackbar(snackbar);
@@ -1164,7 +1173,7 @@ public class Shell extends StackPane {
             sheet.pad();
         }
         var root = MobileRoot.of(this);
-        if (root != null) {
+        if (root != null && !root.isCovered(this)) {
             for (Node overlay : root.overlays()) {
                 if (overlay instanceof Snackbar snackbar) {
                     chrome.padSnackbar(snackbar);

@@ -20,13 +20,13 @@ import us.hebi.mobile.ui.controls.MobileFXML;
 import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
+import us.hebi.mobile.ui.controls.MobileTheme.Appearance;
 import us.hebi.mobile.ui.controls.Motion;
 import us.hebi.mobile.ui.controls.Page;
 import us.hebi.mobile.ui.controls.PullToRefresh;
 import us.hebi.mobile.ui.controls.Shell;
 import us.hebi.mobile.ui.host.MobileApplication;
 import us.hebi.mobile.ui.host.MobileFxLauncher;
-import us.hebi.mobile.ui.host.MobileFxPlatform;
 import us.hebi.mobile.ui.sampler.SamplerPages.SamplerPage;
 
 import java.time.LocalDateTime;
@@ -34,17 +34,15 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.time.temporal.WeekFields;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Locale;
 
 /**
  * The sampler: a shell whose Components tab lists the pages in the {@link Catalog} beside or above the page that
- * shows, and whose Settings tab is the {@link SettingsPage}, in a phone-sized window on the desktop. On a phone with
- * the system's dark mode, reduced motion and touches from the platform library, and the host's frame counter in the
- * settings. At the start it logs the locale and time zone it started with, then every change of the scene's
- * colour scheme and reduced motion. A stylesheet pushed into the theme directory of its files replaces the theme's
- * ({@link CssReload}).
+ * shows, a demo with a shell of its own full screen over it, and whose Settings tab is the {@link SettingsPage}, in a
+ * phone-sized window on the desktop. On a phone with the system's dark mode, reduced motion and touches from the
+ * platform library, and the host's frame counter in the settings. At the start it logs the locale and time zone it
+ * started with, then every change of the scene's colour scheme and reduced motion. A stylesheet pushed into the theme
+ * directory of its files replaces the theme's ({@link CssReload}).
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -74,12 +72,6 @@ public class Sampler implements MobileApplication {
         root.setContent(shell);
 
         var scene = root.getScene();
-        // a page whose overlays show from the start has a root of its own
-        MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) -> root.lookupAll(".shell").stream()
-                .map(MobileRoot::of)
-                .filter(own -> own != root)
-                .findFirst()
-                .ifPresent(own -> own.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve())));
         CssReload.start(MobilePlatform.getSupportDirectory().resolve("theme"));
         SamplerFonts.install(scene);
 
@@ -94,8 +86,9 @@ public class Sampler implements MobileApplication {
         return systemBack(root);
     }
 
-    // Android's back on the phone: an open popup closes, then a menu or a dialog in the scene, then a demo's shell,
-    // then the sampler's. The Overlays page's dialogs on roots of their own are samples on the page, not open.
+    // Android's back on the phone: an open popup closes, then a menu or a dialog in the scene, then an open demo goes
+    // back or closes (MobileRoot.back), then the sampler's shell. The Overlays page's dialogs on roots of their own
+    // are samples on the page, not open.
     static boolean systemBack(Parent page) {
         if (page.getScene() != null && MobileTheme.hidePopup(page.getScene().getWindow())) {
             return true;
@@ -103,15 +96,7 @@ public class Sampler implements MobileApplication {
         if (MobileRoot.of(page) instanceof MobileRoot root && root.back()) {
             return true;
         }
-        // a demo's shell on the page before the sampler's
-        var shells = new ArrayList<>(page.lookupAll(".shell"));
-        Collections.reverse(shells);
-        for (Node node : shells) {
-            if (node instanceof Shell shell && shell.back()) {
-                return true;
-            }
-        }
-        return false;
+        return page.lookup(".shell") instanceof Shell shell && shell.back();
     }
 
     // the catalog beside a placeholder, or alone with the page pushed above it
@@ -124,8 +109,7 @@ public class Sampler implements MobileApplication {
         return split;
     }
 
-    // The page in a scroll, a page with a shell at the size it gives itself, and a button that shows it in the
-    // other platform's look
+    // The page in a scroll, a demo's intro too, and buttons that show it in the other platform's look and appearance
     static Page detail(SamplerPage sample) {
         var content = sample.create();
         logMenuItems(content);
@@ -137,6 +121,8 @@ public class Sampler implements MobileApplication {
         var detail = new Page(sample.getName(), refreshing(content, page, scroll));
         detail.getTopAppBar().getActions().add(new IconButton(SWITCH_PLATFORM, () -> MobileTheme.setPlatform(
                 MobileTheme.getPlatform() == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS)));
+        detail.getTopAppBar().getActions().add(new IconButton(SWITCH_APPEARANCE, () -> MobileTheme.appearanceProperty().set(
+                MobileTheme.isDark() ? Appearance.LIGHT : Appearance.DARK)));
         return detail;
     }
 
@@ -191,5 +177,8 @@ public class Sampler implements MobileApplication {
     private static final Icon SWITCH_PLATFORM = Icon.ofPath("switch_platform", "Switch platform",
             "M5 3h6a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z"
                     + "M13 7h6a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z");
+    // Material's contrast, a circle split into its light and dark half
+    private static final Icon SWITCH_APPEARANCE = Icon.ofPath("switch_appearance", "Switch light and dark",
+            "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 3v18");
 
 }

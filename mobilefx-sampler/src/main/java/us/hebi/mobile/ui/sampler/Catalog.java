@@ -65,6 +65,7 @@ final class Catalog extends Page {
                 rows.getChildren().add(new ListSection(group));
             }
             var row = new ListItem();
+            row.setLeading(CatalogIcons.tile(page));
             row.setTitle(page.getName());
             row.setSubtitle(page.getDescription());
             row.setAccessory(ListItem.Accessory.DISCLOSURE);

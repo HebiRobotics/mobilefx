@@ -5,10 +5,13 @@ import javafx.event.ActionEvent;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -17,6 +20,7 @@ import us.hebi.mobile.ui.controls.FxPlatform;
 import us.hebi.mobile.ui.controls.ListDetailPage;
 import us.hebi.mobile.ui.controls.ListItem;
 import us.hebi.mobile.ui.controls.ListSection;
+import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
 import us.hebi.mobile.ui.controls.Page;
@@ -30,7 +34,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The sampler's catalog: a section per group over a row per page, a search that keeps the matching rows under their
- * sections, a tap that shows the page, and the checks in a catalog of their own under Settings
+ * sections, a tap that shows the page, a demo that opens full screen from its page, and the checks in a catalog of
+ * their own under Settings
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -79,11 +84,35 @@ public class CatalogTest {
             catalog.search.setText("DRAWER");
             assertEquals(List.of("# Navigation", "Navigation drawer - Navigation drawer over a shell"), lines(matches), "by name");
             catalog.search.setText("pagination");
-            assertEquals(List.of("# Navigation", "Navigation - Tab pane and pagination"), lines(matches), "by what it shows");
+            assertEquals(List.of("# Lists and content", "Carousels and tabs - Carousels, pager, tab pane and pagination"), lines(matches), "by what it shows");
             catalog.search.setText("nothing like this");
             assertEquals(List.of(), lines(matches));
             assertInstanceOf(EmptyState.class, matches.getChildren().getFirst(), "none");
         });
+    }
+
+    // iOS Settings' rounded square, Material's circle, switched with the platform, and the same in the search results
+    @Test
+    public void everyRowLeadsWithItsTileInThePlatformsLook() throws Exception {
+        var root = startSampler(393, 852);
+        var catalog = (Catalog) split(root).getList();
+        try {
+            FxPlatform.runAndWait(() -> {
+                var rows = items(rows(catalog));
+                rows.forEach(row -> assertTrue(row.getLeading().getStyleClass().contains("catalog-icon"), row.getTitle()));
+                assertEquals(29, ((Region) rows.getFirst().getLeading()).getWidth(), "iOS");
+                MobileTheme.setPlatform(MobileOs.ANDROID);
+                root.applyCss();
+                root.layout();
+                assertEquals(40, ((Region) rows.getFirst().getLeading()).getWidth(), "Android");
+                catalog.search.setText("sheet");
+                var matches = items((VBox) ((ScrollPane) catalog.search.getResults()).getContent());
+                assertFalse(matches.isEmpty());
+                matches.forEach(row -> assertTrue(row.getLeading().getStyleClass().contains("catalog-icon"), row.getTitle()));
+            });
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        }
     }
 
     @Test
@@ -102,22 +131,32 @@ public class CatalogTest {
         });
     }
 
+    // a demo opens full screen from its page, back pops inside it, then closes it over the page that opened it
     @Test
-    public void backPopsTheDemosPageBeforeTheSamplersPage() throws Exception {
+    public void backPopsInsideTheDemoThenClosesIt() throws Exception {
         var root = startSampler(393, 852);
         var split = split(root);
         var shell = (Shell) root.getContent();
         open(split, "Shell");
         FxPlatform.waitForEvents();
-        var demo = FxPlatform.runAndWait(() -> (Shell) shell.getCurrentPage().getContent().lookup(".shell"));
+        var demo = openDemo(root);
         var demoRoot = FxPlatform.runAndWait(demo::getCurrentPage);
-        FxPlatform.runAndWait(() -> demo.push(new Page("Pushed", new Label())));
+        FxPlatform.runAndWait(() -> {
+            assertNotNull(demoRoot.getTopAppBar().lookup(".close-button"), "a way out on iOS");
+            demo.push(new Page("Pushed", new Label()));
+        });
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
             assertTrue(Sampler.systemBack(root));
             assertSame(demoRoot, demo.getCurrentPage(), "the demo's page went");
-            assertEquals("Shell", shell.getCurrentPage().getTopAppBar().getTitle(), "the sampler's stays");
+            assertTrue(root.isFullScreenShowing(), "the demo stays");
+            assertTrue(Sampler.systemBack(root));
+            assertFalse(root.isFullScreenShowing(), "then it closes");
+            assertEquals("Shell", shell.getCurrentPage().getTopAppBar().getTitle(), "over the sampler's page");
+            assertNotNull(shell.getCurrentPage().getContent().lookup("#" + SamplerPages.OPEN_DEMO));
         });
+        FxPlatform.waitOut(Duration.seconds(1));
+        FxPlatform.runAndWait(() -> assertNull(root.lookup(".full-screen-cover"), "gone after its exit"));
     }
 
     @Test
@@ -154,6 +193,15 @@ public class CatalogTest {
         }, width, height);
         FxPlatform.waitForEvents();
         return root;
+    }
+
+    /**
+     * A tap on Open of the demo's page that shows, and the demo's shell once it is up
+     */
+    static Shell openDemo(MobileRoot sampler) throws Exception {
+        FxPlatform.runAndWait(() -> ((Button) sampler.lookup("#" + SamplerPages.OPEN_DEMO)).fire());
+        FxPlatform.waitOut(Duration.seconds(1));
+        return FxPlatform.runAndWait(() -> (Shell) sampler.lookup(".full-screen-cover .shell"));
     }
 
     /**
@@ -200,6 +248,10 @@ public class CatalogTest {
     // in the scroll pane, below the large title and the search bar that the app bar puts above them
     private static VBox rows(Catalog catalog) {
         return (VBox) catalog.getContent().lookup(".list-item").getParent();
+    }
+
+    private static List<ListItem> items(VBox rows) {
+        return rows.getChildren().stream().filter(ListItem.class::isInstance).map(ListItem.class::cast).toList();
     }
 
     // a section's title after a #, a row's title and subtitle

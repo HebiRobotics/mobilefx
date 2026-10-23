@@ -52,6 +52,7 @@ import us.hebi.mobile.ui.controls.TestFx;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -59,7 +60,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * The pages for what only a phone shows, each in its theme on its phone's screen below the phone sampler's bar:
  * the Shell page pushes a page for iOS's swipe back and opens an action sheet over the page, and the menus at
  * the bottom sit in the lower half of the screen, where they open upward, and the stacked overlays open from
- * rows that fit without scrolling, each on its layer of the page's root, where back closes the topmost first,
+ * rows that fit without scrolling, each on its layer of the window's root, where back closes the topmost first and
+ * then the demo that they open full screen over the page,
  * and the Text page has the rows of MotionRef's
  *
  * @author Florian Enner
@@ -169,8 +171,8 @@ public class PhoneCheckPagesTest {
             assertEquals(2, sheet.lookupAll(".action").size(), phone.name());
             var body = sheet.lookup(".body");
             var shown = body.localToScene(body.getLayoutBounds());
-            assertTrue(shown.getMinY() >= phone.pageTop && shown.getMaxY() <= phone.height - phone.safeArea.getBottom(),
-                    phone + " whole below the sampler's bar " + shown);
+            assertTrue(shown.getMinY() >= phone.safeArea.getTop() && shown.getMaxY() <= phone.height - phone.safeArea.getBottom(),
+                    phone + " whole below the status bar " + shown);
             assertNotNull(row(content, "Push a page").getScene(), phone + " the page stays under it");
             assertTrue(shell.back(), phone.name());
             assertFalse(shell.isSheetShowing(), phone.name());
@@ -357,18 +359,21 @@ public class PhoneCheckPagesTest {
     @TestFx
     public void stackedOverlaysRowsOpenOnTheirLayers() throws Exception {
         for (Phone phone : Phone.values()) {
-            var content = showInThePhoneSampler(phone, "Stacked overlays");
-            var root = (MobileRoot) content;
+            var closed = showInThePhoneSampler(phone, "Stacked overlays");
             // within one runnable, the snackbar leaves by itself after its time
             FxPlatform.runAndWait(() -> {
-                tap(row(content, "Snackbar"));
+                var root = MobileRoot.of(closed);
+                tap(row(closed, "Snackbar"));
                 var snackbar = root.lookup(".snackbar");
                 assertEquals(SNACKBARS, layer(root, snackbar), phone.name());
-                assertFalse(back(content), phone + " back leaves a snackbar alone");
-                assertSame(snackbar, root.lookup(".snackbar"), phone.name());
+                assertTrue(back(closed), phone.name());
+                assertSame(snackbar, root.lookup(".snackbar"), phone + " back leaves a snackbar alone");
+                assertFalse(root.isFullScreenShowing(), phone + " and closes the demo");
                 tap(snackbar.lookup(".action"));
                 assertNull(root.lookup(".snackbar"), phone + " gone with its action");
             });
+            var content = showInThePhoneSampler(phone, "Stacked overlays");
+            var root = MobileRoot.of(content);
             String[][] rows = {{"Sheet with field", ".overlay .bottom-sheet"}, {"Dialog with field", ".scene-dialog"},
                     // UIKit's adaptation of a popover on a phone
                     {"Popover", ".overlay .popover-sheet"}, {"Side sheet", ".side-sheet"}};
@@ -389,9 +394,13 @@ public class PhoneCheckPagesTest {
                     assertTrue(back(content), at);
                     FxPlatform.finishTransitions();
                     assertNull(root.lookup(row[1]), at + " closed by back");
-                    assertFalse(back(content), at + " nothing else was open");
+                    assertFalse(overlayOpen(root), at + " nothing else was open");
                 });
             }
+            FxPlatform.runAndWait(() -> {
+                assertTrue(back(content), phone.name());
+                assertFalse(root.isFullScreenShowing(), phone + " then back closes the demo");
+            });
         }
     }
 
@@ -399,7 +408,7 @@ public class PhoneCheckPagesTest {
     public void stackedOverlaysSheetIsBelowItsSnackbarAndItsAlert() throws Exception {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Stacked overlays");
-            var root = (MobileRoot) content;
+            var root = MobileRoot.of(content);
             FxPlatform.runAndWait(() -> tap(row(content, "Sheet with field")));
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
@@ -424,7 +433,7 @@ public class PhoneCheckPagesTest {
                 assertTrue(back(content), phone.name());
                 FxPlatform.finishTransitions();
                 assertFalse(shell.isSheetShowing(), phone + " then the sheet");
-                assertFalse(back(content), phone.name());
+                assertFalse(overlayOpen(root), phone.name());
             });
         }
     }
@@ -433,7 +442,7 @@ public class PhoneCheckPagesTest {
     public void stackedOverlaysPopoverIsBelowItsAlert() throws Exception {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Stacked overlays");
-            var root = (MobileRoot) content;
+            var root = MobileRoot.of(content);
             FxPlatform.runAndWait(() -> tap(row(content, "Popover")));
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
@@ -448,7 +457,7 @@ public class PhoneCheckPagesTest {
                 assertTrue(back(content), phone.name());
                 FxPlatform.finishTransitions();
                 assertNull(root.lookup(".overlay .popover-sheet"), phone + " then the popover");
-                assertFalse(back(content), phone.name());
+                assertFalse(overlayOpen(root), phone.name());
             });
         }
     }
@@ -490,7 +499,7 @@ public class PhoneCheckPagesTest {
             tap(row(content, "Snackbar"));
             content.getScene().getRoot().applyCss();
             content.getScene().getRoot().layout();
-            var bar = sceneBounds(content.lookup(".snackbar .bar"));
+            var bar = sceneBounds(content.getScene().getRoot().lookup(".snackbar .bar"));
             assertTrue(bar.getMinY() >= safeArea.getTop() && bar.getMaxY() <= 360 - safeArea.getBottom(),
                     "the snackbar on the screen " + bar);
         });
@@ -501,8 +510,8 @@ public class PhoneCheckPagesTest {
     @TestFx
     public void overlaysCoverTheSamplersBar() throws Exception {
         for (Phone phone : Phone.values()) {
-            var content = showInThePhoneSampler(phone, "Calendar");
-            var picker = FxPlatform.runAndWait(() -> (DatePicker) content.lookup(".date-picker"));
+            var content = showInThePhoneSampler(phone, "Date and time");
+            var picker = FxPlatform.runAndWait(() -> (DatePicker) content.lookup("#" + SamplerPages.OPEN));
             var chrome = FxPlatform.runAndWait(() -> (ToggleButton) content.getScene().lookup("#" + CHROME));
             FxPlatform.runAndWait(picker::show);
             FxPlatform.waitForEvents();
@@ -546,8 +555,8 @@ public class PhoneCheckPagesTest {
     @TestFx
     public void pressBesideTheCalendarClosesIt() throws Exception {
         for (Phone phone : Phone.values()) {
-            var content = showInThePhoneSampler(phone, "Calendar");
-            var picker = FxPlatform.runAndWait(() -> (DatePicker) content.lookup(".date-picker"));
+            var content = showInThePhoneSampler(phone, "Date and time");
+            var picker = FxPlatform.runAndWait(() -> (DatePicker) content.lookup("#" + SamplerPages.OPEN));
             for (int i = 0; i < 7; i++) {
                 int point = i;
                 FxPlatform.runAndWait(picker::show);
@@ -706,18 +715,19 @@ public class PhoneCheckPagesTest {
     }
 
     // The page in the phone's theme in the phone sampler's root, below its bar, at the bottom of the headless
-    // screen: a shell fills the area, another page lies at the top of the scroll pane
+    // screen, at the top of the scroll pane. A demo's shell, which its Open shows full screen over the page.
     private static Region showInThePhoneSampler(Phone phone, String name) throws Exception {
         return showInThePhoneSampler(phone.platform, phone.width, phone.height, phone.safeArea, phone.pageTop, name);
     }
 
     private static Region showInThePhoneSampler(MobileOs platform, double width, double height, Insets safeArea, double pageTop,
                                                  String name) throws Exception {
-        var content = FxPlatform.runAndWait(() -> {
+        var sample = FxPlatform.runAndWait(() -> {
             MobileTheme.setPlatform(platform);
             MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(safeArea));
-            return SamplerPages.all().stream().filter(page -> page.getName().equals(name)).findFirst().orElseThrow().create();
+            return SamplerPages.all().stream().filter(page -> page.getName().equals(name)).findFirst().orElseThrow();
         });
+        var content = FxPlatform.runAndWait(sample::create);
         var scene = FxPlatform.showScene(() -> {
             // a switch in place of the picker and the settings button of the sampler's one row
             var chrome = new ToggleButton("Dark");
@@ -725,25 +735,16 @@ public class PhoneCheckPagesTest {
             var bar = new StackPane(chrome);
             bar.setMinHeight(pageTop - safeArea.getTop());
             bar.setMaxHeight(pageTop - safeArea.getTop());
-            Region area;
-            if (content.lookup(".shell") instanceof Shell shell) {
-                shell.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
-                shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-                content.setMinHeight(0);
-                area = content;
-            } else {
-                var page = new StackPane(content);
-                page.setAlignment(Pos.TOP_CENTER);
-                var scroll = new ScrollPane(page);
-                scroll.setFitToWidth(true);
-                area = scroll;
-            }
+            var page = new StackPane(content);
+            page.setAlignment(Pos.TOP_CENTER);
+            var scroll = new ScrollPane(page);
+            scroll.setFitToWidth(true);
             // the phone sampler's root is the scene's and holds its bar and the page between the system's bars, the
             // page after the bar
             var frame = new BorderPane();
-            SamplerPages.padPhoneFrame(frame, content, new SimpleObjectProperty<>(safeArea));
+            SamplerPages.padPhoneFrame(frame, new SimpleObjectProperty<>(safeArea));
             frame.setTop(bar);
-            frame.setCenter(area);
+            frame.setCenter(scroll);
             return new Scene(new MobileRoot(frame));
         }, width, height);
         FxPlatform.runAndWait(() -> {
@@ -752,7 +753,12 @@ public class PhoneCheckPagesTest {
             stage.setY(Screen.getPrimary().getVisualBounds().getMaxY() - height);
         });
         FxPlatform.waitForEvents();
-        return content;
+        if (!sample.isDemo()) {
+            return content;
+        }
+        FxPlatform.runAndWait(() -> ((Button) content.lookup("#" + SamplerPages.OPEN_DEMO)).fire());
+        FxPlatform.waitForEvents();
+        return FxPlatform.runAndWait(() -> (Shell) scene.getRoot().lookup(".full-screen-cover .shell"));
     }
 
     // the sideways scroll pane of the Lists page
@@ -780,6 +786,11 @@ public class PhoneCheckPagesTest {
     // the phone sampler's back, from its area
     private static boolean back(Node content) {
         return Sampler.systemBack(content.getScene().getRoot());
+    }
+
+    // a sheet, dialog, popover or menu that back would close before the demo
+    private static boolean overlayOpen(MobileRoot root) {
+        return Stream.of(".overlay", ".scene-dialog", ".side-sheet", ".scene-popover", ".scene-menu").anyMatch(selector -> root.lookup(selector) != null);
     }
 
     // the index of the root's child that shows the node, its layers lie above its content
@@ -877,10 +888,11 @@ public class PhoneCheckPagesTest {
     // [px] the iPhone 14 Pro's keyboard with the bar of words above it, from the bottom of the screen
     private static final double KEYBOARD = 336;
     private static final List<String> STACKED_ROWS = List.of("Snackbar", "Sheet with field", "Dialog with field", "Popover", "Side sheet");
-    // the root's layers of sheets, dialogs and snackbars among its children, its content is the first
-    private static final int SHEETS = 1;
-    private static final int DIALOGS = 2;
-    private static final int SNACKBARS = 4;
+    // the root's layers of sheets, dialogs and snackbars among its children, its content is the first, then the
+    // full-screen covers
+    private static final int SHEETS = 2;
+    private static final int DIALOGS = 3;
+    private static final int SNACKBARS = 5;
 
     // A phone in points or dp: its screen, what the system bars cover of it and where the phone sampler's page
     // begins below its bar

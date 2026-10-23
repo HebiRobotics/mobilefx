@@ -331,6 +331,10 @@ public class Motion {
     static final Duration DIALOG_FADE_IN = Duration.millis(100);
     static final Duration DIALOG_SCRIM_IN = Duration.millis(411);
     static final Duration DIALOG_OUT = Duration.millis(157);
+    // a full-screen cover comes up a little as it fades in and goes down as it fades out, Material 3's enter and exit
+    // of what fills the screen (medium4 and short4) on the emphasized curves, not measured
+    static final Duration FULL_SCREEN_IN = Duration.millis(400);
+    static final Duration FULL_SCREEN_OUT = Duration.millis(200);
     // the indeterminate progress indicators, four times grow and shrink of the circular one, two segments of the linear one
     static final Duration CIRCULAR_INDETERMINATE = Duration.millis(5400);
     static final Duration LINEAR_INDETERMINATE = Duration.millis(1800);

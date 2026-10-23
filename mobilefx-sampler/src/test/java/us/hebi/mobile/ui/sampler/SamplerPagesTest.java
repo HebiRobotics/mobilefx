@@ -7,6 +7,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
@@ -68,7 +69,7 @@ public class SamplerPagesTest {
             assertTrue(page.getGroup().equals(last) || groups.add(page.getGroup()), page + " apart from its group " + page.getGroup());
             last = page.getGroup();
         }
-        assertEquals(List.of("Controls", "Menus", "Lists and content", "Navigation", "Overlays", "Checks"), List.copyOf(groups));
+        assertEquals(List.of("Controls", "Lists and content", "Navigation", "Overlays", "Checks"), List.copyOf(groups));
         assertEquals(SamplerPages.all().size(), SamplerPages.all().stream().map(SamplerPage::getName).distinct().count(), "a name once");
     }
 
@@ -82,9 +83,12 @@ public class SamplerPagesTest {
                         .orElseThrow(() -> new AssertionError("no page for " + at));
                 known.add(page.getName());
                 if (former[2] != null) {
-                    var content = page.create();
+                    var root = new MobileRoot(page.create());
                     // in a scene, a shell has its tabs' labels once it is styled
-                    new Scene(new StackPane(content)).setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+                    var scene = new Scene(root);
+                    scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+                    scene.getPreferences().setReducedMotion(true);
+                    Region content = page.isDemo() ? page.openDemo(root.getContent()) : (Region) root.getContent();
                     content.applyCss();
                     content.layout();
                     assertTrue(texts(content).contains(former[2]), at + " under " + former[2] + " in " + texts(content));
@@ -99,7 +103,7 @@ public class SamplerPagesTest {
     @Test
     public void libraryRowsBackIsThePlatforms() {
         FxPlatform.runAndWait(() -> {
-            var rows = SamplerPages.all().stream().filter(page -> page.getName().equals("Library rows")).findFirst().orElseThrow();
+            var rows = SamplerPages.all().stream().filter(page -> page.getName().equals("List items")).findFirst().orElseThrow();
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var content = rows.create();
                 new Scene(new StackPane(content)).setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -126,13 +130,13 @@ public class SamplerPagesTest {
                     assertTrue(SamplerPages.refreshes(content), page.getName());
                 }
             }
-            var forms = SamplerPages.all().stream().filter(page -> page.getName().equals("Forms")).findFirst().orElseThrow();
-            assertTrue(SamplerPages.refreshes(forms.create()), "Forms");
+            var forms = SamplerPages.all().stream().filter(page -> page.getName().equals("Text input")).findFirst().orElseThrow();
+            assertTrue(SamplerPages.refreshes(forms.create()), "Text input");
         });
     }
 
     // The pages swapped under the phone sampler's one root without a pane, so a screen reader sent no new screen and
-    // stayed where the finger was. A shell's page in a page is a pane of its own, inside the sampler's
+    // stayed where the finger was. A demo's page is a pane of its own over the sampler's
     @Test
     public void aNewPageIsANewScreen() throws Exception {
         FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
@@ -142,7 +146,7 @@ public class SamplerPagesTest {
         var sent = new ArrayList<String>();
         Node last = null;
         String shown = null;
-        for (String name : List.of("Buttons", "Forms", "Forms", "Shell", "Buttons")) {
+        for (String name : List.of("Buttons", "Text input", "Text input", "Shell", "Buttons")) {
             if (!name.equals(shown)) {
                 CatalogTest.open(split, name);
                 shown = name;
@@ -150,7 +154,12 @@ public class SamplerPagesTest {
             }
             var page = FxPlatform.runAndWait(shell::getCurrentPage);
             if (name.equals("Shell")) {
-                assertTrue(FxPlatform.runAndWait(() -> page.getContent().lookupAll(".page").stream().anyMatch(SamplerPagesTest::isPane)), "the shell's page");
+                var demo = CatalogTest.openDemo(root);
+                FxPlatform.runAndWait(() -> {
+                    var demoPane = paneOf(demo.getCurrentPage().getTopAppBar());
+                    assertEquals("First", demoPane.queryAccessibleAttribute(AccessibleAttribute.TEXT), "the demo's page");
+                    root.hideFullScreen(demo);
+                });
             }
             // the page's bar is the tree's first element
             var pane = FxPlatform.runAndWait(() -> paneOf(page.getTopAppBar()));
@@ -158,7 +167,7 @@ public class SamplerPagesTest {
             last = pane;
         }
         FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.SYSTEM));
-        assertEquals(List.of("pane	Buttons", "pane	Forms", "", "pane	Shell", "pane	Buttons"), sent, "a line per new page");
+        assertEquals(List.of("pane	Buttons", "pane	Text input", "", "pane	Shell", "pane	Buttons"), sent, "a line per new page");
     }
 
     // The long list laid itself out in every pulse in the phone sampler's scroll pane, which kept the Android 16 phone at 60 pulses/s
@@ -184,8 +193,9 @@ public class SamplerPagesTest {
     }
 
     // A page at rest asks for no pulse, a running animation or a layout in every pulse kept the phones pulsing at the
-    // display's rate with nothing to draw. Values' indeterminate progress turns and Placeholders' skeleton shimmers, as
-    // the platforms' do. All pages of a platform in one window first, page by page only to name the ones that pulse.
+    // display's rate with nothing to draw. Values' indeterminate progress turns and its skeleton shimmers, as
+    // the platforms' do. All pages of a platform in one window first, page by page only to name the ones that pulse,
+    // then each demo open over the sampler.
     @TestFx
     public void settledPagesRest() throws Exception {
         var pulsing = new ArrayList<String>();
@@ -208,13 +218,23 @@ public class SamplerPagesTest {
             if (pulsesAtRest(root.getScene()) > 5) {
                 pulsing.addAll(pulsingPages(platform));
             }
+            for (SamplerPage sample : SamplerPages.all()) {
+                if (sample.isDemo()) {
+                    var sampler = CatalogTest.startSampler(393, 852);
+                    FxPlatform.runAndWait(() -> sample.openDemo(sampler.getContent()));
+                    int pulses = pulsesAtRest(sampler.getScene());
+                    if (pulses > 5) {
+                        pulsing.add(platform + " " + sample.getName() + " demo " + pulses);
+                    }
+                }
+            }
         }
         assertEquals(List.of(), pulsing, "pages that pulse at rest");
     }
 
     // A page's controls are where they settle from its first frame on (MobileRoot.setContent): iOS's SegmentedControl was
     // 32 px high in it and 34 after, Android's DatePicker 213 px wide and 249 after, and the Popover page's tabs were laid
-    // out as the rail's of the tablet-wide shell before it narrowed
+    // out as the rail's of the tablet-wide shell before it narrowed. A demo opened over the sampler.
     @Test
     public void pagesAreSettledInTheirFirstFrame() throws Exception {
         var jumps = new ArrayList<String>();
@@ -224,24 +244,29 @@ public class SamplerPagesTest {
             var root = FxPlatform.runAndWait(() -> new MobileRoot());
             var scene = FxPlatform.showScene(() -> new Scene(root), 393, 852);
             FxPlatform.waitForEvents();
-            for (String name : List.of("Selection", "Values", "Joystick", "Placeholders", "Pickers", "Date and time", "Calendar", "Popover")) {
+            for (String name : List.of("Selection", "Values", "Joystick", "Pickers", "Date and time", "Popover")) {
                 var frames = new ArrayList<List<String>>();
-                var content = FxPlatform.runAndWait(() -> SamplerPages.all().stream()
-                        .filter(page -> page.getName().equals(name)).findFirst().orElseThrow().create());
-                Runnable pulsed = () -> frames.add(controls(content));
+                var sample = SamplerPages.all().stream().filter(page -> page.getName().equals(name)).findFirst().orElseThrow();
+                var shown = new Node[1];
+                Runnable pulsed = () -> frames.add(controls(shown[0]));
                 FxPlatform.runAndWait(() -> {
-                    scene.addPostLayoutPulseListener(pulsed);
-                    if (content.lookup(".shell") == null) {
-                        var scroll = new ScrollPane(new StackPane(content));
+                    if (sample.isDemo()) {
+                        root.setContent(new StackPane());
+                        shown[0] = sample.openDemo(root.getContent());
+                    } else {
+                        shown[0] = sample.create();
+                        var scroll = new ScrollPane(new StackPane(shown[0]));
                         scroll.setFitToWidth(true);
                         root.setContent(scroll);
-                    } else {
-                        root.setContent(content);
                     }
+                    scene.addPostLayoutPulseListener(pulsed);
                 });
                 FxPlatform.waitOut(Duration.millis(300));
                 FxPlatform.runAndWait(() -> scene.removePostLayoutPulseListener(pulsed));
-                var settled = FxPlatform.runAndWait(() -> controls(content));
+                var settled = FxPlatform.runAndWait(() -> controls(shown[0]));
+                if (shown[0] instanceof Shell demo) {
+                    FxPlatform.runAndWait(() -> root.hideFullScreen(demo));
+                }
                 if (!frames.getFirst().equals(settled)) {
                     var first = new ArrayList<>(frames.getFirst());
                     first.removeAll(settled);
@@ -265,7 +290,7 @@ public class SamplerPagesTest {
         return lines;
     }
 
-    private static final Set<String> ANIMATED = Set.of("Values", "Placeholders");
+    private static final Set<String> ANIMATED = Set.of("Values");
 
     // past the pages' own motion when they show, then the pulses for 300 ms, about 18 with a running animation
     private static int pulsesAtRest(Scene scene) throws Exception {
@@ -324,31 +349,31 @@ public class SamplerPagesTest {
             {"Selection", "Selection", null},
             {"Values", "Values", null},
             {"Joystick", "Joystick", null},
-            {"Placeholders", "Placeholders", null},
+            {"Placeholders", "Values", "Skeleton"},
             {"Pickers", "Pickers", null},
             {"Date and time", "Date and time", null},
-            {"Calendar", "Calendar", null},
-            {"Cards", "Cards", null},
-            {"Carousel", "Carousel", null},
+            {"Calendar", "Date and time", "CalendarView, 2024 to 2028"},
+            {"Cards", "Cards and sections", null},
+            {"Carousel", "Carousels and tabs", null},
             {"Open choice box", "Open choice box", null},
             {"Open menu button", "Open menu button", null},
             {"Open combo box", "Open combo box", null},
             {"Menus at the bottom", "Menus at the bottom", null},
             {"Long menus", "Long menus", null},
             {"Menus", "Menus", null},
-            {"Context menu", "Context menu", null},
+            {"Context menu", "Menus", "ContextMenu of a control"},
             {"Lists", "Lists", null},
             {"Long list", "Long list", null},
-            {"Navigation", "Navigation", null},
+            {"Navigation", "Carousels and tabs", "TabPane"},
             {"Overlays", "Overlays", null},
             {"Stacked overlays", "Stacked overlays", null},
-            {"Library rows", "Library rows", null},
+            {"Library rows", "List items", "TopAppBar"},
             {"List items", "List items", null},
-            {"Sections", "Sections", null},
-            {"Avatars", "Avatars", null},
-            // its sheets and its snackbar are the Sheets page
-            {"Library forms", "Forms", null},
-            {"Library forms", "Sheets", null},
+            {"Sections", "Cards and sections", "TitledPane"},
+            {"Avatars", "List items", "Avatar, small, medium, large and a picture"},
+            // its sheets and its snackbar are on the Overlays page
+            {"Library forms", "Text input", "FormField"},
+            {"Library forms", "Overlays", "BottomSheet"},
             {"Shell", "Shell", null},
             {"Navigation drawer", "Navigation drawer", null},
             {"Side sheet", "Side sheet", null},

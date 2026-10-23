@@ -14,6 +14,7 @@ import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.image.Image;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.layout.Priority;
@@ -53,8 +54,9 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Renders every sampler page in the four themes to target/snapshots/&lt;theme&gt;/&lt;page&gt;.png and a
  * contact sheet per theme to target/snapshots/&lt;theme&gt;.png, for looking at, with the popup of a
- * page's {@link SamplerPages#OPEN} control drawn in. No pixel asserts yet, only that the stylesheets
- * parse and resolve and that every control got its skin.
+ * page's {@link SamplerPages#OPEN} control drawn in, and a demo's tabs opened full screen over its page. The app's
+ * catalog goes first, as it starts (catalog.png) and tall enough for all of its rows (catalog-all.png). No pixel
+ * asserts yet, only that the stylesheets parse and resolve and that every control got its skin.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -101,6 +103,7 @@ public class SamplerSnapshotTest {
                     MobileTheme.appearanceProperty().set(scheme == ColorScheme.DARK ? Appearance.DARK : Appearance.LIGHT);
                 });
                 var images = new LinkedHashMap<String, BufferedImage>();
+                snapshotCatalog(theme, images, problems);
                 for (var page : SamplerPages.all()) {
                     var content = FxPlatform.runAndWait(page::create);
                     // whole, as in the sampler's scroll pane: a page taller than the stage would squeeze its lists
@@ -126,15 +129,24 @@ public class SamplerSnapshotTest {
                     var image = FxPlatform.runAndWait(() -> withPopups(root, content));
                     images.put(page.getName(), image);
                     write(image, DIRECTORY.resolve(theme).resolve(fileName(page.getName()) + ".png"));
-                    // a shell's other tabs, the first one keeps the page's name
-                    for (Node tab : FxPlatform.runAndWait(() -> furtherTabs(content))) {
+                    if (!page.isDemo()) {
+                        continue;
+                    }
+                    // the demo over its page, then its other tabs
+                    var demo = FxPlatform.runAndWait(() -> page.openDemo(content));
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(() -> unskinned(demo).forEach(control -> problems.add(theme + "/" + page.getName() + " demo: no skin on " + control)));
+                    var demoImage = FxPlatform.runAndWait(() -> withPopups(root, demo));
+                    images.put(page.getName() + " - demo", demoImage);
+                    write(demoImage, DIRECTORY.resolve(theme).resolve(fileName(page.getName() + " - demo") + ".png"));
+                    for (Node tab : FxPlatform.runAndWait(() -> furtherTabs(demo))) {
                         String name = page.getName() + " - " + FxPlatform.runAndWait(() -> ((Label) tab.lookup(".label")).getText());
                         FxPlatform.runAndWait(() -> {
                             tab.executeAccessibleAction(AccessibleAction.FIRE);
                             FxPlatform.finishTransitions();
                         });
                         FxPlatform.waitForEvents();
-                        var tabImage = FxPlatform.runAndWait(() -> withPopups(root, content));
+                        var tabImage = FxPlatform.runAndWait(() -> withPopups(root, demo));
                         images.put(name, tabImage);
                         write(tabImage, DIRECTORY.resolve(theme).resolve(fileName(name) + ".png"));
                     }
@@ -147,6 +159,26 @@ public class SamplerSnapshotTest {
         System.out.println("Snapshots: " + DIRECTORY.toAbsolutePath());
         warnings.messages.forEach(message -> problems.add("javafx.css: " + message));
         assertEquals(List.of(), problems);
+    }
+
+    // The sampler as it starts in a phone's window, then in one as much taller as its catalog's rows scroll below it
+    private static void snapshotCatalog(String theme, Map<String, BufferedImage> images, List<String> problems) throws Exception {
+        var root = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
+        var scroll = (ScrollPane) FxPlatform.runAndWait(() -> CatalogTest.split(root).getList().getContent());
+        double below = FxPlatform.runAndWait(() -> scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight());
+        snapshotCatalog(theme, "Catalog", root, images, problems);
+        snapshotCatalog(theme, "Catalog - all", CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852 + Math.max(0, below)), images, problems);
+    }
+
+    private static void snapshotCatalog(String theme, String name, MobileRoot root, Map<String, BufferedImage> images, List<String> problems) throws IOException {
+        FxPlatform.runAndWait(() -> {
+            FxPlatform.finishTransitions();
+            unskinned(root).forEach(control -> problems.add(theme + "/" + name + ": no skin on " + control));
+        });
+        FxPlatform.waitForEvents();
+        var image = FxPlatform.runAndWait(() -> toBufferedImage(snapshot(root, root.getWidth(), root.getHeight())));
+        images.put(name, image);
+        write(image, DIRECTORY.resolve(theme).resolve(fileName(name) + ".png"));
     }
 
     private static List<String> unskinned(Parent parent) {
@@ -175,10 +207,7 @@ public class SamplerSnapshotTest {
     }
 
     // The names of a shell's tabs after the first, on its tab bar or on Material's rail
-    private static List<Node> furtherTabs(Region content) {
-        if (!(content.lookup(".shell") instanceof Shell shell)) {
-            return List.of();
-        }
+    private static List<Node> furtherTabs(Shell shell) {
         return Stream.of(".tab-bar .tab", ".rail .tab")
                 .flatMap(selector -> shell.lookupAll(selector).stream())
                 .skip(1)

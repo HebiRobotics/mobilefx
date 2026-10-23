@@ -1,0 +1,165 @@
+package us.hebi.mobile.ui.sampler;
+
+import javafx.scene.Node;
+import javafx.scene.layout.StackPane;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.ui.controls.Icon;
+import us.hebi.mobile.ui.controls.Icons;
+import us.hebi.mobile.ui.sampler.SamplerPages.SamplerPage;
+
+import java.util.Locale;
+
+/**
+ * The leading tile of a page's row in the catalog, a glyph in the stroke of {@link Icons} on a coloured rounded
+ * square as iOS Settings draws its rows, on a secondaryContainer circle as Material's list items (catalog.css)
+ *
+ * @author Florian Enner
+ * @since 23 Oct 2026
+ */
+@Reachable(resources = "catalog.css")
+final class CatalogIcons {
+
+    enum Tint {
+        BLUE, GREEN, ORANGE, RED, PURPLE, PINK, TEAL, INDIGO, CYAN, GRAY
+    }
+
+    /**
+     * A new tile for the page's row, of its group's glyph where the page has none of its own
+     */
+    static Node tile(SamplerPage page) {
+        return switch (page.getName()) {
+            case "Buttons" -> tile(BUTTONS, Tint.BLUE);
+            case "Text input" -> tile(TEXT_INPUT, Tint.GRAY);
+            case "Selection" -> tile(SELECTION, Tint.GREEN);
+            case "Values" -> tile(VALUES, Tint.ORANGE);
+            case "Joystick" -> tile(JOYSTICK, Tint.PURPLE);
+            case "Pickers" -> tile(PICKERS, Tint.INDIGO);
+            case "Date and time" -> tile(Icons.SCHEDULE, Tint.ORANGE);
+            case "Menus" -> tile(MENUS, Tint.BLUE);
+            case "Lists" -> tile(LISTS, Tint.INDIGO);
+            case "List items" -> tile(LIST_ITEMS, Tint.GREEN);
+            case "Cards and sections" -> tile(CARDS, Tint.PURPLE);
+            case "Carousels and tabs" -> tile(CAROUSEL, Tint.PINK);
+            case "Shell" -> tile(SHELL, Tint.BLUE);
+            case "Bars" -> tile(BARS, Tint.INDIGO);
+            case "Navigation drawer" -> tile(DRAWER, Tint.GREEN);
+            case "Wide shell" -> tile(WIDE_SHELL, Tint.ORANGE);
+            case "Search" -> tile(Icons.SEARCH, Tint.GRAY);
+            case "Overlays" -> tile(DIALOG, Tint.RED);
+            case "Sheet detents" -> tile(SHEET_DETENTS, Tint.INDIGO);
+            case "Side sheet" -> tile(SIDE_SHEET, Tint.TEAL);
+            case "Stacked overlays" -> tile(LAYERS, Tint.PURPLE);
+            case "Popover" -> tile(POPOVER, Tint.ORANGE);
+            case "Photo viewer" -> tile(PHOTO, Tint.PINK);
+            case "Open choice box" -> tile(MENUS, Tint.BLUE);
+            case "Open menu button" -> tile(MENUS, Tint.INDIGO);
+            case "Open combo box" -> tile(PICKERS, Tint.TEAL);
+            case "Menus at the bottom" -> tile(MENUS_UP, Tint.GREEN);
+            case "Long menus" -> tile(LONG_LIST, Tint.ORANGE);
+            case "Long list" -> tile(LONG_LIST, Tint.BLUE);
+            case "Keyboard pan" -> tile(Icons.KEYBOARD, Tint.GRAY);
+            case "Popover compact" -> tile(POPOVER, Tint.ORANGE);
+            case "Medium title scrolled" -> tile(BARS, Tint.INDIGO);
+            case "Tab bar list" -> tile(SHELL, Tint.BLUE);
+            case "Text" -> tile(TEXT, Tint.GRAY);
+            case "Edit menu" -> tile(Icons.EDIT, Tint.ORANGE);
+            case "Screen reader" -> tile(SCREEN_READER, Tint.BLUE);
+            case "Open search view" -> tile(Icons.SEARCH, Tint.GRAY);
+            case "FXML" -> tile(FXML, Tint.PURPLE);
+            default -> switch (page.getGroup()) {
+                case SamplerPages.CONTROLS -> tile(BUTTONS, Tint.BLUE);
+                case SamplerPages.LISTS -> tile(LISTS, Tint.INDIGO);
+                case SamplerPages.NAVIGATION -> tile(SHELL, Tint.BLUE);
+                case SamplerPages.OVERLAYS -> tile(DIALOG, Tint.RED);
+                default -> tile(Icons.CHECK, Tint.GRAY);
+            };
+        };
+    }
+
+    private static Node tile(Icon icon, Tint tint) {
+        var tile = new StackPane(icon.create());
+        tile.getStyleClass().addAll("catalog-icon", tint.name().toLowerCase(Locale.ROOT));
+        tile.getStylesheets().add(STYLESHEET);
+        return tile;
+    }
+
+    private static final String STYLESHEET = CatalogIcons.class.getResource("catalog.css").toExternalForm();
+
+    private static final Icon BUTTONS = Icon.ofPath("buttons", "Buttons", "M8 7h8a5 5 0 0 1 0 10h-8a5 5 0 0 1 0-10zM9 12h6");
+    // a field with its caret
+    private static final Icon TEXT_INPUT = Icon.ofPath("text_input", "Text input",
+            "M5.5 6.5h13a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-6a2.5 2.5 0 0 1 2.5 -2.5z"
+                    + "M7.5 9.5v5");
+    private static final Icon SELECTION = Icon.ofPath("selection", "Selection",
+            "M7.5 4h9a3.5 3.5 0 0 1 3.5 3.5v9a3.5 3.5 0 0 1 -3.5 3.5h-9a3.5 3.5 0 0 1 -3.5 -3.5v-9a3.5 3.5 0 0 1 3.5 -3.5z"
+                    + "M8 12.5l2.75 2.75L16 9.5");
+    // two sliders
+    private static final Icon VALUES = Icon.ofPath("values", "Values",
+            "M4 8h6M14 8h6M12 10a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM4 16h1.5M9.5 16H20M7.5 18a2 2 0 1 1 0-4 2 2 0 0 1 0 4z");
+    private static final Icon JOYSTICK = Icon.ofPath("joystick", "Joystick",
+            "M12 10a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM12 10v6M7 16h10a2 2 0 0 1 0 4h-10a2 2 0 0 1 0-4z");
+    // a wheel's selection band between the rows above and below it
+    private static final Icon PICKERS = Icon.ofPath("pickers", "Pickers",
+            "M5 9h14a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-2a2 2 0 0 1 2 -2zM7 5h10M7 19h10");
+    // Material's arrow_drop_down_circle, and the one that opens upward
+    private static final Icon MENUS = Icon.ofPath("menus", "Menus",
+            "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM8.5 10.5l3.5 3.5 3.5-3.5");
+    private static final Icon MENUS_UP = Icon.ofPath("menus_up", "Menus at the bottom",
+            "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM8.5 13.5l3.5-3.5 3.5 3.5");
+    private static final Icon LISTS = Icon.ofPath("lists", "Lists",
+            "M5 8a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM5 13a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM5 18a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"
+                    + "M9 7h11M9 12h11M9 17h11");
+    private static final Icon LIST_ITEMS = Icon.ofPath("list_items", "List items",
+            "M6.5 10a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM11 8h9M6.5 18a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM11 16h9");
+    // rows that go on below
+    private static final Icon LONG_LIST = Icon.ofPath("long_list", "Long list",
+            "M4 5h16M4 9h16M4 13h9M17 12v7M14.5 16.5l2.5 2.5 2.5-2.5");
+    private static final Icon CARDS = Icon.ofPath("cards", "Cards",
+            "M5.5 7h9a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1 -2.5 2.5h-9a2.5 2.5 0 0 1 -2.5 -2.5v-8a2.5 2.5 0 0 1 2.5 -2.5z"
+                    + "M7 4h11a3 3 0 0 1 3 3v9");
+    // Material's view_carousel
+    private static final Icon CAROUSEL = Icon.ofPath("carousel", "Carousel",
+            "M9 5h6a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM3 7v10M21 7v10");
+    // a window over its tab bar, and a sheet below its full detent
+    private static final Icon SHELL = Icon.ofPath("shell", "Shell",
+            "M5.5 4h13a2.5 2.5 0 0 1 2.5 2.5v11a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-11a2.5 2.5 0 0 1 2.5 -2.5z"
+                    + "M3 15h18M9 15v5M15 15v5");
+    private static final Icon SHEET_DETENTS = Icon.ofPath("sheet_detents", "Sheet detents",
+            "M3 21v-6.5a2.5 2.5 0 0 1 2.5 -2.5h13a2.5 2.5 0 0 1 2.5 2.5v6.5M10.5 15h3"
+                    + "M5 9.5v-2a2.5 2.5 0 0 1 2.5 -2.5h9a2.5 2.5 0 0 1 2.5 2.5v2");
+    // a page between its top and its bottom bar
+    private static final Icon BARS = Icon.ofPath("bars", "Bars",
+            "M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-10a3 3 0 0 1 -3 -3v-10a3 3 0 0 1 3 -3zM4 8.5h16M4 15.5h16");
+    private static final Icon DRAWER = Icon.ofPath("drawer", "Navigation drawer",
+            "M5.5 4h13a2.5 2.5 0 0 1 2.5 2.5v11a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-11a2.5 2.5 0 0 1 2.5 -2.5z"
+                    + "M9 4v16");
+    private static final Icon SIDE_SHEET = Icon.ofPath("side_sheet", "Side sheet",
+            "M5.5 4h13a2.5 2.5 0 0 1 2.5 2.5v11a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-11a2.5 2.5 0 0 1 2.5 -2.5z"
+                    + "M15 4v16");
+    // a tablet in landscape beside its navigation rail
+    private static final Icon WIDE_SHELL = Icon.ofPath("wide_shell", "Wide shell",
+            "M5 5h14a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1 -2.5 2.5h-14a2.5 2.5 0 0 1 -2.5 -2.5v-9a2.5 2.5 0 0 1 2.5 -2.5z"
+                    + "M7 5v14");
+    // an alert over its two buttons
+    private static final Icon DIALOG = Icon.ofPath("dialog", "Overlays",
+            "M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3zM3 14h18M12 14v5");
+    private static final Icon LAYERS = Icon.ofPath("layers", "Stacked overlays",
+            "M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4");
+    // a bubble that points up at its button
+    private static final Icon POPOVER = Icon.ofPath("popover", "Popover",
+            "M14.5 2.5h4a1.5 1.5 0 0 1 1.5 1.5v1a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-1a1.5 1.5 0 0 1 1.5 -1.5z"
+                    + "M5.5 11.5h9l2-2.5 2 2.5a2.5 2.5 0 0 1 2.5 2.5v4a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-4"
+                    + "a2.5 2.5 0 0 1 2.5 -2.5z");
+    private static final Icon PHOTO = Icon.ofPath("photo", "Photo viewer",
+            "M5.5 5h13a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-9a2.5 2.5 0 0 1 2.5 -2.5z"
+                    + "M3.5 17l5-5 7 7M16 11a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z");
+    private static final Icon TEXT = Icon.ofPath("text", "Text", "M6 7V5h12v2M12 5v14M9.5 19h5");
+    // SF Symbols' accessibility, a figure with its arms out
+    private static final Icon SCREEN_READER = Icon.ofPath("screen_reader", "Screen reader",
+            "M12 6a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM5 8.5l7 1.5 7-1.5M12 10v4.5M12 14.5l-3 6M12 14.5l3 6");
+    private static final Icon FXML = Icon.ofPath("fxml", "FXML", "M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14");
+
+    private CatalogIcons() {
+    }
+
+}

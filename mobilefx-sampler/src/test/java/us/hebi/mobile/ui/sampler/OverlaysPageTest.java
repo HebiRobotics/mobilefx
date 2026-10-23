@@ -19,7 +19,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The Overlays page as the phone scrolls it: its buttons show their dialogs over the page on the sampler's root,
- * and a dialog that closes leaves the page where it is. And the shell pages' overlays on their root.
+ * and a dialog that closes leaves the page where it is. And the overlays that demos open with them on the window's
+ * root, at the demo's width.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -88,20 +89,23 @@ public class OverlaysPageTest {
         }
     }
 
-    // the pages that open with an overlay are an app's root with its shell, and the overlay is on the root
+    // the demos that open with an overlay show it on the window's root above the demo, not in its shell
     @Test
-    public void shellPagesShowTheirOverlaysOnTheirRoot() {
+    public void demosShowTheirOverlaysOnTheRoot() {
         String[][] pages = {{"Navigation drawer", ".navigation-drawer"}, {"Side sheet", ".side-sheet"},
                 {"Popover", ".scene-popover"}, {"Popover compact", ".overlay .popover-sheet"}, {"Sheet detents", ".overlay .bottom-sheet"}};
         for (String[] page : pages) {
             FxPlatform.runAndWait(() -> {
-                var content = SamplerPages.all().stream().filter(sample -> sample.getName().equals(page[0])).findFirst().orElseThrow().create();
-                assertInstanceOf(MobileRoot.class, content, page[0]);
-                var shell = content.lookup(".shell");
+                var sample = SamplerPages.all().stream().filter(each -> each.getName().equals(page[0])).findFirst().orElseThrow();
+                var root = new MobileRoot(new StackPane());
+                var scene = new Scene(root, sample.getWidth(), 700);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+                scene.getPreferences().setReducedMotion(true);
+                root.resize(sample.getWidth(), 700);
+                var shell = sample.openDemo(root.getContent());
                 // a sheet's content has its parent once the scroll pane has its skin
-                new Scene(new StackPane(content)).setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
-                content.applyCss();
-                assertNotNull(content.lookup(page[1]), page[0] + " on the root");
+                root.applyCss();
+                assertNotNull(root.lookup(page[1]), page[0] + " on the root");
                 assertNull(shell.lookup(page[1]), page[0] + " not in the shell");
             });
         }

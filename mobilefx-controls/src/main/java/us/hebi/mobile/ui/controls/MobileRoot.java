@@ -49,10 +49,10 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Root of the scene: the app as its content, usually a {@link Shell}, and above it one layer each for
- * sheets, dialogs, popovers, snackbars, menus and tooltips, in that order. A layer is unmanaged and so a
- * layout root of its own: an overlay that shows, moves or resizes never lays out the content, and the
- * content never lays out an overlay. An empty layer has no background and is not picked, so a touch goes
+ * Root of the scene: the app as its content, usually a {@link Shell}, and above it one layer each for full-screen
+ * content ({@link #showFullScreen}), sheets, dialogs, popovers, snackbars, menus and tooltips, in that order. A layer
+ * is unmanaged and so a layout root of its own: an overlay that shows, moves or resizes never lays out the content,
+ * and the content never lays out an overlay. An empty layer has no background and is not picked, so a touch goes
  * through to the content. A control finds its root with {@link #of}, and a sheet, dialog, popover or snackbar
  * that is shown from a node without one throws. Escape closes the overlay that was shown last as {@link #back}
  * does, and a sheet or a dialog gives the focus back when it closes. The handles of the focused text control
@@ -69,7 +69,7 @@ import java.util.Objects;
 public class MobileRoot extends Region {
 
     // bottom to top
-    enum Layer {SHEET, DIALOG, POPOVER, SNACKBAR, TEXT_HANDLE, MENU, TOOLTIP, MAGNIFIER}
+    enum Layer {FULL_SCREEN, SHEET, DIALOG, POPOVER, SNACKBAR, TEXT_HANDLE, MENU, TOOLTIP, MAGNIFIER}
 
     public MobileRoot() {
         getStyleClass().add("mobile-root");
@@ -86,6 +86,7 @@ public class MobileRoot extends Region {
         for (Layer layer : COVERING) {
             layers.get(layer).children().addListener(covering);
         }
+        layers.get(Layer.FULL_SCREEN).children().addListener((InvalidationListener) obs -> cover());
         content.addListener((obs, old, node) -> {
             if (old != null) {
                 getChildren().remove(old);
@@ -97,6 +98,7 @@ public class MobileRoot extends Region {
                 // a pulse late, only one from createDefaultSkin gets the second pass at once (Control.doProcessCSS)
                 node.applyCss();
             }
+            cover();
         });
         // laid out in the pre-layout, a direct set from an event still gets a pulse
         keyboard.addListener(obs -> {
@@ -179,9 +181,35 @@ public class MobileRoot extends Region {
     }
 
     /**
-     * Whether a sheet, dialog, popover, menu or an app's own overlay is on the root, from its show until it left
-     * after its exit animation. An app hides or pauses a native view drawn above the scene while it is true, e.g. a
-     * camera preview, the library never touches one. A snackbar or a tooltip does not count.
+     * Shows an app of its own over the whole root, e.g. a {@link Shell} with its own tabs, as SwiftUI's
+     * fullScreenCover and a full-screen Compose Dialog: up from the bottom edge on iOS, a little up as it fades in on
+     * Android. Its sheets, dialogs and menus show above it, the ones of the screen below close as on a navigation.
+     * Back goes back in its shell first, then hides it. The content draws its own background.
+     */
+    public void showFullScreen(Region content) {
+        FullScreenCover.show(this, content);
+    }
+
+    public void hideFullScreen(Region content) {
+        for (Node node : layers.get(Layer.FULL_SCREEN).snapshot()) {
+            if (node instanceof FullScreenCover cover && cover.getContent() == content) {
+                cover.hide();
+            }
+        }
+    }
+
+    /**
+     * Whether a full-screen content shows, false once it hides
+     */
+    public boolean isFullScreenShowing() {
+        return layers.get(Layer.FULL_SCREEN).children().stream()
+                .anyMatch(node -> node instanceof FullScreenCover cover && cover.isShowing());
+    }
+
+    /**
+     * Whether a full-screen content, sheet, dialog, popover, menu or an app's own overlay is on the root, from its show
+     * until it left after its exit animation. An app hides or pauses a native view drawn above the scene while it is
+     * true, e.g. a camera preview, the library never touches one. A snackbar or a tooltip does not count.
      */
     public ReadOnlyBooleanProperty overlayShowingProperty() {
         return overlayShowing.getReadOnlyProperty();
@@ -195,6 +223,8 @@ public class MobileRoot extends Region {
      * Closes the tooltip, menu, popover, sheet or search view that was shown last, or cancels the dialog when that
      * was the last, which may keep it. A sheet at its largest of several detents goes to the next smaller one instead
      * with Compose's motion schemes. A snackbar stays. On Android a selection in the focused text ends before that.
+     * Without one the shell of the topmost full-screen content goes back, and the content hides when it has nothing
+     * left or no shell.
      *
      * @return false when none showed
      */
@@ -221,7 +251,21 @@ public class MobileRoot extends Region {
         } else if (last instanceof Overlay overlay) {
             overlay.hide();
         }
-        return last != null;
+        return last != null || backFullScreen();
+    }
+
+    // the topmost cover's shell, which the root's back reaches without its own back, as that would come back here
+    private boolean backFullScreen() {
+        var covers = layers.get(Layer.FULL_SCREEN).children();
+        for (int i = covers.size() - 1; i >= 0; i--) {
+            if (covers.get(i) instanceof FullScreenCover cover && cover.isShowing()) {
+                if (!(cover.lookup(".shell") instanceof Shell shell && shell.backInShell())) {
+                    cover.hide();
+                }
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -416,6 +460,44 @@ public class MobileRoot extends Region {
         }
     }
 
+    // What a cover at rest covers is not drawn, the content and the covers below it, again from the start of its hide
+    void cover() {
+        boolean covered = false;
+        var covers = layers.get(Layer.FULL_SCREEN).children();
+        for (int i = covers.size() - 1; i >= 0; i--) {
+            covers.get(i).setVisible(!covered);
+            covered |= covers.get(i) instanceof FullScreenCover cover && cover.covers();
+        }
+        var hidden = covered ? getContent() : null;
+        if (hiddenContent != hidden) {
+            if (hiddenContent != null) {
+                hiddenContent.setVisible(true);
+            }
+            hiddenContent = hidden;
+            if (hidden != null) {
+                hidden.setVisible(false);
+            }
+        }
+    }
+
+    // Whether a cover that shows lies above the node, e.g. the content's shell, which leaves the snackbars to the
+    // cover's shell
+    boolean isCovered(Node node) {
+        var covers = layers.get(Layer.FULL_SCREEN).children();
+        for (int i = covers.size() - 1; i >= 0; i--) {
+            var cover = covers.get(i);
+            for (Node parent = node; parent != null; parent = parent.getParent()) {
+                if (parent == cover) {
+                    return false;
+                }
+            }
+            if (cover instanceof FullScreenCover shown && shown.isShowing()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // the shell's keyboard changed, for the next pre-layout
     void keyboardChanged(Shell shell) {
         if (!keyboardShells.contains(shell)) {
@@ -480,9 +562,9 @@ public class MobileRoot extends Region {
         return lifts;
     }
 
-    // The ScrollPane nearest the field in the content, null for a field of an overlay, of a shell's pages, which
-    // the shell pads, or of another root with a keyboard of its own. Up from the field, a text control's own scroll
-    // pane is not on the way.
+    // The ScrollPane nearest the field in the content or a full-screen cover, null for a field of an overlay, of a
+    // shell's pages, which the shell pads, or of another root with a keyboard of its own. Up from the field, a text
+    // control's own scroll pane is not on the way.
     private ScrollPane scrollOf(Node field) {
         ScrollPane scroll = null;
         Node child = field;
@@ -495,7 +577,7 @@ public class MobileRoot extends Region {
                 scroll = pane;
             }
         }
-        return child == getContent() ? scroll : null;
+        return child == getContent() || child == layers.get(Layer.FULL_SCREEN) ? scroll : null;
     }
 
     // A sheet stays a gap above the keyboard and a side sheet's body ends above it. Any other overlay places
@@ -583,8 +665,8 @@ public class MobileRoot extends Region {
         }
     }
 
-    // A screen reader gets the sheet, dialog, popover or menu that shows on top and what lies above it, not the
-    // page below, as the platforms do with a modal view
+    // A screen reader gets the full-screen content, sheet, dialog, popover or menu that shows on top and what lies
+    // above it, not the page below, as the platforms do with a modal view
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.CHILDREN) {
@@ -617,7 +699,8 @@ public class MobileRoot extends Region {
     }
 
     private static boolean isModal(Node overlay) {
-        return overlay instanceof SceneDialog || (overlay instanceof ModalSheet || overlay instanceof SideSheet
+        return overlay instanceof SceneDialog || overlay instanceof FullScreenCover cover && cover.isShowing()
+                || (overlay instanceof ModalSheet || overlay instanceof SideSheet
                 || overlay instanceof Popover || overlay instanceof SceneMenu || overlay instanceof PhotoViewer) && ((Overlay) overlay).isShowing()
                 || overlay instanceof SearchView search && search.isModal();
     }
@@ -782,6 +865,8 @@ public class MobileRoot extends Region {
     // the ScrollPane of the content that the keyboard pads, see padScroll
     private KeyboardLift lift;
     private boolean liftChanged;
+    // the content while a full-screen cover covers it, see cover
+    private Node hiddenContent;
     private final StyleableBooleanProperty tooltips = new SimpleStyleableBooleanProperty(TOOLTIPS, this, "tooltips", true);
     private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
 
@@ -811,7 +896,7 @@ public class MobileRoot extends Region {
     private static final Layer[] BACK_ORDER = {Layer.TOOLTIP, Layer.MENU, Layer.POPOVER, Layer.DIALOG, Layer.SHEET};
     private static final Layer[] NAVIGATION_ORDER = {Layer.MENU, Layer.POPOVER, Layer.SHEET};
     // the layers of what covers the app, for overlayShowing
-    private static final Layer[] COVERING = {Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.MENU};
+    private static final Layer[] COVERING = {Layer.FULL_SCREEN, Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.MENU};
     // the layers of what an app shows, which the keyboard and a finished transition reach
     static final Layer[] OVERLAYS = {Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.SNACKBAR, Layer.MENU, Layer.TOOLTIP};
 
