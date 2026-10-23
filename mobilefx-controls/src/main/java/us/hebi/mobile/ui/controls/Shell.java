@@ -732,6 +732,19 @@ public class Shell extends StackPane {
                 pane.fabProperty().removeListener(barsChanged);
                 pane.bottomBarProperty().removeListener(barsChanged);
             }
+            listenToBehavior(pane.getBottomBar(), on);
+        }
+    }
+
+    // a bottom bar that turns EXIT_ALWAYS floats over the page, see Chrome.apply
+    private void listenToBehavior(BottomAppBar bar, boolean on) {
+        if (bar == null) {
+            return;
+        }
+        if (on) {
+            bar.scrollBehaviorProperty().addListener(behaviorChanged);
+        } else {
+            bar.scrollBehaviorProperty().removeListener(behaviorChanged);
         }
     }
 
@@ -856,6 +869,10 @@ public class Shell extends StackPane {
         var page = getCurrentPage();
         if (old instanceof BottomAppBar bar) {
             bar.setFab(null);
+            listenToBehavior(bar, false);
+        }
+        if (value instanceof BottomAppBar bar) {
+            listenToBehavior(bar, true);
         }
         fill(shownView, page);
         shownView.applyCss();
@@ -900,6 +917,9 @@ public class Shell extends StackPane {
         var bottomBar = page.getBottomBar();
         if (bottomBar != null) {
             bottomBar.setFab(fab);
+            if (scroller(page.getScroller()) instanceof ScrollPane scroll) {
+                bottomBar.exitWith(scroll);
+            }
         }
         boolean overContent = fab != null && bottomBar == null;
         page.getTopAppBar().setFabAction(overContent ? fab.toolbarButton() : null);
@@ -1492,6 +1512,7 @@ public class Shell extends StackPane {
     private final ListChangeListener<Window> popups = this::onWindowsChanged;
     private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
     private final ChangeListener<Object> barsChanged = this::onBarsChanged;
+    private final InvalidationListener behaviorChanged = obs -> applyChrome();
     private final ObjectProperty<Insets> safeArea = new SimpleObjectProperty<>();
     private final ObjectBinding<Insets> appliedSafeArea = Bindings.createObjectBinding(
             () -> safeArea.get() != null ? safeArea.get() : MobileTheme.systemSafeArea().get(), safeArea, MobileTheme.systemSafeArea());

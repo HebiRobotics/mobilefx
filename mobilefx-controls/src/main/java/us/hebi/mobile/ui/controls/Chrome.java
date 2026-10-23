@@ -102,9 +102,13 @@ class Chrome {
         var bottomBar = Shell.bottomPane(page).getBottomBar();
         Region bottom = bottomBar != null ? bottomBar : tabBar;
         boolean material = shell.isMaterial();
-        // UIKit's bars float over the end of the page, which scrolls on under them, except in landscape
+        // UIKit's bars float over the end of the page, which scrolls on under them, except in landscape, and Material's
+        // bottom app bar that scrolls away
         boolean compact = shell.compactProperty().get();
-        boolean floats = !material && !compact;
+        if (bottomBar != null) {
+            bottomBar.arrange(!material);
+        }
+        boolean floats = !material && !compact || bottomBar != null && bottomBar.exits();
         var slot = floats ? floating : frame;
         var other = floats ? frame : floating;
         if (slot.getBottom() != bottom) {
@@ -133,9 +137,6 @@ class Chrome {
         }
         railFab.getChildren().setAll(fabInRail ? List.of(first.getFab().railButton()) : List.of());
         setBarVisible(railFab, fabInRail);
-        if (bottomBar != null) {
-            bottomBar.arrange(!material);
-        }
         topEdgeFade = Shell.bottomPane(page).getTopAppBar().getEdgeFade();
         followEdge(Shell.scroller(Shell.bottomPane(page).getScroller()));
         edgeFade.pseudoClassStateChanged(Shell.GROUPED, Shell.bottomPane(page).isGrouped());
@@ -148,7 +149,7 @@ class Chrome {
         // UIKit's bars float over the home indicator where the stylesheet puts them, the tab bar except in landscape.
         // Android's navigation bar holds buttons there, so on an Android phone they float above it.
         padForSafeArea(tabBar, none || floats ? null : new Insets(0, 0, insets.getBottom(), 0));
-        BorderPane.setMargin(bottom, none || !floats || !Motion.ANDROID ? null : new Insets(0, 0, insets.getBottom(), 0));
+        BorderPane.setMargin(bottom, none || !floats || material || !Motion.ANDROID ? null : new Insets(0, 0, insets.getBottom(), 0));
         if (bottomBar != null) {
             padForSafeArea(bottomBar, none || !material ? null : new Insets(0, 0, insets.getBottom(), 0));
         }
@@ -172,8 +173,8 @@ class Chrome {
         var insets = Objects.requireNonNullElse(Shell.safeArea(shell), Insets.EMPTY);
         if (shell.isMaterial()) {
             double below = insets.getBottom();
-            // Material's bar never floats
-            var bottom = (Region) frame.getBottom();
+            // Material's bar floats only while it scrolls away
+            var bottom = (Region) (frame.getBottom() != null ? frame.getBottom() : floating.getBottom());
             if (bottom.isVisible()) {
                 below = bottom.prefHeight(-1);
             }

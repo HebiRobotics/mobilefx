@@ -1340,14 +1340,17 @@ public class SamplerPages {
     // top app bar on Android, then the bottom app bar on a pushed page, a toolbar on iOS with the FAB's action as its
     // last button; on the tab the extended FAB alone, over Android's tab bar and as a titled item in iOS's top bar
     // after the overflow menu.
-    // The last tab's bar scrolls away on Android (enterAlways).
+    // The last tab's bar scrolls away on Android (enterAlways), and so does the pushed page's bottom app bar
+    // (exitAlways).
     private static Shell bars() {
         // enough rows to scroll under the bar
         var toolbar = new SamplePage("Bottom app bar", 30);
-        toolbar.setBottomBar(new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
+        var bottomBar = new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
         }), new IconButton(Icons.REFRESH, () -> {
         }), new IconButton(Icons.CHECK, () -> {
-        })));
+        }));
+        bottomBar.setScrollBehavior(BottomAppBar.ScrollBehavior.EXIT_ALWAYS);
+        toolbar.setBottomBar(bottomBar);
         toolbar.setFab(new FloatingActionButton(Icons.ADD, () -> {
         }));
         var shell = new Shell();

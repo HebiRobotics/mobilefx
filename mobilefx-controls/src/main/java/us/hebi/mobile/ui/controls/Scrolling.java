@@ -199,6 +199,17 @@ public class Scrolling {
     }
 
     /**
+     * Settles a bar that moves with the content but not the content itself, e.g. an exit always bottom app bar, as
+     * Compose's onPostFling does once the content is done
+     *
+     * @param barSettle [px/s] the speed a fling still had where an edge stopped it, positive toward the end, else 0
+     */
+    Scrolling onBarSettle(DoubleConsumer barSettle) {
+        this.barSettle = barSettle;
+        return this;
+    }
+
+    /**
      * Drags along the axis that start on the node are the node's own, e.g. a wheel picker in a scrolling page.
      * On a ScrollPane as with {@link #ownsDrags(Node)}
      */
@@ -667,6 +678,9 @@ public class Scrolling {
      * @param velocity [px/s] of the content, positive toward the end
      */
     private void rest(double velocity) {
+        if (barSettle != null) {
+            barSettle.accept(0);
+        }
         if (snap == null || overscroll != 0) {
             return;
         }
@@ -1227,6 +1241,9 @@ public class Scrolling {
                 if (edgeFling != null) {
                     edgeFling.accept(velocity);
                 }
+                if (barSettle != null) {
+                    barSettle.accept(velocity);
+                }
                 // what this one cannot take goes back to the stretch of the one inside, Compose's applyToFling
                 if (handedBy == null) {
                     absorb(velocity);
@@ -1605,6 +1622,7 @@ public class Scrolling {
     private DoubleUnaryOperator snap;
     private DoubleSupplier snapHeight;
     private DoubleConsumer edgeFling;
+    private DoubleConsumer barSettle;
     private double start = Double.NaN;
     // the press is on a list inside that scrolls the same way
     private boolean nested;
