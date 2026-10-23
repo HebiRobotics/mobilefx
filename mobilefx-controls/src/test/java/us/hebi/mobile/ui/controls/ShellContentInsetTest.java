@@ -149,6 +149,40 @@ public class ShellContentInsetTest {
         });
     }
 
+    // the same fade below the top bar, 40 pt over the top of the content, while rows run on above it
+    @TestFx
+    public void topEdgeFadeShowsWhileContentRunsUnderTheTopBar() {
+        FxPlatform.runAndWait(() -> {
+            var scroll = new ScrollPane(rows(40));
+            var list = list(100);
+            var first = page(scroll);
+            var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, first, page(list));
+            var bar = first.getTopAppBar();
+            var fade = bar.getEdgeFade();
+            var layers = fade.getParent().getChildrenUnmodifiable();
+            assertTrue(layers.indexOf(scroll) < layers.indexOf(fade), "over the content");
+            assertTrue(fade.isMouseTransparent());
+            assertEquals(inScene(bar).getMaxY(), inScene(fade).getMinY());
+            assertEquals(Chrome.EDGE_FADE_REACH, fade.getHeight());
+            layOut(shell);
+            assertEquals(0, fade.getOpacity(), "at rest at the top");
+            scroll.setVvalue(0.5);
+            layOut(shell);
+            assertTrue(fade.getOpacity() > 0, "rows under the bar");
+            scroll.setVvalue(0);
+            layOut(shell);
+            assertEquals(0, fade.getOpacity(), "back at the top");
+
+            shell.lookup("#tab-two").executeAccessibleAction(AccessibleAction.FIRE);
+            layOutList(shell);
+            var listFade = shell.getCurrentPage().getTopAppBar().getEdgeFade();
+            assertEquals(0, listFade.getOpacity(), "the list at its top");
+            list.scrollTo(50);
+            layOutList(shell);
+            assertTrue(listFade.getOpacity() > 0, "the list's rows under the bar");
+        });
+    }
+
     // Material's bars are opaque surfaces below the page
     @TestFx
     public void noEdgeFadeOnMaterial() {
@@ -172,6 +206,7 @@ public class ShellContentInsetTest {
             var fade = shell.lookup(".edge-fade");
             assertTrue(grouped.getTopAppBar().getPseudoClassStates().contains(Shell.GROUPED));
             assertTrue(fade.getPseudoClassStates().contains(Shell.GROUPED));
+            assertTrue(grouped.getTopAppBar().getEdgeFade().getPseudoClassStates().contains(Shell.GROUPED));
 
             shell.lookup("#tab-two").executeAccessibleAction(AccessibleAction.FIRE);
             assertFalse(plain.getTopAppBar().getPseudoClassStates().contains(Shell.GROUPED));

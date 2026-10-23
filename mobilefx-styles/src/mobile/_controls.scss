@@ -1293,6 +1293,21 @@ $ios-safe-area-bottom: 34px !default;
   .shell .edge-fade:grouped {
     -fx-background-color: linear-gradient(to bottom, -color-bg-subtle-fade, -color-bg-subtle);
   }
+
+  // the same below the top bar, from the bar's background at its edge to clear, while the content runs on above the
+  // viewport
+  .shell .top-edge-fade {
+    -fx-background-color: linear-gradient(to bottom, -color-bg-default, -color-bg-fade);
+    -fx-opacity: 0;
+  }
+
+  .shell .top-edge-fade:content-under {
+    -fx-opacity: 0.9;
+  }
+
+  .shell .top-edge-fade:grouped {
+    -fx-background-color: linear-gradient(to bottom, -color-bg-subtle, -color-bg-subtle-fade);
+  }
 }
 
 // short screens (phones in landscape) give the list more room

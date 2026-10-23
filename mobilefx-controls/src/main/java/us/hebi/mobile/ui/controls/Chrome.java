@@ -136,6 +136,7 @@ class Chrome {
         if (bottomBar != null) {
             bottomBar.arrange(!material);
         }
+        topEdgeFade = Shell.bottomPane(page).getTopAppBar().getEdgeFade();
         followEdge(Shell.scroller(Shell.bottomPane(page).getScroller()));
         edgeFade.pseudoClassStateChanged(Shell.GROUPED, Shell.bottomPane(page).isGrouped());
 
@@ -213,7 +214,7 @@ class Chrome {
         showEdgeFade();
     }
 
-    // :content-under while the content runs on below the viewport, i.e. under the bar
+    // :content-under while the content runs on below the viewport, i.e. under the bar, or for the top bar's fade above it
     private void showEdgeFade() {
         var flow = edgeScroller instanceof ListView<?> list ? flow(list) : null;
         if (flow != edgeFlow) {
@@ -226,15 +227,23 @@ class Chrome {
             edgeFlow = flow;
         }
         boolean under;
+        boolean over;
         if (flow != null) {
-            under = flow.isVertical() && flow.overflows() && flow.getPosition() < 1;
+            boolean overflows = flow.isVertical() && flow.overflows();
+            under = overflows && flow.getPosition() < 1;
+            over = overflows && flow.getPosition() > 0;
         } else if (edgeScroller instanceof ScrollPane scroll && scroll.getContent() != null && scroll.getViewportBounds() != null) {
-            under = scroll.getContent().getLayoutBounds().getHeight() > scroll.getViewportBounds().getHeight()
-                    && scroll.getVvalue() < scroll.getVmax();
+            boolean overflows = scroll.getContent().getLayoutBounds().getHeight() > scroll.getViewportBounds().getHeight();
+            under = overflows && scroll.getVvalue() < scroll.getVmax();
+            over = overflows && scroll.getVvalue() > scroll.getVmin();
         } else {
             under = false;
+            over = false;
         }
         edgeFade.pseudoClassStateChanged(CONTENT_UNDER, under);
+        if (topEdgeFade != null) {
+            topEdgeFade.pseudoClassStateChanged(CONTENT_UNDER, over);
+        }
     }
 
     private static ScrollingVirtualFlow<?> flow(ListView<?> list) {
@@ -336,6 +345,8 @@ class Chrome {
     private final ChangeListener<Object> edgeChanged = (obs, old, value) -> showEdgeFade();
     private Parent edgeScroller;
     private ScrollingVirtualFlow<?> edgeFlow;
+    // the current page's top bar's, which the shell puts under it
+    private Region topEdgeFade;
     private final HBox tabBar = new HBox();
     // takes the tab buttons from the tab bar while it shows
     private final VBox rail = new VBox();
@@ -348,7 +359,7 @@ class Chrome {
     // Material's 16 dp between the FAB and the edges of the content
     static final double FAB_MARGIN = 16;
     // [px] UIKit's ScrollEdgeEffectView at the top reaches 40 pt below the navigation bar's 113 (153 pt, iPhone 14 Pro,
-    // MotionRef), taken for the bottom one
+    // MotionRef), for the top bar's fade and taken for the bottom one
     static final double EDGE_FADE_REACH = 40;
     private static final PseudoClass SAFE_AREA = PseudoClass.getPseudoClass("safe-area");
     private static final PseudoClass CONTENT_UNDER = PseudoClass.getPseudoClass("content-under");

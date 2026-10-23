@@ -207,10 +207,14 @@ public class SamplerPages {
         public Shell openDemo(Node from) {
             var root = MobileRoot.of(from);
             var shell = demo.get();
-            closeButtons(shell, () -> root.hideFullScreen(shell), () -> new BottomSheet(name)
-                    .detents(BottomSheet.Detent.MEDIUM, BottomSheet.Detent.LARGE)
-                    .scrollArea(new ScrollPane(intro()))
-                    .show(shell));
+            closeButtons(shell, () -> root.hideFullScreen(shell), () -> {
+                var sheet = new BottomSheet(name)
+                        .detents(BottomSheet.Detent.MEDIUM, BottomSheet.Detent.LARGE)
+                        .scrollArea(new ScrollPane(intro()));
+                // the intro's grouped background behind the title too, as a sheet of inset-grouped sections on iOS
+                sheet.getStyleClass().add("grouped");
+                sheet.show(shell);
+            });
             root.showFullScreen(shell);
             if (shell.getProperties().remove(OPENED) instanceof Runnable opened) {
                 // at the root's width, which decides between a popover's bubble and its sheet

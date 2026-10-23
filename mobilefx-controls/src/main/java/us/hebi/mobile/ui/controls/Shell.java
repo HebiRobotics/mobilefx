@@ -870,6 +870,16 @@ public class Shell extends StackPane {
                 Object pane = MobileRoot.pane(attribute, page.getTopAppBar().getTitle());
                 return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
             }
+
+            // the bar's edge fade below it, over the top of the content
+            @Override
+            protected void layoutChildren() {
+                super.layoutChildren();
+                if (!getChildren().isEmpty() && getChildren().getFirst() instanceof TopAppBar bar && bar.getEdgeFade().getParent() == this) {
+                    bar.getEdgeFade().resizeRelocate(bar.getLayoutX(), bar.getLayoutY() + bar.getHeight(), bar.getWidth(),
+                            bar.isVisible() ? Chrome.EDGE_FADE_REACH : 0);
+                }
+            }
         };
         view.getStyleClass().add("page");
         fill(view, page);
@@ -901,7 +911,8 @@ public class Shell extends StackPane {
             content = area;
         }
         page.getTopAppBar().pseudoClassStateChanged(GROUPED, page.isGrouped());
-        view.getChildren().setAll(page.getTopAppBar(), content);
+        page.getTopAppBar().getEdgeFade().pseudoClassStateChanged(GROUPED, page.isGrouped());
+        view.getChildren().setAll(page.getTopAppBar(), content, page.getTopAppBar().getEdgeFade());
         VBox.setVgrow(content, Priority.ALWAYS);
         inset(view, page);
     }

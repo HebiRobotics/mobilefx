@@ -105,6 +105,9 @@ public class TopAppBar extends HBox {
         scrolledContainer.setMouseTransparent(true);
         scrolledContainer.setOpacity(0);
         getChildren().addAll(scrolledContainer, navigation, this.title, actions);
+        edgeFade.getStyleClass().add("top-edge-fade");
+        edgeFade.setManaged(false);
+        edgeFade.setMouseTransparent(true);
     }
 
     public TopAppBar(String title) {
@@ -657,6 +660,11 @@ public class TopAppBar extends HBox {
         title.setVisible(opacity > 0);
     }
 
+    // UIKit's scroll edge effect under the bar, which the shell puts over the top of the page's content
+    Region getEdgeFade() {
+        return edgeFade;
+    }
+
     Region getLargeTitle() {
         return largeTitle;
     }
@@ -752,6 +760,8 @@ public class TopAppBar extends HBox {
 
     // under the bar's children, see blend
     private final Region scrolledContainer = new Region();
+    // not a child, the shell's page view holds it below the bar
+    private final Region edgeFade = new Region();
     private final StackPane navigation = new StackPane();
     private final Label title = new Label();
     private final HBox actions = new HBox();

@@ -6167,6 +6167,19 @@ Text {
   -fx-background-color: linear-gradient(to bottom, -color-bg-subtle-fade, -color-bg-subtle);
 }
 
+.shell .top-edge-fade {
+  -fx-background-color: linear-gradient(to bottom, -color-bg-default, -color-bg-fade);
+  -fx-opacity: 0;
+}
+
+.shell .top-edge-fade:content-under {
+  -fx-opacity: 0.9;
+}
+
+.shell .top-edge-fade:grouped {
+  -fx-background-color: linear-gradient(to bottom, -color-bg-subtle, -color-bg-subtle-fade);
+}
+
 .shell:compact .tab-bar .tab {
   -fx-min-height: 44px;
   -fx-padding: 2px 0 0 0;
