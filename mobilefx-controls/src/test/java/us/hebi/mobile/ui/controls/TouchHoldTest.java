@@ -587,7 +587,7 @@ public class TouchHoldTest {
             var controls = stockButtons(fired);
             List<SwipeRow> rows = FxPlatform.runAndWait(() -> controls.stream().map(control -> {
                 var row = new SwipeRow(new StackPane(control)).action(Icons.CLOSE, "Delete", () -> {
-                }, SwipeRow.Style.DESTRUCTIVE);
+                }, ActionStyle.DESTRUCTIVE);
                 // stands still, so the finger did not rest on the control
                 row.nanoTime = () -> 0;
                 return row;
@@ -619,7 +619,7 @@ public class TouchHoldTest {
                     assertEquals(List.of(), fired, what + " no action after a swipe");
                     assertFalse(control.isPressed(), what);
                     assertTrue(row.isOpen(), what + " the row is open");
-                    row.close();
+                    row.reset();
                 }
             });
         }

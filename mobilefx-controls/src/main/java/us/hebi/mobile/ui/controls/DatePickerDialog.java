@@ -40,10 +40,10 @@ import java.util.regex.Pattern;
  * @author Florian Enner
  * @since 16 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class DatePickerDialog extends SceneDialog {
 
-    @Reachable(condition = MobileFXML.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum DisplayMode {
         /**
          * The month of days, Compose's default
@@ -99,7 +99,7 @@ public class DatePickerDialog extends SceneDialog {
         input.setSupporting(inputPattern.toUpperCase(Locale.ROOT));
         input.getStyleClass().add("input");
         var field = input.getField();
-        MobileTheme.setKeys(field, MobileTheme.Keys.DATE);
+        InputTraits.setKeyboard(field, InputTraits.Keys.DATE);
         field.setTextFormatter(new TextFormatter<String>(change -> change.getControlNewText().length() <= inputPattern.length()
                 && allowed.matcher(change.getControlNewText()).matches() ? change : null));
         field.textProperty().addListener((obs, old, text) -> parse(text));

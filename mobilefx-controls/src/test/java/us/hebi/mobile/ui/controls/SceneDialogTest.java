@@ -68,7 +68,7 @@ public class SceneDialogTest {
                 scene.getPreferences().setReducedMotion(true);
                 var results = new ArrayList<ButtonType>();
 
-                var dialog = SceneDialog.message("Delete?", "The arm and its 3 modules", ButtonType.OK, ButtonType.CANCEL);
+                var dialog = SceneDialog.build("Delete?", "The arm and its 3 modules", ButtonType.OK, ButtonType.CANCEL);
                 dialog.show(shell, results::add);
                 MobileRoot.of(shell).applyCss();
                 MobileRoot.of(shell).layout();
@@ -103,7 +103,7 @@ public class SceneDialogTest {
             var shell = new Shell();
             var scene = new Scene(new MobileRoot(shell), 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
-            var dialog = SceneDialog.message("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
+            var dialog = SceneDialog.build("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
             assertFalse(dialog.isShowing());
 
             dialog.show(shell, null);
@@ -142,6 +142,25 @@ public class SceneDialogTest {
         });
     }
 
+    // as the other statics that take a node: shown at once, OK without buttons given
+    @TestFx
+    public void messageShowsAtOnce() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var shell = new Shell();
+            var scene = new Scene(new MobileRoot(shell), 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            var saved = SceneDialog.message(shell, null, "Saved");
+            assertTrue(saved.isShowing());
+            assertEquals(List.of(ButtonType.OK), saved.getDialogPane().getButtonTypes());
+            ((Button) saved.getDialogPane().lookupButton(ButtonType.OK)).fire();
+            assertNull(saved.getParent());
+            var delete = SceneDialog.message(shell, "Delete?", "The arm", ButtonType.YES, ButtonType.NO);
+            assertTrue(delete.isShowing());
+            assertEquals(List.of(ButtonType.YES, ButtonType.NO), delete.getDialogPane().getButtonTypes());
+        });
+    }
+
     @TestFx
     public void androidEndsInTextButtonsTheConfirmingOneLast() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -151,7 +170,7 @@ public class SceneDialogTest {
                 var ordered = new DialogPane();
                 ordered.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
                 ((ButtonBar) ordered.lookup(".button-bar")).setButtonOrder("OC");
-                var dialog = SceneDialog.message("Save?", "The arm", ButtonType.YES, ButtonType.CANCEL, ButtonType.NO);
+                var dialog = SceneDialog.build("Save?", "The arm", ButtonType.YES, ButtonType.CANCEL, ButtonType.NO);
                 var host = new MobileRoot();
                 host.setMinHeight(300);
                 var root = new VBox(inline, ordered, host);
@@ -188,7 +207,7 @@ public class SceneDialogTest {
     public void androidButtonsHugTheirLabelsAtTheTrailingEdge() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
-                var dialog = SceneDialog.message("Save?", "The arm", ButtonType.OK, ButtonType.CANCEL);
+                var dialog = SceneDialog.build("Save?", "The arm", ButtonType.OK, ButtonType.CANCEL);
                 var host = new MobileRoot();
                 var scene = new Scene(host, 393, 400);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -233,7 +252,7 @@ public class SceneDialogTest {
         FxPlatform.runAndWait(() -> {
             var keep = new ButtonType("Keep editing the arm's settings", ButtonBar.ButtonData.CANCEL_CLOSE);
             var discard = new ButtonType("Discard all of the changes", ButtonBar.ButtonData.OK_DONE);
-            var dialog = SceneDialog.message("Discard?", "The arm", discard, keep);
+            var dialog = SceneDialog.build("Discard?", "The arm", discard, keep);
             var host = new MobileRoot();
             var scene = new Scene(host, 393, 600);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -274,7 +293,7 @@ public class SceneDialogTest {
     public void androidButtonsKeepTheirLabels() throws Exception {
         for (double hostWidth = 320; hostWidth <= 440; hostWidth += 8) {
             var delete = new ButtonType("Delete all downloaded files", ButtonBar.ButtonData.OK_DONE);
-            var pane = showAndroid(() -> SceneDialog.message("Long actions", "Two that do not fit side by side.", delete,
+            var pane = showAndroid(() -> SceneDialog.build("Long actions", "Two that do not fit side by side.", delete,
                     ButtonType.CANCEL), hostWidth);
             for (var type : List.of(delete, ButtonType.CANCEL)) {
                 var button = (Button) pane.lookupButton(type);
@@ -284,7 +303,7 @@ public class SceneDialogTest {
             assertEquals(pane.localToScene(pane.getLayoutBounds()).getMaxX() - 24,
                     confirm.localToScene(confirm.getLayoutBounds()).getMaxX(), 1, hostWidth + ": at the trailing edge");
         }
-        var pane = showAndroid(() -> SceneDialog.message("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL), 320);
+        var pane = showAndroid(() -> SceneDialog.build("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL), 320);
         assertEquals(sceneY(pane.lookupButton(ButtonType.OK)), sceneY(pane.lookupButton(ButtonType.CANCEL)), "side by side");
     }
 
@@ -330,13 +349,13 @@ public class SceneDialogTest {
 
             var delete = new ButtonType("Delete", ButtonBar.ButtonData.OK_DONE);
             var keep = new ButtonType("Keep a copy");
-            var pane = shown(SceneDialog.message("A dialog", "Its content.", ButtonType.OK, ButtonType.CANCEL), two);
-            var stacked = shown(SceneDialog.message("Delete the arm?", "Three actions stack.", delete, keep, ButtonType.CANCEL), three);
+            var pane = shown(SceneDialog.build("A dialog", "Its content.", ButtonType.OK, ButtonType.CANCEL), two);
+            var stacked = shown(SceneDialog.build("Delete the arm?", "Three actions stack.", delete, keep, ButtonType.CANCEL), three);
             var alert = new Alert(Alert.AlertType.CONFIRMATION, "Its content.");
             alert.setHeaderText("A dialog");
             SceneDialog.show(alert, adapted, result -> {
             });
-            var squeezed = shown(SceneDialog.message("A dialog", "In a narrow host.", ButtonType.OK), narrow);
+            var squeezed = shown(SceneDialog.build("A dialog", "In a narrow host.", ButtonType.OK), narrow);
             // the first pass creates the skins
             root.applyCss();
             root.applyCss();
@@ -426,8 +445,8 @@ public class SceneDialogTest {
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             scene.getPreferences().setReducedMotion(true);
             var deleteAll = new ButtonType("Delete all downloaded files", ButtonBar.ButtonData.OK_DONE);
-            var pane = shown(SceneDialog.message("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL), host);
-            var wide = shown(SceneDialog.message("Delete?", "The arm", deleteAll, ButtonType.CANCEL), longHost);
+            var pane = shown(SceneDialog.build("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL), host);
+            var wide = shown(SceneDialog.build("Delete?", "The arm", deleteAll, ButtonType.CANCEL), longHost);
             root.applyCss();
             root.applyCss();
             root.layout();
@@ -472,7 +491,7 @@ public class SceneDialogTest {
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 scene.getPreferences().setReducedMotion(true);
 
-                var message = SceneDialog.message("Delete?", "The arm and its 3 modules", ButtonType.OK, ButtonType.CANCEL);
+                var message = SceneDialog.build("Delete?", "The arm and its 3 modules", ButtonType.OK, ButtonType.CANCEL);
                 message.show(own, result -> {
                 });
                 var alert = new Alert(Alert.AlertType.CONFIRMATION, "The arm and its 3 modules");
@@ -526,7 +545,7 @@ public class SceneDialogTest {
                 var scene = new Scene(root, 393, 1200);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 scene.getPreferences().setReducedMotion(true);
-                var message = SceneDialog.message(null, "", ButtonType.OK);
+                var message = SceneDialog.build(null, "", ButtonType.OK);
                 message.show(own, result -> {
                 });
                 var alert = new Alert(Alert.AlertType.ERROR, "");
@@ -612,7 +631,7 @@ public class SceneDialogTest {
             scene.getPreferences().setReducedMotion(true);
             var results = new ArrayList<ButtonType>();
 
-            var dialog = SceneDialog.message(null, "Saved", ButtonType.OK);
+            var dialog = SceneDialog.build(null, "Saved", ButtonType.OK);
             dialog.show(shell, results::add);
             assertTrue(shell.back());
             assertNull(dialog.getParent());
@@ -660,7 +679,7 @@ public class SceneDialogTest {
             return scene;
         }, 393, 700);
         var results = new ArrayList<ButtonType>();
-        var dialog = FxPlatform.runAndWait(() -> SceneDialog.message(null, "Again?", ButtonType.OK, ButtonType.CANCEL));
+        var dialog = FxPlatform.runAndWait(() -> SceneDialog.build(null, "Again?", ButtonType.OK, ButtonType.CANCEL));
         FxPlatform.runAndWait(() -> {
             dialog.show(shell, results::add);
             // shown again before the fade out of the close ended
@@ -683,16 +702,16 @@ public class SceneDialogTest {
         }, 393, 700);
         FxPlatform.runAndWait(() -> {
             var results = new ArrayList<ButtonType>();
-            var delete = SceneDialog.message("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
+            var delete = SceneDialog.build("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
             delete.show(shell, results::add);
             delete.close(ButtonType.OK);
             assertNotNull(delete.current, "on its way out");
-            SceneDialog.message(null, "Connection lost", ButtonType.OK).show(shell, null);
+            SceneDialog.build(null, "Connection lost", ButtonType.OK).show(shell, null);
             assertEquals(List.of(ButtonType.OK), results);
 
-            var other = SceneDialog.message(null, "Other", ButtonType.OK, ButtonType.CANCEL);
+            var other = SceneDialog.build(null, "Other", ButtonType.OK, ButtonType.CANCEL);
             other.show(shell, results::add);
-            SceneDialog.message(null, "Connection lost", ButtonType.OK).show(shell, null);
+            SceneDialog.build(null, "Connection lost", ButtonType.OK).show(shell, null);
             assertEquals(Arrays.asList(ButtonType.OK, null), results, "no choice before it was replaced");
         });
     }
@@ -740,7 +759,7 @@ public class SceneDialogTest {
             var scene = new Scene(host, 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             scene.getPreferences().setReducedMotion(false);
-            var dialog = SceneDialog.message("Delete?", "The arm and its 3 modules", ButtonType.OK, ButtonType.CANCEL);
+            var dialog = SceneDialog.build("Delete?", "The arm and its 3 modules", ButtonType.OK, ButtonType.CANCEL);
             dialog.show(host, result -> {
             });
             var pane = dialog.getDialogPane();
@@ -778,7 +797,7 @@ public class SceneDialogTest {
             var scene = new Scene(host, 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             scene.getPreferences().setReducedMotion(false);
-            var dialog = SceneDialog.message("Delete?", "The arm and its 3 modules", ButtonType.OK, ButtonType.CANCEL);
+            var dialog = SceneDialog.build("Delete?", "The arm and its 3 modules", ButtonType.OK, ButtonType.CANCEL);
             dialog.show(host, results::add);
             var pane = dialog.getDialogPane();
             var scrim = dialog.lookup(".scrim");
@@ -842,8 +861,8 @@ public class SceneDialogTest {
         // a dialog in the place of another passes it on
         FxPlatform.runAndWait(() -> {
             opener.requestFocus();
-            shown(SceneDialog.message(null, "Delete?", ButtonType.OK), shell);
-            var second = SceneDialog.message(null, "With its modules?", ButtonType.OK);
+            shown(SceneDialog.build(null, "Delete?", ButtonType.OK), shell);
+            var second = SceneDialog.build(null, "With its modules?", ButtonType.OK);
             assertSame(second.getDialogPane().lookupButton(ButtonType.OK), shown(second, shell).getScene().getFocusOwner());
             second.cancel();
         });
@@ -854,7 +873,7 @@ public class SceneDialogTest {
         FxPlatform.runAndWait(() -> {
             scene.getPreferences().setReducedMotion(false);
             opener.requestFocus();
-            var dialog = SceneDialog.message(null, "Again?", ButtonType.OK, ButtonType.CANCEL);
+            var dialog = SceneDialog.build(null, "Again?", ButtonType.OK, ButtonType.CANCEL);
             shown(dialog, shell);
             dialog.close(ButtonType.OK);
             assertNotNull(dialog.getParent(), "fades out");
@@ -911,7 +930,7 @@ public class SceneDialogTest {
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
             opener.requestFocus();
-            var dialog = SceneDialog.message(null, "Delete?", ButtonType.OK, ButtonType.CANCEL);
+            var dialog = SceneDialog.build(null, "Delete?", ButtonType.OK, ButtonType.CANCEL);
             shown(dialog, host);
             assertSame(opener, dialog.focusBefore, "while it shows");
             dialog.close(ButtonType.OK);
@@ -921,7 +940,7 @@ public class SceneDialogTest {
 
             shown(dialog, host);
             assertSame(opener, dialog.focusBefore, "shown again");
-            shown(SceneDialog.message(null, "With its modules?", ButtonType.OK), host);
+            shown(SceneDialog.build(null, "With its modules?", ButtonType.OK), host);
             assertNull(dialog.getParent());
             assertNull(dialog.focusBefore, "replaced by another dialog");
         });
@@ -935,7 +954,7 @@ public class SceneDialogTest {
         var slot = FxPlatform.runAndWait(() -> new StackPane(opener));
         var host = FxPlatform.runAndWait(() -> new MobileRoot());
         // shown before its host is in a scene, so there is no focus to give back
-        var sample = FxPlatform.runAndWait(() -> shown(SceneDialog.message(null, "A sample", ButtonType.OK, ButtonType.CANCEL), host));
+        var sample = FxPlatform.runAndWait(() -> shown(SceneDialog.build(null, "A sample", ButtonType.OK, ButtonType.CANCEL), host));
         var scroll = FxPlatform.runAndWait(() -> {
             var filler = new Region();
             filler.setMinHeight(1200);
@@ -965,14 +984,14 @@ public class SceneDialogTest {
 
         FxPlatform.runAndWait(() -> {
             opener.requestFocus();
-            ((Button) shown(SceneDialog.message(null, "Delete?", ButtonType.OK), host).lookupButton(ButtonType.OK)).fire();
+            ((Button) shown(SceneDialog.build(null, "Delete?", ButtonType.OK), host).lookupButton(ButtonType.OK)).fire();
         });
         assertStays("with the focus on a button", scroll, first, opener);
 
         // the page under the dialog changed
         FxPlatform.runAndWait(() -> {
             opener.requestFocus();
-            var pane = shown(SceneDialog.message(null, "Delete?", ButtonType.OK), host);
+            var pane = shown(SceneDialog.build(null, "Delete?", ButtonType.OK), host);
             opener.setDisable(true);
             ((Button) pane.lookupButton(ButtonType.OK)).fire();
         });
@@ -980,7 +999,7 @@ public class SceneDialogTest {
         FxPlatform.runAndWait(() -> {
             opener.setDisable(false);
             opener.requestFocus();
-            var pane = shown(SceneDialog.message(null, "Delete?", ButtonType.OK), host);
+            var pane = shown(SceneDialog.build(null, "Delete?", ButtonType.OK), host);
             slot.getChildren().clear();
             ((Button) pane.lookupButton(ButtonType.OK)).fire();
         });
@@ -1004,7 +1023,7 @@ public class SceneDialogTest {
             FxPlatform.runAndWait(() -> {
                 opener.requestFocus();
                 var dialog = adapted ? SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), shell, null)
-                        : SceneDialog.message(null, "Delete?", ButtonType.OK, ButtonType.CANCEL);
+                        : SceneDialog.build(null, "Delete?", ButtonType.OK, ButtonType.CANCEL);
                 if (!adapted) {
                     shown(dialog, shell);
                 }
@@ -1028,7 +1047,7 @@ public class SceneDialogTest {
     // what back closes a SceneDialog with these buttons with, which is what JavaFX closes a Dialog's window with
     private static ButtonType canceled(Shell shell, ButtonType... buttons) {
         var results = new ArrayList<ButtonType>();
-        SceneDialog.message(null, "Save?", buttons).show(shell, results::add);
+        SceneDialog.build(null, "Save?", buttons).show(shell, results::add);
         assertTrue(shell.back());
         assertEquals(1, results.size());
         var stock = new Dialog<ButtonType>();

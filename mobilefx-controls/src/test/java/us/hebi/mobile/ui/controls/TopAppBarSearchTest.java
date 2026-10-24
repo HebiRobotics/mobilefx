@@ -58,14 +58,14 @@ public class TopAppBarSearchTest {
             var more = new IconButton(Icons.MORE, () -> {
             });
             bar.setNavigation(back);
-            bar.setActions(more);
+            bar.getActions().setAll(more);
             var shell = shell(MobileOs.ANDROID, page);
             shell.layout();
             double fieldStart = page.search.localToScene(page.search.snappedLeftInset(), 0).getX();
             double fieldEnd = page.search.localToScene(page.search.getWidth() - page.search.snappedRightInset(), 0).getX();
             assertEquals(8, fieldStart - back.localToScene(back.getWidth(), 0).getX(), 0.5);
             assertEquals(8, more.localToScene(0, 0).getX() - fieldEnd, 0.5);
-            bar.setActions();
+            bar.getActions().clear();
             shell.applyCss();
             shell.layout();
             assertEquals(393 - 8, page.search.localToScene(page.search.getWidth() - page.search.snappedRightInset(), 0).getX(), 0.5);

@@ -118,7 +118,7 @@ public class FullScreenTest {
             var content = shell("Content");
             var root = root(MobileOs.ANDROID, content);
             content.showSheet(new BottomSheet("Content's"));
-            var dialog = SceneDialog.message("Stays?", null, ButtonType.OK);
+            var dialog = SceneDialog.build("Stays?", null, ButtonType.OK);
             dialog.show(content, result -> {
             });
             var app = shell("App");
@@ -288,12 +288,12 @@ public class FullScreenTest {
                         .filter(node -> bounds(node).getMaxY() > HEIGHT - KEYBOARD && bounds(node).getMaxY() < HEIGHT)
                         .findFirst().orElseThrow();
                 field.requestFocus();
-                root.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                root.applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                 FxPlatform.layoutPulse(root.getScene());
                 assertTrue(bounds(field).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard at " + bounds(field));
                 assertTrue(app.lookup(".pages") instanceof Region pages && pages.getPadding().getBottom() > 0, platform + " the pages end above it");
 
-                root.setKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                root.applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
                 FxPlatform.layoutPulse(root.getScene());
                 assertEquals(0, ((Region) app.lookup(".pages")).getPadding().getBottom(), platform + " restored");
             });

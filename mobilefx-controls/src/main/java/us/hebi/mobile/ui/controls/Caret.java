@@ -38,13 +38,13 @@ final class Caret {
      * The caret under the skin's nodes, or null while there is none yet: TextAreaSkin's comes with
      * the skin of its scroll pane
      */
-    static Caret find(TextInputControl control, List<Node> skinNodes, ObservableValue<Motion.Style> motion) {
+    static Caret find(TextInputControl control, List<Node> skinNodes, ObservableValue<Motion.Scheme> motion) {
         Path path = findPath(skinNodes);
         return path == null ? null : new Caret(control, path, motion);
     }
 
     @SuppressWarnings("unchecked")
-    private Caret(TextInputControl control, Path path, ObservableValue<Motion.Style> motion) {
+    private Caret(TextInputControl control, Path path, ObservableValue<Motion.Scheme> motion) {
         this.control = control;
         this.path = path;
         this.motion = motion;
@@ -93,7 +93,7 @@ final class Caret {
         stopBlink();
         blink.set(1);
         if (control.isFocused()) {
-            steps = motion.getValue() == Motion.Style.ANDROID ? ANDROID_BLINK : IOS_BLINK;
+            steps = motion.getValue() == Motion.Scheme.ANDROID ? ANDROID_BLINK : IOS_BLINK;
             step = 0;
             cycleStart = ControlClock.nanos();
             schedule();
@@ -151,7 +151,7 @@ final class Caret {
 
     private final TextInputControl control;
     private final Path path;
-    private final ObservableValue<Motion.Style> motion;
+    private final ObservableValue<Motion.Scheme> motion;
     private final DoubleProperty blink = new SimpleDoubleProperty(1);
     // FX thread only, the blink's steps of the platform and where it is in them
     private double[][] steps;

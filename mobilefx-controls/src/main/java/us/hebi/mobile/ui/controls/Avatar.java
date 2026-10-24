@@ -32,10 +32,10 @@ import java.util.stream.IntStream;
  * @author Florian Enner
  * @since 16 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class Avatar extends Region {
 
-    @Reachable(condition = MobileFXML.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum Size {SMALL, MEDIUM, LARGE}
 
     public Avatar() {

@@ -18,7 +18,7 @@ public interface MobileApplication {
     /**
      * Fills the root before the window shows, e.g. with {@code root.setContent(content)}. The root is in its scene
      * already. The content keeps out of the system's bars itself, e.g.
-     * {@code content.paddingProperty().bind(MobileFxPlatform.safeAreaProperty())}.
+     * {@code content.paddingProperty().bind(MobileFx.safeAreaProperty())}.
      */
     void start(MobileRoot root);
 

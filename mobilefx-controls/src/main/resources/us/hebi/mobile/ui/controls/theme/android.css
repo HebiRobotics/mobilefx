@@ -1881,8 +1881,8 @@ Text {
 /*! @module:hyperlink:start */
 .hyperlink {
   -color-link-fg: -color-link;
-  -color-link-fg-visited: -color-accent-fg;
-  -color-link-fg-armed: -color-accent-fg;
+  -color-link-fg-visited: -color-link;
+  -color-link-fg-armed: -color-link;
   -fx-cursor: hand;
   -fx-underline: true;
   -fx-text-fill: -color-link-fg;
@@ -6473,41 +6473,41 @@ Text {
   -fx-background-color: -color-bg-default;
 }
 
-.badge {
+.tag {
   -fx-font-family: "Roboto Medium";
   -fx-font-weight: normal;
   -fx-padding: 2px 6px;
   -fx-background-radius: 4px;
 }
-.badge, .type-badge {
+.tag, .type-badge {
   -fx-font-size: 11px;
 }
 
-.badge.ok {
+.tag.ok {
   -fx-text-fill: -color-success-fg;
   -fx-background-color: derive(-color-success-fg, 85%);
 }
-.badge.warning {
+.tag.warning {
   -fx-text-fill: -color-warning-fg;
   -fx-background-color: derive(-color-warning-fg, 85%);
 }
-.badge.error {
+.tag.error {
   -fx-text-fill: -color-danger-fg;
   -fx-background-color: derive(-color-danger-fg, 85%);
 }
-.badge.muted {
+.tag.muted {
   -fx-text-fill: -color-fg-muted;
   -fx-background-color: -color-bg-inset;
 }
 
 @media (prefers-color-scheme: dark) {
-  .badge.ok {
+  .tag.ok {
     -fx-background-color: derive(-color-success-fg, -70%);
   }
-  .badge.warning {
+  .tag.warning {
     -fx-background-color: derive(-color-warning-fg, -70%);
   }
-  .badge.error {
+  .tag.error {
     -fx-background-color: derive(-color-danger-fg, -70%);
   }
 }

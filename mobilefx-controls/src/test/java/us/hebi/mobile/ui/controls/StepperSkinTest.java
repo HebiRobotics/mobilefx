@@ -19,7 +19,6 @@ import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -163,7 +162,7 @@ public class StepperSkinTest {
             var spinner = new Spinner<Integer>(0, 10, 3);
             var row = new ListItem(false);
             row.setTitle("Quantity");
-            row.getTrailing().add(spinner);
+            row.setTrailing(spinner);
             layOut(new VBox(row), MobileOs.IOS);
             assertEquals(spinner.prefWidth(-1), spinner.getWidth());
             double end = row.sceneToLocal(spinner.localToScene(spinner.getLayoutBounds())).getMaxX();
@@ -432,30 +431,23 @@ public class StepperSkinTest {
     @TestFx
     public void asksForTheKeysOfItsValues() throws Exception {
         FxPlatform.runAndWait(() -> {
-            var asked = new HashMap<Node, MobileTheme.Keys>();
-            MobileTheme.setSystemKeyboard(asked::put);
-            try {
-                var integers = new Spinner<Integer>(0, 10, 3);
-                layOut(integers, MobileOs.IOS);
-                assertEquals(MobileTheme.Keys.NUMBER, asked.get(integers));
-                ((SpinnerValueFactory.IntegerSpinnerValueFactory) integers.getValueFactory()).setMin(-5);
-                assertEquals(MobileTheme.Keys.SIGNED_DECIMAL, asked.get(integers), "a minus for a negative min");
-                integers.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 5, 1));
-                assertEquals(MobileTheme.Keys.NUMBER, asked.get(integers), "the new factory's");
+            var integers = new Spinner<Integer>(0, 10, 3);
+            layOut(integers, MobileOs.IOS);
+            assertEquals(InputTraits.Keys.NUMBER, InputTraits.getKeyboard(integers));
+            ((SpinnerValueFactory.IntegerSpinnerValueFactory) integers.getValueFactory()).setMin(-5);
+            assertEquals(InputTraits.Keys.SIGNED_DECIMAL, InputTraits.getKeyboard(integers), "a minus for a negative min");
+            integers.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 5, 1));
+            assertEquals(InputTraits.Keys.NUMBER, InputTraits.getKeyboard(integers), "the new factory's");
 
-                var decimals = new Spinner<Double>(0, 1, 0.5, 0.1);
-                layOut(decimals, MobileOs.ANDROID);
-                assertEquals(MobileTheme.Keys.DECIMAL, asked.get(decimals));
-                ((SpinnerValueFactory.DoubleSpinnerValueFactory) decimals.getValueFactory()).setMin(-1);
-                assertEquals(MobileTheme.Keys.SIGNED_DECIMAL, asked.get(decimals));
+            var decimals = new Spinner<Double>(0, 1, 0.5, 0.1);
+            layOut(decimals, MobileOs.ANDROID);
+            assertEquals(InputTraits.Keys.DECIMAL, InputTraits.getKeyboard(decimals));
+            ((SpinnerValueFactory.DoubleSpinnerValueFactory) decimals.getValueFactory()).setMin(-1);
+            assertEquals(InputTraits.Keys.SIGNED_DECIMAL, InputTraits.getKeyboard(decimals));
 
-                var names = new Spinner<String>(FXCollections.observableArrayList("Low", "Mid", "High"));
-                layOut(names, MobileOs.IOS);
-                assertTrue(asked.containsKey(names));
-                assertNull(asked.get(names), "text for a list's items");
-            } finally {
-                MobileTheme.setSystemKeyboard(null);
-            }
+            var names = new Spinner<String>(FXCollections.observableArrayList("Low", "Mid", "High"));
+            layOut(names, MobileOs.IOS);
+            assertNull(InputTraits.getKeyboard(names), "text for a list's items");
         });
     }
 

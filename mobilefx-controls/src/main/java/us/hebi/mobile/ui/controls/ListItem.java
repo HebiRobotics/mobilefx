@@ -36,8 +36,8 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Two-line list row: a leading slot (status dot or checkbox), title over a muted subtitle, and
- * trailing nodes such as badges or an icon button. The whole row is the touch target, unless it
+ * ListItem as UITableViewCell and Material 3's list item: a two-line row with a leading slot (status dot or
+ * checkbox), the title over a muted subtitle, and a trailing node such as a tag or an icon button. The whole row is the touch target, unless it
  * only shows state and its buttons are the targets. A tappable row is one button for a screen reader,
  * which says the title and the subtitle, a row that only shows state with one switch or checkbox is that
  * switch under the same words, as a settings row. Its height follows the lines it shows, the press and the
@@ -46,14 +46,14 @@ import java.util.Set;
  * @author Florian Enner
  * @since 07 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class ListItem extends HBox {
 
     /**
      * The trailing end: DISCLOSURE is iOS's chevron of a row that opens a page and shows nothing on Android,
-     * CHECKMARK a check in the accent, DETAIL an info button that runs {@link #onDetail}
+     * CHECKMARK a check in the accent, DETAIL an info button that fires {@link #onDetailProperty()}
      */
-    @Reachable(condition = MobileFXML.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum Accessory {NONE, DISCLOSURE, CHECKMARK, DETAIL}
 
     public ListItem() {
@@ -69,6 +69,8 @@ public class ListItem extends HBox {
         leading.managedProperty().bind(Bindings.isNotEmpty(leading.getChildren()));
         trailing.getStyleClass().add("trailing");
         trailing.managedProperty().bind(Bindings.isNotEmpty(trailing.getChildren()));
+        // at its own height in the middle, also an HBox of several
+        trailing.setFillHeight(false);
         // the text gives way to badges and buttons, which would otherwise end up as "R..."
         trailing.setMinWidth(Region.USE_PREF_SIZE);
         text.getStyleClass().add("text");
@@ -172,10 +174,18 @@ public class ListItem extends HBox {
     }
 
     /**
-     * The nodes before the accessory, e.g. badges or a switch
+     * The node before the accessory, e.g. a tag or a switch, null for none. Several go in an HBox.
      */
-    public final ObservableList<Node> getTrailing() {
-        return trailing.getChildren();
+    public final ObjectProperty<Node> trailingProperty() {
+        return trailingNode;
+    }
+
+    public final Node getTrailing() {
+        return trailingNode.get();
+    }
+
+    public final void setTrailing(Node node) {
+        trailingNode.set(node);
     }
 
     public final BooleanProperty selectedProperty() {
@@ -224,8 +234,8 @@ public class ListItem extends HBox {
             case DISCLOSURE -> accessory.getChildren().setAll(Icons.CHEVRON.create());
             case CHECKMARK -> accessory.getChildren().setAll(Icons.CHECK.create());
             case DETAIL -> accessory.getChildren().setAll(new IconButton(Icons.INFO, () -> {
-                if (onDetail != null) {
-                    onDetail.run();
+                if (getOnDetail() != null) {
+                    getOnDetail().handle(new ActionEvent(this, null));
                 }
             }));
         }
@@ -235,10 +245,18 @@ public class ListItem extends HBox {
     }
 
     /**
-     * Runs on a tap of the DETAIL accessory, which the row's own tap does not see
+     * Called on a tap of the DETAIL accessory, which the row's own tap does not see
      */
-    public void onDetail(Runnable action) {
-        onDetail = action;
+    public final ObjectProperty<EventHandler<ActionEvent>> onDetailProperty() {
+        return onDetail;
+    }
+
+    public final EventHandler<ActionEvent> getOnDetail() {
+        return onDetail.get();
+    }
+
+    public final void setOnDetail(EventHandler<ActionEvent> handler) {
+        onDetail.set(handler);
     }
 
     @Override
@@ -319,6 +337,12 @@ public class ListItem extends HBox {
             leading.getChildren().setAll(get() == null ? List.of() : List.of(get()));
         }
     };
+    private final ObjectProperty<Node> trailingNode = new SimpleObjectProperty<>(this, "trailing") {
+        @Override
+        protected void invalidated() {
+            trailing.getChildren().setAll(get() == null ? List.of() : List.of(get()));
+        }
+    };
     private final BooleanProperty selected = new SimpleBooleanProperty(this, "selected") {
         @Override
         protected void invalidated() {
@@ -337,7 +361,7 @@ public class ListItem extends HBox {
             setEventHandler(ActionEvent.ACTION, get());
         }
     };
-    private Runnable onDetail;
+    private final ObjectProperty<EventHandler<ActionEvent>> onDetail = new SimpleObjectProperty<>(this, "onDetail");
     private double pressX;
     private double pressY;
 

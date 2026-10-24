@@ -14,8 +14,7 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobile.ui.controls.BottomSheet.Detent;
 
-import java.util.EnumSet;
-import java.util.Set;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -42,7 +41,7 @@ public class SheetDetentsTest {
                 var content = new StackPane();
                 var root = root(kind, content);
                 var bottomSheet = tallSheet();
-                assertEquals(Set.of(Detent.LARGE), bottomSheet.getDetents(), kind.name());
+                assertEquals(List.of(Detent.LARGE), bottomSheet.getDetents(), kind.name());
                 var sheet = ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
                 var scroll = scroll(sheet);
@@ -354,7 +353,7 @@ public class SheetDetentsTest {
     @TestFx
     public void needsADetent() {
         assertThrows(IllegalArgumentException.class, () -> FxPlatform.runAndWait(() -> new BottomSheet().detents()));
-        assertEquals(EnumSet.of(Detent.MEDIUM), FxPlatform.runAndWait(() -> new BottomSheet().detents(Detent.MEDIUM).getDetents()));
+        assertEquals(List.of(Detent.MEDIUM), FxPlatform.runAndWait(() -> new BottomSheet().detents(Detent.MEDIUM).getDetents()));
     }
 
     // the medium height of a sheet of 736 px (92 % of 800) on a screen of 400 x 800

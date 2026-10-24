@@ -339,14 +339,14 @@ public class SceneMenuTest {
                 assertTrue(sceneCenter(cell(list(combo), 20)).getY() < onRow.getY() - Gestures.TOUCH_SLOP, what + ": scrolled");
                 assertTrue(combo.isShowing(), what + ": open after the drag");
                 assertEquals(List.of(), fired, what + ": a drag picks nothing");
-                page.root.setKeyboard(450, Duration.ZERO, null);
+                page.root.applyKeyboard(450, Duration.ZERO, null);
             });
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
                 var card = cardBounds(page.root);
                 assertTrue(card.getMinY() >= 0 && card.getMaxY() <= page.root.getHeight() - 450 + 0.5, what + ": above the keyboard " + card);
                 assertEquals(card.getHeight(), list(combo).getHeight(), 0.5, what + ": the list is as tall as its room");
-                page.root.setKeyboard(0, Duration.ZERO, null);
+                page.root.applyKeyboard(0, Duration.ZERO, null);
                 combo.hide();
             });
         }
@@ -591,7 +591,7 @@ public class SceneMenuTest {
             var date = (DatePicker) control(platform, "DatePicker");
             var page = page(date, 20, 250);
             FxPlatform.runAndWait(() -> {
-                page.root.setKeyboard(300, Duration.ZERO, null);
+                page.root.applyKeyboard(300, Duration.ZERO, null);
                 date.show();
             });
             FxPlatform.waitForEvents();
@@ -603,7 +603,7 @@ public class SceneMenuTest {
                 assertEquals(calendar.prefHeight(-1), card.getHeight(), 1, what + ": keeps its height");
                 assertTrue(card.getMinY() >= 0 && card.getMaxY() <= 400, what + ": inside the root above the keyboard " + card);
                 assertTrue(card.getMinY() < box.getMaxY() && card.getMaxY() > box.getMinY(), what + ": over its field " + card);
-                page.root.setKeyboard(0, Duration.ZERO, null);
+                page.root.applyKeyboard(0, Duration.ZERO, null);
                 date.hide();
             });
 
@@ -651,10 +651,10 @@ public class SceneMenuTest {
                 // as the phone's host, whose keyboard goes for the node
                 MobileTheme.setSystemFocusWithoutKeyboard(node -> {
                     withoutKeyboard.add(node);
-                    page.root.setKeyboard(0, Duration.ZERO, null);
+                    page.root.applyKeyboard(0, Duration.ZERO, null);
                 });
                 date.requestFocus();
-                page.root.setKeyboard(300, Duration.ZERO, null);
+                page.root.applyKeyboard(300, Duration.ZERO, null);
                 date.show();
             });
             try {
@@ -673,7 +673,7 @@ public class SceneMenuTest {
                         assertEquals(List.of(), withoutKeyboard, what + ": the keyboard stays");
                         assertTrue(card.getMinY() >= 0 && card.getMaxY() <= 400, what + ": above the keyboard " + card);
                     }
-                    page.root.setKeyboard(0, Duration.ZERO, null);
+                    page.root.applyKeyboard(0, Duration.ZERO, null);
                     date.hide();
                 });
             } finally {
@@ -765,7 +765,7 @@ public class SceneMenuTest {
                     MobileTheme.setPlatform(platform);
                     var created = new Button("Held");
                     created.setContextMenu(contextMenu(new ArrayList<>(), fired));
-                    SceneMenu.setPreview(created, custom ? own : null);
+                    Menus.setPreview(created, custom ? own : null);
                     return created;
                 });
                 var page = page(button, 100, 300);
@@ -1211,7 +1211,7 @@ public class SceneMenuTest {
                     hide(control);
                     // above the keyboard as a page keeps it, without room for the menu on either side
                     control.relocate(100, 250);
-                    page.root.setKeyboard(keyboard, Duration.ZERO, null);
+                    page.root.applyKeyboard(keyboard, Duration.ZERO, null);
                     show(control);
                 });
                 FxPlatform.waitForEvents();
@@ -1219,7 +1219,7 @@ public class SceneMenuTest {
                     var card = cardBounds(page.root);
                     assertTrue(card.getMaxY() <= page.root.getHeight() - keyboard, what + ": above the keyboard " + card);
                     assertTrue(card.getMinY() >= 59, what + ": in the safe area " + card);
-                    page.root.setKeyboard(0, Duration.ZERO, null);
+                    page.root.applyKeyboard(0, Duration.ZERO, null);
                 });
                 FxPlatform.waitForEvents();
                 FxPlatform.runAndWait(() -> {
@@ -1743,7 +1743,7 @@ public class SceneMenuTest {
             var fired = new ArrayList<String>();
             var button = (MenuButton) control(platform, "MenuButton");
             FxPlatform.runAndWait(() -> {
-                var title = SceneMenu.title("Section");
+                var title = Menus.title("Section");
                 title.setOnAction(event -> fired.add(title.getText()));
                 button.getItems().add(0, title);
             });
@@ -1782,7 +1782,7 @@ public class SceneMenuTest {
                 radio.setSelected(true);
                 var check = new CheckMenuItem("Check");
                 check.setSelected(true);
-                button.getItems().setAll(SceneMenu.title("Section"), radio, check);
+                button.getItems().setAll(Menus.title("Section"), radio, check);
             });
             var page = page(button, 100, 60);
             FxPlatform.runAndWait(button::show);
@@ -1827,8 +1827,8 @@ public class SceneMenuTest {
     public void choiceBoxGroupsBreakAsAMenusOrByTheLineAlone() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var button = (MenuButton) control(platform, "MenuButton");
-            FxPlatform.runAndWait(() -> button.getItems().setAll(SceneMenu.title("A"), new MenuItem("One"),
-                    new SeparatorMenuItem(), SceneMenu.title("B"), new MenuItem("Two")));
+            FxPlatform.runAndWait(() -> button.getItems().setAll(Menus.title("A"), new MenuItem("One"),
+                    new SeparatorMenuItem(), Menus.title("B"), new MenuItem("Two")));
             var buttonPage = page(button, 100, 60);
             FxPlatform.runAndWait(button::show);
             FxPlatform.waitForEvents();
@@ -2237,7 +2237,7 @@ public class SceneMenuTest {
         var button = (MenuButton) control(MobileOs.IOS, "MenuButton");
         FxPlatform.runAndWait(() -> {
             button.getItems().get(1).setDisable(true);
-            button.getItems().add(0, SceneMenu.title("Section"));
+            button.getItems().add(0, Menus.title("Section"));
         });
         var page = page(button, 100, 60);
         FxPlatform.runAndWait(button::show);

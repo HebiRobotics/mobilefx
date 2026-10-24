@@ -66,11 +66,11 @@ public class ListDetailPage extends Page {
      * The detail that shows, null for none. A back or another navigation of the shell that takes a pushed detail off
      * the stack clears it.
      */
-    public ReadOnlyObjectProperty<Page> detailProperty() {
+    public final ReadOnlyObjectProperty<Page> detailProperty() {
         return detail.getReadOnlyProperty();
     }
 
-    public Page getDetail() {
+    public final Page getDetail() {
         return detail.get();
     }
 
@@ -82,15 +82,15 @@ public class ListDetailPage extends Page {
      * The narrowest width class at which the list and detail show side by side, as Compose's pane scaffold directive
      * (maxHorizontalPartitions), e.g. MEDIUM tiles a phone in landscape. EXPANDED by default, null never tiles.
      */
-    public ObjectProperty<Shell.WidthClass> tiledFromProperty() {
+    public final ObjectProperty<Shell.WidthClass> tiledFromProperty() {
         return tiledFrom;
     }
 
-    public Shell.WidthClass getTiledFrom() {
+    public final Shell.WidthClass getTiledFrom() {
         return tiledFrom.get();
     }
 
-    public void setTiledFrom(Shell.WidthClass value) {
+    public final void setTiledFrom(Shell.WidthClass value) {
         tiledFrom.set(value);
     }
 

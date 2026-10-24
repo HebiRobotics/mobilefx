@@ -11,7 +11,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * @author Florian Enner
  * @since 07 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = MemberAccess.ALL_PUBLIC_FIELDS)
+@Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_PUBLIC_FIELDS)
 public enum Icons implements Icon {
 
     BACK("back", "M15 5l-7 7 7 7"),

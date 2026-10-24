@@ -141,7 +141,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         // the selected item's row, the rows count neither the separators nor the titles among the box's items
         var choices = items.stream().filter(RadioMenuItem.class::isInstance).map(RadioMenuItem.class::cast).toList();
         int selected = IntStream.range(0, choices.size()).filter(i -> choices.get(i).isSelected()).findFirst().orElse(-1);
-        sceneMenu.show(root, items, selected, motion.get() == Motion.Style.IOS);
+        sceneMenu.show(root, items, selected, motion.get() == Motion.Scheme.IOS);
     }
 
     // The box's items as the rows of the stock skin's menu, which keeps its own private
@@ -185,7 +185,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
     private final Region openButton;
     private final WidestItem<T> widest = new WidestItem<>(() -> getSkinnable().requestLayout());
     private final StyleableObjectProperty<BoxWidth> width = BoxWidth.property(this, getSkinnable(), WIDTH);
-    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private final StyleableBooleanProperty groupTitles = new SimpleStyleableBooleanProperty(GROUP_TITLES, this, "groupTitles", true);
     private final EventHandler<MouseEvent> onPressed = event -> openAtPress = getSkinnable().isShowing();
     private final EventHandler<MouseEvent> onReleased = this::released;
@@ -196,7 +196,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
     // the property is the skin's, which only the current skin of a control has
     private static final CssMetaData<ChoiceBox<?>, BoxWidth> WIDTH = BoxWidth.metaData(
             control -> control.getSkin() instanceof DropDownChoiceBoxSkin<?> skin ? skin.width : null);
-    private static final CssMetaData<ChoiceBox<?>, Motion.Style> MOTION = Motion.styleMetaData(
+    private static final CssMetaData<ChoiceBox<?>, Motion.Scheme> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof DropDownChoiceBoxSkin<?> skin ? skin.motion : null);
     private static final CssMetaData<ChoiceBox<?>, Boolean> GROUP_TITLES = new CssMetaData<>("-mobile-group-titles",
             StyleConverter.getBooleanConverter(), true) {

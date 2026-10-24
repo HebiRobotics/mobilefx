@@ -23,7 +23,7 @@ public class DragVelocityTest {
 
     @TestFx
     public void steadyFinger() {
-        for (Motion.Style style : Motion.Style.values()) {
+        for (Motion.Scheme style : Motion.Scheme.values()) {
             var finger = new DragVelocity(Orientation.VERTICAL);
             finger.press(0, 0, true);
             assertEquals(0, finger.lift(0, style), 0, style + " without a drag");
@@ -47,8 +47,8 @@ public class DragVelocityTest {
         for (double moved : new double[]{8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 100}) {
             accelerating.add(millis(50 + moved), 100 * (moved / 100) * (moved / 100));
         }
-        assertEquals(1647, accelerating.lift(millis(150), Motion.Style.IOS), 1, "the line through the last 40 ms");
-        assertEquals(1101, accelerating.lift(millis(150), Motion.Style.ANDROID), 1, "the line through the move");
+        assertEquals(1647, accelerating.lift(millis(150), Motion.Scheme.IOS), 1, "the line through the last 40 ms");
+        assertEquals(1101, accelerating.lift(millis(150), Motion.Scheme.ANDROID), 1, "the line through the move");
 
         // the same press, then 100 px in 32 ms: the press lies in the window and is no part of the move
         var fast = new DragVelocity(Orientation.VERTICAL);
@@ -56,7 +56,7 @@ public class DragVelocityTest {
         for (int i = 1; i <= 4; i++) {
             fast.add(millis(50 + 8 * i), 25 * i);
         }
-        for (Motion.Style style : Motion.Style.values()) {
+        for (Motion.Scheme style : Motion.Scheme.values()) {
             assertEquals(3125, fast.lift(millis(82), style), 1E-6, style.name());
         }
     }
@@ -71,15 +71,15 @@ public class DragVelocityTest {
             double t = 8 * i, slowing = Math.max(0, t - 80);
             finger.add(millis(t), 1.12 * t - 0.5 * (0.37 / 40) * slowing * slowing);
         }
-        double ios = finger.lift(millis(120), Motion.Style.IOS);
+        double ios = finger.lift(millis(120), Motion.Scheme.IOS);
         assertTrue(ios > 900 && ios < 940, "iOS " + ios);
         assertEquals(935, ios, 1E-6, "the mean of the last 40 ms");
-        assertEquals(1063, finger.lift(millis(120), Motion.Style.ANDROID), 1, "the line through the last 100 ms");
+        assertEquals(1063, finger.lift(millis(120), Motion.Scheme.ANDROID), 1, "the line through the last 100 ms");
     }
 
     @TestFx
     public void bunchedDrags() {
-        for (Motion.Style style : Motion.Style.values()) {
+        for (Motion.Scheme style : Motion.Scheme.values()) {
             // 600 px/s as a turning wheel had its drags on the phones: two a millisecond apart, the second with
             // where the finger is by then, and nothing for 31 ms, once for 43.4 ms
             var bunched = new DragVelocity(Orientation.VERTICAL);
@@ -134,7 +134,7 @@ public class DragVelocityTest {
                 }
                 String[] head = line.substring(0, line.indexOf('|')).trim().split(" ");
                 String[] events = line.substring(line.indexOf('|') + 1).trim().split(" ");
-                var style = head[0].equals("s20") ? Motion.Style.ANDROID : Motion.Style.IOS;
+                var style = head[0].equals("s20") ? Motion.Scheme.ANDROID : Motion.Scheme.IOS;
                 String name = head[0] + " " + head[1];
                 var finger = new DragVelocity(Orientation.VERTICAL);
                 for (int i = 0; i < events.length; i++) {
@@ -153,7 +153,7 @@ public class DragVelocityTest {
                 } else {
                     double reference = Double.parseDouble(head[2]);
                     assertEquals(reference, speed, reference * Double.parseDouble(head[3]) / 100, name);
-                    if (style == Motion.Style.IOS) {
+                    if (style == Motion.Scheme.IOS) {
                         assertTrue(speed >= Motion.WHEEL_MIN_FLING, name + " snaps at " + speed + " px/s where UIPickerView coasted");
                     }
                 }
@@ -170,7 +170,7 @@ public class DragVelocityTest {
             track[2 * i] = 8 * i;
             track[2 * i + 1] = 8 * i;
         }
-        for (Motion.Style style : Motion.Style.values()) {
+        for (Motion.Scheme style : Motion.Scheme.values()) {
             assertEquals(0, lift(style, 0, 0, 0), 0, style + " without a move");
             assertEquals(1000, lift(style, 8, 0, 0, 8, 8), 1E-6, style + " after one move, from the press");
             assertEquals(1000, lift(style, 144, track), 1E-6, style.name());
@@ -198,10 +198,10 @@ public class DragVelocityTest {
             accelerating[2 + 2 * i] = 50 + moved[i];
             accelerating[3 + 2 * i] = 100 * (moved[i] / 100) * (moved[i] / 100);
         }
-        assertEquals(2000, lift(Motion.Style.ANDROID, 150, accelerating), 1E-6, "the parabola's end");
-        assertEquals(1647, lift(Motion.Style.IOS, 150, accelerating), 1, "the line through the last 40 ms");
+        assertEquals(2000, lift(Motion.Scheme.ANDROID, 150, accelerating), 1E-6, "the parabola's end");
+        assertEquals(1647, lift(Motion.Scheme.IOS, 150, accelerating), 1, "the line through the last 40 ms");
 
-        for (Motion.Style style : Motion.Style.values()) {
+        for (Motion.Scheme style : Motion.Scheme.values()) {
             assertEquals(3125, lift(style, 82, 0, 0, 58, 25, 66, 50, 74, 75, 82, 100), 1E-6, style + ", 100 px in 32 ms");
         }
     }
@@ -215,29 +215,29 @@ public class DragVelocityTest {
             track[2 * i] = t;
             track[2 * i + 1] = 1.12 * t - 0.5 * (0.37 / 40) * slowing * slowing;
         }
-        double ios = lift(Motion.Style.IOS, 120, track);
+        double ios = lift(Motion.Scheme.IOS, 120, track);
         assertTrue(ios > 900 && ios < 940, "iOS " + ios);
         assertEquals(935, ios, 1E-6, "the mean of the last 40 ms");
         // numpy.polyfit of degree 2 over the 13 samples of the last 100 ms
-        assertEquals(904.73, lift(Motion.Style.ANDROID, 120, track), 0.01);
+        assertEquals(904.73, lift(Motion.Scheme.ANDROID, 120, track), 0.01);
     }
 
     @TestFx
     public void systemSamplesWithTheLiftsRepeat() {
         // logged on the iPhone: the newest sample at the lift's time in the place of the move 8 ms before it,
         // which read 1000 pt/s as 650 and 3000 as 2400
-        assertEquals(1000, lift(Motion.Style.IOS, 48, 0, 0, 8, 8, 16, 16, 24, 24, 32, 32, 40, 40, 48, 40), 1E-6,
+        assertEquals(1000, lift(Motion.Scheme.IOS, 48, 0, 0, 8, 8, 16, 16, 24, 24, 32, 32, 40, 40, 48, 40), 1E-6,
                 "the repeat is no move");
-        assertEquals(1000, lift(Motion.Style.IOS, 48, 0, 0, 8, 8, 16, 16, 24, 24, 32, 32, 40, 40, 48, 48), 1E-6,
+        assertEquals(1000, lift(Motion.Scheme.IOS, 48, 0, 0, 8, 8, 16, 16, 24, 24, 32, 32, 40, 40, 48, 48), 1E-6,
                 "a move at the lift counts");
-        double slowed = lift(Motion.Style.IOS, 56, 0, 0, 8, 8, 16, 16, 24, 24, 32, 32, 40, 40, 48, 40, 56, 40);
+        double slowed = lift(Motion.Scheme.IOS, 56, 0, 0, 8, 8, 16, 16, 24, 24, 32, 32, 40, 40, 48, 40, 56, 40);
         assertEquals(857.14, slowed, 0.01, "a finger that stopped for two samples slowed down");
     }
 
     @TestFx
     public void systemSamplesAfterAStop() {
         // VelocityTracker forgets what came before 40 ms without a move, and the line on iOS does not reach that far
-        for (Motion.Style style : Motion.Style.values()) {
+        for (Motion.Scheme style : Motion.Scheme.values()) {
             assertEquals(0, lift(style, 81, 0, 0, 8, 40, 16, 80, 24, 120, 32, 160, 40, 200, 81, 201), 0,
                     style + " with the one move since the stop");
             assertEquals(125, lift(style, 89, 0, 0, 8, 40, 16, 80, 24, 120, 32, 160, 40, 200, 81, 201, 89, 202), 1E-6,
@@ -259,7 +259,7 @@ public class DragVelocityTest {
                     track[2 * i] = Math.floor(t + phase);
                     track[2 * i + 1] = -swipe[0] * t / 1000;
                 }
-                double speed = -lift(Motion.Style.ANDROID, track[2 * samples - 2] + 4, track);
+                double speed = -lift(Motion.Scheme.ANDROID, track[2 * samples - 2] + 4, track);
                 assertEquals(swipe[0], speed, swipe[0] * (swipe[1] > 50 ? 0.02 : 0.07), swipe[0] + " dp/s, phase " + phase);
             }
         }
@@ -288,7 +288,7 @@ public class DragVelocityTest {
             }
         }
         assertNotNull(track, "G350");
-        double speed = lift(Motion.Style.IOS, lifted, track);
+        double speed = lift(Motion.Scheme.IOS, lifted, track);
         assertEquals(204, speed, 1, "the line through its last 40 ms");
         assertTrue(speed < Motion.WHEEL_MIN_FLING, "coasts at " + speed + " px/s where UIPickerView snapped");
     }
@@ -307,7 +307,7 @@ public class DragVelocityTest {
         var touch = new TouchSamples[1];
         try {
             MobileTheme.setSystemTouch(() -> touch[0]);
-            for (Motion.Style style : Motion.Style.values()) {
+            for (Motion.Scheme style : Motion.Scheme.values()) {
                 assertEquals(0, finger.lift(millis(150), style), 0, style + " without a touch from the system");
                 touch[0] = touch(144, track);
                 assertEquals(1000, finger.lift(millis(150), style), 1E-6, style + " from the system's samples");
@@ -319,10 +319,10 @@ public class DragVelocityTest {
         } finally {
             MobileTheme.setSystemTouch(null);
         }
-        assertEquals(0, finger.lift(millis(150), Motion.Style.IOS), 0, "without a source");
+        assertEquals(0, finger.lift(millis(150), Motion.Scheme.IOS), 0, "without a source");
     }
 
-    private static double lift(Motion.Style style, double liftMillis, double... millisAndPositions) {
+    private static double lift(Motion.Scheme style, double liftMillis, double... millisAndPositions) {
         return DragVelocity.lift(touch(liftMillis, millisAndPositions), Orientation.VERTICAL, style);
     }
 

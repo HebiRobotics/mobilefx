@@ -24,7 +24,7 @@ void androidJfx_requestGlassToRedraw(void);
 int to_jfx_touch_action(int state);
 extern JNIEnv *javaEnv; // the image's env of the thread that delivers the events
 
-// Entry points of MobileFxLauncher.java, MobileFxPlatform.java, TextInput.java, AndroidVsync.java and ScreenReader.java,
+// Entry points of MobileFxLauncher.java, HostBridge.java, TextInput.java, AndroidVsync.java and ScreenReader.java,
 // whose header does not exist yet when this compiles
 int mobile_jfx_launch(void *thread, char *applicationClass);
 void mobile_jfx_safe_area(void *thread, double top, double right, double bottom, double left);
@@ -60,7 +60,7 @@ static void callActivity(const char *method, const char *signature, jint argumen
     mobile_platform_detach_dalvik(env, attached);
 }
 
-// MobileFxPlatform in the image calls this directly. Dalvik finds the image's thread itself
+// HostBridge in the image calls this directly. Dalvik finds the image's thread itself
 void mobile_jfx_observe(void) {
     callActivity("observeWindow", "()V", JNI_FALSE);
 }

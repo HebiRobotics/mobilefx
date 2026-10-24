@@ -7,6 +7,8 @@ import javafx.beans.DefaultProperty;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
@@ -20,6 +22,7 @@ import javafx.css.Styleable;
 import javafx.css.StyleableDoubleProperty;
 import javafx.css.StyleableObjectProperty;
 import javafx.css.StyleableProperty;
+import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
@@ -59,7 +62,7 @@ import java.util.function.LongSupplier;
  * @since 16 Oct 2026
  */
 @DefaultProperty("images")
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class PhotoViewer extends Region implements Overlay {
 
     public PhotoViewer() {
@@ -78,8 +81,9 @@ public class PhotoViewer extends Region implements Overlay {
         }
         getChildren().add(bar);
         topBar.addListener((obs, old, node) -> bar.getChildren().setAll(node == null ? List.of() : List.of(node)));
-        images.addListener((ListChangeListener<Image>) change -> rebase(clampIndex(getIndex())));
-        index.addListener((obs, old, value) -> {
+        images.addListener((ListChangeListener<Image>) change -> rebase(clampIndex(getSelectedIndex())));
+        parentProperty().addListener(obs -> updateShowing());
+        selectedIndex.addListener((obs, old, value) -> {
             if (!selecting) {
                 if (!closing && !opening) {
                     stopMotion();
@@ -108,16 +112,20 @@ public class PhotoViewer extends Region implements Overlay {
      * The photo that shows, which changes when the pager comes to rest on another one. Setting it shows that one at
      * once at its fit.
      */
-    public final IntegerProperty indexProperty() {
-        return index;
+    public final IntegerProperty selectedIndexProperty() {
+        return selectedIndex;
     }
 
-    public final int getIndex() {
-        return index.get();
+    public final int getSelectedIndex() {
+        return selectedIndex.get();
     }
 
-    public final void setIndex(int value) {
-        index.set(value);
+    public final void setSelectedIndex(int value) {
+        selectedIndex.set(value);
+    }
+
+    public void select(int index) {
+        setSelectedIndex(index);
     }
 
     /**
@@ -137,22 +145,22 @@ public class PhotoViewer extends Region implements Overlay {
     }
 
     /**
-     * Runs once the viewer has gone, after its motion, whether back, a swipe down or {@link #hide} hid it
+     * Called once the viewer has gone, after its motion, whether back, a swipe down or {@link #hide} hid it
      */
-    public final ObjectProperty<Runnable> onClosedProperty() {
-        return onClosed;
+    public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
+        return onHidden;
     }
 
-    public final Runnable getOnClosed() {
-        return onClosed.get();
+    public final EventHandler<ActionEvent> getOnHidden() {
+        return onHidden.get();
     }
 
-    public final void setOnClosed(Runnable value) {
-        onClosed.set(value);
+    public final void setOnHidden(EventHandler<ActionEvent> handler) {
+        onHidden.set(handler);
     }
 
     /**
-     * Shows it over everything on the sheet layer of the {@link MobileRoot} above the node, at the photo of the index
+     * Shows it over everything on the sheet layer of the {@link MobileRoot} above the node, at the photo of the selected index
      * at its fit and with the top bar. Without a root above the node it throws.
      *
      * @param from a node below the root, e.g. the thumbnail that was tapped
@@ -161,6 +169,7 @@ public class PhotoViewer extends Region implements Overlay {
         var host = MobileRoot.host(MobileRoot.Layer.SHEET, from);
         stopMotion();
         closing = false;
+        updateShowing();
         setMouseTransparent(false);
         if (getParent() != host) {
             focusBefore = MobileRoot.focusOwner(host);
@@ -171,7 +180,7 @@ public class PhotoViewer extends Region implements Overlay {
         Chrome.padForSafeArea(bar, none ? null : new Insets(insets.getTop(), insets.getRight(), 0, insets.getLeft()));
         setChromeShowing(true);
         chrome.set(1);
-        rebase(clampIndex(getIndex()));
+        rebase(clampIndex(getSelectedIndex()));
         state[DRAG_X] = 0;
         state[DRAG_Y] = 0;
         state[SHOWN] = 0;
@@ -201,8 +210,19 @@ public class PhotoViewer extends Region implements Overlay {
      * False once it closes, also while it leaves
      */
     @Override
-    public boolean isShowing() {
+    public final boolean isShowing() {
         return getParent() != null && !closing;
+    }
+
+    /**
+     * Follows {@link #isShowing()}
+     */
+    public final ReadOnlyBooleanProperty showingProperty() {
+        return showing.getReadOnlyProperty();
+    }
+
+    private void updateShowing() {
+        showing.set(isShowing());
     }
 
     // a screen reader hears the app's accessible text as the pane's title
@@ -297,7 +317,7 @@ public class PhotoViewer extends Region implements Overlay {
                 image.widthProperty().addListener(imageSized);
             }
         }
-        select(base);
+        settleOn(base);
         if (getWidth() > 0) {
             fit();
             place();
@@ -481,7 +501,7 @@ public class PhotoViewer extends Region implements Overlay {
         double first = base > 0 ? base - 1 : base;
         double last = base < images.size() - 1 ? base + 1 : base;
         double edge = clamp(position, first, last);
-        boolean band = motion.get() == Motion.Style.IOS;
+        boolean band = motion.get() == Motion.Scheme.IOS;
         if (position != edge) {
             boolean end = edge == base;
             position = edge + (band && end ? Scrolling.rubberBand((position - edge) * stride, width) / stride : 0);
@@ -531,13 +551,13 @@ public class PhotoViewer extends Region implements Overlay {
         to[X] = x;
         to[Y] = y;
         int next = (int) rest;
-        Spring spring = motion.get() == Motion.Style.IOS ? Motion.PHOTO_PAGE : Motion.PHOTO_PAGE_COMPOSE;
+        Spring spring = motion.get() == Motion.Scheme.IOS ? Motion.PHOTO_PAGE : Motion.PHOTO_PAGE_COMPOSE;
         settle(spring, null, Duration.ZERO, null, rest == at ? 0 : velocity / (rest - at), next == base ? null : () -> rebase(next));
     }
 
     // Glides with the platform's fling of a page and stops at the edges
     private void glide(double vx, double vy) {
-        boolean android = motion.get() == Motion.Style.ANDROID;
+        boolean android = motion.get() == Motion.Scheme.ANDROID;
         Fling fling = android ? Motion.SCROLL_SPLINE : Motion.SCROLL_DECAY;
         double min = android ? Motion.SCROLL_SPLINE_MIN : Motion.SCROLL_DECAY_MIN;
         double limitX = limitX(state[SCALE]);
@@ -769,7 +789,7 @@ public class PhotoViewer extends Region implements Overlay {
             settled();
             return;
         }
-        Spring spring = motion.get() == Motion.Style.IOS ? ios : token != null ? token.spring(scheme.get(), this) : ios;
+        Spring spring = motion.get() == Motion.Scheme.IOS ? ios : token != null ? token.spring(scheme.get(), this) : ios;
         if (spring != null) {
             settle.animateTo(spring, 1, velocity);
         } else {
@@ -804,6 +824,7 @@ public class PhotoViewer extends Region implements Overlay {
     // the page underneath takes taps while it is on its way out
     private void leave() {
         closing = true;
+        updateShowing();
         opening = false;
         setMouseTransparent(true);
         singleTap.stop();
@@ -818,8 +839,8 @@ public class PhotoViewer extends Region implements Overlay {
             MobileRoot.returnFocus(host, focusBefore, motion.get());
         }
         focusBefore = null;
-        if (getOnClosed() != null) {
-            getOnClosed().run();
+        if (getOnHidden() != null) {
+            getOnHidden().handle(new ActionEvent(this, null));
         }
     }
 
@@ -835,9 +856,9 @@ public class PhotoViewer extends Region implements Overlay {
         }
     }
 
-    private void select(int value) {
+    private void settleOn(int value) {
         selecting = true;
-        index.set(value);
+        selectedIndex.set(value);
         selecting = false;
     }
 
@@ -933,9 +954,10 @@ public class PhotoViewer extends Region implements Overlay {
     private final double[] fitWidths = new double[3];
     private final double[] fitHeights = new double[3];
     private final ObservableList<Image> images = FXCollections.observableArrayList();
-    private final IntegerProperty index = new SimpleIntegerProperty(this, "index", 0);
+    private final IntegerProperty selectedIndex = new SimpleIntegerProperty(this, "selectedIndex", 0);
     private final ObjectProperty<Node> topBar = new SimpleObjectProperty<>(this, "topBar");
-    private final ObjectProperty<Runnable> onClosed = new SimpleObjectProperty<>(this, "onClosed");
+    private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
+    private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing");
     private final InvalidationListener imageSized = obs -> requestLayout();
     private int base;
     private boolean selecting;
@@ -983,7 +1005,7 @@ public class PhotoViewer extends Region implements Overlay {
     // the ControlClock's, a test's own clock in its place
     LongSupplier nanoTime = ControlClock::nanos;
 
-    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     private final StyleableDoubleProperty spacing = new SimpleStyleableDoubleProperty(SPACING, this, "pageSpacing", DEFAULT_SPACING) {
         @Override
@@ -1026,7 +1048,7 @@ public class PhotoViewer extends Region implements Overlay {
     private static final double DEFAULT_SPACING = 20;
     private static final PseudoClass IMMERSIVE = PseudoClass.getPseudoClass("immersive");
 
-    private static final CssMetaData<PhotoViewer, Motion.Style> MOTION = Motion.styleMetaData(viewer -> viewer.motion);
+    private static final CssMetaData<PhotoViewer, Motion.Scheme> MOTION = Motion.styleMetaData(viewer -> viewer.motion);
     private static final CssMetaData<PhotoViewer, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(viewer -> viewer.scheme);
     private static final CssMetaData<PhotoViewer, Number> SPACING = new CssMetaData<>("-mobile-page-spacing",
             StyleConverter.getSizeConverter(), DEFAULT_SPACING) {

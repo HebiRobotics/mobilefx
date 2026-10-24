@@ -159,7 +159,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         boolean top = getSkinnable().getSide() == Side.TOP && count > 0;
         boolean fixed = mode.get() == Mode.FIXED && top;
         // Compose's scrollable tabs scroll as one row with the padding at both ends
-        boolean rowScrolls = mode.get() == Mode.SCROLLABLE && top && motion.get() == Motion.Style.ANDROID;
+        boolean rowScrolls = mode.get() == Mode.SCROLLABLE && top && motion.get() == Motion.Scheme.ANDROID;
         if (fixed) {
             shareWidth((w - headerArea.snappedLeftInset() - headerArea.snappedRightInset()) / count);
         } else if (rowScrolls) {
@@ -301,7 +301,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
 
     private void slideTo(int index) {
         easing.stop();
-        boolean android = motion.get() == Motion.Style.ANDROID;
+        boolean android = motion.get() == Motion.Scheme.ANDROID;
         // Material's spring, null with the Views scheme
         Spring material = android ? Motion.Token.DEFAULT_SPATIAL.spring(scheme.get(), getSkinnable()) : null;
         if (!Motion.isOn(getSkinnable())) {
@@ -415,7 +415,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         // TabLayout selects a tab when the finger lifts on it, the stock header at the press. Its close button and a
         // drag that reorders the tabs need the press.
         pressedTab = null;
-        if (motion.get() == Motion.Style.ANDROID && event.getButton() == MouseButton.PRIMARY
+        if (motion.get() == Motion.Scheme.ANDROID && event.getButton() == MouseButton.PRIMARY
                 && getSkinnable().getTabDragPolicy() != TabPane.TabDragPolicy.REORDER && !isOnCloseButton(event.getTarget(), tab)) {
             pressedTab = tab;
             pressedAt = tab.localToScene(0, 0);
@@ -471,7 +471,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         pressX = Double.NaN;
         swiping = false;
         Node node = event.getTarget() instanceof Node target ? target : null;
-        if (event.getButton() != MouseButton.PRIMARY || motion.get() != Motion.Style.ANDROID || selectedIndex() < 0
+        if (event.getButton() != MouseButton.PRIMARY || motion.get() != Motion.Scheme.ANDROID || selectedIndex() < 0
                 || getSkinnable().getTabs().size() < 2 || isInHeaderArea(node) || Drag.isWithin(node)
                 || Scrolling.isClaimed(node, getSkinnable(), true)) {
             return;
@@ -529,9 +529,9 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         event.consume();
         Gestures.disarm(event.getTarget(), getSkinnable());
         // [px/s] of the finger, positive to the right
-        double release = finger.lift(nanoTime.getAsLong(), Motion.Style.ANDROID);
+        double release = finger.lift(nanoTime.getAsLong(), Motion.Scheme.ANDROID);
         double width = Math.max(1, getSkinnable().getWidth());
-        int index = (int) Motion.pageTarget(Motion.Style.ANDROID, position, -release / width, width, MIN_FLING);
+        int index = (int) Motion.pageTarget(Motion.Scheme.ANDROID, position, -release / width, width, MIN_FLING);
         tapped = false;
         if (index != selectedIndex()) {
             getSkinnable().getSelectionModel().select(index);
@@ -597,7 +597,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         }
     };
 
-    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     private final StyleableObjectProperty<Span> span = new SimpleStyleableObjectProperty<>(SPAN, this, "span", DEFAULT_SPAN);
     private final StyleableObjectProperty<Mode> mode = new SimpleStyleableObjectProperty<>(MODE, this, "mode", DEFAULT_MODE);
@@ -644,7 +644,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     // [px] TabPaneSkin's SPACER
     private static final double HEADER_SPACER = 10;
 
-    private static final CssMetaData<TabPane, Motion.Style> MOTION = Motion.styleMetaData(
+    private static final CssMetaData<TabPane, Motion.Scheme> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof IndicatorTabPaneSkin skin ? skin.motion : null);
     private static final CssMetaData<TabPane, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
             control -> control.getSkin() instanceof IndicatorTabPaneSkin skin ? skin.scheme : null);

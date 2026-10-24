@@ -18,16 +18,16 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * A field for a search query with a magnifying-glass icon in front and a clear button behind the text, which
- * expands into a search view over the {@link MobileRoot} while the search is active: Compose Material 3's
- * SearchBar with its ExpandedFullScreenSearchBar on Android, UIKit's UISearchController with the UISearchBar of
- * iOS 27 on iOS ({@link SearchBarSkin}). The app reacts to the text, to Enter through the editor's action, and
+ * SearchBar as UISearchController with the UISearchBar of iOS 27 and Compose Material 3's SearchBar with its
+ * ExpandedFullScreenSearchBar: a field for a search query with a magnifying-glass icon in front and a clear button
+ * behind the text, which expands into a search view over the {@link MobileRoot} while the search is active
+ * ({@link SearchBarSkin}). The app reacts to the text, to Enter through the editor's action, and
  * to {@link #expandedProperty()} going back to false.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class SearchBar extends Control {
 
     public SearchBar() {
@@ -127,8 +127,8 @@ public class SearchBar extends Control {
     /**
      * Inside the field's end after the clear button, e.g. a microphone or Compose's 30 dp avatar
      */
-    public final ObservableList<Node> getTrailing() {
-        return trailing;
+    public final ObservableList<Node> getActions() {
+        return actions;
     }
 
     @Override
@@ -154,7 +154,7 @@ public class SearchBar extends Control {
         }
     };
     private final ObjectProperty<Node> results = new SimpleObjectProperty<>(this, "results");
-    private final ObservableList<Node> trailing = FXCollections.observableArrayList();
+    private final ObservableList<Node> actions = FXCollections.observableArrayList();
     private final ObservableList<String> scopes = FXCollections.observableArrayList();
     private final IntegerProperty selectedScope = new SimpleIntegerProperty(this, "selectedScope");
 

@@ -1,10 +1,12 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.css.PseudoClass;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
+import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -45,7 +47,7 @@ public class ActionSheetTest {
             FxPlatform.runAndWait(() -> {
                 var sheet = new ActionSheet("Title", "A message").action("Share", () -> {
                 }).action("Delete", () -> {
-                }, ActionSheet.Style.DESTRUCTIVE);
+                }, ActionStyle.DESTRUCTIVE);
                 layOut(platform, sheet);
                 var actions = sheet.lookupAll(".action").toArray(Node[]::new);
                 assertEquals(2, actions.length);
@@ -69,7 +71,7 @@ public class ActionSheetTest {
         FxPlatform.runAndWait(() -> {
             var sheet = new ActionSheet("ActionSheet", "Arm, 3 modules").action("Share", () -> {
             }).action("Delete", () -> {
-            }, ActionSheet.Style.DESTRUCTIVE);
+            }, ActionStyle.DESTRUCTIVE);
             layOut(MobileOs.IOS, sheet);
             var card = (Region) sheet.lookup(".body");
             assertEquals(320, card.getWidth());
@@ -131,7 +133,8 @@ public class ActionSheetTest {
                     shell.safeAreaProperty().set(safeArea);
                     var sheet = new ActionSheet("ActionSheet", "Arm, 3 modules").action("Share", () -> {
                     });
-                    sheet.showCentered(shell);
+                    sheet.setCentered(true);
+                    sheet.show(shell);
                     FxPlatform.finishTransitions();
                     MobileRoot.of(shell).applyCss();
                     MobileRoot.of(shell).layout();
@@ -169,7 +172,10 @@ public class ActionSheetTest {
             return scene;
         }, 393, 700);
         var sheet = FxPlatform.runAndWait(() -> new ActionSheet(null, null).action("Share", runs::incrementAndGet));
-        FxPlatform.runAndWait(() -> sheet.showCentered(shell));
+        FxPlatform.runAndWait(() -> {
+            sheet.setCentered(true);
+            sheet.show(shell);
+        });
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
             assertTrue(shell.isSheetShowing());
@@ -178,6 +184,58 @@ public class ActionSheetTest {
             action.fireEvent(mouse(action, MouseEvent.MOUSE_RELEASED));
             assertEquals(1, runs.get());
             assertFalse(shell.isSheetShowing());
+        });
+    }
+
+    @TestFx
+    public void actionsFollowTheList() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var share = new Action("Share", () -> {
+            });
+            var sheet = new ActionSheet("Title", null).action("Delete", () -> {
+            }, ActionStyle.DESTRUCTIVE);
+            sheet.getActions().add(0, share);
+            layOut(MobileOs.IOS, sheet);
+            assertEquals(List.of("Share", "Delete"), texts(sheet));
+            assertNotNull(sheet.lookup(".header"), "above the actions");
+            sheet.getActions().remove(share);
+            assertEquals(List.of("Delete"), texts(sheet));
+            assertTrue(sheet.lookup(".action").getStyleClass().contains("destructive"));
+        });
+    }
+
+    // as a disabled UIAlertAction: grayed out, and neither a tap nor a screen reader's FIRE runs it or closes the sheet
+    @TestFx
+    public void disabledActionIgnoresTaps() throws Exception {
+        var runs = new AtomicInteger();
+        var shell = FxPlatform.runAndWait(Shell::new);
+        var page = FxPlatform.runAndWait(() -> new Page("Page") {
+            @Override
+            public Node getContent() {
+                return new StackPane();
+            }
+        });
+        FxPlatform.showScene(() -> {
+            shell.addTab("Page", Icons.CHECK, page);
+            var scene = new Scene(new MobileRoot(shell));
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            return scene;
+        }, 393, 700);
+        var sheet = FxPlatform.runAndWait(() -> new ActionSheet(null, null)
+                .action("Share", runs::incrementAndGet, ActionStyle.DISABLED));
+        FxPlatform.runAndWait(() -> {
+            sheet.setCentered(true);
+            sheet.show(shell);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var action = sheet.lookup(".action");
+            assertTrue(action.getPseudoClassStates().contains(PseudoClass.getPseudoClass("disabled")));
+            action.fireEvent(mouse(action, MouseEvent.MOUSE_PRESSED));
+            action.fireEvent(mouse(action, MouseEvent.MOUSE_RELEASED));
+            action.executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(0, runs.get());
+            assertTrue(shell.isSheetShowing());
         });
     }
 
@@ -198,7 +256,8 @@ public class ActionSheetTest {
                 MobileRoot.of(shell).layout();
                 var sheet = new ActionSheet(null, null).action("Share", () -> {
                 });
-                sheet.showCentered(shell);
+                sheet.setCentered(true);
+                sheet.show(shell);
                 MobileRoot.of(shell).applyCss();
                 assertEquals(16, sheet.snappedBottomInset(), platform.name());
                 shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));
@@ -288,7 +347,8 @@ public class ActionSheetTest {
             var shell = shell(MobileOs.IOS, MobileTheme.Animations.FULL);
             var sheet = new ActionSheet("Title", "Message").action("Share", () -> {
             });
-            sheet.showCentered(shell);
+            sheet.setCentered(true);
+            sheet.show(shell);
             var modal = ModalSheet.of(sheet);
             var card = modal.lookup(".sheet-scroll");
             var scrim = modal.lookup(".scrim");
@@ -339,7 +399,8 @@ public class ActionSheetTest {
 
                 var sheet = new ActionSheet("Title", null).action("Share", () -> {
                 });
-                sheet.showCentered(shell);
+                sheet.setCentered(true);
+                sheet.show(shell);
                 var modal = ModalSheet.of(sheet);
                 var card = modal.lookup(".sheet-scroll");
                 var fade = (SpringTransition) modal.motion;
@@ -363,7 +424,8 @@ public class ActionSheetTest {
                 if (fromSource) {
                     sheet.show(source);
                 } else {
-                    sheet.showCentered(shell);
+                    sheet.setCentered(true);
+                    sheet.show(shell);
                 }
                 String how = fromSource ? "from a source" : "without one";
                 assertTrue(shell.isSheetShowing(), how);
@@ -421,6 +483,10 @@ public class ActionSheetTest {
 
     private static Popover popover(Shell shell) {
         return (Popover) MobileRoot.of(shell).lookup(".scene-popover");
+    }
+
+    private static List<String> texts(ActionSheet sheet) {
+        return sheet.lookupAll(".action").stream().map(node -> ((Label) node).getText()).toList();
     }
 
     private static Bounds bounds(Node node) {

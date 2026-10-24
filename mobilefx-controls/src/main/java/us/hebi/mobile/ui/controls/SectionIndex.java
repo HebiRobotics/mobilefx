@@ -29,7 +29,7 @@ import java.util.Arrays;
  * @author Florian Enner
  * @since 24 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class SectionIndex extends VBox {
 
     public SectionIndex() {

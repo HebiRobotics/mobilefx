@@ -156,10 +156,28 @@ public final class MobilePlatform {
     }
 
     /**
-     * @return "iPhone", "iPad" or "Android"
+     * Whether the app runs on a phone or a tablet: an iPhone or an iPad on iOS, on Android a smallest width of 600 dp
+     * or more, Compose's tablet threshold. Null on the desktop.
      */
-    public static String getDeviceKind() {
-        return deviceKind;
+    public static DeviceKind getDeviceKind() {
+        return deviceKind(deviceKind, screenWidth, screenHeight, screenDensity);
+    }
+
+    public enum DeviceKind {
+        PHONE,
+        TABLET
+    }
+
+    // from the host's "iPhone", "iPad" or "Android", null for none
+    static DeviceKind deviceKind(String kind, int width, int height, double density) {
+        if (kind == null) {
+            return null;
+        }
+        return switch (kind) {
+            case "iPhone" -> DeviceKind.PHONE;
+            case "iPad" -> DeviceKind.TABLET;
+            default -> density > 0 && Math.min(width, height) / density >= TABLET_WIDTH ? DeviceKind.TABLET : DeviceKind.PHONE;
+        };
     }
 
     /**
@@ -693,6 +711,7 @@ public final class MobilePlatform {
     private static volatile Path cacheDirectory;
     private static volatile Path documentsDirectory;
     private static volatile AppState appState = AppState.ACTIVE;
+    // the host's name for it
     private static volatile String deviceKind;
     private static volatile String deviceModel;
     private static volatile String osName;
@@ -706,6 +725,8 @@ public final class MobilePlatform {
     private static volatile boolean crossFade;
     private static volatile double batteryLevel = Double.NaN;
     private static volatile ThermalState thermalState = ThermalState.NOMINAL;
+    // [dp] the smallest width of an Android tablet, Compose's medium width
+    private static final double TABLET_WIDTH = 600;
     private static final Listeners<Runnable> displayListeners = new Listeners<>();
     private static final Listeners<Consumer<AppState>> appStateListeners = new Listeners<>();
     private static final Listeners<Runnable> powerListeners = new Listeners<>();

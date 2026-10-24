@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package us.hebi.mobile.ui.controls.color;
+package us.hebi.mobile.ui.controls;
 
 /**
  * In traditional color spaces, a color can be identified solely by the observer's measurement of
@@ -27,7 +27,7 @@ package us.hebi.mobile.ui.controls.color;
  * <p>This class caches intermediate values of the CAM16 conversion process that depend only on
  * viewing conditions, enabling speed ups.
  */
-public final class ViewingConditions {
+final class ViewingConditions {
   /** sRGB-like viewing conditions. */
   public static final ViewingConditions DEFAULT =
       ViewingConditions.defaultWithBackgroundLstar(50.0);

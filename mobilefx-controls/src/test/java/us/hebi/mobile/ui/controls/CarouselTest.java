@@ -55,10 +55,10 @@ public class CarouselTest {
                 assertEquals(List.of(0.0, 194.0, 337.0), lefts(carousel), platform.name());
 
                 // the small and medium slots move to the start one at a time toward the end
-                carousel.setIndex(4);
+                carousel.setSelectedIndex(4);
                 assertEquals(List.of(56.0, 186.0, 135.0), widths(carousel), platform.name());
-                carousel.setIndex(7);
-                assertEquals(5, carousel.getIndex(), "as far as the end lets it");
+                carousel.setSelectedIndex(7);
+                assertEquals(5, carousel.getSelectedIndex(), "as far as the end lets it");
                 assertEquals(List.of(56.0, 135.0, 186.0), widths(carousel), platform.name());
                 assertEquals(List.of(0.0, 64.0, 207.0), lefts(carousel), platform.name());
             });
@@ -112,7 +112,7 @@ public class CarouselTest {
             FxPlatform.advance(Duration.millis(150));
             FxPlatform.runAndWait(() -> {
                 fire(carousel, MouseEvent.MOUSE_RELEASED, 225, 50);
-                assertEquals(0, carousel.getIndex(), platform.name());
+                assertEquals(0, carousel.getSelectedIndex(), platform.name());
                 assertEquals(0, left(carousel, 0), platform.name());
                 // two thirds, held still: on to the next one
                 fire(carousel, MouseEvent.MOUSE_PRESSED, 300, 50);
@@ -122,14 +122,14 @@ public class CarouselTest {
             FxPlatform.advance(Duration.millis(150));
             FxPlatform.runAndWait(() -> {
                 fire(carousel, MouseEvent.MOUSE_RELEASED, 160, 50);
-                assertEquals(1, carousel.getIndex(), platform.name());
+                assertEquals(1, carousel.getSelectedIndex(), platform.name());
                 assertEquals(0, left(carousel, 1), platform.name());
                 // a quick flick past the middle goes on to the next one, and only that one, also without a speed
                 fire(carousel, MouseEvent.MOUSE_PRESSED, 300, 50);
                 fire(carousel, MouseEvent.MOUSE_DRAGGED, 290, 50);
                 fire(carousel, MouseEvent.MOUSE_DRAGGED, 170, 50);
                 fire(carousel, MouseEvent.MOUSE_RELEASED, 170, 50);
-                assertEquals(2, carousel.getIndex(), platform.name());
+                assertEquals(2, carousel.getSelectedIndex(), platform.name());
                 assertEquals(List.of(186.0, 135.0, 56.0), widths(carousel), platform.name());
             });
         }
@@ -203,9 +203,9 @@ public class CarouselTest {
             fire(carousel, MouseEvent.MOUSE_DRAGGED, 270, 50);
             FxPlatform.advance(Duration.millis(16));
             fire(carousel, MouseEvent.MOUSE_RELEASED, 270, 50);
-            assertEquals(0, carousel.getIndex(), "still moving");
+            assertEquals(0, carousel.getSelectedIndex(), "still moving");
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> carousel.getIndex() == 1));
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> carousel.getSelectedIndex() == 1));
         FxPlatform.runAndWait(() -> assertEquals(0, left(carousel, 1), 0.5));
     }
 
@@ -214,13 +214,13 @@ public class CarouselTest {
         var carousel = FxPlatform.runAndWait(() -> carousel(Carousel.Layout.MULTI_BROWSE));
         FxPlatform.showScene(() -> scene(MobileOs.ANDROID, new StackPane(carousel)), 393, 400);
         FxPlatform.runAndWait(() -> {
-            carousel.setIndex(2);
+            carousel.setSelectedIndex(2);
             assertEquals(337, left(carousel, 2), 0.5, "on its way");
         });
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> left(carousel, 2) == 0));
         FxPlatform.runAndWait(() -> {
             carousel.getScene().getPreferences().setReducedMotion(true);
-            carousel.setIndex(4);
+            carousel.setSelectedIndex(4);
             assertEquals(List.of(56.0, 186.0, 135.0), widths(carousel));
         });
     }
@@ -233,19 +233,19 @@ public class CarouselTest {
             key(carousel, KeyCode.RIGHT);
             key(carousel, KeyCode.RIGHT);
             key(carousel, KeyCode.LEFT);
-            assertEquals(1, carousel.getIndex());
+            assertEquals(1, carousel.getSelectedIndex());
             assertEquals(0, left(carousel, 1));
             key(carousel, KeyCode.LEFT);
             key(carousel, KeyCode.LEFT);
-            assertEquals(0, carousel.getIndex(), "stops at the start");
+            assertEquals(0, carousel.getSelectedIndex(), "stops at the start");
 
             assertTrue(scroll(carousel, -40, 0, false), "sideways");
-            assertEquals(1, carousel.getIndex());
+            assertEquals(1, carousel.getSelectedIndex());
             assertFalse(scroll(carousel, 0, -40, false), "a vertical wheel is the page's");
             assertFalse(scroll(carousel, -40, 0, true), "a touch screen's scroll is a drag's");
-            assertEquals(1, carousel.getIndex());
+            assertEquals(1, carousel.getSelectedIndex());
             assertTrue(scroll(carousel, 40, 0, false));
-            assertEquals(0, carousel.getIndex());
+            assertEquals(0, carousel.getSelectedIndex());
         });
     }
 
@@ -257,9 +257,9 @@ public class CarouselTest {
         FxPlatform.runAndWait(() -> {
             key(carousel, KeyCode.RIGHT);
             key(carousel, KeyCode.RIGHT);
-            assertEquals(0, carousel.getIndex(), "still moving");
+            assertEquals(0, carousel.getSelectedIndex(), "still moving");
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> carousel.getIndex() == 2));
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> carousel.getSelectedIndex() == 2));
         FxPlatform.runAndWait(() -> assertEquals(0, left(carousel, 2), 0.5));
     }
 
@@ -288,7 +288,7 @@ public class CarouselTest {
         FxPlatform.runAndWait(() -> {
             fire(item, MouseEvent.MOUSE_RELEASED, 252, 20);
             assertTrue(Scrolling.getOffset(scroll) > 50, "the page scrolled");
-            assertEquals(0, carousel.getIndex());
+            assertEquals(0, carousel.getSelectedIndex());
             assertEquals(before, widths(carousel), "the carousel stayed");
 
             // sideways it is the carousel's, and the page forgets the press
@@ -302,7 +302,7 @@ public class CarouselTest {
         FxPlatform.runAndWait(() -> {
             fire(item, MouseEvent.MOUSE_RELEASED, 40, 103);
             assertEquals(0, scroll.getVvalue());
-            assertEquals(1, carousel.getIndex());
+            assertEquals(1, carousel.getSelectedIndex());
         });
     }
 
@@ -315,7 +315,7 @@ public class CarouselTest {
                 for (double[] release : releases(platform)) {
                     var carousel = snapping(platform);
                     flick(carousel, release[0], (int) release[1], 1, 0);
-                    assertEquals(release[2], carousel.getIndex(), platform + " at " + release[0] + " px/s");
+                    assertEquals(release[2], carousel.getSelectedIndex(), platform + " at " + release[0] + " px/s");
                 }
             }
         });
@@ -330,7 +330,7 @@ public class CarouselTest {
                     for (long gapNanos : new long[]{0, 20_000}) {
                         var carousel = snapping(platform);
                         flick(carousel, release[0], (int) release[1], 3, gapNanos);
-                        assertEquals(release[2], carousel.getIndex(),
+                        assertEquals(release[2], carousel.getSelectedIndex(),
                                 platform + " at " + release[0] + " px/s, three drags a frame, " + gapNanos + " ns apart");
                     }
                 }
@@ -347,7 +347,7 @@ public class CarouselTest {
                 // a quick release whose drags are all handled with the last one tells the handlers no speed
                 var bunched = snapping(platform);
                 flick(bunched, fast[0], (int) fast[1], (int) fast[1], 0);
-                assertEquals(0, bunched.getIndex(), platform + " by the handlers' times");
+                assertEquals(0, bunched.getSelectedIndex(), platform + " by the handlers' times");
 
                 var touch = new TouchSamples[1];
                 try {
@@ -355,25 +355,25 @@ public class CarouselTest {
                     var carousel = snapping(platform);
                     touch[0] = sampled(fast[0], (int) fast[1], 0);
                     flick(carousel, fast[0], (int) fast[1], (int) fast[1], 0);
-                    assertEquals(1, carousel.getIndex(), platform + " by the system's samples");
+                    assertEquals(1, carousel.getSelectedIndex(), platform + " by the system's samples");
 
                     // drags handled 20 us apart look like a flick, the system saw a slow finger
                     var queued = snapping(platform);
                     touch[0] = sampled(slow[0], (int) slow[1], 0);
                     flick(queued, slow[0], (int) slow[1], 3, 20_000);
-                    assertEquals(0, queued.getIndex(), platform + " a slow finger by the system's samples");
+                    assertEquals(0, queued.getSelectedIndex(), platform + " a slow finger by the system's samples");
 
                     // the handlers see the quick release, the system a finger that rested for 50 ms before it lifted
                     var rested = snapping(platform);
                     touch[0] = sampled(fast[0], (int) fast[1], 50_000_000);
                     flick(rested, fast[0], (int) fast[1], 1, 0);
-                    assertEquals(0, rested.getIndex(), platform + " after a rest");
+                    assertEquals(0, rested.getSelectedIndex(), platform + " after a rest");
 
                     // a finger that went down since is not the one of this release, which leaves the handlers' times
                     var pressedAgain = snapping(platform);
                     touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
                     flick(pressedAgain, fast[0], (int) fast[1], 1, 0);
-                    assertEquals(1, pressedAgain.getIndex(), platform + " with another finger down");
+                    assertEquals(1, pressedAgain.getSelectedIndex(), platform + " with another finger down");
                 } finally {
                     MobileTheme.setSystemTouch(null);
                 }
@@ -413,7 +413,7 @@ public class CarouselTest {
                 stopped.interpolate(0.5);
                 assertEquals(8 * 194 - 8 - 393, scrolled(atTheEnd), 1, platform + " at the end");
                 assertEquals(Animation.Status.STOPPED, stopped.getStatus(), platform + " is over at the end");
-                assertEquals(6, atTheEnd.getIndex(), platform.name());
+                assertEquals(6, atTheEnd.getSelectedIndex(), platform.name());
             }
         });
     }

@@ -32,8 +32,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * @since 12 Oct 2026
  */
 @DefaultProperty("segments")
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
-@Reachable(condition = MobileFXML.class, classes = SelectionMode.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, classes = SelectionMode.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
 public class SegmentedControl extends Control {
 
     public SegmentedControl() {

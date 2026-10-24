@@ -322,7 +322,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
             finger.press(nanoTime.getAsLong(), pressY, event.isSynthesized());
             dragged = false;
         } else if (event.getEventType() == MouseEvent.MOUSE_DRAGGED && !Double.isNaN(pressY)) {
-            boolean inSlop = !dragged && getMotion() == Motion.Style.ANDROID;
+            boolean inSlop = !dragged && getMotion() == Motion.Scheme.ANDROID;
             if (Math.abs(event.getY() - pressY) > Gestures.TOUCH_SLOP) {
                 dragged = true;
             }
@@ -360,7 +360,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
 
     // UIPickerView takes as long to a tapped row whatever the distance, for android the wheel springs onto it
     private void tapTo(int row) {
-        if (getMotion() == Motion.Style.ANDROID) {
+        if (getMotion() == Motion.Scheme.ANDROID) {
             settle(row, 0);
         } else {
             glide.play(Motion.WHEEL_TAP, Motion.WHEEL_TAP_CURVE, row);
@@ -402,7 +402,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     private void release(double velocity) {
         double rowHeight = rowHeight();
         double from = offset.getValue();
-        boolean android = getMotion() == Motion.Style.ANDROID;
+        boolean android = getMotion() == Motion.Scheme.ANDROID;
         if (from != clamp(from)) {
             // let go past an end, measured after a hold, so without the finger's speed
             turnTo(Motion.WHEEL_END_RETURN, (int) clamp(from), 0, true);
@@ -468,7 +468,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         int band = (int) Math.round(clamp(at));
         if (band != this.band) {
             this.band = band;
-            if (!following && getMotion() == Motion.Style.IOS) {
+            if (!following && getMotion() == Motion.Scheme.IOS) {
                 MobileTheme.haptic(MobileTheme.Haptic.SELECTION);
             }
         }
@@ -495,7 +495,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
 
     // UIScrollView's rubber band and bounce at the ends, where NumberPicker stops dead
     private boolean bounces() {
-        return getMotion() == Motion.Style.IOS && isAnimated();
+        return getMotion() == Motion.Scheme.IOS && isAnimated();
     }
 
     /**
@@ -554,7 +554,7 @@ public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
                 return;
             }
             stop();
-            if (at == clamp(at) && getMotion() == Motion.Style.ANDROID) {
+            if (at == clamp(at) && getMotion() == Motion.Scheme.ANDROID) {
                 offset.set(at);
                 adjust();
                 return;

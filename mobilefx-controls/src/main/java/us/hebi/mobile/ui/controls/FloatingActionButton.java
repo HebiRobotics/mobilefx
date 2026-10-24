@@ -16,18 +16,24 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * The main action of a page, e.g. a new recording. A Button with the style class "fab": Material 3's
- * FAB with the ripple of Android's buttons, medium, large or extended with a label by style class, and small,
- * which Material 3 Expressive deprecates. iOS has no FAB, so a {@link Shell} shows the action as the last
- * button of the top bar there instead, with the text as its title after the icon.
+ * FloatingActionButton as Material 3's FAB, on iOS, which has no FAB, the last button of the top bar: the main
+ * action of a page, e.g. a new recording. A Button with the style class "fab" with the ripple of Android's buttons,
+ * medium or large by {@link #sizeProperty()}, extended with a label, and small, which Material 3 Expressive
+ * deprecates. On iOS a {@link Shell} shows the action in the top bar, with the text as its title after the icon.
  * A screen reader says the label, or the icon's text unless the app sets the accessible text. On a
  * {@link Page} the shell controls its visibility.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class FloatingActionButton extends Button {
+
+    /**
+     * Material 3's sizes besides the regular one, each also a style class
+     */
+    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    public enum Size {SMALL, MEDIUM, LARGE}
 
     /**
      * Extended while it has a text, the label after the icon
@@ -35,6 +41,14 @@ public class FloatingActionButton extends Button {
     public FloatingActionButton() {
         getStyleClass().add("fab");
         icon.addListener((obs, old, value) -> setGraphic(value == null ? null : value.create()));
+        size.addListener((obs, old, value) -> {
+            if (old != null) {
+                getStyleClass().remove(old.name().toLowerCase());
+            }
+            if (value != null) {
+                getStyleClass().add(value.name().toLowerCase());
+            }
+        });
         textProperty().addListener((obs, old, text) -> {
             if (isEmpty(text)) {
                 getStyleClass().remove("extended");
@@ -61,11 +75,18 @@ public class FloatingActionButton extends Button {
     }
 
     /**
-     * Adds a style class, medium or large for the other sizes (small is deprecated by Material 3 Expressive)
+     * Null for the regular size, SMALL is deprecated by Material 3 Expressive
      */
-    public FloatingActionButton withStyle(String styleClass) {
-        getStyleClass().add(styleClass);
-        return this;
+    public final ObjectProperty<Size> sizeProperty() {
+        return size;
+    }
+
+    public final Size getSize() {
+        return size.get();
+    }
+
+    public final void setSize(Size value) {
+        size.set(value);
     }
 
     public final ObjectProperty<Icon> iconProperty() {
@@ -163,6 +184,7 @@ public class FloatingActionButton extends Button {
     }
 
     private final ObjectProperty<Icon> icon = new SimpleObjectProperty<>(this, "icon");
+    private final ObjectProperty<Size> size = new SimpleObjectProperty<>(this, "size");
     private IconButton toolbarButton;
     private FloatingActionButton railButton;
 

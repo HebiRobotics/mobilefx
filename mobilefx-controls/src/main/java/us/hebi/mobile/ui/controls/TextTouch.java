@@ -64,7 +64,7 @@ final class TextTouch {
      * @param hit the skin's getIndex, in the control's coordinates
      */
     TextTouch(TextInputControl control, SelectionHandles handles, BiFunction<Double, Double, HitInfo> hit,
-              ObservableValue<Motion.Style> motion, ObservableValue<Boolean> cross) {
+              ObservableValue<Motion.Scheme> motion, ObservableValue<Boolean> cross) {
         this.control = control;
         this.handles = handles;
         this.hit = hit;
@@ -862,7 +862,7 @@ final class TextTouch {
     }
 
     private boolean isMaterial() {
-        return motion.getValue() == Motion.Style.ANDROID;
+        return motion.getValue() == Motion.Scheme.ANDROID;
     }
 
     private void stop() {
@@ -880,7 +880,7 @@ final class TextTouch {
     private final TextInputControl control;
     private final SelectionHandles handles;
     private final BiFunction<Double, Double, HitInfo> hit;
-    private final ObservableValue<Motion.Style> motion;
+    private final ObservableValue<Motion.Scheme> motion;
     private final ObservableValue<Boolean> cross;
     // the text's parents inside the control
     private final List<Node> below = new ArrayList<>();

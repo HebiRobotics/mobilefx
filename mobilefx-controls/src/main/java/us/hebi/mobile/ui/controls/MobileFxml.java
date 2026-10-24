@@ -7,7 +7,7 @@ package us.hebi.mobile.ui.controls;
  * @author Florian Enner
  * @since 14 Oct 2026
  */
-public final class MobileFXML {
+public final class MobileFxml {
 
     /**
      * An app that loads the controls from FXML in a native image calls this once, e.g. in main or start. On the
@@ -17,7 +17,7 @@ public final class MobileFXML {
         enabled = true;
     }
 
-    private MobileFXML() {
+    private MobileFxml() {
     }
 
     // native-image inlines an empty method before the analysis, the field access keeps the class reachable

@@ -1,6 +1,17 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.beans.InvalidationListener;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
@@ -10,31 +21,32 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.ArrayList;
 
 /**
- * A choice among a few actions that follow from what the user just did. On iOS UIAlertController's action
- * sheet of iOS 27: from a source ({@link #show}) a popover pointing at it without Cancel, which grows out of it
- * and shrinks back, without one ({@link #showCentered}) the alert's card in the middle with the title, the
- * message and the actions as stacked capsules, Cancel the last, which moves as the alert. On Android
- * Material's modal bottom sheet with the actions as rows and no Cancel either way: a tap on the scrim, a drag
+ * ActionSheet as UIAlertController's action sheet of iOS 27 and Material 3's modal bottom sheet: a choice among a
+ * few actions that follow from what the user just did. On iOS from a source ({@link #show}) a popover pointing at
+ * it without Cancel, which grows out of it and shrinks back, without one ({@link #centeredProperty()}) the alert's
+ * card in the middle with the title, the message and the actions as stacked capsules, Cancel the last, which moves
+ * as the alert. On Android the sheet with the actions as rows and no Cancel either way: a tap on the scrim, a drag
  * or back dismisses it. A tapped action closes it, then runs.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class ActionSheet extends VBox {
-
-    /**
-     * How an action looks
-     */
-    public enum Style {
-        /**
-         * Destructive, e.g. Delete
-         */
-        DESTRUCTIVE
-    }
 
     public ActionSheet() {
         getStyleClass().add("action-sheet");
+        getProperties().put(SheetContent.class, new SheetContent() {
+            @Override
+            public void shownChanged() {
+                updateShowing();
+            }
+
+            @Override
+            public void removed() {
+                hidden();
+            }
+        });
         group.getStyleClass().add("group");
         header.getStyleClass().add("header");
         titleLabel.textProperty().addListener(obs -> layoutHeader());
@@ -42,6 +54,7 @@ public class ActionSheet extends VBox {
         cancel.getStyleClass().add("cancel");
         cancel.setMaxWidth(Double.MAX_VALUE);
         Gestures.install(cancel).onTap(this::hide);
+        actions.addListener((InvalidationListener) obs -> layoutActions());
         var body = new VBox(group, cancel);
         body.getStyleClass().add("body");
         getChildren().add(body);
@@ -104,51 +117,89 @@ public class ActionSheet extends VBox {
         }
     }
 
-    public ActionSheet action(String text, Runnable action, Style... styles) {
-        var row = Gestures.buttonLabel(text);
-        row.getStyleClass().add("action");
-        row.setWrapText(true);
-        row.setMaxWidth(Double.MAX_VALUE);
-        Gestures.install(row).onTap(() -> {
-            hide();
-            action.run();
-        });
-        for (Style style : styles) {
-            switch (style) {
-                case DESTRUCTIVE -> row.getStyleClass().add("destructive");
-            }
-        }
-        group.getChildren().add(row);
+    /**
+     * The actions in their order, of which it shows the text and the styles. A tapped one closes the sheet, then runs.
+     */
+    public final ObservableList<Action> getActions() {
+        return actions;
+    }
+
+    /**
+     * Adds an action to {@link #getActions()}
+     */
+    public ActionSheet action(String text, Runnable action, ActionStyle... styles) {
+        actions.add(new Action(text, action, styles));
         return this;
+    }
+
+    // below the header
+    private void layoutActions() {
+        group.getChildren().retainAll(header);
+        for (Action action : actions) {
+            var row = Gestures.buttonLabel(action.getText());
+            row.getStyleClass().add("action");
+            row.setWrapText(true);
+            row.setMaxWidth(Double.MAX_VALUE);
+            Gestures.install(row).onTap(() -> {
+                hide();
+                action.getOnAction().run();
+            });
+            for (ActionStyle style : action.getStyles()) {
+                switch (style) {
+                    case DESTRUCTIVE -> row.getStyleClass().add("destructive");
+                    case DISABLED -> row.setDisable(true);
+                }
+            }
+            group.getChildren().add(row);
+        }
     }
 
     /**
      * The text of the cancel button on iOS, UIKit's "Cancel" in the default locale's language by default
      */
-    public ActionSheet cancelText(String text) {
-        cancel.setText(text);
-        return this;
+    public final StringProperty cancelTextProperty() {
+        return cancel.textProperty();
+    }
+
+    public final String getCancelText() {
+        return cancel.getText();
+    }
+
+    public final void setCancelText(String value) {
+        cancel.setText(value);
     }
 
     /**
-     * Shows it from the node that it is about, e.g. the button that opened it, in a popover pointing at it on iOS
+     * Shows it from the node that it is about, e.g. the button that opened it, in a popover pointing at it on iOS.
+     * A centered one shows on the {@link MobileRoot} above the node, on iOS as the alert's card in the middle.
      */
     public void show(Node from) {
         var root = MobileRoot.of(from);
-        if (root == null || root.getMotion() == Motion.Style.ANDROID) {
-            Shell.showSheet(from, this, null);
+        if (isCentered() || root == null || root.getMotion() == Motion.Scheme.ANDROID) {
+            shownIn = Shell.showSheet(from, this, null);
+            updateShowing();
             return;
         }
         var popover = new Popover(this);
         popover.grows = true;
+        shownIn = popover;
         popover.show(from);
     }
 
     /**
-     * Shows it without a source on the {@link MobileRoot} above the node, on iOS as the alert's card in the middle
+     * Without a source: {@link #show} puts it on iOS in the alert's card in the middle in place of a popover. False by
+     * default.
      */
-    public void showCentered(Node from) {
-        Shell.showSheet(from, this, null);
+    public final BooleanProperty centeredProperty() {
+        return centered;
+    }
+
+    public final boolean isCentered() {
+        return centered.get();
+    }
+
+    public final void setCentered(boolean value) {
+        centered.set(value);
     }
 
     public void hide() {
@@ -161,19 +212,51 @@ public class ActionSheet extends VBox {
     /**
      * False once it closes, also while it leaves
      */
-    public boolean isShowing() {
+    public final boolean isShowing() {
         var overlay = overlay();
         return overlay != null && overlay.isShowing();
     }
 
-    // the sheet or popover that shows it, null for none
+    /**
+     * Follows {@link #isShowing()}
+     */
+    public final ReadOnlyBooleanProperty showingProperty() {
+        return showing.getReadOnlyProperty();
+    }
+
+    /**
+     * Called once it has gone, after its exit motion
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
+        return onHidden;
+    }
+
+    public final EventHandler<ActionEvent> getOnHidden() {
+        return onHidden.get();
+    }
+
+    public final void setOnHidden(EventHandler<ActionEvent> handler) {
+        onHidden.set(handler);
+    }
+
+    private void updateShowing() {
+        showing.set(isShowing());
+    }
+
+    private void hidden() {
+        if (getOnHidden() != null) {
+            getOnHidden().handle(new ActionEvent(this, null));
+        }
+    }
+
+    // the sheet or popover that shows it, also before the popover's skin took it in, null for none
     private Overlay overlay() {
         for (Node parent = getParent(); parent != null; parent = parent.getParent()) {
             if (parent instanceof Overlay overlay) {
                 return overlay;
             }
         }
-        return null;
+        return shownIn;
     }
 
     private static Label label(String styleClass) {
@@ -183,6 +266,11 @@ public class ActionSheet extends VBox {
         return label;
     }
 
+    private final ObservableList<Action> actions = FXCollections.observableArrayList();
+    private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing");
+    private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
+    private Overlay shownIn;
+    private final BooleanProperty centered = new SimpleBooleanProperty(this, "centered");
     private final VBox group = new VBox();
     private final VBox header = new VBox();
     private final Label titleLabel = label("title");

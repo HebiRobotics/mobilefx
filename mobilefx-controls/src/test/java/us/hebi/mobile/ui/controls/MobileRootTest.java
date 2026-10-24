@@ -395,7 +395,7 @@ public class MobileRootTest {
         // the frame ends above the scene's bottom edge, which the keyboard covers first
         double below = FxPlatform.runAndWait(() -> root.getScene().getHeight() - root.localToScene(root.getLayoutBounds()).getMaxY());
         assertTrue(below > 0);
-        FxPlatform.runAndWait(() -> root.setKeyboard(below + 200, Duration.ZERO, null));
+        FxPlatform.runAndWait(() -> root.applyKeyboard(below + 200, Duration.ZERO, null));
         assertEquals(200, FxPlatform.runAndWait(root::getKeyboard), 0.01);
         FxPlatform.waitForEvents();
         assertEquals(layouts + 1, overlay.layouts, "laid out again at the same size, to place its card by the keyboard");
@@ -403,7 +403,7 @@ public class MobileRootTest {
         // under reduced motion without the system's animation
         FxPlatform.runAndWait(() -> {
             root.getScene().getPreferences().setReducedMotion(true);
-            root.setKeyboard(0, Duration.millis(250), null);
+            root.applyKeyboard(0, Duration.millis(250), null);
             assertEquals(0, root.getKeyboard());
             root.getScene().getPreferences().setReducedMotion(null);
         });

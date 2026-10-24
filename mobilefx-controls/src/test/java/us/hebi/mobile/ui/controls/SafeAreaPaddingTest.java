@@ -107,7 +107,8 @@ public class SafeAreaPaddingTest {
 
                 var actionSheet = new ActionSheet("Title", "Message").action("One", () -> {
                 });
-                actionSheet.showCentered(shell);
+                actionSheet.setCentered(true);
+                actionSheet.show(shell);
                 layOut(shell);
                 assertEquals(new Insets(30), actionSheet.getPadding(), platform.name());
 

@@ -5,7 +5,7 @@ import android.net.wifi.WifiManager;
 import android.util.Log;
 
 /**
- * The Android API calls of MobileNetwork, called by the image through JNI (mobile_network.c).
+ * The Android API calls of MobileSockets, called by the image through JNI (mobile_network.c).
  *
  * @author Florian Enner
  * @since 13 Oct 2026

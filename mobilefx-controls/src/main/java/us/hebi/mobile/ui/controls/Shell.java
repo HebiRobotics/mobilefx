@@ -69,8 +69,9 @@ import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 /**
- * The app's pages: bottom tabs for destinations and a page stack per tab, as the content of a
- * {@link MobileRoot}, on whose layers its sheets show. A pushed page slides in from the right and back
+ * Shell as UITabBarController with a navigation stack per tab and Compose's NavigationBar over a NavHost: the
+ * app's pages, bottom tabs for destinations and a page stack per tab, as the content of a {@link MobileRoot}, on
+ * whose layers its sheets show. A pushed page slides in from the right and back
  * reverses it, a tab fades in, and sheets slide up over a fading scrim and can be dragged down, each as
  * the platform moves its own (see {@link Motion}). The new page is current and takes input from the
  * first pulse, the slide only moves it into place, and the next navigation finishes a running slide
@@ -81,7 +82,7 @@ import java.util.function.LongSupplier;
  * @author Florian Enner
  * @since 07 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class Shell extends StackPane {
 
     /**
@@ -346,7 +347,7 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Swaps the top page for a sibling, e.g. the next module, which slides in from the side it comes from. The
+     * Swaps the top page for a sibling, e.g. the next entry of the list it came from, which slides in from the side it comes from. The
      * pushed detail of a {@link ListDetailPage} swaps for its sibling as the page's detail.
      *
      * @param next true when it comes from the right
@@ -479,11 +480,21 @@ public class Shell extends StackPane {
     /**
      * Slides the drawer in, in place of its sheets
      */
-    public void openDrawer() {
+    public void showDrawer() {
         if (drawer != null) {
             hideSheet();
             drawer.show(this);
         }
+    }
+
+    public void hideDrawer() {
+        if (drawer != null) {
+            drawer.hide();
+        }
+    }
+
+    public boolean isDrawerShowing() {
+        return drawer != null && drawer.isShowing();
     }
 
     /**
@@ -499,28 +510,40 @@ public class Shell extends StackPane {
         applyChrome();
     }
 
+    public final boolean isChromeVisible() {
+        return chrome.isVisible();
+    }
+
     /**
      * The edges covered by the status bar or notch and the home indicator in scene px, from the
      * platform. Empty leaves the paddings to _controls.scss, whose :ios rules hold the iPhone 14 Pro values.
      * Null, the default, takes the system's ({@link MobileTheme#setSystemSafeArea}).
      */
-    public ObjectProperty<Insets> safeAreaProperty() {
+    public final ObjectProperty<Insets> safeAreaProperty() {
         return safeArea;
+    }
+
+    public final Insets getSafeArea() {
+        return safeArea.get();
+    }
+
+    public final void setSafeArea(Insets value) {
+        safeArea.set(value);
     }
 
     /**
      * Whether every tab shows its label, as NavigationBarItem's alwaysShowLabel: false shows only the selected tab's,
      * the others' icons in the middle. True by default. Material's bar and rail only, UITabBar always shows its labels.
      */
-    public BooleanProperty alwaysShowTabLabelsProperty() {
+    public final BooleanProperty alwaysShowTabLabelsProperty() {
         return alwaysShowTabLabels;
     }
 
-    public boolean isAlwaysShowTabLabels() {
+    public final boolean isAlwaysShowTabLabels() {
         return alwaysShowTabLabels.get();
     }
 
-    public void setAlwaysShowTabLabels(boolean value) {
+    public final void setAlwaysShowTabLabels(boolean value) {
         alwaysShowTabLabels.set(value);
     }
 
@@ -532,15 +555,15 @@ public class Shell extends StackPane {
      * hides with the finger and floats over the end of the page. False by default. Only for a page whose content is a
      * ScrollPane with the theme's skin, also in a PullToRefresh's area; the bar of an iPhone in landscape stays.
      */
-    public BooleanProperty tabBarMinimizesOnScrollProperty() {
+    public final BooleanProperty tabBarMinimizesOnScrollProperty() {
         return tabBarMinimizesOnScroll;
     }
 
-    public boolean isTabBarMinimizesOnScroll() {
+    public final boolean isTabBarMinimizesOnScroll() {
         return tabBarMinimizesOnScroll.get();
     }
 
-    public void setTabBarMinimizesOnScroll(boolean value) {
+    public final void setTabBarMinimizesOnScroll(boolean value) {
         tabBarMinimizesOnScroll.set(value);
     }
 
@@ -585,9 +608,10 @@ public class Shell extends StackPane {
     }
 
     /**
-     * [px] how far the keyboard of {@link MobileRoot#setKeyboard} covers the shell right now, also during its
+     * [px] how far the keyboard of {@link MobileRoot#applyKeyboard} covers the shell right now, also during its
      * animation. The pages end above it and the focused field scrolls into view. The keyboard covers the
-     * scene below the shell first, e.g. the safe area the app pads its root by.
+     * scene below the shell first, e.g. the safe area the app pads its root by. Derived from the root's keyboard and
+     * the shell's place on each call, so it has no property.
      */
     public double getKeyboard() {
         double height = keyboardRoot == null ? 0 : keyboardRoot.keyboardProperty().get();
@@ -602,16 +626,24 @@ public class Shell extends StackPane {
     /**
      * True for a phone in landscape, where the bars get slimmer
      */
-    public ReadOnlyBooleanProperty compactProperty() {
+    public final ReadOnlyBooleanProperty compactProperty() {
         return compact.getReadOnlyProperty();
+    }
+
+    public final boolean isCompact() {
+        return compact.get();
     }
 
     /**
      * COMPACT for phones, MEDIUM for small tablets in portrait, EXPANDED for tablets in landscape and
      * large ones in portrait. Also :medium and :expanded for _controls.scss.
      */
-    public ReadOnlyObjectProperty<WidthClass> widthClassProperty() {
+    public final ReadOnlyObjectProperty<WidthClass> widthClassProperty() {
         return widthClass.getReadOnlyProperty();
+    }
+
+    public final WidthClass getWidthClass() {
+        return widthClass.get();
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -625,7 +657,7 @@ public class Shell extends StackPane {
 
     // pages and sheets move by -mobile-motion, the edge swipe and the back key stay with the system
     boolean isMaterial() {
-        return motion.get() == Motion.Style.ANDROID;
+        return motion.get() == Motion.Scheme.ANDROID;
     }
 
     /**
@@ -656,25 +688,25 @@ public class Shell extends StackPane {
     }
 
     private IconButton menuButton() {
-        return new IconButton(Icons.MENU, this::openDrawer);
+        return new IconButton(Icons.MENU, this::showDrawer);
     }
 
-    public Page getCurrentPage() {
+    public final Page getCurrentPage() {
         return currentPage.get();
     }
 
-    public ReadOnlyObjectProperty<Page> currentPageProperty() {
+    public final ReadOnlyObjectProperty<Page> currentPageProperty() {
         return currentPage.getReadOnlyProperty();
     }
 
-    public Tab getSelectedTab() {
+    public final Tab getSelectedTab() {
         return selectedTab.get();
     }
 
     /**
      * The tab that shows, null before the first one was added. Changes after its page shows.
      */
-    public ReadOnlyObjectProperty<Tab> selectedTabProperty() {
+    public final ReadOnlyObjectProperty<Tab> selectedTabProperty() {
         return selectedTab.getReadOnlyProperty();
     }
 
@@ -1197,7 +1229,7 @@ public class Shell extends StackPane {
         double width = pages.getWidth();
         double progress = shownView.getTranslateX() / width;
         // a finger that stopped before it lifted has no speed left
-        double fingerPixelsPerSecond = edgeFinger.lift(nanoTime.getAsLong(), Motion.Style.IOS);
+        double fingerPixelsPerSecond = edgeFinger.lift(nanoTime.getAsLong(), Motion.Scheme.IOS);
         double velocity = Math.max(-MAX_EDGE_VELOCITY, Math.min(MAX_EDGE_VELOCITY, fingerPixelsPerSecond)) / width;
         var outgoing = shownView;
         // where the page would coast to, as UIKit decides it. A page that handles back itself stays.
@@ -1720,7 +1752,7 @@ public class Shell extends StackPane {
     private VBox shownView;
     // the sheets of showSheet until they close, from the lowest
     private final List<ModalSheet> sheets = new ArrayList<>();
-    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     private NavigationDrawer drawer;
     private Point2D drawerStart;
@@ -1768,7 +1800,7 @@ public class Shell extends StackPane {
     // the S20's window was up within 250 ms
     private static final Duration PAN = Duration.millis(250);
 
-    private static final CssMetaData<Shell, Motion.Style> MOTION = Motion.styleMetaData(shell -> shell.motion);
+    private static final CssMetaData<Shell, Motion.Scheme> MOTION = Motion.styleMetaData(shell -> shell.motion);
     private static final CssMetaData<Shell, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(shell -> shell.scheme);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 

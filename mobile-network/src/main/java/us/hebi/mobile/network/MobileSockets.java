@@ -20,7 +20,7 @@ import java.net.SocketException;
  * @author Florian Enner
  * @since 13 Oct 2026
  */
-public final class MobileNetwork {
+public final class MobileSockets {
 
     /**
      * Lets multicast and broadcast packets through Android's WiFi filter, which some phones drop
@@ -58,7 +58,7 @@ public final class MobileNetwork {
         return socket.getReceiveBufferSize();
     }
 
-    private MobileNetwork() {
+    private MobileSockets() {
     }
 
     // ================== NATIVE SECTION ==================
@@ -80,8 +80,8 @@ public final class MobileNetwork {
 
 // see META-INF/mobile/native/android/mobile_network.c
 @Platforms(Platform.ANDROID.class)
-@TargetClass(MobileNetwork.class)
-final class MobileNetworkAndroid {
+@TargetClass(MobileSockets.class)
+final class MobileSocketsAndroid {
 
     @Substitute
     @CFunction("mobile_network_set_multicast_lock")
@@ -91,8 +91,8 @@ final class MobileNetworkAndroid {
 
 // see META-INF/mobile/native/ios/mobile_network.c
 @Platforms(Platform.IOS.class)
-@TargetClass(MobileNetwork.class)
-final class MobileNetworkIos {
+@TargetClass(MobileSockets.class)
+final class MobileSocketsIos {
 
     @Substitute
     @CFunction("mobile_network_set_receive_buffer")

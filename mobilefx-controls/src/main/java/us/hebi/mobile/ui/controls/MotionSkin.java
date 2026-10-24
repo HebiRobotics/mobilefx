@@ -46,7 +46,7 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
     /**
      * -mobile-motion, from the theme
      */
-    protected Motion.Style getMotion() {
+    protected Motion.Scheme getMotion() {
         return motion.get();
     }
 
@@ -134,7 +134,7 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
          * With another spring than the value's, e.g. a softer one after a tap
          */
         public void animateTo(double target, Spring spring) {
-            boolean android = getMotion() == Motion.Style.ANDROID;
+            boolean android = getMotion() == Motion.Scheme.ANDROID;
             // Material's spring, null with the Views scheme
             Spring material = android && token != null ? token.spring(getMotionScheme(), isReduced()) : null;
             boolean eased = android && material == null;
@@ -193,11 +193,11 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
     }
 
     private final List<Value> values = new ArrayList<>();
-    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
 
     // the property is the skin's, which only the current skin of a control has
-    private static final CssMetaData<Control, Motion.Style> MOTION = Motion.styleMetaData(
+    private static final CssMetaData<Control, Motion.Scheme> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof MotionSkin<?> skin ? skin.motion : null);
     private static final CssMetaData<Control, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
             control -> control.getSkin() instanceof MotionSkin<?> skin ? skin.scheme : null);

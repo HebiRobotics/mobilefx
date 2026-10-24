@@ -6,9 +6,13 @@ import javafx.animation.Interpolator;
 import javafx.beans.DefaultProperty;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -31,9 +35,9 @@ import us.hebi.mobile.ui.controls.motion.Spring;
 import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 /**
- * Content in a bubble ("bubble") pointing at the control that opened it, inside the scene:
- * UIPopoverPresentationController's popover with its arrow ("arrow") on iOS, a menu's surface on Android,
- * and a bottom sheet at the compact width, as UIKit adapts it on a phone. It goes below the
+ * Popover as UIPopoverPresentationController's popover, on Android a menu's surface: content in a bubble ("bubble")
+ * pointing at the control that opened it, inside the scene, with its arrow ("arrow") on iOS, and a bottom sheet at
+ * the compact width, as UIKit adapts it on a phone. It goes below the
  * anchor where it fits, then above, then beside it, and the root's keyboard pushes it up. Content taller
  * than the room scrolls ("popover-scroll"). A tap outside, back or Escape through {@link MobileRoot#back}
  * closes it.
@@ -42,7 +46,7 @@ import us.hebi.mobile.ui.controls.motion.SpringTransition;
  * @since 12 Oct 2026
  */
 @DefaultProperty("content")
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class Popover extends StackPane implements Overlay {
 
     public Popover() {
@@ -65,6 +69,14 @@ public class Popover extends StackPane implements Overlay {
         frame.setManaged(false);
         frame.getTransforms().add(grown);
         getChildren().addAll(scrim, frame);
+        parentProperty().addListener((obs, old, parent) -> {
+            if (!moving) {
+                updateShowing();
+            }
+            if (parent == null) {
+                hidden();
+            }
+        });
     }
 
     public Popover(Region content) {
@@ -79,6 +91,16 @@ public class Popover extends StackPane implements Overlay {
      * shows. Without a root above the node it points at it throws.
      */
     public void show(Node anchor) {
+        moving = true;
+        try {
+            showAt(anchor);
+        } finally {
+            moving = false;
+        }
+        updateShowing();
+    }
+
+    private void showAt(Node anchor) {
         var shell = Shell.of(anchor);
         var host = MobileRoot.host(MobileRoot.Layer.POPOVER, anchor);
         for (var node : host.snapshot()) {
@@ -102,12 +124,24 @@ public class Popover extends StackPane implements Overlay {
             if (sheet == null) {
                 sheet = new VBox();
                 sheet.getStyleClass().addAll("bottom-sheet", "popover-sheet");
+                sheet.getProperties().put(SheetContent.class, new SheetContent() {
+                    // the sheet's onClose says when it starts to leave
+                    @Override
+                    public void shownChanged() {
+                    }
+
+                    @Override
+                    public void removed() {
+                        hidden();
+                    }
+                });
             }
             sheet.setPrefHeight(Region.USE_COMPUTED_SIZE);
             sheet.getChildren().setAll(getContent());
             // after its own sheet that this one replaces said that it closed
             modal = Shell.showSheet(anchor, sheet, () -> {
                 inSheet = false;
+                updateShowing();
                 if (shell != null) {
                     shell.widthClassProperty().removeListener(widthChanged);
                 }
@@ -139,6 +173,7 @@ public class Popover extends StackPane implements Overlay {
     public void hide() {
         if (inSheet) {
             inSheet = false;
+            updateShowing();
             modal.hide();
             return;
         }
@@ -146,6 +181,7 @@ public class Popover extends StackPane implements Overlay {
             return;
         }
         closing = true;
+        updateShowing();
         // the page underneath takes taps while it fades
         setMouseTransparent(true);
         // from where it is, e.g. still on its way in
@@ -168,8 +204,52 @@ public class Popover extends StackPane implements Overlay {
      * False once it closes, also while it fades out
      */
     @Override
-    public boolean isShowing() {
+    public final boolean isShowing() {
         return inSheet || getParent() != null && !closing;
+    }
+
+    /**
+     * Follows {@link #isShowing()}
+     */
+    public final ReadOnlyBooleanProperty showingProperty() {
+        return showing.getReadOnlyProperty();
+    }
+
+    /**
+     * Called once it has gone, after its exit motion
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
+        return onHidden;
+    }
+
+    public final EventHandler<ActionEvent> getOnHidden() {
+        return onHidden.get();
+    }
+
+    public final void setOnHidden(EventHandler<ActionEvent> handler) {
+        onHidden.set(handler);
+    }
+
+    private void updateShowing() {
+        showing.set(isShowing());
+        var shown = SheetContent.of(getContent());
+        if (shown != null) {
+            shown.shownChanged();
+        }
+    }
+
+    // gone from the layer or from its sheet, not on the way between the two
+    private void hidden() {
+        if (moving || isShowing()) {
+            return;
+        }
+        if (getOnHidden() != null) {
+            getOnHidden().handle(new ActionEvent(this, null));
+        }
+        var shown = SheetContent.of(getContent());
+        if (shown != null) {
+            shown.removed();
+        }
     }
 
     /**
@@ -446,6 +526,10 @@ public class Popover extends StackPane implements Overlay {
     private Side arrowSide;
     private boolean inSheet;
     private boolean closing;
+    // between the bubble and the sheet, or to another anchor
+    private boolean moving;
+    private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing");
+    private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
     // on the way in or out, also for the tests
     Animation current;
     // an action sheet's from a source on iOS (ActionSheet): a bubble also at the compact width, growing out of its arrow

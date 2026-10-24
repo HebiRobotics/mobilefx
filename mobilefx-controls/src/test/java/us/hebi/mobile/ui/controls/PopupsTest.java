@@ -48,7 +48,6 @@ import java.time.LocalDate;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.logging.Handler;
@@ -1017,16 +1016,10 @@ public class PopupsTest {
 
     @TestFx
     public void datePickerAsksForTheKeysOfADate() throws Exception {
-        var asked = new HashMap<Node, MobileTheme.Keys>();
-        FxPlatform.runAndWait(() -> MobileTheme.setSystemKeyboard(asked::put));
-        try {
-            var date = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
-            FxPlatform.showScene(() -> new Scene(new VBox(date)), 393, 600);
-            FxPlatform.waitForEvents();
-            assertEquals(MobileTheme.Keys.DATE, asked.get(date));
-        } finally {
-            FxPlatform.runAndWait(() -> MobileTheme.setSystemKeyboard(null));
-        }
+        var date = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
+        FxPlatform.showScene(() -> new Scene(new VBox(date)), 393, 600);
+        FxPlatform.waitForEvents();
+        assertEquals(InputTraits.Keys.DATE, FxPlatform.runAndWait(() -> InputTraits.getKeyboard(date)));
     }
 
     @TestFx

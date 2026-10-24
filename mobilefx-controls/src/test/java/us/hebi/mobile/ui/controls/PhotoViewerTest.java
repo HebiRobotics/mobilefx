@@ -179,7 +179,7 @@ public class PhotoViewerTest {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var viewer = still(platform);
-                viewer.setIndex(1);
+                viewer.setSelectedIndex(1);
                 long[] nanos = {0};
                 viewer.nanoTime = () -> nanos[0];
                 doubleTap(viewer, nanos, 196.5, 426);
@@ -193,7 +193,7 @@ public class PhotoViewerTest {
                 }
                 release(viewer, nanos);
                 assertEquals(-229, viewer.getPanY(), 1E-9, platform + " back at the edge");
-                assertEquals(1, viewer.getIndex(), platform.name());
+                assertEquals(1, viewer.getSelectedIndex(), platform.name());
             }
         });
     }
@@ -213,7 +213,7 @@ public class PhotoViewerTest {
             }
             nanos[0] += 8_000_000;
             fire(viewer, MouseEvent.MOUSE_RELEASED, 240, 426);
-            assertEquals(0, viewer.getIndex());
+            assertEquals(0, viewer.getSelectedIndex());
         });
     }
 
@@ -223,7 +223,7 @@ public class PhotoViewerTest {
             for (MobileOs platform : PLATFORMS) {
                 double stride = 393 + (platform == MobileOs.IOS ? 20 : 16);
                 var viewer = still(platform);
-                viewer.setIndex(1);
+                viewer.setSelectedIndex(1);
                 long[] nanos = {0};
                 viewer.nanoTime = () -> nanos[0];
                 doubleTap(viewer, nanos, 196.5, 426);
@@ -239,7 +239,7 @@ public class PhotoViewerTest {
                 drag(viewer, nanos, 300, 426, -250, 0);
                 assertEquals(-294.75, viewer.getPanX(), 1E-9, platform.name());
                 release(viewer, nanos);
-                assertEquals(2, viewer.getIndex(), platform.name());
+                assertEquals(2, viewer.getSelectedIndex(), platform.name());
                 assertEquals(1, viewer.getScale(), platform.name());
                 assertEquals(0, viewer.getPanX(), platform.name());
 
@@ -269,8 +269,8 @@ public class PhotoViewerTest {
                 drag(viewer, nanos, 380, 426, -500, 0);
                 release(viewer, nanos);
             });
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> viewer.getIndex() == viewer.getPosition()));
-            FxPlatform.runAndWait(() -> assertEquals(2, viewer.getIndex(), platform + " at " + viewer.getPosition()));
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> viewer.getSelectedIndex() == viewer.getPosition()));
+            FxPlatform.runAndWait(() -> assertEquals(2, viewer.getSelectedIndex(), platform + " at " + viewer.getPosition()));
         }
     }
 
@@ -329,7 +329,7 @@ public class PhotoViewerTest {
             for (MobileOs platform : PLATFORMS) {
                 var closed = new AtomicInteger();
                 var viewer = still(platform);
-                viewer.setOnClosed(closed::incrementAndGet);
+                viewer.setOnHidden(event -> closed.incrementAndGet());
                 long[] nanos = {0};
                 viewer.nanoTime = () -> nanos[0];
                 drag(viewer, nanos, 196.5, 300, 0, 80);
@@ -365,7 +365,7 @@ public class PhotoViewerTest {
         var closed = new AtomicInteger();
         FxPlatform.runAndWait(() -> {
             var viewer = still(MobileOs.ANDROID);
-            viewer.setOnClosed(closed::incrementAndGet);
+            viewer.setOnHidden(event -> closed.incrementAndGet());
             var root = MobileRoot.of(viewer.getParent());
             assertTrue(root.back());
             assertNull(viewer.getParent());

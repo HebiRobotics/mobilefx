@@ -658,7 +658,7 @@ public class PhoneCheckPagesTest {
                     scroll.setVvalue(50 / (scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight()));
                     // the phone sampler's keyboard, about the iPhone's with its bar of words
                     field.focusedProperty().addListener((obs, old, focused) -> {
-                        MobileRoot.of(field).setKeyboard(focused ? KEYBOARD : 0, Duration.ZERO, Interpolator.LINEAR);
+                        MobileRoot.of(field).applyKeyboard(focused ? KEYBOARD : 0, Duration.ZERO, Interpolator.LINEAR);
                     });
                 });
                 FxPlatform.waitForEvents();

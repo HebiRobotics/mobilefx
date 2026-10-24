@@ -24,9 +24,7 @@ import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.DoubleStream;
 
 /**
@@ -59,6 +57,8 @@ class ModalSheet extends StackPane implements Overlay {
                 // for one that is still on its way out
                 focusBefore = previous.focusBefore;
                 previous.focusBefore = null;
+                // the content stays with the new sheet, so the app sees no hide
+                previous.handedOver = true;
                 previous.finishMotion();
                 previous.closed();
                 if (previous.getParent() != null) {
@@ -76,6 +76,7 @@ class ModalSheet extends StackPane implements Overlay {
         // comes in, and its padding
         sheet.applyCss();
         sheet.appear();
+        sheet.shownChanged();
         return sheet;
     }
 
@@ -314,7 +315,7 @@ class ModalSheet extends StackPane implements Overlay {
 
     private void appear() {
         // for the sheet's whole life, so its drag and close match how it came up
-        material = style.get() == Motion.Style.ANDROID;
+        material = style.get() == Motion.Scheme.ANDROID;
         // UIAlertController's action sheet of iOS 27 without a source is a card in the middle
         alert = content instanceof ActionSheet && !material;
         // at the selected detent, else the smallest, as UISheetPresentationController and Compose's show()
@@ -364,6 +365,7 @@ class ModalSheet extends StackPane implements Overlay {
             return;
         }
         showing = false;
+        shownChanged();
         // the page underneath takes taps while the sheet is on its way out
         setMouseTransparent(true);
         if (motion != null) {
@@ -413,6 +415,7 @@ class ModalSheet extends StackPane implements Overlay {
 
     private void closed() {
         showing = false;
+        shownChanged();
         pending = null;
         if (bottomSheet != null) {
             bottomSheet.selectedDetentProperty().removeListener(selected);
@@ -437,12 +440,23 @@ class ModalSheet extends StackPane implements Overlay {
                 }
             }
             MobileRoot.returnFocus(host, focusBefore, style.get());
+            var shown = SheetContent.of(content);
+            if (shown != null && !handedOver) {
+                shown.removed();
+            }
         }
         // a sheet that the app keeps would hold on to the page's node
         focusBefore = null;
         // a BottomSheet that the app keeps would drag the sheet that went
         if (list != null) {
             list.removePull(pull);
+        }
+    }
+
+    private void shownChanged() {
+        var shown = SheetContent.of(content);
+        if (shown != null && !handedOver) {
+            shown.shownChanged();
         }
     }
 
@@ -674,8 +688,8 @@ class ModalSheet extends StackPane implements Overlay {
         }
     }
 
-    private Set<BottomSheet.Detent> detents() {
-        return bottomSheet != null ? bottomSheet.getDetents() : EnumSet.of(BottomSheet.Detent.LARGE);
+    private List<BottomSheet.Detent> detents() {
+        return bottomSheet != null && !bottomSheet.getDetents().isEmpty() ? bottomSheet.getDetents() : List.of(BottomSheet.Detent.LARGE);
     }
 
     private BottomSheet.Detent largestDetent() {
@@ -812,10 +826,12 @@ class ModalSheet extends StackPane implements Overlay {
     private final Region scrim = new Region();
     private final ScrollPane scroll;
     private final Scrolling.Pull pull;
-    private final StyleableObjectProperty<Motion.Style> style = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> style = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     private Runnable onClose;
     private boolean showing = true;
+    // a new sheet took the content over
+    private boolean handedOver;
     private boolean material;
     // the action sheet's card in the middle on iOS, which moves as UIAlertController's alert and is not dragged
     private boolean alert;
@@ -872,7 +888,7 @@ class ModalSheet extends StackPane implements Overlay {
     // [dp] BottomSheetBehavior's design_bottom_sheet_peek_height_min
     private static final double PEEK_HEIGHT_MIN = 64;
 
-    private static final CssMetaData<ModalSheet, Motion.Style> MOTION = Motion.styleMetaData(sheet -> sheet.style);
+    private static final CssMetaData<ModalSheet, Motion.Scheme> MOTION = Motion.styleMetaData(sheet -> sheet.style);
     private static final CssMetaData<ModalSheet, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(sheet -> sheet.scheme);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 

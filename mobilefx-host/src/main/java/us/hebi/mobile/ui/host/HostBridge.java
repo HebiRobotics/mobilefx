@@ -4,12 +4,6 @@ import com.oracle.svm.core.annotate.Substitute;
 import com.oracle.svm.core.annotate.TargetClass;
 import javafx.animation.Interpolator;
 import javafx.application.Platform;
-import javafx.beans.property.BooleanProperty;
-import javafx.beans.property.ReadOnlyBooleanProperty;
-import javafx.beans.property.ReadOnlyBooleanWrapper;
-import javafx.beans.property.ReadOnlyObjectProperty;
-import javafx.beans.property.ReadOnlyObjectWrapper;
-import javafx.beans.property.SimpleBooleanProperty;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.util.Duration;
@@ -20,82 +14,16 @@ import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import us.hebi.mobile.platform.MobilePlatform;
-import us.hebi.mobile.platform.MobilePlatform.AppState;
-import us.hebi.mobile.ui.controls.MobileTheme.Keys;
-
-import java.util.function.BooleanSupplier;
+import us.hebi.mobile.ui.host.MobileFx.Keyboard;
 
 /**
- * MobilePlatform's state as read-only properties that change on the FX thread, and the state of
- * the window JavaFX renders into with what an app asks of it. Use it from the FX thread, the
- * first use starts the reports of the host. A desktop has no safe area, no software keyboard and
- * no touches, its app is always active, and the frame counter is a plain property there.
+ * The host's side that the library and its MobileApplication use and an app does not: the reports of the safe area,
+ * the keyboard and the finger, the frame's time, and the text a node lets the software keyboard edit
  *
  * @author Florian Enner
  * @since 11 Oct 2026
  */
-public final class MobileFxPlatform {
-
-    public static ReadOnlyObjectProperty<AppState> appStateProperty() {
-        return appState.getReadOnlyProperty();
-    }
-
-    /**
-     * Whether the system is set to its dark appearance
-     */
-    public static ReadOnlyBooleanProperty darkProperty() {
-        return dark.getReadOnlyProperty();
-    }
-
-    /**
-     * Whether the system asks apps to leave out animations
-     */
-    public static ReadOnlyBooleanProperty reducedMotionProperty() {
-        return reducedMotion.getReadOnlyProperty();
-    }
-
-    /**
-     * Whether iOS's Prefer Cross-Fade Transitions is on, a part of Reduce Motion. Always false on Android.
-     */
-    public static ReadOnlyBooleanProperty crossFadeProperty() {
-        return crossFade.getReadOnlyProperty();
-    }
-
-    /**
-     * Whether the app's interface is turned sideways
-     */
-    public static ReadOnlyBooleanProperty landscapeProperty() {
-        return landscape.getReadOnlyProperty();
-    }
-
-    /**
-     * [scene px] what the system bars, a display cutout and the home indicator cover of the scene
-     * from its edges
-     */
-    public static ReadOnlyObjectProperty<Insets> safeAreaProperty() {
-        return safeArea.getReadOnlyProperty();
-    }
-
-    /**
-     * The software keyboard and how the system moves it there
-     *
-     * @param height   [scene px] the keyboard's overlap of the scene from its bottom edge, including
-     *                 the home indicator or navigation bar underneath, 0 while hidden
-     * @param duration the system's own animation, zero for a jump
-     * @param curve    the system's timing curve
-     */
-    public record Keyboard(double height, Duration duration, Interpolator curve) {
-
-        public static final Keyboard HIDDEN = new Keyboard(0, Duration.ZERO, Interpolator.LINEAR);
-
-    }
-
-    /**
-     * Changes when the keyboard starts to move, so the app can move along
-     */
-    public static ReadOnlyObjectProperty<Keyboard> keyboardProperty() {
-        return keyboard.getReadOnlyProperty();
-    }
+final class HostBridge {
 
     /**
      * The finger that JavaFX turns into mouse events, as the system sampled it. The events have no time,
@@ -111,7 +39,7 @@ public final class MobileFxPlatform {
      *                   of a popup is offset from
      * @param y          [scene px] of each sample
      */
-    public record Touch(long pressNanos, long liftNanos, long[] nanos, double[] x, double[] y) {
+    record Touch(long pressNanos, long liftNanos, long[] nanos, double[] x, double[] y) {
     }
 
     /**
@@ -119,7 +47,7 @@ public final class MobileFxPlatform {
      * handler of the release it has lifted. On Android a handler may find samples newer than its event,
      * and after a stall a finger that went down since
      */
-    public static Touch getTouch() {
+    static Touch getTouch() {
         long[] nanos = new long[touchCount];
         double[] x = new double[touchCount];
         double[] y = new double[touchCount];
@@ -136,49 +64,15 @@ public final class MobileFxPlatform {
      * The time of the frame being made, on the system's clock for touches as {@link Touch}: the vsync of the display
      * link's frame on iOS. 0 on Android and the desktop, and while iOS's display link is paused
      */
-    public static long getFrameNanos() {
+    static long getFrameNanos() {
         return frameNanos0();
-    }
-
-    /**
-     * MobilePlatform.setBackHandler with the handler on the FX thread
-     *
-     * @param handler called on the FX thread for Android's system back, true if the app went back
-     *                itself. Without one or on false the app goes to the background, as the system
-     *                does for a launcher's root activity since Android 12. iOS has no system back
-     */
-    public static void setBackHandler(BooleanSupplier handler) {
-        MobilePlatform.setBackHandler(handler == null ? null : () -> {
-            try {
-                Platform.runLater(() -> {
-                    if (!handler.getAsBoolean()) {
-                        MobilePlatform.moveToBack();
-                    }
-                });
-                return true;
-            } catch (IllegalStateException toolkitNotStarted) {
-                return false;
-            }
-        });
-    }
-
-    /**
-     * The software keyboard a node gets from the next time it has the focus, null for the default:
-     * text, or the password keyboard for a password field
-     */
-    public static void setKeyboardType(Node node, Keys keys) {
-        if (keys != null) {
-            node.getProperties().put(Keys.class, keys);
-        } else {
-            node.getProperties().remove(Keys.class);
-        }
     }
 
     /**
      * Lets the software keyboard edit a node that has its own text model while that node has the
      * focus, null takes it away again. JavaFX's text controls need none
      */
-    public static void setEditableText(Node node, EditableText text) {
+    static void setEditableText(Node node, EditableText text) {
         if (text != null) {
             node.getProperties().put(EditableText.class, text);
         } else {
@@ -190,29 +84,21 @@ public final class MobileFxPlatform {
      * Gives a node the focus and leaves the software keyboard down until a tap on the node, as Android does
      * for the text field that has the focus again once a dialog or sheet over it has closed
      */
-    public static void focusWithoutKeyboard(Node node) {
+    static void focusWithoutKeyboard(Node node) {
         TextInput.focusWithoutKeyboard(node);
-    }
-
-    /**
-     * Shows the presented frames and JavaFX's pulses per second over the app, which the host counts and draws
-     * outside JavaFX. A debug aid, off unless -Dmobile.ui.frameCounter=true was set before the first use
-     */
-    public static BooleanProperty frameCounterProperty() {
-        return frameCounter;
     }
 
     @CEntryPoint(name = "mobile_jfx_safe_area")
     static void safeArea(IsolateThread thread, double top, double right, double bottom, double left) {
         Insets insets = new Insets(top, right, bottom, left);
-        Platform.runLater(() -> safeArea.set(insets));
+        Platform.runLater(() -> MobileFx.safeArea.set(insets));
     }
 
     // The curve as the control points of a cubic bezier
     @CEntryPoint(name = "mobile_jfx_keyboard")
     static void keyboard(IsolateThread thread, double height, double seconds, double x1, double y1, double x2, double y2) {
         Keyboard moved = new Keyboard(height, Duration.seconds(seconds), Interpolator.SPLINE(x1, y1, x2, y2));
-        Platform.runLater(() -> keyboard.set(moved));
+        Platform.runLater(() -> MobileFx.keyboard.set(moved));
     }
 
     // A sample of the finger, before glass gets the event it is part of. iOS sends it on the FX thread. Android's
@@ -250,24 +136,13 @@ public final class MobileFxPlatform {
         }
     }
 
-    private static void readDisplay() {
-        dark.set(MobilePlatform.isDark());
-        reducedMotion.set(MobilePlatform.isReducedMotion());
-        crossFade.set(MobilePlatform.isCrossFade());
-        landscape.set(MobilePlatform.isLandscape());
+    // starts the reports, from MobileFx's first use
+    static void observe() {
+        observe0();
     }
 
-    private MobileFxPlatform() {
+    private HostBridge() {
     }
-
-    private static final ReadOnlyObjectWrapper<AppState> appState = new ReadOnlyObjectWrapper<>(MobilePlatform.getAppState());
-    private static final ReadOnlyBooleanWrapper dark = new ReadOnlyBooleanWrapper(MobilePlatform.isDark());
-    private static final ReadOnlyBooleanWrapper reducedMotion = new ReadOnlyBooleanWrapper(MobilePlatform.isReducedMotion());
-    private static final ReadOnlyBooleanWrapper crossFade = new ReadOnlyBooleanWrapper(MobilePlatform.isCrossFade());
-    private static final ReadOnlyBooleanWrapper landscape = new ReadOnlyBooleanWrapper(MobilePlatform.isLandscape());
-    private static final ReadOnlyObjectWrapper<Insets> safeArea = new ReadOnlyObjectWrapper<>(Insets.EMPTY);
-    private static final ReadOnlyObjectWrapper<Keyboard> keyboard = new ReadOnlyObjectWrapper<>(Keyboard.HIDDEN);
-    private static final BooleanProperty frameCounter = new SimpleBooleanProperty(Boolean.getBoolean("mobile.ui.frameCounter"));
 
     // FxActivity and mobile_jfx.m, a move is 1
     private static final int TOUCH_PRESS = 0;
@@ -283,14 +158,6 @@ public final class MobileFxPlatform {
     private static int touchCount;
     private static long touchPressNanos;
     private static long touchLiftNanos;
-
-    static {
-        MobilePlatform.addAppStateListener(appState::set, Platform::runLater);
-        MobilePlatform.addDisplayListener(MobileFxPlatform::readDisplay, Platform::runLater);
-        observe0();
-        frameCounter.addListener((property, old, on) -> FrameCounter.show(on));
-        FrameCounter.show(frameCounter.get());
-    }
 
     // ================== NATIVE SECTION ==================
 
@@ -309,8 +176,8 @@ public final class MobileFxPlatform {
 
 // see META-INF/mobile/native/android/mobile_jfx.c and ios/mobile_jfx.m
 @Platforms({ANDROID.class, IOS.class})
-@TargetClass(MobileFxPlatform.class)
-final class MobileFxPlatformSubstitutions {
+@TargetClass(HostBridge.class)
+final class HostBridgeSubstitutions {
 
     @Substitute
     @CFunction("mobile_jfx_observe")
@@ -320,8 +187,8 @@ final class MobileFxPlatformSubstitutions {
 
 // see META-INF/mobile/native/ios/mobile_jfx.m
 @Platforms(IOS.class)
-@TargetClass(MobileFxPlatform.class)
-final class MobileFxPlatformIos {
+@TargetClass(HostBridge.class)
+final class HostBridgeIos {
 
     @Substitute
     @CFunction("mobile_jfx_frame_nanos")

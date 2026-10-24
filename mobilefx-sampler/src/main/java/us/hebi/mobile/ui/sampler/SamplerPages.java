@@ -64,10 +64,10 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 import us.hebi.mobile.ui.controls.ActionSheet;
+import us.hebi.mobile.ui.controls.ActionStyle;
 import us.hebi.mobile.ui.controls.AssistChip;
 import us.hebi.mobile.ui.controls.Avatar;
 import us.hebi.mobile.ui.controls.AvatarGroup;
-import us.hebi.mobile.ui.controls.Badge;
 import us.hebi.mobile.ui.controls.BottomAppBar;
 import us.hebi.mobile.ui.controls.BottomSheet;
 import us.hebi.mobile.ui.controls.CalendarView;
@@ -88,6 +88,7 @@ import us.hebi.mobile.ui.controls.ListGroup;
 import us.hebi.mobile.ui.controls.ListItem;
 import us.hebi.mobile.ui.controls.ListReorder;
 import us.hebi.mobile.ui.controls.ListSection;
+import us.hebi.mobile.ui.controls.Menus;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.NavigationDrawer;
 import us.hebi.mobile.ui.controls.OneTimeCodeField;
@@ -99,7 +100,6 @@ import us.hebi.mobile.ui.controls.Popover;
 import us.hebi.mobile.ui.controls.PullToRefresh;
 import us.hebi.mobile.ui.controls.RangeSlider;
 import us.hebi.mobile.ui.controls.SceneDialog;
-import us.hebi.mobile.ui.controls.SceneMenu;
 import us.hebi.mobile.ui.controls.Scrolling;
 import us.hebi.mobile.ui.controls.SearchBar;
 import us.hebi.mobile.ui.controls.SectionIndex;
@@ -111,6 +111,7 @@ import us.hebi.mobile.ui.controls.Snackbar;
 import us.hebi.mobile.ui.controls.StepIndicator;
 import us.hebi.mobile.ui.controls.SwipeRow;
 import us.hebi.mobile.ui.controls.Switch;
+import us.hebi.mobile.ui.controls.Tag;
 import us.hebi.mobile.ui.controls.TextRole;
 import us.hebi.mobile.ui.controls.TimePicker;
 import us.hebi.mobile.ui.controls.TimePickerDialog;
@@ -466,12 +467,16 @@ public class SamplerPages {
                 section("Hyperlink"), flow(new Hyperlink("A link"), visited(new Hyperlink("Visited"))),
                 section("IconButton toggles"), flow(iconToggles.toArray(Node[]::new)),
                 section("FloatingActionButton"),
-                flow(new FloatingActionButton(Icons.ADD, () -> {
-                }).withStyle("small"), new FloatingActionButton(Icons.ADD, () -> {
-                }), new FloatingActionButton(Icons.ADD, () -> {
-                }).withStyle("medium"), new FloatingActionButton(Icons.ADD, () -> {
-                }).withStyle("large"), new FloatingActionButton(Icons.ADD, "Record", () -> {
-                })));
+                flow(fab(FloatingActionButton.Size.SMALL), fab(null), fab(FloatingActionButton.Size.MEDIUM),
+                        fab(FloatingActionButton.Size.LARGE), new FloatingActionButton(Icons.ADD, "Record", () -> {
+                        })));
+    }
+
+    private static FloatingActionButton fab(FloatingActionButton.Size size) {
+        var fab = new FloatingActionButton(Icons.ADD, () -> {
+        });
+        fab.setSize(size);
+        return fab;
     }
 
     private static Region textInput() {
@@ -496,7 +501,7 @@ public class SamplerPages {
         readOnlyArea.setPrefRowCount(3);
         // Compose's slots inside the outline, after the rows above too
         var search = new FormField("Search", "");
-        search.setLeading(Icons.SEARCH);
+        search.setLeadingIcon(Icons.SEARCH);
         var clearable = new FormField("Name", "Ada Lovelace");
         var clear = new IconButton(Icons.CLOSE, () -> clearable.setText(""));
         clear.visibleProperty().bind(clearable.textProperty().isNotEmpty());
@@ -597,7 +602,7 @@ public class SamplerPages {
         });
         var indeterminate = new ListItem(false);
         indeterminate.setTitle("Indeterminate");
-        indeterminate.getTrailing().add(running);
+        indeterminate.setTrailing(running);
         return column(
                 section("Slider"), slider, ticks,
                 section("RangeSlider"), range,
@@ -697,7 +702,7 @@ public class SamplerPages {
         loading.setTitle("Loading");
         var toggle = briefly();
         toggle.selectedProperty().bindBidirectional(skeleton.loadingProperty());
-        loading.getTrailing().add(toggle);
+        loading.setTrailing(toggle);
         return column(section("Skeleton"), loading, skeleton);
     }
 
@@ -728,7 +733,7 @@ public class SamplerPages {
     private static ListItem stepperRow(String title, Spinner<Integer> spinner) {
         var row = new ListItem(false);
         row.setTitle(title);
-        row.getTrailing().add(spinner);
+        row.setTrailing(spinner);
         return row;
     }
 
@@ -784,7 +789,7 @@ public class SamplerPages {
 
     private static Region carousels() {
         var end = carousel(Carousel.Layout.MULTI_BROWSE, 160);
-        end.setIndex(end.getItems().size() - 1);
+        end.setSelectedIndex(end.getItems().size() - 1);
         // last, so the carousels above stay where the phone scripts find them
         var paged = carousel(Carousel.Layout.HERO, 200);
         var pager = new Pager(coloredCards(200));
@@ -872,11 +877,11 @@ public class SamplerPages {
         previewed.setContextMenu(menu);
         var preview = new Label("The preview that the app gives its menu");
         preview.setPadding(new Insets(24));
-        SceneMenu.setPreview(previewed, preview);
+        Menus.setPreview(previewed, preview);
         var shows = new Button("Show the menu");
         shows.setOnAction(event -> {
             var corner = shows.localToScene(0, shows.getHeight());
-            SceneMenu.show(menu, shows, corner.getX(), corner.getY());
+            Menus.show(menu, shows, corner.getX(), corner.getY());
         });
         return column(section("ContextMenu of a control"), held, previewed, section("ContextMenu, shown by the app"), shows);
     }
@@ -968,16 +973,12 @@ public class SamplerPages {
         // a root of its own, so the dialog shows in the place of the sample
         var host = new MobileRoot();
         host.setPrefHeight(300);
-        SceneDialog.message("SceneDialog", "In the scene over a scrim, instead of a window.", ButtonType.OK, ButtonType.CANCEL)
-                .show(host, result -> {
-                });
+        SceneDialog.message(host, "SceneDialog", "In the scene over a scrim, instead of a window.", ButtonType.OK, ButtonType.CANCEL);
         // two actions that do not fit side by side, which stack on iOS
         var longActions = new MobileRoot();
         longActions.setPrefHeight(300);
-        SceneDialog.message("Long actions", "Two that do not fit side by side.",
-                        new ButtonType("Delete all downloaded files", ButtonBar.ButtonData.OK_DONE), ButtonType.CANCEL)
-                .show(longActions, result -> {
-                });
+        SceneDialog.message(longActions, "Long actions", "Two that do not fit side by side.",
+                new ButtonType("Delete all downloaded files", ButtonBar.ButtonData.OK_DONE), ButtonType.CANCEL);
         // text fields in the content, one group on iOS
         var user = new TextField();
         user.setPromptText("User name");
@@ -1085,34 +1086,32 @@ public class SamplerPages {
     // opens a dialog over what shows the button
     private static Button alertButton(Shell shell) {
         var alert = new Button("Alert");
-        alert.setOnAction(event -> SceneDialog.message("Alert", "Over what opened it.", ButtonType.OK, ButtonType.CANCEL)
-                .show(shell, result -> {
-                }));
+        alert.setOnAction(event -> SceneDialog.message(shell, "Alert", "Over what opened it.", ButtonType.OK, ButtonType.CANCEL));
         return alert;
     }
 
     private static Region libraryRows() {
         var bar = new TopAppBar("TopAppBar");
         bar.setNavigation(new Shell().backButton());
-        bar.setActions(new IconButton(Icons.CHECK, () -> {
+        bar.getActions().setAll(new IconButton(Icons.CHECK, () -> {
         }));
         var contextual = new TopAppBar("2 selected");
         contextual.setContextual(true);
         var row = new ListItem();
         row.setTitle("ListItem");
         row.setSubtitle("A subtitle under the title");
-        row.getTrailing().addAll(new Badge(Badge.Kind.OK, "OK"), new Badge(Badge.Kind.WARNING, "40 C"));
+        row.setTrailing(new HBox(6, new Tag(Tag.Kind.OK, "OK"), new Tag(Tag.Kind.WARNING, "40 C")));
         var selected = new ListItem();
         selected.setTitle("Selected");
-        selected.setSubtitle("Error and muted badges");
+        selected.setSubtitle("Error and muted tags");
         selected.setSelected(true);
-        selected.getTrailing().addAll(new Badge(Badge.Kind.ERROR, "ERR"), new Badge(Badge.Kind.MUTED, "OFF"));
+        selected.setTrailing(new HBox(6, new Tag(Tag.Kind.ERROR, "ERR"), new Tag(Tag.Kind.MUTED, "OFF")));
         var setting = new ListItem(false);
         setting.setTitle("A setting");
         setting.setSubtitle("With a switch");
         var on = new Switch();
         on.setSelected(true);
-        setting.getTrailing().add(on);
+        setting.setTrailing(on);
         var swipeContent = new ListItem();
         swipeContent.setTitle("SwipeRow");
         swipeContent.setSubtitle("Drag it either way");
@@ -1120,10 +1119,10 @@ public class SamplerPages {
         var open = new Button("Open");
         open.getStyleClass().add("flat");
         open.setOnAction(event -> System.out.println("sampler: swipe row button"));
-        swipeContent.getTrailing().add(open);
+        swipeContent.setTrailing(open);
         var swipe = new SwipeRow(swipeContent)
                 .action(Icons.CHECK, "Delete", () -> {
-                }, SwipeRow.Style.DESTRUCTIVE)
+                }, ActionStyle.DESTRUCTIVE)
                 .action(Icons.REFRESH, "Again", () -> {
                 })
                 .leadingAction(Icons.CHECK, "Done", () -> {
@@ -1262,7 +1261,7 @@ public class SamplerPages {
                 .action(Icons.REFRESH, "Refresh", "a hint", () -> {
                 })
                 .action(Icons.CHECK, "Remove", null, () -> {
-                }, BottomSheet.Style.DESTRUCTIVE)
+                }, ActionStyle.DESTRUCTIVE)
                 .choice("Chosen", true, () -> {
                 })
                 .choice("Not chosen", false, () -> {
@@ -1271,11 +1270,12 @@ public class SamplerPages {
                 .action("Share", () -> {
                 })
                 .action("Delete", () -> {
-                }, ActionSheet.Style.DESTRUCTIVE);
+                }, ActionStyle.DESTRUCTIVE);
         var snackbar = new Snackbar("Arm deleted").action("Undo", () -> {
         });
         var dismissible = new Snackbar("Log saved").action("View", () -> {
-        }).dismissAction();
+        });
+        dismissible.setDismissAction(true);
         var content = new VBox(16, sheet, actions, snackbar, dismissible);
         content.getStyleClass().add("page");
         return content;
@@ -1288,25 +1288,29 @@ public class SamplerPages {
         var shell = sampleShell(true, false, sectionedPage("Second"));
         var first = (SamplePage) shell.getCurrentPage();
         var centered = listItem("Action sheet without a source", null, ListItem.Accessory.NONE);
-        centered.gestures().onTap(() -> actionSheet().showCentered(shell));
+        centered.gestures().onTap(() -> {
+            var sheet = actionSheet();
+            sheet.setCentered(true);
+            sheet.show(shell);
+        });
         var push = listItem("Push a page", null, ListItem.Accessory.DISCLOSURE);
         push.gestures().onTap(() -> shell.push(new SamplePage("Pushed")));
         var minimize = new ListItem(false);
         minimize.setTitle("Minimize the tab bar on scroll");
         var minimizes = new Switch();
         minimizes.selectedProperty().bindBidirectional(shell.tabBarMinimizesOnScrollProperty());
-        minimize.getTrailing().add(minimizes);
+        minimize.setTrailing(minimizes);
         var label = new ListItem(false);
         label.setTitle("Show only the selected tab's label");
         var selectedOnly = new Switch();
         selectedOnly.setSelected(!shell.isAlwaysShowTabLabels());
         selectedOnly.selectedProperty().addListener((observable, was, is) -> shell.setAlwaysShowTabLabels(!is));
-        label.getTrailing().add(selectedOnly);
+        label.setTrailing(selectedOnly);
         first.content.getChildren().addAll(centered, push, minimize, label);
         var actions = new Button("Actions");
         actions.getStyleClass().add("flat");
         actions.setOnAction(event -> actionSheet().show(actions));
-        first.getTopAppBar().setActions(actions);
+        first.getTopAppBar().getActions().setAll(actions);
         return shell;
     }
 
@@ -1315,12 +1319,12 @@ public class SamplerPages {
                 .action("Share", () -> {
                 })
                 .action("Delete", () -> {
-                }, ActionSheet.Style.DESTRUCTIVE);
+                }, ActionStyle.DESTRUCTIVE);
     }
 
     private static Shell navigationDrawer() {
         var shell = sampleShell(false, true);
-        return opening(shell, shell::openDrawer);
+        return opening(shell, shell::showDrawer);
     }
 
     // A sheet with a medium and a large detent, open at the medium one for the snapshots, and a row that opens it again
@@ -1371,7 +1375,7 @@ public class SamplerPages {
             thumbnail.setFitWidth(86);
             thumbnail.setFitHeight(86);
             Gestures.install(thumbnail).onTap(() -> {
-                full.setIndex(index);
+                full.setSelectedIndex(index);
                 full.show(thumbnail);
             });
             grid.getChildren().add(thumbnail);
@@ -1384,7 +1388,7 @@ public class SamplerPages {
         });
         var shown = new PhotoViewer(photos);
         shown.setTopBar(photoBar(shown));
-        shown.setIndex(1);
+        shown.setSelectedIndex(1);
         var host = new MobileRoot(new Region());
         host.setPrefHeight(560);
         // a drag down is the viewer's, not the page's
@@ -1397,7 +1401,7 @@ public class SamplerPages {
     private static Node photoBar(PhotoViewer viewer) {
         var place = new Label();
         place.textProperty().bind(Bindings.createStringBinding(
-                () -> (viewer.getIndex() + 1) + " of " + viewer.getImages().size(), viewer.indexProperty()));
+                () -> (viewer.getSelectedIndex() + 1) + " of " + viewer.getImages().size(), viewer.selectedIndexProperty()));
         var bar = new HBox(8, new IconButton(Icons.CLOSE, viewer::hide), place);
         bar.setAlignment(Pos.CENTER_LEFT);
         return bar;
@@ -1425,12 +1429,12 @@ public class SamplerPages {
             secondTab.setBadge("3");
         }
         if (drawer) {
-            var menu = new NavigationDrawer("Sampler")
-                    .addItem("First", Icons.CHECK, () -> shell.select(firstTab))
-                    .addItem("Second", Icons.REFRESH, () -> shell.select(secondTab));
-            menu.setSelected(shell.getSelectedTab().getName());
+            var menu = new NavigationDrawer("Sampler");
+            var firstItem = menu.addItem("First", Icons.CHECK, () -> shell.select(firstTab));
+            var secondItem = menu.addItem("Second", Icons.REFRESH, () -> shell.select(secondTab));
+            menu.select(shell.getSelectedTab() == firstTab ? firstItem : secondItem);
             // also after a tap on a tab
-            shell.selectedTabProperty().addListener((obs, old, tab) -> menu.setSelected(tab.getName()));
+            shell.selectedTabProperty().addListener((obs, old, tab) -> menu.select(tab == firstTab ? firstItem : secondItem));
             shell.setDrawer(menu);
         }
         return shell;
@@ -1484,7 +1488,7 @@ public class SamplerPages {
         var updates = new IconButton(Icons.REFRESH, () -> {
         });
         updates.setBadge("12");
-        modules.getTopAppBar().setActions(updates);
+        modules.getTopAppBar().getActions().setAll(updates);
         shell.addTab("Large title", Icons.CHECK, modules);
         shell.addTab("Bottom app bar", Icons.REFRESH, recordings);
         var entering = new ScrollPage("Modules", TopAppBar.TitleSize.SMALL);
@@ -1530,7 +1534,7 @@ public class SamplerPages {
         var on = new Switch();
         on.setSelected(true);
         on.selectedProperty().addListener((obs, old, selected) -> System.out.println("sampler: reader switch " + selected));
-        wifi.getTrailing().add(on);
+        wifi.setTrailing(on);
         var name = new TextField();
         name.setPromptText("Name");
         name.textProperty().addListener((obs, old, text) -> System.out.println("sampler: reader name " + text));
@@ -1620,9 +1624,7 @@ public class SamplerPages {
             }
         });
         sheet.gestures().onTap(() -> new BottomSheet("Sheet").message("The field has the focus back when it closes.").show(shell));
-        dialog.gestures().onTap(() -> SceneDialog.message("Dialog", "The field has the focus back when it closes.", ButtonType.OK)
-                .show(shell, result -> {
-                }));
+        dialog.gestures().onTap(() -> SceneDialog.message(shell, "Dialog", "The field has the focus back when it closes."));
         return shell;
     }
 
@@ -1653,7 +1655,7 @@ public class SamplerPages {
         filters.getStyleClass().add("flat");
         filters.setOnAction(event -> popover.show(filters));
         var page = new SamplePage("Modules");
-        page.getTopAppBar().setActions(filters);
+        page.getTopAppBar().getActions().setAll(filters);
         shell.addTab("First", Icons.CHECK, page);
         shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
         return opening(shell, () -> popover.show(filters));

@@ -1,6 +1,8 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -83,7 +85,7 @@ public class Page {
     }
 
     /**
-     * @return true to hide the tab bar while the page shows, e.g. the controller
+     * @return true to hide the tab bar while the page shows, e.g. a camera view
      */
     public boolean isFullScreen() {
         return false;
@@ -137,11 +139,26 @@ public class Page {
     }
 
     /**
+     * [px] the readable width of {@link #column}, 720 by default
+     */
+    public final DoubleProperty columnWidthProperty() {
+        return columnWidth;
+    }
+
+    public final double getColumnWidth() {
+        return columnWidth.get();
+    }
+
+    public final void setColumnWidth(double value) {
+        columnWidth.set(value);
+    }
+
+    /**
      * The content of a single column page, centered at a readable width on tablets, where full width
      * rows put the name and its value far apart. Goes into the page's ScrollPane.
      */
-    protected static Region column(Region content) {
-        content.setMaxWidth(COLUMN_WIDTH);
+    protected Region column(Region content) {
+        content.maxWidthProperty().bind(columnWidth);
         var column = new StackPane(content);
         column.setAlignment(Pos.TOP_CENTER);
         return column;
@@ -153,7 +170,8 @@ public class Page {
     private final ObjectProperty<BottomAppBar> bottomBar = new SimpleObjectProperty<>(this, "bottomBar");
     private double contentInset;
     private double scrollerInset;
+    private final DoubleProperty columnWidth = new SimpleDoubleProperty(this, "columnWidth", COLUMN_WIDTH);
 
-    public static final double COLUMN_WIDTH = 720;
+    private static final double COLUMN_WIDTH = 720;
 
 }

@@ -2,14 +2,12 @@ package us.hebi.mobile.ui.controls;
 
 import javafx.css.PseudoClass;
 import javafx.scene.AccessibleAttribute;
-import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -120,14 +118,8 @@ public class OneTimeCodeFieldTest {
 
     @TestFx
     public void asksForTheCodeKeyboard() {
-        var asked = new HashMap<Node, MobileTheme.Keys>();
-        try {
-            FxPlatform.runAndWait(() -> MobileTheme.setSystemKeyboard(asked::put));
-            var code = FxPlatform.runAndWait(() -> new OneTimeCodeField());
-            assertEquals(MobileTheme.Keys.ONE_TIME_CODE, asked.get(code.getField()));
-        } finally {
-            FxPlatform.runAndWait(() -> MobileTheme.setSystemKeyboard(null));
-        }
+        var code = FxPlatform.runAndWait(() -> new OneTimeCodeField());
+        assertEquals(InputTraits.Keys.ONE_TIME_CODE, InputTraits.getKeyboard(code.getField()));
     }
 
     @TestFx

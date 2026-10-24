@@ -66,7 +66,7 @@ import java.util.Objects;
  * @since 13 Oct 2026
  */
 @DefaultProperty("content")
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class MobileRoot extends Region {
 
     // bottom to top
@@ -156,15 +156,15 @@ public class MobileRoot extends Region {
     /**
      * The app, which fills the root and gives it its minimum, preferred and maximum size
      */
-    public ObjectProperty<Node> contentProperty() {
+    public final ObjectProperty<Node> contentProperty() {
         return content;
     }
 
-    public Node getContent() {
+    public final Node getContent() {
         return content.get();
     }
 
-    public void setContent(Node content) {
+    public final void setContent(Node content) {
         this.content.set(content);
     }
 
@@ -212,11 +212,11 @@ public class MobileRoot extends Region {
      * until it left after its exit animation. An app hides or pauses a native view drawn above the scene while it is
      * true, e.g. a camera preview, the library never touches one. A snackbar or a tooltip does not count.
      */
-    public ReadOnlyBooleanProperty overlayShowingProperty() {
+    public final ReadOnlyBooleanProperty overlayShowingProperty() {
         return overlayShowing.getReadOnlyProperty();
     }
 
-    public boolean isOverlayShowing() {
+    public final boolean isOverlayShowing() {
         return overlayShowing.get();
     }
 
@@ -276,7 +276,7 @@ public class MobileRoot extends Region {
      *
      * @param height [px] the keyboard's overlap of the scene from its bottom edge, 0 when it hides
      */
-    public void setKeyboard(double height, Duration duration, Interpolator curve) {
+    public void applyKeyboard(double height, Duration duration, Interpolator curve) {
         if (keyboardMotion != null) {
             keyboardMotion.stop();
             keyboardMotion = null;
@@ -289,15 +289,18 @@ public class MobileRoot extends Region {
         keyboardMotion.setOnFinished(e -> keyboardMotion = null);
     }
 
-    // [px] the keyboard's overlap of the scene, for a shell's pages
-    ReadOnlyDoubleProperty keyboardProperty() {
+    /**
+     * [px] the keyboard's overlap of the scene from its bottom edge, also during its animation
+     */
+    public final ReadOnlyDoubleProperty keyboardProperty() {
         return keyboard;
     }
 
     /**
-     * [px] how far the keyboard covers the root right now, also during its animation
+     * [px] how far the keyboard covers the root right now, also during its animation, which is less than
+     * {@link #keyboardProperty()} by what of the scene is below the root
      */
-    public double getKeyboard() {
+    public final double getKeyboard() {
         double height = keyboard.get();
         var scene = getScene();
         if (height <= 0 || scene == null) {
@@ -314,7 +317,7 @@ public class MobileRoot extends Region {
     }
 
     // -mobile-motion, for an overlay that is a different control on each platform (ActionSheet)
-    Motion.Style getMotion() {
+    Motion.Scheme getMotion() {
         return motion.get();
     }
 
@@ -322,11 +325,11 @@ public class MobileRoot extends Region {
      * Runs the hook in every pulse of the root's scene before its CSS pass, and once when the root gets a scene.
      * Hooks run in the order they were added, on the FX thread, and may add or remove hooks while they run.
      */
-    public void addPreLayoutHook(Runnable hook) {
+    void addPreLayoutHook(Runnable hook) {
         preLayoutHooks.add(hook);
     }
 
-    public void removePreLayoutHook(Runnable hook) {
+    void removePreLayoutHook(Runnable hook) {
         preLayoutHooks.remove(hook);
     }
 
@@ -339,11 +342,11 @@ public class MobileRoot extends Region {
     /**
      * Runs the hook in every pulse of the root's scene after its layout pass, when all sizes and places are final
      */
-    public void addPostLayoutHook(Runnable hook) {
+    void addPostLayoutHook(Runnable hook) {
         postLayoutHooks.add(hook);
     }
 
-    public void removePostLayoutHook(Runnable hook) {
+    void removePostLayoutHook(Runnable hook) {
         postLayoutHooks.remove(hook);
     }
 
@@ -422,13 +425,13 @@ public class MobileRoot extends Region {
     // JavaFX gives a focus that left with an overlay to the scene's first control, which scrolls a page to it and
     // brings up a text field's keyboard. The root takes it, then the node that had it before the show, with
     // Android's motion without its keyboard: the S20 leaves it down after a sheet until a tap on the field.
-    static void returnFocus(LayerRegion host, Node before, Motion.Style style) {
+    static void returnFocus(LayerRegion host, Node before, Motion.Scheme style) {
         var scene = host.getScene();
         var caret = before == null ? null : before.getProperties().remove(MobileRoot.class);
         if (scene != null && (scene.getFocusOwner() == null || scene.getFocusOwner().getScene() != scene)) {
             of(host).requestFocus();
             if (before != null && before.getScene() == scene) {
-                if (style == Motion.Style.ANDROID) {
+                if (style == Motion.Scheme.ANDROID) {
                     MobileTheme.focusWithoutKeyboard(before);
                 } else {
                     before.requestFocus();
@@ -877,7 +880,7 @@ public class MobileRoot extends Region {
     // the content while a full-screen cover covers it, see cover
     private Node hiddenContent;
     private final StyleableBooleanProperty tooltips = new SimpleStyleableBooleanProperty(TOOLTIPS, this, "tooltips", true);
-    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
 
     private static final CssMetaData<MobileRoot, Boolean> TOOLTIPS = new CssMetaData<>("-mobile-tooltips",
             StyleConverter.getBooleanConverter(), true) {
@@ -891,7 +894,7 @@ public class MobileRoot extends Region {
             return root.tooltips;
         }
     };
-    private static final CssMetaData<MobileRoot, Motion.Style> MOTION = Motion.styleMetaData(root -> root.motion);
+    private static final CssMetaData<MobileRoot, Motion.Scheme> MOTION = Motion.styleMetaData(root -> root.motion);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {

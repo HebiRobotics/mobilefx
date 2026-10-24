@@ -35,7 +35,7 @@ public class ListDetailPageTest {
             var list = new CountingPage("Devices");
             var bar = list.getTopAppBar();
             bar.setSearch(new SearchBar());
-            bar.setActions(new IconButton(Icons.CHECK, () -> {
+            bar.getActions().setAll(new IconButton(Icons.CHECK, () -> {
             }), new IconButton(Icons.REFRESH, () -> {
             }), new IconButton(Icons.ADD, () -> {
             }));
@@ -344,8 +344,10 @@ public class ListDetailPageTest {
             var split = new ListDetailPage(list, new CountingPage(""));
             var shell = new Shell();
             shell.addTab("First", Icons.CHECK, split);
-            shell.setDrawer(new NavigationDrawer("Title").addItem("First", Icons.CHECK, () -> {
-            }));
+            var drawer = new NavigationDrawer("Title");
+            drawer.addItem("First", Icons.CHECK, () -> {
+            });
+            shell.setDrawer(drawer);
             show(shell, MobileOs.ANDROID, 1000, null);
             assertNotNull(list.getTopAppBar().getNavigation());
             assertTrue(isIn(list.getTopAppBar().getNavigation(), paneOf(list)));

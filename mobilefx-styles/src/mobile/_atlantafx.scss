@@ -78,10 +78,10 @@ $tab-fg-selected: -color-fg-default !default;
   $color-button-bg-selected: -color-bg-hover
 );
 
-// a link has no visited color and stays in the accent while pressed
+// a link has no visited color and keeps the link color while pressed
 @forward "components/hyperlink" as hyperlink-* with (
-  $color-fg-visited: -color-accent-fg,
-  $color-fg-armed: -color-accent-fg
+  $color-fg-visited: -color-link,
+  $color-fg-armed: -color-link
 );
 
 @forward "components/menu" as menu-* with (

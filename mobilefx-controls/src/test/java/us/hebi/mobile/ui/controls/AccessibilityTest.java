@@ -16,6 +16,7 @@ import javafx.scene.control.SplitMenuButton;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -89,13 +90,13 @@ public class AccessibilityTest {
             wifi.setSubtitle("Home");
             var on = new Switch();
             on.setSelected(true);
-            wifi.getTrailing().add(on);
+            wifi.setTrailing(on);
             var sync = new ListItem(false);
             sync.setTitle("Sync");
             sync.setLeading(new CheckBox());
             var two = new ListItem(false);
             two.setTitle("Two");
-            two.getTrailing().addAll(new Switch(), new Switch());
+            two.setTrailing(new HBox(new Switch(), new Switch()));
             layOut(new VBox(wifi, sync, two));
 
             assertEquals(AccessibleRole.TOGGLE_BUTTON, role(wifi));
@@ -179,7 +180,8 @@ public class AccessibilityTest {
             var shell = shell();
             layOut(shell);
             var sheet = new ActionSheet("Title", null).action("Share", runs::incrementAndGet);
-            sheet.showCentered(shell);
+            sheet.setCentered(true);
+            sheet.show(shell);
             layOut(shell);
             var action = sheet.lookup(".action");
             assertButton(action, "Share");
@@ -187,7 +189,9 @@ public class AccessibilityTest {
             assertEquals(1, runs.get());
             assertFalse(shell.isSheetShowing());
 
-            sheet.showCentered(shell);
+            sheet.setCentered(true);
+
+            sheet.show(shell);
             layOut(shell);
             var cancel = sheet.lookup(".cancel");
             assertButton(cancel, "Cancel");
@@ -242,7 +246,7 @@ public class AccessibilityTest {
     public void swipeRowActions() {
         FxPlatform.runAndWait(() -> {
             var runs = new AtomicInteger();
-            var swipe = new SwipeRow(new ListItem()).action(Icons.CLOSE, "Delete", runs::incrementAndGet, SwipeRow.Style.DESTRUCTIVE);
+            var swipe = new SwipeRow(new ListItem()).action(Icons.CLOSE, "Delete", runs::incrementAndGet, ActionStyle.DESTRUCTIVE);
             layOut(new StackPane(swipe));
             var action = swipe.lookup(".swipe-action");
             assertButton(action, "Delete");
@@ -258,7 +262,7 @@ public class AccessibilityTest {
             var shell = shell();
             var sheet = new BottomSheet("Robot")
                     .action(Icons.REFRESH, "Reboot", null, runs::incrementAndGet)
-                    .action(Icons.CLOSE, "Remove", "Not connected", runs::incrementAndGet, BottomSheet.Style.DISABLED)
+                    .action(Icons.CLOSE, "Remove", "Not connected", runs::incrementAndGet, ActionStyle.DISABLED)
                     .choice("Fast", true, runs::incrementAndGet)
                     .choice("Slow", false, runs::incrementAndGet);
             layOut(shell);
@@ -390,17 +394,17 @@ public class AccessibilityTest {
             assertEquals("Card 2", text(second));
 
             carousel.executeAccessibleAction(AccessibleAction.INCREMENT);
-            assertEquals(1, carousel.getIndex());
+            assertEquals(1, carousel.getSelectedIndex());
             assertEquals(second, carousel.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
             carousel.executeAccessibleAction(AccessibleAction.DECREMENT);
-            assertEquals(0, carousel.getIndex());
+            assertEquals(0, carousel.getSelectedIndex());
             // three slots at 393 px, so the fourth card is the last at the start
             var last = (Node) carousel.queryAccessibleAttribute(AccessibleAttribute.ITEM_AT_INDEX, 5);
             carousel.executeAccessibleAction(AccessibleAction.SHOW_ITEM, last);
-            assertEquals(3, carousel.getIndex());
+            assertEquals(3, carousel.getSelectedIndex());
             assertTrue(last.isVisible());
             carousel.executeAccessibleAction(AccessibleAction.INCREMENT);
-            assertEquals(3, carousel.getIndex(), "stops at the end");
+            assertEquals(3, carousel.getSelectedIndex(), "stops at the end");
         });
     }
 
@@ -428,11 +432,11 @@ public class AccessibilityTest {
     @TestFx
     public void textOnlyParts() {
         FxPlatform.runAndWait(() -> {
-            var badge = new Badge(Badge.Kind.WARNING, "Hot");
+            var tag = new Tag(Tag.Kind.WARNING, "Hot");
             var empty = new EmptyState(Icons.SEARCH, "No robots", "Connect one to see it here");
-            layOut(new VBox(badge, empty));
-            assertEquals(AccessibleRole.TEXT, role(badge));
-            assertEquals("Hot", text(badge));
+            layOut(new VBox(tag, empty));
+            assertEquals(AccessibleRole.TEXT, role(tag));
+            assertEquals("Hot", text(tag));
             var texts = new ArrayList<String>();
             for (Node node : empty.getChildrenUnmodifiable()) {
                 if (role(node) == AccessibleRole.TEXT) {
@@ -449,7 +453,7 @@ public class AccessibilityTest {
             var results = new ArrayList<ButtonType>();
             var shell = shell();
             layOut(shell);
-            var dialog = SceneDialog.message("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
+            var dialog = SceneDialog.build("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
             dialog.show(shell, results::add);
             layOut(shell);
             assertEquals(AccessibleRole.DIALOG, role(dialog.getDialogPane()));
@@ -481,7 +485,7 @@ public class AccessibilityTest {
             assertTrue(shown.stream().anyMatch(node -> node.lookup(".bottom-sheet") != null), "the sheet");
             assertTrue(shown.stream().anyMatch(node -> node.lookup(".snackbar") != null), "and the snackbar above it");
 
-            var dialog = SceneDialog.message("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
+            var dialog = SceneDialog.build("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
             dialog.show(shell, result -> {
             });
             layOut(shell);
@@ -513,8 +517,8 @@ public class AccessibilityTest {
             assertPane(ModalSheet.of(untitled), "Bottom Sheet");
             shell.hideSheet();
 
-            assertPane(SceneDialog.message("Delete?", "The arm", ButtonType.OK), "Delete?");
-            assertPane(SceneDialog.message(null, "The arm", ButtonType.OK), "Dialog");
+            assertPane(SceneDialog.build("Delete?", "The arm", ButtonType.OK), "Delete?");
+            assertPane(SceneDialog.build(null, "The arm", ButtonType.OK), "Dialog");
             assertPane(new SideSheet("Filters", new VBox()), "Filters");
             assertPane(new NavigationDrawer(), "Navigation menu");
             assertPane(new Popover(), "Pop-Up Window");

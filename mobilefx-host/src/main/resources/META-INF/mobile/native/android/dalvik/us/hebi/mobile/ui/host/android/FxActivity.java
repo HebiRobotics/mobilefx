@@ -44,12 +44,12 @@ import java.util.List;
 /**
  * Hosts a JavaFX application of a native-image built library: one SurfaceView that glass renders
  * into and that forwards its touches and keys, the editor that the software keyboard works on for
- * the node that takes text, and the reports of the window that MobileFxPlatform in the image turns into properties.
+ * the node that takes text, and the reports of the window that MobileFx in the image turns into properties.
  * An app declares it in its manifest with the meta-data
  * {@value #APPLICATION} for the app's main class and needs no code of its own. The library is
  * the one MobileHost finds, unless the activity names another in {@value #LIBRARY}. The window
  * reaches below the system bars and a display cutout on every Android version, as it does since
- * Android 15, so the application keeps what matters inside MobileFxPlatform's safe area. It covers the
+ * Android 15, so the application keeps what matters inside MobileFx's safe area. It covers the
  * window with the window background of its theme until JavaFX rendered its first frame, as the
  * SurfaceView shows black until then. Files of the VIEW and SEND intent filters that the app gives
  * it go to the file open listeners of MobilePlatform, for which it needs the launchMode singleTask: a
@@ -240,7 +240,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
     }
 
-    // MobileFxPlatform in the image, from its FX thread
+    // HostBridge in the image, from its FX thread
     static void observeWindow() {
         final FxActivity activity = instance;
         if (activity == null) {
@@ -636,7 +636,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
     }
 
-    // The finger that went down first, which JavaFX's mouse follows, as the system sampled it for MobileFxPlatform
+    // The finger that went down first, which JavaFX's mouse follows, as the system sampled it for HostBridge
     // in the image: every sample of a batch with its own time and its place in dp, where glass gets the newest
     // one in whole dp. Its lift counts when no finger stays down, as the mouse goes on with one that does
     private void sendSamples(MotionEvent event) {
@@ -778,7 +778,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private static final long REDRAW_AGAIN_MILLIS = 100;
     private static final long NANOS_PER_MILLI = 1000000;
 
-    // MobileFxPlatform in the image
+    // HostBridge in the image
     private static final int TOUCH_PRESS = 0;
     private static final int TOUCH_MOVE = 1;
     private static final int TOUCH_LIFT = 2;

@@ -84,7 +84,7 @@ final class SearchView extends Region implements Overlay {
     // the node it is connected to when the focus comes back within the pulse. A search started by the app gets the
     // focus with the caret at the end, as Compose's focus on the first expansion.
     private void appear() {
-        material = style.get() == Motion.Style.ANDROID;
+        material = style.get() == Motion.Scheme.ANDROID;
         divider.setVisible(material);
         var editor = control.getEditor();
         boolean focused = editor.isFocused();
@@ -426,7 +426,7 @@ final class SearchView extends Region implements Overlay {
     // null below two titles
     private Region scopes;
     private ToggleGroup scopeGroup;
-    private final StyleableObjectProperty<Motion.Style> style = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> style = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     private boolean showing = true;
     private boolean material;
@@ -454,7 +454,7 @@ final class SearchView extends Region implements Overlay {
         }
     };
 
-    private static final CssMetaData<SearchView, Motion.Style> MOTION = Motion.styleMetaData(view -> view.style);
+    private static final CssMetaData<SearchView, Motion.Scheme> MOTION = Motion.styleMetaData(view -> view.style);
     private static final CssMetaData<SearchView, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(view -> view.scheme);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 

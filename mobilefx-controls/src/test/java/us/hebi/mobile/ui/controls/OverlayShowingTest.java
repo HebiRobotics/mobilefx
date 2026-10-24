@@ -1,13 +1,18 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.Tooltip;
+import javafx.scene.image.WritableImage;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
@@ -15,12 +20,14 @@ import us.hebi.mobile.ui.controls.MobileRoot.Layer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The root's overlayShowing: true for a sheet, dialog, popover, an app's own overlay or a menu until it left its
- * layer, false for a snackbar and a tooltip.
+ * layer, false for a snackbar and a tooltip. Each overlay's own showing and onHidden.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -47,7 +54,7 @@ public class OverlayShowingTest {
             sheet.hide();
             assertFalse(root.isOverlayShowing(), "sheet hidden");
 
-            var dialog = SceneDialog.message("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
+            var dialog = SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
             dialog.show(content, result -> {
             });
             assertTrue(root.isOverlayShowing(), "dialog");
@@ -150,6 +157,74 @@ public class OverlayShowingTest {
             assertNull(sheet.getParent());
             assertFalse(root.isOverlayShowing());
         });
+    }
+
+    // the overlays' own showing and onHidden, as PopupWindow's: false as it starts to leave, onHidden once after its
+    // exit motion
+    @TestFx
+    public void eachOverlaysShowingAndOnHidden() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var button = FxPlatform.runAndWait(() -> new Button("Open"));
+            var content = FxPlatform.runAndWait(() -> new StackPane(button));
+            FxPlatform.showScene(() -> {
+                var scene = new Scene(new MobileRoot(content));
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                FxPlatform.setAnimations(scene, MobileTheme.Animations.FULL);
+                return scene;
+            }, 393, 700);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var fromButton = new ActionSheet("Arm", null).action("Share", () -> {
+                });
+                assertHides(platform + " action sheet", fromButton.showingProperty(), fromButton::setOnHidden,
+                        () -> fromButton.show(button), fromButton::hide);
+                var centered = new ActionSheet("Arm", null).action("Share", () -> {
+                });
+                centered.setCentered(true);
+                assertHides(platform + " centered action sheet", centered.showingProperty(), centered::setOnHidden,
+                        () -> centered.show(button), centered::hide);
+                var bottom = new BottomSheet("Sheet");
+                assertHides(platform + " bottom sheet", bottom.showingProperty(), bottom::setOnHidden,
+                        () -> bottom.show(content), bottom::hide);
+                var side = new SideSheet("Filters", new Label("Content"));
+                assertHides(platform + " side sheet", side.showingProperty(), side::setOnHidden,
+                        () -> side.show(content), side::hide);
+                var popover = new Popover(new Label("Content"));
+                assertHides(platform + " popover", popover.showingProperty(), popover::setOnHidden,
+                        () -> popover.show(button), popover::hide);
+                var snackbar = new Snackbar("Saved");
+                assertHides(platform + " snackbar", snackbar.showingProperty(), snackbar::setOnHidden,
+                        () -> snackbar.show(content), snackbar::hide);
+                var viewer = new PhotoViewer(List.of(new WritableImage(400, 300)));
+                assertHides(platform + " photo viewer", viewer.showingProperty(), viewer::setOnHidden,
+                        () -> viewer.show(content), viewer::hide);
+                var dialog = new SceneDialog(new DialogPane());
+                dialog.getDialogPane().getButtonTypes().add(ButtonType.OK);
+                assertHides(platform + " dialog", dialog.showingProperty(), dialog::setOnHidden,
+                        () -> dialog.show(content), () -> dialog.close(ButtonType.OK));
+                var date = new DatePickerDialog();
+                assertHides(platform + " date picker", date.showingProperty(), date::setOnHidden,
+                        () -> date.show(content), date::cancel);
+            });
+        }
+    }
+
+    private static void assertHides(String name, ReadOnlyBooleanProperty showing, Consumer<EventHandler<ActionEvent>> onHidden,
+            Runnable show, Runnable hide) {
+        var changes = new ArrayList<Boolean>();
+        showing.addListener((obs, old, value) -> changes.add(value));
+        var hidden = new AtomicInteger();
+        onHidden.accept(event -> hidden.incrementAndGet());
+        assertFalse(showing.get(), name);
+        show.run();
+        FxPlatform.finishTransitions();
+        assertTrue(showing.get(), name);
+        hide.run();
+        assertFalse(showing.get(), name + " as it starts to leave");
+        assertEquals(0, hidden.get(), name + " before its exit motion ended");
+        FxPlatform.finishTransitions();
+        assertEquals(1, hidden.get(), name + " once it has gone");
+        assertEquals(List.of(true, false), changes, name);
     }
 
     // under reduced motion, so an overlay is there and gone at once

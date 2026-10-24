@@ -13,6 +13,8 @@ import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.geometry.HPos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -37,7 +39,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * App bar of a page: optional navigation button, title, action buttons and overflow menu. The contextual state
+ * TopAppBar as UINavigationBar and Material 3's top app bar: the bar of a page with an optional navigation button,
+ * the title, action buttons and an overflow menu. The contextual state
  * turns it into the selection bar ("3 selected") in the accent color. A medium or large title
  * sits on top of the page's scrolling content and collapses into the bar's own title as it scrolls. A
  * {@link SearchBar} takes the title's place on Android and sits below the large title on iOS.
@@ -46,14 +49,14 @@ import java.util.Map;
  * @since 07 Oct 2026
  */
 @DefaultProperty("actions")
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class TopAppBar extends HBox {
 
     /**
      * SMALL is the title in the bar. MEDIUM and LARGE are Material 3's medium and large top app bars on
      * Android and both UINavigationBar's large title on iOS, which has one size.
      */
-    @Reachable(condition = MobileFXML.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum TitleSize {SMALL, MEDIUM, LARGE}
 
     /**
@@ -62,7 +65,7 @@ public class TopAppBar extends HBox {
      * nearer, as Compose's enterAlwaysScrollBehavior, after going on with a fling that the page's end stopped. iOS
      * keeps the bar pinned.
      */
-    @Reachable(condition = MobileFXML.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum ScrollBehavior {PINNED, ENTER_ALWAYS}
 
     public TopAppBar() {
@@ -145,8 +148,8 @@ public class TopAppBar extends HBox {
         if (close == null) {
             close = new IconButton(Icons.CLOSE, () -> {
                 setContextual(false);
-                if (onContextualClose != null) {
-                    onContextualClose.run();
+                if (getOnContextualClose() != null) {
+                    getOnContextualClose().handle(new ActionEvent(this, null));
                 }
             });
         }
@@ -160,10 +163,6 @@ public class TopAppBar extends HBox {
      */
     public final ObservableList<Node> getActions() {
         return actionButtons;
-    }
-
-    public final void setActions(Node... buttons) {
-        actionButtons.setAll(buttons);
     }
 
     // the page's FAB as the last action on iOS, from the shell
@@ -725,10 +724,18 @@ public class TopAppBar extends HBox {
     }
 
     /**
-     * Runs after the close button ended the contextual bar, e.g. to clear the selection
+     * Called after the close button ended the contextual bar, e.g. to clear the selection
      */
-    public void setOnContextualClose(Runnable action) {
-        onContextualClose = action;
+    public final ObjectProperty<EventHandler<ActionEvent>> onContextualCloseProperty() {
+        return onContextualClose;
+    }
+
+    public final EventHandler<ActionEvent> getOnContextualClose() {
+        return onContextualClose.get();
+    }
+
+    public final void setOnContextualClose(EventHandler<ActionEvent> handler) {
+        onContextualClose.set(handler);
     }
 
     // The bar alone along a way on Android's fling spline, until the way is over or the bar stops at an end, then it
@@ -803,7 +810,7 @@ public class TopAppBar extends HBox {
     private boolean material;
     private boolean contextual;
     private IconButton close;
-    private Runnable onContextualClose;
+    private final ObjectProperty<EventHandler<ActionEvent>> onContextualClose = new SimpleObjectProperty<>(this, "onContextualClose");
     private final Rectangle barClip = new Rectangle();
     // package-private for the tests, see settle
     final BarFling barFling = new BarFling();

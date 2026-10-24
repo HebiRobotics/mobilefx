@@ -1,4 +1,4 @@
-package us.hebi.mobile.ui.controls.color;
+package us.hebi.mobile.ui.controls;
 
 import org.junit.jupiter.api.Test;
 

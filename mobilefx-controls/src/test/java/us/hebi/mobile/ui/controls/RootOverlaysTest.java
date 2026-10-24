@@ -61,7 +61,7 @@ public class RootOverlaysTest {
                 shell.showSheet(new BottomSheet("Sheet"));
                 var side = new SideSheet("Filters", new Label("Content"));
                 side.show(shell);
-                var dialog = SceneDialog.message("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
+                var dialog = SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
                 dialog.show(shell, result -> {
                 });
                 var popover = new Popover(new Label("Content"));
@@ -96,7 +96,7 @@ public class RootOverlaysTest {
                 var root = root(MobileOs.ANDROID, shell);
                 var results = new ArrayList<ButtonType>();
                 var popover = new Popover(new Label("Content"));
-                var dialog = SceneDialog.message("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
+                var dialog = SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
                 String order = dialogLast ? "the dialog after the popover" : "the popover after the dialog";
                 if (dialogLast) {
                     popover.show(shell.getCurrentPage().getTopAppBar());
@@ -129,7 +129,7 @@ public class RootOverlaysTest {
             shell.showSheet(new BottomSheet("Sheet"));
             var side = new SideSheet("Filters", new Label("Content"));
             side.show(shell);
-            SceneDialog.message("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(shell, results::add);
+            SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(shell, results::add);
             var popover = new Popover(new Label("Content"));
             popover.show(shell.getCurrentPage().getTopAppBar());
             var snackbar = new Snackbar("Deleted");
@@ -169,7 +169,8 @@ public class RootOverlaysTest {
 
             var actions = new ActionSheet("Arm", null).action("Share", () -> {
             });
-            actions.showCentered(shell);
+            actions.setCentered(true);
+            actions.show(shell);
             assertTrue(actions.isShowing());
             actions.hide();
             assertFalse(actions.isShowing());
@@ -184,7 +185,7 @@ public class RootOverlaysTest {
             shell.showSheet(new BottomSheet("Sheet"));
             var side = new SideSheet("Filters", new Label("Content"));
             side.show(shell);
-            var dialog = SceneDialog.message("Delete?", null, ButtonType.OK);
+            var dialog = SceneDialog.build("Delete?", null, ButtonType.OK);
             dialog.show(shell, result -> {
             });
             var popover = new Popover(new Label("Content"));
@@ -208,9 +209,11 @@ public class RootOverlaysTest {
             var root = root(MobileOs.IOS, content);
             var passed = new ArrayList<KeyEvent>();
             root.getScene().addEventHandler(KeyEvent.KEY_RELEASED, passed::add);
-            new ActionSheet("Arm", null).action("Share", () -> {
-            }).showCentered(content);
-            SceneDialog.message("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(content, result -> {
+            var actions = new ActionSheet("Arm", null).action("Share", () -> {
+            });
+            actions.setCentered(true);
+            actions.show(content);
+            SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(content, result -> {
             });
             assertEquals(1, overlays(root, Layer.SHEET).size());
             assertEquals(1, overlays(root, Layer.DIALOG).size());
@@ -282,7 +285,7 @@ public class RootOverlaysTest {
                 assertSame(field, scene.getFocusOwner(), platform + " back after the side sheet");
 
                 // without a default button the dialog's pane takes it, on Android the field keeps it under an alert
-                var dialog = SceneDialog.message("Saved", null, ButtonType.CLOSE);
+                var dialog = SceneDialog.build("Saved", null, ButtonType.CLOSE);
                 dialog.show(content, result -> {
                 });
                 assertSame(platform == MobileOs.ANDROID ? field : dialog.getDialogPane(), scene.getFocusOwner(), platform.name());
@@ -321,7 +324,7 @@ public class RootOverlaysTest {
                     side.show(content);
                     side.hide();
                     assertSame(field, scene.getFocusOwner(), platform + " back after the side sheet");
-                    var dialog = SceneDialog.message("Saved", null, ButtonType.CLOSE);
+                    var dialog = SceneDialog.build("Saved", null, ButtonType.CLOSE);
                     dialog.show(content, result -> {
                     });
                     dialog.cancel();
@@ -357,11 +360,11 @@ public class RootOverlaysTest {
                 try {
                     field.requestFocus();
                     field.positionCaret(3);
-                    root.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                    root.applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                     scene.focusOwnerProperty().addListener(watch);
 
                     var results = new ArrayList<ButtonType>();
-                    var alert = SceneDialog.message("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
+                    var alert = SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
                     alert.show(content, results::add);
                     layOut(root);
                     var ok = alert.getDialogPane().lookupButton(ButtonType.OK);
@@ -432,7 +435,7 @@ public class RootOverlaysTest {
                 side.hide();
                 assertEquals(3, field.getCaretPosition(), platform + " caret after the side sheet");
                 assertEquals(0, field.getSelection().getLength(), platform + " nothing selected after the side sheet");
-                var dialog = SceneDialog.message("Saved", null, ButtonType.CLOSE);
+                var dialog = SceneDialog.build("Saved", null, ButtonType.CLOSE);
                 dialog.show(content, result -> {
                 });
                 dialog.cancel();
@@ -523,13 +526,13 @@ public class RootOverlaysTest {
                 var scroll = sheet.lookup(".sheet-scroll");
                 assertEquals(HEIGHT, bounds(scroll).getMaxY(), 0.5, platform + " at the bottom");
 
-                root.setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                root.applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                 FxPlatform.layoutPulse(root.getScene());
                 layOut(root);
                 assertTrue(bounds(scroll).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard at " + bounds(scroll));
                 assertEquals(HEIGHT, sheet.getHeight(), platform + " the scrim's node keeps the root's height");
 
-                root.setKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                root.applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
                 FxPlatform.layoutPulse(root.getScene());
                 layOut(root);
                 assertEquals(HEIGHT, bounds(scroll).getMaxY(), 0.5, platform + " back down");
@@ -575,10 +578,14 @@ public class RootOverlaysTest {
             var shows = new LinkedHashMap<String, Executable>();
             shows.put("sheet", () -> ModalSheet.show(host, new BottomSheet("Sheet"), null));
             shows.put("the shell's sheet", () -> shell.showSheet(new BottomSheet("Sheet")));
-            shows.put("action sheet", () -> new ActionSheet("Arm", null).showCentered(shell));
+            shows.put("action sheet", () -> {
+                var actions = new ActionSheet("Arm", null);
+                actions.setCentered(true);
+                actions.show(shell);
+            });
             shows.put("side sheet", () -> new SideSheet("Filters", new Label("Content")).show(host));
-            shows.put("the shell's drawer", shell::openDrawer);
-            shows.put("dialog", () -> SceneDialog.message("Delete?", null, ButtonType.OK).show(host, result -> {
+            shows.put("the shell's drawer", shell::showDrawer);
+            shows.put("dialog", () -> SceneDialog.build("Delete?", null, ButtonType.OK).show(host, result -> {
             }));
             shows.put("an app's Alert", () -> SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), shell, null));
             shows.put("popover", () -> new Popover(new Label("Content")).show(button));

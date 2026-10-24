@@ -190,7 +190,7 @@ public class ThemesTest {
                 return created;
             }, 300, 200);
             FxPlatform.waitForEvents();
-            var expected = name.equals("ios.css") ? Motion.Style.IOS : Motion.Style.ANDROID;
+            var expected = name.equals("ios.css") ? Motion.Scheme.IOS : Motion.Scheme.ANDROID;
             assertEquals(expected, FxPlatform.runAndWait(() -> ((MotionSkin<?>) toggle.getSkin()).getMotion()), name);
         }
     }

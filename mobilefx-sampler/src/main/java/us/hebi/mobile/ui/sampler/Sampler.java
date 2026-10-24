@@ -17,7 +17,7 @@ import us.hebi.mobile.ui.controls.Icon;
 import us.hebi.mobile.ui.controls.IconButton;
 import us.hebi.mobile.ui.controls.Icons;
 import us.hebi.mobile.ui.controls.ListDetailPage;
-import us.hebi.mobile.ui.controls.MobileFXML;
+import us.hebi.mobile.ui.controls.MobileFxml;
 import us.hebi.mobile.ui.controls.MobileOs;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.MobileTheme;
@@ -63,7 +63,7 @@ public class Sampler implements MobileApplication {
             MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name()));
         });
         if (FxmlPage.ON) {
-            MobileFXML.enableReflection();
+            MobileFxml.enableReflection();
         }
 
         var shell = new Shell();

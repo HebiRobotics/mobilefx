@@ -55,7 +55,7 @@ $status-scale: (
 );
 
 // What AtlantaFX picks with $darkMode at compile time, as tokens that _atlantafx.scss hands to the components,
-// and the press overlay of the controls that came from Scope Mobile
+// and the press overlay of the controls
 $mode-light: (
   bg-hover: -color-base-1,
   bg-hover-raised: -color-base-1,

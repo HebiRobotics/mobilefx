@@ -349,6 +349,8 @@ public class MobileThemeTest {
 
         FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         assertThrows(IllegalArgumentException.class, () -> MobileTheme.setPlatform(MobileOs.DESKTOP));
+        assertThrows(IllegalArgumentException.class, () -> MobileTheme.platformProperty().set(MobileOs.DESKTOP));
+        assertEquals(MobileOs.IOS, MobileTheme.getPlatform(), "the property checks as the setter");
     }
 
     // a skin that only one theme names goes with the switch, as the stock skin in the other

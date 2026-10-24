@@ -55,13 +55,13 @@ public class CarouselSkin extends MotionSkin<Carousel> {
         clip.heightProperty().bind(control.heightProperty());
         control.setClip(clip);
         Scrolling.ownsDrags(control, Orientation.HORIZONTAL);
-        position = Math.max(0, control.getIndex());
+        position = Math.max(0, control.getSelectedIndex());
         rebuild();
         registerListChangeListener(control.getItems(), change -> rebuild());
         registerChangeListener(control.layoutProperty(), obs -> control.requestLayout());
-        registerChangeListener(control.indexProperty(), obs -> {
+        registerChangeListener(control.selectedIndexProperty(), obs -> {
             if (!settling) {
-                moveTo(control.getIndex(), 0);
+                moveTo(control.getSelectedIndex(), 0);
             }
         });
         control.addEventFilter(MouseEvent.ANY, onMouse);
@@ -322,7 +322,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
             if (Math.max(dx, dy) <= Gestures.TOUCH_SLOP) {
                 return;
             }
-            boolean kept = getMotion() == Motion.Style.IOS
+            boolean kept = getMotion() == Motion.Scheme.IOS
                     && Gestures.isKeptByControl(event.getTarget(), getSkinnable(), nanoTime.getAsLong() - pressNanos);
             if (dx <= dy || kept) {
                 // the page's, which scrolls, or that of a control in an item
@@ -342,7 +342,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
         }
         finger.add(nanoTime.getAsLong(), sceneX);
         double next = pressPosition - (sceneX - pressX) / stride;
-        show(getMotion() == Motion.Style.IOS && isAnimated() ? next : clamp(next));
+        show(getMotion() == Motion.Scheme.IOS && isAnimated() ? next : clamp(next));
     }
 
     private void handle(KeyEvent event) {
@@ -404,7 +404,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
     private void glide(double velocity) {
         double at = position;
         double rest = clamp(at);
-        boolean android = getMotion() == Motion.Style.ANDROID;
+        boolean android = getMotion() == Motion.Scheme.ANDROID;
         if (rest != at || Math.abs(velocity * stride) <= (android ? Motion.SCROLL_SPLINE_MIN : Motion.SCROLL_DECAY_MIN)) {
             moveTo(rest, velocity);
             return;
@@ -440,7 +440,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
         if (!isAnimated() || rest == position) {
             show(rest);
             select(rest);
-        } else if (getMotion() == Motion.Style.IOS) {
+        } else if (getMotion() == Motion.Scheme.IOS) {
             spring.set(position);
             spring.setOnFinished(event -> select(rest));
             spring.animateTo(Motion.CAROUSEL, rest, velocity);
@@ -466,7 +466,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
 
     private void select(double position) {
         settling = true;
-        getSkinnable().setIndex((int) Math.round(position));
+        getSkinnable().setSelectedIndex((int) Math.round(position));
         settling = false;
     }
 
@@ -488,7 +488,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
         return switch (attribute) {
             case ITEM_COUNT -> items.size();
             case ITEM_AT_INDEX -> parameters[0] instanceof Integer index && index >= 0 && index < items.size() ? items.get(index) : null;
-            case FOCUS_ITEM -> items.isEmpty() ? null : items.get(Math.max(0, Math.min(items.size() - 1, getSkinnable().getIndex())));
+            case FOCUS_ITEM -> items.isEmpty() ? null : items.get(Math.max(0, Math.min(items.size() - 1, getSkinnable().getSelectedIndex())));
             case SELECTED_ITEMS -> FXCollections.emptyObservableList();
             case MULTIPLE_SELECTION -> false;
             default -> super.queryAccessibleAttribute(attribute, parameters);
@@ -498,7 +498,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
     @Override
     protected void executeAccessibleAction(AccessibleAction action, Object... parameters) {
         if (action == AccessibleAction.SHOW_ITEM && parameters.length > 0 && parameters[0] instanceof Item item) {
-            getSkinnable().setIndex(item.index);
+            getSkinnable().setSelectedIndex(item.index);
         } else {
             super.executeAccessibleAction(action, parameters);
         }

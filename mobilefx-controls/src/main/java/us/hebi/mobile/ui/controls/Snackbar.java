@@ -6,12 +6,20 @@ import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.ParallelTransition;
 import javafx.animation.ScaleTransition;
+import javafx.beans.InvalidationListener;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -34,9 +42,9 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * A short message about something that just happened, with at most one action and a close icon, that goes away by
- * itself. Material's snackbar at the bottom on Android, fading in while it grows from 80 %; on iOS a
- * banner that slides down from the top, as iOS has no snackbar. A swipe dismisses it, a finger on it holds
+ * Snackbar as Material 3's snackbar, on iOS, which has no snackbar, a banner that slides down from the top: a short
+ * message about something that just happened, with at most one action and a close icon, that goes away by itself.
+ * On Android at the bottom, fading in while it grows from 80 %. A swipe dismisses it, a finger on it holds
  * it until it lifts. A new one on the same root waits until the one showing has gone, after any that wait
  * before it, as Compose's SnackbarHostState queues them, also for the banner. With the Views scheme it sends
  * the one showing away and follows once it is gone, as Views' SnackbarManager, which keeps only the newest one
@@ -46,7 +54,7 @@ import java.util.function.Consumer;
  * @author Florian Enner
  * @since 12 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class Snackbar extends StackPane {
 
     /**
@@ -73,6 +81,17 @@ public class Snackbar extends StackPane {
         bar.setMaxHeight(Region.USE_PREF_SIZE);
         bar.getChildren().add(message);
         getChildren().add(bar);
+        actionButton.getStyleClass().addAll("action", TextRole.LABEL.getStyleClass());
+        actionButton.textProperty().bind(actionText);
+        // keeps its whole label, the message wraps beside it as in Compose
+        actionButton.setMinWidth(Region.USE_PREF_SIZE);
+        Gestures.install(actionButton).onTap(() -> {
+            if (isShowing()) {
+                close(Result.ACTION_PERFORMED);
+            }
+        });
+        actionText.addListener((InvalidationListener) obs -> layoutBar());
+        dismissAction.addListener((InvalidationListener) obs -> layoutBar());
         Gestures.install(bar).onSwipe(swipe -> hide());
         // Material's pauseTimeout and restoreTimeoutIfPaused, which starts the duration over
         bar.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
@@ -84,6 +103,12 @@ public class Snackbar extends StackPane {
         bar.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> {
             if (held) {
                 startTimeout();
+            }
+        });
+        parentProperty().addListener((obs, old, parent) -> {
+            updateShowing();
+            if (parent == null) {
+                hidden();
             }
         });
     }
@@ -106,22 +131,40 @@ public class Snackbar extends StackPane {
     }
 
     /**
-     * A text button at the end, e.g. Undo. A tap closes the snackbar, then runs, then reports
-     * {@link Result#ACTION_PERFORMED}. A tap while it leaves does nothing.
+     * Sets the action's text and what it runs, e.g. Undo
      */
     public Snackbar action(String text, Runnable action) {
-        var button = Gestures.buttonLabel(text);
-        button.getStyleClass().addAll("action", TextRole.LABEL.getStyleClass());
-        // keeps its whole label, the message wraps beside it as in Compose
-        button.setMinWidth(Region.USE_PREF_SIZE);
-        Gestures.install(button).onTap(() -> {
-            if (isShowing()) {
-                close(Result.ACTION_PERFORMED, action);
-            }
-        });
-        // the dismiss action stays at the end
-        bar.getChildren().add(dismiss == null ? bar.getChildren().size() : bar.getChildren().indexOf(dismiss), button);
+        setActionText(text);
+        setOnAction(event -> action.run());
         return this;
+    }
+
+    /**
+     * The text of a text button at the end, e.g. Undo, null for none. A tap closes the snackbar, then fires
+     * {@link #onActionProperty()}, then reports {@link Result#ACTION_PERFORMED}. A tap while it leaves does nothing.
+     */
+    public final StringProperty actionTextProperty() {
+        return actionText;
+    }
+
+    public final String getActionText() {
+        return actionText.get();
+    }
+
+    public final void setActionText(String value) {
+        actionText.set(value);
+    }
+
+    public final ObjectProperty<EventHandler<ActionEvent>> onActionProperty() {
+        return onAction;
+    }
+
+    public final EventHandler<ActionEvent> getOnAction() {
+        return onAction.get();
+    }
+
+    public final void setOnAction(EventHandler<ActionEvent> handler) {
+        onAction.set(handler);
     }
 
     /**
@@ -129,18 +172,38 @@ public class Snackbar extends StackPane {
      * snackbar and reports {@link Result#DISMISSED}, e.g. for one of an indefinite duration. In UIKit's close button
      * on iOS.
      */
-    public Snackbar dismissAction() {
-        if (dismiss == null) {
-            dismiss = new IconButton(Icons.CLOSE, () -> {
-                if (isShowing()) {
-                    hide();
-                }
-            });
-            dismiss.getStyleClass().add("dismiss");
-            dismiss.setAccessibleText("Dismiss");
-            bar.getChildren().add(dismiss);
+    public final BooleanProperty dismissActionProperty() {
+        return dismissAction;
+    }
+
+    public final boolean isDismissAction() {
+        return dismissAction.get();
+    }
+
+    public final void setDismissAction(boolean value) {
+        dismissAction.set(value);
+    }
+
+    // the message, the action and the dismiss action at the end
+    private void layoutBar() {
+        var children = new ArrayList<Node>(3);
+        children.add(message);
+        if (getActionText() != null) {
+            children.add(actionButton);
         }
-        return this;
+        if (isDismissAction()) {
+            if (dismiss == null) {
+                dismiss = new IconButton(Icons.CLOSE, () -> {
+                    if (isShowing()) {
+                        hide();
+                    }
+                });
+                dismiss.getStyleClass().add("dismiss");
+                dismiss.setAccessibleText("Dismiss");
+            }
+            children.add(dismiss);
+        }
+        bar.getChildren().setAll(children);
     }
 
     /**
@@ -181,13 +244,13 @@ public class Snackbar extends StackPane {
         this.onResult = onResult;
         var host = MobileRoot.host(MobileRoot.Layer.SNACKBAR, from);
         var overlays = host.children();
-        var showing = overlays.stream()
+        var shown = overlays.stream()
                 .filter(node -> node instanceof Snackbar && node != this)
                 .map(Snackbar.class::cast)
                 .findFirst();
-        if (showing.isPresent()) {
+        if (shown.isPresent()) {
             var waiting = waiting(host);
-            boolean sendsAway = showing.get().sendsAway();
+            boolean sendsAway = shown.get().sendsAway();
             if (sendsAway) {
                 // the newest one alone waits
                 waiting.remove(this);
@@ -200,7 +263,7 @@ public class Snackbar extends StackPane {
             }
             waitingOn = host;
             if (sendsAway) {
-                showing.get().hide();
+                shown.get().hide();
             }
             return;
         }
@@ -215,10 +278,11 @@ public class Snackbar extends StackPane {
         // styled as it joins, as MobileRoot.setContent does, and its motion style decides its edge and motion, and the
         // banner slides by its styled height
         applyCss();
-        boolean material = motion.get() == Motion.Style.ANDROID;
+        boolean material = motion.get() == Motion.Scheme.ANDROID;
         // the bar's edge of the layer
         setAlignment(material ? Pos.BOTTOM_CENTER : Pos.TOP_CENTER);
         stopMotion();
+        updateShowing();
         if (Motion.isCrossFade(this)) {
             // a fade in place of the growth or the slide with cross-fade, not measured
             var fade = new FadeTransition(material ? Motion.SNACKBAR_IN : Motion.CROSS_FADE, bar);
@@ -256,15 +320,15 @@ public class Snackbar extends StackPane {
      * Goes away, or no longer shows after the one it waits for, and reports {@link Result#DISMISSED}
      */
     public void hide() {
-        close(Result.DISMISSED, null);
+        close(Result.DISMISSED);
     }
 
-    private void close(Result result, Runnable action) {
+    private void close(Result result) {
         var report = onResult;
         onResult = null;
         exit();
-        if (action != null) {
-            action.run();
+        if (result == Result.ACTION_PERFORMED && getOnAction() != null) {
+            getOnAction().handle(new ActionEvent(this, null));
         }
         if (report != null) {
             report.accept(result);
@@ -287,8 +351,9 @@ public class Snackbar extends StackPane {
             return;
         }
         leaving = true;
+        updateShowing();
         Animation exit;
-        boolean material = motion.get() == Motion.Style.ANDROID;
+        boolean material = motion.get() == Motion.Scheme.ANDROID;
         if (material || Motion.isCrossFade(this)) {
             boolean emphasized = material && !Motion.isCrossFade(this);
             Spring effects = emphasized ? Motion.Token.FAST_EFFECTS.spring(scheme.get(), this) : null;
@@ -312,8 +377,40 @@ public class Snackbar extends StackPane {
     /**
      * On its layer, false while it waits for the one before it and once it closes, also while it leaves
      */
-    public boolean isShowing() {
+    public final boolean isShowing() {
         return getParent() instanceof MobileRoot.LayerRegion && !leaving;
+    }
+
+    /**
+     * Follows {@link #isShowing()}
+     */
+    public final ReadOnlyBooleanProperty showingProperty() {
+        return showing.getReadOnlyProperty();
+    }
+
+    /**
+     * Called once it has gone, after its exit motion
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
+        return onHidden;
+    }
+
+    public final EventHandler<ActionEvent> getOnHidden() {
+        return onHidden.get();
+    }
+
+    public final void setOnHidden(EventHandler<ActionEvent> handler) {
+        onHidden.set(handler);
+    }
+
+    private void updateShowing() {
+        showing.set(isShowing());
+    }
+
+    private void hidden() {
+        if (getOnHidden() != null) {
+            getOnHidden().handle(new ActionEvent(this, null));
+        }
     }
 
     private void leave(MobileRoot.LayerRegion host) {
@@ -328,7 +425,7 @@ public class Snackbar extends StackPane {
     // As Views' SnackbarManager with the Views scheme, which sends the one showing away for a new one. Compose's
     // SnackbarHostState and the banner on iOS keep it until its time is up.
     private boolean sendsAway() {
-        return motion.get() == Motion.Style.ANDROID && scheme.get() == MobileTheme.AndroidMotion.VIEWS;
+        return motion.get() == Motion.Scheme.ANDROID && scheme.get() == MobileTheme.AndroidMotion.VIEWS;
     }
 
     // the ones to show on the host's layer after the one there, in their order
@@ -405,15 +502,21 @@ public class Snackbar extends StackPane {
 
     private final Label message = new Label();
     private final HBox bar = new HBox();
+    private final Label actionButton = Gestures.buttonLabel(null);
+    private final StringProperty actionText = new SimpleStringProperty(this, "actionText");
+    private final ObjectProperty<EventHandler<ActionEvent>> onAction = new SimpleObjectProperty<>(this, "onAction");
+    private final BooleanProperty dismissAction = new SimpleBooleanProperty(this, "dismissAction");
     private IconButton dismiss;
     private final ObjectProperty<Duration> duration = new SimpleObjectProperty<>(this, "duration", Duration.seconds(4));
     // FX thread only: the pending timeout, held while a finger is on the bar
     private final Delay timeout = new Delay(this::hide);
     private boolean held;
-    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     private Animation current;
     private boolean leaving;
+    private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing");
+    private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
     // the node it was shown from
     private Node from;
     // until it reports, then null
@@ -423,7 +526,7 @@ public class Snackbar extends StackPane {
 
     // [px] of the slide
     private static final double PRECISION = 0.1;
-    private static final CssMetaData<Snackbar, Motion.Style> MOTION = Motion.styleMetaData(snackbar -> snackbar.motion);
+    private static final CssMetaData<Snackbar, Motion.Scheme> MOTION = Motion.styleMetaData(snackbar -> snackbar.motion);
     private static final CssMetaData<Snackbar, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(snackbar -> snackbar.scheme);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 

@@ -17,7 +17,7 @@
 #include <stdatomic.h>
 #include "mobile_platform.h"
 
-// Entry points of MobileFxPlatform.java, whose header does not exist yet when this compiles
+// Entry points of HostBridge.java, whose header does not exist yet when this compiles
 void mobile_jfx_safe_area(void *thread, double top, double right, double bottom, double left);
 void mobile_jfx_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
 void mobile_jfx_touch(void *thread, int phase, long long nanos, double x, double y);
@@ -162,7 +162,7 @@ void mobile_jfx_frames(int on) {
     displayLink.paused = !on;
 }
 
-// MobileFxPlatform.getFrameNanos in the image calls this on the FX thread, which is the main thread, during a pulse,
+// HostBridge.getFrameNanos in the image calls this on the FX thread, which is the main thread, during a pulse,
 // which glass's display link runs: the vsync of the frame being made, on the clock of the touches' timestamps
 // (mobile_jfx_touch)
 long long mobile_jfx_frame_nanos(void) {
@@ -602,7 +602,7 @@ __attribute__((constructor)) static void openUrlWithScene(void) {
 
 /* Touches */
 
-// MobileFxPlatform.java
+// HostBridge.java
 #define TOUCH_PRESS 0
 #define TOUCH_MOVE 1
 #define TOUCH_LIFT 2
@@ -696,7 +696,7 @@ static void watchTouches(UIWindow *window) {
     [window addGestureRecognizer:touchWatcher];
 }
 
-// MobileFxPlatform in the image calls this directly, on the thread that first used it
+// HostBridge in the image calls this directly, on the thread that first used it
 void mobile_jfx_observe(void) {
     if (!NSThread.isMainThread) {
         // UIKit is asked on the main thread. Not waited for, it may be waiting for this thread

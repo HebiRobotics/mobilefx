@@ -98,10 +98,10 @@ public class CaretTextAreaSkin extends TextAreaSkin {
     private SelectionHandles handles;
     private TextTouch touch;
     private PredictionPaint prediction;
-    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private final StyleableBooleanProperty handlesCross = TextTouch.crossProperty(this, HANDLES_CROSS);
 
-    private static final CssMetaData<TextArea, Motion.Style> MOTION = Motion.styleMetaData(
+    private static final CssMetaData<TextArea, Motion.Scheme> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof CaretTextAreaSkin skin ? skin.motion : null);
     private static final CssMetaData<TextArea, Boolean> HANDLES_CROSS = TextTouch.crossMetaData(
             control -> control.getSkin() instanceof CaretTextAreaSkin skin ? skin.handlesCross : null);

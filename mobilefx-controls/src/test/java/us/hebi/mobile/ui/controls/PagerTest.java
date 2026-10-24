@@ -39,12 +39,12 @@ public class PagerTest {
             var pager = pager();
             show(platform, pager, MobileTheme.Animations.FULL);
             drag(pager, 0.4 * WIDTH, 30, REST_NANOS);
-            assertEquals(0, pager.getCurrentPage(), platform + " back from less than half");
+            assertEquals(0, pager.getSelectedIndex(), platform + " back from less than half");
             FxPlatform.finishTransitions();
             assertEquals(0, left(pager, 0), platform.name());
 
             drag(pager, 0.6 * WIDTH, 30, REST_NANOS);
-            assertEquals(1, pager.getCurrentPage(), platform + " on from more than half, at the release");
+            assertEquals(1, pager.getSelectedIndex(), platform + " on from more than half, at the release");
             assertTrue(left(pager, 1) > 0, platform + " still on its way");
             FxPlatform.finishTransitions();
             assertEquals(0, left(pager, 1), platform.name());
@@ -59,12 +59,12 @@ public class PagerTest {
             show(platform, pager, MobileTheme.Animations.FULL);
             // about 2500 px/s, past the projection of a paged UIScrollView and Compose's 400 dp/s
             drag(pager, 0.2 * WIDTH, 4, 0);
-            assertEquals(1, pager.getCurrentPage(), platform.name());
+            assertEquals(1, pager.getSelectedIndex(), platform.name());
             FxPlatform.finishTransitions();
             assertEquals(0, left(pager, 1), platform.name());
 
             drag(pager, 0.9 * WIDTH, 6, 0);
-            assertEquals(2, pager.getCurrentPage(), platform.name());
+            assertEquals(2, pager.getSelectedIndex(), platform.name());
             FxPlatform.finishTransitions();
             assertEquals(0, left(pager, 2), platform.name());
         }
@@ -76,19 +76,19 @@ public class PagerTest {
         var pager = pager();
         show(MobileOs.ANDROID, pager, MobileTheme.Animations.FULL);
         drag(pager, 0.51 * WIDTH, 30, REST_NANOS);
-        assertEquals(1, pager.getCurrentPage(), "on past half a page of travel, short of half a page of position");
+        assertEquals(1, pager.getSelectedIndex(), "on past half a page of travel, short of half a page of position");
         FxPlatform.finishTransitions();
 
-        pager.setCurrentPage(0);
+        pager.setSelectedIndex(0);
         FxPlatform.finishTransitions();
         drag(pager, 0.6 * WIDTH, 30, REST_NANOS);
         drag(pager, 0.15 * WIDTH, 10, REST_NANOS);
-        assertEquals(0, pager.getCurrentPage(), "caught on its way, back to the page behind from 56 dp");
+        assertEquals(0, pager.getSelectedIndex(), "caught on its way, back to the page behind from 56 dp");
         FxPlatform.finishTransitions();
 
         drag(pager, 0.6 * WIDTH, 30, REST_NANOS);
         drag(pager, 0.1 * WIDTH, 10, REST_NANOS);
-        assertEquals(1, pager.getCurrentPage(), "caught on its way, the nearer page below 56 dp");
+        assertEquals(1, pager.getSelectedIndex(), "caught on its way, the nearer page below 56 dp");
     }
 
     @TestFx
@@ -96,8 +96,8 @@ public class PagerTest {
         for (MobileOs platform : PLATFORMS) {
             var pager = pager();
             show(platform, pager, MobileTheme.Animations.FULL);
-            pager.setCurrentPage(2);
-            assertEquals(2, pager.getCurrentPage(), platform.name());
+            pager.setSelectedIndex(2);
+            assertEquals(2, pager.getSelectedIndex(), platform.name());
             FxPlatform.advance(Duration.millis(50));
             double on = left(pager, 2);
             assertTrue(on > 0 && on < 2 * WIDTH, platform + " on its way " + on);
@@ -108,8 +108,8 @@ public class PagerTest {
             }
             assertFalse(pager.getPages().get(0).isVisible(), platform.name());
 
-            pager.setCurrentPage(7);
-            assertEquals(2, pager.getCurrentPage(), platform + " as far as there are pages");
+            pager.setSelectedIndex(7);
+            assertEquals(2, pager.getSelectedIndex(), platform + " as far as there are pages");
         }
     }
 
@@ -118,14 +118,14 @@ public class PagerTest {
     public void currentPageClamps() {
         var seen = new ArrayList<Integer>();
         var pager = new Pager();
-        pager.currentPageProperty().addListener((obs, old, page) -> seen.add(page.intValue()));
-        pager.setCurrentPage(2);
+        pager.selectedIndexProperty().addListener((obs, old, page) -> seen.add(page.intValue()));
+        pager.setSelectedIndex(2);
         pager.getPages().addAll(new Region(), new Region());
-        assertEquals(1, pager.getCurrentPage(), "set before the pages");
-        pager.setCurrentPage(pager.getCurrentPage() + 1);
-        pager.setCurrentPage(-1);
-        assertEquals(0, pager.getCurrentPage());
-        pager.setCurrentPage(1);
+        assertEquals(1, pager.getSelectedIndex(), "set before the pages");
+        pager.setSelectedIndex(pager.getSelectedIndex() + 1);
+        pager.setSelectedIndex(-1);
+        assertEquals(0, pager.getSelectedIndex());
+        pager.setSelectedIndex(1);
         pager.getPages().remove(1);
         assertEquals(List.of(2, 1, 0, 1, 0), seen);
     }
@@ -134,12 +134,12 @@ public class PagerTest {
     public void animationsOffJumps() throws Exception {
         var pager = pager();
         show(MobileOs.IOS, pager, MobileTheme.Animations.OFF);
-        pager.setCurrentPage(1);
+        pager.setSelectedIndex(1);
         assertEquals(0, left(pager, 1), "at once");
         assertFalse(pager.getPages().get(0).isVisible());
 
         drag(pager, 0.6 * WIDTH, 30, REST_NANOS);
-        assertEquals(2, pager.getCurrentPage());
+        assertEquals(2, pager.getSelectedIndex());
         assertEquals(0, left(pager, 2), "at rest at the release");
     }
 
@@ -149,7 +149,7 @@ public class PagerTest {
         show(MobileOs.IOS, pager, MobileTheme.Animations.CROSS_FADE);
         var first = pager.getPages().get(0);
         var last = pager.getPages().get(2);
-        pager.setCurrentPage(2);
+        pager.setSelectedIndex(2);
         assertEquals(0, left(pager, 2), "in place");
         assertTrue(first.isVisible(), "the old page fades out");
         FxPlatform.advance(Duration.millis(200));
@@ -168,7 +168,7 @@ public class PagerTest {
         show(MobileOs.ANDROID, pager, MobileTheme.Animations.FULL);
         drag(pager, 0.6 * WIDTH, 30, REST_NANOS);
         FxPlatform.finishTransitions();
-        assertEquals(0, pager.getCurrentPage());
+        assertEquals(0, pager.getSelectedIndex());
         assertEquals(0, left(pager, 0));
     }
 
@@ -177,16 +177,16 @@ public class PagerTest {
         var pager = pager();
         var indicator = new PageIndicator(pager);
         assertEquals(3, indicator.getPageCount());
-        indicator.setCurrentPage(1);
-        assertEquals(1, pager.getCurrentPage(), "the dots move the pager");
-        pager.setCurrentPage(2);
-        assertEquals(2, indicator.getCurrentPage(), "and follow it");
+        indicator.setSelectedIndex(1);
+        assertEquals(1, pager.getSelectedIndex(), "the dots move the pager");
+        pager.setSelectedIndex(2);
+        assertEquals(2, indicator.getSelectedIndex(), "and follow it");
 
         assertEquals(Strings.format("page.position", 3, 3), pager.queryAccessibleAttribute(AccessibleAttribute.VALUE_STRING));
         pager.executeAccessibleAction(AccessibleAction.INCREMENT);
-        assertEquals(2, pager.getCurrentPage(), "not past the last");
+        assertEquals(2, pager.getSelectedIndex(), "not past the last");
         pager.executeAccessibleAction(AccessibleAction.DECREMENT);
-        assertEquals(1, pager.getCurrentPage());
+        assertEquals(1, pager.getSelectedIndex());
     }
 
     private static Pager pager() {

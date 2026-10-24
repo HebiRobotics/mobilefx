@@ -31,10 +31,10 @@ import java.util.Collection;
  * @since 12 Oct 2026
  */
 @DefaultProperty("items")
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class Carousel extends Control {
 
-    @Reachable(condition = MobileFXML.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum Layout {
         /**
          * Large items from the start, then a medium and a small one, which grow and shrink as they scroll
@@ -84,16 +84,20 @@ public class Carousel extends Control {
      * The first large item, the one at the start, which changes when the carousel comes to rest. Setting
      * it scrolls there, as far as the end lets it.
      */
-    public final IntegerProperty indexProperty() {
-        return index;
+    public final IntegerProperty selectedIndexProperty() {
+        return selectedIndex;
     }
 
-    public final int getIndex() {
-        return index.get();
+    public final int getSelectedIndex() {
+        return selectedIndex.get();
     }
 
-    public final void setIndex(int value) {
-        index.set(value);
+    public final void setSelectedIndex(int value) {
+        selectedIndex.set(value);
+    }
+
+    public void select(int index) {
+        setSelectedIndex(index);
     }
 
     /**
@@ -118,7 +122,7 @@ public class Carousel extends Control {
             case INCREMENT, DECREMENT -> {
                 if (!items.isEmpty()) {
                     int step = action == AccessibleAction.INCREMENT ? 1 : -1;
-                    setIndex(Math.max(0, Math.min(items.size() - 1, getIndex() + step)));
+                    setSelectedIndex(Math.max(0, Math.min(items.size() - 1, getSelectedIndex() + step)));
                 }
             }
             default -> super.executeAccessibleAction(action, parameters);
@@ -132,7 +136,7 @@ public class Carousel extends Control {
 
     private final ObservableList<Node> items = FXCollections.observableArrayList();
     private final ObjectProperty<Layout> layout = new SimpleObjectProperty<>(this, "layout", Layout.MULTI_BROWSE);
-    private final IntegerProperty index = new SimpleIntegerProperty(this, "index", 0);
+    private final IntegerProperty selectedIndex = new SimpleIntegerProperty(this, "selectedIndex", 0);
     private final ReadOnlyIntegerWrapper pageCount = new ReadOnlyIntegerWrapper(this, "pageCount");
 
 }

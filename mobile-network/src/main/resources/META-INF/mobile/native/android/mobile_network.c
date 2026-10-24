@@ -1,4 +1,4 @@
-// Android natives of MobileNetwork, linked into the image. The multicast lock is Dalvik's
+// Android natives of MobileSockets, linked into the image. The multicast lock is Dalvik's
 // (DalvikNetwork in the dalvik directory).
 
 #include <jni.h>
@@ -6,7 +6,7 @@
 
 static jclass dalvikNetworkClass; // a global ref in Dalvik
 
-// MobileNetwork.setMulticastEnabled in the image calls this directly
+// MobileSockets.setMulticastEnabled in the image calls this directly
 void mobile_network_set_multicast_lock(int held) {
     if (dalvikNetworkClass == NULL) {
         dalvikNetworkClass = mobile_platform_load_dalvik_class("us.hebi.mobile.network.android.DalvikNetwork");

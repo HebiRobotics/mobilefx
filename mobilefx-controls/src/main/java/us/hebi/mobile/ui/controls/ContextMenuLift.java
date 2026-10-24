@@ -22,7 +22,7 @@ import java.util.List;
  * The lift of a control's ContextMenu on iOS, as UIContextMenuInteraction's: a preview of the control grows a
  * little in the control's place while what lies under the menu layer blurs and dims, and goes back into that place
  * as the menu closes. A picture of the control has only a shadow in its own shape, the app's own preview
- * ({@link SceneMenu#setPreview}) a platter with the menu's fill and corners too. The control stays in its place at
+ * ({@link Menus#setPreview}) a platter with the menu's fill and corners too. The control stays in its place at
  * opacity 0, so it keeps its focus, and its press has ended at once before the lift ({@link ContextMenuPress}). What
  * it blurs is cached with the blur, which so renders once unless something in it changes, until the lift drops and
  * it goes back to its own effect and cache.
@@ -34,7 +34,7 @@ final class ContextMenuLift {
 
     ContextMenuLift(Control owner) {
         this.owner = owner;
-        custom = SceneMenu.getPreview(owner);
+        custom = Menus.getPreview(owner);
         preview.getStyleClass().add("preview");
         if (custom != null) {
             preview.getStyleClass().add("custom");

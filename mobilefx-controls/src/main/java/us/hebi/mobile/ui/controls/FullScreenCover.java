@@ -74,7 +74,7 @@ final class FullScreenCover extends StackPane {
 
     private void appear() {
         // for its whole life, so it leaves as it came
-        material = root.getMotion() == Motion.Style.ANDROID;
+        material = root.getMotion() == Motion.Scheme.ANDROID;
         fades = Motion.isCrossFade(this);
         // a text field below would keep its keyboard up
         requestFocus();

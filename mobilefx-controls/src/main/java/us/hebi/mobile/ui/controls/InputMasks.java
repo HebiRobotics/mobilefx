@@ -75,7 +75,7 @@ public final class InputMasks {
         if (mask.getFilter() instanceof Phone phone) {
             mask.setValue(phone.converter.fromString(phone.kept("", text, "")));
             field.setTextFormatter(mask);
-            MobileTheme.setKeys(field, MobileTheme.Keys.PHONE);
+            InputTraits.setKeyboard(field, InputTraits.Keys.PHONE);
             return;
         }
         if (!(mask.getFilter() instanceof Mask pattern)) {
@@ -83,7 +83,7 @@ public final class InputMasks {
         }
         mask.setValue(pattern.unmasked(text));
         field.setTextFormatter(mask);
-        MobileTheme.setKeys(field, pattern.digitsOnly() ? MobileTheme.Keys.NUMBER : MobileTheme.Keys.CHARACTERS);
+        InputTraits.setKeyboard(field, pattern.digitsOnly() ? InputTraits.Keys.NUMBER : InputTraits.Keys.CHARACTERS);
     }
 
     private static final class Phone implements UnaryOperator<TextFormatter.Change> {

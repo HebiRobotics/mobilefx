@@ -68,7 +68,7 @@ final class DragVelocity {
      * @param nanos when the release was handled, which is no sample as it repeats the last position
      * @return [px/s] of the finger, 0 when it rested before it lifted
      */
-    double lift(long nanos, Motion.Style style) {
+    double lift(long nanos, Motion.Scheme style) {
         TouchSamples touch = byTouch ? MobileTheme.getSystemTouch() : null;
         // one that is down is not the finger of this release
         if (touch != null && touch.liftNanos != 0) {
@@ -77,7 +77,7 @@ final class DragVelocity {
         if (count == 0 || nanos - lastNanos > WINDOW_NANOS) {
             return 0;
         }
-        if (style == Motion.Style.IOS && samples(IOS_WINDOW_NANOS) >= IOS_SAMPLES) {
+        if (style == Motion.Scheme.IOS && samples(IOS_WINDOW_NANOS) >= IOS_SAMPLES) {
             return line(IOS_WINDOW_NANOS);
         }
         return line(WINDOW_NANOS);
@@ -86,7 +86,7 @@ final class DragVelocity {
     /**
      * @return [scene px/s] of a finger that lifted, from the system's samples of it, 0 when it rested before
      */
-    static double lift(TouchSamples touch, Orientation axis, Motion.Style style) {
+    static double lift(TouchSamples touch, Orientation axis, Motion.Scheme style) {
         long[] nanos = touch.nanos;
         double[] positions = axis == Orientation.HORIZONTAL ? touch.x : touch.y;
         int newest = nanos.length - 1;
@@ -94,7 +94,7 @@ final class DragVelocity {
             return 0;
         }
         int n = 1;
-        if (style == Motion.Style.ANDROID) {
+        if (style == Motion.Scheme.ANDROID) {
             // what VelocityTracker keeps: no more than HISTORY_SIZE samples of its HORIZON since the last pause
             while (n <= newest && n < HISTORY && nanos[newest] - nanos[newest - n] <= WINDOW_NANOS
                     && nanos[newest - n + 1] - nanos[newest - n] <= PAUSE_NANOS) {

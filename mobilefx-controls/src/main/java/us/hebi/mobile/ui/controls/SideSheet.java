@@ -8,13 +8,17 @@ import javafx.animation.Timeline;
 import javafx.beans.DefaultProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
+import javafx.event.ActionEvent;
 import javafx.event.Event;
+import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.scene.AccessibleAttribute;
@@ -50,7 +54,7 @@ import java.util.function.LongSupplier;
  * @since 12 Oct 2026
  */
 @DefaultProperty("content")
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class SideSheet extends StackPane implements Overlay {
 
     /**
@@ -122,6 +126,12 @@ public class SideSheet extends StackPane implements Overlay {
         addEventFilter(MouseEvent.MOUSE_PRESSED, this::pressed);
         addEventFilter(MouseEvent.MOUSE_DRAGGED, this::dragged);
         addEventFilter(MouseEvent.MOUSE_RELEASED, this::released);
+        parentProperty().addListener((obs, old, parent) -> {
+            updateShowing();
+            if (parent == null) {
+                hidden();
+            }
+        });
     }
 
     /**
@@ -142,6 +152,7 @@ public class SideSheet extends StackPane implements Overlay {
             return;
         }
         closing = true;
+        updateShowing();
         settle(0, Double.NaN);
     }
 
@@ -149,8 +160,40 @@ public class SideSheet extends StackPane implements Overlay {
      * False once it closes, also while it slides out
      */
     @Override
-    public boolean isShowing() {
+    public final boolean isShowing() {
         return getParent() != null && !closing;
+    }
+
+    /**
+     * Follows {@link #isShowing()}
+     */
+    public final ReadOnlyBooleanProperty showingProperty() {
+        return showing.getReadOnlyProperty();
+    }
+
+    /**
+     * Called once it has gone, after its exit motion
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
+        return onHidden;
+    }
+
+    public final EventHandler<ActionEvent> getOnHidden() {
+        return onHidden.get();
+    }
+
+    public final void setOnHidden(EventHandler<ActionEvent> handler) {
+        onHidden.set(handler);
+    }
+
+    private void updateShowing() {
+        showing.set(isShowing());
+    }
+
+    private void hidden() {
+        if (getOnHidden() != null) {
+            getOnHidden().handle(new ActionEvent(this, null));
+        }
     }
 
     // the title, else Compose's pane title of a navigation drawer, which is the only side sheet Compose has
@@ -206,6 +249,7 @@ public class SideSheet extends StackPane implements Overlay {
     void dragStarted(double sceneX, boolean byTouch) {
         stopMotion();
         closing = false;
+        updateShowing();
         dragOrigin = sceneX;
         dragFrom = progress.get();
         // where the finger left the touch slop is its first place
@@ -226,6 +270,7 @@ public class SideSheet extends StackPane implements Overlay {
         double velocity = opening(finger.lift(nanoTime.getAsLong(), motion.get()));
         boolean open = Math.abs(velocity) >= MIN_FLING_VELOCITY ? velocity > 0 : progress.get() > 0.5;
         closing = !open;
+        updateShowing();
         settle(open ? 1 : 0, velocity);
     }
 
@@ -251,6 +296,7 @@ public class SideSheet extends StackPane implements Overlay {
             requestFocus();
         }
         closing = false;
+        updateShowing();
         var shell = Shell.of(from);
         if (shell != null) {
             shell.padSideSheet(this);
@@ -300,7 +346,7 @@ public class SideSheet extends StackPane implements Overlay {
             });
             current = timeline;
             timeline.play();
-        } else if (motion.get() == Motion.Style.ANDROID) {
+        } else if (motion.get() == Motion.Scheme.ANDROID) {
             Duration duration;
             Interpolator curve;
             // Compose's ModalNavigationDrawer: DefaultSpatial in, FastEffects out by a tap, a released drag settles as
@@ -437,12 +483,14 @@ public class SideSheet extends StackPane implements Overlay {
     private Node focusBefore;
     // 0 hidden, 1 showing
     private final DoubleProperty progress = new SimpleDoubleProperty();
-    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     // on the way in or out, also for the tests
     Animation current;
     private double motionTarget;
     private boolean closing;
+    private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing");
+    private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
     private Point2D pressedAt;
     private boolean dragging;
     private double dragOrigin;
@@ -455,7 +503,7 @@ public class SideSheet extends StackPane implements Overlay {
     // the minimum fling of Compose's drawer (DrawerVelocityThreshold) and DrawerLayout's, in dp/s
     private static final double MIN_FLING_VELOCITY = 400;
 
-    private static final CssMetaData<SideSheet, Motion.Style> MOTION = Motion.styleMetaData(sheet -> sheet.motion);
+    private static final CssMetaData<SideSheet, Motion.Scheme> MOTION = Motion.styleMetaData(sheet -> sheet.motion);
     private static final CssMetaData<SideSheet, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(sheet -> sheet.scheme);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 

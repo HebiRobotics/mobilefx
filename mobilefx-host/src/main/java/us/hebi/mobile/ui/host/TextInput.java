@@ -28,8 +28,8 @@ import org.graalvm.nativeimage.c.type.CDoublePointer;
 import org.graalvm.nativeimage.c.type.CShortPointer;
 import org.graalvm.word.PointerBase;
 import us.hebi.mobile.platform.MobilePlatform;
-import us.hebi.mobile.ui.controls.MobileTheme;
-import us.hebi.mobile.ui.controls.MobileTheme.Keys;
+import us.hebi.mobile.ui.controls.InputTraits;
+import us.hebi.mobile.ui.controls.InputTraits.Keys;
 
 /**
  * Connects the system's software keyboard to the node that has the focus, the way a desktop
@@ -179,12 +179,30 @@ final class TextInput {
     }
 
     private static Keys typeOf(Node owner) {
-        return owner.getProperties().get(Keys.class) instanceof Keys set ? set
-                : owner.getAccessibleRole() == AccessibleRole.PASSWORD_FIELD ? Keys.PASSWORD : Keys.TEXT;
+        Keys set = InputTraits.getKeyboard(owner);
+        return set != null ? set : owner.getAccessibleRole() == AccessibleRole.PASSWORD_FIELD ? Keys.PASSWORD : Keys.TEXT;
     }
 
     private static void textInput(Keys type) {
-        textInput0(type.ordinal(), hasAccessory(node, type) ? 1 : 0, isMultiLine(node) ? 1 : 0);
+        textInput0(code(type), hasAccessory(node, type) ? 1 : 0, isMultiLine(node) ? 1 : 0);
+    }
+
+    // The TEXT_ numbers of mobile_jfx.m and FxTextInput
+    static int code(Keys type) {
+        return switch (type) {
+            case NONE -> 0;
+            case TEXT -> 1;
+            case PASSWORD -> 2;
+            case NUMBER -> 3;
+            case DECIMAL -> 4;
+            case SIGNED_DECIMAL -> 5;
+            case PHONE -> 6;
+            case EMAIL -> 7;
+            case URL -> 8;
+            case DATE -> 9;
+            case ONE_TIME_CODE -> 10;
+            case CHARACTERS -> 11;
+        };
     }
 
     // A text area, whose return key starts a new line instead of Android's Done
@@ -197,7 +215,7 @@ final class TextInput {
         if (type == Keys.NONE) {
             return false;
         }
-        Boolean set = MobileTheme.getKeyboardAccessory(owner);
+        Boolean set = InputTraits.getKeyboardAccessory(owner);
         return set != null ? set : switch (type) {
             case NUMBER, DECIMAL, PHONE, ONE_TIME_CODE -> true;
             default -> false;

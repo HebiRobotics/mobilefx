@@ -45,44 +45,20 @@ import java.util.List;
  * taller than that. It follows its control when a page scrolls. A press beside it closes it and goes no
  * further, except beside a box's list of values in the Android theme, which passes it on as the exposed
  * dropdown menu does. The menu takes no focus. A ComboBox's list and a DatePicker's calendar show in it in
- * place of rows, and an app's ContextMenu at a point of a node ({@link #show(ContextMenu, Node, double, double)}),
- * which is the one thing an app calls here. A long press on a control lifts it on iOS as UIContextMenuInteraction
- * does, with the menu below or above its preview ({@link #setPreview}), Android's menu opens at the finger as
+ * place of rows, and an app's ContextMenu at a point of a node ({@link Menus#show}). A long press on a control
+ * lifts it on iOS as UIContextMenuInteraction does, with the menu below or above its preview
+ * ({@link Menus#setPreview}), Android's menu opens at the finger as
  * Compose's has no lift. The container's fill and shadow are a node of their own under the rows that renders once
  * per size, so a row that lights up repaints no shadow.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
  */
-public final class SceneMenu extends Region implements Overlay {
+final class SceneMenu extends Region implements Overlay {
 
-    /**
-     * Shows a ContextMenu's items as a menu in the scene, at a point of a node below a {@link MobileRoot}. It is
-     * what the root shows for the ContextMenu of a control, and what an app calls in place of
-     * {@code menu.show(anchor, screenX, screenY)}, which still opens the stock window. The menu's onShowing,
-     * onShown, onHiding and onHidden run as for its window, its isShowing() stays false. Without a root above the
-     * node the stock window shows.
-     *
-     * @param sceneX [scene px] where the menu starts, e.g. a ContextMenuEvent's, as sceneY
-     */
-    public static void show(ContextMenu menu, Node anchor, double sceneX, double sceneY) {
+    // Menus.show's, also the root's for the ContextMenu of a control
+    static void show(ContextMenu menu, Node anchor, double sceneX, double sceneY) {
         show(menu, anchor, sceneX, sceneY, false);
-    }
-
-    /**
-     * The preview that a long press on the control lifts with its ContextMenu on iOS, as UIKit's previewProvider,
-     * shown at its preferred size around the control's middle; null, the default, for a picture of the control
-     */
-    public static void setPreview(Control control, Node preview) {
-        if (preview == null) {
-            control.getProperties().remove(PREVIEW);
-        } else {
-            control.getProperties().put(PREVIEW, preview);
-        }
-    }
-
-    public static Node getPreview(Control control) {
-        return control.getProperties().get(PREVIEW) instanceof Node preview ? preview : null;
     }
 
     /**
@@ -118,17 +94,6 @@ public final class SceneMenu extends Region implements Overlay {
         Event.fireEvent(menu, new WindowEvent(menu, WindowEvent.WINDOW_SHOWING));
         shown.show(root, menu.getItems(), -1, ios && lift == null);
         Event.fireEvent(menu, new WindowEvent(menu, WindowEvent.WINDOW_SHOWN));
-    }
-
-    /**
-     * A section's caption above its rows, e.g. "Appearance": a disabled item with the style class title, which
-     * the themes draw small and muted and no tap chooses
-     */
-    public static MenuItem title(String text) {
-        var item = new MenuItem(text);
-        item.getStyleClass().add(TITLE);
-        item.setDisable(true);
-        return item;
     }
 
     /**
@@ -708,7 +673,6 @@ public final class SceneMenu extends Region implements Overlay {
     static final String TITLE = "title";
     private static final PseudoClass LIFTED = PseudoClass.getPseudoClass("lifted");
     // the key of a control's preview in its properties
-    private static final Object PREVIEW = new Object();
     // [px] between the lifted preview and the menu, not measured
     private static final double LIFT_GAP = 8;
     private static final double IOS_FROM = 0.6;

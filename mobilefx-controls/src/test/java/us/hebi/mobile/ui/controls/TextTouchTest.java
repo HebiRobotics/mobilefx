@@ -2418,7 +2418,7 @@ public class TextTouchTest {
                     box.setPadding(new Insets(area ? 0 : 320, 20, 20, 20));
                     return box;
                 }));
-                FxPlatform.runAndWait(() -> ((MobileRoot) scene.getRoot()).setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD));
+                FxPlatform.runAndWait(() -> ((MobileRoot) scene.getRoot()).applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD));
                 select(text, area ? 0 : 4, area ? text.getLength() : 12);
                 FxPlatform.runAndWait(() -> {
                     Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
@@ -2440,7 +2440,7 @@ public class TextTouchTest {
                     }
                     assertTrue(bar.getMaxY() <= keyboardTop - 8, name + " above the keyboard at " + bar);
                 });
-                FxPlatform.runAndWait(() -> ((MobileRoot) scene.getRoot()).setKeyboard(0, Duration.ZERO, Motion.STANDARD));
+                FxPlatform.runAndWait(() -> ((MobileRoot) scene.getRoot()).applyKeyboard(0, Duration.ZERO, Motion.STANDARD));
             }
         }
     }

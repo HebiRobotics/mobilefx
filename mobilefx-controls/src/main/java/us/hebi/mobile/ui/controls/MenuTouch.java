@@ -24,7 +24,7 @@ final class MenuTouch {
     /**
      * @param opener what a press opens the menu on, the button itself or a SplitMenuButton's arrow
      */
-    MenuTouch(MenuButton button, Node opener, ObservableValue<Motion.Style> motion) {
+    MenuTouch(MenuButton button, Node opener, ObservableValue<Motion.Scheme> motion) {
         this.button = button;
         this.opener = opener;
         this.motion = motion;
@@ -55,7 +55,7 @@ final class MenuTouch {
             button.hide();
             return;
         }
-        if (motion.getValue() == Motion.Style.ANDROID) {
+        if (motion.getValue() == Motion.Scheme.ANDROID) {
             button.arm();
             return;
         }
@@ -95,7 +95,7 @@ final class MenuTouch {
             if (sliding && sceneMenu != null) {
                 sceneMenu.liftOver(event.getSceneX(), event.getSceneY());
             }
-        } else if (clicked && motion.getValue() == Motion.Style.ANDROID) {
+        } else if (clicked && motion.getValue() == Motion.Scheme.ANDROID) {
             button.show();
         }
     }
@@ -119,7 +119,7 @@ final class MenuTouch {
 
     private final MenuButton button;
     private final Node opener;
-    private final ObservableValue<Motion.Style> motion;
+    private final ObservableValue<Motion.Scheme> motion;
     private final EventHandler<MouseEvent> onPressed = this::pressed;
     private final EventHandler<MouseEvent> onDragged = this::dragged;
     private final EventHandler<MouseEvent> onReleased = this::released;

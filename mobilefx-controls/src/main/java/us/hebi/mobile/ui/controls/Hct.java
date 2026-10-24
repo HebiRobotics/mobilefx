@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package us.hebi.mobile.ui.controls.color;
+package us.hebi.mobile.ui.controls;
 
 /**
  * A color system built using CAM16 hue and chroma, and L* from L*a*b*.
@@ -35,7 +35,7 @@ package us.hebi.mobile.ui.controls.color;
  * measurement system that can also accurately render what colors will appear as in different
  * lighting environments.
  */
-public final class Hct {
+final class Hct {
   private double hue;
   private double chroma;
   private double tone;

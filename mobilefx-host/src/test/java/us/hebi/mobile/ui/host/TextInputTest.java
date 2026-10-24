@@ -7,8 +7,8 @@ import javafx.scene.Group;
 import javafx.scene.input.InputMethodHighlight;
 import javafx.scene.input.InputMethodTextRun;
 import org.junit.jupiter.api.Test;
-import us.hebi.mobile.ui.controls.MobileTheme;
-import us.hebi.mobile.ui.controls.MobileTheme.Keys;
+import us.hebi.mobile.ui.controls.InputTraits;
+import us.hebi.mobile.ui.controls.InputTraits.Keys;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -105,14 +105,22 @@ public class TextInputTest {
 
     @Test
     public void nodeSetsTheDoneBar() {
-        MobileTheme.setKeyboardAccessory(field, true);
+        InputTraits.setKeyboardAccessory(field, true);
         assertTrue(TextInput.hasAccessory(field, Keys.TEXT), "opted in");
         assertFalse(TextInput.hasAccessory(field, Keys.NONE), "no keyboard");
-        MobileTheme.setKeyboardAccessory(field, false);
+        InputTraits.setKeyboardAccessory(field, false);
         assertFalse(TextInput.hasAccessory(field, Keys.NUMBER), "opted out");
-        MobileTheme.setKeyboardAccessory(field, null);
+        InputTraits.setKeyboardAccessory(field, null);
         assertTrue(TextInput.hasAccessory(field, Keys.NUMBER), "the default again");
-        assertNull(MobileTheme.getKeyboardAccessory(field));
+        assertNull(InputTraits.getKeyboardAccessory(field));
+    }
+
+    // the TEXT_ defines of mobile_jfx.m and FxTextInput's constants, which were the keys' order
+    @Test
+    public void keysByTheHostsNumbers() {
+        assertEquals(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11), EnumSet.allOf(Keys.class).stream().map(TextInput::code).toList());
+        assertEquals(3, TextInput.code(Keys.NUMBER));
+        assertEquals(10, TextInput.code(Keys.ONE_TIME_CODE));
     }
 
     @Test

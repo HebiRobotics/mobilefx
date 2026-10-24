@@ -50,18 +50,18 @@ public class PageIndicatorTest {
                 assertTrue(carousel.getPageCount() > 1 && carousel.getPageCount() < 8, platform + " the last items rest together " + carousel.getPageCount());
                 assertEquals(carousel.getPageCount(), indicator.getPageCount(), platform.name());
                 assertEquals(Math.min(7, carousel.getPageCount()), dots(indicator).size(), platform + " a dot a page");
-                carousel.setIndex(2);
-                assertEquals(2, indicator.getCurrentPage(), platform + " follows the carousel");
+                carousel.setSelectedIndex(2);
+                assertEquals(2, indicator.getSelectedIndex(), platform + " follows the carousel");
                 assertEquals(List.of(2), selected(indicator), platform.name());
             });
 
             tap(scene, indicator, FxPlatform.runAndWait(() -> center(dots(indicator).get(2)) + 20));
             FxPlatform.runAndWait(() -> {
-                assertEquals(3, indicator.getCurrentPage(), platform + " a tap to the right, a page on");
-                assertEquals(3, carousel.getIndex(), platform + " moves the carousel");
+                assertEquals(3, indicator.getSelectedIndex(), platform + " a tap to the right, a page on");
+                assertEquals(3, carousel.getSelectedIndex(), platform + " moves the carousel");
             });
             tap(scene, indicator, FxPlatform.runAndWait(() -> center(dots(indicator).get(3)) - 20));
-            FxPlatform.runAndWait(() -> assertEquals(2, indicator.getCurrentPage(), platform + " a tap to the left, a page back"));
+            FxPlatform.runAndWait(() -> assertEquals(2, indicator.getSelectedIndex(), platform + " a tap to the left, a page back"));
         }
     }
 
@@ -85,12 +85,12 @@ public class PageIndicatorTest {
                     assertTrue(indicator.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("scrubbing")),
                             platform + " the capsule while scrubbing");
                     mouse(scene, indicator, MouseEvent.MOUSE_DRAGGED, from + 3 * pitch);
-                    assertEquals(3, indicator.getCurrentPage(), platform + " a page per pitch");
+                    assertEquals(3, indicator.getSelectedIndex(), platform + " a page per pitch");
                     mouse(scene, indicator, MouseEvent.MOUSE_DRAGGED, from + 9 * pitch);
-                    assertEquals(4, indicator.getCurrentPage(), platform + " up to the last page");
+                    assertEquals(4, indicator.getSelectedIndex(), platform + " up to the last page");
                     mouse(scene, indicator, MouseEvent.MOUSE_DRAGGED, from + 2 * pitch);
                     mouse(scene, indicator, MouseEvent.MOUSE_RELEASED, from + 2 * pitch);
-                    assertEquals(2, indicator.getCurrentPage(), platform + " the release steps no further");
+                    assertEquals(2, indicator.getSelectedIndex(), platform + " the release steps no further");
                     assertTrue(indicator.getPseudoClassStates().stream().noneMatch(state -> state.getPseudoClassName().equals("scrubbing")),
                             platform.name());
                     assertEquals(List.of(MobileTheme.Haptic.SELECTION, MobileTheme.Haptic.SELECTION, MobileTheme.Haptic.SELECTION,
@@ -116,12 +116,12 @@ public class PageIndicatorTest {
                 assertEquals(List.of(0), selected(indicator), platform.name());
                 assertEquals(List.of(1.0, 1.0, 1.0, 1.0, 1.0, 0.75, 0.5), scales(indicator), platform + " more pages to the right");
 
-                indicator.setCurrentPage(10);
+                indicator.setSelectedIndex(10);
                 int at = selected(indicator).get(0);
                 assertTrue(at >= 2 && at <= 4, platform + " off the shrunk edges " + at);
                 assertEquals(List.of(0.5, 0.75, 1.0, 1.0, 1.0, 0.75, 0.5), scales(indicator), platform + " pages on both sides");
 
-                indicator.setCurrentPage(19);
+                indicator.setSelectedIndex(19);
                 assertEquals(List.of(6), selected(indicator), platform + " the last page at the end");
                 assertEquals(List.of(0.5, 0.75, 1.0, 1.0, 1.0, 1.0, 1.0), scales(indicator), platform.name());
             });
@@ -135,10 +135,10 @@ public class PageIndicatorTest {
             indicator.setPageCount(5);
             assertEquals(Strings.format("page.position", 1, 5), indicator.queryAccessibleAttribute(AccessibleAttribute.VALUE_STRING));
             indicator.executeAccessibleAction(AccessibleAction.INCREMENT);
-            assertEquals(1, indicator.getCurrentPage());
+            assertEquals(1, indicator.getSelectedIndex());
             indicator.executeAccessibleAction(AccessibleAction.DECREMENT);
             indicator.executeAccessibleAction(AccessibleAction.DECREMENT);
-            assertEquals(0, indicator.getCurrentPage(), "not before the first");
+            assertEquals(0, indicator.getSelectedIndex(), "not before the first");
         });
     }
 

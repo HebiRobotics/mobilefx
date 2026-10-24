@@ -83,10 +83,10 @@ public class MotionSkinTest {
             label.setSkin(skin);
             var root = new StackPane(new StackPane(label));
             var scene = new Scene(root);
-            assertEquals(Motion.Style.IOS, skin.getMotion(), "the system's on the desktop");
+            assertEquals(Motion.Scheme.IOS, skin.getMotion(), "the system's on the desktop");
             scene.getStylesheets().add(stylesheet(".root { -mobile-motion: android; }"));
             root.applyCss();
-            assertEquals(Motion.Style.ANDROID, skin.getMotion());
+            assertEquals(Motion.Scheme.ANDROID, skin.getMotion());
         });
     }
 
@@ -102,7 +102,7 @@ public class MotionSkinTest {
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 shell.applyCss();
                 shell.applyCss();
-                var expected = platform == MobileOs.ANDROID ? Motion.Style.ANDROID : Motion.Style.IOS;
+                var expected = platform == MobileOs.ANDROID ? Motion.Scheme.ANDROID : Motion.Scheme.IOS;
                 assertEquals(expected, ((SwitchSkin) toggle.getSkin()).getMotion(), platform.name());
                 assertEquals(expected, motion(shell), platform.name());
             }
@@ -110,9 +110,9 @@ public class MotionSkinTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static Motion.Style motion(Shell shell) {
+    private static Motion.Scheme motion(Shell shell) {
         var metaData = shell.getCssMetaData().stream().filter(data -> data.getProperty().equals("-mobile-motion")).findFirst().orElseThrow();
-        return ((CssMetaData<Shell, Motion.Style>) metaData).getStyleableProperty(shell).getValue();
+        return ((CssMetaData<Shell, Motion.Scheme>) metaData).getStyleableProperty(shell).getValue();
     }
 
     @TestFx
@@ -170,7 +170,7 @@ public class MotionSkinTest {
             var root = skin.getSkinnable().getParent();
             root.getScene().getStylesheets().setAll(stylesheet(".root { -mobile-motion: ios; }"));
             root.applyCss();
-            assertEquals(Motion.Style.IOS, skin.getMotion());
+            assertEquals(Motion.Scheme.IOS, skin.getMotion());
             skin.offset.animateTo(0);
             assertTrue(skin.offset.isRunning(), "springs back");
             assertEquals(20, skin.part.getTranslateX(), "from where it was");

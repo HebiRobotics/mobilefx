@@ -20,8 +20,9 @@ import us.hebi.mobile.platform.MobilePermission;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.Appearance;
 import us.hebi.mobile.platform.MobilePlatform.OrientationLock;
-import us.hebi.mobile.ui.controls.MobileTheme.Keys;
-import us.hebi.mobile.ui.host.MobileFxPlatform;
+import us.hebi.mobile.ui.controls.InputTraits;
+import us.hebi.mobile.ui.controls.InputTraits.Keys;
+import us.hebi.mobile.ui.host.MobileFx;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -32,7 +33,7 @@ import java.util.List;
 /**
  * Checks of mobilefx-host and the base on a phone: what the runtime says about itself, a button
  * that proves touches arrive, one that asks for a permission when it is pressed, a text field for
- * the keyboard and a spinner for its digits, what MobileFxPlatform says about the window, a
+ * the keyboard and a spinner for its digits, what MobileFx says about the window, a
  * button for each further call of the base, and the text files other apps open with it. Android's
  * back clears the tap count first and leaves the app once it is zero.
  *
@@ -60,7 +61,7 @@ public class DeviceCheck extends Application {
             System.out.println("devicecheck: taps " + taps);
         });
 
-        MobileFxPlatform.setBackHandler(() -> {
+        MobileFx.setBackHandler(() -> {
             System.out.println("devicecheck: back with taps " + taps);
             if (taps == 0) {
                 return false;
@@ -137,9 +138,9 @@ public class DeviceCheck extends Application {
         said.setWrapText(true);
 
         Label window = new Label();
-        window.textProperty().bind(Bindings.createStringBinding(DeviceCheck::window, MobileFxPlatform.safeAreaProperty(),
-                MobileFxPlatform.keyboardProperty(), MobileFxPlatform.darkProperty(), MobileFxPlatform.landscapeProperty(),
-                MobileFxPlatform.appStateProperty()));
+        window.textProperty().bind(Bindings.createStringBinding(DeviceCheck::window, MobileFx.safeAreaProperty(),
+                MobileFx.keyboardProperty(), MobileFx.darkProperty(), MobileFx.landscapeProperty(),
+                MobileFx.appStateProperty()));
         window.textProperty().addListener((property, old, text) -> System.out.println("devicecheck: " + text.replace('\n', ',')));
         System.out.println("devicecheck: " + window.getText().replace('\n', ','));
 
@@ -156,14 +157,14 @@ public class DeviceCheck extends Application {
 
         Spinner<Integer> count = new Spinner<>(0, 100, 5);
         count.setEditable(true);
-        MobileFxPlatform.setKeyboardType(count, Keys.NUMBER);
+        InputTraits.setKeyboard(count, Keys.NUMBER);
         count.valueProperty().addListener((property, old, value) -> System.out.println("devicecheck: count " + value));
 
         VBox root = new VBox(24, label, button, location, field, count, window, landscape, screenOn, additions, said);
         root.paddingProperty().bind(Bindings.createObjectBinding(() -> {
-            Insets safeArea = MobileFxPlatform.safeAreaProperty().get();
+            Insets safeArea = MobileFx.safeAreaProperty().get();
             return new Insets(safeArea.getTop() + 24, safeArea.getRight() + 24, safeArea.getBottom() + 24, safeArea.getLeft() + 24);
-        }, MobileFxPlatform.safeAreaProperty()));
+        }, MobileFx.safeAreaProperty()));
         ScrollPane scroll = new ScrollPane(root); // a phone in landscape is shorter than the checks
         scroll.setFitToWidth(true);
         Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
@@ -183,12 +184,12 @@ public class DeviceCheck extends Application {
     }
 
     private static String window() {
-        Insets safeArea = MobileFxPlatform.safeAreaProperty().get();
+        Insets safeArea = MobileFx.safeAreaProperty().get();
         return "safe area " + safeArea.getTop() + ' ' + safeArea.getRight() + ' ' + safeArea.getBottom() + ' ' + safeArea.getLeft()
-                + "\nkeyboard " + MobileFxPlatform.keyboardProperty().get().height()
-                + (MobileFxPlatform.darkProperty().get() ? "\ndark" : "\nlight")
-                + (MobileFxPlatform.landscapeProperty().get() ? ", landscape" : ", portrait")
-                + ", app state " + MobileFxPlatform.appStateProperty().get();
+                + "\nkeyboard " + MobileFx.keyboardProperty().get().height()
+                + (MobileFx.darkProperty().get() ? "\ndark" : "\nlight")
+                + (MobileFx.landscapeProperty().get() ? ", landscape" : ", portrait")
+                + ", app state " + MobileFx.appStateProperty().get();
     }
 
     // What a button of the additions did, for the console and for a screenshot

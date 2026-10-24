@@ -21,7 +21,7 @@ import java.util.List;
  * @author Florian Enner
  * @since 12 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class ColorGrid extends Control {
 
     public ColorGrid() {
@@ -53,6 +53,8 @@ public class ColorGrid extends Control {
     protected Skin<?> createDefaultSkin() {
         return new ColorGridSkin(this);
     }
+
+    /* The grid's swatch table after UIColorPickerViewController's, public for an app that shows or names the same colors */
 
     /**
      * The swatches row by row, {@link #COLUMNS} per row

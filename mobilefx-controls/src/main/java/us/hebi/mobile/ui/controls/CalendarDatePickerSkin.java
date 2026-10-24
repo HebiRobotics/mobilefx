@@ -41,7 +41,7 @@ import java.util.Locale;
  * takes the date on OK. Without a root it shows in the stock popup's window, where the stock skin puts it. A
  * DatePicker with a day cell factory or another chronology keeps the stock calendar in its window, which is
  * the one that knows them, and the calendar has no week numbers. The field asks for the keys of a date
- * ({@link MobileTheme#setSystemKeyboard}). In the Android theme the dialog takes the keyboard
+ * ({@link InputTraits#setKeyboard}). In the Android theme the dialog takes the keyboard
  * down ({@link MobileTheme#setSystemFocusWithoutKeyboard}). In the iOS theme the skin makes the DatePicker not
  * editable, as UIDatePicker's compact style takes no text, and editable again when it goes; one that the app made
  * not editable stays so. A tap on its text opens the calendar there. One that is not editable is as wide as
@@ -56,7 +56,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
 
     public CalendarDatePickerSkin(DatePicker control) {
         super(control);
-        MobileTheme.setKeys(control, MobileTheme.Keys.DATE);
+        InputTraits.setKeyboard(control, InputTraits.Keys.DATE);
         compact = MobileTheme.getPlatform() == MobileOs.IOS;
         madeReadOnly = compact && control.isEditable();
         if (madeReadOnly) {

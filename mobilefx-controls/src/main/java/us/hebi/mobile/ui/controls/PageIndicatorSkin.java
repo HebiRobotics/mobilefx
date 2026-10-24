@@ -40,7 +40,7 @@ public class PageIndicatorSkin extends SkinBase<PageIndicator> {
         Drag.mark(control);
         update();
         registerChangeListener(control.pageCountProperty(), obs -> update());
-        registerChangeListener(control.currentPageProperty(), obs -> update());
+        registerChangeListener(control.selectedIndexProperty(), obs -> update());
         control.addEventFilter(MouseEvent.ANY, onMouse);
         control.addEventFilter(Gestures.CANCELED, onCanceled);
     }
@@ -94,7 +94,7 @@ public class PageIndicatorSkin extends SkinBase<PageIndicator> {
     private void update() {
         var control = getSkinnable();
         int count = Math.max(0, control.getPageCount());
-        int current = Math.max(0, Math.min(count - 1, control.getCurrentPage()));
+        int current = Math.max(0, Math.min(count - 1, control.getSelectedIndex()));
         int visible = Math.min(count, Math.max(1, maxDots.get()));
         if (count > visible) {
             int margin = Math.min(2, (visible - 1) / 2);
@@ -139,7 +139,7 @@ public class PageIndicatorSkin extends SkinBase<PageIndicator> {
         }
         if (event.getEventType() == MouseEvent.MOUSE_PRESSED) {
             pressX = event.getX();
-            pressPage = control.getCurrentPage();
+            pressPage = control.getSelectedIndex();
             scrubbing = false;
         } else if (event.getEventType() == MouseEvent.MOUSE_DRAGGED && !Double.isNaN(pressX)) {
             double dx = event.getX() - pressX;
@@ -149,8 +149,8 @@ public class PageIndicatorSkin extends SkinBase<PageIndicator> {
             }
             if (scrubbing) {
                 int page = Math.max(0, Math.min(control.getPageCount() - 1, pressPage + (int) Math.round(dx / pitch())));
-                if (page != control.getCurrentPage()) {
-                    control.setCurrentPage(page);
+                if (page != control.getSelectedIndex()) {
+                    control.setSelectedIndex(page);
                     MobileTheme.haptic(MobileTheme.Haptic.SELECTION);
                 }
             }
@@ -172,7 +172,7 @@ public class PageIndicatorSkin extends SkinBase<PageIndicator> {
     }
 
     private double currentDotCenter() {
-        int index = getSkinnable().getCurrentPage() - first;
+        int index = getSkinnable().getSelectedIndex() - first;
         if (index < 0 || index >= dots.size()) {
             return getSkinnable().getWidth() / 2;
         }

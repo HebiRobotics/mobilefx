@@ -71,7 +71,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     }
 
     // -mobile-motion, from the theme
-    Motion.Style getMotion() {
+    Motion.Scheme getMotion() {
         return motion.get();
     }
 
@@ -207,10 +207,10 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     private double above;
     // the phones, where the stock skin hides its bars
     private final boolean touch = Platform.isSupported(ConditionalFeature.INPUT_TOUCH);
-    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
 
-    private static final CssMetaData<ScrollPane, Motion.Style> MOTION = Motion.styleMetaData(
+    private static final CssMetaData<ScrollPane, Motion.Scheme> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.motion : null);
     private static final CssMetaData<ScrollPane, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
             control -> control.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.scheme : null);

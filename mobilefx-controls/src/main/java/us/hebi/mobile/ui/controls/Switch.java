@@ -5,13 +5,14 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * On/off state of a setting, a ToggleButton that the themes draw as a switch ({@link SwitchSkin}).
+ * Switch as UISwitch and Material 3's switch: the on/off state of a setting, a ToggleButton that the themes draw
+ * as a switch ({@link SwitchSkin}).
  * Any ToggleButton with the style class "switch" looks the same.
  *
  * @author Florian Enner
  * @since 08 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class Switch extends ToggleButton {
 
     public Switch() {

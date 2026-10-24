@@ -86,7 +86,7 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
             updateDimmed();
             if (index >= 0) {
                 // UISegmentedControl under Reduce Motion, unless a finger took the indicator there already
-                if (isReduced() && getMotion() == Motion.Style.IOS && position.get() != index) {
+                if (isReduced() && getMotion() == Motion.Scheme.IOS && position.get() != index) {
                     // the fade's first frame comes with the next pulse
                     indicator.setOpacity(0);
                     dissolve.playFromStart();
@@ -284,7 +284,7 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     // the Views scheme as Views' MaterialButtonToggleGroup
     private double checkRoom() {
         var segments = getSkinnable().getSegments();
-        if (getMotion() != Motion.Style.ANDROID || getMotionScheme() == MobileTheme.AndroidMotion.VIEWS || segments.isEmpty()) {
+        if (getMotion() != Motion.Scheme.ANDROID || getMotionScheme() == MobileTheme.AndroidMotion.VIEWS || segments.isEmpty()) {
             return 0;
         }
         return snapSizeX(check.prefWidth(-1)) + segments.get(0).getGraphicTextGap();
@@ -302,7 +302,7 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         tapped = true;
         grab = null;
         // the drag picks one, a tap toggles each of several
-        if (getMotion() == Motion.Style.IOS && !isMultiple() && event.getButton() == MouseButton.PRIMARY
+        if (getMotion() == Motion.Scheme.IOS && !isMultiple() && event.getButton() == MouseButton.PRIMARY
                 && !getSkinnable().getSegments().isEmpty()) {
             grab = new Point2D(event.getSceneX(), event.getSceneY());
         }
@@ -336,7 +336,7 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         int index = segmentAt(event);
         if (index != under) {
             under = index;
-            if (following && isReduced() && getMotion() == Motion.Style.IOS) {
+            if (following && isReduced() && getMotion() == Motion.Scheme.IOS) {
                 // without the slide, as after a tap under Reduce Motion (a drag not measured)
                 position.set(index);
             } else if (following) {

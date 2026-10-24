@@ -44,7 +44,7 @@ public class SwipeRowTest {
             return created;
         });
         var swipe = FxPlatform.runAndWait(() -> new SwipeRow(row).action(Icons.CLOSE, "Delete", () -> {
-        }, SwipeRow.Style.DESTRUCTIVE));
+        }, ActionStyle.DESTRUCTIVE));
         var scene = FxPlatform.showScene(() -> {
             var created = new Scene(new VBox(swipe), 393, 600);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -85,9 +85,9 @@ public class SwipeRowTest {
             var first = FxPlatform.runAndWait(() -> new ListItem());
             var second = FxPlatform.runAndWait(() -> new ListItem());
             var other = FxPlatform.runAndWait(() -> new ListItem());
-            var swipe = FxPlatform.runAndWait(() -> new SwipeRow(first).action(Icons.CLOSE, "Delete", actions::incrementAndGet, SwipeRow.Style.DESTRUCTIVE));
+            var swipe = FxPlatform.runAndWait(() -> new SwipeRow(first).action(Icons.CLOSE, "Delete", actions::incrementAndGet, ActionStyle.DESTRUCTIVE));
             var next = FxPlatform.runAndWait(() -> new SwipeRow(second).action(Icons.CLOSE, "Delete", () -> {
-            }, SwipeRow.Style.DESTRUCTIVE));
+            }, ActionStyle.DESTRUCTIVE));
             var shown = FxPlatform.showScene(() -> {
                 other.gestures().onTap(taps::incrementAndGet);
                 var scene = new Scene(new VBox(swipe, next, other), 393, 600);
@@ -121,7 +121,7 @@ public class SwipeRowTest {
                 }
 
                 // its own actions are not elsewhere
-                next.close();
+                next.reset();
                 flick(first);
                 assertTrue(swipe.isOpen(), platform.name());
                 var delete = (Region) swipe.lookup(".swipe-action");
@@ -144,7 +144,7 @@ public class SwipeRowTest {
             var haptics = new ArrayList<MobileTheme.Haptic>();
             var row = FxPlatform.runAndWait(() -> new ListItem());
             var swipe = FxPlatform.runAndWait(() -> new SwipeRow(row)
-                    .action(Icons.CLOSE, "Delete", deletes::incrementAndGet, SwipeRow.Style.DESTRUCTIVE)
+                    .action(Icons.CLOSE, "Delete", deletes::incrementAndGet, ActionStyle.DESTRUCTIVE)
                     .action(Icons.REFRESH, "Again", others::incrementAndGet));
             var shown = FxPlatform.showScene(() -> {
                 var scene = new Scene(new VBox(swipe), 393, 600);
@@ -179,7 +179,7 @@ public class SwipeRowTest {
                 assertTrue(swipe.isOpen(), platform + " open");
                 assertEquals(-width, row.getTranslateX(), platform.name());
                 assertEquals(0, deletes.get(), platform.name());
-                swipe.close();
+                swipe.reset();
 
                 // past it
                 drag(row, 380, 160);
@@ -199,7 +199,7 @@ public class SwipeRowTest {
                 assertTrue(again.isVisible() && again.isManaged(), platform.name());
                 swipe.layout();
                 assertEquals(ios ? 0 : -width, row.getTranslateX(), platform.name());
-                swipe.close();
+                swipe.reset();
 
                 // a scroll that takes the finger leaves the row as it was
                 drag(row, 380, 160);
@@ -238,7 +238,7 @@ public class SwipeRowTest {
                 var sides = FxPlatform.runAndWait(() -> new SwipeRow(both)
                         .leadingAction(Icons.CHECK, "Done", () -> {
                         })
-                        .action(Icons.CLOSE, "Delete", deletes::incrementAndGet, SwipeRow.Style.DESTRUCTIVE));
+                        .action(Icons.CLOSE, "Delete", deletes::incrementAndGet, ActionStyle.DESTRUCTIVE));
                 var shown = FxPlatform.showScene(() -> {
                     var scene = new Scene(new VBox(leading, sides), 393, 600);
                     scene.getRoot().setNodeOrientation(orientation);
@@ -273,7 +273,7 @@ public class SwipeRowTest {
                     double edge = orientation == NodeOrientation.RIGHT_TO_LEFT
                             ? sceneMaxX(leading) - sceneMaxX(done) : sceneMinX(done) - sceneMinX(leading);
                     assertEquals(0, edge, 0.5, where + " the first action at the leading edge");
-                    leading.close();
+                    leading.reset();
                     assertEquals(0, only.getTranslateX(), where);
 
                     // a full swipe, 0.53 x 393 = 208 px
@@ -285,7 +285,7 @@ public class SwipeRowTest {
                     assertEquals(0, pins.get(), where);
                     assertEquals(!ios, leading.isOpen(), where);
                     assertTrue(pin.isVisible() && pin.isManaged(), where);
-                    leading.close();
+                    leading.reset();
 
                     // a finger that turns back across the start opens the other side alone
                     var trailing = (Region) sides.lookupAll(".swipe-actions").stream()
@@ -299,7 +299,7 @@ public class SwipeRowTest {
                     assertTrue(sides.isOpen(), where);
                     assertTrue(both.getTranslateX() < 0, where + " trailing");
                     assertTrue(trailing.isVisible() && !leadingOfBoth.isVisible(), where);
-                    sides.close();
+                    sides.reset();
                     assertEquals(0, deletes.get(), where);
                 });
             }
@@ -315,7 +315,7 @@ public class SwipeRowTest {
             var row = FxPlatform.runAndWait(() -> new ListItem());
             var swipe = FxPlatform.runAndWait(() -> new SwipeRow(row).action(Icons.REFRESH, "Again", () -> {
             }));
-            var remove = new SwipeRow.Action(Icons.CLOSE, "Remove", removes::incrementAndGet, SwipeRow.Style.DESTRUCTIVE);
+            var remove = new Action(Icons.CLOSE, "Remove", removes::incrementAndGet, ActionStyle.DESTRUCTIVE);
             var shown = FxPlatform.showScene(() -> {
                 var scene = new Scene(new VBox(swipe), 393, 600);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -365,6 +365,20 @@ public class SwipeRowTest {
                 assertEquals(0, row.getTranslateX(), platform.name());
             });
         }
+    }
+
+    // no native swipe action is disabled
+    @TestFx
+    public void disabledActionsAreRejected() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var swipe = new SwipeRow(new ListItem());
+            assertThrows(IllegalArgumentException.class, () -> swipe.action(Icons.CLOSE, "Remove", () -> {
+            }, ActionStyle.DISABLED));
+            assertThrows(IllegalArgumentException.class, () -> swipe.getLeadingActions().add(new Action(Icons.CLOSE, "Remove", () -> {
+            }, ActionStyle.DISABLED)));
+            assertTrue(swipe.getActions().isEmpty());
+            assertTrue(swipe.getLeadingActions().isEmpty());
+        });
     }
 
     // let go short of half of the actions, a flick of more than 600 px/s opens the row and a slower finger leaves it shut
@@ -444,7 +458,7 @@ public class SwipeRowTest {
     // a row with one action in a scene that jumps, so a release shows at once how it settles
     private static SwipeRow swipeRow(MobileOs platform) {
         var swipe = new SwipeRow(new ListItem()).action(Icons.CLOSE, "Delete", () -> {
-        }, SwipeRow.Style.DESTRUCTIVE);
+        }, ActionStyle.DESTRUCTIVE);
         var root = new VBox(swipe);
         var scene = new Scene(root, 393, 600);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -549,7 +563,7 @@ public class SwipeRowTest {
 
     // where the row is a little after Material's timeline has ended, by the stepped time of the pulses
     private static double closeAndSample(SwipeRow swipe, Region row) {
-        swipe.close();
+        swipe.reset();
         FxPlatform.advance(Duration.millis(SAMPLE_MILLIS));
         return row.getTranslateX();
     }

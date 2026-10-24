@@ -1,11 +1,9 @@
 package us.hebi.mobile.ui.controls;
 
-import javafx.scene.Node;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import org.junit.jupiter.api.BeforeAll;
 
-import java.util.HashMap;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -234,23 +232,17 @@ public class InputMasksTest {
 
     @TestFx
     public void keyboardForTheSlots() {
-        var asked = new HashMap<Node, MobileTheme.Keys>();
-        try {
-            FxPlatform.runAndWait(() -> {
-                MobileTheme.setSystemKeyboard(asked::put);
-                var card = new TextField();
-                InputMasks.install(card, InputMasks.card());
-                var iban = new TextField();
-                InputMasks.install(iban, InputMasks.iban());
-                assertEquals(MobileTheme.Keys.NUMBER, asked.get(card));
-                assertEquals(MobileTheme.Keys.CHARACTERS, asked.get(iban), "letters and digits without corrections");
-                var phone = new TextField();
-                InputMasks.install(phone, InputMasks.phone());
-                assertEquals(MobileTheme.Keys.PHONE, asked.get(phone));
-            });
-        } finally {
-            FxPlatform.runAndWait(() -> MobileTheme.setSystemKeyboard(null));
-        }
+        FxPlatform.runAndWait(() -> {
+            var card = new TextField();
+            InputMasks.install(card, InputMasks.card());
+            var iban = new TextField();
+            InputMasks.install(iban, InputMasks.iban());
+            assertEquals(InputTraits.Keys.NUMBER, InputTraits.getKeyboard(card));
+            assertEquals(InputTraits.Keys.CHARACTERS, InputTraits.getKeyboard(iban), "letters and digits without corrections");
+            var phone = new TextField();
+            InputMasks.install(phone, InputMasks.phone());
+            assertEquals(InputTraits.Keys.PHONE, InputTraits.getKeyboard(phone));
+        });
     }
 
     private static TextField masked(TextFormatter<String> mask) {

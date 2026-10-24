@@ -39,13 +39,16 @@ public class FloatingActionButtonTest {
     public void sizesAndRipple() {
         FxPlatform.runAndWait(() -> {
             var small = new FloatingActionButton(Icons.ADD, () -> {
-            }).withStyle("small");
+            });
+            small.setSize(FloatingActionButton.Size.SMALL);
             var regular = new FloatingActionButton(Icons.ADD, () -> {
             });
             var medium = new FloatingActionButton(Icons.ADD, () -> {
-            }).withStyle("medium");
+            });
+            medium.setSize(FloatingActionButton.Size.MEDIUM);
             var large = new FloatingActionButton(Icons.ADD, () -> {
-            }).withStyle("large");
+            });
+            large.setSize(FloatingActionButton.Size.LARGE);
             var extended = new FloatingActionButton(Icons.ADD, "Record", () -> {
             });
             var root = new VBox(small, regular, medium, large, extended);
@@ -234,7 +237,7 @@ public class FloatingActionButtonTest {
         FxPlatform.runAndWait(() -> {
             var taps = new AtomicInteger();
             var page = page();
-            page.getTopAppBar().setActions(new IconButton(Icons.SEARCH, () -> {
+            page.getTopAppBar().getActions().setAll(new IconButton(Icons.SEARCH, () -> {
             }));
             page.setFab(new FloatingActionButton(Icons.ADD, taps::incrementAndGet));
             var shell = shell(page, MobileOs.IOS);
@@ -250,7 +253,7 @@ public class FloatingActionButtonTest {
             assertEquals(1, taps.get());
 
             // the page's own actions keep it
-            page.getTopAppBar().setActions(new IconButton(Icons.REFRESH, () -> {
+            page.getTopAppBar().getActions().setAll(new IconButton(Icons.REFRESH, () -> {
             }));
             assertSame(action, actions.getChildrenUnmodifiable().getLast());
         });

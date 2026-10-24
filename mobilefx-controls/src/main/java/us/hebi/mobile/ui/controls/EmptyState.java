@@ -9,12 +9,13 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * Centered icon, title and one line of explanation for a screen with nothing to show yet
+ * EmptyState as UIContentUnavailableConfiguration, which Compose has no component for: a centered icon, title and
+ * one line of explanation for a screen with nothing to show yet
  *
  * @author Florian Enner
  * @since 07 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class EmptyState extends VBox {
 
     public EmptyState() {

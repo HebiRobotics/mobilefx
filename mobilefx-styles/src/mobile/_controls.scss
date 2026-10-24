@@ -1,5 +1,5 @@
 // The mobile layer over AtlantaFX: touch sizes and shapes of the stock controls, the controls of
-// mobilefx-controls (from Scope Mobile's mobile.scss) and their transitions
+// mobilefx-controls and their transitions
 @use "sass:math";
 @use "settings/config" as cfg;
 @use "settings/icons";
@@ -1768,7 +1768,7 @@ $ios-safe-area-bottom: 34px !default;
   -fx-background-color: -color-bg-default;
 }
 
-.badge {
+.tag {
   // the platform's text font as a label: Material's Label Small in Roboto Medium, the bold of System on iOS
   @include medium;
   -fx-padding: 2px 6px;
@@ -1797,7 +1797,7 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 @media (prefers-color-scheme: dark) {
-  .badge {
+  .tag {
     &.ok {
       -fx-background-color: derive(-color-success-fg, -70%);
     }

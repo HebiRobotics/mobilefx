@@ -404,13 +404,13 @@ public class ShellNavigationTest {
                 tap(drawer.lookup(".scrim"));
                 assertClosed(shell, drawer);
 
-                shell.openDrawer();
+                shell.showDrawer();
                 assertTrue(shell.back());
                 assertClosed(shell, drawer);
                 assertSame(page, shell.getCurrentPage());
 
                 // a swipe towards the start edge on the panel, all the way so it closes also without a speed
-                shell.openDrawer();
+                shell.showDrawer();
                 FxPlatform.layoutPulse(shell.getScene());
                 var item = drawer.lookup("#drawer-second");
                 var start = item.localToScene(100, 10);
@@ -468,7 +468,7 @@ public class ShellNavigationTest {
                     // towards its edge on the open drawer
                     var shell = shell(platform, 393, true);
                     var drawer = drawer(shell);
-                    shell.openDrawer();
+                    shell.showDrawer();
                     FxPlatform.layoutPulse(shell.getScene());
                     long[] nanos = {0};
                     drawer.nanoTime = () -> nanos[0];
@@ -689,10 +689,10 @@ public class ShellNavigationTest {
             shell.push(pushed);
 
             shell.showSheet(new StackPane(new Label("Sheet")));
-            shell.openDrawer();
+            shell.showDrawer();
             assertFalse(shell.isSheetShowing(), "the drawer takes the sheet's place");
             var results = new ArrayList<ButtonType>();
-            SceneDialog.message("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(shell, results::add);
+            SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(shell, results::add);
             assertTrue(shell.back());
             assertEquals(ButtonType.CANCEL, results.get(0), "the dialog first");
             assertTrue(drawer.isShowing());
@@ -798,11 +798,11 @@ public class ShellNavigationTest {
                 var preferences = shell.getScene().getPreferences();
                 var panel = drawer.getPanel();
                 preferences.setReducedMotion(false);
-                shell.openDrawer();
+                shell.showDrawer();
                 FxPlatform.layoutPulse(shell.getScene());
                 assertTrue(panel.getTranslateX() < 0, platform + " slides in from the left");
                 preferences.setReducedMotion(true);
-                shell.openDrawer();
+                shell.showDrawer();
                 assertEquals(0, panel.getTranslateX(), 1e-9, platform + " jumps the rest of the way");
 
                 preferences.setReducedMotion(false);
@@ -832,7 +832,7 @@ public class ShellNavigationTest {
             var shell = shell(MobileOs.ANDROID, 393, false);
             FxPlatform.setAndroidMotion(shell.getScene(), MobileTheme.AndroidMotion.VIEWS);
             var drawer = drawer(shell);
-            shell.openDrawer();
+            shell.showDrawer();
             FxPlatform.layoutPulse(shell.getScene());
             assertEquals(Motion.SIDE_SHEET_OPEN, drawer.current.getCycleDuration(), "SideSheetDialog's enter");
             FxPlatform.finishTransitions();
@@ -869,7 +869,7 @@ public class ShellNavigationTest {
             for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
                 FxPlatform.setAndroidMotion(shell.getScene(), scheme);
                 var drawer = drawer(shell);
-                shell.openDrawer();
+                shell.showDrawer();
                 FxPlatform.layoutPulse(shell.getScene());
                 assertEquals(Motion.duration(Motion.Token.DEFAULT_SPATIAL.spring(scheme, false)), drawer.current.getCycleDuration(), scheme + " in");
                 FxPlatform.finishTransitions();
@@ -898,7 +898,7 @@ public class ShellNavigationTest {
                 var shell = shell(platform, 393, false);
                 var drawer = drawer(shell);
                 var panel = drawer.getPanel();
-                shell.openDrawer();
+                shell.showDrawer();
                 FxPlatform.layoutPulse(shell.getScene());
                 assertTrue(panel.getTranslateX() < 0, platform + " on its way in");
                 FxPlatform.finishTransitions();
@@ -1027,7 +1027,7 @@ public class ShellNavigationTest {
             var bar = selection.getTopAppBar();
             var back = bar.getNavigation();
             var closed = new AtomicInteger();
-            bar.setOnContextualClose(closed::incrementAndGet);
+            bar.setOnContextualClose(event -> closed.incrementAndGet());
 
             bar.setContextual(true);
             var close = (IconButton) bar.lookup(".navigation > .icon-button");
@@ -1064,7 +1064,7 @@ public class ShellNavigationTest {
                 var third = later[0];
                 assertNotNull(third, "added before this page");
                 var page = page("Second");
-                page.getTopAppBar().setActions(new IconButton(Icons.SEARCH, () -> shell.select(third)));
+                page.getTopAppBar().getActions().setAll(new IconButton(Icons.SEARCH, () -> shell.select(third)));
                 return page;
             });
             later[0] = shell.addTab("Third", Icons.SEARCH, page("Third"));
@@ -1125,6 +1125,38 @@ public class ShellNavigationTest {
         });
     }
 
+    // the handles of Shell.Tab: the item a tap selects and select(item) marks without its action
+    @TestFx
+    public void drawerItemsAsHandles() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var drawer = drawer(shell);
+            var opened = new AtomicInteger();
+            var search = drawer.addItem("Search", Icons.SEARCH, opened::incrementAndGet);
+            assertEquals(List.of("First", "Second", "Search"), drawer.getItems().stream().map(NavigationDrawer.Item::getName).toList());
+            assertSame(Icons.SEARCH, search.getIcon());
+            assertThrows(UnsupportedOperationException.class, () -> drawer.getItems().remove(search));
+            assertEquals("First", drawer.getSelectedItem().getName());
+
+            drawer.select(search);
+            assertSame(search, drawer.getSelectedItem());
+            assertEquals(0, opened.get(), "runs no action");
+            assertTrue(drawer.lookup("#drawer-search").getPseudoClassStates().contains(PseudoClass.getPseudoClass("selected")));
+            assertFalse(drawer.lookup("#drawer-first").getPseudoClassStates().contains(PseudoClass.getPseudoClass("selected")));
+
+            shell.showDrawer();
+            fire(drawer.lookup("#drawer-second"));
+            assertEquals("Second", drawer.getSelectedItem().getName());
+            assertFalse(shell.isDrawerShowing(), "closed by the tap");
+            shell.showDrawer();
+            assertTrue(shell.isDrawerShowing());
+            shell.hideDrawer();
+            assertFalse(shell.isDrawerShowing());
+            drawer.select(null);
+            assertNull(drawer.getSelectedItem());
+        });
+    }
+
     @TestFx
     public void accessibility() {
         FxPlatform.runAndWait(() -> {
@@ -1132,7 +1164,7 @@ public class ShellNavigationTest {
             var drawer = drawer(shell);
             var opened = new AtomicInteger();
             drawer.addItem("Search", Icons.SEARCH, opened::incrementAndGet);
-            shell.openDrawer();
+            shell.showDrawer();
             var first = drawer.lookup("#drawer-first");
             var second = drawer.lookup("#drawer-second");
             assertEquals(AccessibleRole.TAB_ITEM, first.queryAccessibleAttribute(AccessibleAttribute.ROLE));
@@ -1146,7 +1178,7 @@ public class ShellNavigationTest {
             assertEquals(false, first.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
             assertFalse(drawer.isShowing());
 
-            shell.openDrawer();
+            shell.showDrawer();
             fire(drawer.lookup("#drawer-search"));
             assertEquals(1, opened.get());
 
@@ -1171,7 +1203,7 @@ public class ShellNavigationTest {
             var shell = shell(MobileOs.ANDROID, 393, true);
             var drawer = drawer(shell);
             shell.safeAreaProperty().set(new javafx.geometry.Insets(24, 0, 48, 0));
-            shell.openDrawer();
+            shell.showDrawer();
             MobileRoot.of(shell).applyCss();
             MobileRoot.of(shell).layout();
             assertEquals(new javafx.geometry.Insets(24, 0, 48, 0), drawer.getPanel().getPadding());
@@ -1183,7 +1215,7 @@ public class ShellNavigationTest {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
             var drawer = drawer(shell);
-            shell.openDrawer();
+            shell.showDrawer();
             MobileRoot.of(shell).applyCss();
             MobileRoot.of(shell).layout();
             var none = drawer.getPanel().getPadding();
@@ -1296,10 +1328,9 @@ public class ShellNavigationTest {
     }
 
     private static NavigationDrawer drawer(Shell shell) {
-        var drawer = new NavigationDrawer("Title")
-                .addItem("First", Icons.CHECK, () -> select(shell, "First"))
-                .addItem("Second", Icons.REFRESH, () -> select(shell, "Second"));
-        drawer.setSelected("First");
+        var drawer = new NavigationDrawer("Title");
+        drawer.select(drawer.addItem("First", Icons.CHECK, () -> select(shell, "First")));
+        drawer.addItem("Second", Icons.REFRESH, () -> select(shell, "Second"));
         shell.setDrawer(drawer);
         return drawer;
     }

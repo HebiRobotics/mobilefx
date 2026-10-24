@@ -8,7 +8,6 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
-import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ObservableBooleanValue;
 import javafx.beans.value.ObservableValue;
@@ -36,7 +35,6 @@ import java.io.UncheckedIOException;
 import java.time.format.FormatStyle;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
@@ -243,23 +241,18 @@ public final class MobileTheme {
     }
 
     /**
-     * IOS or ANDROID, initially {@link MobileOs#family()}
+     * IOS or ANDROID, initially {@link MobileOs#family()}. Picks the stylesheet, also on the phones, e.g. for a preview
+     * of the other platform, and throws for any other value.
      */
-    public static ReadOnlyObjectProperty<MobileOs> platformProperty() {
-        return platform.getReadOnlyProperty();
+    public static ObjectProperty<MobileOs> platformProperty() {
+        return platform;
     }
 
     public static MobileOs getPlatform() {
         return platform.get();
     }
 
-    /**
-     * Picks the stylesheet, also on the phones, e.g. for a preview of the other platform
-     */
     public static void setPlatform(MobileOs value) {
-        if (value != MobileOs.IOS && value != MobileOs.ANDROID) {
-            throw new IllegalArgumentException("no theme for " + value);
-        }
         platform.set(value);
     }
 
@@ -267,10 +260,18 @@ public final class MobileTheme {
         return appearance;
     }
 
+    public static Appearance getAppearance() {
+        return appearance.get();
+    }
+
+    public static void setAppearance(Appearance value) {
+        appearance.set(value);
+    }
+
     /**
      * The system's dark mode for {@link Appearance#SYSTEM} where JavaFX's platform preferences do not
      * have it. The iOS and Android ports of glass report none, so an app on the phones passes the
-     * platform's dark property here (MobileFxPlatform.darkProperty() of mobilefx-host). Takes effect at once.
+     * platform's dark property here (MobileFx.darkProperty() of mobilefx-host). Takes effect at once.
      *
      * @param dark null for JavaFX's own preferences, as on the desktop
      */
@@ -346,6 +347,14 @@ public final class MobileTheme {
         return animations;
     }
 
+    public static Animations getAnimations() {
+        return animations.get();
+    }
+
+    public static void setAnimations(Animations value) {
+        animations.set(value);
+    }
+
     /**
      * STANDARD by default. Sets :motion-standard, :motion-expressive or :motion-views on the root of each scene for
      * the stylesheets' transitions, and through them -mobile-motion-scheme on every node for the skins, which an
@@ -353,6 +362,14 @@ public final class MobileTheme {
      */
     public static ObjectProperty<AndroidMotion> androidMotionProperty() {
         return androidMotion;
+    }
+
+    public static AndroidMotion getAndroidMotion() {
+        return androidMotion.get();
+    }
+
+    public static void setAndroidMotion(AndroidMotion value) {
+        androidMotion.set(value);
     }
 
     /**
@@ -373,7 +390,7 @@ public final class MobileTheme {
     /**
      * The system's reduced motion for {@link Animations#SYSTEM} where JavaFX's platform preferences
      * do not have it, which the iOS and Android ports of glass do not report either
-     * (MobileFxPlatform.reducedMotionProperty() of mobilefx-host). Takes effect at once.
+     * (MobileFx.reducedMotionProperty() of mobilefx-host). Takes effect at once.
      *
      * @param reduced null for JavaFX's own preferences, as on the desktop
      */
@@ -392,7 +409,7 @@ public final class MobileTheme {
 
     /**
      * iOS's Prefer Cross-Fade Transitions, which makes the system's reduced motion {@link Animations#CROSS_FADE} for
-     * {@link Animations#SYSTEM} (MobileFxPlatform.crossFadeProperty() of mobilefx-host). JavaFX has no such
+     * {@link Animations#SYSTEM} (MobileFx.crossFadeProperty() of mobilefx-host). JavaFX has no such
      * preference. Takes effect at once.
      *
      * @param crossFade null for none, as on the desktop
@@ -413,7 +430,7 @@ public final class MobileTheme {
     /**
      * The edges of the scene the system bars and a cutout cover, for a {@link Shell} without its own and the
      * menus on a {@link MobileRoot}, e.g. a ChoiceBox's. Android's screen bounds include the bars
-     * (MobileFxPlatform.safeAreaProperty() of mobilefx-host). Takes effect at once.
+     * (MobileFx.safeAreaProperty() of mobilefx-host). Takes effect at once.
      *
      * @param safeArea [scene px] null for none, as on the desktop
      */
@@ -449,8 +466,8 @@ public final class MobileTheme {
     /**
      * The finger behind the mouse event that is being handled as the system sampled it, for the speed it
      * lifts with, e.g. of a {@link WheelPicker}. JavaFX's events carry no time, and the times their
-     * handlers run at come in bunches while the FX thread is busy (MobileFxPlatform.getTouch() of
-     * mobilefx-host). Takes effect at once.
+     * handlers run at come in bunches while the FX thread is busy (the host's samples, which MobileApplication of
+     * mobilefx-host passes on). Takes effect at once.
      *
      * @param touch asked on the FX thread in a handler of the release, null for the handlers' times, as on
      *              the desktop
@@ -481,102 +498,10 @@ public final class MobileTheme {
     }
 
     /**
-     * What a node's text is typed with, for a software keyboard that offers those keys. It is the keys the user
-     * is offered, not a limit on what the node takes
-     */
-    public enum Keys {
-        /**
-         * No software keyboard, for a node that the app has its own keys for
-         */
-        NONE,
-        TEXT,
-        /**
-         * Without predictions and corrections, the default for a password field
-         */
-        PASSWORD,
-        /**
-         * Digits
-         */
-        NUMBER,
-        /**
-         * Digits and the decimal separator
-         */
-        DECIMAL,
-        /**
-         * Digits, the decimal separator and a sign. iOS has no number pad with a minus, there it is
-         * the numbers page of the full keyboard
-         */
-        SIGNED_DECIMAL,
-        /**
-         * The phone pad, with the number from the contact card offered: iOS's telephone number content type,
-         * Android's phone autofill hint
-         */
-        PHONE,
-        EMAIL,
-        URL,
-        /**
-         * Digits and the separators of a date. On Android the text keyboard, Samsung's date keypad has digits only,
-         * without the separator. iOS has no date pad, there it is the numbers page of the full keyboard
-         */
-        DATE,
-        /**
-         * Digits of a code sent by message, the number pad with the code offered from the message: on iOS the content
-         * type oneTimeCode, on Android the autofill hint smsOTPCode. Hosts that do not know it yet show the text keyboard
-         */
-        ONE_TIME_CODE,
-        /**
-         * Letters and digits without corrections, in upper case, as a code or IBAN
-         */
-        CHARACTERS
-
-        // FxTextInput and mobile_jfx.m know these by their order
-    }
-
-    /**
-     * The software keyboard for the controls whose text is a number, a date or a code, an editable Spinner, a
-     * DatePicker, a OneTimeCodeField and a field with one of the InputMasks, which get the keyboard for text otherwise
-     * (MobileFxPlatform.setKeyboardType of mobilefx-host, which its MobileApplication sets). Read when a skin is
-     * made, so set it before {@link #install} and the first scene.
-     *
-     * @param keyboard gets the control, which is the node that has the focus while its editor is typed in,
-     *                 and its keys, null for text. Null for none, as on the desktop
-     */
-    public static void setSystemKeyboard(BiConsumer<Node, Keys> keyboard) {
-        systemKeyboard = keyboard;
-    }
-
-    static void setKeys(Node node, Keys keys) {
-        if (systemKeyboard != null) {
-            systemKeyboard.accept(node, keys);
-        }
-    }
-
-    /**
-     * A bar over a node's software keyboard with Done, which puts the keyboard down and leaves the focus where it
-     * is. On iOS only, Android's keyboards have their action key. Null for the default: the bar for the keys
-     * without a return key, {@link Keys#NUMBER}, {@link Keys#DECIMAL}, {@link Keys#PHONE} and
-     * {@link Keys#ONE_TIME_CODE}. Takes effect from the next time the node has the focus.
-     */
-    public static void setKeyboardAccessory(Node node, Boolean accessory) {
-        if (accessory != null) {
-            node.getProperties().put(KEYBOARD_ACCESSORY, accessory);
-        } else {
-            node.getProperties().remove(KEYBOARD_ACCESSORY);
-        }
-    }
-
-    /**
-     * The bar over a node's keyboard as set, null for the default
-     */
-    public static Boolean getKeyboardAccessory(Node node) {
-        return node.getProperties().get(KEYBOARD_ACCESSORY) instanceof Boolean set ? set : null;
-    }
-
-    /**
      * The focus for a node with the software keyboard left down until a tap on the node. With Android's
      * motion a sheet, a side sheet and a dialog hand the focus back that way when they close, as Android
-     * leaves the keyboard down under a dismissed sheet (MobileFxPlatform.focusWithoutKeyboard of
-     * mobilefx-host). Takes effect at once.
+     * leaves the keyboard down under a dismissed sheet (the host's, which MobileApplication of
+     * mobilefx-host passes on). Takes effect at once.
      *
      * @param focus gives the node the focus, null for its requestFocus, as on the desktop
      */
@@ -772,7 +697,15 @@ public final class MobileTheme {
 
     private static boolean installed;
     private static boolean fontsLoaded;
-    private static final ReadOnlyObjectWrapper<MobileOs> platform = new ReadOnlyObjectWrapper<>(MobileOs.family());
+    private static final ObjectProperty<MobileOs> platform = new SimpleObjectProperty<>(MobileOs.family()) {
+        @Override
+        public void set(MobileOs value) {
+            if (value != MobileOs.IOS && value != MobileOs.ANDROID) {
+                throw new IllegalArgumentException("no theme for " + value);
+            }
+            super.set(value);
+        }
+    };
     private static final ObjectProperty<Appearance> appearance = new SimpleObjectProperty<>(Appearance.SYSTEM) {
         @Override
         public void set(Appearance value) {
@@ -805,9 +738,7 @@ public final class MobileTheme {
     private static double systemFontScale = 1;
     private static Supplier<TouchSamples> systemTouch;
     private static LongSupplier systemFrameNanos;
-    private static BiConsumer<Node, Keys> systemKeyboard;
     private static Consumer<Node> systemFocusWithoutKeyboard;
-    private static final Object KEYBOARD_ACCESSORY = new Object(); // in a node's properties
     private static BiFunction<FormatStyle, FormatStyle, String> systemDateTimePatterns;
     private static Consumer<Haptic> systemHaptics;
     private static final InvalidationListener systemListener = obs -> followScheme();

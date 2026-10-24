@@ -111,7 +111,7 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     }
 
     // -mobile-motion, from the theme
-    Motion.Style getMotion() {
+    Motion.Scheme getMotion() {
         return motion.get();
     }
 
@@ -137,9 +137,9 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     // in place of the clipped container's own, taller by the inset
     private Rectangle clip;
     private final List<T> below = new ArrayList<>();
-    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
 
-    private static final CssMetaData<ScrollingVirtualFlow<?>, Motion.Style> MOTION = Motion.styleMetaData(flow -> flow.motion);
+    private static final CssMetaData<ScrollingVirtualFlow<?>, Motion.Scheme> MOTION = Motion.styleMetaData(flow -> flow.motion);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {

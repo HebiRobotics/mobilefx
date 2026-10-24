@@ -47,29 +47,28 @@ public final class MobileFxApplication extends Application {
 
     // a desktop's come from JavaFX, its color scheme too
     private static void setSystemSettings() {
-        MobileTheme.setSystemDark(MobileFxPlatform.darkProperty());
+        MobileTheme.setSystemDark(MobileFx.darkProperty());
         MobileTheme.setSystemAppearance(appearance -> MobilePlatform.setAppearance(MobilePlatform.Appearance.valueOf(appearance.name())));
-        MobileTheme.setSystemReducedMotion(MobileFxPlatform.reducedMotionProperty());
-        MobileTheme.setSystemCrossFade(MobileFxPlatform.crossFadeProperty());
-        MobileTheme.setSystemSafeArea(MobileFxPlatform.safeAreaProperty());
+        MobileTheme.setSystemReducedMotion(MobileFx.reducedMotionProperty());
+        MobileTheme.setSystemCrossFade(MobileFx.crossFadeProperty());
+        MobileTheme.setSystemSafeArea(MobileFx.safeAreaProperty());
         MobileTheme.setSystemTouch(() -> {
-            var touch = MobileFxPlatform.getTouch();
+            var touch = HostBridge.getTouch();
             return new TouchSamples(touch.liftNanos(), touch.nanos(), touch.x(), touch.y());
         });
         if (MobilePlatform.isIos()) {
-            MobileTheme.setSystemFrameNanos(MobileFxPlatform::getFrameNanos);
+            MobileTheme.setSystemFrameNanos(HostBridge::getFrameNanos);
         }
-        MobileTheme.setSystemKeyboard(MobileFxPlatform::setKeyboardType);
-        MobileTheme.setSystemFocusWithoutKeyboard(MobileFxPlatform::focusWithoutKeyboard);
+        MobileTheme.setSystemFocusWithoutKeyboard(HostBridge::focusWithoutKeyboard);
         MobileTheme.setSystemDateTimePatterns(MobilePlatform::getDateTimePattern);
         MobileTheme.setSystemHaptics(kind -> MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name())));
     }
 
     private static void forward(MobileRoot root) {
-        MobileFxPlatform.keyboardProperty().addListener((obs, old, keyboard) ->
-                root.setKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve()));
-        MobileFxPlatform.setBackHandler(() -> app.back(root));
-        MobileFxPlatform.appStateProperty().addListener((obs, old, state) -> changed(old, state));
+        MobileFx.keyboardProperty().addListener((obs, old, keyboard) ->
+                root.applyKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve()));
+        MobileFx.setBackHandler(() -> app.back(root));
+        MobileFx.appStateProperty().addListener((obs, old, state) -> changed(old, state));
     }
 
     // The desktop's system back, ahead of the Escape of the root and the shell, which go back without the app.

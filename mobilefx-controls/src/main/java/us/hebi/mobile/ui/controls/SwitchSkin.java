@@ -186,7 +186,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         var control = getSkinnable();
         boolean before = control.isSelected();
         control.fire();
-        if (control.isSelected() != before && getMotion() == Motion.Style.IOS) {
+        if (control.isSelected() != before && getMotion() == Motion.Scheme.IOS) {
             MobileTheme.haptic(control.isSelected() ? MobileTheme.Haptic.TOGGLE_ON : MobileTheme.Haptic.TOGGLE_OFF);
         }
     }

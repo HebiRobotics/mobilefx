@@ -584,7 +584,7 @@ public class Scrolling {
             }
         }
         // [px/s] of the content, positive when scrolling down
-        double velocity = -finger.lift(nanoTime.getAsLong(), android ? Motion.Style.ANDROID : Motion.Style.IOS);
+        double velocity = -finger.lift(nanoTime.getAsLong(), android ? Motion.Scheme.ANDROID : Motion.Scheme.IOS);
         if (letGo(velocity)) {
             return;
         }
@@ -787,7 +787,7 @@ public class Scrolling {
     // the stretch or the rubber band as the theme has it now, a press on content that is still past an edge keeps its own
     private void followTheme() {
         var motion = target.motion();
-        boolean stretches = motion != null ? motion == Motion.Style.ANDROID : MobileTheme.getPlatform() == MobileOs.ANDROID;
+        boolean stretches = motion != null ? motion == Motion.Scheme.ANDROID : MobileTheme.getPlatform() == MobileOs.ANDROID;
         if (stretches == android || overscroll != 0) {
             return;
         }
@@ -1265,7 +1265,7 @@ public class Scrolling {
         Node overscrolled();
 
         // -mobile-motion from the theme's skin, null without one
-        Motion.Style motion();
+        Motion.Scheme motion();
 
         void dispose();
 
@@ -1337,7 +1337,7 @@ public class Scrolling {
         }
 
         @Override
-        public Motion.Style motion() {
+        public Motion.Scheme motion() {
             return scroll.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getMotion() : null;
         }
 
@@ -1428,7 +1428,7 @@ public class Scrolling {
         }
 
         @Override
-        public Motion.Style motion() {
+        public Motion.Scheme motion() {
             return flow.getMotion();
         }
 
@@ -1488,7 +1488,7 @@ public class Scrolling {
 
         // the theme's, a menu has no skin
         @Override
-        public Motion.Style motion() {
+        public Motion.Scheme motion() {
             return null;
         }
 

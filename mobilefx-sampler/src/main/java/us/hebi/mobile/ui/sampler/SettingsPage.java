@@ -20,7 +20,7 @@ import us.hebi.mobile.ui.controls.Shell;
 import us.hebi.mobile.ui.controls.Switch;
 import us.hebi.mobile.ui.controls.TextRole;
 import us.hebi.mobile.ui.controls.TopAppBar;
-import us.hebi.mobile.ui.host.MobileFxPlatform;
+import us.hebi.mobile.ui.host.MobileFx;
 import us.hebi.mobile.ui.sampler.SamplerPages.SamplerPage;
 
 import java.util.Arrays;
@@ -70,7 +70,7 @@ final class SettingsPage extends Page {
         }, property));
         var row = new ListItem();
         row.setTitle(title);
-        row.getTrailing().add(value);
+        row.setTrailing(value);
         row.setOnAction(event -> {
             var sheet = new BottomSheet(title);
             for (int i = 0; i < values.size(); i++) {
@@ -87,10 +87,10 @@ final class SettingsPage extends Page {
 
     private static ListItem frameCounter() {
         var on = new Switch();
-        on.selectedProperty().bindBidirectional(MobileFxPlatform.frameCounterProperty());
+        on.selectedProperty().bindBidirectional(MobileFx.frameCounterProperty());
         var row = new ListItem(false);
         row.setTitle("Frame counter");
-        row.getTrailing().add(on);
+        row.setTrailing(on);
         return row;
     }
 

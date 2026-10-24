@@ -104,7 +104,7 @@ public class ListItemTest {
                 var row = row("Module", null);
                 row.setAccessory(ListItem.Accessory.DETAIL);
                 row.gestures().onTap(taps::incrementAndGet);
-                row.onDetail(details::incrementAndGet);
+                row.setOnDetail(event -> details.incrementAndGet());
                 layOut(platform, row);
                 var info = accessory(row).lookup(".icon-button");
                 assertEquals(platform == MobileOs.IOS ? 53 : 56, row.getHeight(), 0.5, platform.name() + " keeps the row's height");

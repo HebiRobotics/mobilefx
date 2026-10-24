@@ -8,12 +8,15 @@ import javafx.animation.ScaleTransition;
 import javafx.beans.DefaultProperty;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.ListChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
+import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
@@ -40,8 +43,9 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * A DialogPane over a scrim inside the scene, instead of the window that Dialog and Alert open, so
- * it moves like the platform's alert and stays inside the app's bounds on the phones. A button
+ * SceneDialog as UIAlertController's alert and Material 3's basic dialog: a DialogPane over a scrim inside the
+ * scene, instead of the window that Dialog and Alert open, so it moves like the platform's alert and stays inside
+ * the app's bounds on the phones. A button
  * closes it with its ButtonType, back or Escape through {@link MobileRoot#back} with the cancel button's or
  * null without one, and on Android also a tap on the scrim, both unless it is not cancelable. It takes
  * the focus, on iOS with its first text field, which goes back to the node that had it before the show, or to
@@ -55,7 +59,7 @@ import java.util.function.Consumer;
  * @since 12 Oct 2026
  */
 @DefaultProperty("dialogPane")
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class SceneDialog extends StackPane {
 
     public SceneDialog() {
@@ -69,9 +73,15 @@ public class SceneDialog extends StackPane {
     private SceneDialog(DialogPane pane, Dialog<?> dialog) {
         this.dialog = dialog;
         getStyleClass().add("scene-dialog");
+        parentProperty().addListener((obs, old, parent) -> {
+            updateShowing();
+            if (parent == null && !replacing) {
+                hidden();
+            }
+        });
         scrim.getStyleClass().add("scrim");
         Gestures.area(scrim).onTap(() -> {
-            if (motion.get() == Motion.Style.ANDROID) {
+            if (motion.get() == Motion.Scheme.ANDROID) {
                 cancel();
             }
         });
@@ -104,11 +114,19 @@ public class SceneDialog extends StackPane {
     }
 
     /**
-     * A message with buttons, like an Alert without a graphic
+     * Shows a message with buttons, like an Alert without a graphic, for a message whose buttons need no answer. OK
+     * without any.
      *
      * @param title null for none
      */
-    public static SceneDialog message(String title, String message, ButtonType... buttons) {
+    public static SceneDialog message(Node from, String title, String message, ButtonType... buttons) {
+        var dialog = build(title, message, buttons.length == 0 ? new ButtonType[]{ButtonType.OK} : buttons);
+        dialog.show(from);
+        return dialog;
+    }
+
+    // a message with buttons, not shown yet
+    static SceneDialog build(String title, String message, ButtonType... buttons) {
         var pane = new DialogPane();
         pane.setHeaderText(title);
         pane.setContentText(message);
@@ -152,7 +170,7 @@ public class SceneDialog extends StackPane {
      * @param title null for none
      */
     public static SceneDialog confirm(Node from, String title, String text, Runnable onOk) {
-        var dialog = message(title, text, ButtonType.OK, ButtonType.CANCEL);
+        var dialog = build(title, text, ButtonType.OK, ButtonType.CANCEL);
         dialog.show(from, result -> {
             if (result == ButtonType.OK) {
                 onOk.run();
@@ -173,7 +191,7 @@ public class SceneDialog extends StackPane {
             buttons.add(new ButtonType(choice, ButtonBar.ButtonData.OTHER));
         }
         buttons.add(ButtonType.CANCEL);
-        var dialog = message(title, null, buttons.toArray(ButtonType[]::new));
+        var dialog = build(title, null, buttons.toArray(ButtonType[]::new));
         dialog.show(from, result -> {
             int index = buttons.indexOf(result);
             if (index >= 0 && index < choices.size()) {
@@ -238,6 +256,13 @@ public class SceneDialog extends StackPane {
     }
 
     /**
+     * Shows it as {@link #show(Node, Consumer)} does without a result, for a dialog whose buttons act themselves
+     */
+    public void show(Node from) {
+        show(from, null);
+    }
+
+    /**
      * Shows it on the dialog layer of the {@link MobileRoot} above the node, replacing a dialog that shows
      * there already. Without a root above the node it throws.
      *
@@ -248,6 +273,8 @@ public class SceneDialog extends StackPane {
     public void show(Node from, Consumer<ButtonType> onResult) {
         var host = MobileRoot.host(MobileRoot.Layer.DIALOG, from);
         var overlays = host.children();
+        // a dialog shown again leaves its layer here and is back at once
+        replacing = true;
         for (var node : host.snapshot()) {
             if (node instanceof SceneDialog previous) {
                 // its caller learns that it went without a choice, or the choice of one on its way out
@@ -262,6 +289,8 @@ public class SceneDialog extends StackPane {
             }
         }
         closing = false;
+        replacing = false;
+        updateShowing();
         this.onResult = onResult;
         focusBefore = MobileRoot.focusOwner(host);
         host.show(this);
@@ -272,7 +301,7 @@ public class SceneDialog extends StackPane {
         pane.setVisible(true);
         stopMotion();
         if (Motion.isOn(this)) {
-            if (motion.get() == Motion.Style.ANDROID) {
+            if (motion.get() == Motion.Scheme.ANDROID) {
                 var scale = new ScaleTransition(Motion.DIALOG_IN, pane);
                 scale.setFromX(MATERIAL_FROM);
                 scale.setFromY(MATERIAL_FROM);
@@ -298,7 +327,7 @@ public class SceneDialog extends StackPane {
             return;
         }
         // UIAlertController's first text field, so that the keyboard rises with the alert
-        var field = motion.get() == Motion.Style.IOS ? pane.lookup(".text-input") : null;
+        var field = motion.get() == Motion.Scheme.IOS ? pane.lookup(".text-input") : null;
         // also without a default button, a text field under the scrim would keep its keyboard up
         var button = defaultButton();
         (field != null ? field : button != null ? button : pane).requestFocus();
@@ -343,6 +372,7 @@ public class SceneDialog extends StackPane {
             return;
         }
         closing = true;
+        updateShowing();
         closingWith = result;
         stopMotion();
         Runnable done = () -> {
@@ -357,7 +387,7 @@ public class SceneDialog extends StackPane {
             done.run();
             return;
         }
-        if (motion.get() == Motion.Style.ANDROID) {
+        if (motion.get() == Motion.Scheme.ANDROID) {
             playMotion(new ParallelTransition(fade(scrim, 1, 0, Motion.DIALOG_OUT), fade(pane, 1, 0, Motion.DIALOG_OUT)));
         } else {
             current = spring(1, 0, 1);
@@ -368,8 +398,40 @@ public class SceneDialog extends StackPane {
     /**
      * False once it closes, also while it leaves
      */
-    public boolean isShowing() {
+    public final boolean isShowing() {
         return getParent() instanceof MobileRoot.LayerRegion && !closing;
+    }
+
+    /**
+     * Follows {@link #isShowing()}
+     */
+    public final ReadOnlyBooleanProperty showingProperty() {
+        return showing.getReadOnlyProperty();
+    }
+
+    /**
+     * Called once it has gone, after its exit motion
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
+        return onHidden;
+    }
+
+    public final EventHandler<ActionEvent> getOnHidden() {
+        return onHidden.get();
+    }
+
+    public final void setOnHidden(EventHandler<ActionEvent> handler) {
+        onHidden.set(handler);
+    }
+
+    private void updateShowing() {
+        showing.set(isShowing());
+    }
+
+    private void hidden() {
+        if (getOnHidden() != null) {
+            getOnHidden().handle(new ActionEvent(this, null));
+        }
     }
 
     // the header, else Compose's pane title of an AlertDialog
@@ -457,7 +519,7 @@ public class SceneDialog extends StackPane {
     // MaterialAlertDialog without a field of its own leaves the keyboard up over a focused field and typing goes
     // on after it (S20), so the focus stays where it is. UIKit's alert takes the keyboard down until it closed.
     private boolean leavesKeyboard() {
-        return motion.get() == Motion.Style.ANDROID && focusBefore instanceof TextInputControl
+        return motion.get() == Motion.Scheme.ANDROID && focusBefore instanceof TextInputControl
                 && pane.lookupAll(".text-input").isEmpty();
     }
 
@@ -528,7 +590,7 @@ public class SceneDialog extends StackPane {
     private final ListChangeListener<ButtonType> buttonsChanged = change -> closeOnButtons();
     private final Region scrim = new Region();
     private final BooleanProperty cancelable = new SimpleBooleanProperty(this, "cancelable", true);
-    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private Consumer<ButtonType> onResult;
     // the scene's focus owner when it was shown, until it closes, also for the tests
     Node focusBefore;
@@ -537,6 +599,9 @@ public class SceneDialog extends StackPane {
     // on the way in or out, also for the tests
     Animation current;
     private boolean closing;
+    private boolean replacing;
+    private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing");
+    private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
     private ButtonType closingWith;
 
     // the pane's scale as it comes in, measured on UIAlertController and on MaterialAlertDialog (Material 1.13)
@@ -546,7 +611,7 @@ public class SceneDialog extends StackPane {
     private static final double PRECISION = 0.002;
     // between a prompt's message and its field
     private static final double SPACING = 8;
-    private static final CssMetaData<SceneDialog, Motion.Style> MOTION = Motion.styleMetaData(dialog -> dialog.motion);
+    private static final CssMetaData<SceneDialog, Motion.Scheme> MOTION = Motion.styleMetaData(dialog -> dialog.motion);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {

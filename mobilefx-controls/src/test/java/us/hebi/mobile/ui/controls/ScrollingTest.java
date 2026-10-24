@@ -184,7 +184,7 @@ public class ScrollingTest {
             button.setOnAction(event -> fired[0]++);
             var buttonRow = new ListItem(false);
             buttonRow.setTitle("Button row");
-            buttonRow.getTrailing().add(button);
+            buttonRow.setTrailing(button);
             var rows = new VBox(row, buttonRow);
             for (int i = 0; i < 40; i++) {
                 rows.getChildren().add(new ListItem());
@@ -332,7 +332,7 @@ public class ScrollingTest {
             var spinner = new Spinner<Integer>(0, 10, 3);
             var row = new ListItem();
             var inRow = new CheckBox();
-            row.getTrailing().add(inRow);
+            row.setTrailing(inRow);
             var area = new TextArea("Area");
             var scroll = page(MobileOs.IOS, new Button("Button"), new ToggleButton("Toggle"), new CheckBox("Check"),
                     new RadioButton("Radio"), new MenuButton("Menu"), new FilterChip("Chip"), new Switch(), segments, spinner, new TextField("Field"), new PasswordField(), row, area,

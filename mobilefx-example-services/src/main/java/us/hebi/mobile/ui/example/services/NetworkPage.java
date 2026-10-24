@@ -4,7 +4,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
-import us.hebi.mobile.network.MobileNetwork;
+import us.hebi.mobile.network.MobileSockets;
 
 import java.io.IOException;
 import java.net.DatagramSocket;
@@ -23,12 +23,12 @@ class NetworkPage extends VBox {
         super(24);
         Button acquire = new Button("Take lock");
         acquire.setOnAction(event -> {
-            MobileNetwork.setMulticastEnabled(true);
+            MobileSockets.setMulticastEnabled(true);
             say("multicast lock taken");
         });
         Button release = new Button("Release lock");
         release.setOnAction(event -> {
-            MobileNetwork.setMulticastEnabled(false);
+            MobileSockets.setMulticastEnabled(false);
             say("multicast lock released");
         });
 
@@ -58,7 +58,7 @@ class NetworkPage extends VBox {
         int before = socket.getReceiveBufferSize();
         socket.setReceiveBufferSize(BUFFER_BYTES);
         int jdk = socket.getReceiveBufferSize();
-        int granted = MobileNetwork.setReceiveBufferSize(socket, BUFFER_BYTES);
+        int granted = MobileSockets.setReceiveBufferSize(socket, BUFFER_BYTES);
         return "buffer " + before / 1024 + " KB, asked for " + BUFFER_BYTES / 1024 + " KB, the JDK set " + jdk / 1024
                 + " KB, the module " + granted / 1024 + " KB";
     }

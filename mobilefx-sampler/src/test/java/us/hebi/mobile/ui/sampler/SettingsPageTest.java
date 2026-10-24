@@ -21,7 +21,7 @@ import us.hebi.mobile.ui.controls.MobileTheme.Animations;
 import us.hebi.mobile.ui.controls.MobileTheme.Appearance;
 import us.hebi.mobile.ui.controls.Shell;
 import us.hebi.mobile.ui.controls.Switch;
-import us.hebi.mobile.ui.host.MobileFxPlatform;
+import us.hebi.mobile.ui.host.MobileFx;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -57,7 +57,7 @@ public class SettingsPageTest {
             MobileTheme.androidMotionProperty().set(AndroidMotion.STANDARD);
             MobileTheme.setAccent(null);
             MobileTheme.setPlatform(MobileOs.IOS);
-            MobileFxPlatform.frameCounterProperty().set(false);
+            MobileFx.frameCounterProperty().set(false);
             Application.setUserAgentStylesheet(null);
         });
     }
@@ -91,11 +91,11 @@ public class SettingsPageTest {
             assertEquals(AndroidMotion.EXPRESSIVE, FxPlatform.runAndWait(() -> MobileTheme.androidMotionProperty().get()), start.name());
             FxPlatform.runAndWait(() -> {
                 assertEquals(List.of(text(other), "Dark", "Field Orange", "Off", "Expressive"), values(rows), start + " the values moved");
-                var frameCounter = (Switch) row(rows, "Frame counter").getTrailing().getFirst();
+                var frameCounter = (Switch) row(rows, "Frame counter").getTrailing();
                 frameCounter.fire();
-                assertTrue(MobileFxPlatform.frameCounterProperty().get(), start.name());
+                assertTrue(MobileFx.frameCounterProperty().get(), start.name());
                 // from elsewhere, e.g. the smoke hook or the detail page's platform button
-                MobileFxPlatform.frameCounterProperty().set(false);
+                MobileFx.frameCounterProperty().set(false);
                 MobileTheme.appearanceProperty().set(Appearance.LIGHT);
                 MobileTheme.animationsProperty().set(Animations.FULL);
                 MobileTheme.androidMotionProperty().set(AndroidMotion.STANDARD);
@@ -216,7 +216,7 @@ public class SettingsPageTest {
     private static List<String> values(VBox rows) {
         var values = new ArrayList<String>();
         for (ListItem row : items(rows)) {
-            if (!row.getTrailing().isEmpty() && row.getTrailing().getFirst() instanceof Label value) {
+            if (row.getTrailing() instanceof Label value) {
                 values.add(value.getText());
             }
         }

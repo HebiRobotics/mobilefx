@@ -9,7 +9,7 @@ import java.util.Locale;
  * <p>
  * Code that asks which phone it is has four calls for four questions. {@code MobileTheme.getPlatform()} is the theme,
  * for words, icons and which native behavior the look follows, and changes with a live switch. {@code -mobile-motion}
- * ({@code Motion.Style}) is the same per node, so a subtree can move the other way. {@code current()} is the real
+ * ({@code Motion.Scheme}) is the same per node, so a subtree can move the other way. {@code current()} is the real
  * system and never follows a switch, for what the OS does, such as handing over touch samples uncoalesced.
  * {@code MobilePlatform.isIos()} of the host is that question in code that never runs on the desktop.
  *

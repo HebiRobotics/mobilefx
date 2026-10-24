@@ -20,10 +20,9 @@ import javafx.util.Duration;
 import java.util.function.BooleanSupplier;
 
 /**
- * Pulling a list down past its top shows a refresh indicator, letting go past the threshold
- * refreshes. The indicator follows the finger at half its speed, and with -mobile-motion ios so does
- * the list, as under a UIRefreshControl. With android the list stays and the indicator comes down
- * over it, as in a SwipeRefreshLayout. Put it on the page's own scroll: nested in another vertical scroller it pulls on
+ * PullToRefresh as UIRefreshControl and SwipeRefreshLayout: pulling a list down past its top shows a refresh
+ * indicator, letting go past the threshold refreshes. The indicator follows the finger at half its speed, and with
+ * -mobile-motion ios so does the list. With android the list stays and the indicator comes down over it. Put it on the page's own scroll: nested in another vertical scroller it pulls on
  * Android only with the outer one at its top and on iOS never, as natively.
  *
  * @author Florian Enner
@@ -133,10 +132,8 @@ public class PullToRefresh implements Scrolling.Pull {
         }
     }
 
-    /**
-     * Shows the indicator turning as after a pull, for a refresh that the page started itself
-     */
-    public void spin() {
+    // the indicator turning as after a pull, for a refresh that the page started itself
+    void spin() {
         // holds at the threshold while the indicator turns at least once, then everything slides back
         motion.stop();
         showSpokes(1);
@@ -213,8 +210,8 @@ public class PullToRefresh implements Scrolling.Pull {
     // How far the list goes for an indicator this far down: with it under a UIRefreshControl, nowhere in a
     // SwipeRefreshLayout. By the theme's skin of the scroll pane, without one by the platform.
     private double listShift(double offset) {
-        Motion.Style style = scroll.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getMotion() : null;
-        boolean overlay = style != null ? style == Motion.Style.ANDROID : MobileTheme.getPlatform() == MobileOs.ANDROID;
+        Motion.Scheme style = scroll.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getMotion() : null;
+        boolean overlay = style != null ? style == Motion.Scheme.ANDROID : MobileTheme.getPlatform() == MobileOs.ANDROID;
         return overlay ? 0 : offset;
     }
 
@@ -249,6 +246,6 @@ public class PullToRefresh implements Scrolling.Pull {
     private static final Duration SETTLE = Motion.MEDIUM;
     private static final Duration SPIN = Duration.millis(500);
     // from letting go past the threshold until the indicator is back, if the refresh is not busy longer
-    public static final Duration REFRESH_DURATION = SETTLE.add(SPIN).add(SETTLE);
+    static final Duration REFRESH_DURATION = SETTLE.add(SPIN).add(SETTLE);
 
 }

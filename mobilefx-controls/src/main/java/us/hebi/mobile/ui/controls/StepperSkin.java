@@ -40,7 +40,7 @@ import java.util.function.LongSupplier;
  * so the keyboard of an editable spinner stays down. A button is disabled while the value sits at
  * its bound and does not wrap around, for the value factories with a known range.
  * The spinner gets :editable while its value can be typed, and asks for the keys of a number
- * ({@link MobileTheme#setSystemKeyboard}), whose characters are all that its editor takes
+ * ({@link InputTraits#setKeyboard}), whose characters are all that its editor takes
  * unless the app gave it a formatter.
  *
  * @author Florian Enner
@@ -232,7 +232,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
     }
 
     private boolean isMaterial() {
-        return motion.get() == Motion.Style.ANDROID;
+        return motion.get() == Motion.Scheme.ANDROID;
     }
 
     private static long nanos(Duration duration) {
@@ -248,11 +248,11 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
 
     // the keys that the factory's own converter reads and no other characters, a list's items are text
     private void updateKeys() {
-        MobileTheme.setKeys(getSkinnable(), switch (getSkinnable().getValueFactory()) {
+        InputTraits.setKeyboard(getSkinnable(), switch (getSkinnable().getValueFactory()) {
             case SpinnerValueFactory.IntegerSpinnerValueFactory integers ->
-                    integers.getMin() < 0 ? MobileTheme.Keys.SIGNED_DECIMAL : MobileTheme.Keys.NUMBER;
+                    integers.getMin() < 0 ? InputTraits.Keys.SIGNED_DECIMAL : InputTraits.Keys.NUMBER;
             case SpinnerValueFactory.DoubleSpinnerValueFactory doubles ->
-                    doubles.getMin() < 0 ? MobileTheme.Keys.SIGNED_DECIMAL : MobileTheme.Keys.DECIMAL;
+                    doubles.getMin() < 0 ? InputTraits.Keys.SIGNED_DECIMAL : InputTraits.Keys.DECIMAL;
             case null, default -> null;
         });
         numbers.update();
@@ -303,7 +303,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
         getSkinnable().requestLayout();
     };
     private SpinnerValueFactory<T> watched;
-    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     // [px] between the value and the decrement button, where the value is outside the buttons' box
     private final StyleableDoubleProperty gap = new SimpleStyleableDoubleProperty(GAP, this, "valueGap", 0.0) {
         @Override
@@ -329,7 +329,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
     private int repeats;
 
     private static final PseudoClass EDITABLE = PseudoClass.getPseudoClass("editable");
-    private static final CssMetaData<Spinner<?>, Motion.Style> MOTION = Motion.styleMetaData(
+    private static final CssMetaData<Spinner<?>, Motion.Scheme> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof StepperSkin<?> skin ? skin.motion : null);
     private static final CssMetaData<Spinner<?>, Number> GAP = new CssMetaData<>("-mobile-value-gap",
             StyleConverter.getSizeConverter(), 0.0) {

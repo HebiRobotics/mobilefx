@@ -27,14 +27,14 @@ import java.util.List;
  * OneTimeCodeField: a box per digit ("box", :filled once it has one, :current where the next goes) of a code sent by
  * message, as the six boxes of Apple's two-factor sign-in; neither UIKit nor Compose ships one. The boxes show one
  * text field over them, so typing, pasting and the system keyboard work as in any field: the keyboard is the number
- * pad with the one-time code that iOS and Android offer from a message ({@link MobileTheme.Keys#ONE_TIME_CODE}),
+ * pad with the one-time code that iOS and Android offer from a message ({@link InputTraits.Keys#ONE_TIME_CODE}),
  * a digit goes after the last one, backspace takes the last one, and a whole code pasted or filled in replaces the
  * digits there. A filled field calls {@link #onCompleteProperty}, and :invalid marks a wrong code until the next edit.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class OneTimeCodeField extends Region {
 
     public OneTimeCodeField() {
@@ -57,7 +57,7 @@ public class OneTimeCodeField extends Region {
         });
         field.focusedProperty().addListener(obs -> update());
         field.skinProperty().addListener(obs -> blinkWithTheField());
-        MobileTheme.setKeys(field, MobileTheme.Keys.ONE_TIME_CODE);
+        InputTraits.setKeyboard(field, InputTraits.Keys.ONE_TIME_CODE);
         getChildren().addAll(boxes, caret, field);
         layoutBoxes();
     }

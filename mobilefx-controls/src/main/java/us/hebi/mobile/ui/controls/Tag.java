@@ -7,20 +7,20 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * Badge, an invented control that neither platform ships: a short status label in a tinted box, e.g. a
+ * Tag, an invented control that neither platform ships: a short status label in a tinted box, e.g. a
  * temperature warning in a device row. Material 3's badge is the dot or count on an icon instead
  *
  * @author Florian Enner
  * @since 07 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
-public class Badge extends Label {
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+public class Tag extends Label {
 
-    @Reachable(condition = MobileFXML.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum Kind {OK, WARNING, ERROR, MUTED}
 
-    public Badge() {
-        getStyleClass().addAll("badge", TextRole.BADGE.getStyleClass());
+    public Tag() {
+        getStyleClass().addAll("tag", TextRole.BADGE.getStyleClass());
         kind.addListener((obs, old, value) -> {
             if (old != null) {
                 getStyleClass().remove(old.name().toLowerCase());
@@ -31,7 +31,7 @@ public class Badge extends Label {
         });
     }
 
-    public Badge(Kind kind, String text) {
+    public Tag(Kind kind, String text) {
         this();
         setText(text);
         setKind(kind);

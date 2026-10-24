@@ -7,7 +7,7 @@ import javafx.scene.control.TextInputControl;
  * A node's text as the software keyboard edits it. The keyboard works on a copy with its
  * predictions, corrections and compositions, so it has to know the text and the selection and
  * hear of what changes them. JavaFX's text controls have one by themselves, a node with its own
- * text model gets one with MobileFxPlatform.setEditableText. Offsets count chars, FX thread only.
+ * text model puts one in its properties under EditableText.class. Offsets count chars, FX thread only.
  *
  * @author Florian Enner
  * @since 11 Oct 2026

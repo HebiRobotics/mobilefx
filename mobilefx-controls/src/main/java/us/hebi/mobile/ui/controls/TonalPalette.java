@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package us.hebi.mobile.ui.controls.color;
+package us.hebi.mobile.ui.controls;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -24,7 +24,7 @@ import java.util.Map;
  *
  * <p>TonalPalette is intended for use in a single thread due to its stateful caching.
  */
-public final class TonalPalette {
+final class TonalPalette {
   Map<Integer, Integer> cache;
   Hct keyColor;
   double hue;

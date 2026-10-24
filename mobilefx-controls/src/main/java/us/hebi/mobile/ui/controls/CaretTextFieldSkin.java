@@ -100,14 +100,14 @@ public class CaretTextFieldSkin extends TextFieldSkin {
     private final SelectionHandles handles;
     private final TextTouch touch;
     private final PredictionPaint prediction;
-    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private final StyleableBooleanProperty handlesCross = TextTouch.crossProperty(this, HANDLES_CROSS);
     private final BooleanProperty revealed = new SimpleBooleanProperty();
     private final SetChangeListener<PseudoClass> revealListener = change -> revealed.set(change.getSet().contains(REVEALED));
 
     private static final String DOT = "\u2022";
     static final PseudoClass REVEALED = PseudoClass.getPseudoClass("revealed");
-    private static final CssMetaData<TextField, Motion.Style> MOTION = Motion.styleMetaData(
+    private static final CssMetaData<TextField, Motion.Scheme> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof CaretTextFieldSkin skin ? skin.motion : null);
     private static final CssMetaData<TextField, Boolean> HANDLES_CROSS = TextTouch.crossMetaData(
             control -> control.getSkin() instanceof CaretTextFieldSkin skin ? skin.handlesCross : null);

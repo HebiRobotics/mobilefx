@@ -57,12 +57,12 @@ final class SelectionHandles {
      * The handles of the text under the skin's nodes, or null while there is none yet: TextAreaSkin's
      * comes with the skin of its scroll pane
      */
-    static SelectionHandles find(TextInputControl control, List<Node> skinNodes, ObservableValue<Motion.Style> motion) {
+    static SelectionHandles find(TextInputControl control, List<Node> skinNodes, ObservableValue<Motion.Scheme> motion) {
         Text text = findText(skinNodes);
         return text == null ? null : new SelectionHandles(control, text, motion);
     }
 
-    private SelectionHandles(TextInputControl control, Text text, ObservableValue<Motion.Style> motion) {
+    private SelectionHandles(TextInputControl control, Text text, ObservableValue<Motion.Scheme> motion) {
         this.control = control;
         this.text = text;
         this.motion = motion;
@@ -141,7 +141,7 @@ final class SelectionHandles {
         var selection = control.getSelection();
         boolean shown = control.getScene() != null && control.isFocused() && !control.isDisabled() && (displayed == null || displayed.get());
         boolean ranged = shown && !held && selection.getLength() > 0;
-        boolean material = motion.getValue() == Motion.Style.ANDROID;
+        boolean material = motion.getValue() == Motion.Scheme.ANDROID;
         host(shown ? MobileRoot.of(control) : null);
         // read, or the property tells of no further move
         control.getLocalToSceneTransform();
@@ -675,7 +675,7 @@ final class SelectionHandles {
 
     private final TextInputControl control;
     private final Text text;
-    private final ObservableValue<Motion.Style> motion;
+    private final ObservableValue<Motion.Scheme> motion;
     private final ObservableBooleanValue displayed;
     private final List<Node> moving;
     private final Node highlight;

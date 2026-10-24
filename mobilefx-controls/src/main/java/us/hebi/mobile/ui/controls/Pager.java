@@ -31,7 +31,7 @@ import java.util.Collection;
  * @since 18 Oct 2026
  */
 @DefaultProperty("pages")
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class Pager extends Control {
 
     public Pager() {
@@ -39,8 +39,8 @@ public class Pager extends Control {
         setAccessibleRole(AccessibleRole.SCROLL_PANE);
         pages.addListener((InvalidationListener) obs -> {
             pageCount.set(pages.size());
-            if (!currentPage.isBound()) {
-                setCurrentPage(getCurrentPage());
+            if (!selectedIndex.isBound()) {
+                setSelectedIndex(getSelectedIndex());
             }
         });
     }
@@ -59,19 +59,23 @@ public class Pager extends Control {
 
     /**
      * The page on screen from 0, which changes as a drag comes to rest on another one. Setting it moves there as a
-     * swipe would, clamped to the pages, so {@code setCurrentPage(getCurrentPage() + 1)} stops at the last one. Set
+     * swipe would, clamped to the pages, so {@code setSelectedIndex(getSelectedIndex() + 1)} stops at the last one. Set
      * before there are pages it clamps as they come.
      */
-    public final IntegerProperty currentPageProperty() {
-        return currentPage;
+    public final IntegerProperty selectedIndexProperty() {
+        return selectedIndex;
     }
 
-    public final int getCurrentPage() {
-        return currentPage.get();
+    public final int getSelectedIndex() {
+        return selectedIndex.get();
     }
 
-    public final void setCurrentPage(int value) {
-        currentPage.set(value);
+    public final void setSelectedIndex(int value) {
+        selectedIndex.set(value);
+    }
+
+    public void select(int index) {
+        setSelectedIndex(index);
     }
 
     /**
@@ -87,7 +91,7 @@ public class Pager extends Control {
 
     /**
      * Whether a finger drags the pages, as Compose's userScrollEnabled. Off, the pages move only by
-     * {@link #setCurrentPage}, e.g. for content that takes sideways drags itself.
+     * {@link #setSelectedIndex}, e.g. for content that takes sideways drags itself.
      */
     public final BooleanProperty pannableProperty() {
         return pannable;
@@ -104,7 +108,7 @@ public class Pager extends Control {
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.VALUE_STRING) {
-            return pages.isEmpty() ? "" : Strings.format("page.position", getCurrentPage() + 1, pages.size());
+            return pages.isEmpty() ? "" : Strings.format("page.position", getSelectedIndex() + 1, pages.size());
         }
         return super.queryAccessibleAttribute(attribute, parameters);
     }
@@ -115,7 +119,7 @@ public class Pager extends Control {
             case INCREMENT, DECREMENT -> {
                 if (!pages.isEmpty()) {
                     int step = action == AccessibleAction.INCREMENT ? 1 : -1;
-                    setCurrentPage(Math.max(0, Math.min(pages.size() - 1, getCurrentPage() + step)));
+                    setSelectedIndex(Math.max(0, Math.min(pages.size() - 1, getSelectedIndex() + step)));
                 }
             }
             default -> super.executeAccessibleAction(action, parameters);
@@ -128,7 +132,7 @@ public class Pager extends Control {
     }
 
     private final ObservableList<Node> pages = FXCollections.observableArrayList();
-    private final IntegerProperty currentPage = new SimpleIntegerProperty(this, "currentPage", 0) {
+    private final IntegerProperty selectedIndex = new SimpleIntegerProperty(this, "selectedIndex", 0) {
         @Override
         public void set(int value) {
             super.set(Math.max(0, pages.isEmpty() ? value : Math.min(pages.size() - 1, value)));

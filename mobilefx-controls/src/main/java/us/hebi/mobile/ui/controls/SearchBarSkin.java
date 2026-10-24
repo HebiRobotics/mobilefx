@@ -27,7 +27,7 @@ import java.util.List;
  * ("cancel"), a round close button labeled Close that clears the text and ends the search. The field holds
  * the leading icon ("leading": the magnifying glass "search-icon", on Android while expanded Compose's back
  * arrow "back"), the editor, the clear button ("clear"), which shows while there is text, and the app's
- * trailing nodes ("trailing"). The cancel button is as wide as its max width allows, which the themes open
+ * actions ("trailing"). The cancel button is as wide as its max width allows, which the themes open
  * under the row's :expanded on iOS and keep at zero on Android. While the search is active the row moves into
  * the {@link SearchView} and the bar keeps its place, on iOS only for a {@link TopAppBar}'s search, as with
  * UISearchController: a bar in a page's content is UIKit's inline UISearchBar, whose cancel button opens and
@@ -52,7 +52,7 @@ public class SearchBarSkin extends SkinBase<SearchBar> {
         clear.visibleProperty().bind(editor.textProperty().isNotEmpty());
         clear.managedProperty().bind(clear.visibleProperty());
         trailing.getStyleClass().add("trailing");
-        Bindings.bindContent(trailing.getChildren(), control.getTrailing());
+        Bindings.bindContent(trailing.getChildren(), control.getActions());
         // no spacing after the clear button without the app's nodes
         trailing.visibleProperty().bind(Bindings.isNotEmpty(trailing.getChildren()));
         trailing.managedProperty().bind(trailing.visibleProperty());
@@ -98,7 +98,7 @@ public class SearchBarSkin extends SkinBase<SearchBar> {
             view.dismiss();
             view = null;
         }
-        Bindings.unbindContent(trailing.getChildren(), control.getTrailing());
+        Bindings.unbindContent(trailing.getChildren(), control.getActions());
         trailing.managedProperty().unbind();
         trailing.visibleProperty().unbind();
         clear.managedProperty().unbind();
@@ -112,7 +112,7 @@ public class SearchBarSkin extends SkinBase<SearchBar> {
         var control = getSkinnable();
         row.pseudoClassStateChanged(SearchBar.EXPANDED, control.isExpanded());
         boolean shows = control.isExpanded() && control.getScene() != null && MobileRoot.of(control) != null
-                && (motion.get() != Motion.Style.IOS || isAppBarSearch(control));
+                && (motion.get() != Motion.Scheme.IOS || isAppBarSearch(control));
         if (shows && view == null) {
             view = SearchView.show(this);
         } else if (!shows && view != null) {
@@ -302,9 +302,9 @@ public class SearchBarSkin extends SkinBase<SearchBar> {
     private final EventHandler<MouseEvent> tapped = this::onTapped;
     private final ChangeListener<String> typed = (obs, old, now) -> onTyped(old, now);
     private SearchView view;
-    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
 
-    private static final CssMetaData<SearchBar, Motion.Style> MOTION = Motion.styleMetaData(
+    private static final CssMetaData<SearchBar, Motion.Scheme> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof SearchBarSkin skin ? skin.motion : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 

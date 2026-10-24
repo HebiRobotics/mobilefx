@@ -10,16 +10,16 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.time.LocalDate;
 
 /**
- * A date on wheels for the month, the day and the year under one band, in the order of the format
- * locale, UIDatePicker's wheels, the iOS form ({@link WheelDatePickerSkin}). On Android prefer DatePicker,
- * which opens Material 3's date picker. The compact alternative to the calendar of the stock DatePicker.
+ * WheelDatePicker as UIDatePicker's wheels, the iOS form, which Android borrows: a date on wheels for the month,
+ * the day and the year under one band, in the order of the format locale ({@link WheelDatePickerSkin}). On Android
+ * prefer DatePicker, which opens Material 3's date picker. The compact alternative to the calendar of the stock DatePicker.
  * The value changes when a wheel comes to rest, a day past the end of the month moves to its last day
  * and a date outside the range to its bound.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class WheelDatePicker extends Control {
 
     /**

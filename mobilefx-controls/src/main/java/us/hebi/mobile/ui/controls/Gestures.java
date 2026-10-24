@@ -319,16 +319,16 @@ public class Gestures {
      * or a scroll, which keeps the drags and the release from then on
      */
     public static final EventType<Event> CANCELED = new EventType<>(Event.ANY, "MOBILEFX_GESTURE_CANCELED");
-    public static final String TAPPABLE = "tappable";
+    static final String TAPPABLE = "tappable";
     // not :pressed, which JavaFX sets on every node of the press chain, so the row lit up under its bulb
-    public static final PseudoClass ACTIVE = PseudoClass.getPseudoClass("active");
+    static final PseudoClass ACTIVE = PseudoClass.getPseudoClass("active");
     // only for the CSS pass in which a canceled press lets go
     static final PseudoClass CANCELED_STATE = PseudoClass.getPseudoClass("canceled");
-    public static final Duration LONG_PRESS = Duration.millis(450);
+    static final Duration LONG_PRESS = Duration.millis(450);
     // Android's ViewConfiguration: DOUBLE_TAP_TIMEOUT
     static final long DOUBLE_TAP_NANOS = 300_000_000;
     // the platforms use about 8 dp before a touch counts as a drag
-    public static final double TOUCH_SLOP = 8;
+    static final double TOUCH_SLOP = 8;
     // measured on UIScrollView: a finger that rests 0.10 s on a control leaves a 10 pt slop after about 0.14 s and
     // keeps the touch, one that rests 0.05 s leaves it after about 0.09 s and scrolls
     static final long CONTROL_REST_NANOS = 100_000_000;

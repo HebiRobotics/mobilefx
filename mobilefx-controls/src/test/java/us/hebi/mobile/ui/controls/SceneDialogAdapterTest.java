@@ -292,7 +292,7 @@ public class SceneDialogAdapterTest {
             var pane = dialog.getDialogPane();
 
             var shown = SceneDialog.show(dialog, shell, results::add);
-            SceneDialog.message(null, "Saved", ButtonType.OK).show(shell, result -> {
+            SceneDialog.build(null, "Saved", ButtonType.OK).show(shell, result -> {
             });
             assertNull(shown.getParent());
             assertEquals(Arrays.asList((ButtonType) null), results);

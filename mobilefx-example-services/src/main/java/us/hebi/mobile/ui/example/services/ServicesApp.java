@@ -10,7 +10,7 @@ import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.host.MobileApplication;
 import us.hebi.mobile.ui.host.MobileFxLauncher;
-import us.hebi.mobile.ui.host.MobileFxPlatform;
+import us.hebi.mobile.ui.host.MobileFx;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -54,9 +54,9 @@ public class ServicesApp implements MobileApplication {
         show(list);
 
         page.paddingProperty().bind(Bindings.createObjectBinding(() -> {
-            Insets safeArea = MobileFxPlatform.safeAreaProperty().get();
+            Insets safeArea = MobileFx.safeAreaProperty().get();
             return new Insets(safeArea.getTop() + 24, safeArea.getRight() + 24, safeArea.getBottom() + 24, safeArea.getLeft() + 24);
-        }, MobileFxPlatform.safeAreaProperty()));
+        }, MobileFx.safeAreaProperty()));
         root.setContent(page);
     }
 

@@ -161,7 +161,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         list.setManaged(true);
         list.setMinHeight(Region.USE_COMPUTED_SIZE);
         list.setPrefHeight(Region.USE_COMPUTED_SIZE);
-        sceneMenu.show(root, list, motion.get() == Motion.Style.IOS);
+        sceneMenu.show(root, list, motion.get() == Motion.Scheme.IOS);
         revealSelected(list);
     }
 
@@ -272,7 +272,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     private final Region arrowButton;
     private final WidestItem<T> widest = new WidestItem<>(() -> getSkinnable().requestLayout());
     private final StyleableObjectProperty<BoxWidth> width = BoxWidth.property(this, getSkinnable(), WIDTH);
-    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     // [px] the list's pref width while it was still in the box's scene
     private double closedListWidth;
     // the root of the stock popup, once the list showed in its window
@@ -288,7 +288,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     // the property is the skin's, which only the current skin of a control has
     private static final CssMetaData<ComboBox<?>, BoxWidth> WIDTH = BoxWidth.metaData(
             control -> control.getSkin() instanceof ScrollingComboBoxSkin<?> skin ? skin.width : null);
-    private static final CssMetaData<ComboBox<?>, Motion.Style> MOTION = Motion.styleMetaData(
+    private static final CssMetaData<ComboBox<?>, Motion.Scheme> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof ScrollingComboBoxSkin<?> skin ? skin.motion : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 

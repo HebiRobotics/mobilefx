@@ -10,12 +10,13 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.collections.FXCollections;
+import javafx.collections.ModifiableObservableListBase;
 import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
+import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.event.EventTarget;
 import javafx.geometry.NodeOrientation;
@@ -41,12 +42,12 @@ import us.hebi.mobile.ui.controls.motion.SpringTransition;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.LongSupplier;
 
 /**
- * A row that a finger drags aside to uncover actions behind it at its trailing edge, or at its leading
- * one, like the mail lists of both platforms, one side open at a time. Let go past half of the actions
+ * SwipeRow as UITableView's swipe actions and Compose's SwipeToDismissBox: a row that a finger drags aside to
+ * uncover actions behind it at its trailing edge, or at its leading one, like the mail lists of both platforms, one
+ * side open at a time. Let go past half of the actions
  * or with a flick it stays open, otherwise it goes
  * back, with the sheet's spring for -mobile-motion ios and Material's standard curve for android.
  * A tap on the open row closes it, and so does a touch anywhere else: with UIKit's motion that is
@@ -59,53 +60,8 @@ import java.util.function.LongSupplier;
  * @since 08 Oct 2026
  */
 @DefaultProperty("row")
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class SwipeRow extends StackPane {
-
-    /**
-     * How an action looks
-     */
-    public enum Style {
-        /**
-         * Destructive, e.g. Delete, which the themes draw red
-         */
-        DESTRUCTIVE
-    }
-
-    /**
-     * An action behind the row, which closes the row before it runs
-     */
-    public static final class Action {
-
-        public Action(Icon icon, String text, Runnable onAction, Style... styles) {
-            this.icon = Objects.requireNonNull(icon, "icon");
-            this.text = Objects.requireNonNull(text, "text");
-            this.onAction = Objects.requireNonNull(onAction, "onAction");
-            this.styles = List.of(styles);
-        }
-
-        public Icon getIcon() {
-            return icon;
-        }
-
-        public String getText() {
-            return text;
-        }
-
-        public Runnable getOnAction() {
-            return onAction;
-        }
-
-        public List<Style> getStyles() {
-            return styles;
-        }
-
-        private final Icon icon;
-        private final String text;
-        private final Runnable onAction;
-        private final List<Style> styles;
-
-    }
 
     public SwipeRow() {
         spring = new SpringTransition(PRECISION, x -> {
@@ -152,7 +108,7 @@ public class SwipeRow extends StackPane {
         sceneProperty().addListener((obs, old, scene) -> watch(open));
         swipeEnabled.addListener((obs, old, enabled) -> {
             if (!enabled) {
-                close();
+                reset();
             }
             updateSwipeable();
         });
@@ -181,8 +137,9 @@ public class SwipeRow extends StackPane {
     }
 
     /**
-     * The actions at the trailing edge, from the edge inwards, e.g. Delete. A change closes the row and the next
-     * swipe shows the new ones, as UIKit asks for a row's actions at each swipe.
+     * The actions at the trailing edge, from the edge inwards, e.g. Delete, which close the row before they run. A
+     * change closes the row and the next swipe shows the new ones, as UIKit asks for a row's actions at each swipe. A
+     * {@link ActionStyle#DISABLED} one throws an IllegalArgumentException, as no native swipe action is disabled.
      */
     public final ObservableList<Action> getActions() {
         return actionList;
@@ -198,7 +155,7 @@ public class SwipeRow extends StackPane {
     /**
      * Adds an action to {@link #getActions()}
      */
-    public SwipeRow action(Icon icon, String text, Runnable action, Style... styles) {
+    public SwipeRow action(Icon icon, String text, Runnable action, ActionStyle... styles) {
         actionList.add(new Action(icon, text, action, styles));
         return this;
     }
@@ -206,7 +163,7 @@ public class SwipeRow extends StackPane {
     /**
      * Adds an action to {@link #getLeadingActions()}
      */
-    public SwipeRow leadingAction(Icon icon, String text, Runnable action, Style... styles) {
+    public SwipeRow leadingAction(Icon icon, String text, Runnable action, ActionStyle... styles) {
         leadingActionList.add(new Action(icon, text, action, styles));
         return this;
     }
@@ -225,7 +182,7 @@ public class SwipeRow extends StackPane {
         } else if (leadingActions.getParent() == null) {
             getChildren().add(0, leadingActions);
         }
-        close();
+        reset();
         updateSwipeable();
     }
 
@@ -245,7 +202,7 @@ public class SwipeRow extends StackPane {
         var text = action.getText();
         var label = new Label(text);
         label.getStyleClass().add(TextRole.LABEL.getStyleClass());
-        var button = new VBox(action.getIcon().create(), label) {
+        var button = new VBox(label) {
             @Override
             public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
                 if (!Gestures.fire(this, action)) {
@@ -253,8 +210,11 @@ public class SwipeRow extends StackPane {
                 }
             }
         };
+        if (action.getIcon() != null) {
+            button.getChildren().add(0, action.getIcon().create());
+        }
         button.getStyleClass().add("swipe-action");
-        for (Style style : action.getStyles()) {
+        for (ActionStyle style : action.getStyles()) {
             switch (style) {
                 case DESTRUCTIVE -> button.getStyleClass().add("destructive");
             }
@@ -269,23 +229,23 @@ public class SwipeRow extends StackPane {
     }
 
     private void run(Action action) {
-        close();
+        reset();
         action.getOnAction().run();
     }
 
     /**
-     * Runs when a swipe left the row open, e.g. to close the one that was open before
+     * Called when a swipe left the row open, e.g. to close the one that was open before
      */
-    public final ObjectProperty<Runnable> onOpenedProperty() {
+    public final ObjectProperty<EventHandler<ActionEvent>> onOpenedProperty() {
         return onOpened;
     }
 
-    public final Runnable getOnOpened() {
+    public final EventHandler<ActionEvent> getOnOpened() {
         return onOpened.get();
     }
 
-    public final void setOnOpened(Runnable listener) {
-        onOpened.set(listener);
+    public final void setOnOpened(EventHandler<ActionEvent> handler) {
+        onOpened.set(handler);
     }
 
     /**
@@ -307,7 +267,10 @@ public class SwipeRow extends StackPane {
         return open;
     }
 
-    public void close() {
+    /**
+     * Closes the row, as Compose's SwipeToDismissBoxState.reset
+     */
+    public void reset() {
         settle(false);
     }
 
@@ -355,7 +318,7 @@ public class SwipeRow extends StackPane {
                 return;
             }
             // a control in the row that the finger rested on keeps it, as from a scroller
-            if (style.get() == Motion.Style.IOS && Gestures.isKeptByControl(event.getTarget(), this, nanoTime.getAsLong() - pressNanos)) {
+            if (style.get() == Motion.Scheme.IOS && Gestures.isKeptByControl(event.getTarget(), this, nanoTime.getAsLong() - pressNanos)) {
                 startX = Double.NaN;
                 return;
             }
@@ -379,7 +342,7 @@ public class SwipeRow extends StackPane {
         if (startOffset < 0 || leadingActions.getChildren().isEmpty()) {
             offset = Math.min(0, offset);
         }
-        if (style.get() == Motion.Style.IOS) {
+        if (style.get() == Motion.Scheme.IOS) {
             var wasFull = full;
             setFull(offset < -fullSwipeAt ? actions : offset > leadingFullSwipeAt ? leadingActions : null);
             // UIKit tells the threshold with a thud
@@ -406,7 +369,7 @@ public class SwipeRow extends StackPane {
         if (closing) {
             closing = false;
             event.consume();
-            close();
+            reset();
             return;
         }
         if (!tracking) {
@@ -503,8 +466,8 @@ public class SwipeRow extends StackPane {
             if (event.getButton() != MouseButton.PRIMARY || isOwn(event.getTarget())) {
                 return;
             }
-            swallowing = style.get() == Motion.Style.IOS;
-            close();
+            swallowing = style.get() == Motion.Scheme.IOS;
+            reset();
         }
         if (swallowing && (type == MouseEvent.MOUSE_PRESSED || type == MouseEvent.MOUSE_DRAGGED
                 || type == MouseEvent.MOUSE_RELEASED || type == MouseEvent.MOUSE_CLICKED)) {
@@ -540,7 +503,7 @@ public class SwipeRow extends StackPane {
         var row = getRow();
         if (!Motion.isOn(this) || row == null || row.getTranslateX() == target) {
             spring.set(target);
-        } else if (style.get() == Motion.Style.ANDROID) {
+        } else if (style.get() == Motion.Scheme.ANDROID) {
             spring.stop();
             motion = new Timeline(new KeyFrame(Motion.MEDIUM, new KeyValue(row.translateXProperty(), target, Motion.STANDARD)));
             motion.play();
@@ -551,7 +514,7 @@ public class SwipeRow extends StackPane {
             spring.animateTo(Motion.SHEET, target, velocity);
         }
         if (opened && getOnOpened() != null) {
-            getOnOpened().run();
+            getOnOpened().handle(new ActionEvent(this, null));
         }
     }
 
@@ -565,19 +528,19 @@ public class SwipeRow extends StackPane {
     private final Rectangle clip = new Rectangle();
     private Timeline motion = new Timeline();
     private final SpringTransition spring;
-    private final StyleableObjectProperty<Motion.Style> style = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> style = Motion.styleProperty(this, MOTION);
     private final ObjectProperty<Region> row = new SimpleObjectProperty<>(this, "row");
     // UIKit's actions fill what the row uncovers, the one at the edge takes what is beyond their own widths
     private final InvalidationListener uncovered = obs -> {
-        boolean ios = style.get() == Motion.Style.IOS;
+        boolean ios = style.get() == Motion.Scheme.IOS;
         actions.setMinWidth(ios ? Math.max(0, -getRow().getTranslateX()) : Region.USE_COMPUTED_SIZE);
         leadingActions.setMinWidth(ios ? Math.max(0, getRow().getTranslateX()) : Region.USE_COMPUTED_SIZE);
     };
     private final EventHandler<MouseEvent> onTouch = this::touched;
     private Scene watched;
-    private final ObjectProperty<Runnable> onOpened = new SimpleObjectProperty<>(this, "onOpened");
-    private final ObservableList<Action> actionList = FXCollections.observableArrayList();
-    private final ObservableList<Action> leadingActionList = FXCollections.observableArrayList();
+    private final ObjectProperty<EventHandler<ActionEvent>> onOpened = new SimpleObjectProperty<>(this, "onOpened");
+    private final ObservableList<Action> actionList = new SwipeActions();
+    private final ObservableList<Action> leadingActionList = new SwipeActions();
     private final BooleanProperty swipeEnabled = new SimpleBooleanProperty(this, "swipeEnabled", true);
     private boolean open;
     // the side that is open or was last
@@ -611,13 +574,52 @@ public class SwipeRow extends StackPane {
     // [px/s] a faster flick would throw the row far past its actions
     private static final double MAX_SETTLE_VELOCITY = 3000;
 
-    private static final CssMetaData<SwipeRow, Motion.Style> MOTION = Motion.styleMetaData(row -> row.style);
+    private static final CssMetaData<SwipeRow, Motion.Scheme> MOTION = Motion.styleMetaData(row -> row.style);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(StackPane.getClassCssMetaData());
         list.add(MOTION);
         CSS_META_DATA = Collections.unmodifiableList(list);
+    }
+
+    // rejects a disabled action before it is added
+    private static final class SwipeActions extends ModifiableObservableListBase<Action> {
+
+        @Override
+        public Action get(int index) {
+            return list.get(index);
+        }
+
+        @Override
+        public int size() {
+            return list.size();
+        }
+
+        @Override
+        protected void doAdd(int index, Action element) {
+            list.add(index, check(element));
+        }
+
+        @Override
+        protected Action doSet(int index, Action element) {
+            return list.set(index, check(element));
+        }
+
+        @Override
+        protected Action doRemove(int index) {
+            return list.remove(index);
+        }
+
+        private static Action check(Action action) {
+            if (action.getStyles().contains(ActionStyle.DISABLED)) {
+                throw new IllegalArgumentException("A swipe action cannot be disabled: " + action.getText());
+            }
+            return action;
+        }
+
+        private final List<Action> list = new ArrayList<>();
+
     }
 
 }

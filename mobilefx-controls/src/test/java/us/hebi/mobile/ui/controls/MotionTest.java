@@ -47,17 +47,17 @@ public class MotionTest {
     @TestFx
     public void pageTargetBeforeOrAfterTheFinger() {
         // iOS: wherever the deceleration would stop, at most the page before or after
-        assertEquals(3, Motion.pageTarget(Motion.Style.IOS, 2.4, 100, 300, 50), "clamped to the ceiling");
-        assertEquals(2, Motion.pageTarget(Motion.Style.IOS, 2.6, -100, 300, 50), "clamped to the floor");
-        assertEquals(3, Motion.pageTarget(Motion.Style.IOS, 2.4, 2, 300, 50), "projected past the half");
-        assertEquals(2, Motion.pageTarget(Motion.Style.IOS, 2.6, -2, 300, 50), "projected back past the half");
-        assertEquals(2, Motion.pageTarget(Motion.Style.IOS, 2.4, 0, 300, 50), "at rest the nearer page");
+        assertEquals(3, Motion.pageTarget(Motion.Scheme.IOS, 2.4, 100, 300, 50), "clamped to the ceiling");
+        assertEquals(2, Motion.pageTarget(Motion.Scheme.IOS, 2.6, -100, 300, 50), "clamped to the floor");
+        assertEquals(3, Motion.pageTarget(Motion.Scheme.IOS, 2.4, 2, 300, 50), "projected past the half");
+        assertEquals(2, Motion.pageTarget(Motion.Scheme.IOS, 2.6, -2, 300, 50), "projected back past the half");
+        assertEquals(2, Motion.pageTarget(Motion.Scheme.IOS, 2.4, 0, 300, 50), "at rest the nearer page");
         // Android: a fling goes on that way, a slower release to the nearer page
-        assertEquals(3, Motion.pageTarget(Motion.Style.ANDROID, 2.2, 0.2, 300, 50), "a fling of 60 px/s");
-        assertEquals(2, Motion.pageTarget(Motion.Style.ANDROID, 2.8, -0.2, 300, 50), "a fling back");
-        assertEquals(2, Motion.pageTarget(Motion.Style.ANDROID, 2.2, 0.1, 300, 50), "30 px/s is below a fling");
-        assertEquals(3, Motion.pageTarget(Motion.Style.ANDROID, 2.8, -0.1, 300, 50), "nor back");
-        assertEquals(3, Motion.pageTarget(Motion.Style.ANDROID, 2.6, 0, 300, 50), "at rest the nearer page");
+        assertEquals(3, Motion.pageTarget(Motion.Scheme.ANDROID, 2.2, 0.2, 300, 50), "a fling of 60 px/s");
+        assertEquals(2, Motion.pageTarget(Motion.Scheme.ANDROID, 2.8, -0.2, 300, 50), "a fling back");
+        assertEquals(2, Motion.pageTarget(Motion.Scheme.ANDROID, 2.2, 0.1, 300, 50), "30 px/s is below a fling");
+        assertEquals(3, Motion.pageTarget(Motion.Scheme.ANDROID, 2.8, -0.1, 300, 50), "nor back");
+        assertEquals(3, Motion.pageTarget(Motion.Scheme.ANDROID, 2.6, 0, 300, 50), "at rest the nearer page");
     }
 
     // the numbers behind the constants that other tests take from Motion and Gestures, so a retune shows here

@@ -63,6 +63,7 @@ public class FxmlTest {
             assertEquals(ListItem.Accessory.DISCLOSURE, controller.listItem.getAccessory());
             assertEquals("Arm", controller.listItem.getTitleLabel().getText());
             assertEquals("3 modules", controller.listItem.getSubtitleLabel().getText());
+            assertEquals("Hot", ((Tag) controller.listItem.getTrailing()).getText());
             assertTrue(controller.listSection.getStyleClass().contains("sticky"));
             assertEquals("Arm", controller.listGroup.getHeader());
             assertEquals(2, controller.listGroup.getRows().size());
@@ -97,6 +98,7 @@ public class FxmlTest {
             assertEquals(Icons.REFRESH, controller.iconButton.getIcon());
             assertEquals("Refresh", controller.iconButton.queryAccessibleAttribute(AccessibleAttribute.TEXT));
             assertTrue(controller.floatingActionButton.getStyleClass().contains("extended"), "with a text");
+            assertTrue(controller.floatingActionButton.getStyleClass().contains("large"));
             assertNotNull(controller.assistChip.getGraphic());
 
             var events = new ArrayList<String>();
@@ -162,10 +164,10 @@ public class FxmlTest {
     public void textHoldersShowTheirText() {
         var controller = FxPlatform.runAndWait(FxmlTest::load);
         FxPlatform.runAndWait(() -> {
-            assertTrue(controller.badge.getStyleClass().containsAll(List.of("badge", "warning")));
-            controller.badge.setKind(Badge.Kind.OK);
-            assertTrue(controller.badge.getStyleClass().contains("ok"));
-            assertFalse(controller.badge.getStyleClass().contains("warning"), "one kind at a time");
+            assertTrue(controller.tag.getStyleClass().containsAll(List.of("tag", "warning")));
+            controller.tag.setKind(Tag.Kind.OK);
+            assertTrue(controller.tag.getStyleClass().contains("ok"));
+            assertFalse(controller.tag.getStyleClass().contains("warning"), "one kind at a time");
             assertTrue(controller.chip.isSelected());
             assertNotNull(controller.chip.getGraphic(), "the check");
 
@@ -178,6 +180,7 @@ public class FxmlTest {
             assertEquals("Address", controller.formField.getField().getPromptText());
             assertEquals(" 10.0.0.2 ", controller.formField.getField().getText());
             assertEquals("10.0.0.2", controller.formField.getText(), "trimmed");
+            assertEquals(Icons.SEARCH, controller.formField.getLeadingIcon());
 
             assertEquals(4, controller.oneTimeCodeField.lookupAll(".box").size());
             controller.oneTimeCodeField.setCode("1234");
@@ -185,6 +188,10 @@ public class FxmlTest {
 
             assertEquals("Saved", ((Label) controller.snackbar.lookup(".message")).getText());
             assertEquals(Duration.seconds(10), controller.snackbar.getDuration());
+            assertEquals("Undo", ((Label) controller.snackbar.lookup(".action")).getText());
+            assertNotNull(controller.snackbar.lookup(".dismiss"));
+            controller.snackbar.getOnAction().handle(null);
+            assertEquals(List.of("complete", "undo"), controller.actions);
         });
     }
 
@@ -194,6 +201,7 @@ public class FxmlTest {
         FxPlatform.runAndWait(() -> {
             var header = (Parent) controller.actionSheet.lookup(".header");
             assertEquals(2, header.getChildrenUnmodifiable().size(), "title and message");
+            assertEquals("Not now", ((Label) controller.actionSheet.lookup(".cancel")).getText());
             controller.actionSheet.setMessage(null);
             assertEquals(1, header.getChildrenUnmodifiable().size());
             controller.actionSheet.setTitle(null);
@@ -276,7 +284,7 @@ public class FxmlTest {
             metadata = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
         var registered = new TreeSet<String>();
-        var entries = Pattern.compile("\"typeReachable\"\\s*:\\s*\"us\\.hebi\\.mobile\\.ui\\.controls\\.MobileFXML\"\\s*}\\s*,\\s*\"name\"\\s*:\\s*\"([^\"]+)\"").matcher(metadata);
+        var entries = Pattern.compile("\"typeReachable\"\\s*:\\s*\"us\\.hebi\\.mobile\\.ui\\.controls\\.MobileFxml\"\\s*}\\s*,\\s*\"name\"\\s*:\\s*\"([^\"]+)\"").matcher(metadata);
         while (entries.find()) {
             registered.add(entries.group(1));
         }
@@ -369,7 +377,7 @@ public class FxmlTest {
         public IconButton appIconButton;
         public TopAppBar topBar;
         public BottomAppBar bottomAppBar;
-        public Badge badge;
+        public Tag tag;
         public Card card;
         public FilterChip chip;
         public EmptyState emptyState;
@@ -406,6 +414,10 @@ public class FxmlTest {
 
         public void complete() {
             actions.add("complete");
+        }
+
+        public void undo() {
+            actions.add("undo");
         }
     }
 

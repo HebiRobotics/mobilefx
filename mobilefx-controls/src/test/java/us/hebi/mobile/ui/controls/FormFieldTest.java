@@ -55,7 +55,7 @@ public class FormFieldTest {
                 var form = new FormField("Weight", "3.5");
                 var clear = new IconButton(Icons.CLOSE, () -> {
                 });
-                form.setLeading(Icons.SEARCH);
+                form.setLeadingIcon(Icons.SEARCH);
                 form.setPrefix("~");
                 form.setSuffix("kg");
                 form.setTrailing(clear);
@@ -85,7 +85,7 @@ public class FormFieldTest {
         FxPlatform.runAndWait(() -> {
             var plain = new FormField("Name", "Ada");
             var leading = new FormField("Name", "Ada");
-            leading.setLeading(Icons.SEARCH);
+            leading.setLeadingIcon(Icons.SEARCH);
             var prefix = new FormField("Name", "Ada");
             prefix.setPrefix("$");
             var trailing = new FormField("Name", "Ada");
@@ -110,10 +110,10 @@ public class FormFieldTest {
     public void slotsRemoved() {
         FxPlatform.runAndWait(() -> {
             var form = new FormField("Name", "Ada");
-            form.setLeading(Icons.SEARCH);
+            form.setLeadingIcon(Icons.SEARCH);
             form.setPrefix("$");
             layOut(MobileOs.ANDROID, form);
-            form.setLeading(null);
+            form.setLeadingIcon(null);
             form.setPrefix(null);
             form.applyCss();
             form.layout();
@@ -152,7 +152,7 @@ public class FormFieldTest {
     public void androidOutlineFocusedWithTheField() throws Exception {
         var form = FxPlatform.runAndWait(() -> {
             var created = new FormField("Name", "Ada");
-            created.setLeading(Icons.SEARCH);
+            created.setLeadingIcon(Icons.SEARCH);
             return created;
         });
         FxPlatform.showScene(() -> scene(MobileOs.ANDROID, new VBox(form)), 300, 400);
@@ -169,7 +169,7 @@ public class FormFieldTest {
     public void slotsMirroredRightToLeft() {
         FxPlatform.runAndWait(() -> {
             var form = new FormField("Name", "Ada");
-            form.setLeading(Icons.SEARCH);
+            form.setLeadingIcon(Icons.SEARCH);
             var root = new VBox(form);
             root.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
             var scene = scene(MobileOs.ANDROID, root);
@@ -263,9 +263,9 @@ public class FormFieldTest {
     public void androidLabelOverhangInsideTheBox() {
         FxPlatform.runAndWait(() -> {
             var form = new FormField("Name", "Ada");
-            form.setLeading(Icons.SEARCH);
+            form.setLeadingIcon(Icons.SEARCH);
             var nameless = new FormField();
-            nameless.setLeading(Icons.SEARCH);
+            nameless.setLeadingIcon(Icons.SEARCH);
             layOut(MobileOs.ANDROID, form, nameless);
             var box = box(form);
             assertEquals(64, box.getHeight());
@@ -282,14 +282,14 @@ public class FormFieldTest {
         FxPlatform.runAndWait(() -> {
             var plain = new FormField("Name", "Ada");
             var leading = new FormField("Name", "Ada");
-            leading.setLeading(Icons.SEARCH);
+            leading.setLeadingIcon(Icons.SEARCH);
             var prefix = new FormField("Price", "12.50");
             prefix.setPrefix("$");
             var both = new FormField("Price", "12.50");
-            both.setLeading(Icons.SEARCH);
+            both.setLeadingIcon(Icons.SEARCH);
             both.setPrefix("$");
             var empty = new FormField("Name", "");
-            empty.setLeading(Icons.SEARCH);
+            empty.setLeadingIcon(Icons.SEARCH);
             layOut(MobileOs.ANDROID, plain, leading, prefix, both, empty);
             double inset = ((Region) label(plain)).snappedLeftInset();
             double floated = minX(plain.getField(), label(plain));

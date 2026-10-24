@@ -61,7 +61,7 @@ public class Motion {
     /**
      * The phone's system, whose back gesture the shell follows whatever the theme: Android, otherwise
      * iOS, on the desktop the one {@link MobileOs#family} plays. Scrolling past an edge,
-     * swipe rows and the motion of the controls' look come from -mobile-motion ({@link Style}). Also the default of
+     * swipe rows and the motion of the controls' look come from -mobile-motion ({@link Scheme}). Also the default of
      * the themes' per-platform CSS properties in a scene without a theme.
      */
     static final boolean ANDROID = MobileOs.family() == MobileOs.ANDROID;
@@ -70,7 +70,7 @@ public class Motion {
      * The value of -mobile-motion, which the themes set on every node: UIKit's springs
      * or Material 3's durations and curves for switches, pages, sheets, carets and the like
      */
-    public enum Style {
+    public enum Scheme {
         IOS,
         ANDROID
     }
@@ -81,14 +81,14 @@ public class Motion {
      * @param property the styleable's own property, from {@link #styleProperty}, null for a skin's once the
      *                 control has another skin
      */
-    static <S extends Styleable> CssMetaData<S, Style> styleMetaData(Function<S, StyleableObjectProperty<Style>> property) {
-        return enumMetaData("-mobile-motion", Style.class, DEFAULT_STYLE, property);
+    static <S extends Styleable> CssMetaData<S, Scheme> styleMetaData(Function<S, StyleableObjectProperty<Scheme>> property) {
+        return enumMetaData("-mobile-motion", Scheme.class, DEFAULT_STYLE, property);
     }
 
     /**
      * @param bean the styleable, or for a skin's property the skin
      */
-    static StyleableObjectProperty<Style> styleProperty(Object bean, CssMetaData<? extends Styleable, Style> metaData) {
+    static StyleableObjectProperty<Scheme> styleProperty(Object bean, CssMetaData<? extends Styleable, Scheme> metaData) {
         return new SimpleStyleableObjectProperty<>(metaData, bean, "motion", DEFAULT_STYLE);
     }
 
@@ -125,7 +125,7 @@ public class Motion {
         };
     }
 
-    private static final Style DEFAULT_STYLE = ANDROID ? Style.ANDROID : Style.IOS;
+    private static final Scheme DEFAULT_STYLE = ANDROID ? Scheme.ANDROID : Scheme.IOS;
 
     private Motion() {
     }
@@ -576,8 +576,8 @@ public class Motion {
      * @param stride   [px] of an item
      * @param minFling [px/s] from which an Android release snaps on in its direction
      */
-    static double pageTarget(Style style, double at, double velocity, double stride, double minFling) {
-        if (style == Style.IOS) {
+    static double pageTarget(Scheme style, double at, double velocity, double stride, double minFling) {
+        if (style == Scheme.IOS) {
             double projected = at + velocity * PAGING_DECELERATION_SECONDS;
             return Math.max(Math.floor(at), Math.min(Math.ceil(at), Math.round(projected)));
         } else if (Math.abs(velocity * stride) > minFling) {

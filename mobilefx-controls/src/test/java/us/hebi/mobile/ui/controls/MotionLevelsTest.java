@@ -162,7 +162,7 @@ public class MotionLevelsTest {
         for (Animations level : LEVELS) {
             var shell = showShell(level);
             FxPlatform.runAndWait(() -> {
-                var dialog = SceneDialog.message("Title", "Message", ButtonType.OK);
+                var dialog = SceneDialog.build("Title", "Message", ButtonType.OK);
                 dialog.show(shell, null);
                 var pane = MobileRoot.of(shell).lookup(".dialog-pane");
                 assertEquals(level == Animations.FULL ? 1.2 : 1, pane.getScaleX(), 1E-9, level.name());

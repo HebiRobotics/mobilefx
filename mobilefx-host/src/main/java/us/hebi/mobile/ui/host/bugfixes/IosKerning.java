@@ -12,9 +12,9 @@ import org.graalvm.nativeimage.Platforms;
  * Latin text as simple runs from per glyph advances, and only complex scripts reach CTGlyphLayout, whose CTLine
  * kerns by default.
  * <p>
- * Experiment: this requests kerning for every font on iOS, so all text goes through CTLine. It gives up the
- * simple layout cache. This only fixes native images, JVM runs keep the bug.
- * TODO: delete once jfx requests kerning by default upstream, or revert if the experiment does not pay off
+ * This requests kerning for every font on iOS, so all text goes through CTLine and gives up the simple layout cache.
+ * Not reported upstream yet. This only fixes native images, JVM runs keep the bug.
+ * TODO: delete once jfx requests kerning by default upstream
  *
  * @author Florian Enner
  * @since 23 Oct 2026

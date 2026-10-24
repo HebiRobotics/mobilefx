@@ -321,6 +321,26 @@ public class SnackbarTest {
         }
     }
 
+    // the action's text and handler as properties, as FXML sets them
+    @TestFx
+    public void actionFollowsItsProperties() throws Exception {
+        var host = host(MobileTheme.Animations.OFF, MobileTheme.AndroidMotion.STANDARD);
+        var sources = new ArrayList<Object>();
+        var snackbar = new Snackbar("Deleted");
+        assertNull(snackbar.lookup(".action"), "none by default");
+        snackbar.setActionText("Undo");
+        snackbar.setOnAction(event -> sources.add(event.getSource()));
+        snackbar.show(host);
+        FxPlatform.finishTransitions();
+        var action = (Label) snackbar.lookup(".action");
+        assertEquals("Undo", action.getText());
+        action.executeAccessibleAction(AccessibleAction.FIRE);
+        assertEquals(List.of(snackbar), sources);
+        assertFalse(snackbar.isShowing());
+        snackbar.setActionText(null);
+        assertNull(snackbar.lookup(".action"));
+    }
+
     @TestFx
     public void reportsDismissedOnceItGoesAway() throws Exception {
         for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.OFF, MobileTheme.Animations.FULL}) {
@@ -347,7 +367,9 @@ public class SnackbarTest {
         for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.OFF, MobileTheme.Animations.FULL}) {
             var host = host(level, MobileTheme.AndroidMotion.STANDARD);
             var events = new ArrayList<String>();
-            var snackbar = snackbar("Deleted", Duration.INDEFINITE).dismissAction().action("Undo", () -> events.add("undo"));
+            var snackbar = snackbar("Deleted", Duration.INDEFINITE);
+            snackbar.setDismissAction(true);
+            snackbar.action("Undo", () -> events.add("undo"));
             snackbar.show(host, result -> events.add(result.name()));
             FxPlatform.finishTransitions();
             var dismiss = snackbar.lookup(".dismiss");
@@ -375,7 +397,8 @@ public class SnackbarTest {
                 double height = plain.lookup(".bar").getLayoutBounds().getHeight();
                 plain.hide();
                 var closing = new Snackbar("Saved").action("View", () -> {
-                }).dismissAction();
+                });
+                closing.setDismissAction(true);
                 closing.show(host);
                 host.layout();
                 assertEquals(height, closing.lookup(".bar").getLayoutBounds().getHeight(), platform.name());

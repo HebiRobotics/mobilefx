@@ -131,7 +131,7 @@ public class TouchMenuButtonSkin extends SkinBase<MenuButton> {
                 sceneMenu = new SceneMenu(button, false, button::hide);
             }
             // UIMenu lies over its button, a SplitMenuButton's label is a button beside the arrow
-            sceneMenu.show(root, button.getItems(), -1, !split && motion.get() == Motion.Style.IOS);
+            sceneMenu.show(root, button.getItems(), -1, !split && motion.get() == Motion.Scheme.IOS);
         } else if (sceneMenu != null) {
             sceneMenu.dismiss();
         }
@@ -326,7 +326,7 @@ public class TouchMenuButtonSkin extends SkinBase<MenuButton> {
     // the stock menu's window, which shows without a root above the button
     private final ContextMenu popup = new ContextMenu();
     private final MenuTouch touch;
-    private final StyleableObjectProperty<Motion.Style> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private final EventHandler<WindowEvent> onPopupShown = event -> popupShown();
     private final EventHandler<KeyEvent> onKeyed = this::keyed;
     private final EventHandler<MouseEvent> onLabelPressed = this::labelPressed;
@@ -338,7 +338,7 @@ public class TouchMenuButtonSkin extends SkinBase<MenuButton> {
     private SceneMenu sceneMenu;
 
     // the property is the skin's, which only the current skin of a control has
-    private static final CssMetaData<MenuButton, Motion.Style> MOTION = Motion.styleMetaData(
+    private static final CssMetaData<MenuButton, Motion.Scheme> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof TouchMenuButtonSkin skin ? skin.motion : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 

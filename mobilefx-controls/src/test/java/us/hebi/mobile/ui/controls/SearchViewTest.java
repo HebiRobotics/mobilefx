@@ -570,7 +570,7 @@ public class SearchViewTest {
         // the text before the window shows, which focuses the field, where text that grows would start the search
         var bar = FxPlatform.runAndWait(() -> {
             var result = new SearchBar();
-            result.getTrailing().add(mic);
+            result.getActions().add(mic);
             result.setText("arm");
             return result;
         });

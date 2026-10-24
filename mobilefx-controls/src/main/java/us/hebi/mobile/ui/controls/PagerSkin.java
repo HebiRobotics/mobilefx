@@ -39,17 +39,17 @@ public class PagerSkin extends MotionSkin<Pager> {
         clip.widthProperty().bind(control.widthProperty());
         clip.heightProperty().bind(control.heightProperty());
         control.setClip(clip);
-        position = Math.max(0, control.getCurrentPage());
+        position = Math.max(0, control.getSelectedIndex());
         claimDrags();
         rebuild();
         registerListChangeListener(control.getPages(), change -> rebuild());
         registerChangeListener(control.pannableProperty(), obs -> claimDrags());
-        registerChangeListener(control.currentPageProperty(), obs -> {
+        registerChangeListener(control.selectedIndexProperty(), obs -> {
             if (!settling) {
                 if (Motion.isCrossFade(control)) {
-                    crossFade(control.getCurrentPage());
+                    crossFade(control.getSelectedIndex());
                 } else {
-                    moveTo(control.getCurrentPage(), 0);
+                    moveTo(control.getSelectedIndex(), 0);
                 }
             }
         });
@@ -196,7 +196,7 @@ public class PagerSkin extends MotionSkin<Pager> {
             if (Math.max(dx, dy) <= Gestures.TOUCH_SLOP) {
                 return;
             }
-            boolean kept = getMotion() == Motion.Style.IOS
+            boolean kept = getMotion() == Motion.Scheme.IOS
                     && Gestures.isKeptByControl(event.getTarget(), getSkinnable(), nanoTime.getAsLong() - pressNanos);
             if (dx <= dy || kept) {
                 // the page's own, which scrolls, or that of a control on the page
@@ -215,7 +215,7 @@ public class PagerSkin extends MotionSkin<Pager> {
         }
         finger.add(nanoTime.getAsLong(), sceneX);
         double next = pressPosition - (sceneX - pressX) / width;
-        show(getMotion() == Motion.Style.IOS && isAnimated() ? next : clamp(next));
+        show(getMotion() == Motion.Scheme.IOS && isAnimated() ? next : clamp(next));
     }
 
     private void handle(KeyEvent event) {
@@ -241,7 +241,7 @@ public class PagerSkin extends MotionSkin<Pager> {
     // a page on from the one it is heading to
     private void step(int direction) {
         if (!pages().isEmpty() && !tracking) {
-            getSkinnable().setCurrentPage((int) clamp(getSkinnable().getCurrentPage() + direction));
+            getSkinnable().setSelectedIndex((int) clamp(getSkinnable().getSelectedIndex() + direction));
         }
     }
 
@@ -263,7 +263,7 @@ public class PagerSkin extends MotionSkin<Pager> {
      * @param travel   [pages] of the finger since the press, positive toward the last page
      */
     private void settle(double velocity, double travel) {
-        if (getMotion() == Motion.Style.ANDROID && Math.abs(velocity * width) <= MIN_FLING) {
+        if (getMotion() == Motion.Scheme.ANDROID && Math.abs(velocity * width) <= MIN_FLING) {
             moveTo(slowTarget(position, travel, width), velocity);
         } else {
             moveTo(Motion.pageTarget(getMotion(), position, velocity, width, MIN_FLING), velocity);
@@ -308,7 +308,7 @@ public class PagerSkin extends MotionSkin<Pager> {
             return;
         }
         spring.set(position);
-        spring.animateTo(getMotion() == Motion.Style.IOS ? Motion.PAGER : Motion.PAGER_COMPOSE, rest, velocity);
+        spring.animateTo(getMotion() == Motion.Scheme.IOS ? Motion.PAGER : Motion.PAGER_COMPOSE, rest, velocity);
     }
 
     // UIKit's cross-fade in place of the slide, as the shell's pages
@@ -365,7 +365,7 @@ public class PagerSkin extends MotionSkin<Pager> {
 
     private void select(double position) {
         settling = true;
-        getSkinnable().setCurrentPage((int) Math.round(position));
+        getSkinnable().setSelectedIndex((int) Math.round(position));
         settling = false;
     }
 

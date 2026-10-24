@@ -194,8 +194,10 @@ public class ShellBackTest {
             shell.push(page);
             var snackbar = new Snackbar("Saved");
             snackbar.show(shell);
-            new ActionSheet(null, null).action("Share", () -> {
-            }).showCentered(shell);
+            var actions = new ActionSheet(null, null).action("Share", () -> {
+            });
+            actions.setCentered(true);
+            actions.show(shell);
             assertTrue(shell.isSheetShowing());
 
             assertTrue(shell.back());

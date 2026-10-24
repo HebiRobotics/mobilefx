@@ -387,7 +387,7 @@ final class FxTextInput {
 
     private static final int SURROUNDING_CHARS = 1024; // each side of the selection, EditorInfo keeps no more for a long text
 
-    // MobileTheme.Keys in the image, by its order
+    // TextInput.code in the image
     static final int TEXT_NONE = 0;
     private static final int TEXT_PASSWORD = 2;
     private static final int TEXT_NUMBER = 3;

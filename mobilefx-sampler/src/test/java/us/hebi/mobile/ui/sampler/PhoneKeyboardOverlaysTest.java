@@ -443,7 +443,7 @@ public class PhoneKeyboardOverlaysTest {
         // as the host passes the system's animation on to the root, until it is over
         private void moveKeyboard(double height) throws Exception {
             double covered = height;
-            FxPlatform.runAndWait(() -> root.setKeyboard(height, KEYBOARD_DURATION, phone.keyboardCurve));
+            FxPlatform.runAndWait(() -> root.applyKeyboard(height, KEYBOARD_DURATION, phone.keyboardCurve));
             FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() ->
                     height > 0 ? root.getKeyboard() >= covered : root.getKeyboard() == 0));
             FxPlatform.waitForEvents();

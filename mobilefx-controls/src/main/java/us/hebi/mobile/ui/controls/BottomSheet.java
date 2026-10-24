@@ -2,11 +2,15 @@ package us.hebi.mobile.ui.controls;
 
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.ReadOnlyObjectProperty;
-import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -24,24 +28,24 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
-import java.util.Set;
 
 /**
- * Sheet that slides over the bottom of the screen, shown by {@link #show}. Holds grouped
+ * BottomSheet as UISheetPresentationController's sheet and Material 3's modal bottom sheet: a sheet that slides
+ * over the bottom of the screen, shown by {@link #show}. Holds grouped
  * actions (the selection's action sheet), a message with buttons (a confirmation) or a list that
  * scrolls below a fixed top (Add robot). It rests at its {@link #detents(Detent...)}, the whole sheet by default.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class BottomSheet extends VBox {
 
     /**
      * A height where the sheet rests, UISheetPresentationController's detents and the anchors of Compose's
      * ModalBottomSheet
      */
-    @Reachable(condition = MobileFXML.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum Detent {
         /**
          * Part of the sheet: about half the screen on iOS (UIKit's medium()), with Compose's motion schemes half the
@@ -55,22 +59,19 @@ public class BottomSheet extends VBox {
         LARGE
     }
 
-    /**
-     * How an action looks and acts
-     */
-    public enum Style {
-        /**
-         * Destructive, e.g. Remove
-         */
-        DESTRUCTIVE,
-        /**
-         * Grayed out and ignores taps, its hint says why
-         */
-        DISABLED
-    }
-
     public BottomSheet() {
         getStyleClass().add("bottom-sheet");
+        getProperties().put(SheetContent.class, new SheetContent() {
+            @Override
+            public void shownChanged() {
+                updateShowing();
+            }
+
+            @Override
+            public void removed() {
+                hidden();
+            }
+        });
         var grab = new Region() {
             @Override
             public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
@@ -128,7 +129,7 @@ public class BottomSheet extends VBox {
         return this;
     }
 
-    public BottomSheet action(Icon icon, String text, String hint, Runnable action, Style... styles) {
+    public BottomSheet action(Icon icon, String text, String hint, Runnable action, ActionStyle... styles) {
         var row = new HBox(icon.create()) {
             @Override
             public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
@@ -159,7 +160,7 @@ public class BottomSheet extends VBox {
             row.getChildren().add(hintLabel);
         }
         Gestures.install(row).onTap(action);
-        for (Style style : styles) {
+        for (ActionStyle style : styles) {
             switch (style) {
                 case DESTRUCTIVE -> row.getStyleClass().add("destructive");
                 case DISABLED -> row.setDisable(true);
@@ -224,19 +225,15 @@ public class BottomSheet extends VBox {
         if (detents.length == 0) {
             throw new IllegalArgumentException("A sheet rests at one detent at least");
         }
-        this.detents.set(Collections.unmodifiableSet(EnumSet.copyOf(Arrays.asList(detents))));
+        this.detents.setAll(EnumSet.copyOf(Arrays.asList(detents)));
         return this;
     }
 
     /**
-     * The ones {@link #detents(Detent...)} set
+     * The detents in ascending order, as {@link #detents(Detent...)} sets them. Empty rests at {@link Detent#LARGE}.
      */
-    public final ReadOnlyObjectProperty<Set<Detent>> detentsProperty() {
-        return detents.getReadOnlyProperty();
-    }
-
-    public final Set<Detent> getDetents() {
-        return detents.get();
+    public final ObservableList<Detent> getDetents() {
+        return detents;
     }
 
     /**
@@ -274,13 +271,45 @@ public class BottomSheet extends VBox {
     /**
      * False once it closes, also while it leaves
      */
-    public boolean isShowing() {
+    public final boolean isShowing() {
         var sheet = ModalSheet.of(this);
         return sheet != null && sheet.isShowing();
     }
 
+    /**
+     * Follows {@link #isShowing()}
+     */
+    public final ReadOnlyBooleanProperty showingProperty() {
+        return showing.getReadOnlyProperty();
+    }
+
+    /**
+     * Called once it has gone, after its exit motion
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
+        return onHidden;
+    }
+
+    public final EventHandler<ActionEvent> getOnHidden() {
+        return onHidden.get();
+    }
+
+    public final void setOnHidden(EventHandler<ActionEvent> handler) {
+        onHidden.set(handler);
+    }
+
+    private void updateShowing() {
+        showing.set(isShowing());
+    }
+
+    private void hidden() {
+        if (getOnHidden() != null) {
+            getOnHidden().handle(new ActionEvent(this, null));
+        }
+    }
+
     Detent largestDetent() {
-        return Collections.max(getDetents());
+        return getDetents().isEmpty() ? Detent.LARGE : Collections.max(getDetents());
     }
 
     ScrollPane getScrollArea() {
@@ -288,8 +317,10 @@ public class BottomSheet extends VBox {
     }
 
     private final Label titleLabel = new Label();
-    private final ReadOnlyObjectWrapper<Set<Detent>> detents = new ReadOnlyObjectWrapper<>(this, "detents", Collections.unmodifiableSet(EnumSet.of(Detent.LARGE)));
+    private final ObservableList<Detent> detents = FXCollections.observableArrayList(Detent.LARGE);
     private final ObjectProperty<Detent> selectedDetent = new SimpleObjectProperty<>(this, "selectedDetent");
+    private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing");
+    private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
     private Node lastAction;
     private ScrollPane scrollArea;
 

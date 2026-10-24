@@ -130,74 +130,64 @@ public class DatePickerDialogTest {
 
     @TestFx
     public void inputModeParsesAndRejects() throws Exception {
-        var dateKeys = new ArrayList<Node>();
-        FxPlatform.runAndWait(() -> MobileTheme.setSystemKeyboard((node, kind) -> {
-            if (kind == MobileTheme.Keys.DATE) {
-                dateKeys.add(node);
-            }
-        }));
-        try {
-            var page = page(MobileOs.ANDROID);
-            FxPlatform.runAndWait(page.date::show);
-            FxPlatform.waitForEvents();
-            var dialog = FxPlatform.runAndWait(() -> dialog(page));
-            tap(page.scene, FxPlatform.runAndWait(() -> center(dialog.lookup(".mode"))));
-            FxPlatform.runAndWait(() -> {
-                assertEquals(DatePickerDialog.DisplayMode.INPUT, dialog.getDisplayMode());
-                assertNull(dialog.lookup(".calendar-view"), "the field in place of the calendar");
-                var field = dialog.input.getField();
-                assertSame(field, page.scene.getFocusOwner(), "the field takes the focus and the keyboard");
-                assertTrue(dateKeys.contains(field), "a keyboard for a date " + dateKeys);
-                assertEquals("10/12/2026", field.getText(), "the date in the locale's pattern");
-                assertEquals("MM/DD/YYYY", ((Label) dialog.input.lookup(".supporting")).getText());
-                var ok = dialog.getDialogPane().lookupButton(ButtonType.OK);
+        var page = page(MobileOs.ANDROID);
+        FxPlatform.runAndWait(page.date::show);
+        FxPlatform.waitForEvents();
+        var dialog = FxPlatform.runAndWait(() -> dialog(page));
+        tap(page.scene, FxPlatform.runAndWait(() -> center(dialog.lookup(".mode"))));
+        FxPlatform.runAndWait(() -> {
+            assertEquals(DatePickerDialog.DisplayMode.INPUT, dialog.getDisplayMode());
+            assertNull(dialog.lookup(".calendar-view"), "the field in place of the calendar");
+            var field = dialog.input.getField();
+            assertSame(field, page.scene.getFocusOwner(), "the field takes the focus and the keyboard");
+            assertEquals(InputTraits.Keys.DATE, InputTraits.getKeyboard(field), "a keyboard for a date");
+            assertEquals("10/12/2026", field.getText(), "the date in the locale's pattern");
+            assertEquals("MM/DD/YYYY", ((Label) dialog.input.lookup(".supporting")).getText());
+            var ok = dialog.getDialogPane().lookupButton(ButtonType.OK);
 
-                field.setText("11/3/2026");
-                assertEquals(LocalDate.of(2026, 11, 3), dialog.getValue(), "one digit of the day");
-                assertEquals("Nov 3, 2026", ((Label) dialog.lookup(".headline")).getText());
-                assertFalse(ok.isDisabled());
+            field.setText("11/3/2026");
+            assertEquals(LocalDate.of(2026, 11, 3), dialog.getValue(), "one digit of the day");
+            assertEquals("Nov 3, 2026", ((Label) dialog.lookup(".headline")).getText());
+            assertFalse(ok.isDisabled());
 
-                field.setText("13/45/2026");
-                assertNull(dialog.getValue(), "no such date");
-                assertEquals(Strings.format("date.invalid-pattern", "MM/DD/YYYY"), problem(dialog));
-                assertTrue(ok.isDisabled(), "OK waits for a date");
-                assertEquals(Strings.get("date.input-headline"), ((Label) dialog.lookup(".headline")).getText());
+            field.setText("13/45/2026");
+            assertNull(dialog.getValue(), "no such date");
+            assertEquals(Strings.format("date.invalid-pattern", "MM/DD/YYYY"), problem(dialog));
+            assertTrue(ok.isDisabled(), "OK waits for a date");
+            assertEquals(Strings.get("date.input-headline"), ((Label) dialog.lookup(".headline")).getText());
 
-                field.setText("11/3");
-                assertNull(dialog.getValue());
-                assertEquals("", problem(dialog), "no complaint while it is shorter than the pattern");
+            field.setText("11/3");
+            assertNull(dialog.getValue());
+            assertEquals("", problem(dialog), "no complaint while it is shorter than the pattern");
 
-                field.setText("01/01/1800");
-                assertNull(dialog.getValue(), "before the calendar's years");
-                assertEquals(Strings.format("date.not-allowed", "Jan 1, 1800"), problem(dialog));
+            field.setText("01/01/1800");
+            assertNull(dialog.getValue(), "before the calendar's years");
+            assertEquals(Strings.format("date.not-allowed", "Jan 1, 1800"), problem(dialog));
 
-                field.setText("ab");
-                assertEquals("01/01/1800", field.getText(), "digits and the delimiter only");
-                field.setText("01/01/20260");
-                assertEquals("01/01/1800", field.getText(), "no longer than the pattern");
+            field.setText("ab");
+            assertEquals("01/01/1800", field.getText(), "digits and the delimiter only");
+            field.setText("01/01/20260");
+            assertEquals("01/01/1800", field.getText(), "no longer than the pattern");
 
-                field.setText("12/24/2026");
-                ((Button) ok).fire();
-            });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
-                assertEquals(LocalDate.of(2026, 12, 24), page.date.getValue(), "OK takes the entered date");
-                assertFalse(page.date.isShowing());
-            });
+            field.setText("12/24/2026");
+            ((Button) ok).fire();
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertEquals(LocalDate.of(2026, 12, 24), page.date.getValue(), "OK takes the entered date");
+            assertFalse(page.date.isShowing());
+        });
 
-            FxPlatform.runAndWait(page.date::show);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
-                assertEquals(DatePickerDialog.DisplayMode.PICKER, dialog.getDisplayMode(), "the picker again at the next show");
-                dialog.setDisplayMode(DatePickerDialog.DisplayMode.INPUT);
-                dialog.input.getField().setText("12/25/2026");
-                dialog.setDisplayMode(DatePickerDialog.DisplayMode.PICKER);
-                assertEquals(LocalDate.of(2026, 12, 25), dialog.calendar.getValue(), "the entered date in the calendar");
-                page.date.hide();
-            });
-        } finally {
-            FxPlatform.runAndWait(() -> MobileTheme.setSystemKeyboard(null));
-        }
+        FxPlatform.runAndWait(page.date::show);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertEquals(DatePickerDialog.DisplayMode.PICKER, dialog.getDisplayMode(), "the picker again at the next show");
+            dialog.setDisplayMode(DatePickerDialog.DisplayMode.INPUT);
+            dialog.input.getField().setText("12/25/2026");
+            dialog.setDisplayMode(DatePickerDialog.DisplayMode.PICKER);
+            assertEquals(LocalDate.of(2026, 12, 25), dialog.calendar.getValue(), "the entered date in the calendar");
+            page.date.hide();
+        });
     }
 
     // No keyboard shows over the dialog: it takes the focus from the field, which gets it back without the keyboard,

@@ -43,7 +43,7 @@ public class TopAppBarOverflowTest {
             var page = page();
             var search = new IconButton(Icons.SEARCH, () -> {
             });
-            page.getTopAppBar().setActions(search);
+            page.getTopAppBar().getActions().setAll(search);
             shell(page, MobileOs.ANDROID);
             assertEquals(List.of(search), shown(actions(page)));
         });
@@ -58,7 +58,7 @@ public class TopAppBarOverflowTest {
             var search = new IconButton(Icons.SEARCH, () -> {
             });
             var bar = page.getTopAppBar();
-            bar.setActions(search);
+            bar.getActions().setAll(search);
             shell(page, MobileOs.IOS);
             var actions = actions(page);
             var fab = page.getFab().toolbarButton();
@@ -73,7 +73,7 @@ public class TopAppBarOverflowTest {
             // the page's own actions keep it in its place
             var refresh = new IconButton(Icons.REFRESH, () -> {
             });
-            bar.setActions(search, refresh);
+            bar.getActions().setAll(search, refresh);
             assertEquals(List.of(search, refresh, overflow, fab), shown(actions));
 
             bar.getOverflowItems().clear();
@@ -278,7 +278,7 @@ public class TopAppBarOverflowTest {
     public void overflowsInTheFrameOfAResize() throws Exception {
         var page = FxPlatform.runAndWait(() -> {
             var created = page();
-            created.getTopAppBar().setActions(new IconButton(Icons.SEARCH, () -> {
+            created.getTopAppBar().getActions().setAll(new IconButton(Icons.SEARCH, () -> {
             }), new IconButton(Icons.REFRESH, () -> {
             }), new IconButton(Icons.EDIT, () -> {
             }), new IconButton(Icons.CALENDAR, () -> {
@@ -345,7 +345,7 @@ public class TopAppBarOverflowTest {
     // a bar alone on Android, without a navigation button
     private static TopAppBar bar(double width, Node... actions) {
         var bar = new TopAppBar("Recordings");
-        bar.setActions(actions);
+        bar.getActions().setAll(actions);
         bar.setManaged(false);
         var scene = new Scene(new Pane(bar), 393, 200);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));

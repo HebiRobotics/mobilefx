@@ -173,6 +173,19 @@ public class IconButtonTest {
 
     // the selected one and the variants on the button's capsule in the target, 40 dp on Android and 34 pt on iOS, the
     // outlined one with an outline there
+    // as ButtonBase.fire: a toggle flips, then the action runs
+    @TestFx
+    public void fireAsATap() {
+        FxPlatform.runAndWait(() -> {
+            var runs = new AtomicInteger();
+            var button = new IconButton(Icons.CHECK, runs::incrementAndGet);
+            button.setToggle(true);
+            button.fire();
+            assertTrue(button.isSelected());
+            assertEquals(1, runs.get());
+        });
+    }
+
     @TestFx
     public void containers() {
         FxPlatform.runAndWait(() -> {

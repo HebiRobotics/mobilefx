@@ -23,13 +23,14 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * A 48x48 touch target around a 24x24 icon, e.g. back, the bulb in a row or the app bar actions. A
+ * IconButton as Material 3's icon button and UIButton with an image: a 48x48 touch target around a 24x24 icon,
+ * e.g. back, the bulb in a row or the app bar actions. A
  * screen reader says the icon's text unless the app sets the accessible text.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class IconButton extends StackPane {
 
     public IconButton() {
@@ -144,7 +145,10 @@ public class IconButton extends StackPane {
         onAction.set(handler);
     }
 
-    private void fire() {
+    /**
+     * Flips a toggle and fires its action as a tap does, as ButtonBase.fire
+     */
+    public void fire() {
         if (isToggle()) {
             setSelected(!isSelected());
         }

@@ -23,15 +23,15 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.List;
 
 /**
- * Labeled text field with its problem underneath, e.g. a malformed address. Compose's TextField slots sit inside
- * its outline: an icon before the text, a node such as an IconButton after it, and a prefix and suffix. Under it a
+ * FormField after Compose's TextField with its label, slots and supporting text: a labeled text field with its
+ * problem underneath, e.g. a malformed address. The slots sit inside its outline: an icon before the text, a node such as an IconButton after it, and a prefix and suffix. Under it a
  * supporting text, which the problem replaces while there is one, and a counter of its characters.
  * {@link #secure()} makes one for a password with Compose's eye button that shows it.
  *
  * @author Florian Enner
  * @since 08 Oct 2026
  */
-@Reachable(condition = MobileFXML.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class FormField extends VBox {
 
     public FormField() {
@@ -148,15 +148,15 @@ public class FormField extends VBox {
     /**
      * An icon before the text, null for none
      */
-    public final ObjectProperty<Icon> leadingProperty() {
+    public final ObjectProperty<Icon> leadingIconProperty() {
         return leadingIcon;
     }
 
-    public final Icon getLeading() {
+    public final Icon getLeadingIcon() {
         return leadingIcon.get();
     }
 
-    public final void setLeading(Icon icon) {
+    public final void setLeadingIcon(Icon icon) {
         leadingIcon.set(icon);
     }
 
@@ -283,7 +283,7 @@ public class FormField extends VBox {
     private final Label supporting = new Label();
     private final Label counter = new Label();
     private final HBox footer = new HBox();
-    private final ObjectProperty<Icon> leadingIcon = new SimpleObjectProperty<>(this, "leading") {
+    private final ObjectProperty<Icon> leadingIcon = new SimpleObjectProperty<>(this, "leadingIcon") {
         @Override
         protected void invalidated() {
             leading.getChildren().setAll(get() == null ? List.of() : List.of(get().create()));

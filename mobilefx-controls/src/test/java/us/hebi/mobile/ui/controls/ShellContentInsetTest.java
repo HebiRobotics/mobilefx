@@ -11,6 +11,7 @@ import javafx.geometry.Orientation;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollBar;
@@ -44,6 +45,23 @@ public class ShellContentInsetTest {
     @BeforeAll
     public static void startFx() throws Exception {
         FxPlatform.startOrAttach();
+    }
+
+    @TestFx
+    public void columnAtItsWidth() {
+        FxPlatform.runAndWait(() -> {
+            var row = new Label("Row");
+            var page = new Page("Page") {
+                @Override
+                public Node getContent() {
+                    return column(row);
+                }
+            };
+            page.getContent();
+            assertEquals(720, row.getMaxWidth(), "readable on a tablet");
+            page.setColumnWidth(600);
+            assertEquals(600, row.getMaxWidth());
+        });
     }
 
     @TestFx
@@ -399,19 +417,19 @@ public class ShellContentInsetTest {
             last.requestFocus();
             assertSame(last, shell.getScene().getFocusOwner());
 
-            MobileRoot.of(shell).setKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+            MobileRoot.of(shell).applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
             layOut(shell);
             assertEquals(0, page.getContentInset());
             assertEquals(HEIGHT - KEYBOARD, inScene(scroll.lookup(".viewport")).getMaxY(), 0.5, "the page ends at the keyboard");
             assertTrue(inScene(last).getMaxY() <= HEIGHT - KEYBOARD, "above the keyboard at " + inScene(last));
 
             // lower than the capsule, which still covers the rest
-            MobileRoot.of(shell).setKeyboard(50, Duration.ZERO, Motion.STANDARD);
+            MobileRoot.of(shell).applyKeyboard(50, Duration.ZERO, Motion.STANDARD);
             layOut(shell);
             assertEquals(HEIGHT - capsuleTop - 50, page.getContentInset());
             assertEquals(capsuleTop, inScene(scroll.lookup(".viewport")).getMaxY(), 0.5);
 
-            MobileRoot.of(shell).setKeyboard(0, Duration.ZERO, Motion.STANDARD);
+            MobileRoot.of(shell).applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
             layOut(shell);
             assertEquals(HEIGHT - capsuleTop, page.getContentInset());
             assertEquals(HEIGHT, inScene(scroll).getMaxY());
