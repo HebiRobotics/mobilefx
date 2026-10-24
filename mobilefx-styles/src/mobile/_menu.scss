@@ -71,7 +71,8 @@ $list-max-width: null !default;
   @return if(math.unit($size) == "em", math.div($size, 1em) * size(body), $size);
 }
 
-.context-menu, .combo-box-popup, .menu-surface {
+// the menu's colors, also for the platter of a lifted preview, which lies beside the menu's surface
+.context-menu, .combo-box-popup, .menu-surface, .scene-menu > .preview {
   -color-menu-bg: -color-bg-overlay;
   @if $separator {
     -color-menu-separator: $separator;
@@ -223,6 +224,22 @@ $list-max-width: null !default;
 }
 
 @if $ios {
+  // A ContextMenu that a long press lifts out of the page: its preview with the menu's shadow over the dim, which
+  // follows a picture's own shape, and an app's own preview on a platter with the menu's fill and corners, not
+  // measured
+  .scene-menu > .preview {
+    -fx-effect: dropshadow(gaussian, -color-shadow-default, $shadow-radius, 0, 0, $shadow-offset-y);
+  }
+
+  .scene-menu > .preview.custom {
+    -fx-background-color: -color-menu-bg;
+    -fx-background-radius: $radius;
+  }
+
+  .scene-menu:lifted > .scrim {
+    -fx-background-color: -color-scrim;
+  }
+
   .radio-menu-item > .left-container, .check-menu-item > .left-container {
     -fx-padding: 0 $check-after 0 $check-before;
   }

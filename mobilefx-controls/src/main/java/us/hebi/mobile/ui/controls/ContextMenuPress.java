@@ -1,18 +1,22 @@
 package us.hebi.mobile.ui.controls;
 
-import javafx.animation.PauseTransition;
+import javafx.animation.Interpolator;
+import javafx.animation.Transition;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.Control;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.transform.Scale;
 
 /**
  * The touch trigger for the ContextMenu of a control below a {@link MobileRoot}: a finger that rests on the
  * control for a long press opens the menu in the scene at the finger, as a UIContextMenuInteraction and
- * Android's long click do. Android's glass sends no request for a held touch, and the one of iOS's comes with a
- * right press that {@link TouchHold} drops. The control then lets go of the press as for a scroll, so the lift
- * fires nothing. A mouse asks with its right button as before.
+ * Android's long click do. On iOS the control shrinks a little while the finger rests and then lifts out of the
+ * page as a preview with the menu at it ({@link ContextMenuLift}); Compose has no lift, so on Android the menu
+ * opens at the finger over the page as it is. Android's glass sends no request for a held touch, and the one of
+ * iOS's comes with a right press that {@link TouchHold} drops. The control then lets go of the press as for a
+ * scroll, so the finger's lift fires nothing. A mouse asks with its right button as before, without a lift.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -53,6 +57,11 @@ final class ContextMenuPress {
         if (owner != null) {
             target = node;
             start = new Point2D(event.getSceneX(), event.getSceneY());
+            if (MobileTheme.getPlatform() == MobileOs.IOS && Motion.isOn(owner) && !Motion.isReduced(owner)) {
+                var bounds = owner.getLayoutBounds();
+                shrink = new Scale(1, 1, bounds.getCenterX(), bounds.getCenterY());
+                owner.getTransforms().add(shrink);
+            }
             longPress.playFromStart();
         }
     }
@@ -71,6 +80,10 @@ final class ContextMenuPress {
 
     private void cancel() {
         longPress.stop();
+        if (shrink != null) {
+            owner.getTransforms().remove(shrink);
+            shrink = null;
+        }
         owner = null;
         target = null;
     }
@@ -83,18 +96,39 @@ final class ContextMenuPress {
             return;
         }
         Gestures.cancelPress(this, pressed, root);
+        // without the release's fade, which would show in the picture and change the blurred page under the lift; the
+        // picture's own CSS pass and the next pulse's take it
+        Gestures.endFades(control);
         shown = true;
         MobileTheme.haptic(MobileTheme.Haptic.LONG_PRESS);
-        SceneMenu.show(control.getContextMenu(), control, start.getX(), start.getY());
+        SceneMenu.lift(control.getContextMenu(), control, start.getX(), start.getY());
     }
 
     private final MobileRoot root;
-    private final PauseTransition longPress = new PauseTransition(Gestures.LONG_PRESS);
+    private final Transition longPress = new Transition() {
+        {
+            setCycleDuration(Gestures.LONG_PRESS);
+            setInterpolator(Interpolator.EASE_IN);
+        }
+
+        @Override
+        protected void interpolate(double fraction) {
+            if (shrink != null) {
+                shrink.setX(1 - (1 - PRESS_SCALE) * fraction);
+                shrink.setY(1 - (1 - PRESS_SCALE) * fraction);
+            }
+        }
+    };
     // the control whose menu the finger asks for while it rests, and the node it went down on
     private Control owner;
     private Node target;
     // [scene px]
     private Point2D start;
     private boolean shown;
+    // the control's while the finger rests on it on iOS
+    private Scale shrink;
+
+    // the control at the end of the press, not measured
+    static final double PRESS_SCALE = 0.97;
 
 }

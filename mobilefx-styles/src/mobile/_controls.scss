@@ -2183,11 +2183,11 @@ $ios-safe-area-bottom: 34px !default;
     transition: -fx-min-width $motion-medium ease-out, -fx-max-width $motion-medium ease-out;
   }
 
-  // UIButton dims in one frame and fades back after the release
+  // UIButton dims in one frame and fades back after the release, at once for a long press that lifts it
   .button, .toggle-button, .menu-button, .split-menu-button, .hyperlink {
     transition: -fx-opacity $button-release;
 
-    &:armed, &:showing {
+    &:armed, &:showing, &:canceled {
       transition: all 0ms;
     }
   }

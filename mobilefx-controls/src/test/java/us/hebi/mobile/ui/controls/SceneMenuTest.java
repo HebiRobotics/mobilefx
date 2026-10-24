@@ -44,6 +44,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.image.ImageView;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.control.skin.DatePickerSkin;
+import javafx.scene.effect.GaussianBlur;
 import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -716,8 +717,13 @@ public class SceneMenuTest {
                 assertEquals(List.of("showing", "shown"), events, what);
                 assertTrue(Window.getWindows().stream().noneMatch(window -> window instanceof PopupWindow), what + ": no window");
                 var card = cardBounds(page.root);
-                assertEquals(at.getX(), card.getMinX(), 1, what + ": from the finger");
-                assertEquals(at.getY(), card.getMinY(), 1, what + ": down in the upper half");
+                if (platform == MobileOs.IOS) {
+                    var preview = page.root.sceneToLocal(bounds(preview(page.root)));
+                    assertEquals(preview.getMaxY() + 8, card.getMinY(), 1, what + ": below the lifted preview");
+                } else {
+                    assertEquals(at.getX(), card.getMinX(), 1, what + ": from the finger");
+                    assertEquals(at.getY(), card.getMinY(), 1, what + ": down in the upper half");
+                }
                 assertFalse(button.isArmed(), what + ": the button lets go");
                 // the glass's own request for the same touch
                 request(button, at);
@@ -741,6 +747,121 @@ public class SceneMenuTest {
             FxPlatform.runAndWait(() -> {
                 assertSame(button, page.root.contextMenuOwner(button), what);
                 assertNull(fieldPage.root.contextMenuOwner(field.lookup(".text")), what + ": a text field's long press is its own");
+            });
+        }
+    }
+
+    // A long press lifts the control on iOS: a picture of it, or the app's preview, on a platter in its place, which
+    // stays empty, over the page blurred once in its cache, and the menu below it. Android's opens over the page as
+    // it is. A tap beside the menu and a chosen row both close it and leave the page as it was.
+    @TestFx
+    public void longPressLiftsTheControlOnIos() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            for (boolean custom : new boolean[]{false, true}) {
+                var what = platform + (custom ? " app's preview" : " picture");
+                var fired = new ArrayList<String>();
+                var own = FxPlatform.runAndWait(() -> new Label("Preview"));
+                var button = FxPlatform.runAndWait(() -> {
+                    MobileTheme.setPlatform(platform);
+                    var created = new Button("Held");
+                    created.setContextMenu(contextMenu(new ArrayList<>(), fired));
+                    SceneMenu.setPreview(created, custom ? own : null);
+                    return created;
+                });
+                var page = page(button, 100, 300);
+                var at = FxPlatform.runAndWait(() -> sceneCenter(button));
+                var beside = new Point2D(380, 690);
+                for (boolean picks : new boolean[]{false, true}) {
+                    var how = what + (picks ? ", a row" : ", beside");
+                    FxPlatform.runAndWait(() -> {
+                        button.requestFocus();
+                        glass(page.scene, MouseEvent.MOUSE_PRESSED, at);
+                    });
+                    FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> menu(page.root) != null));
+                    FxPlatform.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_RELEASED, at));
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(() -> {
+                        boolean ios = platform == MobileOs.IOS;
+                        var preview = preview(page.root);
+                        assertEquals(ios, preview != null, how + ": a preview on iOS only");
+                        assertSame(button, page.scene.getFocusOwner(), how + ": the control keeps its focus");
+                        assertEquals(ios ? 0 : 1, button.getOpacity(), 0, how + ": in place of the control");
+                        assertEquals(ios, page.content.getEffect() instanceof GaussianBlur, how + ": the page blurs");
+                        assertEquals(ios, page.content.isCache(), how + ": once");
+                        if (ios) {
+                            var shown = preview.getChildrenUnmodifiable().get(0);
+                            assertTrue(custom ? shown == own : shown instanceof ImageView, how);
+                            assertTrue(preview.isCache(), how + ": with its shadow cached");
+                            assertEquals(custom ? 1 : ContextMenuLift.LIFT_SCALE, preview.getScaleX(), 1e-9, how + ": lifted");
+                            var lifted = bounds(preview);
+                            var control = bounds(button);
+                            assertEquals(control.getCenterX(), lifted.getCenterX(), 1, how + ": over the control");
+                            assertEquals(control.getCenterY(), lifted.getCenterY(), 1, how);
+                            assertTrue(cardBounds(page.root).getMinY() > lifted.getMaxY(), how + ": the menu below it");
+                        }
+                    });
+                    var onShare = FxPlatform.runAndWait(() -> sceneCenter(rows(page.root).get(1)));
+                    touch(page.scene, platform == MobileOs.IOS, picks ? onShare : beside, picks ? onShare : beside);
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(() -> {
+                        assertNull(menu(page.root), how + ": closes");
+                        assertEquals(picks ? List.of("Share") : List.of(), fired, how);
+                        assertEquals(1, button.getOpacity(), 0, how + ": the control is back");
+                        assertSame(button, page.scene.getFocusOwner(), how + ": with its focus");
+                        assertNull(page.content.getEffect(), how + ": without the blur");
+                        assertFalse(page.content.isCache(), how + ": and the cache");
+                        assertTrue(button.getTransforms().isEmpty(), how + ": at its size");
+                        button.arm();
+                        button.applyCss();
+                        assertEquals(platform == MobileOs.IOS, button.getOpacity() < 1, how + ": dims on a press again on iOS");
+                        button.disarm();
+                        button.applyCss();
+                        assertTrue(!custom || own.getParent() == null, how + ": the app's preview leaves");
+                        fired.clear();
+                    });
+                }
+            }
+        }
+    }
+
+    // With motion the control shrinks while the finger rests on iOS, and the preview springs back into its place
+    // after the menu closes before the page drops its blur. Android's control stays as it is.
+    @TestFx
+    public void liftedPreviewGoesBackBeforeThePageClears() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var what = platform + " motion";
+            var button = FxPlatform.runAndWait(() -> {
+                MobileTheme.setPlatform(platform);
+                var created = new Button("Held");
+                created.setContextMenu(contextMenu(new ArrayList<>(), new ArrayList<>()));
+                return created;
+            });
+            var page = page(button, 100, 300);
+            var at = FxPlatform.runAndWait(() -> sceneCenter(button));
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL);
+                glass(page.scene, MouseEvent.MOUSE_PRESSED, at);
+                assertEquals(platform == MobileOs.IOS ? 1 : 0, button.getTransforms().size(), what + ": shrinks on iOS");
+            });
+            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> menu(page.root) != null));
+            // lifted, past the start of its spring
+            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> preview(page.root) == null
+                    || preview(page.root).getScaleX() > 1));
+            FxPlatform.runAndWait(() -> {
+                assertTrue(button.getTransforms().isEmpty(), what + ": the preview takes over");
+                glass(page.scene, MouseEvent.MOUSE_RELEASED, at);
+                assertTrue(page.root.back(), what);
+                if (platform == MobileOs.IOS) {
+                    assertNotNull(preview(page.root), what + ": goes back");
+                    assertTrue(page.content.getEffect() instanceof GaussianBlur, what + ": over the blurred page");
+                    assertEquals(0, button.getOpacity(), 0, what);
+                }
+            });
+            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> menu(page.root) == null));
+            FxPlatform.runAndWait(() -> {
+                assertEquals(1, button.getOpacity(), 0, what + ": the control is back, without the fade of its press");
+                assertNull(page.content.getEffect(), what + ": without the blur");
+                assertFalse(page.content.isCache(), what + ": and the cache");
             });
         }
     }
@@ -2366,6 +2487,12 @@ public class SceneMenuTest {
             }
         }
         return null;
+    }
+
+    // a lifted control's
+    private static Region preview(MobileRoot root) {
+        var menu = menu(root);
+        return menu == null ? null : (Region) menu.lookup(".scene-menu > .preview");
     }
 
     private static Bounds cardBounds(MobileRoot root) {

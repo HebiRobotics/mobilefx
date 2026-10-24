@@ -6,6 +6,7 @@ import javafx.animation.Transition;
 import javafx.beans.InvalidationListener;
 import javafx.collections.FXCollections;
 import javafx.css.CssMetaData;
+import javafx.css.PseudoClass;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
 import javafx.event.Event;
@@ -21,6 +22,7 @@ import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Control;
 import javafx.scene.control.MenuItem;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
@@ -44,8 +46,10 @@ import java.util.List;
  * further, except beside a box's list of values in the Android theme, which passes it on as the exposed
  * dropdown menu does. The menu takes no focus. A ComboBox's list and a DatePicker's calendar show in it in
  * place of rows, and an app's ContextMenu at a point of a node ({@link #show(ContextMenu, Node, double, double)}),
- * which is the one thing an app calls here. The container's fill and shadow are a node of their own under
- * the rows that renders once per size, so a row that lights up repaints no shadow.
+ * which is the one thing an app calls here. A long press on a control lifts it on iOS as UIContextMenuInteraction
+ * does, with the menu below or above its preview ({@link #setPreview}), Android's menu opens at the finger as
+ * Compose's has no lift. The container's fill and shadow are a node of their own under the rows that renders once
+ * per size, so a row that lights up repaints no shadow.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -62,6 +66,33 @@ public final class SceneMenu extends Region implements Overlay {
      * @param sceneX [scene px] where the menu starts, e.g. a ContextMenuEvent's, as sceneY
      */
     public static void show(ContextMenu menu, Node anchor, double sceneX, double sceneY) {
+        show(menu, anchor, sceneX, sceneY, false);
+    }
+
+    /**
+     * The preview that a long press on the control lifts with its ContextMenu on iOS, as UIKit's previewProvider,
+     * shown at its preferred size around the control's middle; null, the default, for a picture of the control
+     */
+    public static void setPreview(Control control, Node preview) {
+        if (preview == null) {
+            control.getProperties().remove(PREVIEW);
+        } else {
+            control.getProperties().put(PREVIEW, preview);
+        }
+    }
+
+    public static Node getPreview(Control control) {
+        return control.getProperties().get(PREVIEW) instanceof Node preview ? preview : null;
+    }
+
+    /**
+     * As show, for a long press on the control: on iOS lifted out of the page with the menu at its preview
+     */
+    static void lift(ContextMenu menu, Control control, double sceneX, double sceneY) {
+        show(menu, control, sceneX, sceneY, true);
+    }
+
+    private static void show(ContextMenu menu, Node anchor, double sceneX, double sceneY, boolean lifts) {
         var root = MobileRoot.of(anchor);
         if (root == null) {
             var onScreen = anchor.localToScreen(anchor.sceneToLocal(sceneX, sceneY));
@@ -79,11 +110,13 @@ public final class SceneMenu extends Region implements Overlay {
             last.dismiss();
             last.closed();
         }
+        boolean ios = MobileTheme.getPlatform() == MobileOs.IOS;
+        var lift = lifts && ios && anchor instanceof Control control ? new ContextMenuLift(control) : null;
         var shown = new SceneMenu(anchor, false, () -> {
-        }, menu, anchor.sceneToLocal(sceneX, sceneY));
+        }, menu, lift == null ? anchor.sceneToLocal(sceneX, sceneY) : null, lift);
         menu.getProperties().put(SceneMenu.class, shown);
         Event.fireEvent(menu, new WindowEvent(menu, WindowEvent.WINDOW_SHOWING));
-        shown.show(root, menu.getItems(), -1, MobileTheme.getPlatform() == MobileOs.IOS);
+        shown.show(root, menu.getItems(), -1, ios && lift == null);
         Event.fireEvent(menu, new WindowEvent(menu, WindowEvent.WINDOW_SHOWN));
     }
 
@@ -104,15 +137,16 @@ public final class SceneMenu extends Region implements Overlay {
      * @param onClose  when the menu closes other than through {@link #dismiss}, for the control to follow
      */
     SceneMenu(Region opener, boolean dropDown, Runnable onClose) {
-        this(opener, dropDown, onClose, null, null);
+        this(opener, dropDown, onClose, null, null, null);
     }
 
-    private SceneMenu(Node opener, boolean dropDown, Runnable onClose, ContextMenu model, Point2D at) {
+    private SceneMenu(Node opener, boolean dropDown, Runnable onClose, ContextMenu model, Point2D at, ContextMenuLift lift) {
         this.opener = opener;
         this.dropDown = dropDown;
         this.onClose = onClose;
         this.model = model;
         this.at = at;
+        this.lift = lift;
         getStyleClass().add("scene-menu");
         // a press beside the card goes to what is under it unless the scrim takes it
         setPickOnBounds(false);
@@ -135,6 +169,11 @@ public final class SceneMenu extends Region implements Overlay {
         frame.setAutoSizeChildren(false);
         frame.getTransforms().add(scale);
         getChildren().addAll(scrim, frame);
+        if (lift != null) {
+            // the scrim dims while the preview lies between it and the rows
+            pseudoClassStateChanged(LIFTED, true);
+            getChildren().add(1, lift.getPreview());
+        }
     }
 
     /**
@@ -171,6 +210,10 @@ public final class SceneMenu extends Region implements Overlay {
         for (Node overlay : root.getLayer(MobileRoot.Layer.MENU).snapshot()) {
             if (overlay instanceof SceneMenu menu && menu != this) {
                 menu.hide();
+                // the page's blur is one lift's at a time, also while one goes back
+                if (menu.lift != null) {
+                    menu.closed();
+                }
             }
         }
         if (this.root != null) {
@@ -187,6 +230,9 @@ public final class SceneMenu extends Region implements Overlay {
         scrim.setVisible(!(android && dropDown));
         // placed in the next layout pass, after the opener, well before a finger travels the slop onto a row
         requestLayout();
+        if (lift != null) {
+            lift.lift(root);
+        }
         root.show(MobileRoot.Layer.MENU, this);
         opener.localToSceneTransformProperty().addListener(openerMoved);
         opener.layoutBoundsProperty().addListener(openerMoved);
@@ -262,6 +308,15 @@ public final class SceneMenu extends Region implements Overlay {
         }
         // with cross-fade it only fades
         boolean shrinks = !android && !Motion.isCrossFade(this);
+        if (lift != null && shrinks) {
+            // the preview springs back into the control's place while the menu shrinks into it
+            lift.returning();
+            var spring = new SpringTransition(PRECISION, value -> apply(value, value));
+            spring.set(frame.getOpacity());
+            spring.animateTo(Motion.MENU, 0);
+            play(spring, this::closed);
+            return;
+        }
         double from = frame.getOpacity();
         Spring effects = android ? Motion.Token.FAST_EFFECTS.spring(scheme.get(), this) : null;
         var fade = new Transition() {
@@ -311,6 +366,9 @@ public final class SceneMenu extends Region implements Overlay {
                 model.getProperties().remove(SceneMenu.class, this);
                 Event.fireEvent(model, new WindowEvent(model, WindowEvent.WINDOW_HIDDEN));
             }
+        }
+        if (lift != null) {
+            lift.drop();
         }
         setMouseTransparent(false);
         apply(1, 1);
@@ -456,6 +514,9 @@ public final class SceneMenu extends Region implements Overlay {
         // a scaled menu repaints every row each frame (~15 ms for 26 rows on the S20), a cached one scales a texture
         frame.setCacheHint(CacheHint.SCALE);
         frame.setCache(true);
+        if (lift != null) {
+            lift.setMoving(true);
+        }
         animation.setOnFinished(event -> onFinished.run());
         animation.play();
     }
@@ -468,6 +529,9 @@ public final class SceneMenu extends Region implements Overlay {
         }
         frame.setCache(false);
         frame.setCacheHint(CacheHint.DEFAULT);
+        if (lift != null) {
+            lift.setMoving(false);
+        }
     }
 
     /**
@@ -481,6 +545,10 @@ public final class SceneMenu extends Region implements Overlay {
         scale.setX(views ? 1 : factor);
         scale.setY(factor);
         frame.setOpacity(Math.min(1, Math.max(0, opacity)));
+        if (lift != null) {
+            lift.apply(size);
+            scrim.setOpacity(Math.min(1, Math.max(0, opacity)));
+        }
     }
 
     // The root without what the system bars and the keyboard cover
@@ -525,13 +593,15 @@ public final class SceneMenu extends Region implements Overlay {
         // inside the area's margins, where a calendar's days shrink
         width = Math.min(width, Math.max(0, area.getWidth() - 2 * TextMenu.MARGIN));
         double height = card.prefHeight(-1);
+        if (lift != null) {
+            placeLifted(box, area, width, height);
+            return;
+        }
         double below = area.getMaxY() - box.getMaxY();
         double above = box.getMinY() - area.getMinY();
         boolean down = over ? box.getCenterY() < area.getMinY() + area.getHeight() / 2
                 : height <= below || height > above && below >= above;
-        if (resize != null) {
-            height = resizeFrom + (height - resizeFrom) * resizeProgress;
-        }
+        height = resized(height);
         // rows and a list scroll in their room, a calendar cannot shrink and lies over its field rather than the bars
         height = Math.max(Math.min(height, over ? area.getHeight() : Math.max(0, down ? below : above)), card.minHeight(-1));
         double x = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(box.getMinX(), area.getMaxX() - TextMenu.MARGIN - width));
@@ -539,6 +609,38 @@ public final class SceneMenu extends Region implements Overlay {
         if (over) {
             y = Math.max(area.getMinY(), Math.min(down ? drawn.getMinY() : drawn.getMaxY() - height, area.getMaxY() - height));
         }
+        place(x, y, width, height, box);
+    }
+
+    // Below the lifted preview where the menu fits, else above it, else on the side with more room with the preview
+    // moved away from it as far as the area lets it, at the preview's edge on its side of the area
+    private void placeLifted(Bounds source, Bounds area, double width, double height) {
+        var preview = lift.layout(source);
+        double shift = Math.max(area.getMinY() - preview.getMinY(), Math.min(0, area.getMaxY() - preview.getMaxY()));
+        double below = area.getMaxY() - preview.getMaxY() - shift - LIFT_GAP;
+        double above = preview.getMinY() + shift - LIFT_GAP - area.getMinY();
+        boolean down = height <= below || height > above && below >= above;
+        double room = down ? below : above;
+        if (height > room) {
+            double move = Math.min(height - room, Math.max(0, (down ? above : below) + LIFT_GAP));
+            shift += down ? -move : move;
+            room += move;
+        }
+        lift.setShift(shift);
+        var box = new BoundingBox(preview.getMinX(), preview.getMinY() + shift, preview.getWidth(), preview.getHeight());
+        height = Math.max(Math.min(resized(height), Math.max(0, room)), card.minHeight(-1));
+        boolean leading = box.getCenterX() < area.getMinX() + area.getWidth() / 2;
+        double x = Math.max(area.getMinX() + TextMenu.MARGIN,
+                Math.min(leading ? box.getMinX() : box.getMaxX() - width, area.getMaxX() - TextMenu.MARGIN - width));
+        place(x, down ? box.getMaxY() + LIFT_GAP : box.getMinY() - LIFT_GAP - height, width, height, box);
+    }
+
+    // the card's height on its way to a submenu's rows
+    private double resized(double height) {
+        return resize == null ? height : resizeFrom + (height - resizeFrom) * resizeProgress;
+    }
+
+    private void place(double x, double y, double width, double height, Bounds box) {
         x = snapPositionX(x);
         y = snapPositionY(y);
         width = snapSizeX(width);
@@ -566,6 +668,8 @@ public final class SceneMenu extends Region implements Overlay {
     private final ContextMenu model;
     // where it starts in the opener's coordinates, null for the opener's bounds
     private final Point2D at;
+    // a control's lift out of the page on iOS, null for a menu that opens over the page as it is
+    private final ContextMenuLift lift;
     private final Region scrim = new Region() {
         @Override
         public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
@@ -602,6 +706,11 @@ public final class SceneMenu extends Region implements Overlay {
 
     // the style class of a section's caption
     static final String TITLE = "title";
+    private static final PseudoClass LIFTED = PseudoClass.getPseudoClass("lifted");
+    // the key of a control's preview in its properties
+    private static final Object PREVIEW = new Object();
+    // [px] between the lifted preview and the menu, not measured
+    private static final double LIFT_GAP = 8;
     private static final double IOS_FROM = 0.6;
     // Compose's DropdownMenu (ClosedScaleTarget) on both axes, Views' popup unfolds from half its height
     private static final double COMPOSE_FROM = 0.8;

@@ -7083,7 +7083,7 @@ Text {
 }
 
 /*! @module:button:start */
-.context-menu, .combo-box-popup, .menu-surface {
+.context-menu, .combo-box-popup, .menu-surface, .scene-menu > .preview {
   -color-menu-bg: -color-bg-overlay;
   -color-menu-separator: -color-border-muted;
   -color-menu-selected: -color-neutral-muted;

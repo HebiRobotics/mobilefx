@@ -846,17 +846,23 @@ public class SamplerPages {
     }
 
     // An app's ContextMenu, which shows in the scene: asked for by a long press or a right click on the first
-    // button, shown by the second one's action at its left bottom corner
+    // button, which iOS lifts, on the second one with a preview of the app's, shown by the third one's action at its
+    // left bottom corner
     private static Region contextMenu() {
         var menu = new ContextMenu(new MenuItem("Copy"), new MenuItem("Share"), new SeparatorMenuItem(), new MenuItem("Delete"));
         var held = new Button("Press and hold");
         held.setContextMenu(menu);
+        var previewed = new Button("Press and hold for a preview");
+        previewed.setContextMenu(menu);
+        var preview = new Label("The preview that the app gives its menu");
+        preview.setPadding(new Insets(24));
+        SceneMenu.setPreview(previewed, preview);
         var shows = new Button("Show the menu");
         shows.setOnAction(event -> {
             var corner = shows.localToScene(0, shows.getHeight());
             SceneMenu.show(menu, shows, corner.getX(), corner.getY());
         });
-        return column(section("ContextMenu of a control"), held, section("ContextMenu, shown by the app"), shows);
+        return column(section("ContextMenu of a control"), held, previewed, section("ContextMenu, shown by the app"), shows);
     }
 
     private static Region lists() {

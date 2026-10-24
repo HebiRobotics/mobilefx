@@ -273,6 +273,15 @@ public class Gestures {
         }
     }
 
+    // the node's state in its next CSS pass without the theme's fades, as a canceled press lets go
+    static void endFades(Node node) {
+        node.pseudoClassStateChanged(CANCELED_STATE, true);
+        var root = MobileRoot.of(node);
+        if (root != null) {
+            root.afterNextCss(() -> node.pseudoClassStateChanged(CANCELED_STATE, false));
+        }
+    }
+
     private static Optional<Swipe> swipe(Point2D delta) {
         double dx = delta.getX(), dy = delta.getY();
         if (Math.abs(dx) >= SWIPE_DISTANCE && Math.abs(dx) > 2 * Math.abs(dy)) {
@@ -314,7 +323,7 @@ public class Gestures {
     // not :pressed, which JavaFX sets on every node of the press chain, so the row lit up under its bulb
     public static final PseudoClass ACTIVE = PseudoClass.getPseudoClass("active");
     // only for the CSS pass in which a canceled press lets go
-    private static final PseudoClass CANCELED_STATE = PseudoClass.getPseudoClass("canceled");
+    static final PseudoClass CANCELED_STATE = PseudoClass.getPseudoClass("canceled");
     public static final Duration LONG_PRESS = Duration.millis(450);
     // Android's ViewConfiguration: DOUBLE_TAP_TIMEOUT
     static final long DOUBLE_TAP_NANOS = 300_000_000;
