@@ -100,6 +100,10 @@
   $tab-bar-hairline: false,
   $tab-pill-padding: 4px 16px,
   $tab-pill-width: 56px,
+  // NavigationBarTokens and NavigationRailColorTokens: secondaryContainer under onSecondaryContainer, the label in secondary
+  $tab-pill-bg-selected: -color-neutral-muted,
+  $tab-icon-selected: -color-fg-on-neutral-muted,
+  $tab-label-selected: -color-neutral-fg,
   // Compose's Badge (BadgeTokens v0_103): a dot of 6 dp, a count 16 dp tall with 4 dp beside its text, BadgedBox's
   // BadgeOffset of 6 dp and BadgeWithContentHorizontalOffset 12 dp, BadgeWithContentVerticalOffset 14 dp
   $badge-dot-size: 6px,
@@ -132,7 +136,8 @@
   $divider-width: 1px,
   $header-height: 48px,
   $header-role: section,
-  $color-bg-selected: -color-accent-subtle,
+  // ListTokens.ItemSelectedContainerColor, secondaryContainer
+  $color-bg-selected: -color-neutral-muted,
   // ListItemDefaults.segmentedShapes of androidx-main: 16 dp from the sides, 2 dp between rows, 4 dp corners and
   // 16 dp outer ones, on surfaceContainer. The subheader as much above its text as below, at the rows' text.
   // CornerLarge all round while pressed or selected (ListItemDefaults.shapes, ListTokens.ItemPressedContainerExpressiveShape
@@ -333,7 +338,9 @@
   $max-width: 560px,
   $padding: 8px,
   $header-padding: 16px 24px 0 24px,
-  $content-padding-top: 16px
+  $content-padding-top: 16px,
+  // DialogTokens and DatePickerModalTokens: surfaceContainerHigh
+  $color-bg: -color-bg-inset
 );
 @use "mobile/wheel-picker" with (
   $item-height: 32px,
@@ -438,7 +445,10 @@
   $drawer-padding: 12px,
   $item-height: 56px,
   $item-padding: 0 24px 0 16px,
-  $item-radius: shape.$radius-full
+  $item-radius: shape.$radius-full,
+  // NavigationDrawerTokens: secondaryContainer under onSecondaryContainer
+  $color-item-bg-selected: -color-neutral-muted,
+  $color-item-fg-selected: -color-fg-on-neutral-muted
 );
 // Material 3's elevation level 1
 @use "mobile/card" with (
@@ -510,7 +520,7 @@
   $medium-role: body,
   $large-role: display,
   $color-bg: -color-accent-subtle,
-  $color-fg: -color-accent-fg
+  $color-fg: -color-fg-on-accent-subtle
 );
 // Compose has no code field, a row of Material 3's outlined text fields: 4 dp corners, the 48 dp target, not measured
 @use "mobile/one-time-code-field" with (

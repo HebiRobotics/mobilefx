@@ -210,13 +210,33 @@ public class TopAppBar extends HBox {
         return overflow;
     }
 
-    // The actions that stay, the overflow button while its menu has items, then the FAB's action. An open menu and
-    // its button stay while the items stay the same.
+    // The actions, the overflow button while there are actions or items, then the FAB's action. The layout only shows
+    // and hides them, so each is styled in the CSS pass before it.
     private void layoutActions() {
+        // a removed action leaves shown, as it came
+        for (Node action : overflowed) {
+            if (!actionButtons.contains(action)) {
+                Chrome.setBarVisible(action, true);
+            }
+        }
         overflowed.retainAll(actionButtons);
         menuItems.keySet().retainAll(actionButtons);
-        var shown = new ArrayList<Node>(actionButtons);
-        shown.removeAll(overflowed);
+        var children = new ArrayList<Node>(actionButtons);
+        if (!actionButtons.isEmpty() || !overflowItems.isEmpty()) {
+            children.add(overflowButton());
+        }
+        if (fabAction != null) {
+            children.add(fabAction);
+        }
+        if (!actions.getChildren().equals(children)) {
+            actions.getChildren().setAll(children);
+        }
+        fillOverflow();
+        markSearchNeighbors();
+    }
+
+    // The overflow button while its menu has items. An open menu and its button stay while the items stay the same.
+    private void fillOverflow() {
         var items = new ArrayList<MenuItem>();
         for (Node action : overflowed) {
             items.add(menuItems.computeIfAbsent(action, ActionMenuItem::of));
@@ -225,22 +245,12 @@ public class TopAppBar extends HBox {
             items.add(overflowSeparator);
         }
         items.addAll(overflowItems);
-        if (!items.isEmpty()) {
-            var button = overflowButton();
-            if (!button.getItems().equals(items)) {
-                button.getItems().setAll(items);
+        if (overflow != null) {
+            if (!overflow.getItems().equals(items)) {
+                overflow.getItems().setAll(items);
             }
-            shown.add(button);
-        } else if (overflow != null) {
-            overflow.getItems().clear();
+            Chrome.setBarVisible(overflow, !items.isEmpty());
         }
-        if (fabAction != null) {
-            shown.add(fabAction);
-        }
-        if (!actions.getChildren().equals(shown)) {
-            actions.getChildren().setAll(shown);
-        }
-        markSearchNeighbors();
     }
 
     // From the last, the actions with a menu item go into the overflow menu beyond maxActions and while they would
@@ -265,8 +275,14 @@ public class TopAppBar extends HBox {
         var overflowed = new ArrayList<>(actionButtons);
         overflowed.retainAll(out);
         if (!overflowed.equals(this.overflowed)) {
+            for (Node action : this.overflowed) {
+                Chrome.setBarVisible(action, true);
+            }
+            for (Node action : overflowed) {
+                Chrome.setBarVisible(action, false);
+            }
             this.overflowed = overflowed;
-            layoutActions();
+            fillOverflow();
         }
     }
 
@@ -296,15 +312,9 @@ public class TopAppBar extends HBox {
         return width + Math.max(0, count - 1) * actions.getSpacing();
     }
 
-    // styled in the bar for a moment while it does not show
+    // styled in the bar also while it does not show
     private double overflowWidth() {
-        var button = overflowButton();
-        if (button.getParent() == null && getScene() != null) {
-            actions.getChildren().add(button);
-            button.applyCss();
-            actions.getChildren().remove(button);
-        }
-        return widthOf(button);
+        return widthOf(overflowButton());
     }
 
     // as HBox lays it out, e.g. an icon button's 48 px target around a smaller icon

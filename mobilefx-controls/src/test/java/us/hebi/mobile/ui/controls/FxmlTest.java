@@ -143,13 +143,13 @@ public class FxmlTest {
             assertEquals(Icons.BACK, ((IconButton) bar.getNavigation()).getIcon());
             assertSame(bar.getNavigation(), bar.lookup(".navigation > .icon-button"));
             assertEquals(2, bar.getActions().size());
-            assertEquals(bar.getActions(), ((Parent) bar.lookup(".actions")).getChildrenUnmodifiable());
+            assertEquals(bar.getActions(), shownActions(bar));
 
             bar.setFabAction(new IconButton(Icons.ADD, () -> {
             }));
             bar.getActions().remove(0);
             assertEquals(1, bar.getActions().size(), "the FAB's action is not one of the app's");
-            assertEquals(2, ((Parent) bar.lookup(".actions")).getChildrenUnmodifiable().size(), "it stays last");
+            assertEquals(2, shownActions(bar).size(), "it stays last");
             bar.setNavigation(null);
             assertTrue(((Parent) bar.lookup(".navigation")).getChildrenUnmodifiable().isEmpty());
 
@@ -316,6 +316,11 @@ public class FxmlTest {
             }
         }
         return controls;
+    }
+
+    // without the hidden overflow button
+    private static List<Node> shownActions(TopAppBar bar) {
+        return ((Parent) bar.lookup(".actions")).getChildrenUnmodifiable().stream().filter(Node::isVisible).toList();
     }
 
     private static Controller load() throws IOException {

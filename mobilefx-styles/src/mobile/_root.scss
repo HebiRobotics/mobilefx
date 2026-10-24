@@ -10,8 +10,9 @@ $light: () !default;
 $dark: () !default;
 $font-family: "System" !default;
 
+// a palette's own value wins over the mode's, in the order of the palette
 @mixin tokens($colors, $modes) {
-  @each $name, $value in map.merge($colors, $modes) {
+  @each $name, $value in map.merge(map.merge($colors, $modes), $colors) {
     -color-#{$name}: $value;
   }
 }

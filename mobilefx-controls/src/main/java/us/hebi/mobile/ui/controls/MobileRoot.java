@@ -36,6 +36,7 @@ import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -663,6 +664,14 @@ public class MobileRoot extends Region {
         for (Node child : getChildren()) {
             child.resizeRelocate(x, y, width, height);
         }
+    }
+
+    // whether the parent lays the child out over all of its insides, as the root, its full-screen layer and a
+    // StackPane do
+    static boolean fills(Region parent, Node child) {
+        return parent instanceof MobileRoot || parent instanceof LayerRegion layer && layer.fills
+                || parent instanceof StackPane && StackPane.getMargin(child) == null
+                && child.maxWidth(-1) == Double.MAX_VALUE && child.maxHeight(-1) == Double.MAX_VALUE;
     }
 
     // A screen reader gets the full-screen content, sheet, dialog, popover or menu that shows on top and what lies

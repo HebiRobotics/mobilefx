@@ -424,7 +424,9 @@
   $padding: 16px,
   $spacing: 8px,
   $border-width: 1px,
-  $elevation: dropshadow(gaussian, -color-shadow-default, 8, 0, 0, 2)
+  $elevation: dropshadow(gaussian, -color-shadow-default, 8, 0, 0, 2),
+  // a grouped cell's white on the gray page, where the card's own gray would vanish
+  $grouped-bg: -color-bg-default
 );
 // iOS has no carousel, Material 3's with the radius of the shape scale
 @use "mobile/carousel" with (
@@ -462,7 +464,7 @@
 @use "mobile/joystick" with (
   $base-size: 120px,
   $thumb-size: 60px,
-  $color-base: -color-neutral-muted,
+  $color-base: -color-joystick-fill,
   $color-base-active: -color-joystick-fill-active,
   $color-ring: -color-border-default,
   $color-thumb: -color-neutral-emphasis

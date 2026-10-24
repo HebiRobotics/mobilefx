@@ -49,12 +49,18 @@ public class AccentSheetTest {
         assertEquals("#6750a4", light.get("accent"));
         assertEquals("#ffffff", light.get("fg-on-accent"));
         assertBaseline("#eaddff", light.get("accent-subtle"));
+        assertBaseline("#21005d", light.get("fg-on-accent-subtle"));
+        assertBaseline("#625b71", light.get("neutral-fg"));
+        assertBaseline("#1d192b", light.get("fg-on-neutral-muted"));
         assertEquals("#fdf7ff", light.get("bg-default"));
         assertEquals("#1d1b20", light.get("fg-default"));
         var dark = AccentSheet.tokens(MobileOs.ANDROID, true, 0xff6750a4);
         assertBaseline("#d0bcff", dark.get("accent"));
         assertBaseline("#381e72", dark.get("fg-on-accent"));
         assertBaseline("#4f378b", dark.get("accent-subtle"));
+        assertBaseline("#eaddff", dark.get("fg-on-accent-subtle"));
+        assertBaseline("#ccc2dc", dark.get("neutral-fg"));
+        assertBaseline("#e8def8", dark.get("fg-on-neutral-muted"));
         assertEquals("#141218", dark.get("bg-default"));
         assertEquals("#e6e0e9", dark.get("fg-default"));
     }

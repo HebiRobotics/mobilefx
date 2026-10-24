@@ -205,6 +205,7 @@ Text {
   -color-accent: #6750a4;
   -color-scrim: rgba(0, 0, 0, 0.32);
   -color-switch-track: #e6e0e9;
+  -color-switch-on: -color-accent;
   -color-joystick-fill: rgba(29, 27, 32, 0.12);
   -color-joystick-fill-active: rgba(29, 27, 32, 0.16);
   -color-segment-border-disabled: rgba(121, 116, 126, 0.12);
@@ -224,12 +225,19 @@ Text {
   -color-fg-default: #1d1b20;
   -color-fg-muted: #49454f;
   -color-fg-subtle: #79747e;
+  -color-fg-placeholder: -color-fg-subtle;
   -color-fg-emphasis: #ffffff;
   -color-bg-default: #fef7ff;
+  -color-bg-page: -color-bg-default;
+  -color-link: -color-accent-fg;
+  -color-list-separator: -color-border-default;
+  -color-bg-fade: rgba(254, 247, 255, 0);
+  -color-bg-subtle-fade: rgba(247, 242, 250, 0);
   -color-bg-overlay: #f3edf7;
   -color-bg-subtle: #f7f2fa;
   -color-bg-inset: #ece6f0;
   -color-border-default: #79747e;
+  -color-field-border: -color-border-default;
   -color-border-muted: #cac4d0;
   -color-border-subtle: #e6e0e9;
   -color-shadow-default: #cac4d0;
@@ -237,6 +245,11 @@ Text {
   -color-neutral-emphasis: #605d64;
   -color-neutral-muted: #e8def8;
   -color-neutral-subtle: #f3edf7;
+  -color-neutral-fg: #625b71;
+  -color-fg-on-neutral-muted: #1d192b;
+  -color-fg-on-success: #ffffff;
+  -color-fg-on-danger: #ffffff;
+  -color-bg-pressed: rgba(29, 27, 32, 0.1);
   -color-success-fg: #146c2e;
   -color-success-emphasis: #1e8e3e;
   -color-success-muted: #b7f1c3;
@@ -261,8 +274,8 @@ Text {
   -color-accent-9: derive(-color-accent, -55%);
   -color-accent-fg: -color-accent;
   -color-accent-emphasis: -color-accent;
-  -color-accent-muted: derive(-color-accent, 55%);
-  -color-accent-subtle: derive(-color-accent, 85%);
+  -color-accent-muted: #d0bcff;
+  -color-accent-subtle: #eaddff;
   -color-fg-on-accent: -color-fg-emphasis;
   -color-success-0: #c7f0cd;
   -color-success-1: #a5e7af;
@@ -318,6 +331,7 @@ Text {
   -color-chart-8: #888888;
   -color-chart-8-alpha70: rgba(136, 136, 136, 0.7);
   -color-chart-8-alpha20: rgba(136, 136, 136, 0.2);
+  -color-fg-on-accent-subtle: #21005d;
   -color-avatar-1: #f9dedc;
   -color-avatar-1-fg: #410e0b;
   -color-avatar-2: #ffdcc2;
@@ -337,7 +351,6 @@ Text {
   -color-bg-hover: -color-base-1;
   -color-bg-hover-raised: -color-base-1;
   -color-bg-selected: -color-base-2;
-  -color-bg-pressed: rgba(0, 0, 0, 0.08);
   -fx-background-color: -color-bg-default;
   -fx-font-family: "Roboto";
   -fx-background-radius: inherit;
@@ -376,12 +389,17 @@ Text {
     -color-fg-default: #e6e0e9;
     -color-fg-muted: #cac4d0;
     -color-fg-subtle: #938f99;
-    -color-fg-emphasis: #381e72;
     -color-bg-default: #141218;
+    -color-bg-page: -color-bg-default;
+    -color-link: -color-accent-fg;
+    -color-list-separator: -color-border-default;
+    -color-bg-fade: rgba(20, 18, 24, 0);
+    -color-bg-subtle-fade: rgba(29, 27, 32, 0);
     -color-bg-overlay: #211f26;
     -color-bg-subtle: #1d1b20;
     -color-bg-inset: #2b2930;
     -color-border-default: #938f99;
+    -color-field-border: -color-border-default;
     -color-border-muted: #49454f;
     -color-border-subtle: #36343b;
     -color-shadow-default: #000000;
@@ -389,6 +407,10 @@ Text {
     -color-neutral-emphasis: #938f99;
     -color-neutral-muted: #4a4458;
     -color-neutral-subtle: #36343b;
+    -color-neutral-fg: #ccc2dc;
+    -color-fg-on-neutral-muted: #e8def8;
+    -color-fg-on-success: #002111;
+    -color-fg-on-danger: #601410;
     -color-success-fg: #6dd58c;
     -color-success-emphasis: #37be5f;
     -color-success-muted: rgba(109, 213, 140, 0.4);
@@ -403,9 +425,11 @@ Text {
     -color-danger-subtle: #601410;
     -color-accent-fg: -color-accent;
     -color-accent-emphasis: -color-accent;
-    -color-accent-muted: derive(-color-accent, -45%);
-    -color-accent-subtle: derive(-color-accent, -75%);
+    -color-accent-muted: #6750a4;
+    -color-accent-subtle: #4f378b;
     -color-fg-on-accent: -color-fg-emphasis;
+    -color-fg-on-accent-subtle: #eaddff;
+    -color-fg-emphasis: #381e72;
     -color-avatar-1: #8c1d18;
     -color-avatar-1-fg: #f9dedc;
     -color-avatar-2: #6e3900;
@@ -795,16 +819,16 @@ Text {
 }
 .button.success {
   -color-button-bg: -color-success-emphasis;
-  -color-button-fg: -color-fg-emphasis;
+  -color-button-fg: -color-fg-on-success;
   -color-button-border: -color-success-emphasis;
   -color-button-bg-hover: -color-success-emphasis;
-  -color-button-fg-hover: -color-fg-emphasis;
+  -color-button-fg-hover: -color-fg-on-success;
   -color-button-border-hover: -color-success-emphasis;
   -color-button-bg-focused: -color-success-emphasis;
-  -color-button-fg-focused: -color-fg-emphasis;
+  -color-button-fg-focused: -color-fg-on-success;
   -color-button-border-focused: -color-success-emphasis;
   -color-button-bg-pressed: -color-success-emphasis;
-  -color-button-fg-pressed: -color-fg-emphasis;
+  -color-button-fg-pressed: -color-fg-on-success;
   -color-button-border-pressed: transparent;
 }
 .button.success.button-outlined {
@@ -819,16 +843,16 @@ Text {
 }
 .button.danger {
   -color-button-bg: -color-danger-emphasis;
-  -color-button-fg: -color-fg-emphasis;
+  -color-button-fg: -color-fg-on-danger;
   -color-button-border: -color-danger-emphasis;
   -color-button-bg-hover: -color-danger-emphasis;
-  -color-button-fg-hover: -color-fg-emphasis;
+  -color-button-fg-hover: -color-fg-on-danger;
   -color-button-border-hover: -color-danger-emphasis;
   -color-button-bg-focused: -color-danger-emphasis;
-  -color-button-fg-focused: -color-fg-emphasis;
+  -color-button-fg-focused: -color-fg-on-danger;
   -color-button-border-focused: -color-danger-emphasis;
   -color-button-bg-pressed: -color-danger-emphasis;
-  -color-button-fg-pressed: -color-fg-emphasis;
+  -color-button-fg-pressed: -color-fg-on-danger;
   -color-button-border-pressed: transparent;
 }
 .button.danger.button-outlined {
@@ -1856,7 +1880,7 @@ Text {
 /*! @module:html-editor:end */
 /*! @module:hyperlink:start */
 .hyperlink {
-  -color-link-fg: -color-accent-fg;
+  -color-link-fg: -color-link;
   -color-link-fg-visited: -color-accent-fg;
   -color-link-fg-armed: -color-accent-fg;
   -fx-cursor: hand;
@@ -4358,16 +4382,16 @@ Text {
 .menu-button.success,
 .split-menu-button.success {
   -color-button-bg: -color-success-emphasis;
-  -color-button-fg: -color-fg-emphasis;
+  -color-button-fg: -color-fg-on-success;
   -color-button-border: -color-success-emphasis;
   -color-button-bg-hover: -color-success-emphasis;
-  -color-button-fg-hover: -color-fg-emphasis;
+  -color-button-fg-hover: -color-fg-on-success;
   -color-button-border-hover: -color-success-emphasis;
   -color-button-bg-focused: -color-success-emphasis;
-  -color-button-fg-focused: -color-fg-emphasis;
+  -color-button-fg-focused: -color-fg-on-success;
   -color-button-border-focused: -color-success-emphasis;
   -color-button-bg-pressed: -color-success-emphasis;
-  -color-button-fg-pressed: -color-fg-emphasis;
+  -color-button-fg-pressed: -color-fg-on-success;
   -color-button-border-pressed: transparent;
 }
 .menu-button.success.button-outlined,
@@ -4385,16 +4409,16 @@ Text {
 .menu-button.danger,
 .split-menu-button.danger {
   -color-button-bg: -color-danger-emphasis;
-  -color-button-fg: -color-fg-emphasis;
+  -color-button-fg: -color-fg-on-danger;
   -color-button-border: -color-danger-emphasis;
   -color-button-bg-hover: -color-danger-emphasis;
-  -color-button-fg-hover: -color-fg-emphasis;
+  -color-button-fg-hover: -color-fg-on-danger;
   -color-button-border-hover: -color-danger-emphasis;
   -color-button-bg-focused: -color-danger-emphasis;
-  -color-button-fg-focused: -color-fg-emphasis;
+  -color-button-fg-focused: -color-fg-on-danger;
   -color-button-border-focused: -color-danger-emphasis;
   -color-button-bg-pressed: -color-danger-emphasis;
-  -color-button-fg-pressed: -color-fg-emphasis;
+  -color-button-fg-pressed: -color-fg-on-danger;
   -color-button-border-pressed: transparent;
 }
 .menu-button.danger.button-outlined,
@@ -6013,8 +6037,8 @@ Text {
   -fx-background-color: -color-bg-pressed, -color-accent, -color-bg-default;
 }
 
-.text-input:focused {
-  -fx-prompt-text-fill: -color-fg-subtle;
+.text-input, .text-input:focused {
+  -fx-prompt-text-fill: -color-fg-placeholder;
 }
 
 .text-field, .password-field {
@@ -6123,7 +6147,7 @@ Text {
 }
 
 .page {
-  -fx-background-color: -color-bg-default;
+  -fx-background-color: -color-bg-page;
 }
 
 .list-detail-divider {
@@ -6161,14 +6185,14 @@ Text {
 }
 
 .tab-bar .tab:selected .pill, .rail .tab:selected .pill {
-  -fx-background-color: -color-accent-subtle;
+  -fx-background-color: -color-neutral-muted;
 }
 .tab-bar .tab:selected .icon, .rail .tab:selected .icon {
-  -fx-border-color: -color-accent-fg;
+  -fx-border-color: -color-fg-on-neutral-muted;
 }
 .tab-bar .tab:selected .label, .rail .tab:selected .label {
   -fx-font-weight: normal;
-  -fx-text-fill: -color-accent-fg;
+  -fx-text-fill: -color-neutral-fg;
 }
 .tab-bar .tab:active .pill, .rail .tab:active .pill {
   -fx-background-color: -color-bg-pressed;
@@ -6232,7 +6256,7 @@ Text {
 .top-app-bar {
   -fx-alignment: center-left;
   -fx-padding: 0 4px;
-  -fx-background-color: -color-bg-default;
+  -fx-background-color: -color-bg-page;
 }
 .top-app-bar > .title {
   -fx-min-height: 64px;
@@ -6368,6 +6392,7 @@ Text {
 
 .list-view {
   -fx-skin: "us.hebi.mobile.ui.controls.ScrollingListViewSkin";
+  -color-cell-bg: -color-bg-page;
 }
 .list-view .list-cell {
   -fx-cell-size: 48px;
@@ -6511,10 +6536,10 @@ Text {
   -fx-background-color: -color-danger-fg;
 }
 .swipe-action.destructive .label {
-  -fx-text-fill: -color-fg-emphasis;
+  -fx-text-fill: -color-fg-on-danger;
 }
 .swipe-action.destructive .icon {
-  -fx-border-color: -color-fg-emphasis;
+  -fx-border-color: -color-fg-on-danger;
 }
 .swipe-action.destructive:active {
   -fx-background-color: derive(-color-danger-fg, -15%);
@@ -6581,7 +6606,7 @@ Text {
   -fx-padding: 0 4px 0 0;
 }
 .form-field > .box:slots {
-  -fx-background-color: -color-border-default, -color-bg-default;
+  -fx-background-color: -color-field-border, -color-bg-default;
   -fx-background-insets: 0, 1px;
   -fx-background-radius: 4px, 3px;
 }
@@ -6684,7 +6709,7 @@ Text {
   -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 3, 0, 0, 1);
 }
 .toggle-button.switch:selected > .track {
-  -fx-background-color: -color-accent;
+  -fx-background-color: -color-switch-on;
 }
 
 .toggle-button.switch > .track {
@@ -6698,7 +6723,7 @@ Text {
   -fx-scale-y: 0.571;
 }
 .toggle-button.switch:selected > .track {
-  -fx-background-color: -color-accent, -color-accent;
+  -fx-background-color: -color-switch-on, -color-switch-on;
 }
 .toggle-button.switch:selected > .track > .thumb {
   -fx-background-color: transparent, -color-fg-on-accent;
@@ -6979,12 +7004,12 @@ Text {
 }
 
 .list-item {
-  -color-list-item-bg-selected: -color-accent-subtle;
+  -color-list-item-bg-selected: -color-neutral-muted;
   -fx-min-height: 56px;
   -fx-alignment: center-left;
   -fx-spacing: 16px;
   -fx-padding: 8px 16px;
-  -fx-background-color: -color-bg-default;
+  -fx-background-color: -color-bg-page;
 }
 .list-item:two-line {
   -fx-min-height: 72px;
@@ -7035,7 +7060,7 @@ Text {
 }
 .list-item > .divider {
   -fx-pref-height: 1px;
-  -fx-background-color: -color-border-default;
+  -fx-background-color: -color-list-separator;
   visibility: hidden;
 }
 .list-item > .ripple {
@@ -7067,7 +7092,7 @@ Text {
 }
 
 .list-header.pinned {
-  -fx-background-color: -color-bg-default;
+  -fx-background-color: -color-bg-page;
 }
 
 .list-group {
@@ -7990,7 +8015,7 @@ Text {
 }
 
 .scene-dialog {
-  -color-scene-dialog-bg: -color-bg-overlay;
+  -color-scene-dialog-bg: -color-bg-inset;
   -fx-padding: 24px;
 }
 .scene-dialog > .scrim {
@@ -8556,7 +8581,7 @@ Text {
 
 .button.fab {
   -color-fab-bg: -color-accent-subtle;
-  -color-fab-fg: -color-accent-fg;
+  -color-fab-fg: -color-fg-on-accent-subtle;
   -color-button-bg: -color-fab-bg;
   -color-button-fg: -color-fab-fg;
   -color-button-border: -color-fab-bg;
@@ -8751,13 +8776,13 @@ Text {
   -fx-border-color: -color-fg-muted;
 }
 .navigation-drawer > .panel > .body > .item:selected {
-  -fx-background-color: -color-accent-subtle;
+  -fx-background-color: -color-neutral-muted;
 }
 .navigation-drawer > .panel > .body > .item:selected .label {
-  -fx-text-fill: -color-accent-fg;
+  -fx-text-fill: -color-fg-on-neutral-muted;
 }
 .navigation-drawer > .panel > .body > .item:selected .icon {
-  -fx-border-color: -color-accent-fg;
+  -fx-border-color: -color-fg-on-neutral-muted;
 }
 .navigation-drawer > .panel > .body > .item:active {
   -fx-background-color: -color-bg-pressed;
@@ -9039,7 +9064,7 @@ Text {
 
 .avatar {
   -color-avatar-bg: -color-accent-subtle;
-  -color-avatar-fg: -color-accent-fg;
+  -color-avatar-fg: -color-fg-on-accent-subtle;
   -color-avatar-ring: -color-bg-default;
   -fx-background-color: -color-avatar-bg;
   -fx-background-radius: 999px;

@@ -199,10 +199,14 @@ Text {
 .root {
   -color-dark: #000000;
   -color-light: #ffffff;
-  -color-accent: #007aff;
+  -color-accent: #0088ff;
   -color-scrim: rgba(0, 0, 0, 0.2);
-  -color-switch-track: rgba(120, 120, 128, 0.16);
+  -color-switch-track: rgba(60, 60, 67, 0.298);
+  -color-switch-on: #34c759;
+  -color-joystick-fill: -color-neutral-muted;
   -color-joystick-fill-active: rgba(118, 118, 128, 0.2);
+  -color-segment-border-disabled: transparent;
+  -color-segment-fg-disabled: rgba(60, 60, 67, 0.298);
   -color-card-bg: #f2f2f7;
   -color-card-bg-elevated: #ffffff;
   -color-menu-separator: #ebebeb;
@@ -217,16 +221,21 @@ Text {
   -color-base-8: #3a3a3c;
   -color-base-9: #2c2c2e;
   -color-fg-default: #000000;
-  -color-fg-muted: #636366;
-  -color-fg-subtle: #8a8a8e;
+  -color-fg-muted: rgba(60, 60, 67, 0.6);
+  -color-fg-subtle: #8e8e93;
+  -color-fg-placeholder: rgba(60, 60, 67, 0.298);
   -color-fg-emphasis: #ffffff;
   -color-bg-default: #ffffff;
+  -color-bg-page: #ffffff;
+  -color-link: #007aff;
+  -color-list-separator: rgba(60, 60, 67, 0.12);
   -color-bg-fade: rgba(255, 255, 255, 0);
   -color-bg-subtle-fade: rgba(242, 242, 247, 0);
   -color-bg-overlay: #ffffff;
   -color-bg-subtle: #f2f2f7;
   -color-bg-inset: #e9e9ee;
-  -color-border-default: #c6c6c8;
+  -color-border-default: #e7e7e8;
+  -color-field-border: #cccccc;
   -color-border-muted: #d1d1d6;
   -color-border-subtle: #e5e5ea;
   -color-shadow-default: #d1d1d6;
@@ -234,18 +243,23 @@ Text {
   -color-neutral-emphasis: #636366;
   -color-neutral-muted: rgba(118, 118, 128, 0.12);
   -color-neutral-subtle: #f3f3f4;
-  -color-success-fg: #248a3d;
+  -color-fg-on-accent-subtle: -color-accent-fg;
+  -color-neutral-fg: -color-fg-muted;
+  -color-fg-on-neutral-muted: -color-fg-default;
+  -color-fg-on-success: #ffffff;
+  -color-fg-on-danger: #ffffff;
+  -color-success-fg: #008932;
   -color-success-emphasis: #34c759;
   -color-success-muted: #aee9bd;
   -color-success-subtle: #e6f8ea;
-  -color-warning-fg: #c93400;
-  -color-warning-emphasis: #ff9500;
-  -color-warning-muted: #ffd599;
-  -color-warning-subtle: #fff4e5;
-  -color-danger-fg: #d70015;
-  -color-danger-emphasis: #ff3b30;
-  -color-danger-muted: #ffb1ac;
-  -color-danger-subtle: #ffebea;
+  -color-warning-fg: #c55300;
+  -color-warning-emphasis: #ff8d28;
+  -color-warning-muted: #ffd1a9;
+  -color-warning-subtle: #fff4e9;
+  -color-danger-fg: #e9152d;
+  -color-danger-emphasis: #ff383c;
+  -color-danger-muted: #ffafb1;
+  -color-danger-subtle: #ffebeb;
   -color-accent-0: derive(-color-accent, 80%);
   -color-accent-1: derive(-color-accent, 60%);
   -color-accent-2: derive(-color-accent, 40%);
@@ -315,21 +329,21 @@ Text {
   -color-chart-8: #888888;
   -color-chart-8-alpha70: rgba(136, 136, 136, 0.7);
   -color-chart-8-alpha20: rgba(136, 136, 136, 0.2);
-  -color-avatar-1: #d70015;
+  -color-avatar-1: #e9152d;
   -color-avatar-1-fg: #ffffff;
-  -color-avatar-2: #c93400;
+  -color-avatar-2: #c55300;
   -color-avatar-2-fg: #ffffff;
-  -color-avatar-3: #248a3d;
+  -color-avatar-3: #008932;
   -color-avatar-3-fg: #ffffff;
-  -color-avatar-4: #008299;
+  -color-avatar-4: #008198;
   -color-avatar-4-fg: #ffffff;
-  -color-avatar-5: #0040dd;
+  -color-avatar-5: #1e6ef4;
   -color-avatar-5-fg: #ffffff;
-  -color-avatar-6: #3634a3;
+  -color-avatar-6: #564ade;
   -color-avatar-6-fg: #ffffff;
-  -color-avatar-7: #8944ab;
+  -color-avatar-7: #b02fc2;
   -color-avatar-7-fg: #ffffff;
-  -color-avatar-8: #d30f45;
+  -color-avatar-8: #e7124d;
   -color-avatar-8-fg: #ffffff;
   -color-bg-hover: -color-base-1;
   -color-bg-hover-raised: -color-base-1;
@@ -351,10 +365,12 @@ Text {
 
 @media (prefers-color-scheme: dark) {
   .root {
-    -color-accent: #0a84ff;
+    -color-accent: #0091ff;
     -color-scrim: rgba(0, 0, 0, 0.55);
-    -color-switch-track: rgba(120, 120, 128, 0.32);
+    -color-switch-track: rgba(235, 235, 245, 0.298);
+    -color-switch-on: #30d158;
     -color-joystick-fill-active: rgba(118, 118, 128, 0.36);
+    -color-segment-fg-disabled: rgba(235, 235, 245, 0.298);
     -color-card-bg: #2c2c2e;
     -color-card-bg-elevated: #2c2c2e;
     -color-menu-separator: #38383a;
@@ -369,15 +385,20 @@ Text {
     -color-base-8: #2c2c2e;
     -color-base-9: #1c1c1e;
     -color-fg-default: #ffffff;
-    -color-fg-muted: #aeaeb2;
+    -color-fg-muted: rgba(235, 235, 245, 0.6);
     -color-fg-subtle: #8e8e93;
+    -color-fg-placeholder: rgba(235, 235, 245, 0.298);
     -color-bg-default: #1c1c1e;
-    -color-bg-fade: rgba(28, 28, 30, 0);
+    -color-bg-page: #000000;
+    -color-link: #0984ff;
+    -color-list-separator: rgba(84, 84, 88, 0.5);
+    -color-bg-fade: rgba(0, 0, 0, 0);
     -color-bg-subtle-fade: rgba(0, 0, 0, 0);
     -color-bg-overlay: #2c2c2e;
     -color-bg-subtle: #000000;
     -color-bg-inset: #2c2c2e;
-    -color-border-default: #48484a;
+    -color-border-default: #2a2a2c;
+    -color-field-border: #333333;
     -color-border-muted: #3a3a3c;
     -color-border-subtle: #2c2c2e;
     -color-shadow-default: #000000;
@@ -389,14 +410,14 @@ Text {
     -color-success-emphasis: #30d158;
     -color-success-muted: rgba(48, 209, 88, 0.4);
     -color-success-subtle: rgba(48, 209, 88, 0.15);
-    -color-warning-fg: #ff9f0a;
-    -color-warning-emphasis: #ff9f0a;
-    -color-warning-muted: rgba(255, 159, 10, 0.4);
-    -color-warning-subtle: rgba(255, 159, 10, 0.15);
-    -color-danger-fg: #ff453a;
-    -color-danger-emphasis: #ff453a;
-    -color-danger-muted: rgba(255, 69, 58, 0.4);
-    -color-danger-subtle: rgba(255, 69, 58, 0.15);
+    -color-warning-fg: #ff9230;
+    -color-warning-emphasis: #ff9230;
+    -color-warning-muted: rgba(255, 146, 48, 0.4);
+    -color-warning-subtle: rgba(255, 146, 48, 0.15);
+    -color-danger-fg: #ff4245;
+    -color-danger-emphasis: #ff4245;
+    -color-danger-muted: rgba(255, 66, 69, 0.4);
+    -color-danger-subtle: rgba(255, 66, 69, 0.15);
     -color-accent-fg: -color-accent;
     -color-accent-emphasis: -color-accent;
     -color-accent-muted: derive(-color-accent, -45%);
@@ -775,16 +796,16 @@ Text {
 }
 .button.success {
   -color-button-bg: -color-success-emphasis;
-  -color-button-fg: -color-fg-emphasis;
+  -color-button-fg: -color-fg-on-success;
   -color-button-border: -color-success-emphasis;
   -color-button-bg-hover: -color-success-emphasis;
-  -color-button-fg-hover: -color-fg-emphasis;
+  -color-button-fg-hover: -color-fg-on-success;
   -color-button-border-hover: -color-success-emphasis;
   -color-button-bg-focused: -color-success-emphasis;
-  -color-button-fg-focused: -color-fg-emphasis;
+  -color-button-fg-focused: -color-fg-on-success;
   -color-button-border-focused: -color-success-emphasis;
   -color-button-bg-pressed: -color-success-emphasis;
-  -color-button-fg-pressed: -color-fg-emphasis;
+  -color-button-fg-pressed: -color-fg-on-success;
   -color-button-border-pressed: transparent;
 }
 .button.success.button-outlined {
@@ -799,16 +820,16 @@ Text {
 }
 .button.danger {
   -color-button-bg: -color-danger-emphasis;
-  -color-button-fg: -color-fg-emphasis;
+  -color-button-fg: -color-fg-on-danger;
   -color-button-border: -color-danger-emphasis;
   -color-button-bg-hover: -color-danger-emphasis;
-  -color-button-fg-hover: -color-fg-emphasis;
+  -color-button-fg-hover: -color-fg-on-danger;
   -color-button-border-hover: -color-danger-emphasis;
   -color-button-bg-focused: -color-danger-emphasis;
-  -color-button-fg-focused: -color-fg-emphasis;
+  -color-button-fg-focused: -color-fg-on-danger;
   -color-button-border-focused: -color-danger-emphasis;
   -color-button-bg-pressed: -color-danger-emphasis;
-  -color-button-fg-pressed: -color-fg-emphasis;
+  -color-button-fg-pressed: -color-fg-on-danger;
   -color-button-border-pressed: transparent;
 }
 .button.danger.button-outlined {
@@ -1836,7 +1857,7 @@ Text {
 /*! @module:html-editor:end */
 /*! @module:hyperlink:start */
 .hyperlink {
-  -color-link-fg: -color-accent-fg;
+  -color-link-fg: -color-link;
   -color-link-fg-visited: -color-accent-fg;
   -color-link-fg-armed: -color-accent-fg;
   -fx-cursor: hand;
@@ -4338,16 +4359,16 @@ Text {
 .menu-button.success,
 .split-menu-button.success {
   -color-button-bg: -color-success-emphasis;
-  -color-button-fg: -color-fg-emphasis;
+  -color-button-fg: -color-fg-on-success;
   -color-button-border: -color-success-emphasis;
   -color-button-bg-hover: -color-success-emphasis;
-  -color-button-fg-hover: -color-fg-emphasis;
+  -color-button-fg-hover: -color-fg-on-success;
   -color-button-border-hover: -color-success-emphasis;
   -color-button-bg-focused: -color-success-emphasis;
-  -color-button-fg-focused: -color-fg-emphasis;
+  -color-button-fg-focused: -color-fg-on-success;
   -color-button-border-focused: -color-success-emphasis;
   -color-button-bg-pressed: -color-success-emphasis;
-  -color-button-fg-pressed: -color-fg-emphasis;
+  -color-button-fg-pressed: -color-fg-on-success;
   -color-button-border-pressed: transparent;
 }
 .menu-button.success.button-outlined,
@@ -4365,16 +4386,16 @@ Text {
 .menu-button.danger,
 .split-menu-button.danger {
   -color-button-bg: -color-danger-emphasis;
-  -color-button-fg: -color-fg-emphasis;
+  -color-button-fg: -color-fg-on-danger;
   -color-button-border: -color-danger-emphasis;
   -color-button-bg-hover: -color-danger-emphasis;
-  -color-button-fg-hover: -color-fg-emphasis;
+  -color-button-fg-hover: -color-fg-on-danger;
   -color-button-border-hover: -color-danger-emphasis;
   -color-button-bg-focused: -color-danger-emphasis;
-  -color-button-fg-focused: -color-fg-emphasis;
+  -color-button-fg-focused: -color-fg-on-danger;
   -color-button-border-focused: -color-danger-emphasis;
   -color-button-bg-pressed: -color-danger-emphasis;
-  -color-button-fg-pressed: -color-fg-emphasis;
+  -color-button-fg-pressed: -color-fg-on-danger;
   -color-button-border-pressed: transparent;
 }
 .menu-button.danger.button-outlined,
@@ -5820,6 +5841,7 @@ Text {
 
 .radio-button {
   -fx-skin: "us.hebi.mobile.ui.controls.CheckmarkRadioButtonSkin";
+  -fx-background-color: -color-bg-page;
   -fx-max-width: infinity;
   -fx-label-padding: 0 10px 0 0;
 }
@@ -5853,7 +5875,7 @@ Text {
 }
 
 .combo-box:editable, .combo-box:editable:focused, .combo-box:editable:hover, .combo-box:editable:showing {
-  -fx-background-color: -color-border-default, -color-bg-default;
+  -fx-background-color: -color-field-border, -color-bg-page;
   -fx-background-insets: 5px 0, 5.3333333333px 0.3333333333px;
   -fx-background-radius: 5px, 4.6666666667px;
 }
@@ -5939,7 +5961,7 @@ Text {
 }
 
 .spinner:editable > .text-field, .spinner:editable > .text-field:focused {
-  -fx-background-color: -color-border-default, -color-bg-default;
+  -fx-background-color: -color-field-border, -color-bg-page;
   -fx-background-insets: 4px 0, 4.3333333333px 0.3333333333px;
   -fx-background-radius: 5px, 4.6666666667px;
   -fx-padding: 0 6px;
@@ -5973,18 +5995,21 @@ Text {
 }
 
 .text-input {
-  -color-input-border-focused: -color-border-default;
+  -color-input-border: -color-field-border;
+  -color-input-border-focused: -color-field-border;
   -fx-background-radius: 6px, 5px;
 }
 
 .text-field {
+  -color-input-bg: -color-bg-page;
+  -color-input-bg-focused: -color-bg-page;
   -fx-background-insets: 5px 0, 5.3333333333px 0.3333333333px;
   -fx-background-radius: 5px, 4.6666666667px;
   -fx-padding: 10px 6px;
 }
 
-.text-input:focused {
-  -fx-prompt-text-fill: -color-fg-subtle;
+.text-input, .text-input:focused {
+  -fx-prompt-text-fill: -color-fg-placeholder;
 }
 
 .text-field, .password-field {
@@ -6064,7 +6089,7 @@ Text {
 }
 
 .page {
-  -fx-background-color: -color-bg-default;
+  -fx-background-color: -color-bg-page;
 }
 
 .list-detail-divider {
@@ -6172,7 +6197,7 @@ Text {
 }
 
 .shell .edge-fade {
-  -fx-background-color: linear-gradient(to bottom, -color-bg-fade, -color-bg-default);
+  -fx-background-color: linear-gradient(to bottom, -color-bg-fade, -color-bg-page);
   -fx-opacity: 0;
 }
 
@@ -6185,7 +6210,7 @@ Text {
 }
 
 .shell .top-edge-fade {
-  -fx-background-color: linear-gradient(to bottom, -color-bg-default, -color-bg-fade);
+  -fx-background-color: linear-gradient(to bottom, -color-bg-page, -color-bg-fade);
   -fx-opacity: 0;
 }
 
@@ -6279,7 +6304,7 @@ Text {
 .top-app-bar {
   -fx-alignment: center-left;
   -fx-padding: 0 4px;
-  -fx-background-color: -color-bg-default;
+  -fx-background-color: -color-bg-page;
 }
 .top-app-bar > .title {
   -fx-min-height: 44px;
@@ -6417,13 +6442,14 @@ Text {
 .list-view {
   -fx-skin: "us.hebi.mobile.ui.controls.ScrollingListViewSkin";
   -fx-border-width: 0;
+  -color-cell-bg: -color-bg-page;
 }
 .list-view .list-cell {
   -fx-cell-size: 53px;
 }
 .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled, .list-view > .list-cell.lifted {
   -fx-padding: 0;
-  -fx-border-color: transparent transparent -color-cell-border transparent;
+  -fx-border-color: transparent transparent -color-list-separator transparent;
   -fx-border-width: 0 0 1px 0;
   -fx-border-insets: 0 16px;
 }
@@ -6571,10 +6597,10 @@ Text {
   -fx-background-color: -color-danger-fg;
 }
 .swipe-action.destructive .label {
-  -fx-text-fill: -color-fg-emphasis;
+  -fx-text-fill: -color-fg-on-danger;
 }
 .swipe-action.destructive .icon {
-  -fx-border-color: -color-fg-emphasis;
+  -fx-border-color: -color-fg-on-danger;
 }
 .swipe-action.destructive:active {
   -fx-background-color: derive(-color-danger-fg, -15%);
@@ -6597,7 +6623,7 @@ Text {
 }
 
 .form-field .text-field:invalid {
-  -fx-background-color: -color-danger-fg, -color-bg-default;
+  -fx-background-color: -color-danger-fg, -color-bg-page;
   -fx-background-insets: 5px 0, 5.5px 0.5px;
   -fx-background-radius: 5px, 4.5px;
 }
@@ -6639,7 +6665,7 @@ Text {
   -fx-padding: 0 0 0 0;
 }
 .form-field > .box:slots {
-  -fx-background-color: -color-border-default, -color-bg-default;
+  -fx-background-color: -color-field-border, -color-bg-page;
   -fx-background-insets: 5px 0, 5.3333333333px 0.3333333333px;
   -fx-background-radius: 5px, 4.6666666667px;
 }
@@ -6647,7 +6673,7 @@ Text {
   -fx-background-color: transparent;
 }
 .form-field > .box:slots:invalid {
-  -fx-background-color: -color-danger-fg, -color-bg-default;
+  -fx-background-color: -color-danger-fg, -color-bg-page;
   -fx-background-insets: 5px 0, 5.5px 0.5px;
   -fx-background-radius: 5px, 4.5px;
 }
@@ -6728,7 +6754,7 @@ Text {
   -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 3, 0, 0, 1);
 }
 .toggle-button.switch:selected > .track {
-  -fx-background-color: -color-accent;
+  -fx-background-color: -color-switch-on;
 }
 
 .toggle-button.switch:armed > .track > .thumb {
@@ -6910,7 +6936,7 @@ Text {
   -fx-alignment: center-left;
   -fx-spacing: 12px;
   -fx-padding: 6px 16px;
-  -fx-background-color: -color-bg-default;
+  -fx-background-color: -color-bg-page;
 }
 .list-item:two-line {
   -fx-min-height: 69.33px;
@@ -6958,7 +6984,7 @@ Text {
 }
 .list-item > .divider {
   -fx-pref-height: 1px;
-  -fx-background-color: -color-border-default;
+  -fx-background-color: -color-list-separator;
   -fx-background-insets: 0 16px 0 0;
 }
 .list-item > .ripple {
@@ -8475,7 +8501,7 @@ Text {
 
 .button.fab {
   -color-fab-bg: -color-accent-subtle;
-  -color-fab-fg: -color-accent-fg;
+  -color-fab-fg: -color-fg-on-accent-subtle;
   -color-button-bg: -color-fab-bg;
   -color-button-fg: -color-fab-fg;
   -color-button-border: -color-fab-bg;
@@ -8716,6 +8742,10 @@ Text {
   transition: all 0ms;
 }
 
+.grouped .card {
+  -fx-background-color: -color-bg-default;
+}
+
 .card {
   -fx-background-color: -color-card-bg;
   -fx-background-radius: 10px;
@@ -8862,7 +8892,7 @@ Text {
 }
 
 .joystick {
-  -color-joystick-base: -color-neutral-muted;
+  -color-joystick-base: -color-joystick-fill;
   -color-joystick-base-active: -color-joystick-fill-active;
   -color-joystick-ring: -color-border-default;
   -color-joystick-thumb: -color-neutral-emphasis;

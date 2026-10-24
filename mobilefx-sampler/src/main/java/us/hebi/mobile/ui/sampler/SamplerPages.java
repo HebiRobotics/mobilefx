@@ -111,6 +111,7 @@ import us.hebi.mobile.ui.controls.Snackbar;
 import us.hebi.mobile.ui.controls.StepIndicator;
 import us.hebi.mobile.ui.controls.SwipeRow;
 import us.hebi.mobile.ui.controls.Switch;
+import us.hebi.mobile.ui.controls.TextRole;
 import us.hebi.mobile.ui.controls.TimePicker;
 import us.hebi.mobile.ui.controls.TimePickerDialog;
 import us.hebi.mobile.ui.controls.TopAppBar;
@@ -677,7 +678,7 @@ public class SamplerPages {
     private static Label values(Joystick stick) {
         var values = new Label();
         values.textProperty().bind(Bindings.format("x %.2f, y %.2f", stick.xProperty(), stick.yProperty()));
-        values.getStyleClass().addAll("text-caption", "text-muted");
+        values.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), "text-muted");
         return values;
     }
 
@@ -898,7 +899,7 @@ public class SamplerPages {
         var scroll = new ScrollPane(lines);
         scroll.setPrefHeight(112);
         var fullPage = new Label("Sticky headers on a full page: the Shell demo's Second tab");
-        fullPage.getStyleClass().addAll("text-caption", "text-muted");
+        fullPage.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), "text-muted");
         fullPage.setWrapText(true);
         // wider than a phone, for the bar of a sideways scroll
         var strip = new HBox(8);
@@ -1793,7 +1794,7 @@ public class SamplerPages {
 
     private static Label section(String text) {
         var label = new Label(text);
-        label.getStyleClass().addAll("text-caption", "text-muted");
+        label.getStyleClass().addAll(TextRole.SECTION.getStyleClass(), "text-muted");
         label.setPadding(new Insets(8, 0, 0, 0));
         return label;
     }
@@ -1817,7 +1818,7 @@ public class SamplerPages {
 
     private static Region card(String title, String text, Card.Kind kind) {
         var heading = new Label(title);
-        heading.getStyleClass().add("title-4");
+        heading.getStyleClass().add(TextRole.TITLE_3.getStyleClass());
         var body = new Label(text);
         body.setWrapText(true);
         return new Card(kind, heading, body, flow(new Button("Action")));
@@ -1834,7 +1835,7 @@ public class SamplerPages {
         var cards = new ArrayList<Node>();
         for (int i = 0; i < 8; i++) {
             var number = new Label(String.valueOf(i + 1));
-            number.getStyleClass().add("title-2");
+            number.getStyleClass().add(TextRole.DISPLAY.getStyleClass());
             number.setTextFill(Color.WHITE);
             var card = new StackPane(number);
             card.setPrefHeight(height);

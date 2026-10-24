@@ -57,7 +57,10 @@ final class AccentSheet {
         tokens.put("fg-on-accent", hex(p.tone(dark ? 20 : 100))); // onPrimary
         tokens.put("accent-subtle", hex(p.tone(dark ? 30 : 90))); // primaryContainer
         tokens.put("accent-muted", hex(p.tone(dark ? 40 : 80))); // inversePrimary
+        tokens.put("fg-on-accent-subtle", hex(p.tone(dark ? 90 : 10))); // onPrimaryContainer
         tokens.put("neutral-muted", hex(s.tone(dark ? 30 : 90))); // secondaryContainer
+        tokens.put("fg-on-neutral-muted", hex(s.tone(dark ? 90 : 10))); // onSecondaryContainer
+        tokens.put("neutral-fg", hex(s.tone(dark ? 80 : 40))); // secondary
         int[] base = dark ? new int[]{95, 90, 80, 70, 60, 40, 30, 22, 17, 12} : new int[]{95, 90, 80, 70, 60, 50, 40, 30, 20, 10};
         for (int i = 0; i < base.length; i++) {
             tokens.put("base-" + i, hex(n.tone(base[i])));

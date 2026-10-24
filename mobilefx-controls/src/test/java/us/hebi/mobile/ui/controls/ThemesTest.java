@@ -86,6 +86,26 @@ public class ThemesTest {
         assertEquals(skinned.get(0), skinned.get(1));
     }
 
+    // an app's stylesheet reads the same tokens on both platforms, a token of one theme only is a lookup warning on the other
+    @TestFx
+    public void bothThemesDeclareTheSameTokens() throws Exception {
+        var declared = new ArrayList<Set<String>>();
+        for (String name : THEMES) {
+            var tokens = new TreeSet<String>();
+            for (Rule rule : new CssParser().parse(ThemesTest.class.getResource(PATH + name)).getRules()) {
+                rule.getDeclarations().stream().map(declaration -> declaration.getProperty())
+                        .filter(property -> property.startsWith("-color-")).forEach(tokens::add);
+            }
+            declared.add(tokens);
+        }
+        var iosOnly = new TreeSet<>(declared.get(0));
+        iosOnly.removeAll(declared.get(1));
+        var androidOnly = new TreeSet<>(declared.get(1));
+        androidOnly.removeAll(declared.get(0));
+        assertEquals(Set.of(), iosOnly, "only in ios.css");
+        assertEquals(Set.of(), androidOnly, "only in android.css");
+    }
+
     @TestFx
     public void colorSchemeRestylesLive() throws Exception {
         for (String name : THEMES) {
@@ -202,7 +222,7 @@ public class ThemesTest {
         }
     }
 
-    // the label on an accent fill follows -color-fg-on-accent, a danger fill keeps -color-fg-emphasis
+    // the label on an accent fill follows -color-fg-on-accent, a danger fill keeps -color-fg-on-danger
     @TestFx
     public void fgOnAccentReachesAccentFillsOnly() {
         for (String name : THEMES) {

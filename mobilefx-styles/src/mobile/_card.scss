@@ -8,6 +8,14 @@ $padding: 16px !default;
 $spacing: 8px !default;
 $border-width: 1px !default;
 $elevation: none !default;
+// a plain card on a page with the style class grouped, which a theme without it leaves on -color-card-bg
+$grouped-bg: null !default;
+
+@if $grouped-bg {
+  .grouped .card {
+    -fx-background-color: $grouped-bg;
+  }
+}
 
 .card {
   -fx-background-color: -color-card-bg;

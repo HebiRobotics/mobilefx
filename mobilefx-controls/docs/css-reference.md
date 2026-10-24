@@ -95,15 +95,16 @@ The looked-up colors the themes declare, where each theme declares one first, on
 | `-color-base-8` | `.root` | android, ios |
 | `-color-base-9` | `.root` | android, ios |
 | `-color-bg-default` | `.root` | android, ios |
-| `-color-bg-fade` | `.root` | ios |
+| `-color-bg-fade` | `.root` | android, ios |
 | `-color-bg-hover` | `.root` | android, ios |
 | `-color-bg-hover-raised` | `.root` | android, ios |
 | `-color-bg-inset` | `.root` | android, ios |
 | `-color-bg-overlay` | `.root` | android, ios |
+| `-color-bg-page` | `.root` | android, ios |
 | `-color-bg-pressed` | `.root` | android, ios |
 | `-color-bg-selected` | `.root` | android, ios |
 | `-color-bg-subtle` | `.root` | android, ios |
-| `-color-bg-subtle-fade` | `.root` | ios |
+| `-color-bg-subtle-fade` | `.root` | android, ios |
 | `-color-border-default` | `.root` | android, ios |
 | `-color-border-muted` | `.root` | android, ios |
 | `-color-border-subtle` | `.root` | android, ios |
@@ -206,7 +207,13 @@ The looked-up colors the themes declare, where each theme declares one first, on
 | `-color-fg-emphasis` | `.root` | android, ios |
 | `-color-fg-muted` | `.root` | android, ios |
 | `-color-fg-on-accent` | `.root` | android, ios |
+| `-color-fg-on-accent-subtle` | `.root` | android, ios |
+| `-color-fg-on-danger` | `.root` | android, ios |
+| `-color-fg-on-neutral-muted` | `.root` | android, ios |
+| `-color-fg-on-success` | `.root` | android, ios |
+| `-color-fg-placeholder` | `.root` | android, ios |
 | `-color-fg-subtle` | `.root` | android, ios |
+| `-color-field-border` | `.root` | android, ios |
 | `-color-header-bg` | `.table-view` | android, ios |
 | `-color-header-fg` | `.table-view` | android, ios |
 | `-color-icon-button-bg` | `.icon-button` | android, ios |
@@ -222,15 +229,17 @@ The looked-up colors the themes declare, where each theme declares one first, on
 | `-color-input-fg-highlight` | `.text-input` | android, ios |
 | `-color-joystick-base` | `.joystick` | android, ios |
 | `-color-joystick-base-active` | `.joystick` | android, ios |
-| `-color-joystick-fill` | `.root` | android |
+| `-color-joystick-fill` | `.root` | android, ios |
 | `-color-joystick-fill-active` | `.root` | android, ios |
 | `-color-joystick-ring` | `.joystick` | android, ios |
 | `-color-joystick-thumb` | `.joystick` | android, ios |
 | `-color-light` | `.root` | android, ios |
+| `-color-link` | `.root` | android, ios |
 | `-color-link-fg` | `.hyperlink` | android, ios |
 | `-color-link-fg-armed` | `.hyperlink` | android, ios |
 | `-color-link-fg-visited` | `.hyperlink` | android, ios |
 | `-color-list-item-bg-selected` | `.list-item` | android, ios |
+| `-color-list-separator` | `.root` | android, ios |
 | `-color-menu-bg` | `.context-menu` | android, ios |
 | `-color-menu-selected` | `.context-menu` | android, ios |
 | `-color-menu-separator` | `.context-menu`, `.root` | android, ios |
@@ -246,6 +255,7 @@ The looked-up colors the themes declare, where each theme declares one first, on
 | `-color-modal-pane-overlay` | `.modal-pane` | android, ios |
 | `-color-neutral-emphasis` | `.root` | android, ios |
 | `-color-neutral-emphasis-plus` | `.root` | android, ios |
+| `-color-neutral-fg` | `.root` | android, ios |
 | `-color-neutral-muted` | `.root` | android, ios |
 | `-color-neutral-subtle` | `.root` | android, ios |
 | `-color-notify-bg` | `.notification` | android, ios |
@@ -278,10 +288,10 @@ The looked-up colors the themes declare, where each theme declares one first, on
 | `-color-segment-bg` | `.segmented-control` | android, ios |
 | `-color-segment-bg-selected` | `.segmented-control` | android, ios |
 | `-color-segment-border` | `.segmented-control` | android, ios |
-| `-color-segment-border-disabled` | `.root` | android |
+| `-color-segment-border-disabled` | `.root` | android, ios |
 | `-color-segment-border-selected` | `.segmented-control` | android, ios |
 | `-color-segment-fg` | `.segmented-control` | android, ios |
-| `-color-segment-fg-disabled` | `.root` | android |
+| `-color-segment-fg-disabled` | `.root` | android, ios |
 | `-color-segment-fg-hover` | `.segmented-control` | android, ios |
 | `-color-segment-fg-selected` | `.segmented-control` | android, ios |
 | `-color-segment-outline` | `.segmented-control` | android, ios |
@@ -336,6 +346,7 @@ The looked-up colors the themes declare, where each theme declares one first, on
 | `-color-success-fg` | `.root` | android, ios |
 | `-color-success-muted` | `.root` | android, ios |
 | `-color-success-subtle` | `.root` | android, ios |
+| `-color-switch-on` | `.root` | android, ios |
 | `-color-switch-track` | `.root` | android, ios |
 | `-color-tab-bg-selected` | `.tab-line` | android, ios |
 | `-color-tab-border-selected` | `.tab-line` | android, ios |

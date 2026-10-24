@@ -37,6 +37,7 @@ import org.junit.jupiter.api.BeforeAll;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -316,6 +317,72 @@ public class ShellNavigationTest {
                 });
             }
         }
+    }
+
+    // A resize of the scene sets the size classes before the pulse: the rail, the tab bar and the page's bar show in
+    // the new class in the frame of the resize, and no pseudo-class of the shell changes in its CSS or layout pass
+    @TestFx
+    public void sizeClassesShowInTheFrameOfAResize() throws Exception {
+        var shell = FxPlatform.runAndWait(() -> {
+            var created = new Shell();
+            created.addTab("First", Icons.CHECK, page("First"));
+            created.addTab("Second", Icons.REFRESH, page("Second"));
+            return created;
+        });
+        var scene = FxPlatform.showScene(() -> {
+            var created = new Scene(new MobileRoot(shell), 393, 852);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            return created;
+        }, 393, 852);
+        FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, MobileTheme.Animations.OFF));
+        FxPlatform.waitForEvents();
+        for (double[] size : new double[][]{{700, 852}, {700, 400}, {393, 852}}) {
+            String what = size[0] + " x " + size[1];
+            var frames = new CopyOnWriteArrayList<String>();
+            var changes = new CopyOnWriteArrayList<String>();
+            boolean[] pulsing = {false};
+            Runnable before = () -> pulsing[0] = true;
+            Runnable after = () -> {
+                pulsing[0] = false;
+                frames.add(drawn(shell));
+            };
+            SetChangeListener<PseudoClass> changed = change -> {
+                if (pulsing[0]) {
+                    changes.add(change.wasAdded() ? "+" + change.getElementAdded() : "-" + change.getElementRemoved());
+                }
+            };
+            FxPlatform.runAndWait(() -> {
+                scene.addPreLayoutPulseListener(before);
+                scene.addPostLayoutPulseListener(after);
+                shell.getPseudoClassStates().addListener(changed);
+                scene.getWindow().setWidth(size[0]);
+                scene.getWindow().setHeight(size[1]);
+            });
+            FxPlatform.waitOut(Duration.millis(500));
+            FxPlatform.runAndWait(() -> {
+                scene.removePreLayoutPulseListener(before);
+                scene.removePostLayoutPulseListener(after);
+                shell.getPseudoClassStates().removeListener(changed);
+            });
+            var settled = FxPlatform.runAndWait(() -> drawn(shell));
+            assertEquals(size[0] >= 600 ? Shell.WidthClass.MEDIUM : Shell.WidthClass.COMPACT,
+                    FxPlatform.runAndWait(() -> shell.widthClassProperty().get()), what);
+            assertEquals(size[1] < 520, FxPlatform.runAndWait(() -> shell.compactProperty().get()), what);
+            assertEquals(settled, frames.getFirst(), what + " first frame");
+            assertEquals(List.of(), changes, what + " no pseudo-class set in the CSS or layout pass");
+        }
+    }
+
+    // the shell's classes, and the rail, the tab bar and the page's bar with their places
+    private static String drawn(Shell shell) {
+        var drawn = new StringBuilder(shell.getPseudoClassStates().toString()).append('\n');
+        for (Node node : List.of(shell.lookup(".rail"), shell.lookup(".tab-bar"), shell.getCurrentPage().getTopAppBar(),
+                shell.lookup("#tab-first"))) {
+            var bar = (Region) node;
+            drawn.append(bar.getStyleClass()).append(' ').append(bar.isVisible()).append(' ').append(bar.getPadding())
+                    .append(' ').append(inScene(bar)).append('\n');
+        }
+        return drawn.toString();
     }
 
     @TestFx

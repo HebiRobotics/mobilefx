@@ -119,16 +119,16 @@ public class Shell extends StackPane {
         pages.addEventFilter(Gestures.CANCELED, this::drawerEdgeCanceled);
         pages.addEventFilter(MouseEvent.MOUSE_PRESSED, this::fieldPressed);
         pages.addEventHandler(MouseEvent.MOUSE_RELEASED, this::besideTapped);
-        // A resize sets these in the layout pass, after the frame's CSS pass: styled at once, so the bars are not drawn
-        // in the old state's styles for a frame (the tabs moved from the rail to the tab bar of a page shown narrow)
+        // A shell that fills its scene sets these from the scene's size, before the pulse. One inside a smaller frame,
+        // e.g. a sampler page's, sets them in the layout pass, after the frame's CSS pass: styled at once, so the bars
+        // are not drawn in the old state's styles for a frame (the tabs moved from the rail to the tab bar of a page
+        // shown narrow).
         compact.addListener((obs, old, value) -> {
             pseudoClassStateChanged(COMPACT, value);
             applyChrome();
-            applyCss();
+            styleInLayout();
         });
-        // Not before the first layout, whose height of 0 is no screen. One binding of the height, as two combined
-        // with and() are true for a moment while it goes from 0 to a portrait screen's.
-        compact.bind(Bindings.createBooleanBinding(() -> getHeight() > 0 && getHeight() < COMPACT_HEIGHT, heightProperty()));
+        heightProperty().addListener(obs -> followHeight(getHeight()));
         appliedSafeArea.addListener((obs, old, insets) -> applyChrome());
         // the FAB or its action in a bar, as the stylesheet's platform
         motion.addListener(obs -> {
@@ -139,14 +139,18 @@ public class Shell extends StackPane {
         tabBarMinimizesOnScroll.addListener(obs -> applyChrome());
         heightProperty().addListener(obs -> applyKeyboard());
         parentProperty().addListener(obs -> findRoot());
-        widthProperty().addListener(obs -> widthClass.set(getWidth() >= EXPANDED_WIDTH ? WidthClass.EXPANDED
-                : getWidth() >= MEDIUM_WIDTH ? WidthClass.MEDIUM : WidthClass.COMPACT));
+        widthProperty().addListener(obs -> {
+            followWidth(getWidth());
+            if (padOnResize) {
+                applyKeyboard();
+            }
+        });
         widthClass.addListener((obs, old, value) -> {
             pseudoClassStateChanged(MEDIUM, value == WidthClass.MEDIUM);
             pseudoClassStateChanged(EXPANDED, value == WidthClass.EXPANDED);
             retile();
             applyChrome();
-            applyCss();
+            styleInLayout();
         });
 
         // Escape goes back, Android's system back comes through MobilePlatform's back handler. On the
@@ -155,6 +159,8 @@ public class Shell extends StackPane {
         sceneProperty().addListener((obs, previous, scene) -> {
             findRoot();
             if (previous != null) {
+                previous.widthProperty().removeListener(sceneResized);
+                previous.heightProperty().removeListener(sceneResized);
                 previous.removeEventFilter(KeyEvent.KEY_RELEASED, backKey);
                 previous.focusOwnerProperty().removeListener(focus);
                 Window.getWindows().removeListener(popups);
@@ -166,8 +172,53 @@ public class Shell extends StackPane {
                 Window.getWindows().addListener(popups);
                 // the theme's paddings read once the bars have the scene, which they get after the shell
                 Platform.runLater(this::applyChrome);
+                scene.widthProperty().addListener(sceneResized);
+                scene.heightProperty().addListener(sceneResized);
+                followScene();
             }
         });
+    }
+
+    // Not before the first layout, whose height of 0 is no screen
+    private void followHeight(double height) {
+        compact.set(height > 0 && height < COMPACT_HEIGHT);
+    }
+
+    private void followWidth(double width) {
+        widthClass.set(width >= EXPANDED_WIDTH ? WidthClass.EXPANDED : width >= MEDIUM_WIDTH ? WidthClass.MEDIUM : WidthClass.COMPACT);
+    }
+
+    // The size classes from the size the shell gets in the next layout, where the scene's root and each parent down to
+    // the shell lay out their children over all of their insides. A rotation sets the scene's width and height one
+    // after the other, each class follows its own.
+    private void followScene() {
+        var scene = getScene();
+        if (scene == null || scene.getWidth() <= 0 || scene.getHeight() <= 0) {
+            return;
+        }
+        double width = scene.getWidth();
+        double height = scene.getHeight();
+        for (Node node = this; node != scene.getRoot(); node = node.getParent()) {
+            if (!(node.getParent() instanceof Region parent) || !MobileRoot.fills(parent, node)) {
+                return;
+            }
+            width -= parent.snappedLeftInset() + parent.snappedRightInset();
+            height -= parent.snappedTopInset() + parent.snappedBottomInset();
+        }
+        beforePulse = true;
+        try {
+            followWidth(width);
+            followHeight(height);
+        } finally {
+            beforePulse = false;
+        }
+    }
+
+    // at once in the layout pass, before the pulse in its own CSS pass
+    private void styleInLayout() {
+        if (!beforePulse) {
+            applyCss();
+        }
     }
 
     private void onWindowsChanged(ListChangeListener.Change<? extends Window> change) {
@@ -1281,7 +1332,12 @@ public class Shell extends StackPane {
                 }
             }
         }
-        applyKeyboard();
+        // before the pulse the pages pad once they have their new size, in the layout
+        if (beforePulse) {
+            padOnResize = true;
+        } else {
+            applyKeyboard();
+        }
     }
 
     void padSideSheet(SideSheet side) {
@@ -1298,6 +1354,7 @@ public class Shell extends StackPane {
     // A height or chrome change comes during a layout and pads at once, a frame of the keyboard in the root's
     // pre-layout with all others.
     private void applyKeyboard() {
+        padOnResize = false;
         if (padPages(false)) {
             layout();
             revealPageField();
@@ -1629,6 +1686,11 @@ public class Shell extends StackPane {
     private final ReadOnlyObjectWrapper<Tab> selectedTab = new ReadOnlyObjectWrapper<>();
     private final ReadOnlyBooleanWrapper compact = new ReadOnlyBooleanWrapper();
     private final ReadOnlyObjectWrapper<WidthClass> widthClass = new ReadOnlyObjectWrapper<>(WidthClass.COMPACT);
+    private final InvalidationListener sceneResized = obs -> followScene();
+    // while followScene sets the size classes, see styleInLayout
+    private boolean beforePulse;
+    // the chrome changed before the pulse, see applyChrome
+    private boolean padOnResize;
     private final EventHandler<KeyEvent> backKey = this::onKeyReleased;
     private final EventHandler<KeyEvent> popupKey = this::onPopupKey;
     private final ListChangeListener<Window> popups = this::onWindowsChanged;

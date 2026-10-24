@@ -26,9 +26,10 @@ $field-radius: null !default;
 $field-border-width: null !default;
 $field-padding-x: null !default;
 $field-content-padding-x: null !default;
+$color-bg: -color-bg-overlay !default;
 
 .scene-dialog {
-  -color-scene-dialog-bg: -color-bg-overlay;
+  -color-scene-dialog-bg: $color-bg;
   -fx-padding: $margin;
 
   > .scrim {

@@ -30,7 +30,7 @@ $release: 480ms cubic-bezier(0.42, 0.02, 0.58, 0.99) !default;
 $header-height: null !default;
 $header-role: body !default;
 // of a sticky header pinned at the top of a scrolled pane, over the rows
-$header-pinned-bg: -color-bg-default !default;
+$header-pinned-bg: -color-bg-page !default;
 // UITableViewCell's systemGray4 highlight by default, also for the press
 $color-bg-selected: -color-base-2 !default;
 // ListGroup, rows inset from the sides with rounded outer corners: the inset, the corners at the group's top and
@@ -58,7 +58,7 @@ $index-padding-y: 1px !default;
   -fx-alignment: center-left;
   -fx-spacing: $spacing;
   -fx-padding: $padding-y $padding-x;
-  -fx-background-color: -color-bg-default;
+  -fx-background-color: -color-bg-page;
 
   &:two-line {
     -fx-min-height: $height-two;
@@ -117,7 +117,7 @@ $index-padding-y: 1px !default;
 
   > .divider {
     -fx-pref-height: $divider-width;
-    -fx-background-color: -color-border-default;
+    -fx-background-color: -color-list-separator;
     -fx-background-insets: $divider-insets;
     @if not $ios {
       visibility: hidden;

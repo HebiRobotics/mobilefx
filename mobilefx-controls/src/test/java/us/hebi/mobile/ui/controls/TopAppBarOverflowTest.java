@@ -1,5 +1,6 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.collections.ListChangeListener;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -11,10 +12,13 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -41,8 +45,7 @@ public class TopAppBarOverflowTest {
             });
             page.getTopAppBar().setActions(search);
             shell(page, MobileOs.ANDROID);
-            assertEquals(List.of(search), actions(page).getChildrenUnmodifiable());
-            assertNull(page.getTopAppBar().lookup(".overflow"));
+            assertEquals(List.of(search), shown(actions(page)));
         });
     }
 
@@ -59,22 +62,22 @@ public class TopAppBarOverflowTest {
             shell(page, MobileOs.IOS);
             var actions = actions(page);
             var fab = page.getFab().toolbarButton();
-            assertEquals(List.of(search, fab), actions.getChildrenUnmodifiable());
+            assertEquals(List.of(search, fab), shown(actions));
 
             bar.getOverflowItems().addAll(new MenuItem("Export"), new CheckMenuItem("Camera"));
             var overflow = (MenuButton) bar.lookup(".overflow");
             assertNotNull(overflow);
             assertTrue(overflow.getStyleClass().contains("button-icon"));
-            assertEquals(List.of(search, overflow, fab), actions.getChildrenUnmodifiable());
+            assertEquals(List.of(search, overflow, fab), shown(actions));
 
             // the page's own actions keep it in its place
             var refresh = new IconButton(Icons.REFRESH, () -> {
             });
             bar.setActions(search, refresh);
-            assertEquals(List.of(search, refresh, overflow, fab), actions.getChildrenUnmodifiable());
+            assertEquals(List.of(search, refresh, overflow, fab), shown(actions));
 
             bar.getOverflowItems().clear();
-            assertEquals(List.of(search, refresh, fab), actions.getChildrenUnmodifiable());
+            assertEquals(List.of(search, refresh, fab), shown(actions));
         });
     }
 
@@ -135,15 +138,15 @@ public class TopAppBarOverflowTest {
             });
             var bar = bar(393, search, refresh, edit, calendar);
             var actions = (Parent) bar.lookup(".actions");
-            assertEquals(List.of(search, refresh, edit, calendar), actions.getChildrenUnmodifiable());
+            assertEquals(List.of(search, refresh, edit, calendar), shown(actions));
             double fits = 393 - bar.lookup(".title").getLayoutBounds().getWidth() + 96;
 
             resize(bar, fits);
-            assertEquals(List.of(search, refresh, edit, calendar), actions.getChildrenUnmodifiable(), "all at their width");
+            assertEquals(List.of(search, refresh, edit, calendar), shown(actions), "all at their width");
 
             resize(bar, fits - 1);
             var overflow = (MenuButton) bar.lookup(".overflow");
-            assertEquals(List.of(search, refresh, overflow), actions.getChildrenUnmodifiable());
+            assertEquals(List.of(search, refresh, overflow), shown(actions));
             assertEquals(List.of("Edit", "Calendar"), texts(overflow.getItems()), "in their order");
             assertTrue(overflow.getItems().getFirst().getGraphic().getStyleClass().contains("icon-edit"));
             int[] edits = {0};
@@ -153,16 +156,16 @@ public class TopAppBarOverflowTest {
 
             // the same again
             resize(bar, fits - 1);
-            assertEquals(List.of(search, refresh, overflow), actions.getChildrenUnmodifiable());
+            assertEquals(List.of(search, refresh, overflow), shown(actions));
 
             resize(bar, fits);
-            assertEquals(List.of(search, refresh, edit, calendar), actions.getChildrenUnmodifiable(), "back when wide");
+            assertEquals(List.of(search, refresh, edit, calendar), shown(actions), "back when wide");
 
             // with a button for the items already, only the last action goes, ahead of the items
             var export = new MenuItem("Export");
             bar.getOverflowItems().add(export);
             resize(bar, fits);
-            assertEquals(List.of(search, refresh, edit, overflow), actions.getChildrenUnmodifiable());
+            assertEquals(List.of(search, refresh, edit, overflow), shown(actions));
             assertEquals("Calendar", overflow.getItems().getFirst().getText());
             assertInstanceOf(SeparatorMenuItem.class, overflow.getItems().get(1));
             assertSame(export, overflow.getItems().getLast());
@@ -185,11 +188,11 @@ public class TopAppBarOverflowTest {
             Chrome.setBarVisible(twin, false);
             bar.setFabAction(twin);
             resize(bar, fits);
-            assertEquals(List.of(search, refresh, twin), actions.getChildrenUnmodifiable(), "as Android hides it");
+            assertEquals(List.of(search, refresh), shown(actions), "as Android hides it");
 
             Chrome.setBarVisible(twin, true);
             resize(bar, fits);
-            assertEquals(List.of(bar.lookup(".overflow"), twin), actions.getChildrenUnmodifiable(), "both make room for it");
+            assertEquals(List.of(bar.lookup(".overflow"), twin), shown(actions), "both make room for it");
         });
     }
 
@@ -207,12 +210,12 @@ public class TopAppBarOverflowTest {
             bar.setMaxActions(1);
             resize(bar, 393);
             var overflow = (MenuButton) bar.lookup(".overflow");
-            assertEquals(List.of(search, overflow), actions.getChildrenUnmodifiable());
+            assertEquals(List.of(search, overflow), shown(actions));
             assertEquals(List.of("Refresh", "Edit"), texts(overflow.getItems()));
 
             bar.setMaxActions(Integer.MAX_VALUE);
             resize(bar, 393);
-            assertEquals(List.of(search, refresh, edit), actions.getChildrenUnmodifiable());
+            assertEquals(List.of(search, refresh, edit), shown(actions));
         });
     }
 
@@ -260,13 +263,83 @@ public class TopAppBarOverflowTest {
             bar.setMaxActions(0);
             resize(bar, 393);
             var overflow = (MenuButton) bar.lookup(".overflow");
-            assertEquals(List.of(clock, overflow), actions.getChildrenUnmodifiable());
+            assertEquals(List.of(clock, overflow), shown(actions));
             assertEquals(List.of("Search"), texts(overflow.getItems()));
 
             bar.setMaxActions(Integer.MAX_VALUE);
             resize(bar, 150);
-            assertSame(clock, actions.getChildrenUnmodifiable().getFirst(), "also when narrow");
+            assertSame(clock, shown(actions).getFirst(), "also when narrow");
         });
+    }
+
+    // A bar that narrows overflows in the frame of the resize, with its styled overflow button. The bar holds its
+    // buttons from the change of its actions on, and the layout only shows and hides them.
+    @TestFx
+    public void overflowsInTheFrameOfAResize() throws Exception {
+        var page = FxPlatform.runAndWait(() -> {
+            var created = page();
+            created.getTopAppBar().setActions(new IconButton(Icons.SEARCH, () -> {
+            }), new IconButton(Icons.REFRESH, () -> {
+            }), new IconButton(Icons.EDIT, () -> {
+            }), new IconButton(Icons.CALENDAR, () -> {
+            }));
+            return created;
+        });
+        var scene = FxPlatform.showScene(() -> {
+            var shell = new Shell();
+            shell.addTab("Page", Icons.CHECK, page);
+            var created = new Scene(new MobileRoot(shell), 393, 700);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            return created;
+        }, 393, 700);
+        FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, MobileTheme.Animations.OFF));
+        FxPlatform.waitForEvents();
+        var actions = FxPlatform.runAndWait(() -> actions(page));
+        assertNull(FxPlatform.runAndWait(() -> shown(actions).stream().filter(node -> node instanceof MenuButton).findFirst().orElse(null)));
+        var frames = new CopyOnWriteArrayList<String>();
+        var changes = new CopyOnWriteArrayList<String>();
+        boolean[] pulsing = {false};
+        Runnable before = () -> pulsing[0] = true;
+        Runnable after = () -> {
+            pulsing[0] = false;
+            frames.add(drawn(actions));
+        };
+        ListChangeListener<Node> changed = change -> {
+            if (pulsing[0]) {
+                changes.add(change.toString());
+            }
+        };
+        FxPlatform.runAndWait(() -> {
+            scene.addPreLayoutPulseListener(before);
+            scene.addPostLayoutPulseListener(after);
+            actions.getChildrenUnmodifiable().addListener(changed);
+            scene.getWindow().setWidth(280);
+        });
+        FxPlatform.waitOut(Duration.millis(500));
+        FxPlatform.runAndWait(() -> {
+            scene.removePreLayoutPulseListener(before);
+            scene.removePostLayoutPulseListener(after);
+            actions.getChildrenUnmodifiable().removeListener(changed);
+        });
+        var settled = FxPlatform.runAndWait(() -> drawn(actions));
+        assertTrue(settled.contains("overflow"), settled);
+        assertEquals(settled, frames.getFirst(), "first frame");
+        assertEquals(List.of(), changes, "no child added or removed in the CSS or layout pass");
+    }
+
+    // the buttons that show, each with its style, size and place
+    private static String drawn(Parent actions) {
+        var drawn = new StringBuilder();
+        for (Node node : shown(actions)) {
+            var button = (Region) node;
+            drawn.append(button.getStyleClass()).append(' ').append(button.getPadding()).append(' ')
+                    .append(button.localToScene(button.getLayoutBounds())).append('\n');
+        }
+        return drawn.toString();
+    }
+
+    private static List<Node> shown(Parent actions) {
+        return actions.getChildrenUnmodifiable().stream().filter(Node::isVisible).toList();
     }
 
     // a bar alone on Android, without a navigation button

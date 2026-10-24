@@ -8,6 +8,7 @@ $light: map.merge(map.merge(map.merge(map.merge((
   accent: #6750a4, // primary
   scrim: rgba(0, 0, 0, 0.32), // BottomSheetDialog's dim
   switch-track: #e6e0e9, // surfaceContainerHighest, the switch's off track
+  switch-on: -color-accent, // primary, the track when checked
   joystick-fill: rgba(29, 27, 32, 0.12), // onSurface at a state layer's alpha, translucent on a card, not measured
   joystick-fill-active: rgba(29, 27, 32, 0.16),
   segment-border-disabled: rgba(121, 116, 126, 0.12), // outline at DisabledOutlineOpacity
@@ -29,12 +30,19 @@ $light: map.merge(map.merge(map.merge(map.merge((
   fg-default: #1d1b20, // onSurface
   fg-muted: #49454f, // onSurfaceVariant
   fg-subtle: #79747e, // outline
+  fg-placeholder: -color-fg-subtle,
   fg-emphasis: #ffffff,
   bg-default: #fef7ff, // surface
+  bg-page: -color-bg-default,
+  link: -color-accent-fg,
+  list-separator: -color-border-default,
+  bg-fade: rgba(254, 247, 255, 0), // bg-default, clear, as iOS's fade under a floating bar
+  bg-subtle-fade: rgba(247, 242, 250, 0), // bg-subtle, clear
   bg-overlay: #f3edf7, // surfaceContainer, menus
   bg-subtle: #f7f2fa, // surfaceContainerLow
   bg-inset: #ece6f0, // surfaceContainerHigh
   border-default: #79747e, // outline
+  field-border: -color-border-default, // outline
   border-muted: #cac4d0, // outlineVariant
   border-subtle: #e6e0e9,
   shadow-default: #cac4d0,
@@ -42,6 +50,11 @@ $light: map.merge(map.merge(map.merge(map.merge((
   neutral-emphasis: #605d64,
   neutral-muted: #e8def8, // secondaryContainer, under tonal buttons
   neutral-subtle: #f3edf7,
+  neutral-fg: #625b71, // secondary
+  fg-on-neutral-muted: #1d192b, // onSecondaryContainer
+  fg-on-success: #ffffff,
+  fg-on-danger: #ffffff, // onError
+  bg-pressed: rgba(29, 27, 32, 0.1), // onSurface at PressedStateLayerOpacity
 
   // Material has no success or warning roles, these are green and yellow tones 40 and 90
   success-fg: #146c2e,
@@ -82,12 +95,17 @@ $dark: map.merge((
   fg-default: #e6e0e9,
   fg-muted: #cac4d0,
   fg-subtle: #938f99,
-  fg-emphasis: #381e72, // onPrimary is dark in Material's dark scheme
   bg-default: #141218,
+  bg-page: -color-bg-default,
+  link: -color-accent-fg,
+  list-separator: -color-border-default,
+  bg-fade: rgba(20, 18, 24, 0),
+  bg-subtle-fade: rgba(29, 27, 32, 0),
   bg-overlay: #211f26,
   bg-subtle: #1d1b20,
   bg-inset: #2b2930,
   border-default: #938f99,
+  field-border: -color-border-default,
   border-muted: #49454f,
   border-subtle: #36343b,
   shadow-default: #000000,
@@ -95,6 +113,10 @@ $dark: map.merge((
   neutral-emphasis: #938f99,
   neutral-muted: #4a4458,
   neutral-subtle: #36343b,
+  neutral-fg: #ccc2dc,
+  fg-on-neutral-muted: #e8def8,
+  fg-on-success: #002111, // tone 10 of the green palette below, no Material role
+  fg-on-danger: #601410,
 
   success-fg: #6dd58c,
   success-emphasis: #37be5f,
@@ -109,6 +131,21 @@ $dark: map.merge((
   danger-muted: #8c1d18,
   danger-subtle: #601410,
 ), palette.$accent-dark);
+
+// The roles Material takes from the primary, as the baseline's literals (primaryContainer as accent-subtle,
+// inversePrimary as accent-muted, onPrimaryContainer, and the dark scheme's onPrimary as fg-emphasis); a CSS
+// -color-accent recolors the accent only, MobileTheme.setAccent sets the exact tones from the seed's palette.
+$light: map.merge($light, (
+  accent-subtle: #eaddff,
+  accent-muted: #d0bcff,
+  fg-on-accent-subtle: #21005d,
+));
+$dark: map.merge($dark, (
+  accent-subtle: #4f378b,
+  accent-muted: #6750a4,
+  fg-on-accent-subtle: #eaddff,
+  fg-emphasis: #381e72,
+));
 
 // Avatar's "by-name" tones: containers of eight hues with their on-container initials, tones 90 on 10 light and
 // 30 on 90 dark of Material's tonal palettes (red, orange, yellow, green, teal, blue, purple, pink), not measured
