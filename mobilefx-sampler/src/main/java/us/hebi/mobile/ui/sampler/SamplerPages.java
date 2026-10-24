@@ -71,6 +71,7 @@ import us.hebi.mobile.ui.controls.Badge;
 import us.hebi.mobile.ui.controls.BottomAppBar;
 import us.hebi.mobile.ui.controls.BottomSheet;
 import us.hebi.mobile.ui.controls.CalendarView;
+import us.hebi.mobile.ui.controls.Card;
 import us.hebi.mobile.ui.controls.Carousel;
 import us.hebi.mobile.ui.controls.ColorGrid;
 import us.hebi.mobile.ui.controls.EmptyState;
@@ -775,9 +776,9 @@ public class SamplerPages {
 
     private static Region cards() {
         return column(
-                section("Card"), card("Filled", "The platform's card surface with the medium radius."),
-                section("Card outlined"), card("Outlined", "On the page color with a border.", "outlined"),
-                section("Card elevated"), card("Elevated", "Raised from the page by a shadow.", "elevated"));
+                section("Card"), card("Filled", "The platform's card surface with the medium radius.", Card.Kind.FILLED),
+                section("Card outlined"), card("Outlined", "On the page color with a border.", Card.Kind.OUTLINED),
+                section("Card elevated"), card("Elevated", "Raised from the page by a shadow.", Card.Kind.ELEVATED));
     }
 
     private static Region carousels() {
@@ -1814,15 +1815,12 @@ public class SamplerPages {
         return grid;
     }
 
-    private static Region card(String title, String text, String... variants) {
+    private static Region card(String title, String text, Card.Kind kind) {
         var heading = new Label(title);
         heading.getStyleClass().add("title-4");
         var body = new Label(text);
         body.setWrapText(true);
-        var card = new VBox(heading, body, flow(new Button("Action")));
-        card.getStyleClass().add("card");
-        card.getStyleClass().addAll(variants);
-        return card;
+        return new Card(kind, heading, body, flow(new Button("Action")));
     }
 
     private static Carousel carousel(Carousel.Layout layout, double height) {

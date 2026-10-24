@@ -47,7 +47,11 @@ public class MobileThemeTest {
     @BeforeAll
     public static void install() throws Exception {
         FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(MobileTheme::install);
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.install();
+            // again after a test class before this one reset it, install runs once per JVM
+            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
+        });
     }
 
     @AfterAll

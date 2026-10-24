@@ -66,6 +66,8 @@ public class FxmlTest {
             assertTrue(controller.listSection.getStyleClass().contains("sticky"));
             assertEquals("Arm", controller.listGroup.getHeader());
             assertEquals(2, controller.listGroup.getRows().size());
+            assertEquals(List.of("A", "B", "C"), controller.sectionIndex.getTitles());
+            assertEquals(3, controller.sectionIndex.getChildren().size(), "a label per title");
             assertEquals(Avatar.Size.LARGE, controller.avatar.getSize());
             assertEquals(3, controller.avatarGroup.getAvatars().size(), "the default property");
             assertEquals(2, controller.avatarGroup.getChildren().size(), "one and the count");
@@ -341,6 +343,7 @@ public class FxmlTest {
         public ListItem listItem;
         public ListSection listSection;
         public ListGroup listGroup;
+        public SectionIndex sectionIndex;
         public Avatar avatar;
         public AvatarGroup avatarGroup;
         public NavigationDrawer navigationDrawer;
@@ -362,6 +365,7 @@ public class FxmlTest {
         public TopAppBar topBar;
         public BottomAppBar bottomAppBar;
         public Badge badge;
+        public Card card;
         public FilterChip chip;
         public EmptyState emptyState;
         public FormField formField;

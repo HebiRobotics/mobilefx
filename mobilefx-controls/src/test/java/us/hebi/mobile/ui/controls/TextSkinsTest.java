@@ -26,7 +26,6 @@ import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobile.ui.controls.motion.SpringTransitions;
-import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -117,7 +116,7 @@ public class TextSkinsTest {
 
     // TextInputControlSkin started its own blink with every move of the caret, also without the focus, which pulsed
     // in every frame with nothing to draw
-    @Test
+    @TestFx
     public void unfocusedTextRestsAfterACaretMove() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -134,7 +133,7 @@ public class TextSkinsTest {
             var pulses = new AtomicInteger();
             Runnable pulsed = pulses::incrementAndGet;
             FxPlatform.runAndWait(() -> field.getScene().addPostLayoutPulseListener(pulsed));
-            Thread.sleep(300);
+            FxPlatform.advance(Duration.millis(300));
             FxPlatform.runAndWait(() -> field.getScene().removePostLayoutPulseListener(pulsed));
             // at most the one after the pause that let it settle, where the blink pulsed about 18 times
             assertTrue(pulses.get() <= 1, platform + " " + pulses.get() + " pulses at rest");

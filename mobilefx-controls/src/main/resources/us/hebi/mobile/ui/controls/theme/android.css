@@ -7824,7 +7824,7 @@ Text {
   -fx-max-width: 38px;
   -fx-min-height: 38px;
   -fx-max-height: 38px;
-  -fx-background-color: transparent;
+  -fx-background-color: null;
 }
 .snackbar > .bar > .dismiss > .icon {
   -fx-min-width: 24px;
@@ -8519,7 +8519,7 @@ Text {
   -fx-pref-height: 56px;
   -fx-padding: 0 16px;
   -fx-spacing: 16px;
-  -fx-background-color: transparent;
+  -fx-background-color: null;
   -fx-background-insets: 0;
   -fx-background-radius: 0;
 }
@@ -8534,16 +8534,15 @@ Text {
 }
 
 .titled-pane > .title > .arrow-button, .titled-pane:expanded > .title > .arrow-button, .titled-pane:collapsed > .title > .arrow-button {
-  -fx-background-color: transparent;
+  -fx-background-color: null;
   -fx-padding: 0;
 }
 .titled-pane > .title > .arrow-button > .icon, .titled-pane:expanded > .title > .arrow-button > .icon, .titled-pane:collapsed > .title > .arrow-button > .icon {
   -fx-border-color: -color-fg-muted;
 }
 .titled-pane > .content {
-  -fx-border-width: 0;
-  -fx-background-color: transparent;
-  -fx-background-radius: 0;
+  -fx-border-color: null;
+  -fx-background-color: null;
   -fx-padding: 0 16px 8px 16px;
 }
 

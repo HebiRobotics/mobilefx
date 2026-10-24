@@ -34,6 +34,13 @@
         <ListItem title="Base"/>
         <ListItem title="Elbow"/>
     </ListGroup>
+    <SectionIndex fx:id="sectionIndex">
+        <titles>
+            <String fx:value="A"/>
+            <String fx:value="B"/>
+            <String fx:value="C"/>
+        </titles>
+    </SectionIndex>
     <Avatar fx:id="avatar" name="Ada Lovelace" size="LARGE"/>
     <AvatarGroup fx:id="avatarGroup" maxShown="2">
         <Avatar name="Ada Lovelace"/>
@@ -85,6 +92,9 @@
         <IconButton><icon><Icons fx:constant="SETTINGS"/></icon></IconButton>
     </BottomAppBar>
     <Badge fx:id="badge" kind="WARNING" text="Hot"/>
+    <Card fx:id="card" kind="ELEVATED">
+        <Label text="Arm"/>
+    </Card>
     <FilterChip fx:id="chip" text="Arms" selected="true"/>
     <EmptyState fx:id="emptyState" title="No devices" text="Devices on the network show here">
         <icon><Icons fx:constant="SEARCH"/></icon>

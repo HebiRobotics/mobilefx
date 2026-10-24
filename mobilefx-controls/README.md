@@ -243,11 +243,10 @@ var more = new IconButton(Icons.MORE, button -> actions.show(button));
 
 ### Cards
 
-A card is any region with the style class `card`: Material 3's filled card on Android and a grouped surface on iOS, both with the medium radius. `outlined` puts it on the page color with a border, `elevated` raises it with a shadow.
+A `Card` is a `VBox` with the style class `card`: Material 3's filled card on Android and a grouped surface on iOS, both with the medium radius. `Card.Kind.OUTLINED` puts it on the page color with a border, `ELEVATED` raises it with a shadow, as the style classes `outlined` and `elevated` do on any region. While it has a shadow the card caches itself, so that a scrolling page does not draw the shadow again in every frame.
 
 ```java
-var card = new VBox(heading, body);
-card.getStyleClass().addAll("card", "elevated");
+var card = new Card(Card.Kind.ELEVATED, heading, body);
 ```
 
 ## Overlays

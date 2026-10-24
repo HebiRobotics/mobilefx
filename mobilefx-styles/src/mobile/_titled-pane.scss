@@ -24,7 +24,7 @@ $divider-width: 1px !default;
     -fx-pref-height: $title-height;
     -fx-padding: 0 $padding-x;
     -fx-spacing: $spacing;
-    -fx-background-color: transparent;
+    -fx-background-color: #{"null"};
     -fx-background-insets: 0;
     -fx-background-radius: 0;
 
@@ -38,7 +38,7 @@ $divider-width: 1px !default;
     }
 
     > .arrow-button {
-      -fx-background-color: transparent;
+      -fx-background-color: #{"null"};
       -fx-padding: 0;
 
       > .icon {
@@ -48,9 +48,8 @@ $divider-width: 1px !default;
   }
 
   > .content {
-    -fx-border-width: 0;
-    -fx-background-color: transparent;
-    -fx-background-radius: 0;
+    -fx-border-color: #{"null"};
+    -fx-background-color: #{"null"};
     -fx-padding: $content-padding;
   }
 }
