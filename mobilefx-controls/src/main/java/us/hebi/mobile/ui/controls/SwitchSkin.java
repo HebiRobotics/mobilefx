@@ -33,6 +33,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         super(control);
         track.getStyleClass().add("track");
         thumb.getStyleClass().add("thumb");
+        thumb.setCache(true);
         StackPane.setAlignment(thumb, Pos.CENTER_LEFT);
         track.getChildren().add(thumb);
         getChildren().add(track);

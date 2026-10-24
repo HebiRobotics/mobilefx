@@ -284,6 +284,8 @@
   $thumb-border-width: 0.5px,
   $thumb-effect: atlantafx.$slider-thumb-shadow,
   $track-gap: -13px,
+  // the ends under the thumbs never show, one radius stays off NGRegion's path fill
+  $track-radius-inner: shape.$radius-full,
   $stop-size: 0
 );
 // UIAlertController of iOS 27: 320 pt wide with a radius of 34, the title 22 pt below the top and 30 pt from

@@ -5680,7 +5680,11 @@ Text {
 }
 
 .combo-box-base > .text-field {
-  -fx-background-color: transparent;
+  -fx-background-color: null;
+}
+
+.combo-box-base.date-picker > .text-field:readonly, .combo-box-base.date-picker > .text-field:readonly:focused {
+  -fx-background-color: null;
 }
 
 .spinner {
@@ -5861,10 +5865,6 @@ Text {
   -fx-padding: 0;
 }
 
-.combo-box-base.date-picker > .text-field:readonly, .combo-box-base.date-picker > .text-field:readonly:focused {
-  -fx-background-color: transparent;
-}
-
 .slider {
   -fx-skin: "us.hebi.mobile.ui.controls.CupertinoSliderSkin";
 }
@@ -5874,14 +5874,7 @@ Text {
   -fx-min-height: 8px;
   -fx-max-height: 8px;
   -fx-background-color: -color-slider-track-progress;
-}
-
-.slider:horizontal > .active-track {
-  -fx-background-radius: 10px 0 0 10px;
-}
-
-.slider:vertical > .active-track {
-  -fx-background-radius: 0 0 10px 10px;
+  -fx-background-radius: 10px;
 }
 
 .spinner, .spinner:focused, .spinner:contains-focus, .spinner:focused:contains-focus {
@@ -5889,18 +5882,22 @@ Text {
   -fx-border-color: transparent;
 }
 .spinner > .text-field, .spinner > .text-field:focused, .spinner > .text-field:readonly, .spinner > .text-field:readonly:focused {
-  -fx-background-color: transparent;
+  -fx-background-color: null;
   -fx-padding: 0;
 }
-.spinner > .increment-arrow-button, .spinner > .increment-arrow-button:hover, .spinner > .decrement-arrow-button, .spinner > .decrement-arrow-button:hover {
+.spinner > .arrow-buttons {
   -fx-background-color: -color-neutral-muted;
+  -fx-background-radius: 8px;
+}
+.spinner > .increment-arrow-button, .spinner > .increment-arrow-button:hover, .spinner > .decrement-arrow-button, .spinner > .decrement-arrow-button:hover {
+  -fx-background-color: null;
   -fx-background-insets: 0;
 }
 .spinner > .increment-arrow-button:pressed, .spinner > .decrement-arrow-button:pressed {
-  -fx-background-color: -color-neutral-muted, -color-neutral-muted;
+  -fx-background-color: -color-neutral-muted;
 }
 .spinner > .increment-arrow-button:disabled, .spinner > .decrement-arrow-button:disabled {
-  -fx-background-color: -color-neutral-muted;
+  -fx-background-color: null;
 }
 .spinner > .increment-arrow-button:disabled > .increment-arrow, .spinner > .increment-arrow-button:disabled > .decrement-arrow, .spinner > .decrement-arrow-button:disabled > .increment-arrow, .spinner > .decrement-arrow-button:disabled > .decrement-arrow {
   -fx-opacity: 0.3;
@@ -7750,14 +7747,14 @@ Text {
   -fx-background-color: -color-range-slider-track;
 }
 .range-slider > .inactive-track.low {
-  -fx-background-radius: 999px 0 0 999px;
+  -fx-background-radius: 999px 999px 999px 999px;
 }
 .range-slider > .inactive-track.high {
-  -fx-background-radius: 0 999px 999px 0;
+  -fx-background-radius: 999px 999px 999px 999px;
 }
 .range-slider > .active-track {
   -fx-background-color: -color-range-slider-active;
-  -fx-background-radius: 0;
+  -fx-background-radius: 999px;
 }
 .range-slider > .stop {
   -fx-min-width: 0;

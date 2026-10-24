@@ -69,6 +69,16 @@ public class SwitchSkinTest {
     }
 
     @TestFx
+    public void thumbDrawsItsShadowOnce() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new Switch();
+            layOut(MobileOs.IOS, control);
+            assertNotNull(thumb(control).getEffect());
+            assertTrue(thumb(control).isCache());
+        });
+    }
+
+    @TestFx
     public void tapToggles() throws Exception {
         FxPlatform.runAndWait(() -> {
             var control = new Switch();

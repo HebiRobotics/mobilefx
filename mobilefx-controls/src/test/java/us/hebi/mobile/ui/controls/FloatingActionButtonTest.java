@@ -65,6 +65,7 @@ public class FloatingActionButtonTest {
             assertTrue(extended.getWidth() > 56, "the label after the icon");
             assertInstanceOf(RippleButtonSkin.class, regular.getSkin());
             assertNotNull(regular.getEffect(), "elevation");
+            assertTrue(regular.isCache(), "the shadow drawn once");
         });
     }
 

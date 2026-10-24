@@ -576,7 +576,8 @@ public class TextSkinsTest {
                 var fill = picker.getBackground().getFills().get(0);
                 assertEquals(4, fill.getInsets().getTop(), "a rect of 36");
                 assertEquals(4, fill.getInsets().getBottom(), "a rect of 36");
-                assertTrue(picker.getEditor().getBackground().getFills().stream().allMatch(editor -> Color.TRANSPARENT.equals(editor.getFill())),
+                var editor = picker.getEditor().getBackground();
+                assertTrue(editor == null || editor.getFills().stream().allMatch(f -> Color.TRANSPARENT.equals(f.getFill())),
                         "without a second field around its text");
                 var text = picker.getEditor().lookup(".text");
                 Bounds line = picker.sceneToLocal(text.localToScene(text.getLayoutBounds()));

@@ -5702,7 +5702,11 @@ Text {
 }
 
 .combo-box-base > .text-field {
-  -fx-background-color: transparent;
+  -fx-background-color: null;
+}
+
+.combo-box-base.date-picker > .text-field:readonly, .combo-box-base.date-picker > .text-field:readonly:focused {
+  -fx-background-color: null;
 }
 
 .spinner {
@@ -5917,10 +5921,10 @@ Text {
   -fx-background-insets: 0, 2px;
 }
 .spinner > .text-field, .spinner > .text-field:readonly, .spinner > .text-field:readonly:focused {
-  -fx-background-color: transparent;
+  -fx-background-color: null;
 }
 .spinner > .increment-arrow-button, .spinner > .increment-arrow-button:hover, .spinner > .decrement-arrow-button, .spinner > .decrement-arrow-button:hover {
-  -fx-background-color: transparent;
+  -fx-background-color: null;
 }
 .spinner > .increment-arrow-button:pressed, .spinner > .decrement-arrow-button:pressed {
   -fx-background-color: -color-bg-pressed;

@@ -44,6 +44,9 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
         super(control);
         increment = Skins.part(this, "increment-arrow-button");
         decrement = Skins.part(this, "decrement-arrow-button");
+        buttons.getStyleClass().add("arrow-buttons");
+        buttons.setMouseTransparent(true);
+        getChildren().addFirst(buttons);
         numbers = new NumberFilter<>(control);
         // in place of SpinnerSkin's, which focus the spinner at the press
         increment.setOnMousePressed(event -> pressed(event, true));
@@ -81,6 +84,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
         numbers.dispose();
         increment.setDisable(false);
         decrement.setDisable(false);
+        getChildren().remove(buttons);
         super.dispose();
     }
 
@@ -103,6 +107,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
         double buttonY = snapPositionY(y + (height - buttonHeight) / 2);
         double buttonsX = x + width - decrementWidth - incrementWidth;
         getSkinnable().getEditor().resizeRelocate(x, y, Math.max(0, buttonsX - GAP - x), height);
+        buttons.resizeRelocate(snapPositionX(buttonsX), buttonY, decrementWidth + incrementWidth, buttonHeight);
         decrement.resizeRelocate(snapPositionX(buttonsX), buttonY, decrementWidth, buttonHeight);
         increment.resizeRelocate(snapPositionX(buttonsX + decrementWidth), buttonY, incrementWidth, buttonHeight);
     }
@@ -230,6 +235,8 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
 
     private final Region increment;
     private final Region decrement;
+    // under both buttons, where the theme fills them as one
+    private final Region buttons = new Region();
     private final NumberFilter<T> numbers;
     private final InvalidationListener onRangeChanged = obs -> {
         updateBounds();

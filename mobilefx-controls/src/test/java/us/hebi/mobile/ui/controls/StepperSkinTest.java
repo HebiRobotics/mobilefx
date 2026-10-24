@@ -116,6 +116,30 @@ public class StepperSkinTest {
         });
     }
 
+    // a fill with uneven corners is a path that Prism fills every frame, the gray of iOS's buttons is one
+    @TestFx
+    public void restingFillsHaveEvenCorners() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var spinner = new Spinner<Integer>(0, 10, 3);
+                layOut(spinner, platform);
+                for (String name : List.of(".text-field", ".decrement-arrow-button", ".increment-arrow-button", ".arrow-buttons")) {
+                    var background = ((Region) spinner.lookup(name)).getBackground();
+                    if (background != null) {
+                        for (var fill : background.getFills()) {
+                            assertTrue(fill.getRadii().isUniform(), platform + name + " " + fill.getRadii());
+                        }
+                    }
+                }
+                if (platform == MobileOs.IOS) {
+                    var buttons = (Region) spinner.lookup(".arrow-buttons");
+                    assertEquals(94, buttons.getWidth(), "under both buttons");
+                    assertTrue(buttons.getBackground().getFills().getFirst().getRadii().isUniform());
+                }
+            }
+        });
+    }
+
     // UIStepper's minus and plus, Material's remove and add
     @TestFx
     public void glyphsAreMinusAndPlus() throws Exception {

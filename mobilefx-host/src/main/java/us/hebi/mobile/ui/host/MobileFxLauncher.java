@@ -76,6 +76,10 @@ public final class MobileFxLauncher {
         System.setProperty("com.sun.javafx.gestures.scroll", "true");
         // Monocle passes a move under this radius as stationary, 20 pixels by default
         System.setProperty("monocle.input.touchRadius", "1");
+        // Text above the limit, 80 device px by default, is filled as paths every frame, M3's display sizes pass it at 3x
+        if (System.getProperty("prism.fontSizeLimit") == null) {
+            System.setProperty("prism.fontSizeLimit", "200");
+        }
     }
 
     // Glass makes its own window in the host's scene and always reports touch
@@ -88,6 +92,10 @@ public final class MobileFxLauncher {
         System.setProperty("com.sun.javafx.gestures.zoom", "true");
         System.setProperty("com.sun.javafx.gestures.rotate", "true");
         System.setProperty("com.sun.javafx.gestures.scroll", "true");
+        // Text above the limit, 80 device px by default, is filled as paths every frame, large titles pass it at 3x
+        if (System.getProperty("prism.fontSizeLimit") == null) {
+            System.setProperty("prism.fontSizeLimit", "200");
+        }
     }
 
     private MobileFxLauncher() {

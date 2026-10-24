@@ -321,7 +321,14 @@ $badge-offset-y: 9px !default;
 
 // ComboBox and DatePicker draw the field around their editor, which has no fill or outline of its own in it
 .combo-box-base > .text-field {
-  -fx-background-color: transparent;
+  -fx-background-color: #{"null"};
+}
+
+// AtlantaFX draws a second field around the text of a DatePicker that is not editable
+.combo-box-base.date-picker > .text-field:readonly {
+  &, &:focused {
+    -fx-background-color: #{"null"};
+  }
 }
 
 // Spinner through StepperSkin: the value, then both arrow buttons side by side, a minus and a plus of 14 px
@@ -545,13 +552,6 @@ $badge-offset-y: 9px !default;
     }
   }
 
-  // AtlantaFX draws a second field around the text of a DatePicker that is not editable
-  .combo-box-base.date-picker > .text-field:readonly {
-    &, &:focused {
-      -fx-background-color: transparent;
-    }
-  }
-
   // UISlider through CupertinoSliderSkin: only the thumb moves the value, a value set by code springs it,
   // the track in the tint from its minimum up to the thumb
   .slider {
@@ -563,15 +563,9 @@ $badge-offset-y: 9px !default;
       -fx-min-height: $slider-track-size;
       -fx-max-height: $slider-track-size;
       -fx-background-color: -color-slider-track-progress;
+      // the track's radius all round, the end under the thumb never shows and one radius skips the path fill
+      -fx-background-radius: cfg.$border-radius;
     }
-  }
-
-  .slider:horizontal > .active-track {
-    -fx-background-radius: cfg.$border-radius 0 0 cfg.$border-radius;
-  }
-
-  .slider:vertical > .active-track {
-    -fx-background-radius: 0 0 cfg.$border-radius cfg.$border-radius;
   }
 
   // UIStepper: minus and plus in the label color on the gray fill, 94 x 32 pt with a separator, the value as
@@ -584,25 +578,31 @@ $badge-offset-y: 9px !default;
 
     > .text-field {
       &, &:focused, &:readonly, &:readonly:focused {
-        -fx-background-color: transparent;
+        -fx-background-color: #{"null"};
         -fx-padding: 0;
       }
     }
 
+    // the gray fill under both buttons in one, StepperSkin's arrow-buttons
+    > .arrow-buttons {
+      -fx-background-color: -color-neutral-muted;
+      -fx-background-radius: $spinner-radius;
+    }
+
     > .increment-arrow-button, > .decrement-arrow-button {
       &, &:hover {
-        -fx-background-color: -color-neutral-muted;
+        -fx-background-color: #{"null"};
         -fx-background-insets: 0;
       }
 
-      // the fill twice, darker while pressed
+      // the fill a second time over it, darker while pressed
       &:pressed {
-        -fx-background-color: -color-neutral-muted, -color-neutral-muted;
+        -fx-background-color: -color-neutral-muted;
       }
 
       // StepperSkin disables the button at its bound, the glyph at tertiaryLabel's 30 %
       &:disabled {
-        -fx-background-color: -color-neutral-muted;
+        -fx-background-color: #{"null"};
 
         > .increment-arrow, > .decrement-arrow {
           -fx-opacity: 0.3;
@@ -896,14 +896,14 @@ $badge-offset-y: 9px !default;
 
     > .text-field {
       &, &:readonly, &:readonly:focused {
-        -fx-background-color: transparent;
+        -fx-background-color: #{"null"};
       }
     }
 
     > .increment-arrow-button, > .decrement-arrow-button {
       // a touch leaves :hover on the button it lifted from
       &, &:hover {
-        -fx-background-color: transparent;
+        -fx-background-color: #{"null"};
       }
 
       // the state layer around the glyph while pressed

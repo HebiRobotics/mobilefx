@@ -43,6 +43,7 @@ public class FloatingActionButton extends Button {
             }
         });
         setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        setCache(true);
     }
 
     public FloatingActionButton(Icon icon, Runnable action) {

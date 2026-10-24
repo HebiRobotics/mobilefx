@@ -1,5 +1,6 @@
 package us.hebi.mobile.ui.sampler;
 
+import javafx.animation.PauseTransition;
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
@@ -61,6 +62,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
+import javafx.util.Duration;
 import us.hebi.mobile.ui.controls.ActionSheet;
 import us.hebi.mobile.ui.controls.AssistChip;
 import us.hebi.mobile.ui.controls.Avatar;
@@ -578,13 +580,38 @@ public class SamplerPages {
         var range = new RangeSlider(0, 100, 20, 70);
         var bar = new ProgressBar(0.4);
         bar.setMaxWidth(Double.MAX_VALUE);
-        var indeterminateBar = new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS);
+        var indeterminateBar = new ProgressBar(0);
         indeterminateBar.setMaxWidth(Double.MAX_VALUE);
+        var indeterminateIndicator = new ProgressIndicator(0);
+        var running = briefly();
+        running.selectedProperty().addListener((obs, was, on) -> {
+            double progress = on ? ProgressBar.INDETERMINATE_PROGRESS : 0;
+            indeterminateBar.setProgress(progress);
+            indeterminateIndicator.setProgress(progress);
+        });
+        var indeterminate = new ListItem(false);
+        indeterminate.setTitle("Indeterminate");
+        indeterminate.getTrailing().add(running);
         return column(
                 section("Slider"), slider, ticks,
                 section("RangeSlider"), range,
-                section("ProgressBar"), bar, indeterminateBar,
-                section("ProgressIndicator"), flow(new ProgressIndicator(0.6), new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS)));
+                section("ProgressBar"), bar, indeterminate, indeterminateBar,
+                section("ProgressIndicator"), flow(new ProgressIndicator(0.6), indeterminateIndicator));
+    }
+
+    // a switch that turns itself off after a few seconds, for an animation that must not run at rest
+    private static Switch briefly() {
+        var toggle = new Switch();
+        var off = new PauseTransition(Duration.seconds(5));
+        off.setOnFinished(event -> toggle.setSelected(false));
+        toggle.selectedProperty().addListener((obs, was, on) -> {
+            if (on) {
+                off.playFromStart();
+            } else {
+                off.stop();
+            }
+        });
+        return toggle;
     }
 
     // two thumbs at once, as a robot is driven, and a stick that comes up under the thumb anywhere in a card
@@ -649,7 +676,7 @@ public class SamplerPages {
         return values;
     }
 
-    // rows that load: the placeholders stand in for their text and icons until the switch says loaded
+    // rows that load: the placeholders stand in for their text and icons while the switch is on
     private static Region placeholders() {
         var rows = new VBox();
         for (String[] text : new String[][]{{"Arm", "6 modules, firmware 15.2"}, {"Gripper", "1 module"}, {"Mobile base", "4 modules"}}) {
@@ -660,10 +687,9 @@ public class SamplerPages {
             rows.getChildren().add(row);
         }
         var skeleton = new Skeleton(rows);
-        skeleton.setLoading(true);
         var loading = new ListItem(false);
         loading.setTitle("Loading");
-        var toggle = new Switch();
+        var toggle = briefly();
         toggle.selectedProperty().bindBidirectional(skeleton.loadingProperty());
         loading.getTrailing().add(toggle);
         return column(section("Skeleton"), loading, skeleton);
