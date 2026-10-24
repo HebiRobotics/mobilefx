@@ -6401,11 +6401,36 @@ Text {
 .list-view .list-cell {
   -fx-cell-size: 53px;
 }
-.list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled {
+.list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled, .list-view > .list-cell.lifted {
   -fx-padding: 0;
   -fx-border-color: transparent transparent -color-cell-border transparent;
   -fx-border-width: 0 0 1px 0;
   -fx-border-insets: 0 16px;
+}
+.list-view > .list-cell.lifted {
+  -fx-border-color: transparent;
+}
+.list-view:reorderable .list-cell {
+  -fx-skin: "us.hebi.mobile.ui.controls.ReorderListCellSkin";
+}
+.list-view .list-cell > .reorder-grip {
+  visibility: hidden;
+  -fx-pref-width: 44px;
+}
+.list-view .list-cell > .reorder-grip > .lines {
+  -fx-max-width: 17px;
+  -fx-max-height: 11px;
+  -fx-min-width: 17px;
+  -fx-min-height: 11px;
+  -fx-background-color: -color-fg-subtle, -color-fg-subtle, -color-fg-subtle;
+  -fx-background-insets: 0 0 9.5px 0, 4.75px 0 4.75px 0, 9.5px 0 0 0;
+}
+.list-view:reorderable .list-cell:filled > .reorder-grip {
+  visibility: visible;
+}
+.list-view > .list-cell.lifted {
+  -fx-background-color: -color-cell-bg;
+  -fx-effect: dropshadow(gaussian, -color-shadow-default, 16, 0, 0, 2);
 }
 
 .shell .page > .list-view {
@@ -7007,6 +7032,19 @@ Text {
 
 .list-item:canceled {
   transition: all 0ms;
+}
+
+.section-index {
+  -fx-alignment: center;
+  -fx-padding: 0 4px;
+}
+.section-index > .title {
+  -fx-text-fill: -color-accent-fg;
+  -fx-padding: 1px 0;
+  -fx-font-weight: bold;
+}
+.section-index > .title, .type-badge {
+  -fx-font-size: 12px;
 }
 
 /*! @module:button:start */

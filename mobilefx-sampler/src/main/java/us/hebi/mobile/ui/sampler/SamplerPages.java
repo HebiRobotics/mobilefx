@@ -85,6 +85,7 @@ import us.hebi.mobile.ui.controls.InputMasks;
 import us.hebi.mobile.ui.controls.Joystick;
 import us.hebi.mobile.ui.controls.ListGroup;
 import us.hebi.mobile.ui.controls.ListItem;
+import us.hebi.mobile.ui.controls.ListReorder;
 import us.hebi.mobile.ui.controls.ListSection;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.NavigationDrawer;
@@ -100,6 +101,7 @@ import us.hebi.mobile.ui.controls.SceneDialog;
 import us.hebi.mobile.ui.controls.SceneMenu;
 import us.hebi.mobile.ui.controls.Scrolling;
 import us.hebi.mobile.ui.controls.SearchBar;
+import us.hebi.mobile.ui.controls.SectionIndex;
 import us.hebi.mobile.ui.controls.SegmentedControl;
 import us.hebi.mobile.ui.controls.Shell;
 import us.hebi.mobile.ui.controls.SideSheet;
@@ -315,9 +317,9 @@ public class SamplerPages {
                 new SamplerPage(CONTROLS, "Menus", "Menu button, choice box, combo box and context menu",
                         () -> joined(new ListSection("Menus"), menus(), new ListSection("Context menu"), contextMenu())),
                 new SamplerPage(LISTS, "Lists", "List view and scroll panes", () -> refreshing(lists())),
-                new SamplerPage(LISTS, "List items", "List items, avatars, top app bars and swipe row",
+                new SamplerPage(LISTS, "List items", "List items, avatars, top app bars, swipe row, reorder and section index",
                         () -> joined(new ListSection("List items"), listItems(), new ListSection("Avatars"), avatars(),
-                                new ListSection("Library rows"), libraryRows())),
+                                new ListSection("Library rows"), libraryRows(), new ListSection("Reorder and index"), reorderAndIndex())),
                 new SamplerPage(LISTS, "Cards and sections", "Cards, titled panes and an accordion",
                         () -> joined(new ListSection("Cards"), cards(), new ListSection("Sections"), sections())),
                 new SamplerPage(LISTS, "Carousels and tabs", "Carousels, pager, tab pane and pagination",
@@ -1112,6 +1114,37 @@ public class SamplerPages {
         var content = new VBox(bar, contextual, row, selected, setting, swipe);
         content.getStyleClass().add("page");
         return content;
+    }
+
+    // UITableView's reorder in its editing state and its section index, on Android the drag handle and the strip as
+    // borrowed idioms
+    private static Region reorderAndIndex() {
+        var list = new ListView<>(FXCollections.observableArrayList("Base", "Shoulder", "Elbow", "Wrist 1", "Wrist 2",
+                "Wrist 3", "Gripper", "Camera"));
+        // four rows and a half, so a lifted one scrolls the rest in at the edge
+        list.setPrefHeight(240);
+        ListReorder.setReorderable(list, true);
+        var reorder = new ToggleButton("Reorder");
+        reorder.setSelected(true);
+        reorder.selectedProperty().addListener((obs, old, on) -> ListReorder.setReorderable(list, on));
+        var sections = new ArrayList<ListSection>();
+        var lines = new VBox();
+        for (char letter = 'A'; letter <= 'H'; letter++) {
+            var header = new ListSection(String.valueOf(letter));
+            sections.add(header);
+            lines.getChildren().add(header);
+            for (int i = 1; i <= 4; i++) {
+                lines.getChildren().add(new Label(letter + " " + i));
+            }
+        }
+        var scroll = new ScrollPane(lines);
+        scroll.setFitToWidth(true);
+        var index = new SectionIndex(scroll, sections.toArray(ListSection[]::new));
+        var indexed = new StackPane(scroll, index);
+        StackPane.setAlignment(index, Pos.CENTER_RIGHT);
+        indexed.setPrefHeight(240);
+        return column(section("ListReorder, the grip lifts a row"), reorder, list,
+                section("SectionIndex, a tap or a drag jumps to a section"), indexed);
     }
 
     // TitledPane and Accordion as expandable sections

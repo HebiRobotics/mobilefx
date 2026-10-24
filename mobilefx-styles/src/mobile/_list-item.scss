@@ -48,6 +48,9 @@ $group-header-color: -color-fg-muted !default;
 $group-header-gap: 10px !default;
 // the background of a page of groups, the style class grouped on its content, which a theme without it leaves alone
 $grouped-bg: null !default;
+// SectionIndex: the strip's sides beyond its widest title and the air above and below each title
+$index-padding-x: 4px !default;
+$index-padding-y: 1px !default;
 
 .list-item {
   -color-list-item-bg-selected: $color-bg-selected;
@@ -286,5 +289,19 @@ $grouped-bg: null !default;
   // while a scroll takes the press (Gestures.CANCELED), whose highlight goes at once as UITableView's does
   .list-item:canceled {
     transition: all 0ms;
+  }
+}
+
+// SectionIndex: UITableView's index, short titles in the tint color at the trailing edge, semibold Caption 2 from
+// memory (not measured); on Android, which has none, the same strip in Label Small and the primary color
+.section-index {
+  -fx-alignment: center;
+  -fx-padding: 0 $index-padding-x;
+
+  > .title {
+    -fx-text-fill: -color-accent-fg;
+    -fx-padding: $index-padding-y 0;
+    @include medium;
+    @include type(badge);
   }
 }

@@ -145,6 +145,14 @@ $list-border-width: null !default;
 $list-cell-height: $min-target !default;
 $list-separator-width: 0 !default;
 $list-separator-inset: 16px !default;
+// ListReorder's grip: the column's width, UITableView's three lines of 1.5 px or Material's drag handle of two 2 dp
+// bars in its 24 dp glyph, and the lifted row's shadow
+$list-grip-width: 44px !default;
+$list-grip-lines-width: if($ios, 17px, 16px) !default;
+$list-grip-lines-height: if($ios, 11px, 6px) !default;
+$list-grip-lines-insets: if($ios, (0 0 9.5px 0, 4.75px 0 4.75px 0, 9.5px 0 0 0), (0 0 4px 0, 4px 0 0 0)) !default;
+$list-grip-color: if($ios, (-color-fg-subtle, -color-fg-subtle, -color-fg-subtle), (-color-fg-muted, -color-fg-muted)) !default;
+$list-lifted-shadow: dropshadow(gaussian, -color-shadow-default, if($ios, 16, 12), 0, 0, if($ios, 2, 4)) !default;
 // the bar of a scroller: its thumb's breadth, the thumb's distance from the scroller's edge and from its two
 // ends, and the fill of the gutter behind it
 $scroll-bar-width: 8px !default;
@@ -1612,12 +1620,45 @@ $ios-safe-area-bottom: 34px !default;
   // The rows only, a ComboBox measures its closed box with a cell outside the sheet and styles its open list
   // in _menu.scss. The line's insets hold the text as well, so the row has no padding of its own.
   @if $list-separator-width > 0 {
-    > .virtual-flow > .clipped-container > .sheet > .list-cell:filled {
+    > .virtual-flow > .clipped-container > .sheet > .list-cell:filled, > .list-cell.lifted {
       -fx-padding: 0;
       -fx-border-color: transparent transparent -color-cell-border transparent;
       -fx-border-width: 0 0 $list-separator-width 0;
       -fx-border-insets: 0 $list-separator-inset;
     }
+
+    > .list-cell.lifted {
+      -fx-border-color: transparent;
+    }
+  }
+
+  // ListReorder: the grip at the trailing edge, UITableView's three lines and Material's drag handle, and the
+  // lifted row's shadow over the others
+  &:reorderable .list-cell {
+    -fx-skin: "us.hebi.mobile.ui.controls.ReorderListCellSkin";
+  }
+
+  .list-cell > .reorder-grip {
+    visibility: hidden;
+    -fx-pref-width: $list-grip-width;
+
+    > .lines {
+      -fx-max-width: $list-grip-lines-width;
+      -fx-max-height: $list-grip-lines-height;
+      -fx-min-width: $list-grip-lines-width;
+      -fx-min-height: $list-grip-lines-height;
+      -fx-background-color: $list-grip-color;
+      -fx-background-insets: $list-grip-lines-insets;
+    }
+  }
+
+  &:reorderable .list-cell:filled > .reorder-grip {
+    visibility: visible;
+  }
+
+  > .list-cell.lifted {
+    -fx-background-color: -color-cell-bg;
+    -fx-effect: $list-lifted-shadow;
   }
 }
 

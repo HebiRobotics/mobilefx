@@ -1,6 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.event.Event;
+import javafx.event.EventHandler;
 import javafx.event.EventTarget;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
@@ -9,6 +10,9 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.TouchEvent;
 import javafx.stage.Window;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Keeps a touch one primary press, drag and release for the node it went down on. iOS's glass takes a finger
@@ -33,7 +37,7 @@ final class TouchHold {
         window.addEventFilter(MouseEvent.MOUSE_DRAGGED, touch::dragged);
         window.addEventFilter(MouseEvent.MOUSE_RELEASED, touch::released);
         window.addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, touch::menuRequested);
-        window.addEventFilter(TouchEvent.TOUCH_RELEASED, touch::lifted);
+        window.addEventFilter(TouchEvent.TOUCH_RELEASED, touch.onLifted);
     }
 
     private TouchHold(Window window) {
@@ -46,12 +50,21 @@ final class TouchHold {
         }
         if (event.getButton() == MouseButton.PRIMARY) {
             target = event.getTarget();
+            parents.clear();
+            for (var node = target instanceof Node at ? at.getParent() : null; node != null; node = node.getParent()) {
+                parents.add(node);
+            }
             start = new Point2D(event.getSceneX(), event.getSceneY());
             rightPressed = false;
         } else if (target != null) {
             // iOS's long press, the finger is still down
             rightPressed = true;
             rerouting = true;
+            // the touch's release goes to the pressed node also once it left the window, past the window's filter
+            if (held == null && target instanceof Node node) {
+                held = node;
+                held.addEventFilter(TouchEvent.TOUCH_RELEASED, onLifted);
+            }
             event.consume();
         }
     }
@@ -73,6 +86,7 @@ final class TouchHold {
         }
         target = null;
         rightPressed = false;
+        letGo();
     }
 
     private void menuRequested(ContextMenuEvent event) {
@@ -87,9 +101,10 @@ final class TouchHold {
             return;
         }
         var point = event.getTouchPoint();
-        var pressed = target;
+        var pressed = inWindow(target);
         target = null;
         rightPressed = false;
+        letGo();
         boolean still = start.distance(point.getSceneX(), point.getSceneY()) <= Gestures.TOUCH_SLOP;
         var release = new MouseEvent(MouseEvent.MOUSE_RELEASED, point.getSceneX(), point.getSceneY(),
                 point.getScreenX(), point.getScreenY(), MouseButton.PRIMARY, 1,
@@ -104,14 +119,40 @@ final class TouchHold {
         Event.fireEvent(clicked(pressed, point.getPickResult().getIntersectedNode()), release.copyFor(null, null, MouseEvent.MOUSE_CLICKED));
     }
 
-    // to the pressed node while it is in the window, where the scene's press-drag-release sends them
+    // to the pressed node or its nearest parent in the window, where the scene's press-drag-release sends them
     private void reroute(MouseEvent event) {
-        if (target == null || event.getTarget() == target
-                || target instanceof Node node && (node.getScene() == null || node.getScene().getWindow() != window)) {
+        var pressed = inWindow(target);
+        if (pressed == null || event.getTarget() == pressed || pressed instanceof Node node && !isIn(node)) {
             return;
         }
         event.consume();
-        Event.fireEvent(target, event);
+        Event.fireEvent(pressed, event);
+    }
+
+    // the pressed node, or once it left the window its nearest parent still there, as the scene's press-drag-release
+    // goes on with it, e.g. a list's row that scrolled out under the finger
+    private EventTarget inWindow(EventTarget pressed) {
+        if (!(pressed instanceof Node node) || isIn(node)) {
+            return pressed;
+        }
+        for (var parent : parents) {
+            if (isIn(parent)) {
+                return parent;
+            }
+        }
+        return pressed;
+    }
+
+    private void letGo() {
+        parents.clear();
+        if (held != null) {
+            held.removeEventFilter(TouchEvent.TOUCH_RELEASED, onLifted);
+            held = null;
+        }
+    }
+
+    private boolean isIn(Node node) {
+        return node.getScene() != null && node.getScene().getWindow() == window;
     }
 
     // the scene's click goes to what the pressed node and the one under the lift have in common
@@ -127,8 +168,13 @@ final class TouchHold {
     }
 
     private final Window window;
+    // of the pressed node, from its parent up
+    private final List<Node> parents = new ArrayList<>();
+    private final EventHandler<TouchEvent> onLifted = this::lifted;
     // of the touch's press, until its release
     private EventTarget target;
+    // the pressed node from a long press to the lift
+    private Node held;
     // [scene px]
     private Point2D start;
     private boolean rightPressed;

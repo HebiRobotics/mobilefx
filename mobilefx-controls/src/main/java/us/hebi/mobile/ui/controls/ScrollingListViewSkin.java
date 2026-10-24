@@ -17,7 +17,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 /**
  * ListView's own skin whose cells a finger scrolls like a Shell page ({@link Scrolling}), and a tap
  * selects its cell even when the finger moved a little. As a {@link Page}'s content its rows show on under a
- * bar that floats over its end and the last one scrolls clear of the bar.
+ * bar that floats over its end and the last one scrolls clear of the bar. Its rows reorder by a grip once the list
+ * is reorderable ({@link ListReorder}).
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -32,6 +33,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         registerChangeListener(control.orientationProperty(), obs -> scrolling = Scrolling.install(flow()));
         control.addEventFilter(MouseEvent.MOUSE_PRESSED, onPress);
         control.addEventFilter(MouseEvent.MOUSE_DRAGGED, onDrag);
+        reorder = new ListReorder<>(control, getVirtualFlow(), getChildren(), this::scrolling);
     }
 
     @Override
@@ -39,6 +41,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_PRESSED, onPress);
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDrag);
         scrolling.uninstall();
+        reorder.dispose();
         super.dispose();
     }
 
@@ -67,6 +70,10 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
 
     Scrolling scrolling() {
         return scrolling;
+    }
+
+    ListReorder<T> reorder() {
+        return reorder;
     }
 
     private ScrollingVirtualFlow<?> flow() {
@@ -105,6 +112,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     private final EventHandler<MouseEvent> onPress = this::pressed;
     private final EventHandler<MouseEvent> onDrag = this::dragged;
     private Scrolling scrolling;
+    private final ListReorder<T> reorder;
     private double pressX;
     private double pressY;
     private boolean jitter;
