@@ -698,7 +698,7 @@ public class SamplerPages {
         range.setMin(LocalDate.of(2026, 3, 15));
         range.setMax(LocalDate.of(2027, 2, 10));
         // last, so the rows above stay where the phone scripts find them
-        var clock12 = new TimePicker(LocalTime.of(11, 58));
+        var clock12 = new TimePicker(LocalTime.of(11, 55));
         clock12.setUse24Hour(false);
         var date = new DatePicker();
         date.setValue(LocalDate.of(2026, 12, 31));
@@ -712,7 +712,7 @@ public class SamplerPages {
             closeWithPage(dial, dialog);
         });
         return column(
-                section("TimePicker, the locale's clock"), new TimePicker(LocalTime.of(9, 41)),
+                section("TimePicker, the locale's clock"), new TimePicker(LocalTime.of(9, 40)),
                 section("TimePicker, 24 hours in steps of 5 minutes"), clock24,
                 section("WheelDatePicker"), new WheelDatePicker(LocalDate.of(2026, 10, 12)),
                 section("WheelDatePicker, Mar 15 to Feb 10 next year"), range,

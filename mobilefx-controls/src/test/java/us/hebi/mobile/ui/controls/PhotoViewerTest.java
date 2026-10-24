@@ -9,6 +9,9 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
+import javafx.scene.input.TouchEvent;
+import javafx.scene.input.TouchPoint;
 import javafx.scene.input.ZoomEvent;
 import javafx.scene.layout.Region;
 import javafx.util.Duration;
@@ -23,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * A photo viewer of 393 x 852 px with a landscape, a portrait and a landscape photo: zoom limits with the pinch's
- * rubber band and the spring back, the pinch's and the double tap's point, pan edges, the pan's hand-over to the
+ * rubber band and the spring back, the pinch's and the double tap's point, the two fingers' pan, pan edges, the pan's hand-over to the
  * pager, the drag down that closes or springs back, back, the top bar's tap, rest without pulses and the show
  * under reduced motion. Without motion everything jumps to where it settles, the finger's clock is the test's.
  *
@@ -74,6 +77,50 @@ public class PhotoViewerTest {
             assertEquals(10, viewer.getPanY(), 1E-9);
             zoom(viewer, ZoomEvent.ZOOM_FINISHED, 1, 106.5, 436);
             assertEquals(110, viewer.getPanX(), 1E-9, "inside the edges");
+            assertEquals(0, viewer.getPanY(), 1E-9, "the landscape photo still fits the height");
+        });
+    }
+
+    @TestFx
+    public void pinchFollowsTheFingersAsTheyMoveAndSpread() {
+        FxPlatform.runAndWait(() -> {
+            var viewer = still(MobileOs.IOS);
+            press(viewer, 96.5, 426, 50);
+            // apart to twice the spread while their middle moves 10 px right and down
+            move(viewer, 106.5, 436, 100);
+            assertEquals(2, viewer.getScale(), 1E-9);
+            assertEquals(110, viewer.getPanX(), 1E-9, "100 px left of the middle stays under the fingers");
+            assertEquals(10, viewer.getPanY(), 1E-9);
+            lift(viewer, 106.5, 436, 100);
+            assertEquals(2, viewer.getScale(), 1E-9);
+            assertEquals(110, viewer.getPanX(), 1E-9, "inside the edges");
+            assertEquals(0, viewer.getPanY(), 1E-9, "the landscape photo still fits the height");
+        });
+    }
+
+    // as in iOS Photos, also at the fit, from where the photo springs back
+    @TestFx
+    public void twoFingersPanWithoutSpreading() {
+        FxPlatform.runAndWait(() -> {
+            var viewer = still(MobileOs.IOS);
+            press(viewer, 196.5, 426, 100);
+            move(viewer, 226.5, 466, 100);
+            assertEquals(1, viewer.getScale(), 1E-9);
+            assertEquals(30, viewer.getPanX(), 1E-9, "at the fit");
+            assertEquals(40, viewer.getPanY(), 1E-9, "at the fit");
+            lift(viewer, 226.5, 466, 100);
+            assertEquals(0, viewer.getPanX(), 1E-9, "back at the fit");
+            assertEquals(0, viewer.getPanY(), 1E-9, "back at the fit");
+
+            press(viewer, 196.5, 426, 50);
+            move(viewer, 196.5, 426, 100);
+            assertEquals(2, viewer.getScale(), 1E-9);
+            move(viewer, 156.5, 446, 100);
+            assertEquals(2, viewer.getScale(), 1E-9);
+            assertEquals(-40, viewer.getPanX(), 1E-9, "zoomed");
+            assertEquals(20, viewer.getPanY(), 1E-9, "zoomed");
+            lift(viewer, 156.5, 446, 100);
+            assertEquals(-40, viewer.getPanX(), 1E-9, "inside the edges");
             assertEquals(0, viewer.getPanY(), 1E-9, "the landscape photo still fits the height");
         });
     }
@@ -363,8 +410,37 @@ public class PhotoViewerTest {
         nanos[0] += 400_000_000;
     }
 
+    // a trackpad's, a touch screen's pinch comes from the touches
     private static void zoom(PhotoViewer viewer, EventType<ZoomEvent> type, double factor, double x, double y) {
-        Event.fireEvent(viewer, new ZoomEvent(type, x, y, x, y, false, false, false, false, true, false, factor, factor, null));
+        Event.fireEvent(viewer, new ZoomEvent(type, x, y, x, y, false, false, false, false, false, false, factor, factor, null));
+    }
+
+    // two fingers side by side around their middle, the first one down first and up last
+    private static void press(PhotoViewer viewer, double x, double y, double spread) {
+        touch(viewer, TouchEvent.TOUCH_PRESSED, point(viewer, 1, TouchPoint.State.PRESSED, x - spread / 2, y));
+        touch(viewer, TouchEvent.TOUCH_PRESSED, point(viewer, 1, TouchPoint.State.STATIONARY, x - spread / 2, y),
+                point(viewer, 2, TouchPoint.State.PRESSED, x + spread / 2, y));
+    }
+
+    private static void move(PhotoViewer viewer, double x, double y, double spread) {
+        touch(viewer, TouchEvent.TOUCH_MOVED, point(viewer, 1, TouchPoint.State.MOVED, x - spread / 2, y),
+                point(viewer, 2, TouchPoint.State.MOVED, x + spread / 2, y));
+    }
+
+    private static void lift(PhotoViewer viewer, double x, double y, double spread) {
+        touch(viewer, TouchEvent.TOUCH_RELEASED, point(viewer, 1, TouchPoint.State.STATIONARY, x - spread / 2, y),
+                point(viewer, 2, TouchPoint.State.RELEASED, x + spread / 2, y));
+        touch(viewer, TouchEvent.TOUCH_RELEASED, point(viewer, 1, TouchPoint.State.RELEASED, x - spread / 2, y));
+    }
+
+    // for the last of the points
+    private static void touch(PhotoViewer viewer, EventType<TouchEvent> type, TouchPoint... points) {
+        var point = points[points.length - 1];
+        Event.fireEvent(viewer, new TouchEvent(type, point, List.of(points), 1, false, false, false, false));
+    }
+
+    private static TouchPoint point(PhotoViewer viewer, int id, TouchPoint.State state, double x, double y) {
+        return new TouchPoint(id, state, x, y, x, y, viewer, new PickResult(viewer, x, y));
     }
 
     private static void fire(PhotoViewer viewer, EventType<MouseEvent> type, double sceneX, double sceneY) {

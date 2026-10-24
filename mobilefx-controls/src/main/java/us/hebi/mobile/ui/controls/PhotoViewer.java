@@ -30,6 +30,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.TouchEvent;
+import javafx.scene.input.TouchPoint;
 import javafx.scene.input.ZoomEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -88,7 +89,7 @@ public class PhotoViewer extends Region implements Overlay {
         });
         settle.setOnFinished(event -> settled());
         addEventFilter(MouseEvent.ANY, onMouse);
-        addEventFilter(TouchEvent.TOUCH_PRESSED, onTouch);
+        addEventFilter(TouchEvent.ANY, onTouch);
         addEventHandler(ZoomEvent.ANY, onZoom);
         chrome.set(1);
         state[SHOWN] = 1;
@@ -611,18 +612,67 @@ public class PhotoViewer extends Region implements Overlay {
     // A second finger takes over from a pan, a page or a drag down keeps the first one. A first finger starts anew,
     // also after a pinch whose end did not come.
     private void touched(TouchEvent event) {
-        if (event.getTouchCount() == 1) {
-            pinching = false;
-        } else if (mode != Mode.DISMISS && state[POSITION] == base) {
-            pressX = Double.NaN;
-            mode = Mode.NONE;
+        if (event.getEventType() == TouchEvent.TOUCH_PRESSED) {
+            if (event.getTouchCount() == 1) {
+                pinching = false;
+            } else if (mode != Mode.DISMISS && state[POSITION] == base) {
+                pressX = Double.NaN;
+                mode = Mode.NONE;
+                if (!pinching && !closing && fitWidths[1] > 0) {
+                    stopMotion();
+                    pinching = true;
+                    pinchScale = state[SCALE];
+                    fingers = 0;
+                }
+            }
+        }
+        if (pinching) {
+            pinch(event);
         }
     }
 
+    // The fingers' middle moves the photo and their spread scales it at once, as in a UIScrollView, where JavaFX
+    // zooms only while the spread changes. A finger more or less starts from where they are.
+    private void pinch(TouchEvent event) {
+        int count = 0;
+        double sceneX = 0;
+        double sceneY = 0;
+        for (TouchPoint point : event.getTouchPoints()) {
+            if (point.getState() != TouchPoint.State.RELEASED) {
+                count++;
+                sceneX += point.getSceneX();
+                sceneY += point.getSceneY();
+            }
+        }
+        if (count < 2) {
+            pinching = false;
+            settleZoom();
+            return;
+        }
+        sceneX /= count;
+        sceneY /= count;
+        double spread = 0;
+        for (TouchPoint point : event.getTouchPoints()) {
+            if (point.getState() != TouchPoint.State.RELEASED) {
+                spread += Math.hypot(point.getSceneX() - sceneX, point.getSceneY() - sceneY);
+            }
+        }
+        var middle = sceneToLocal(sceneX, sceneY);
+        if (count == fingers && pinchSpread > 0) {
+            pinchScale *= spread / pinchSpread;
+            zoom(middle.getX(), middle.getY());
+        }
+        fingers = count;
+        pinchSpread = spread;
+        zoomX = middle.getX();
+        zoomY = middle.getY();
+    }
+
+    // A trackpad's pinch, the touch screen's comes from the touches
     private void zoomed(ZoomEvent event) {
         var type = event.getEventType();
         // the pinch's own inertia, the spring back takes its place
-        if (event.isInertia() || closing) {
+        if (event.isInertia() || event.isDirect() || closing) {
             event.consume();
             return;
         }
@@ -639,18 +689,9 @@ public class PhotoViewer extends Region implements Overlay {
             zoomY = event.getY();
         } else if (type == ZoomEvent.ZOOM && pinching) {
             pinchScale *= event.getZoomFactor();
-            double scale = banded(pinchScale);
-            // the point under the fingers stays under them, also when they move
-            double cx = event.getX() - getWidth() / 2;
-            double cy = event.getY() - getHeight() / 2;
-            double before = zoomX - getWidth() / 2;
-            double above = zoomY - getHeight() / 2;
-            state[X] = cx - (before - state[X]) * scale / state[SCALE];
-            state[Y] = cy - (above - state[Y]) * scale / state[SCALE];
-            state[SCALE] = scale;
+            zoom(event.getX(), event.getY());
             zoomX = event.getX();
             zoomY = event.getY();
-            place();
         } else if (type == ZoomEvent.ZOOM_FINISHED && pinching) {
             pinching = false;
             settleZoom();
@@ -658,6 +699,19 @@ public class PhotoViewer extends Region implements Overlay {
             return;
         }
         event.consume();
+    }
+
+    // the point under the fingers stays under them, also when they move
+    private void zoom(double x, double y) {
+        double scale = banded(pinchScale);
+        double cx = x - getWidth() / 2;
+        double cy = y - getHeight() / 2;
+        double before = zoomX - getWidth() / 2;
+        double above = zoomY - getHeight() / 2;
+        state[X] = cx - (before - state[X]) * scale / state[SCALE];
+        state[Y] = cy - (above - state[Y]) * scale / state[SCALE];
+        state[SCALE] = scale;
+        place();
     }
 
     // Past the fit or the maximum the scale follows UIScrollView's rubber band on its logarithm
@@ -916,10 +970,12 @@ public class PhotoViewer extends Region implements Overlay {
     private double tapX;
     private double tapY;
     private boolean pinching;
-    // the fingers' scale without the rubber band, and their last point
+    // the fingers' scale without the rubber band, their last point, spread and count
     private double pinchScale;
     private double zoomX;
     private double zoomY;
+    private double pinchSpread;
+    private int fingers;
     // the ControlClock's, a test's own clock in its place
     LongSupplier nanoTime = ControlClock::nanos;
 
