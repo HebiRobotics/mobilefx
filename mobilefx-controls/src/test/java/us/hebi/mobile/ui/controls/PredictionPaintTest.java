@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * iOS's inline prediction as the host's TextInput hands it to a text control: composed text whose rest after
- * the caret is the prediction, without an underline, drawn in another colour than the text while the
+ * the caret is the prediction, without an underline, drawn in another color than the text while the
  * control's selection, handles and caret stay a caret's
  *
  * @author Florian Enner
@@ -57,7 +57,7 @@ public class PredictionPaintTest {
                 assertEquals(new IndexRange(3, 3), control.getSelection(), name + " a caret after the typed part");
                 assertEquals(3, text.getSelectionStart(), name);
                 assertEquals(4, text.getSelectionEnd(), name);
-                assertNotEquals(text.getFill(), text.getSelectionFill(), name + " not in the text's colour");
+                assertNotEquals(text.getFill(), text.getSelectionFill(), name + " not in the text's color");
                 assertFalse(handle(control, "start").isVisible() || handle(control, "end").isVisible(), name + " without handles");
                 assertEquals(1, caret(control).getOpacity(), name + " the caret shows");
                 // the typed part's dashed line ends before the prediction
@@ -81,7 +81,7 @@ public class PredictionPaintTest {
                 var text = text(control);
                 assertEquals(0, text.getSelectionStart(), name + " the user's selection");
                 assertEquals(4, text.getSelectionEnd(), name + " the user's selection");
-                assertEquals(text.getFill(), text.getSelectionFill(), name + " the selected text keeps its colour");
+                assertEquals(text.getFill(), text.getSelectionFill(), name + " the selected text keeps its color");
                 control.positionCaret(3);
             });
             FxPlatform.waitForEvents();

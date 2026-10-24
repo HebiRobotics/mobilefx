@@ -1,16 +1,16 @@
 // FilterChip, a ToggleButton with the class chip: Material 3's filter chip on Android, outlined and tonal
 // with a check while selected; a capsule on iOS, gray and in the tint while selected. 32 px tall in the
-// middle of the touch target. The colours are -color-chip-bg, -color-chip-fg and -color-chip-border,
+// middle of the touch target. The colors are -color-chip-bg, -color-chip-fg and -color-chip-border,
 // each with a -selected variant, and -color-chip-icon. AssistChip and InputChip are Buttons with the
 // class, Material 3's assist and input chips: an icon before the text, a close button after it.
 @use "type" as *;
 @use "shape";
 
-$platform: ios !default;
+@use "platform";
 
-$ios: $platform == ios;
+$ios: platform.$ios;
 $height: 32px !default;
-$target: 44px !default;
+$target: platform.$min-target;
 $radius: shape.$radius-full !default;
 $padding-x: 16px !default;
 $graphic-gap: 8px !default;

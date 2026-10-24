@@ -23,7 +23,6 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.skin.TabPaneSkin;
@@ -500,8 +499,8 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
             }
             // The pressed node and a scroller around it forget the press, as for the carousel. This drag goes on to
             // them, the next ones and the release are the swipe's.
-            Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
-            disarm(event.getTarget());
+            Gestures.cancel(this, event.getTarget());
+            Gestures.disarm(event.getTarget(), getSkinnable());
             swiping = true;
             pressX = sceneX;
             spring.stop();
@@ -512,9 +511,9 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         }
         finger.add(nanoTime.getAsLong(), sceneX);
         double next = swipeFrom - (sceneX - pressX) / Math.max(1, getSkinnable().getWidth());
-        // a neighbour at most, as a pager
-        double neighbours = Math.max(swipeFrom - 1, Math.min(swipeFrom + 1, next));
-        moveTo(Math.max(0, Math.min(getSkinnable().getTabs().size() - 1, neighbours)));
+        // a neighbor at most, as a pager
+        double neighbors = Math.max(swipeFrom - 1, Math.min(swipeFrom + 1, next));
+        moveTo(Math.max(0, Math.min(getSkinnable().getTabs().size() - 1, neighbors)));
     }
 
     // PagerSnapHelper's: a fling goes on that way, otherwise to the nearer tab
@@ -528,15 +527,11 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         }
         swiping = false;
         event.consume();
-        disarm(event.getTarget());
+        Gestures.disarm(event.getTarget(), getSkinnable());
         // [px/s] of the finger, positive to the right
         double release = finger.lift(nanoTime.getAsLong(), Motion.Style.ANDROID);
-        int index;
-        if (Math.abs(release) > MIN_FLING) {
-            index = (int) (release < 0 ? Math.ceil(position) : Math.floor(position));
-        } else {
-            index = (int) Math.round(position);
-        }
+        double width = Math.max(1, getSkinnable().getWidth());
+        int index = (int) Motion.pageTarget(Motion.Style.ANDROID, position, -release / width, width, MIN_FLING);
         tapped = false;
         if (index != selectedIndex()) {
             getSkinnable().getSelectionModel().select(index);
@@ -547,6 +542,9 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
 
     private void swipeCanceled() {
         pressedTab = null;
+        if (Gestures.isCanceling(this)) {
+            return;
+        }
         pressX = Double.NaN;
         if (swiping) {
             swiping = false;
@@ -561,15 +559,6 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
             }
         }
         return false;
-    }
-
-    // a stock button in the content knows no CANCELED and would fire at a release over it
-    private void disarm(EventTarget target) {
-        for (var node = target instanceof Node n ? n : null; node != null && node != getSkinnable(); node = node.getParent()) {
-            if (node instanceof ButtonBase button) {
-                button.disarm();
-            }
-        }
     }
 
     private static Node part(List<Node> nodes, String styleClass) {

@@ -5,9 +5,9 @@
 @use "type" as *;
 @use "shape";
 
-$platform: ios !default;
+@use "platform";
 
-$ios: $platform == ios;
+$ios: platform.$ios;
 $action-height: 57px !default;
 $radius: shape.$radius-medium !default;
 $padding: 8px 0 16px 0 !default;

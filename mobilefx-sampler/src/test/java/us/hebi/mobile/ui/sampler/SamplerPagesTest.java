@@ -396,7 +396,7 @@ public class SamplerPagesTest {
             {"FXML", "FXML", null},
             // pages since the groups
             {"Typography", "Typography", null},
-            {"Colour", "Colour", null},
+            {"Color", "Color", null},
             {"Icons", "Icons", null}};
 
 }

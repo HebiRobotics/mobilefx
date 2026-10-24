@@ -12,7 +12,7 @@ import javafx.scene.paint.Paint;
 import javafx.scene.text.Text;
 
 /**
- * iOS's inline prediction in the placeholder's colour, as UIKit draws it: the host puts the predicted rest of
+ * iOS's inline prediction in the placeholder's color, as UIKit draws it: the host puts the predicted rest of
  * the word into the control's properties, and the skin's text paints that range in the prompt text fill
  * through its own selection range. The skins set that range for the control's selection only, which has
  * none while there is a prediction, so the highlight, handles and caret stay as they are.

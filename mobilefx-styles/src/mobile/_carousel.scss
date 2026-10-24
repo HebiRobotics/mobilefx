@@ -1,6 +1,6 @@
 // Carousel, Material 3's on both platforms: items as wide as $item-width (the large ones of the contained
 // layouts), small ones of $small-item-width and $spacing between them, each clipped to its background's
-// radius. The colour behind content that does not fill an item is -color-carousel-item-bg.
+// radius. The color behind content that does not fill an item is -color-carousel-item-bg.
 @use "shape";
 
 $item-width: 186px !default;

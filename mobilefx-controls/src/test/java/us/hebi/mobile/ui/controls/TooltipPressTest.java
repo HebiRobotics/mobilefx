@@ -42,7 +42,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Under a {@link MobileRoot} a long press shows a node's tooltip, centred above it in the platform's small
+ * Under a {@link MobileRoot} a long press shows a node's tooltip, centered above it in the platform's small
  * text as a label on the root's tooltip layer, which lays out and restyles nothing of the page. The
  * button under the finger does not fire, and the tooltip goes 1.5 s after the release, on the next press, on
  * Escape or back, which then keep the page. None shows with -mobile-tooltips false on the root, where the long
@@ -130,7 +130,7 @@ public class TooltipPressTest {
             assertEquals(AccessibleRole.TOOLTIP, label.getAccessibleRole());
             assertEquals(12, label.getFont().getSize(), "Body Small");
             var bounds = fromButton(button);
-            assertEquals(button.getWidth() / 2, bounds.getCenterX(), 1, "centred");
+            assertEquals(button.getWidth() / 2, bounds.getCenterX(), 1, "centered");
             assertEquals(-4, bounds.getMaxY(), 1, "above");
             assertFalse(button.isArmed());
             playStay(button, shownAtEnd);
@@ -191,7 +191,7 @@ public class TooltipPressTest {
         FxPlatform.runAndWait(() -> {
             var bounds = fromButton(button);
             assertTrue(bounds.getWidth() > button.getWidth(), "wider than the button");
-            assertEquals(0, bounds.getMinX(), 0.1, "at the root's edge, not centred over the button");
+            assertEquals(0, bounds.getMinX(), 0.1, "at the root's edge, not centered over the button");
             assertEquals(button.getHeight() + 4, bounds.getMinY(), 1, "below without room above");
             var root = page.root.localToScene(page.root.getLayoutBounds());
             assertEquals(20, root.getMinX(), "the root is not the scene's");
@@ -230,7 +230,7 @@ public class TooltipPressTest {
             assertEquals("A tooltip", label.getText());
             assertEquals(13, label.getFont().getSize(), "Footnote");
             var bounds = fromButton(button);
-            assertEquals(Math.max(button.getWidth(), bounds.getWidth()) / 2, bounds.getCenterX(), 1, "centred, inside the root");
+            assertEquals(Math.max(button.getWidth(), bounds.getWidth()) / 2, bounds.getCenterX(), 1, "centered, inside the root");
             assertEquals(-4, bounds.getMaxY(), 1, "above");
             finger.longPress();
             assertTrue(isShown(button), "through glass's long press");

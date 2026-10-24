@@ -45,7 +45,7 @@ public final class MobileFxApplication extends Application {
         app.stop();
     }
 
-    // a desktop's come from JavaFX, its colour scheme too
+    // a desktop's come from JavaFX, its color scheme too
     private static void setSystemSettings() {
         MobileTheme.setSystemDark(MobileFxPlatform.darkProperty());
         MobileTheme.setSystemAppearance(appearance -> MobilePlatform.setAppearance(MobilePlatform.Appearance.valueOf(appearance.name())));
@@ -73,7 +73,7 @@ public final class MobileFxApplication extends Application {
     }
 
     // The desktop's system back, ahead of the Escape of the root and the shell, which go back without the app.
-    // Not one whose press a focused control took, e.g. a field that cancelled its edit.
+    // Not one whose press a focused control took, e.g. a field that canceled its edit.
     void escapeGoesBack(Stage stage, MobileRoot root) {
         stage.addEventFilter(KeyEvent.KEY_PRESSED, event -> escapePressed = false);
         stage.addEventHandler(KeyEvent.KEY_PRESSED, event -> escapePressed = event.getCode() == KeyCode.ESCAPE);

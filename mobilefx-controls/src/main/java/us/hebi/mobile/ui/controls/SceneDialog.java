@@ -242,7 +242,7 @@ public class SceneDialog extends StackPane {
      * there already. Without a root above the node it throws.
      *
      * @param from     a node below the root, e.g. the shell
-     * @param onResult receives the ButtonType that closed it, null when it was cancelled without a
+     * @param onResult receives the ButtonType that closed it, null when it was canceled without a
      *                 cancel button or another dialog replaced it before it was closing
      */
     public void show(Node from, Consumer<ButtonType> onResult) {
@@ -363,6 +363,13 @@ public class SceneDialog extends StackPane {
             current = spring(1, 0, 1);
         }
         current.setOnFinished(event -> done.run());
+    }
+
+    /**
+     * False once it closes, also while it leaves
+     */
+    public boolean isShowing() {
+        return getParent() instanceof MobileRoot.LayerRegion && !closing;
     }
 
     // the header, else Compose's pane title of an AlertDialog

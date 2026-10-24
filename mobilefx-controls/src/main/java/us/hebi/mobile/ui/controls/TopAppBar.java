@@ -57,7 +57,7 @@ public class TopAppBar extends HBox {
     public enum TitleSize {SMALL, MEDIUM, LARGE}
 
     /**
-     * Material 3's scroll behaviours of the top app bar: PINNED stays, ENTER_ALWAYS hides with the finger as the
+     * Material 3's scroll behaviors of the top app bar: PINNED stays, ENTER_ALWAYS hides with the finger as the
      * page scrolls down and shows again with it on any scroll up, and at rest shows or hides whole, whichever is
      * nearer, as Compose's enterAlwaysScrollBehavior, after going on with a fling that the page's end stopped. iOS
      * keeps the bar pinned.
@@ -138,7 +138,7 @@ public class TopAppBar extends HBox {
         } else {
             navigation.getChildren().setAll(button);
         }
-        markSearchNeighbours();
+        markSearchNeighbors();
     }
 
     private IconButton closeButton() {
@@ -240,7 +240,7 @@ public class TopAppBar extends HBox {
         if (!actions.getChildren().equals(shown)) {
             actions.getChildren().setAll(shown);
         }
-        markSearchNeighbours();
+        markSearchNeighbors();
     }
 
     // From the last, the actions with a menu item go into the overflow menu beyond maxActions and while they would
@@ -374,7 +374,7 @@ public class TopAppBar extends HBox {
             placed.pseudoClassStateChanged(BEFORE_ACTIONS, false);
         }
         placed = bar;
-        markSearchNeighbours();
+        markSearchNeighbors();
         if (bar != null) {
             HBox.setHgrow(bar, Priority.ALWAYS);
             int at = getChildren().indexOf(isSearchInRow() ? title : bar);
@@ -400,7 +400,7 @@ public class TopAppBar extends HBox {
 
     // Compose's AppBarWithSearch pads the search bar by SearchBarAsTopBarPadding beside the navigation icon and the
     // actions, the bar's own padding at its ends
-    private void markSearchNeighbours() {
+    private void markSearchNeighbors() {
         var bar = getSearch();
         if (bar != null) {
             bar.pseudoClassStateChanged(AFTER_NAVIGATION, isSearchInRow() && getNavigation() != null);
@@ -463,7 +463,7 @@ public class TopAppBar extends HBox {
         showScrolled();
     }
 
-    // Material's scrolled container colour, as Compose's small bar once the content is under it by more than 1 % of the
+    // Material's scrolled container color, as Compose's small bar once the content is under it by more than 1 % of the
     // row. The medium and large bars blend it with the title's collapse, see blend.
     private void showScrolled() {
         double row = Math.max(0, getHeight() - snappedTopInset());
@@ -543,7 +543,7 @@ public class TopAppBar extends HBox {
         }
     }
 
-    // The row goes up under the safe area's padding, which keeps the bar's colour, and the content shows on in the
+    // The row goes up under the safe area's padding, which keeps the bar's color, and the content shows on in the
     // room the row left
     private void applyHeightOffset() {
         double top = snappedTopInset();
@@ -650,7 +650,7 @@ public class TopAppBar extends HBox {
     }
 
     // Compose's TwoRowsTopAppBar: lerp(containerColor, scrolledContainerColor, FastOutLinearInEasing(collapsedFraction)),
-    // here the scrolled colour's layer over the bar's own, which the stylesheet colours on Android
+    // here the scrolled color's layer over the bar's own, which the stylesheet colors on Android
     private void blend(double collapsedFraction) {
         scrolledContainer.setOpacity(material ? Motion.FAST_OUT_LINEAR_IN.interpolate(0.0, 1.0, collapsedFraction) : 0);
     }
@@ -814,7 +814,7 @@ public class TopAppBar extends HBox {
     private static final double SETTLE_FRACTION = 0.01;
     // [px]
     private static final double SNAP_PRECISION = 0.5;
-    // of the row, Compose's overlappedFraction for the scrolled container colour
+    // of the row, Compose's overlappedFraction for the scrolled container color
     private static final double SCROLLED_FRACTION = 0.01;
     // [px] the title keeps beside the actions, two of Material's 48 dp targets: a short title or a few letters of a
     // long one on a 360 dp phone with a navigation button and four actions

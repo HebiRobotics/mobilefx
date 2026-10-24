@@ -64,7 +64,7 @@ public class BottomSheet extends VBox {
          */
         DESTRUCTIVE,
         /**
-         * Greyed out and ignores taps, its hint says why
+         * Grayed out and ignores taps, its hint says why
          */
         DISABLED
     }

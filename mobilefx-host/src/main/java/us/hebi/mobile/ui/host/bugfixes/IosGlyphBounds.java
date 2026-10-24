@@ -17,7 +17,7 @@ import java.lang.ref.Reference;
  * (native-font/coretext.c:985). SF is a variable font whose glyf table holds the regular instance's box for every
  * weight, so heavier weights overflow the 2 px padding (H at 17 pt x3: glyf 32.2 px, bold outline 35.6 px).
  * <p>
- * This takes the outline's box for everything but colour glyphs. Not reported upstream yet. This only fixes
+ * This takes the outline's box for everything but color glyphs. Not reported upstream yet. This only fixes
  * native images, JVM runs keep the bug.
  * TODO: delete once jfx sizes glyphs of variable fonts from the outline upstream
  *

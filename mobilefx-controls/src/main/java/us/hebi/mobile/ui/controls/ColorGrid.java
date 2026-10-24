@@ -14,9 +14,9 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * A colour picked from a grid of swatches, like the grid of UIColorPickerViewController, on both
+ * A color picked from a grid of swatches, like the grid of UIColorPickerViewController, on both
  * platforms ({@link ColorGridSkin}): a row of grays from white to black over the hues from dark to light.
- * Android has no colour picker of its own.
+ * Android has no color picker of its own.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -29,7 +29,7 @@ public class ColorGrid extends Control {
     }
 
     /**
-     * The picked colour, null for none. A colour that is not a swatch shows no selection.
+     * The picked color, null for none. A color that is not a swatch shows no selection.
      */
     public final ObjectProperty<Color> valueProperty() {
         return value;

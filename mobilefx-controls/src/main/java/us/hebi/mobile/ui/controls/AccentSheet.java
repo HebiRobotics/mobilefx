@@ -12,7 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The colour tokens of an accent seed, as a stylesheet in a data: URI that {@link MobileTheme} adds to each scene.
+ * The color tokens of an accent seed, as a stylesheet in a data: URI that {@link MobileTheme} adds to each scene.
  * Android takes Material 3's tonal spot scheme of the seed, the tones of the roles as material-color-utilities'
  * ColorSpec2021 has them at standard contrast, where its contrast curves leave them as they are. iOS tints only
  * the accent and keeps the system's neutrals.
@@ -43,7 +43,7 @@ final class AccentSheet {
         };
     }
 
-    // the roles of _android-palette.scss, primary at the seed's own chroma as SchemeFidelity, so a brand colour keeps
+    // the roles of _android-palette.scss, primary at the seed's own chroma as SchemeFidelity, so a brand color keeps
     // its saturation, secondary 16, neutral 6 and neutral variant 8 as SchemeTonalSpot
     private static Map<String, String> android(boolean dark, int seed) {
         var hct = Hct.fromInt(seed);
@@ -87,7 +87,7 @@ final class AccentSheet {
         return tokens;
     }
 
-    // the seed fills, its text reaches 4.5:1 on the light grey page and on the dark cell, the darker and the lighter
+    // the seed fills, its text reaches 4.5:1 on the light gray page and on the dark cell, the darker and the lighter
     // of each scheme's backgrounds (_ios-palette.scss)
     private static Map<String, String> ios(boolean dark, int seed) {
         var tokens = new LinkedHashMap<String, String>();

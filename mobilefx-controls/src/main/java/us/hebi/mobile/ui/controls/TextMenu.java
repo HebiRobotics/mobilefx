@@ -454,7 +454,7 @@ final class TextMenu {
     private static final double ANDROID_HANDLE_BELOW = 9.8;
     // With room neither above nor below (One UI 5.1 on the S20, a tall EditText from the top into the keyboard) the
     // toolbar goes over the selection 16 dp below the window's top. UIKit puts it over the selection too, within its
-    // shown part (iOS 27), ours centred
+    // shown part (iOS 27), ours centered
     private static final double ANDROID_NEITHER_BELOW_TOP = 16;
 
 }

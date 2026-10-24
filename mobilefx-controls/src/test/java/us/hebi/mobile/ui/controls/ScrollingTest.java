@@ -578,15 +578,15 @@ public class ScrollingTest {
         });
     }
 
-    // the content of a page and the cells of a list go by fractions of a pixel in a fling and lie on whole ones at rest
+    // the content of a page and the cells of a list lie on whole pixels in every frame of a fling, else 1 px lines flicker
     @TestFx
-    public void movesByFractionsOfAPixel() throws Exception {
+    public void movesByWholePixels() throws Exception {
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var scroll = longPage(platform);
                 var content = scroll.getContent();
-                assertFractionalInFlight(platform + " page", flick(scroll, 1010, 16, 1, 0).fling, scroll,
+                assertWholeInFlight(platform + " page", flick(scroll, 1010, 16, 1, 0).fling, scroll,
                         () -> content.localToScene(0, 0).getY());
 
                 var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, 500).mapToObj(i -> "Row " + i).toList()));
@@ -597,26 +597,22 @@ public class ScrollingTest {
                 list.applyCss();
                 list.layout();
                 var flow = (VirtualFlow<?>) list.lookup(".virtual-flow");
-                assertFractionalInFlight(platform + " list", flick(flow, flow, false, 1010, 16, 1, 0).fling, list,
+                assertWholeInFlight(platform + " list", flick(flow, flow, false, 1010, 16, 1, 0).fling, list,
                         () -> flow.getFirstVisibleCell().getLayoutY());
             }
         });
     }
 
-    private static void assertFractionalInFlight(String name, Scrolling.Coast fling, Parent scroller, DoubleSupplier y) {
+    private static void assertWholeInFlight(String name, Scrolling.Coast fling, Parent scroller, DoubleSupplier y) {
         assertEquals(Animation.Status.RUNNING, fling.getStatus(), name + " flung");
         double seconds = fling.getCycleDuration().toSeconds();
-        int frames = 0;
-        int fractional = 0;
+        double start = y.getAsDouble();
         for (double t = FRAME_SECONDS; t < seconds; t += FRAME_SECONDS) {
             fling.interpolate(t / seconds);
             scroller.layout();
-            frames++;
-            if (Math.abs(y.getAsDouble() - Math.rint(y.getAsDouble())) > 1E-6) {
-                fractional++;
-            }
+            assertEquals(Math.rint(y.getAsDouble()), y.getAsDouble(), 1E-6, name + " after " + t + " s");
         }
-        assertTrue(fractional > frames / 2, name + " by fractions in " + fractional + " of " + frames + " frames");
+        assertNotEquals(start, y.getAsDouble(), name + " moved");
         fling.interpolate(1);
         scroller.layout();
         assertEquals(Math.rint(y.getAsDouble()), y.getAsDouble(), 0, name + " at rest");
@@ -1059,7 +1055,7 @@ public class ScrollingTest {
     }
 
     // a pull whose release never came, e.g. the app went to the background under the finger, goes back at the next press
-    // without a refresh, as UIRefreshControl and SwipeRefreshLayout after a cancelled touch
+    // without a refresh, as UIRefreshControl and SwipeRefreshLayout after a canceled touch
     @TestFx
     public void nextPressCancelsAPull() throws Exception {
         FxPlatform.startOrAttach();

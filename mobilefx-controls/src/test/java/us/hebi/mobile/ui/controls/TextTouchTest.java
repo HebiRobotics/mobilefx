@@ -1734,7 +1734,7 @@ public class TextTouchTest {
         }
     }
 
-    // The author's iPhone: TextAreaSkin's content consumes the release that its behaviour handled, which never came
+    // The author's iPhone: TextAreaSkin's content consumes the release that its behavior handled, which never came
     // up to the area. The tap was not seen there, so a second one was no double tap, and the long press fired about
     // 0.45 s after the finger had lifted.
     @TestFx
@@ -1788,7 +1788,7 @@ public class TextTouchTest {
         }
     }
 
-    // the stock behaviour focuses at the press, so a scroll of the page that started on a field brought up the keyboard
+    // the stock behavior focuses at the press, so a scroll of the page that started on a field brought up the keyboard
     @TestFx
     public void fingerFocusesWithATapNotADrag() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1908,18 +1908,18 @@ public class TextTouchTest {
         }
     }
 
-    // The author's S20: a later neighbour of the field lay over the knob that hangs out of it and took the finger.
+    // The author's S20: a later neighbor of the field lay over the knob that hangs out of it and took the finger.
     // Under a root the handle is above the app.
     @TestFx
     public void handlesTakeAPressOverALaterSibling() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
-            var neighbour = FxPlatform.runAndWait(() -> {
+            var neighbor = FxPlatform.runAndWait(() -> {
                 var region = new Region();
                 region.setMinHeight(80);
                 return region;
             });
-            var scene = showInRoot(platform, FxPlatform.runAndWait(() -> new VBox(field, neighbour)));
+            var scene = showInRoot(platform, FxPlatform.runAndWait(() -> new VBox(field, neighbor)));
             select(field, 4, 8);
             FxPlatform.runAndWait(() -> {
                 var knob = sceneBounds(shownHandle(scene, "end").lookup(".knob"));
@@ -1927,7 +1927,7 @@ public class TextTouchTest {
                 // on the knob or its target, below the field
                 Point2D grab = new Point2D(knob.getCenterX(), Math.max(knob.getCenterY(), box.getMaxY() + 2));
                 assertTrue(sceneBounds(shownHandle(scene, "end").lookup(".target")).contains(grab), platform + " target below the field at " + grab);
-                assertTrue(sceneBounds(neighbour).contains(grab), platform + " over the neighbour at " + grab);
+                assertTrue(sceneBounds(neighbor).contains(grab), platform + " over the neighbor at " + grab);
                 touch(scene, MouseEvent.MOUSE_PRESSED, grab);
                 touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(30, 0));
                 touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(200, 0));
@@ -2028,10 +2028,10 @@ public class TextTouchTest {
 
     // The same from inside the field beside its text (UIKit on the iPhone, iOS 27): the drag scrolls the page and the
     // selection stays, its menu comes back once the page rests. A tap there still ends it. With touch
-    // input only, where the behaviour puts the caret at the release and not at the press.
+    // input only, where the behavior puts the caret at the release and not at the press.
     @TestFx
     public void dragFromBesideTheTextKeepsTheSelection() throws Exception {
-        assumeTrue(FxPlatform.isTouch(), "the desktop's behaviour puts the caret at the press");
+        assumeTrue(FxPlatform.isTouch(), "the desktop's behavior puts the caret at the press");
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
             var scroll = FxPlatform.runAndWait(() -> {

@@ -10,7 +10,7 @@ import us.hebi.mobile.ui.sampler.SamplerPages.SamplerPage;
 import java.util.Locale;
 
 /**
- * The leading tile of a page's row in the catalog, a glyph in the stroke of {@link Icons} on a coloured rounded
+ * The leading tile of a page's row in the catalog, a glyph in the stroke of {@link Icons} on a colored rounded
  * square as iOS Settings draws its rows, on a secondaryContainer circle as Material's list items (catalog.css)
  *
  * @author Florian Enner
@@ -29,7 +29,7 @@ final class CatalogIcons {
     static Node tile(SamplerPage page) {
         return switch (page.getName()) {
             case "Typography" -> tile(TEXT, Tint.INDIGO);
-            case "Colour" -> tile(PALETTE, Tint.PINK);
+            case "Color" -> tile(PALETTE, Tint.PINK);
             case "Icons" -> tile(SHAPES, Tint.ORANGE);
             case "Buttons" -> tile(BUTTONS, Tint.BLUE);
             case "Text input" -> tile(TEXT_INPUT, Tint.GRAY);
@@ -88,8 +88,8 @@ final class CatalogIcons {
 
     private static final String STYLESHEET = CatalogIcons.class.getResource("catalog.css").toExternalForm();
 
-    // Material's palette, a dab of paint with three dots of colour
-    private static final Icon PALETTE = Icon.ofPath("palette", "Colour",
+    // Material's palette, a dab of paint with three dots of color
+    private static final Icon PALETTE = Icon.ofPath("palette", "Color",
             "M12 21a9 9 0 1 1 9-9c0 2-1.5 3.5-3.5 3.5h-2a1.75 1.75 0 0 0 -1.3 2.9c.3 .4 .5 .8 .5 1.2 0 .8-.7 1.4-2.7 1.4z"
                     + "M7.5 12.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM10 8.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM14.5 8.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2z");
     // a circle, a square, a triangle and a plus, as the glyphs of a set

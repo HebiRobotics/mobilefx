@@ -130,6 +130,35 @@ public class Gestures {
         return false;
     }
 
+    // a stock button knows no CANCELED and moves along under the finger, so it would stay armed and fire at the release
+    static void disarm(EventTarget target, Node below) {
+        for (var node = target instanceof Node n ? n : null; node != null && node != below; node = node.getParent()) {
+            if (node instanceof ButtonBase button) {
+                button.disarm();
+            }
+        }
+    }
+
+    // fires CANCELED at the pressed node, during which the canceler's own CANCELED handler can tell it apart
+    static void cancel(Object by, EventTarget target) {
+        Object previous = canceler;
+        canceler = by;
+        try {
+            Event.fireEvent(target, new Event(CANCELED));
+        } finally {
+            canceler = previous;
+        }
+    }
+
+    static void cancelPress(Object by, EventTarget target, Node below) {
+        disarm(target, below);
+        cancel(by, target);
+    }
+
+    static boolean isCanceling(Object by) {
+        return canceler == by;
+    }
+
     // The handlers' times bunch while the FX thread is busy, e.g. with the press's restyle. The samples start at the
     // press or reach back a tenth of a second at least, longer than the rest.
     private static long systemRest(long handlerNanos) {
@@ -273,6 +302,8 @@ public class Gestures {
 
     // bubbling copies of one event share the pick result, so it identifies the press across nested targets
     private static PickResult claimed;
+    // the one firing CANCELED right now, see cancel
+    private static Object canceler;
 
     /**
      * Fired at the pressed node when another gesture takes the finger over, e.g. the edge swipe back
@@ -285,6 +316,8 @@ public class Gestures {
     // only for the CSS pass in which a canceled press lets go
     private static final PseudoClass CANCELED_STATE = PseudoClass.getPseudoClass("canceled");
     public static final Duration LONG_PRESS = Duration.millis(450);
+    // Android's ViewConfiguration: DOUBLE_TAP_TIMEOUT
+    static final long DOUBLE_TAP_NANOS = 300_000_000;
     // the platforms use about 8 dp before a touch counts as a drag
     public static final double TOUCH_SLOP = 8;
     // measured on UIScrollView: a finger that rests 0.10 s on a control leaves a 10 pt slop after about 0.14 s and

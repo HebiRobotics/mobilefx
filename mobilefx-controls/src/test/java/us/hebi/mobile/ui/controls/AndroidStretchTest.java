@@ -48,7 +48,7 @@ public class AndroidStretchTest {
         var page = show();
         FxPlatform.runAndWait(() -> page.scroll.setVvalue(1));
         FxPlatform.waitForEvents();
-        // the bar's scrolled colour fades in first, the headless toolkit pulses without a pause while a transition runs
+        // the bar's scrolled color fades in first, the headless toolkit pulses without a pause while a transition runs
         FxPlatform.waitOut(Duration.millis(200));
         var rows = page.rows.getChildren();
         Node near = rows.get(rows.size() - 14);

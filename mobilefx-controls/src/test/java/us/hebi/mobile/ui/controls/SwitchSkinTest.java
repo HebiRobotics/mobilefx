@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Both themes select SwitchSkin for ToggleButtons with the class switch, the thumb crosses the
  * track, a tap toggles, a drag toggles past the middle, the iOS knob stretches while held and Material's
- * thumb grows in its state layer and changes its size and colour on its way
+ * thumb grows in its state layer and changes its size and color on its way
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -288,8 +288,8 @@ public class SwitchSkinTest {
         });
     }
 
-    // A transition fades fill by fill: a track with one fill when on started the way there as its outline's colour
-    // all over, and a handle without its state layer's fill would start in that layer's colour after a press
+    // A transition fades fill by fill: a track with one fill when on started the way there as its outline's color
+    // all over, and a handle without its state layer's fill would start in that layer's color after a press
     @TestFx
     public void androidStatesHaveTheSameFills() throws Exception {
         FxPlatform.runAndWait(() -> {
@@ -310,7 +310,7 @@ public class SwitchSkinTest {
     }
 
     // MaterialSwitch as measured on the S20, Android's Views scheme: the handle changes its size in about 70 ms where it
-    // is and its colour with the track on the thumb's 250 ms across
+    // is and its color with the track on the thumb's 250 ms across
     @TestFx
     public void androidHandleChangesOnItsWay() throws Exception {
         var control = new Switch();
@@ -344,7 +344,7 @@ public class SwitchSkinTest {
                     FxPlatform.runAndWait(() -> {
                         assertEquals(Motion.SWITCH_HANDLE_GROW, ended(events, thumb, "-fx-scale-x"), what + " size");
                         assertEquals(Motion.SWITCH_HANDLE_GROW, ended(events, thumb, "-fx-scale-y"), what + " size");
-                        assertEquals(Motion.SWITCH_SLIDE, ended(events, thumb, "-fx-background-color"), what + " handle's colour");
+                        assertEquals(Motion.SWITCH_SLIDE, ended(events, thumb, "-fx-background-color"), what + " handle's color");
                         assertEquals(Motion.SWITCH_SLIDE, ended(events, track(control), "-fx-background-color"), what + " track");
                     });
                 }
@@ -356,7 +356,7 @@ public class SwitchSkinTest {
         }
     }
 
-    // Compose's Switch: colours at once, the handle's size on FastSpatial as the thumb across, which overshoots with
+    // Compose's Switch: colors at once, the handle's size on FastSpatial as the thumb across, which overshoots with
     // the expressive scheme only. The size snaps while pressed (androidThumbGrowsInItsStateLayerWhileHeld).
     @TestFx
     public void androidSchemesSpringTheThumb() throws Exception {
@@ -388,8 +388,8 @@ public class SwitchSkinTest {
                 var spring = Motion.Token.FAST_SPATIAL.spring(scheme, false);
                 var size = ended(events, thumb, "-fx-scale-x");
                 assertEquals(scheme == MobileTheme.AndroidMotion.STANDARD ? 165 : 350, size.toMillis(), scheme + " size");
-                assertNull(ended(events, thumb, "-fx-background-color"), scheme + " handle's colour at once");
-                assertNull(ended(events, track(control), "-fx-background-color"), scheme + " track's colour at once");
+                assertNull(ended(events, thumb, "-fx-background-color"), scheme + " handle's color at once");
+                assertNull(ended(events, track(control), "-fx-background-color"), scheme + " track's color at once");
                 assertEquals(scheme == MobileTheme.AndroidMotion.EXPRESSIVE, farthest[0] > end + 0.5, scheme + " past the end " + farthest[0]
                         + " of " + end + " with " + spring);
                 assertEquals(0.857, thumb.getScaleX(), scheme.name());

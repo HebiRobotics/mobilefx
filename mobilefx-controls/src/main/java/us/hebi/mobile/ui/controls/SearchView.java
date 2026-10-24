@@ -35,7 +35,7 @@ import java.util.List;
  * ("divider") the bottom padding below it, and the results ("results") under that. On iOS UISearchController's
  * presentation with hidesNavigationBarDuringPresentation, measured on the iPhone 14 Pro, iOS 27: in a shell the
  * field goes up to the top of the bar below the status bar, the page goes up with it undimmed, and the bar's
- * colour ("container") fills the screen above the page; the results controller ("results") shows below once
+ * color ("container") fills the screen above the page; the results controller ("results") shows below once
  * there is text, elsewhere the page stays live. Back, Escape and a navigation end the search. The bar's scopes
  * ("scopes") are UISearchBar's scope bar below the field on iOS and a row of filter chips above the results on
  * Android.

@@ -250,7 +250,7 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
         }
     }
 
-    // a neighbouring month slides in from the side it is on, any other jumps
+    // a neighboring month slides in from the side it is on, any other jumps
     private void monthChanged() {
         var month = month();
         if (!month.equals(current.month)) {
@@ -432,23 +432,23 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
                 tracking = true;
             }
             int direction = dx < 0 ? 1 : -1;
-            var neighbour = current.month.plusMonths(direction);
-            if (!neighbour.equals(other.month)) {
-                fill(other, neighbour);
+            var neighbor = current.month.plusMonths(direction);
+            if (!neighbor.equals(other.month)) {
+                fill(other, neighbor);
             }
             otherDelta = direction;
             // no month there to show, the page only gives a little
             double width = Math.max(1, pages.getWidth());
-            slide.set((canShow(neighbour) ? dx : dx / 3) / width);
+            slide.set((canShow(neighbor) ? dx : dx / 3) / width);
         } else if (event.getEventType() == MouseEvent.MOUSE_RELEASED && event.getButton() == MouseButton.PRIMARY) {
             boolean wasTracking = tracking;
             double dx = Double.isNaN(pressX) ? 0 : event.getSceneX() - pressX;
             tracking = false;
             pressX = Double.NaN;
             if (wasTracking) {
-                var neighbour = current.month.plusMonths(otherDelta);
-                if (Math.abs(dx) >= SWIPE_DISTANCE && canShow(neighbour)) {
-                    getSkinnable().setDisplayedMonth(neighbour);
+                var neighbor = current.month.plusMonths(otherDelta);
+                if (Math.abs(dx) >= SWIPE_DISTANCE && canShow(neighbor)) {
+                    getSkinnable().setDisplayedMonth(neighbor);
                 } else {
                     slide.animateTo(0);
                 }
@@ -549,7 +549,7 @@ public class CalendarViewSkin extends MotionSkin<CalendarView> {
         return day;
     }
 
-    // six weeks of days in square cells, centred in their columns
+    // six weeks of days in square cells, centered in their columns
     private final class MonthGrid extends Region {
 
         MonthGrid() {

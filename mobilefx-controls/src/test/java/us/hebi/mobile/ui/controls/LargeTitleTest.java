@@ -148,10 +148,10 @@ public class LargeTitleTest {
         });
     }
 
-    // Compose's medium and large bars take the scrolled container colour 1:1 with their title's collapse, on
+    // Compose's medium and large bars take the scrolled container color 1:1 with their title's collapse, on
     // FastOutLinearInEasing, here as the layer over the whole bar. The small bar keeps :scrolled, iOS neither.
     @TestFx
-    public void blendsTheScrolledColourWithTheCollapse() {
+    public void blendsTheScrolledColorWithTheCollapse() {
         FxPlatform.runAndWait(() -> {
             var scrolled = PseudoClass.getPseudoClass("scrolled");
             for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
@@ -162,7 +162,7 @@ public class LargeTitleTest {
                     var layer = (Region) bar.lookup(".scrolled-container");
                     boolean blends = platform == MobileOs.ANDROID && size != TopAppBar.TitleSize.SMALL;
                     String of = platform + " " + size;
-                    assertEquals(platform == MobileOs.ANDROID, layer.getBackground() != null, of + " coloured by the stylesheet");
+                    assertEquals(platform == MobileOs.ANDROID, layer.getBackground() != null, of + " colored by the stylesheet");
                     assertEquals(bar.getLayoutBounds(), layer.getBoundsInParent(), of + " over the whole bar");
                     // the collapsed fraction, for the small bar 0, 30 and 200 px
                     for (double fraction : new double[]{0, 0.5, 1}) {
@@ -172,7 +172,7 @@ public class LargeTitleTest {
                         String at = of + " at " + fraction;
                         double opacity = blends ? Motion.FAST_OUT_LINEAR_IN.interpolate(0.0, 1.0, fraction) : 0;
                         assertEquals(opacity, layer.getOpacity(), 0.01, at);
-                        // which only Android's stylesheet colours
+                        // which only Android's stylesheet colors
                         assertEquals(size == TopAppBar.TitleSize.SMALL && pixels > 0, bar.getPseudoClassStates().contains(scrolled), at + " :scrolled");
                     }
                     if (blends) {
@@ -261,7 +261,7 @@ public class LargeTitleTest {
         });
     }
 
-    // UINavigationBar's title is centred in the bar, which must not make each layout of the bar ask for the next one
+    // UINavigationBar's title is centered in the bar, which must not make each layout of the bar ask for the next one
     @TestFx
     public void barRestsAfterItsLayout() {
         FxPlatform.runAndWait(() -> {

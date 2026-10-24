@@ -42,7 +42,7 @@ import java.util.List;
  * stem. A knob with a maximum size in the theme grows to it under the finger that drags it, as Android's selection
  * handles. They follow the text as it scrolls and hide with their end out of view. They are on the text handle
  * layer of the control's {@link MobileRoot}, as the platforms' are in windows above the app: drawn over a
- * neighbour of the control and taken there whatever lies under them. A root has one set of them ({@link Panes}),
+ * neighbor of the control and taken there whatever lies under them. A root has one set of them ({@link Panes}),
  * which the focused control places, and there are none without a root. The highlight under the selected text
  * gets the style class "selection-highlight".
  *

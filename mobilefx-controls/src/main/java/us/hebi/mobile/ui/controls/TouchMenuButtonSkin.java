@@ -252,7 +252,7 @@ public class TouchMenuButtonSkin extends SkinBase<MenuButton> {
 
     /**
      * The button's text and graphic in a Label of its own with the style class label, which the themes pad and
-     * colour, as the stock skins' LabeledImpl: it has the text properties that CSS or the app set on the button
+     * color, as the stock skins' LabeledImpl: it has the text properties that CSS or the app set on the button
      */
     private static final class ButtonLabel extends Label implements InvalidationListener {
 

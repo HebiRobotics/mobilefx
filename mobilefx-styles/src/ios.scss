@@ -1,8 +1,9 @@
 /* generated from mobilefx-styles/src/ios.scss by the build, do not edit */
-// iOS: UIKit's system colours and SF (JavaFX's System font), 44 pt targets. Light by default, dark under
+// iOS: UIKit's system colors and SF (JavaFX's System font), 44 pt targets. Light by default, dark under
 // prefers-color-scheme, the accent is the one token -color-accent.
 @use "sass:math";
 @use "mobile/ios-palette" as palette;
+@use "mobile/platform" with ($platform: ios);
 
 @forward "settings/config" with (
   $font-default: 17px,
@@ -20,17 +21,15 @@
 
 // before the type roles, so a type-<role> wins over AtlantaFX's size classes
 @use "general/text";
-@use "mobile/type" with ($platform: ios);
+@use "mobile/type";
 @use "mobile/root" with (
   $light: palette.$light,
   $dark: palette.$dark,
   $font-family: "System"
 );
 @use "general/extras";
-@use "mobile/atlantafx" with ($platform: ios);
+@use "mobile/atlantafx";
 @use "mobile/controls" with (
-  $platform: ios,
-  $min-target: 44px,
   $bar-height: 44px,
   $bar-title-padding: 0 8px,
   // UIButton's capsule
@@ -119,7 +118,6 @@
 // UITableViewCell of iOS 27, 53 pt and 69.33 pt with a subtitle, a third line not measured. The title in the
 // regular weight, the 1 pt separator ends at the trailing margin. A plain list's section header is a 28 pt band.
 @use "mobile/list-item" with (
-  $platform: ios,
   $height-one: 53px,
   $height-two: 69.33px,
   $height-three: 85.67px,
@@ -145,7 +143,6 @@
 // -color-menu-separator, titles 13 pt semibold, cap 14 pt below the card top. A checkmark of about 10 pt at 23 pt
 // from the card's side moves the rows' text and the titles to 44 pt.
 @use "mobile/menu" with (
-  $platform: ios,
   $radius: 13px,
   $min-width: 250px,
   $max-width: 300px,
@@ -185,7 +182,6 @@
 );
 // UIEditMenuInteraction's bar: 45 pt tall on iOS 27, the rest not measured
 @use "mobile/text-menu" with (
-  $platform: ios,
   $height: 45px,
   $radius: shape.$radius-medium,
   $padding-x: 14px,
@@ -200,7 +196,6 @@
   $padding: 6px 10px
 );
 @use "mobile/segmented-control" with (
-  $platform: ios,
   $height: 32px,
   $inset: 2px,
   $border-width: 0,
@@ -212,7 +207,6 @@
   $selected-font-weight: 500
 );
 @use "mobile/tab-pane" with (
-  $platform: ios,
   $selected-font-weight: 500,
   $height: 32px,
   $padding-x: 12px,
@@ -230,7 +224,6 @@
 // round 44 pt close button 11 pt beside it, the field at the top of the 54 pt bar below the status bar (measured on the
 // iPhone 14 Pro, iOS 27)
 @use "mobile/search-bar" with (
-  $platform: ios,
   $height: 44px,
   $radius: shape.$radius-full,
   $padding-x: 8px,
@@ -240,7 +233,7 @@
   $cancel-size: 44px,
   // UISearchBarTextField's .SFUI-Medium 17, measured on the iPhone 14 Pro, iOS 27
   $text-medium: true,
-  // the field at the top of the 54 pt bar, the bar's colour over the status bar
+  // the field at the top of the 54 pt bar, the bar's color over the status bar
   $view-padding: 0 0 10px 0,
   $view-bg: -color-bg-default,
   $results-bg: -color-bg-default,
@@ -252,7 +245,6 @@
 // 288 x 48 pt 8 pt apart, the first 20.33 pt below the message, the last 16 pt above the bottom. From a source
 // a popover 240 pt wide
 @use "mobile/action-sheet" with (
-  $platform: ios,
   $action-height: 48px,
   $radius: 34px,
   $padding: 16px 0,
@@ -268,7 +260,6 @@
   $popover-width: 240px
 );
 @use "mobile/snackbar" with (
-  $platform: ios,
   $padding: 8px,
   $height: 56px,
   $bar-padding: 12px 16px,
@@ -278,9 +269,7 @@
   $action-radius: 8px
 );
 @use "mobile/chip" with (
-  $platform: ios,
   $height: 32px,
-  $target: 44px,
   $radius: shape.$radius-full,
   $padding-x: 16px,
   $graphic-gap: 8px,
@@ -289,8 +278,6 @@
 );
 // two UISlider thumbs on the stock slider's track, the tracks meet under the thumbs
 @use "mobile/range-slider" with (
-  $platform: ios,
-  $target: 44px,
   $track-size: 8px,
   $thumb-width: 26px,
   $thumb-height: 26px,
@@ -343,7 +330,6 @@
 // UICalendarView and the inline UIDatePicker: the title in Headline with a tint chevron that turns down for
 // the wheels, the selected day bold, today in the tint, not measured
 @use "mobile/calendar" with (
-  $target: 44px,
   $day-size: 40px,
   $header-height: 44px,
   $title-padding: 0 8px,
@@ -382,7 +368,6 @@
 );
 // Material 3's FAB, iOS has none and Shell shows its action in a bar instead
 @use "mobile/fab" with (
-  $target: 44px,
   $radius-small: 12px,
   $radius: 16px,
   $radius-large: 28px,
@@ -430,8 +415,7 @@
   $drawer-padding: 8px 16px,
   $item-height: 44px,
   $item-padding: 0 12px,
-  $item-radius: shape.$radius-medium,
-  $safe-area: 59px 0 34px 0
+  $item-radius: shape.$radius-medium
 );
 @use "mobile/card" with (
   $radius: shape.$radius-medium,
@@ -462,11 +446,9 @@
   $immersive-bg: -color-dark,
   $bar-fg: -color-fg-default,
   $bar-height: 44px,
-  $bar-padding-x: 4px,
-  $safe-area-top: 59px
+  $bar-padding-x: 4px
 );
 @use "mobile/progress" with (
-  $platform: ios,
   $bar-thickness: 4px,
   $indicator-size: 20px,
   $ring-width: 3px,
@@ -474,7 +456,7 @@
   $spoke-width: 2.5px,
   $spoke-length: 5px
 );
-// GCVirtualController's thumbstick with a separator ring, its size and colours not measured
+// GCVirtualController's thumbstick with a separator ring, its size and colors not measured
 @use "mobile/joystick" with (
   $base-size: 120px,
   $thumb-size: 60px,
@@ -491,7 +473,7 @@
   $image-radius: shape.$radius-small,
   $color-bg: -color-neutral-muted
 );
-// the iOS Contacts monogram: a grey disc with white initials (Contacts draws a grey gradient), sizes not measured
+// the iOS Contacts monogram: a gray disc with white initials (Contacts draws a gray gradient), sizes not measured
 @use "mobile/avatar" with (
   $small-size: 24px,
   $medium-size: 40px,
@@ -502,7 +484,7 @@
   $color-bg: -color-neutral-emphasis,
   $color-fg: -color-fg-emphasis
 );
-// UIKit has no code field, the boxes of Apple's two-factor sign-in: grey fills without an outline, not measured
+// UIKit has no code field, the boxes of Apple's two-factor sign-in: gray fills without an outline, not measured
 @use "mobile/one-time-code-field" with (
   $box-width: 44px,
   $box-height: 52px,

@@ -1,12 +1,13 @@
 // SegmentedControl: UISegmentedControl's gray track with a raised indicator on iOS, Material 3's
-// outlined segmented buttons with a tonal indicator on Android. The colours are AtlantaFX's
+// outlined segmented buttons with a tonal indicator on Android. The colors are AtlantaFX's
 // -color-segment-* (set up in _atlantafx.scss) and -color-segment-separator.
 @use "type" as *;
 @use "shape";
+@use "controls";
 
-$platform: ios !default;
+@use "platform";
 
-$ios: $platform == ios;
+$ios: platform.$ios;
 $height: 32px !default;
 // between the track's edge and the indicator, the outline on Android
 $inset: 2px !default;
@@ -126,7 +127,7 @@ $color-fg-disabled: -color-segment-fg !default;
   }
 
   .segmented-control > .separator {
-    transition: -fx-opacity 200ms ease-out;
+    transition: -fx-opacity controls.$motion-medium ease-out;
   }
 
   // slower than a button, which dims in one frame
@@ -198,7 +199,7 @@ $color-fg-disabled: -color-segment-fg !default;
       -color-segment-fg-selected: $color-fg-disabled;
     }
 
-    // by its colours, so the outline is not dimmed twice
+    // by its colors, so the outline is not dimmed twice
     > .segment {
       &:disabled, &:disabled:armed, &:disabled:selected:armed {
         -fx-opacity: 1;

@@ -1,7 +1,9 @@
 // PhotoViewer: photos full screen with $page-spacing between them on -color-photo-viewer-bg, and the app's top bar
 // over them. iOS Photos shows its bars on the system background and the photos on black once a tap hid them
 // (:immersive), Google Photos stays on black with light bar items. Neither spacing is measured. The viewer pads the
-// bar for its safe area (:safe-area), the iOS default below stands in for one without it.
+// bar for its safe area (:safe-area), the iOS default of controls stands in for one without it.
+@use "controls";
+
 $page-spacing: 20px !default;
 $bg: -color-bg-default !default;
 $immersive-bg: -color-dark !default;
@@ -10,8 +12,6 @@ $bar-height: 44px !default;
 $bar-padding-x: 4px !default;
 // the background's fade with the bar, not measured
 $fade: 200ms !default;
-// under the status bar on iOS without a safe area from the platform
-$safe-area-top: 0 !default;
 
 .photo-viewer {
   -color-photo-viewer-bg: $bg;
@@ -46,9 +46,9 @@ $safe-area-top: 0 !default;
   transition: -fx-background-color $fade ease-in-out;
 }
 
-@if $safe-area-top != 0 {
+@if controls.$ios {
   .mobile-root:ios .photo-viewer > .top-bar {
-    -fx-padding: $safe-area-top $bar-padding-x 0 $bar-padding-x;
+    -fx-padding: controls.$ios-safe-area-top $bar-padding-x 0 $bar-padding-x;
   }
 
   .mobile-root:ios .photo-viewer > .top-bar:safe-area {

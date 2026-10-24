@@ -19,7 +19,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * Joystick after the thumbstick of Apple's GCVirtualController, which Android has no twin of: a translucent
  * base ("base") and a thumb disc ("thumb") of about half its size that follows a finger and springs back
  * to the middle when it lifts ({@link JoystickSkin}). Each stick follows its own finger, so two of them
- * drive a robot with both thumbs. The behaviour options are nipplejs's and flutter_joystick's: a fixed
+ * drive a robot with both thumbs. The behavior options are nipplejs's and flutter_joystick's: a fixed
  * stick or a dynamic one that appears under the finger anywhere in its area, an axis lock and a dead zone.
  * The style classes "small" and "large" size it, "on-media" makes it white over a camera view.
  *

@@ -45,12 +45,12 @@ import java.util.function.Supplier;
 /**
  * The look of the platform for every window of the app. The platform's stylesheet (ios.css or
  * android.css) is the user-agent stylesheet of the whole application, so plain JavaFX controls,
- * dialogs and popups get it without app code. The appearance becomes each scene's colour scheme,
+ * dialogs and popups get it without app code. The appearance becomes each scene's color scheme,
  * which the dark tokens of the stylesheets follow, the animations its reduced motion preference and
  * :motion-reduced, :motion-cross-fade or :motion-off on its root, which {@link Motion} and the stylesheets'
  * transitions follow, as they follow Android's motion scheme ({@link #androidMotionProperty()}), and the
  * root of each scene gets :ios or :android and :dark ({@link #darkProperty()}) for the app's own stylesheets.
- * A seed colour ({@link #accentProperty()}) restyles the accent, on Android also the neutrals that Material tints.
+ * A seed color ({@link #accentProperty()}) restyles the accent, on Android also the neutrals that Material tints.
  * A long press shows a node's tooltip on its root, a finger held past iOS's long press still acts when it lifts ({@link TouchHold}),
  * and on iOS a button also acts at a lift close to it ({@link LiftBand}).
  * Everything switches live, on the FX thread. The Android theme brings its Roboto along, also for
@@ -356,7 +356,7 @@ public final class MobileTheme {
     }
 
     /**
-     * The accent's seed, a Material 3 scheme at the seed's chroma on Android and the tint alone on iOS, null for the stock colours
+     * The accent's seed, a Material 3 scheme at the seed's chroma on Android and the tint alone on iOS, null for the stock colors
      */
     public static ObjectProperty<Color> accentProperty() {
         return accent;

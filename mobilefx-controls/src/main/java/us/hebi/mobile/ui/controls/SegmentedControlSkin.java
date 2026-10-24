@@ -27,7 +27,7 @@ import java.util.Map;
  * The segments side by side at equal widths over an indicator ("indicator") under the selected one,
  * with a separator ("separator") between two segments. The indicator springs to a new selection on
  * iOS, UISegmentedControl's softer spring after a tap, or fades in there with reduced motion, and jumps
- * on Android, where Compose's SegmentedButton changes its container colour at once and, with the standard and
+ * on Android, where Compose's SegmentedButton changes its container color at once and, with the standard and
  * expressive schemes, grows a check ("check") in before the selected label and moves the label aside for it, which
  * Views' MaterialButtonToggleGroup of the Views scheme does not. On iOS a finger that drags sideways selects
  * where it lifts, on whichever segment it went down,
@@ -35,7 +35,7 @@ import java.util.Map;
  * under it is :armed and the indicator moves at the lift. The indicator and the end segments
  * have :first and :last at the ends, a separator :beside-selected next to the selection, so a theme can
  * round the ends or hide the separators by CSS alone. A disabled segment of an enabled control has :dimmed, and so
- * has the check on it, for Android's own disabled colours of the outline, the label and the check. With
+ * has the check on it, for Android's own disabled colors of the outline, the label and the check. With
  * {@link SelectionMode#MULTIPLE} (the control's style class "multiple") there is no indicator and no drag, each
  * selected segment has its own fill and on Android its own check, which comes and goes at once.
  *

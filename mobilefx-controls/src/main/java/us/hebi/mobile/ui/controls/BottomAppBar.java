@@ -36,7 +36,7 @@ import java.util.ArrayList;
 public class BottomAppBar extends StackPane {
 
     /**
-     * Material 3's scroll behaviours of the bottom app bar: PINNED stays, EXIT_ALWAYS hides with the finger as the page
+     * Material 3's scroll behaviors of the bottom app bar: PINNED stays, EXIT_ALWAYS hides with the finger as the page
      * scrolls down and shows again with it on any scroll up, and at rest shows or hides whole, whichever is nearer, as
      * Compose's exitAlwaysScrollBehavior (AppBar.kt, androidx-main 80e15268 of 2026-09-25), after going on with a fling
      * that the page's end stopped. iOS keeps UIToolbar pinned.

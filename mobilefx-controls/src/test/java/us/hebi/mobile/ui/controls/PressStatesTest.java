@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * link without an underline and both dimmed while pressed like a button, fading back after the release,
  * on Android an underlined link and the ripple on the plain toggle button but not on chips and segments,
  * a state layer around a pressed check box or radio button and on a split button, and Material's fades
- * of a check box and a radio button. No visited colour. On iOS a radio button's mark at the trailing edge
+ * of a check box and a radio button. No visited color. On iOS a radio button's mark at the trailing edge
  * of its row.
  *
  * @author Florian Enner
@@ -56,7 +56,7 @@ public class PressStatesTest {
                 layOut(platform, link, visited);
                 boolean ios = platform == MobileOs.IOS;
                 assertEquals(!ios, link.isUnderline(), platform.name());
-                assertEquals(link.getTextFill(), visited.getTextFill(), platform.name() + " no visited colour");
+                assertEquals(link.getTextFill(), visited.getTextFill(), platform.name() + " no visited color");
                 assertEquals(ios ? 44 : 48, link.getHeight(), 0.5, platform.name() + " touch target");
                 var fill = link.getTextFill();
                 link.arm();
@@ -207,7 +207,7 @@ public class PressStatesTest {
     }
 
     // Compose's Checkbox and RadioButton with its springs, in the themes' transitions: the box in on DefaultEffects and
-    // out on FastEffects, the mark with it, the radio's colour on DefaultEffects and its dot on FastSpatial
+    // out on FastEffects, the mark with it, the radio's color on DefaultEffects and its dot on FastSpatial
     @TestFx
     public void androidCheckBoxAndRadioButtonOnSprings() throws Exception {
         for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {

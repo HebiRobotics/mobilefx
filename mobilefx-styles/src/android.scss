@@ -2,6 +2,7 @@
 // Android: Material 3's baseline scheme and Roboto, 48 dp targets. Light by default, dark under
 // prefers-color-scheme, the accent is the one token -color-accent.
 @use "mobile/android-palette" as palette;
+@use "mobile/platform" with ($platform: android, $min-target: 48px);
 
 @forward "settings/config" with (
   $font-default: 16px,
@@ -16,15 +17,12 @@
   $radius-small: 8px,
   $radius-medium: 12px,
   $radius-medium-increased: 20px,
-  $radius-large: 28px,
-  $radius-large-increased: 32px,
-  $radius-extra-large: 48px
+  $radius-large: 28px
 );
 
 // before the type roles, so a type-<role> wins over AtlantaFX's size classes
 @use "general/text";
 @use "mobile/type" with (
-  $platform: android,
   $medium-font-family: "Roboto Medium",
   $medium-font-weight: normal
 );
@@ -37,7 +35,6 @@
 // Material's tonal button, outlined segmented buttons with a tonal indicator, the slider's knob and the tabs'
 // selected label in the primary
 @use "mobile/atlantafx" with (
-  $platform: android,
   $button-fg: -color-fg-default,
   $combo-box-arrow-fg: -color-fg-muted,
   $segment-bg: transparent,
@@ -52,8 +49,6 @@
   $tab-fg-selected: -color-accent-fg
 );
 @use "mobile/controls" with (
-  $platform: android,
-  $min-target: 48px,
   $bar-height: 64px,
   $bar-title-padding: 0 0 0 12px,
   // Material's common buttons, pills of 40 dp
@@ -114,7 +109,7 @@
   $badge-dot-offset-y: 6px,
   $badge-offset-x: -12px,
   $badge-offset-y: 14px,
-  // Compose's tween(AnimationDuration = 150) for the outlined field's colours before its motion schemes
+  // Compose's tween(AnimationDuration = 150) for the outlined field's colors before its motion schemes
   $outlined-field-fade: 150ms,
   // Compose's TextField: the text 16 dp minus the 12 dp around a 24 dp icon in its 48 dp target
   // (textFieldHorizontalIconPadding), and PrefixSuffixTextPadding
@@ -127,7 +122,6 @@
 // Material 3's one-, two- and three-line list items, the headline in the regular weight, and the
 // list subheader of 48 dp in Title Small at the rows' 16 dp
 @use "mobile/list-item" with (
-  $platform: android,
   $height-one: 56px,
   $height-two: 72px,
   $height-three: 88px,
@@ -156,7 +150,6 @@
 // last, labels 17.5 dp from the card's side, between groups a 1 dp divider edge to edge with 4 dp each side. A
 // checkable item's radio button ends 37 dp from the card's side, the check box is not measured and placed alike.
 @use "mobile/menu" with (
-  $platform: android,
   $radius: 4px,
   $min-width: 112px,
   $max-width: 280px,
@@ -173,10 +166,10 @@
   $shadow-radius: 8px,
   $shadow-offset-y: 2px,
   $box-width: widest,
-  // the selected item of a ChoiceBox's or ComboBox's menu in a container colour
+  // the selected item of a ChoiceBox's or ComboBox's menu in a container color
   $color-selected: -color-neutral-muted,
   // Compose's DropdownMenuGroupLabel (androidx-main eeb1531, 2026-10-15): Label Large in the group's content
-  // colour (onSurface), 32 dp tall, the text centred and at the rows' start
+  // color (onSurface), 32 dp tall, the text centered and at the rows' start
   $title-role: label,
   $title-color: -color-fg-default,
   // Views' PopupMenu's submenu (not measured): AppCompat's arrow_drop_right at a row's end, and in place a header
@@ -202,7 +195,6 @@
 );
 // FloatingToolbar's selection toolbar, not measured
 @use "mobile/text-menu" with (
-  $platform: android,
   $height: 48px,
   $radius: shape.$radius-small,
   $padding-x: 16px,
@@ -215,7 +207,6 @@
   $color-pressed: -color-bg-pressed
 );
 @use "mobile/segmented-control" with (
-  $platform: android,
   $height: 40px,
   $inset: 1px,
   $border-width: 1px,
@@ -231,7 +222,6 @@
   $color-fg-disabled: -color-segment-fg-disabled
 );
 @use "mobile/tab-pane" with (
-  $platform: android,
   $height: 48px,
   $padding-x: 16px,
   $indicator: label,
@@ -255,7 +245,6 @@
   $padding: 4px 8px
 );
 @use "mobile/search-bar" with (
-  $platform: android,
   $height: 56px,
   $radius: shape.$radius-full,
   $padding-x: 16px,
@@ -279,7 +268,6 @@
   $scopes-padding: 8px 16px 8px 16px
 );
 @use "mobile/action-sheet" with (
-  $platform: android,
   $action-height: 56px,
   $radius: shape.$radius-large,
   $padding: 8px 0 16px 0,
@@ -288,7 +276,6 @@
   $action-padding-x: 24px
 );
 @use "mobile/snackbar" with (
-  $platform: android,
   $padding: 0 16px 16px 16px,
   $height: 48px,
   $bar-padding: 6px 8px 6px 16px,
@@ -296,16 +283,14 @@
   $radius: 4px,
   $action-padding: 10px 8px,
   $action-radius: shape.$radius-full,
-  // a dark bar of inverse colours, flat
+  // a dark bar of inverse colors, flat
   $color-bg: -color-neutral-emphasis-plus,
   $color-fg: -color-bg-default,
   $color-action: -color-accent-muted,
   $elevation: none
 );
 @use "mobile/chip" with (
-  $platform: android,
   $height: 32px,
-  $target: 48px,
   $radius: shape.$radius-small,
   $padding-x: 16px,
   $graphic-gap: 8px,
@@ -319,8 +304,6 @@
   $color-fg-selected: -color-fg-default
 );
 @use "mobile/range-slider" with (
-  $platform: android,
-  $target: 48px,
   $track-size: 16px,
   $track-radius: 8px,
   $track-radius-inner: 2px,
@@ -362,7 +345,6 @@
 // arrow that turns up for the grid of years, the arrows in onSurfaceVariant. The years measured on a Samsung S20
 // (Android 13, Material 3 1.13): 72 x 36 dp pills in rows of 52 dp, Body Large, three columns 22 dp further in than the days on either side
 @use "mobile/calendar" with (
-  $target: 48px,
   $day-size: 40px,
   $header-height: 48px,
   $title-padding: 0 12px,
@@ -405,7 +387,6 @@
 );
 // Material 3's FAB, the regular one's 16 dp between the shape scale's medium and large, elevation level 3
 @use "mobile/fab" with (
-  $target: 48px,
   $radius-small: shape.$radius-medium,
   $radius: 16px,
   $radius-medium: shape.$radius-medium-increased,
@@ -452,8 +433,7 @@
   $drawer-padding: 12px,
   $item-height: 56px,
   $item-padding: 0 24px 0 16px,
-  $item-radius: shape.$radius-full,
-  $safe-area: 0
+  $item-radius: shape.$radius-full
 );
 // Material 3's elevation level 1
 @use "mobile/card" with (
@@ -486,11 +466,9 @@
   $immersive-bg: -color-dark,
   $bar-fg: -color-light,
   $bar-height: 64px,
-  $bar-padding-x: 4px,
-  $safe-area-top: 0
+  $bar-padding-x: 4px
 );
 @use "mobile/progress" with (
-  $platform: android,
   $bar-thickness: 4px,
   $stop-size: 4px,
   $indicator-size: 48px,

@@ -242,7 +242,7 @@ public class SegmentedControlTest {
             assertEquals(0.12, outline(segments.get(1)).getOpacity(), 0.01, "dimmed outline");
             assertEquals(1, outline(segments.get(2)).getOpacity(), "enabled outline");
             assertEquals(0.38, ((Color) segments.get(1).getTextFill()).getOpacity(), 0.01, "dimmed label");
-            assertEquals(1, segments.get(1).getOpacity(), "the label by its colour, the outline not twice");
+            assertEquals(1, segments.get(1).getOpacity(), "the label by its color, the outline not twice");
             assertEquals(0.38, ((Color) check.getBorder().getStrokes().get(0).getTopStroke()).getOpacity(), 0.01, "dimmed check");
 
             control.select(2);

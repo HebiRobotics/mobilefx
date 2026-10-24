@@ -71,7 +71,7 @@ public class JoystickTest {
     public void thumbStaysWithinTheBase() throws Exception {
         var stick = FxPlatform.runAndWait(Joystick::new);
         var fingers = show(MobileOs.IOS, false, stick);
-        var middle = FxPlatform.runAndWait(() -> sceneCentre(stick));
+        var middle = FxPlatform.runAndWait(() -> sceneCenter(stick));
         fingers.down(1, middle);
         FxPlatform.runAndWait(() -> {
             assertTrue(stick.isActive());
@@ -103,7 +103,7 @@ public class JoystickTest {
         var stick = FxPlatform.runAndWait(Joystick::new);
         FxPlatform.runAndWait(() -> stick.setDeadZone(0.2));
         var fingers = show(MobileOs.IOS, false, stick);
-        var middle = FxPlatform.runAndWait(() -> sceneCentre(stick));
+        var middle = FxPlatform.runAndWait(() -> sceneCenter(stick));
         fingers.down(1, middle);
         // 10 of 60 px is inside 20 %
         fingers.move(1, middle.add(10, 0));
@@ -129,7 +129,7 @@ public class JoystickTest {
         for (Joystick stick : List.of(horizontal, vertical)) {
             boolean sideways = stick == horizontal;
             String axis = stick.getAxis().name();
-            var middle = FxPlatform.runAndWait(() -> sceneCentre(stick));
+            var middle = FxPlatform.runAndWait(() -> sceneCenter(stick));
             fingers.down(1, middle);
             fingers.move(1, middle.add(12, -12));
             FxPlatform.runAndWait(() -> {
@@ -175,7 +175,7 @@ public class JoystickTest {
     public void heldStickIsActive() throws Exception {
         var stick = FxPlatform.runAndWait(Joystick::new);
         var fingers = show(MobileOs.ANDROID, false, stick);
-        var middle = FxPlatform.runAndWait(() -> sceneCentre(stick));
+        var middle = FxPlatform.runAndWait(() -> sceneCenter(stick));
         fingers.down(1, middle);
         FxPlatform.runAndWait(() -> {
             assertTrue(stick.getPseudoClassStates().contains(Gestures.ACTIVE));
@@ -214,7 +214,7 @@ public class JoystickTest {
         var stick = FxPlatform.runAndWait(Joystick::new);
         var fingers = show(MobileOs.IOS, false, stick);
         var scene = FxPlatform.runAndWait(stick::getScene);
-        var middle = FxPlatform.runAndWait(() -> sceneCentre(stick));
+        var middle = FxPlatform.runAndWait(() -> sceneCenter(stick));
         fingers.down(1, middle);
         fingers.move(1, middle.add(50, 0));
         fingers.up(1);
@@ -229,7 +229,7 @@ public class JoystickTest {
     public void reducedMotionJumpsBack() throws Exception {
         var stick = FxPlatform.runAndWait(Joystick::new);
         var fingers = show(MobileOs.IOS, true, stick);
-        var middle = FxPlatform.runAndWait(() -> sceneCentre(stick));
+        var middle = FxPlatform.runAndWait(() -> sceneCenter(stick));
         fingers.down(1, middle);
         fingers.move(1, middle.add(0, 50));
         FxPlatform.runAndWait(() -> assertEquals(50, thumbOffset(stick).getY(), 0.5));
@@ -256,8 +256,8 @@ public class JoystickTest {
         fingers.down(1, press);
         FxPlatform.runAndWait(() -> {
             assertTrue(base.isVisible());
-            assertEquals(new Point2D(200, 150), centre(base), "under the finger");
-            assertEquals(new Point2D(200, 150), centre(thumb));
+            assertEquals(new Point2D(200, 150), center(base), "under the finger");
+            assertEquals(new Point2D(200, 150), center(thumb));
             assertEquals(0, stick.getX());
         });
         fingers.move(1, press.add(30, 0));
@@ -270,7 +270,7 @@ public class JoystickTest {
         });
         // near a corner the base stays whole inside the area
         fingers.down(1, FxPlatform.runAndWait(() -> stick.localToScene(10, 290)));
-        FxPlatform.runAndWait(() -> assertEquals(new Point2D(60, 240), centre(base)));
+        FxPlatform.runAndWait(() -> assertEquals(new Point2D(60, 240), center(base)));
         fingers.up(1);
     }
 
@@ -280,8 +280,8 @@ public class JoystickTest {
         var left = FxPlatform.runAndWait(Joystick::new);
         var right = FxPlatform.runAndWait(Joystick::new);
         var fingers = show(MobileOs.IOS, false, left, right);
-        var leftMiddle = FxPlatform.runAndWait(() -> sceneCentre(left));
-        var rightMiddle = FxPlatform.runAndWait(() -> sceneCentre(right));
+        var leftMiddle = FxPlatform.runAndWait(() -> sceneCenter(left));
+        var rightMiddle = FxPlatform.runAndWait(() -> sceneCenter(right));
         fingers.down(1, leftMiddle);
         fingers.down(2, rightMiddle);
         fingers.move(1, leftMiddle.add(0, -60));
@@ -324,7 +324,7 @@ public class JoystickTest {
         FxPlatform.runAndWait(() -> MobileTheme.setSystemHaptics(haptics::add));
         var stick = FxPlatform.runAndWait(Joystick::new);
         var fingers = show(MobileOs.ANDROID, false, stick);
-        var middle = FxPlatform.runAndWait(() -> sceneCentre(stick));
+        var middle = FxPlatform.runAndWait(() -> sceneCenter(stick));
         fingers.down(1, middle);
         fingers.move(1, middle.add(3, 0));
         fingers.move(1, middle.add(20, 0));
@@ -363,7 +363,7 @@ public class JoystickTest {
         var scene = FxPlatform.showScene(() -> themed(new MobileRoot(scroll), MobileOs.IOS), 393, 600);
         FxPlatform.waitForEvents();
         var fingers = FxPlatform.runAndWait(() -> new Fingers(scene));
-        var middle = FxPlatform.runAndWait(() -> sceneCentre(stick));
+        var middle = FxPlatform.runAndWait(() -> sceneCenter(stick));
         fingers.down(1, middle);
         for (int step = 1; step <= 6; step++) {
             fingers.move(1, middle.add(0, 10 * step));
@@ -401,15 +401,15 @@ public class JoystickTest {
 
     // of the thumb's middle from the base's
     private static Point2D thumbOffset(Joystick stick) {
-        return centre(part(stick, "thumb")).subtract(centre(part(stick, "base")));
+        return center(part(stick, "thumb")).subtract(center(part(stick, "base")));
     }
 
-    private static Point2D centre(Node part) {
+    private static Point2D center(Node part) {
         Bounds bounds = part.getBoundsInParent();
         return new Point2D(bounds.getCenterX(), bounds.getCenterY());
     }
 
-    private static Point2D sceneCentre(Node node) {
+    private static Point2D sceneCenter(Node node) {
         var bounds = node.localToScene(node.getLayoutBounds());
         return new Point2D(bounds.getCenterX(), bounds.getCenterY());
     }

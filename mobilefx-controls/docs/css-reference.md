@@ -42,9 +42,9 @@ The library's own CSS properties, 33 of them, and the classes that take them.
 | `-mobile-width` | `selected` | no | CalendarDatePickerSkin, DropDownChoiceBoxSkin, ScrollingComboBoxSkin |
 | `-mobile-year-picker` | `wheels` | no | CalendarViewSkin |
 
-## Colour tokens
+## Color tokens
 
-The looked-up colours the themes declare, where each theme declares one first, on the root or on the control that uses it.
+The looked-up colors the themes declare, where each theme declares one first, on the root or on the control that uses it.
 
 | Token | Declared on | Themes |
 |---|---|---|
@@ -94,6 +94,7 @@ The looked-up colours the themes declare, where each theme declares one first, o
 | `-color-base-8` | `.root` | android, ios |
 | `-color-base-9` | `.root` | android, ios |
 | `-color-bg-default` | `.root` | android, ios |
+| `-color-bg-fade` | `.root` | ios |
 | `-color-bg-hover` | `.root` | android, ios |
 | `-color-bg-hover-raised` | `.root` | android, ios |
 | `-color-bg-inset` | `.root` | android, ios |
@@ -101,6 +102,7 @@ The looked-up colours the themes declare, where each theme declares one first, o
 | `-color-bg-pressed` | `.root` | android, ios |
 | `-color-bg-selected` | `.root` | android, ios |
 | `-color-bg-subtle` | `.root` | android, ios |
+| `-color-bg-subtle-fade` | `.root` | ios |
 | `-color-border-default` | `.root` | android, ios |
 | `-color-border-muted` | `.root` | android, ios |
 | `-color-border-subtle` | `.root` | android, ios |
@@ -275,10 +277,13 @@ The looked-up colours the themes declare, where each theme declares one first, o
 | `-color-segment-bg` | `.segmented-control` | android, ios |
 | `-color-segment-bg-selected` | `.segmented-control` | android, ios |
 | `-color-segment-border` | `.segmented-control` | android, ios |
+| `-color-segment-border-disabled` | `.root` | android |
 | `-color-segment-border-selected` | `.segmented-control` | android, ios |
 | `-color-segment-fg` | `.segmented-control` | android, ios |
+| `-color-segment-fg-disabled` | `.root` | android |
 | `-color-segment-fg-hover` | `.segmented-control` | android, ios |
 | `-color-segment-fg-selected` | `.segmented-control` | android, ios |
+| `-color-segment-outline` | `.segmented-control` | android, ios |
 | `-color-segment-separator` | `.segmented-control` | android, ios |
 | `-color-separator` | `.separator` | android, ios |
 | `-color-shadow-default` | `.root` | android, ios |

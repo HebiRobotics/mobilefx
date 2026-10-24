@@ -28,7 +28,7 @@ import java.util.List;
  * The dial ("face") of a {@link ClockDial} with its numbers ("number") on a ring, Compose's 101 of 256 dp from the
  * middle, the hours 12 to 23 of a 24 hour clock on the inner ring at 69 of 256, and the selector over them: the track
  * ("track") from the dot in the middle ("center") to the handle ("handle"), where the numbers show in the handle's
- * text colour ("selected-numbers"). The hours and the minutes cross-fade, the selector springs to the picked value
+ * text color ("selected-numbers"). The hours and the minutes cross-fade, the selector springs to the picked value
  * and follows a dragging finger, without a tick for the values it passes, as Compose's.
  *
  * @author Florian Enner
@@ -146,7 +146,7 @@ class ClockDialSkin extends MotionSkin<ClockDial> {
         layoutHand();
     }
 
-    // CircularLayout: the numbers from 12 o'clock on, clockwise, centred on the ring
+    // CircularLayout: the numbers from 12 o'clock on, clockwise, centered on the ring
     private void place(Label number, double radius, int index, int count) {
         double angle = 2 * Math.PI * index / count;
         double numberWidth = Math.max(number.minWidth(-1), number.prefWidth(-1));
@@ -308,7 +308,7 @@ class ClockDialSkin extends MotionSkin<ClockDial> {
         }
     }
 
-    // The numbers of the hours or the minutes, and their copies in the handle's colour, clipped to the handle
+    // The numbers of the hours or the minutes, and their copies in the handle's color, clipped to the handle
     private class Face {
 
         Face(boolean hours) {

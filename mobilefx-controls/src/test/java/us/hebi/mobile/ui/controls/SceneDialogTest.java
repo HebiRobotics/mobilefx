@@ -98,6 +98,23 @@ public class SceneDialogTest {
     }
 
     @TestFx
+    public void showingUntilItStartsToLeave() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var shell = new Shell();
+            var scene = new Scene(new MobileRoot(shell), 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            var dialog = SceneDialog.message("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
+            assertFalse(dialog.isShowing());
+
+            dialog.show(shell, null);
+            assertTrue(dialog.isShowing());
+            dialog.close(ButtonType.OK);
+            assertNotNull(dialog.getParent(), "still fading out");
+            assertFalse(dialog.isShowing());
+        });
+    }
+
+    @TestFx
     public void promptConfirmAndChoiceCallBackOnlyWithAResult() throws Exception {
         FxPlatform.runAndWait(() -> {
             var shell = new Shell();
@@ -626,11 +643,11 @@ public class SceneDialogTest {
             scene.getPreferences().setReducedMotion(true);
             var discard = new ButtonType("Discard", ButtonBar.ButtonData.NO);
             var keep = new ButtonType("Keep", ButtonBar.ButtonData.NO);
-            assertEquals(ButtonType.CANCEL, cancelled(shell, ButtonType.YES, ButtonType.NO, ButtonType.CANCEL), "Cancel before No");
-            assertEquals(ButtonType.CANCEL, cancelled(shell, ButtonType.CANCEL, ButtonType.NO, ButtonType.YES), "in any order");
-            assertEquals(ButtonType.NO, cancelled(shell, ButtonType.YES, ButtonType.NO), "No without a Cancel");
-            assertEquals(keep, cancelled(shell, ButtonType.YES, discard, keep), "the last of two like No");
-            assertNull(cancelled(shell, ButtonType.OK), "none");
+            assertEquals(ButtonType.CANCEL, canceled(shell, ButtonType.YES, ButtonType.NO, ButtonType.CANCEL), "Cancel before No");
+            assertEquals(ButtonType.CANCEL, canceled(shell, ButtonType.CANCEL, ButtonType.NO, ButtonType.YES), "in any order");
+            assertEquals(ButtonType.NO, canceled(shell, ButtonType.YES, ButtonType.NO), "No without a Cancel");
+            assertEquals(keep, canceled(shell, ButtonType.YES, discard, keep), "the last of two like No");
+            assertNull(canceled(shell, ButtonType.OK), "none");
         });
     }
 
@@ -1009,7 +1026,7 @@ public class SceneDialogTest {
     }
 
     // what back closes a SceneDialog with these buttons with, which is what JavaFX closes a Dialog's window with
-    private static ButtonType cancelled(Shell shell, ButtonType... buttons) {
+    private static ButtonType canceled(Shell shell, ButtonType... buttons) {
         var results = new ArrayList<ButtonType>();
         SceneDialog.message(null, "Save?", buttons).show(shell, results::add);
         assertTrue(shell.back());

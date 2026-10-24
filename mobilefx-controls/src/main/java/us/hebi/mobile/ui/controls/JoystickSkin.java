@@ -115,8 +115,8 @@ public class JoystickSkin extends MotionSkin<Joystick> {
     protected void layoutChildren(double x, double y, double width, double height) {
         area.resizeRelocate(0, 0, getSkinnable().getWidth(), getSkinnable().getHeight());
         if (!getSkinnable().isDynamic()) {
-            centreX = x + width / 2;
-            centreY = y + height / 2;
+            centerX = x + width / 2;
+            centerY = y + height / 2;
         }
         base.resize(snapSizeX(Skins.width(base)), snapSizeY(Skins.height(base)));
         thumb.resize(snapSizeX(Skins.width(thumb)), snapSizeY(Skins.height(thumb)));
@@ -125,7 +125,7 @@ public class JoystickSkin extends MotionSkin<Joystick> {
 
     // without a layout, which a press or a lift would wait a pulse for
     private void placeParts() {
-        base.relocate(snapPositionX(centreX - base.getWidth() / 2), snapPositionY(centreY - base.getHeight() / 2));
+        base.relocate(snapPositionX(centerX - base.getWidth() / 2), snapPositionY(centerY - base.getHeight() / 2));
         placeThumb();
         boolean shown = !getSkinnable().isDynamic() || drag.isActive();
         base.setVisible(shown);
@@ -134,8 +134,8 @@ public class JoystickSkin extends MotionSkin<Joystick> {
 
     private void placeThumb() {
         double factor = back.get();
-        thumb.relocate(snapPositionX(centreX + offsetX * factor - thumb.getWidth() / 2),
-                snapPositionY(centreY + offsetY * factor - thumb.getHeight() / 2));
+        thumb.relocate(snapPositionX(centerX + offsetX * factor - thumb.getWidth() / 2),
+                snapPositionY(centerY + offsetY * factor - thumb.getHeight() / 2));
     }
 
     // a dynamic stick under the finger, as far inside the control as its base fits
@@ -148,8 +148,8 @@ public class JoystickSkin extends MotionSkin<Joystick> {
             var insets = stick.getInsets();
             double halfWidth = Skins.width(base) / 2;
             double halfHeight = Skins.height(base) / 2;
-            centreX = clampInside(local.getX(), insets.getLeft() + halfWidth, stick.getWidth() - insets.getRight() - halfWidth);
-            centreY = clampInside(local.getY(), insets.getTop() + halfHeight, stick.getHeight() - insets.getBottom() - halfHeight);
+            centerX = clampInside(local.getX(), insets.getLeft() + halfWidth, stick.getWidth() - insets.getRight() - halfWidth);
+            centerY = clampInside(local.getY(), insets.getTop() + halfHeight, stick.getHeight() - insets.getBottom() - halfHeight);
         }
         insideDeadZone = true;
         atRim = false;
@@ -166,8 +166,8 @@ public class JoystickSkin extends MotionSkin<Joystick> {
         if (!drag.isActive() || stick.isDisabled()) {
             return;
         }
-        double dx = stick.getAxis() == Joystick.Axis.VERTICAL ? 0 : local.getX() - centreX;
-        double dy = stick.getAxis() == Joystick.Axis.HORIZONTAL ? 0 : local.getY() - centreY;
+        double dx = stick.getAxis() == Joystick.Axis.VERTICAL ? 0 : local.getX() - centerX;
+        double dy = stick.getAxis() == Joystick.Axis.HORIZONTAL ? 0 : local.getY() - centerY;
         double reach = reach();
         double distance = Math.hypot(dx, dy);
         if (distance > reach) {
@@ -231,8 +231,8 @@ public class JoystickSkin extends MotionSkin<Joystick> {
     // of the thumb at the press, lifted it springs back to the middle from where it was
     private final Value back = value(Motion.JOYSTICK, Motion.MEDIUM, Motion.STANDARD, Motion.Token.FAST_SPATIAL, PRECISION,
             factor -> placeThumb());
-    private double centreX;
-    private double centreY;
+    private double centerX;
+    private double centerY;
     // [px] of the thumb's middle from the base's
     private double offsetX;
     private double offsetY;

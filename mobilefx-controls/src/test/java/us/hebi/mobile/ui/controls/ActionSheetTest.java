@@ -409,7 +409,7 @@ public class ActionSheetTest {
         MobileRoot.of(shell).layout();
     }
 
-    // a 40 x 40 button centred at x, y
+    // a 40 x 40 button centered at x, y
     private static Region source(Shell shell, double x, double y) {
         var source = new Region();
         source.setManaged(false);

@@ -85,7 +85,7 @@ static UIViewController *frontViewController(void) {
     NSMutableSet<NSString *> *names = [NSMutableSet set];
     void *thread = mobile_platform_thread();
     for (NSURL *url in urls) {
-        // the types only grey out what the system knows is another kind of file
+        // the types only gray out what the system knows is another kind of file
         if (self.extensions.count > 0 && ![self.extensions containsObject:url.pathExtension.lowercaseString]) {
             NSLog(@"mobile-files: skipped %@", url.lastPathComponent);
             [files removeItemAtURL:url error:nil];

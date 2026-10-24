@@ -1,7 +1,7 @@
 // Joystick: GCVirtualController's thumbstick on iOS, a translucent base with a thumb disc of half its size, no text;
-// Android has none and gets the same anatomy in Material 3's colours. The base has a hairline ring so it shows on a
+// Android has none and gets the same anatomy in Material 3's colors. The base has a hairline ring so it shows on a
 // card, an axis lock makes it a pill the thumb slides in, and a held stick fills the base one step stronger and grows
-// its thumb. .on-media is for a stick over a camera view, .small and .large for other sizes. The colours are
+// its thumb. .on-media is for a stick over a camera view, .small and .large for other sizes. The colors are
 // -color-joystick-base, -color-joystick-base-active, -color-joystick-ring and -color-joystick-thumb. Not measured.
 @use "shape";
 

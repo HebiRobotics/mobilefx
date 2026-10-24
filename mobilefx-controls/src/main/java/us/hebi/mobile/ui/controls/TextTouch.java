@@ -42,7 +42,7 @@ import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 /**
- * The phones' touch editing over the stock behaviour of a text skin. A tap places the caret, on iOS at the start
+ * The phones' touch editing over the stock behavior of a text skin. A tap places the caret, on iOS at the start
  * or the end of the word as UIKit does. A long press moves the caret under the finger on iOS, unless it rests near
  * the caret, and on Android selects the word there or puts the caret on the empty space after the text. A double
  * tap selects the word, and dragging its second tap extends the selection word by word. A triple tap selects the
@@ -52,7 +52,7 @@ import java.util.function.LongSupplier;
  * {@link TextMenu} comes up when the finger lifts, on iOS from a long press only where that left the caret in its
  * place, and for a tap on the caret. It goes with typing, a scroll (on Android while the text moves), a tap elsewhere
  * and the loss of the focus. A drag past the edge of the text scrolls it. A finger focuses a field when it lifts as a
- * tap, where the stock behaviour does at the press, so a scroll that starts on a field leaves the keyboard down. iOS's
+ * tap, where the stock behavior does at the press, so a scroll that starts on a field leaves the keyboard down. iOS's
  * glass turns a long press into a right press and leaves out the release, so the touch's release ends a gesture too.
  *
  * @author Florian Enner
@@ -88,12 +88,12 @@ final class TextTouch {
             node.addEventHandler(MouseEvent.MOUSE_RELEASED, onTappedBelow);
             below.add(node);
         }
-        // an area's content in its scroll pane, where its behaviour takes the mouse
+        // an area's content in its scroll pane, where its behavior takes the mouse
         areaContent = below.stream().filter(ScrollPane.class::isInstance).map(pane -> ((ScrollPane) pane).getContent())
                 .findFirst().orElse(null);
         if (areaContent != null) {
-            areaContent.addEventFilter(MouseEvent.MOUSE_PRESSED, onKeptFromBehaviour);
-            areaContent.addEventFilter(MouseEvent.MOUSE_DRAGGED, onKeptFromBehaviour);
+            areaContent.addEventFilter(MouseEvent.MOUSE_PRESSED, onKeptFromBehavior);
+            areaContent.addEventFilter(MouseEvent.MOUSE_DRAGGED, onKeptFromBehavior);
         }
         control.addEventFilter(TouchEvent.TOUCH_RELEASED, onLifted);
         control.addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, onMenuRequested);
@@ -169,8 +169,8 @@ final class TextTouch {
             node.removeEventHandler(MouseEvent.MOUSE_RELEASED, onTappedBelow);
         }
         if (areaContent != null) {
-            areaContent.removeEventFilter(MouseEvent.MOUSE_PRESSED, onKeptFromBehaviour);
-            areaContent.removeEventFilter(MouseEvent.MOUSE_DRAGGED, onKeptFromBehaviour);
+            areaContent.removeEventFilter(MouseEvent.MOUSE_PRESSED, onKeptFromBehavior);
+            areaContent.removeEventFilter(MouseEvent.MOUSE_DRAGGED, onKeptFromBehavior);
         }
         control.removeEventFilter(TouchEvent.TOUCH_RELEASED, onLifted);
         control.removeEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, onMenuRequested);
@@ -210,7 +210,7 @@ final class TextTouch {
 
     private void pressed(MouseEvent event) {
         if (event.getButton() != MouseButton.PRIMARY) {
-            // iOS's right press of a long press, which the behaviour would take for a click
+            // iOS's right press of a long press, which the behavior would take for a click
             if (mode != Mode.NONE) {
                 event.consume();
             }
@@ -252,9 +252,9 @@ final class TextTouch {
         wasFocused = control.isFocused();
         caretBefore = control.getCaretPosition();
         hadRange = control.getSelection().getLength() > 0;
-        // The behaviour focuses the control at the press, also at one that goes on to scroll the page. A finger's
+        // The behavior focuses the control at the press, also at one that goes on to scroll the page. A finger's
         // press is kept from it, the tap focuses. An area's own scroll pane needs the press, its content below
-        // the pane keeps it from the behaviour there.
+        // the pane keeps it from the behavior there.
         unfocused = event.isSynthesized() && !wasFocused;
         if (unfocused && !(control instanceof TextArea)) {
             event.consume();
@@ -271,7 +271,7 @@ final class TextTouch {
     }
 
     private void dragged(MouseEvent event) {
-        // without its press the behaviour would select with them
+        // without its press the behavior would select with them
         if (unfocused && !(control instanceof TextArea)) {
             event.consume();
         }
@@ -284,7 +284,7 @@ final class TextTouch {
             dragWords();
         }
         if (mode == Mode.PRESSED) {
-            // scrolling or the behaviour's own drag
+            // scrolling or the behavior's own drag
             if (beyondSlop) {
                 longPress.stop();
                 mode = Mode.NONE;
@@ -312,7 +312,7 @@ final class TextTouch {
             event.consume();
             takeClick();
         } else if (taken && areaContent == null) {
-            // an area's own scroll pane below still needs it, and its behaviour leaves the selection
+            // an area's own scroll pane below still needs it, and its behavior leaves the selection
             event.consume();
         } else if (mode == Mode.LONG_PRESS || mode == Mode.WORDS || mode == Mode.HANDLE) {
             event.consume();
@@ -340,7 +340,7 @@ final class TextTouch {
 
     private int ownTaps(long now) {
         double slop = isMaterial() ? Gestures.TOUCH_SLOP : DOUBLE_TAP_SLOP;
-        boolean next = lastTap != null && now - lastTapNanos < DOUBLE_TAP_NANOS && lastTap.distance(start) < slop;
+        boolean next = lastTap != null && now - lastTapNanos < Gestures.DOUBLE_TAP_NANOS && lastTap.distance(start) < slop;
         return next ? Math.min(3, taps + 1) : 1;
     }
 
@@ -373,8 +373,8 @@ final class TextTouch {
         }
     }
 
-    // After the behaviour placed the caret, which it does on the release with INPUT_TOUCH: on the control, or on the
-    // node below it that consumed the release, as TextAreaSkin's content does after its behaviour
+    // After the behavior placed the caret, which it does on the release with INPUT_TOUCH: on the control, or on the
+    // node below it that consumed the release, as TextAreaSkin's content does after its behavior
     private void tapped(MouseEvent event) {
         boolean focuses = unfocused;
         unfocused = false;
@@ -382,7 +382,7 @@ final class TextTouch {
             return;
         }
         tap = false;
-        // what the behaviour does at the press and release of a tap that it sees
+        // what the behavior does at the press and release of a tap that it sees
         if (focuses) {
             control.requestFocus();
             control.positionCaret(index(local(event)));
@@ -407,7 +407,7 @@ final class TextTouch {
         } else if (wasFocused && !hadRange && !menuWasShowing && control.getCaretPosition() == caretBefore) {
             // A tap on the caret, unless a second one makes it a double tap for the word: UIKit's bar comes about
             // 0.45 s after the finger went down (part 28)
-            caretMenu.start(Duration.millis(DOUBLE_TAP_NANOS / 1e6));
+            caretMenu.start(Duration.millis(Gestures.DOUBLE_TAP_NANOS / 1e6));
         }
     }
 
@@ -749,12 +749,7 @@ final class TextTouch {
 
     // a scroller or the edge swipe under the finger lets go of it
     private void cancelOthers() {
-        canceling = true;
-        try {
-            Event.fireEvent(pressTarget, new Event(Gestures.CANCELED));
-        } finally {
-            canceling = false;
-        }
+        Gestures.cancel(this, pressTarget);
     }
 
     // the stock menu of a right press, and of iOS's long press, is this one
@@ -835,10 +830,10 @@ final class TextTouch {
         }
     }
 
-    // another gesture took the finger, e.g. the edge swipe back or the page's scroll, whose release the behaviour
+    // another gesture took the finger, e.g. the edge swipe back or the page's scroll, whose release the behavior
     // would take for a tap that puts the caret there (F.3 on iOS: native keeps the selection)
     private void canceled() {
-        if (!canceling) {
+        if (!Gestures.isCanceling(this)) {
             taken = mode != Mode.NONE;
             stop();
             mode = Mode.NONE;
@@ -913,19 +908,18 @@ final class TextTouch {
     private boolean moved;
     // a finger's press, synthesized from its touch, and not a mouse's
     private boolean byFinger;
-    // a finger's press on the control without the focus, which the behaviour has not seen
+    // a finger's press on the control without the focus, which the behavior has not seen
     private boolean unfocused;
     private boolean wasFocused;
     private int caretBefore;
     private boolean hadRange;
     private boolean menuWasShowing;
-    // a gesture that ended with the touch, whose late mouse release the behaviour would take for a tap
+    // a gesture that ended with the touch, whose late mouse release the behavior would take for a tap
     private boolean liftedByTouch;
     // a press that another gesture took, see canceled
     private boolean taken;
     // the one whose next click is taken
     private Window clickWindow;
-    private boolean canceling;
     // a finger's press as the second or the third tap in a row
     private boolean secondTap;
     private boolean thirdTap;
@@ -934,7 +928,7 @@ final class TextTouch {
     // the held or twice tapped word, which stays selected
     private int wordStart;
     private int wordEnd;
-    // a release that ended a press as a tap, for tapped() after the behaviour, and which one it was in a row of up to three
+    // a release that ended a press as a tap, for tapped() after the behavior, and which one it was in a row of up to three
     private boolean tap;
     private int taps;
     private Point2D lastTap;
@@ -957,7 +951,7 @@ final class TextTouch {
         }
     };
     // an area's press and drags while unfocused, on its content after its scroll pane saw them
-    private final EventHandler<MouseEvent> onKeptFromBehaviour = event -> {
+    private final EventHandler<MouseEvent> onKeptFromBehavior = event -> {
         if (unfocused) {
             event.consume();
         }
@@ -978,8 +972,7 @@ final class TextTouch {
     // a pause past a frame, not measured
     private static final Duration IOS_MENU_REST = Duration.millis(50);
     private static final Duration EDGE_SCROLL_STEP = Duration.millis(50);
-    // Android's double tap timeout, about UIKit's, and our own radius between the taps on iOS, not measured
-    private static final long DOUBLE_TAP_NANOS = 300_000_000L;
+    // Our own radius between the taps on iOS, not measured
     private static final double DOUBLE_TAP_SLOP = 32;
     // [px] how far from the caret a held finger leaves it in its place: between 39 and 43 pt on iOS 27, sideways on
     // the caret's line, a radius is not measured

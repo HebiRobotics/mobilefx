@@ -1,6 +1,6 @@
 // OneTimeCodeField, one set of rules: $box-width by $box-height boxes $gap apart, filled in -color-code-box-bg inside a
 // $border-width outline in -color-code-box-border, the box the next digit goes into outlined $current-border-width in
-// the accent with the caret in it, all outlines in the danger colour while :invalid. The field over the boxes, which
+// the accent with the caret in it, all outlines in the danger color while :invalid. The field over the boxes, which
 // takes the typing, draws nothing.
 @use "shape";
 

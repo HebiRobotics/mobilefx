@@ -5,9 +5,9 @@
 @use "type" as *;
 @use "controls";
 
-$platform: ios !default;
+@use "platform";
 
-$ios: $platform == ios;
+$ios: platform.$ios;
 $height-one: 44px !default;
 $height-two: 60px !default;
 $height-three: 76px !default;
@@ -43,7 +43,7 @@ $group-row-bg: -color-bg-default !default;
 $group-spacing: 24px !default;
 // the corners all round of a pressed or selected row, none to keep its corners by place
 $group-pressed-radius: null !default;
-// the header's colour and the air between it and its rows
+// the header's color and the air between it and its rows
 $group-header-color: -color-fg-muted !default;
 $group-header-gap: 10px !default;
 // the background of a page of groups, the style class grouped on its content, which a theme without it leaves alone
@@ -125,7 +125,7 @@ $grouped-bg: null !default;
     @if $ios {
       visibility: hidden;
     }
-    // Material 3's pressed state layer of 10 % in the text's colour
+    // Material 3's pressed state layer of 10 % in the text's color
     -fx-opacity: 0;
 
     &:showing {
@@ -160,7 +160,7 @@ $grouped-bg: null !default;
   }
 }
 
-// the header of a section in a plain UITableView, Headline in the secondary label colour at the rows' margin, and
+// the header of a section in a plain UITableView, Headline in the secondary label color at the rows' margin, and
 // Material's list subheader in Title Small
 @if $header-height {
   .list-header {
@@ -231,6 +231,19 @@ $grouped-bg: null !default;
       }
     }
   }
+
+  // rows that touch draw one card, and only a press or a selection fills a row; null, since NGRegion fills a
+  // transparent background too
+  @if $group-inner-radius == 0 and $group-gap == 0 {
+    > .rows {
+      -fx-background-color: $group-row-bg;
+      -fx-background-radius: $group-radius;
+
+      > .list-item {
+        -fx-background-color: #{"null"};
+      }
+    }
+  }
 }
 
 @if $grouped-bg {
@@ -241,7 +254,7 @@ $grouped-bg: null !default;
 
 // a press shows at once and fades after the release, so a quick tap stays visible
 .list-item {
-  transition: -fx-background-color if($ios, $release, 200ms ease-out);
+  transition: -fx-background-color if($ios, $release, controls.$motion-medium ease-out);
 }
 
 .list-item:active {
@@ -253,7 +266,7 @@ $grouped-bg: null !default;
 // 97b0679, 2026-09-14), also with the Views scheme, which has no such item
 @if $group-pressed-radius {
   .list-group > .rows > .list-item {
-    transition: -fx-background-color 200ms ease-out, -fx-background-radius controls.$spatial-fast-standard;
+    transition: -fx-background-color controls.$motion-medium ease-out, -fx-background-radius controls.$spatial-fast-standard;
   }
 
   .list-group > .rows > .list-item:active {
@@ -261,7 +274,7 @@ $grouped-bg: null !default;
   }
 
   .root:motion-expressive .list-group > .rows > .list-item {
-    transition: -fx-background-color 200ms ease-out, -fx-background-radius controls.$spatial-fast-expressive;
+    transition: -fx-background-color controls.$motion-medium ease-out, -fx-background-radius controls.$spatial-fast-expressive;
   }
 
   .root:motion-expressive .list-group > .rows > .list-item:active {

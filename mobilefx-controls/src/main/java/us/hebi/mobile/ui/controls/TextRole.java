@@ -9,7 +9,7 @@ import java.util.Objects;
  * The role a text plays, with its size at the platform's default text size as in the themes' _type.scss
  * (iOS Dynamic Type at Large, Material 3's sp as px). The controls give their text the role's style class
  * "type-&lt;role&gt;", which {@link FontScaleSheet} sizes for the system's text size. The class sets the size
- * only, the colour and weight come from the control's own rules.
+ * only, the color and weight come from the control's own rules.
  *
  * @author Florian Enner
  * @since 15 Oct 2026

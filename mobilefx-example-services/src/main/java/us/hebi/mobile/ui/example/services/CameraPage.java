@@ -18,7 +18,7 @@ import java.util.function.Consumer;
 
 /**
  * mobile-camera: asks for the camera and the microphone, runs the camera with its preview on a
- * grey region of the page and records it into the temp directory's camera.mp4, with or without
+ * gray region of the page and records it into the temp directory's camera.mp4, with or without
  * audio, showing the count of frame times and the gap between the last two. The camera stops
  * and the file goes when the page leaves the scene.
  *
@@ -65,7 +65,7 @@ class CameraPage extends VBox {
         });
 
         placeholder.setMinHeight(240);
-        placeholder.setStyle("-fx-background-color: grey;");
+        placeholder.setStyle("-fx-background-color: gray;");
         placeholder.layoutBoundsProperty().addListener(observable -> placePreview());
         placeholder.localToSceneTransformProperty().addListener(observable -> placePreview());
 

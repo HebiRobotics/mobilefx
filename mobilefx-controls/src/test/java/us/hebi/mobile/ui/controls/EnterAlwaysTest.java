@@ -283,7 +283,7 @@ public class EnterAlwaysTest {
         return scrolling;
     }
 
-    // :scrolled for Material's container colour once the content is under the bar, pinned or not, also with the bar
+    // :scrolled for Material's container color once the content is under the bar, pinned or not, also with the bar
     // scrolled away
     @TestFx
     public void tellsScrolledUnder() {

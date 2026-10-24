@@ -6988,6 +6988,13 @@ Text {
 .list-group > .rows > .list-item:selected {
   -fx-background-color: -color-list-item-bg-selected;
 }
+.list-group > .rows {
+  -fx-background-color: -color-bg-default;
+  -fx-background-radius: 26px;
+}
+.list-group > .rows > .list-item {
+  -fx-background-color: null;
+}
 
 .grouped {
   -fx-background-color: -color-bg-subtle;

@@ -238,7 +238,7 @@ public class RippleButtonSkinTest {
         return root.snapshot(parameters, null).getPixelReader().getColor((int) bounds.getMinX() + 10, (int) bounds.getCenterY());
     }
 
-    // how much of the layer's colour the pressed fill took on, by the channel in which the two differ most
+    // how much of the layer's color the pressed fill took on, by the channel in which the two differ most
     private static double share(Color rest, Color pressed, Color layer) {
         double red = layer.getRed() - rest.getRed();
         double green = layer.getGreen() - rest.getGreen();

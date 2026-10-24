@@ -61,14 +61,14 @@ public class MobileFxApplicationTest {
         var backs = new ArrayList<String>();
         List<String> seen = onFx(() -> {
             var field = new TextField();
-            var cancelling = new TextField();
+            var canceling = new TextField();
             // e.g. a field whose formatter cancels the edit
-            cancelling.addEventHandler(KeyEvent.KEY_PRESSED, event -> {
+            canceling.addEventHandler(KeyEvent.KEY_PRESSED, event -> {
                 if (event.getCode() == KeyCode.ESCAPE) {
                     event.consume();
                 }
             });
-            var root = show(new VBox(field, cancelling));
+            var root = show(new VBox(field, canceling));
             MobileFxApplication.app = new MobileApplication() {
                 @Override
                 public void start(MobileRoot root) {
@@ -88,7 +88,7 @@ public class MobileFxApplicationTest {
             assertEquals(List.of("back"), backs, "from a field that leaves Escape alone");
             assertEquals(List.of(), reached, "not again by the root or the shell");
 
-            press(cancelling, KeyCode.ESCAPE);
+            press(canceling, KeyCode.ESCAPE);
             assertEquals(List.of("back"), backs, "the field took the press");
 
             press(field, KeyCode.A);

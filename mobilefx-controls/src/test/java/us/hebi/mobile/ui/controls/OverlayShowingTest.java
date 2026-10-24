@@ -52,7 +52,7 @@ public class OverlayShowingTest {
             });
             assertTrue(root.isOverlayShowing(), "dialog");
             dialog.cancel();
-            assertFalse(root.isOverlayShowing(), "dialog cancelled");
+            assertFalse(root.isOverlayShowing(), "dialog canceled");
 
             var popover = new Popover(new Label("Content"));
             popover.show(button);

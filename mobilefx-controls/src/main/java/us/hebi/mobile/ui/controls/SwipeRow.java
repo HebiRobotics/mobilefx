@@ -16,7 +16,6 @@ import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
-import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.event.EventTarget;
 import javafx.geometry.NodeOrientation;
@@ -26,7 +25,6 @@ import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -362,7 +360,9 @@ public class SwipeRow extends StackPane {
                 return;
             }
             tracking = true;
-            cancelPress(event.getTarget());
+            // What the finger went down on lets go of the press, as when a scroller takes the touch. A stock button moves
+            // along with the row and would fire at the lift, on iOS also from UIControl's band around it.
+            Gestures.cancelPress(this, event.getTarget(), this);
             // not before the actions show whole, e.g. three of them in a narrow row
             fullSwipeAt = Math.max(FULL_SWIPE * getWidth(), actionsWidth(false));
             leadingFullSwipeAt = Math.max(FULL_SWIPE * getWidth(), actionsWidth(true));
@@ -429,22 +429,6 @@ public class SwipeRow extends StackPane {
                 Math.max(-MAX_SETTLE_VELOCITY, Math.min(MAX_SETTLE_VELOCITY, velocity)));
     }
 
-    // What the finger went down on lets go of the press, as when a scroller takes the touch, see Scrolling. A stock
-    // button moves along with the row and would fire at the lift, on iOS also from UIControl's band around it.
-    private void cancelPress(EventTarget target) {
-        for (var node = target instanceof Node n ? n : null; node != null && node != this; node = node.getParent()) {
-            if (node instanceof ButtonBase button) {
-                button.disarm();
-            }
-        }
-        canceling = true;
-        try {
-            Event.fireEvent(target, new Event(Gestures.CANCELED));
-        } finally {
-            canceling = false;
-        }
-    }
-
     // a stock button stays pressed until the release and would arm again when the finger comes back over it
     private void entered(MouseEvent event) {
         if (tracking) {
@@ -453,7 +437,7 @@ public class SwipeRow extends StackPane {
     }
 
     private void canceled() {
-        if (canceling) {
+        if (Gestures.isCanceling(this)) {
             return;
         }
         startX = Double.NaN;
@@ -601,7 +585,6 @@ public class SwipeRow extends StackPane {
     // the rest of the touch that closed the row from elsewhere
     private boolean swallowing;
     private boolean tracking;
-    private boolean canceling;
     private boolean closing;
     // the side past the threshold of a full swipe, which is this far out [px]
     private HBox full;

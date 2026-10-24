@@ -4,9 +4,7 @@
 $radius-small: 6px !default;
 $radius-medium: 10px !default;
 $radius-large: 18px !default;
-// the steps Material 3 Expressive added around ours: 20 dp between medium and large, 32 and 48 dp above
-// large, which is Material's extra large. A platform without them repeats its nearest step.
+// the step Material 3 Expressive added around ours: 20 dp between medium and large.
+// A platform without it repeats its nearest step.
 $radius-medium-increased: $radius-medium !default;
-$radius-large-increased: $radius-large !default;
-$radius-extra-large: $radius-large !default;
 $radius-full: 999px !default;

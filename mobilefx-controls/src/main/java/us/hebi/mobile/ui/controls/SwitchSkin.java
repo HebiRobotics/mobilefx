@@ -155,17 +155,12 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
 
     // the knob has the finger, a scroller around the switch lets go of it and does not take it later
     private void cancelOthers(MouseEvent event) {
-        canceling = true;
-        try {
-            Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
-        } finally {
-            canceling = false;
-        }
+        Gestures.cancel(this, event.getTarget());
     }
 
     // another gesture took the finger over
     private void cancel(Event event) {
-        if (!canceling) {
+        if (!Gestures.isCanceling(this)) {
             getSkinnable().disarm();
         }
     }
@@ -209,7 +204,6 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
     private boolean dragging;
     // past the slop in any direction, no longer a tap
     private boolean moved;
-    private boolean canceling;
 
     // of the position from 0 to 1, about 0.05 px of the thumb's 20 px
     private static final double PRECISION = 0.0025;

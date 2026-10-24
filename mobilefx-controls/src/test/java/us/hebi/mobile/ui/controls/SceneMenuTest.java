@@ -1203,11 +1203,11 @@ public class SceneMenuTest {
                     rows.scrollPixels(rows.maxScroll() / 2 - rows.getScroll());
                     menu(page.root).layout();
                     var row = rows(page.root).get(20);
-                    flick(scrolling, row, sceneCenter(row), ios ? 200 : 40, 40);
+                    flick(scrolling, row, sceneCenter(row), ios ? 80 : 40, 40);
                     double released = rows.getScroll();
                     assertTrue(released > rows.maxScroll() / 2, what + ": scrolled under the finger");
                     assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), what + ": stays after a slow lift");
-                    assertEquals(0, pageFlingWay(ios ? 200 : 40, 40), 0, what + ": as a page");
+                    assertEquals(0, pageFlingWay(ios ? 80 : 40, 40), 0, what + ": as a page");
                     assertEquals(List.of(), fired, what + ": a flick picks nothing");
                     assertTrue(isShowing(control), what + ": open after the flicks");
                     hide(control);

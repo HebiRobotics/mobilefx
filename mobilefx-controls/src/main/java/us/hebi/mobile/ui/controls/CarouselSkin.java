@@ -12,13 +12,11 @@ import javafx.css.StyleableDoubleProperty;
 import javafx.css.StyleableProperty;
 import javafx.event.Event;
 import javafx.event.EventHandler;
-import javafx.event.EventTarget;
 import javafx.geometry.Orientation;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
-import javafx.scene.control.ButtonBase;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -307,7 +305,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
             tracking = false;
             if (wasTracking) {
                 event.consume();
-                disarm(event.getTarget());
+                Gestures.disarm(event.getTarget(), getSkinnable());
             }
             settle(wasTracking ? -finger.lift(nanoTime.getAsLong(), getMotion()) / stride : 0);
         }
@@ -334,8 +332,8 @@ public class CarouselSkin extends MotionSkin<Carousel> {
             }
             // The pressed node and a vertical scroller around it forget the press, before tracking as it passes
             // this filter too. This drag goes on to them, the next ones and the release are the carousel's.
-            Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
-            disarm(event.getTarget());
+            Gestures.cancel(this, event.getTarget());
+            Gestures.disarm(event.getTarget(), getSkinnable());
             tracking = true;
             pressX = sceneX;
             pressPosition = position;
@@ -345,15 +343,6 @@ public class CarouselSkin extends MotionSkin<Carousel> {
         finger.add(nanoTime.getAsLong(), sceneX);
         double next = pressPosition - (sceneX - pressX) / stride;
         show(getMotion() == Motion.Style.IOS && isAnimated() ? next : clamp(next));
-    }
-
-    // a stock button in an item knows no CANCELED and moves along under the finger, so it would stay armed
-    private void disarm(EventTarget target) {
-        for (var node = target instanceof Node n ? n : null; node != null && node != getSkinnable(); node = node.getParent()) {
-            if (node instanceof ButtonBase button) {
-                button.disarm();
-            }
-        }
     }
 
     private void handle(KeyEvent event) {
@@ -385,6 +374,9 @@ public class CarouselSkin extends MotionSkin<Carousel> {
     }
 
     private void canceled() {
+        if (Gestures.isCanceling(this)) {
+            return;
+        }
         pressX = Double.NaN;
         if (tracking) {
             tracking = false;
@@ -402,18 +394,7 @@ public class CarouselSkin extends MotionSkin<Carousel> {
             glide(velocity);
             return;
         }
-        double at = position;
-        double target;
-        if (getMotion() == Motion.Style.IOS) {
-            // a paged scroll view goes to the page before or after the finger, wherever its deceleration would stop
-            double projected = at + velocity * PAGING_DECELERATION_SECONDS;
-            target = Math.max(Math.floor(at), Math.min(Math.ceil(at), Math.round(projected)));
-        } else if (Math.abs(velocity * stride) > MIN_FLING) {
-            target = velocity > 0 ? Math.ceil(at) : Math.floor(at);
-        } else {
-            target = Math.round(at);
-        }
-        moveTo(target, velocity);
+        moveTo(Motion.pageTarget(getMotion(), position, velocity, stride, MIN_FLING), velocity);
     }
 
     /**
@@ -648,8 +629,6 @@ public class CarouselSkin extends MotionSkin<Carousel> {
     private double width;
     private double height;
 
-    // UIScrollView.DecelerationRate.fast, 0.99 per ms, which paging uses: a fling travels v * 0.99 / (1 - 0.99) ms
-    static final double PAGING_DECELERATION_SECONDS = 0.099;
     // [px/s] RecyclerView's minimum fling velocity, 50 dp/s, from which a contained carousel snaps on in its direction
     static final double MIN_FLING = 50;
     // CarouselSnapHelper's 100 ms per inch of 160 dp, and LinearSmoothScroller's time to decelerate over the way

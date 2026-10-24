@@ -68,7 +68,7 @@ public class AvatarTest {
                 assertTrue(initials(small).getFont().getSize() < initials(medium).getFont().getSize());
                 assertTrue(initials(medium).getFont().getSize() < initials(large).getFont().getSize());
                 assertEquals("AL", initials(medium).getText());
-                assertEquals(medium.getWidth(), initials(medium).getWidth(), "centred in the circle");
+                assertEquals(medium.getWidth(), initials(medium).getWidth(), "centered in the circle");
             });
         }
     }
@@ -125,7 +125,7 @@ public class AvatarTest {
                 assertEquals(fill(avatars.get(2)), fill(avatars.get(3)), on + " the same name, the same tone");
                 assertNotEquals(fill(avatars.get(2)), fill(avatars.get(4)), on);
                 assertNotEquals(fill(avatars.get(0)), fill(avatars.get(2)), on);
-                assertEquals(Color.web("#123456"), fill(avatars.get(5)), on + " the app's colour first");
+                assertEquals(Color.web("#123456"), fill(avatars.get(5)), on + " the app's color first");
 
                 avatars.get(2).setName("Grace Hopper");
                 avatars.get(2).applyCss();

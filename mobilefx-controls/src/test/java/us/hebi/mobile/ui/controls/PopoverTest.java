@@ -345,7 +345,7 @@ public class PopoverTest {
         return content;
     }
 
-    // a 40 x 40 button centred at x, y
+    // a 40 x 40 button centered at x, y
     private static Region anchor(StackPane layer, double x, double y) {
         var anchor = new Region();
         anchor.setManaged(false);

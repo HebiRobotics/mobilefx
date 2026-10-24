@@ -198,6 +198,25 @@ public class PhotoViewerTest {
         });
     }
 
+    // Compose's pager's 400 dp/s, a slower release short of the middle goes back
+    @TestFx
+    public void slowReleaseIsNoFling() {
+        FxPlatform.runAndWait(() -> {
+            var viewer = still(MobileOs.ANDROID);
+            long[] nanos = {0};
+            viewer.nanoTime = () -> nanos[0];
+            // 200 px/s
+            fire(viewer, MouseEvent.MOUSE_PRESSED, 300, 426);
+            for (int i = 1; i <= 10; i++) {
+                nanos[0] += 30_000_000;
+                fire(viewer, MouseEvent.MOUSE_DRAGGED, 300 - 6 * i, 426);
+            }
+            nanos[0] += 8_000_000;
+            fire(viewer, MouseEvent.MOUSE_RELEASED, 240, 426);
+            assertEquals(0, viewer.getIndex());
+        });
+    }
+
     @TestFx
     public void panHandsOverToThePager() {
         FxPlatform.runAndWait(() -> {

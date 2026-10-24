@@ -25,7 +25,7 @@ import java.util.List;
  * inside the field while it is empty and unfocused, otherwise shrunk to 12 of 16 dp on the outline,
  * whose line its background covers. It moves on FastSpatial as Compose's TextField with the standard and
  * expressive schemes, with the Views scheme on the emphasized curve in about 400 ms as Views' on the phones. The
- * caret is in the tint. A field with a label has the pseudo-class "labelled" and keeps the label's upper half
+ * caret is in the tint. A field with a label has the pseudo-class "labeled" and keeps the label's upper half
  * inside its bounds, -mobile-label-overhang above the outline, as Compose's topPaddingForLabelCutout.
  * -mobile-label-float-x is where the floated label's text starts in the field's parent, for a field whose outline
  * the parent draws: Compose slides the label from after a leading icon to the outline's start padding.
@@ -45,8 +45,8 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
         label.setMouseTransparent(true);
         getChildren().add(label);
         move.set(isFloating() ? 1 : 0);
-        updateLabelled();
-        registerInvalidationListener(control.promptTextProperty(), obs -> updateLabelled());
+        updateLabeled();
+        registerInvalidationListener(control.promptTextProperty(), obs -> updateLabeled());
         registerInvalidationListener(control.layoutXProperty(), obs -> showLabel());
         registerInvalidationListener(control.focusedProperty(), obs -> moveLabel());
         registerInvalidationListener(control.textProperty(), obs -> moveLabel());
@@ -81,7 +81,7 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
     }
 
     // CSS cannot see the prompt, a field without one is as tall as its outline
-    private void updateLabelled() {
+    private void updateLabeled() {
         String prompt = getSkinnable().getPromptText();
         getSkinnable().pseudoClassStateChanged(LABELLED, prompt != null && !prompt.isEmpty());
     }
@@ -171,7 +171,7 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
             return control.getSkin() instanceof MaterialTextFieldSkin skin ? skin.floatX : Skins.detached(this);
         }
     };
-    private static final PseudoClass LABELLED = PseudoClass.getPseudoClass("labelled");
+    private static final PseudoClass LABELLED = PseudoClass.getPseudoClass("labeled");
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {

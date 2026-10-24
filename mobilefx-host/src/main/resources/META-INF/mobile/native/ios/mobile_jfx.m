@@ -1,12 +1,19 @@
 // iOS window side of mobilefx-host, linked into the image: reports the safe area, the keyboard
 // and the touches of the window glass created, is the editor that the keyboard works on
-// and gives VoiceOver the elements of the scene. Everything runs on the main thread, which is the FX thread.
+// and gives VoiceOver the elements of the scene, and presents JavaFX's frames through Metal. Everything runs on the
+// main thread, which is the FX thread, except where a section says otherwise.
 
+#define GLES_SILENCE_DEPRECATION
 #import <UIKit/UIKit.h>
 #import <UIKit/UIGestureRecognizerSubclass.h>
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
+#import <IOSurface/IOSurfaceRef.h>
+#import <Metal/Metal.h>
 #import <OpenGLES/EAGL.h>
+#import <OpenGLES/EAGLIOSurface.h>
+#import <OpenGLES/ES2/gl.h>
+#import <OpenGLES/ES2/glext.h>
 #include <stdatomic.h>
 #include "mobile_platform.h"
 
@@ -112,8 +119,11 @@ static void watchSafeArea(void) {
 // there, which an iPad window resize (stagesToWindow) sets on the main thread, so one frame of a resize may be stretched
 static IMP glassBegin;
 
+static void metalBegin(UIView *view);
+
 static void beginOnRenderer(id view, SEL _cmd) {
     ((void (*)(id, SEL)) glassBegin)(view, @selector(_begin));
+    metalBegin(view);
 }
 
 __attribute__((constructor)) static void beginWithoutMainThread(void) {
@@ -175,6 +185,329 @@ static void repaintGlassViews(UIView *view) {
     for (UIView *subview in view.subviews) {
         repaintGlassViews(subview);
     }
+}
+
+/* Presenting through Metal */
+
+// A CAEAGLLayer gives an app no say over its drawables, and under load about half the frames waited a whole vsync
+// for the next one inside Core Animation, which held a 120 Hz screen at 80 fps. Prism still draws with ES2, but into
+// a texture on an IOSurface that takes the renderbuffer's place in glass's framebuffer. At each present the renderer
+// puts a fence after the frame and goes on, and a serial queue waits for the fence and has Metal blit the surface into
+// the next drawable of a CAMetalLayer. One surface keeps its content like the renderbuffer did, as Prism repaints only
+// the dirty part of a window, so the next begin waits for the blit of the last frame. Each GlassViewGL, one per
+// JavaFX window, has its own surface and layer, all drawn by Prism's one context. The layer is a sibling above the
+// view's in the GlassWindow: glass's view is a UIScrollView whose bounds follow its content offset, which would move
+// a sublayer with every drag. Begin and present run on the renderer's thread. MOBILE_JFX_EAGL=1 in the environment
+// keeps glass's own present, for comparisons
+static BOOL eaglOnly;
+static IMP eaglPresentRenderbuffer;
+static IMP glassLayoutSubviews;
+static IMP glassDidMoveToSuperview;
+static char surfaceKey;
+// made by the renderer at the first present
+static id<MTLDevice> metalDevice;
+static id<MTLCommandQueue> metalQueue;
+static dispatch_queue_t presenter;
+static EAGLContext *presenterContext; // of Prism's sharegroup, current only inside the presenter's blocks
+
+@interface MobileFxSurface : NSObject
+@property (atomic, strong) CAMetalLayer *layer; // placed on the main thread
+@end
+
+@implementation MobileFxSurface {
+@public
+    __weak UIView *view;
+    dispatch_semaphore_t blitted; // taken while the renderer may draw into the surface
+    // the renderer's
+    int width, height;
+    GLuint texture;
+    IOSurfaceRef surface;
+    id<MTLTexture> shared;
+    GLint renderBuffer; // glass's
+    BOOL attached, failed, asked, outstanding;
+}
+
+- (void)dealloc {
+    GLuint texture = self->texture;
+    IOSurfaceRef surface = self->surface;
+    if (texture != 0) {
+        dispatch_async(presenter, ^{
+            [EAGLContext setCurrentContext:presenterContext];
+            glDeleteTextures(1, &texture);
+            [EAGLContext setCurrentContext:nil];
+            CFRelease(surface);
+        });
+    }
+    CAMetalLayer *layer = self.layer;
+    if (layer != nil) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [layer removeFromSuperlayer];
+        });
+    }
+}
+
+@end
+
+// The renderer's surface between a begin and its present
+static MobileFxSurface *drawing;
+
+// On the main thread: the layer goes where the view is, without Core Animation's implicit animation. Bounds and
+// position, since the flip makes a frame undefined
+static void followView(MobileFxSurface *target) {
+    UIView *view = target->view;
+    CAMetalLayer *layer = target.layer;
+    if (view == nil || layer == nil) {
+        return;
+    }
+    CALayer *parent = view.superview.layer;
+    CGRect bounds = CGRectMake(0, 0, view.bounds.size.width, view.bounds.size.height);
+    if (layer.superlayer == parent && CGRectEqualToRect(layer.bounds, bounds)
+            && CGPointEqualToPoint(layer.position, view.center)) {
+        return;
+    }
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    if (parent == nil) {
+        [layer removeFromSuperlayer];
+    } else if (layer.superlayer != parent) {
+        [parent insertSublayer:layer above:view.layer];
+    }
+    layer.bounds = bounds;
+    layer.position = view.center;
+    [CATransaction commit];
+}
+
+static void placeLayer(MobileFxSurface *target) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIView *view = target->view;
+        if (view == nil) {
+            return;
+        }
+        CAMetalLayer *layer = [CAMetalLayer layer];
+        layer.device = metalDevice;
+        layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
+        layer.framebufferOnly = NO;
+        layer.opaque = view.layer.opaque;
+        layer.maximumDrawableCount = 3;
+        layer.contentsScale = view.layer.contentsScale;
+        // GL rows run bottom up
+        layer.affineTransform = CGAffineTransformMakeScale(1, -1);
+        target.layer = layer;
+        followView(target);
+    });
+}
+
+static void layoutWithLayer(UIView *view, SEL _cmd) {
+    ((void (*)(id, SEL)) glassLayoutSubviews)(view, _cmd);
+    MobileFxSurface *target = objc_getAssociatedObject(view, &surfaceKey);
+    if (target != nil) {
+        followView(target);
+    }
+}
+
+static void movedWithLayer(UIView *view, SEL _cmd) {
+    ((void (*)(id, SEL)) glassDidMoveToSuperview)(view, _cmd);
+    MobileFxSurface *target = objc_getAssociatedObject(view, &surfaceKey);
+    if (target != nil) {
+        followView(target);
+    }
+}
+
+// A surface of the renderbuffer's size, drawn into through glass's framebuffer, which is bound
+static BOOL makeSurface(MobileFxSurface *target, EAGLContext *context, int width, int height) {
+    if (target->texture != 0) {
+        glDeleteTextures(1, &target->texture);
+        CFRelease(target->surface);
+        target->texture = 0;
+        target->shared = nil;
+    }
+    NSDictionary *properties = @{
+        (id) kIOSurfaceWidth: @(width), (id) kIOSurfaceHeight: @(height), (id) kIOSurfaceBytesPerElement: @4,
+        (id) kIOSurfacePixelFormat: @((uint32_t) 'BGRA'),
+    };
+    target->surface = IOSurfaceCreate((__bridge CFDictionaryRef) properties);
+    if (target->surface == NULL) {
+        return NO;
+    }
+    GLint active, bound;
+    glGetIntegerv(GL_ACTIVE_TEXTURE, &active);
+    glActiveTexture(GL_TEXTURE0);
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &bound);
+    glGenTextures(1, &target->texture);
+    glBindTexture(GL_TEXTURE_2D, target->texture);
+    BOOL made = [context texImageIOSurface:target->surface target:GL_TEXTURE_2D internalFormat:GL_RGBA width:width
+                                    height:height format:GL_BGRA_EXT type:GL_UNSIGNED_BYTE plane:0];
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glBindTexture(GL_TEXTURE_2D, bound);
+    glActiveTexture(active);
+    MTLTextureDescriptor *descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+            width:width height:height mipmapped:NO];
+    descriptor.usage = MTLTextureUsageShaderRead;
+    target->shared = [metalDevice newTextureWithDescriptor:descriptor iosurface:target->surface plane:0];
+    target->width = width;
+    target->height = height;
+    return made && target->shared != nil;
+}
+
+// After glass's begin, which bound the view's framebuffer and sized its renderbuffer to the layer
+static void metalBegin(UIView *view) {
+    if (eaglOnly) {
+        return;
+    }
+    MobileFxSurface *target = objc_getAssociatedObject(view, &surfaceKey);
+    if (target == nil) {
+        target = [[MobileFxSurface alloc] init];
+        target->view = view;
+        target->blitted = dispatch_semaphore_create(1);
+        glGetIntegerv(GL_RENDERBUFFER_BINDING, &target->renderBuffer);
+        objc_setAssociatedObject(view, &surfaceKey, target, OBJC_ASSOCIATION_RETAIN);
+    }
+    drawing = target;
+    // with a time limit, in case a present never came
+    if (target->outstanding) {
+        target->outstanding = NO;
+        dispatch_semaphore_wait(target->blitted, dispatch_time(DISPATCH_TIME_NOW, 50 * NSEC_PER_MSEC));
+    }
+    if (!target->attached) {
+        return;
+    }
+    GLint width = 0, height = 0;
+    glGetRenderbufferParameteriv(GL_RENDERBUFFER, GL_RENDERBUFFER_WIDTH, &width);
+    glGetRenderbufferParameteriv(GL_RENDERBUFFER, GL_RENDERBUFFER_HEIGHT, &height);
+    if (width != target->width || height != target->height) {
+        // a resize repaints the whole window
+        if (makeSurface(target, EAGLContext.currentContext, width, height)) {
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target->texture, 0);
+        } else {
+            glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, target->renderBuffer);
+            target->attached = NO;
+            target->failed = YES;
+            CAMetalLayer *layer = target.layer;
+            target.layer = nil;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [layer removeFromSuperlayer];
+            });
+        }
+    }
+}
+
+// The first frame goes glass's way and is copied into the surface, the next ones are drawn there. The EAGL layer
+// below keeps that frame, so a window that is not opaque clears it
+static void attach(MobileFxSurface *target) {
+    dispatch_semaphore_wait(target->blitted, DISPATCH_TIME_FOREVER);
+    GLint active, bound;
+    glGetIntegerv(GL_ACTIVE_TEXTURE, &active);
+    glActiveTexture(GL_TEXTURE0);
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &bound);
+    glBindTexture(GL_TEXTURE_2D, target->texture);
+    glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, target->width, target->height);
+    glBindTexture(GL_TEXTURE_2D, bound);
+    glActiveTexture(active);
+    if (!target.layer.opaque) {
+        GLfloat color[4];
+        glGetFloatv(GL_COLOR_CLEAR_VALUE, color);
+        GLboolean scissor = glIsEnabled(GL_SCISSOR_TEST);
+        glDisable(GL_SCISSOR_TEST);
+        glClearColor(0, 0, 0, 0);
+        glClear(GL_COLOR_BUFFER_BIT);
+        ((BOOL (*)(id, SEL, NSUInteger)) eaglPresentRenderbuffer)(EAGLContext.currentContext,
+                @selector(presentRenderbuffer:), GL_RENDERBUFFER);
+        glClearColor(color[0], color[1], color[2], color[3]);
+        if (scissor) {
+            glEnable(GL_SCISSOR_TEST);
+        }
+    }
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target->texture, 0);
+    target->attached = YES;
+}
+
+static void blit(MobileFxSurface *target, GLsync fence, id<MTLTexture> shared, int width, int height) {
+    [EAGLContext setCurrentContext:presenterContext];
+    glClientWaitSyncAPPLE(fence, GL_SYNC_FLUSH_COMMANDS_BIT_APPLE, GL_TIMEOUT_IGNORED_APPLE);
+    glDeleteSyncAPPLE(fence);
+    [EAGLContext setCurrentContext:nil];
+    id<MTLCommandBuffer> commands = [metalQueue commandBuffer];
+    CAMetalLayer *layer = target.layer;
+    if (layer != nil) {
+        if (layer.drawableSize.width != width || layer.drawableSize.height != height) {
+            layer.drawableSize = CGSizeMake(width, height);
+        }
+        id<CAMetalDrawable> drawable = [layer nextDrawable];
+        if (drawable != nil) {
+            id<MTLBlitCommandEncoder> encoder = [commands blitCommandEncoder];
+            [encoder copyFromTexture:shared toTexture:drawable.texture];
+            [encoder endEncoding];
+            [commands presentDrawable:drawable];
+        }
+    }
+    dispatch_semaphore_t blitted = target->blitted;
+    [commands addCompletedHandler:^(id<MTLCommandBuffer> buffer) {
+        dispatch_semaphore_signal(blitted);
+    }];
+    [commands commit];
+}
+
+static BOOL presentThroughMetal(EAGLContext *context, SEL _cmd, NSUInteger renderBuffer) {
+    MobileFxSurface *target = drawing;
+    drawing = nil;
+    if (target == nil || target->failed) {
+        return ((BOOL (*)(id, SEL, NSUInteger)) eaglPresentRenderbuffer)(context, _cmd, renderBuffer);
+    }
+    if (!target->attached) {
+        if (!target->asked) {
+            target->asked = YES;
+            if (metalDevice == nil) {
+                metalDevice = MTLCreateSystemDefaultDevice();
+                metalQueue = [metalDevice newCommandQueue];
+                presenterContext = [[EAGLContext alloc] initWithAPI:context.API sharegroup:context.sharegroup];
+                presenter = dispatch_queue_create("mobile_jfx.present",
+                        dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0));
+            }
+            GLint width = 0, height = 0;
+            glGetRenderbufferParameteriv(GL_RENDERBUFFER, GL_RENDERBUFFER_WIDTH, &width);
+            glGetRenderbufferParameteriv(GL_RENDERBUFFER, GL_RENDERBUFFER_HEIGHT, &height);
+            if (metalDevice == nil || presenterContext == nil || width <= 0 || height <= 0
+                    || !makeSurface(target, context, width, height)) {
+                target->failed = YES;
+            } else {
+                placeLayer(target);
+            }
+        }
+        // glass's way until the layer is in place
+        BOOL presented = ((BOOL (*)(id, SEL, NSUInteger)) eaglPresentRenderbuffer)(context, _cmd, renderBuffer);
+        if (!target->failed && target.layer != nil) {
+            attach(target);
+        }
+        return presented;
+    }
+    GLsync fence = glFenceSyncAPPLE(GL_SYNC_GPU_COMMANDS_COMPLETE_APPLE, 0);
+    glFlush();
+    target->outstanding = YES;
+    id<MTLTexture> shared = target->shared;
+    int width = target->width, height = target->height;
+    dispatch_async(presenter, ^{
+        blit(target, fence, shared, width, height);
+    });
+    return YES;
+}
+
+__attribute__((constructor)) static void presentWithMetal(void) {
+    const char *eagl = getenv("MOBILE_JFX_EAGL");
+    eaglOnly = eagl != NULL && strcmp(eagl, "1") == 0;
+    Class view = objc_getClass("GlassViewGL");
+    Method present = class_getInstanceMethod(EAGLContext.class, @selector(presentRenderbuffer:));
+    Method layout = class_getInstanceMethod(view, @selector(layoutSubviews));
+    Method moved = class_getInstanceMethod(view, @selector(didMoveToSuperview));
+    if (eaglOnly || view == nil || present == NULL || layout == NULL || moved == NULL) {
+        eaglOnly = YES;
+        return;
+    }
+    glassLayoutSubviews = method_getImplementation(layout);
+    class_replaceMethod(view, @selector(layoutSubviews), (IMP) layoutWithLayer, method_getTypeEncoding(layout));
+    glassDidMoveToSuperview = method_getImplementation(moved);
+    class_replaceMethod(view, @selector(didMoveToSuperview), (IMP) movedWithLayer, method_getTypeEncoding(moved));
+    eaglPresentRenderbuffer = method_setImplementation(present, (IMP) presentThroughMetal);
 }
 
 /* Screen */
@@ -323,7 +656,7 @@ __attribute__((constructor)) static void openUrlWithScene(void) {
     }
 }
 
-// Glass lets go of the mouse for a cancelled touch as well
+// Glass lets go of the mouse for a canceled touch as well
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     UITouch *touch = finger;
     if (touch == nil || ![touches containsObject:touch]) {

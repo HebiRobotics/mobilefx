@@ -2,7 +2,7 @@
 // (Large) and Material 3 (sp as px), from Scope Mobile's _type.scss
 @use "sass:map";
 
-$platform: ios !default;
+@use "platform";
 // the Medium weight of labels: a family of its own on Android, as Roboto Medium, and JavaFX's bold of System on
 // iOS until a face of SF Medium is found that JavaFX resolves
 $medium-font-family: null !default;
@@ -55,7 +55,7 @@ $type-android: (
 );
 
 @function size($role) {
-  @return map.get(if($platform == android, $type-android, $type-ios), $role);
+  @return map.get(if(platform.$platform == android, $type-android, $type-ios), $role);
 }
 
 // The role's size, also for its style class type-<role>, which the controls give their text and MobileTheme's
@@ -72,7 +72,7 @@ $type-android: (
 }
 
 // every role once, also those no rule here uses, for an app's own text
-@each $role, $size in if($platform == android, $type-android, $type-ios) {
+@each $role, $size in if(platform.$platform == android, $type-android, $type-ios) {
   .type-#{$role} {
     -fx-font-size: $size;
   }

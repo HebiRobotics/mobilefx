@@ -173,7 +173,7 @@ public class IndicatorTabPaneSkinTest {
 
     // Compose's ScrollableTabRow scrolls the selected tab to the middle as far as the row goes, on DefaultSpatial
     @TestFx
-    public void androidScrollableRowCentresTheSelection() throws Exception {
+    public void androidScrollableRowCentersTheSelection() throws Exception {
         var tabs = manyTabs();
         show(MobileOs.ANDROID, true, tabs);
         FxPlatform.runAndWait(() -> {
@@ -372,7 +372,7 @@ public class IndicatorTabPaneSkinTest {
     }
 
     @TestFx
-    public void androidSwipeGoesToTheNeighbour() throws Exception {
+    public void androidSwipeGoesToTheNeighbor() throws Exception {
         var tabs = tabPane();
         show(MobileOs.ANDROID, true, tabs);
         var content = FxPlatform.runAndWait(() -> content(tabs));

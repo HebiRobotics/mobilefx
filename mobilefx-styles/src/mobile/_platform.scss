@@ -1,0 +1,5 @@
+// The platform of the theme, which ios.scss and android.scss set once for every partial that reads it
+$platform: ios !default;
+$ios: $platform == ios;
+// the minimum touch target, 44 pt on iOS and 48 dp on Android
+$min-target: 44px !default;

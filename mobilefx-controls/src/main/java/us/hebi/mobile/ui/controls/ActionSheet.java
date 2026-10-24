@@ -147,8 +147,8 @@ public class ActionSheet extends VBox {
     /**
      * Shows it without a source on the {@link MobileRoot} above the node, on iOS as the alert's card in the middle
      */
-    public void showCentered(Node on) {
-        Shell.showSheet(on, this, null);
+    public void showCentered(Node from) {
+        Shell.showSheet(from, this, null);
     }
 
     public void hide() {

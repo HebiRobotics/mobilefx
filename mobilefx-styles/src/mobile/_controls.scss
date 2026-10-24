@@ -7,11 +7,10 @@
 @use "shape";
 @use "components/button";
 
-$platform: ios !default;
+@use "platform";
 
-$ios: $platform == ios;
-// the minimum touch target, 44 pt on iOS and 48 dp on Android
-$min-target: 44px !default;
+$ios: platform.$ios;
+$min-target: platform.$min-target;
 // the top app bar's row and the space around its title
 $bar-height: 44px !default;
 $bar-title-padding: 0 8px !default;
@@ -23,7 +22,6 @@ $button-inset: math.div($min-target - $button-height, 2);
 // behind a selected icon button of the standard look, which Compose leaves without a container
 $icon-button-selected-bg: transparent !default;
 // the durations of Motion.java
-$motion-short: 100ms;
 $motion-medium: 200ms;
 // UIButton's highlight back after the release, Motion.BUTTON_RELEASE
 $button-release: 240ms cubic-bezier(0.41, 0.1, 0.58, 1.04) !default;
@@ -123,7 +121,7 @@ $outlined-field-height: 56px !default;
 // the DatePicker's field at least TextFieldDefaults.MinWidth, as the TimePicker's ($field-min-width of _time-dial)
 $date-field-min-width: 280px !default;
 $label-overhang: 0 !default;
-// its label's and outline's colour and the outline's width as the focus comes or goes, where no motion scheme sets them
+// its label's and outline's color and the outline's width as the focus comes or goes, where no motion scheme sets them
 $outlined-field-fade: 150ms !default;
 // an arrow button of a spinner, which a finger takes by the minimum target's height around it
 $spinner-button-width: 47px !default;
@@ -226,7 +224,7 @@ $badge-offset-y: 9px !default;
 // inherits only from the nearest styled ancestor, and every control is one, so a value on .root
 // never reaches the skins inside a scroll pane, a tab pane or the shell
 * {
-  -mobile-motion: $platform;
+  -mobile-motion: platform.$platform;
 }
 
 // Android's motion scheme for the skins, from MobileTheme's :motion-standard, :motion-expressive or :motion-views
@@ -452,7 +450,7 @@ $badge-offset-y: 9px !default;
     }
   }
 
-  // UIKit has no check box, a multi-select list's circle stands in: an empty grey ring, filled with the
+  // UIKit has no check box, a multi-select list's circle stands in: an empty gray ring, filled with the
   // tint and a white mark when selected
   .check-box {
     -fx-label-padding: 0 0 0 10px;
@@ -576,7 +574,7 @@ $badge-offset-y: 9px !default;
     -fx-background-radius: 0 0 cfg.$border-radius cfg.$border-radius;
   }
 
-  // UIStepper: minus and plus in the label colour on the gray fill, 94 x 32 pt with a separator, the value as
+  // UIStepper: minus and plus in the label color on the gray fill, 94 x 32 pt with a separator, the value as
   // plain text before it unless it can be typed, dimmed at a bound, without a focus ring
   .spinner {
     &, &:focused, &:contains-focus, &:focused:contains-focus {
@@ -642,7 +640,7 @@ $badge-offset-y: 9px !default;
     }
   }
 
-  // UIPageControl: a row of 8 pt dots in the label colour, the current one solid, the others at
+  // UIPageControl: a row of 8 pt dots in the label color, the current one solid, the others at
   // tertiaryLabel's 30 %, without arrows or page numbers
   .pagination {
     -fx-arrows-visible: false;
@@ -691,7 +689,7 @@ $badge-offset-y: 9px !default;
   }
 } @else {
   // the touch ripple of RippleButtonSkin and RippleToggleButtonSkin, Material 3's pressed state layer of
-  // 10 % in the label's colour
+  // 10 % in the label's color
   .button {
     -fx-skin: "us.hebi.mobile.ui.controls.RippleButtonSkin";
   }
@@ -773,7 +771,7 @@ $badge-offset-y: 9px !default;
       -fx-effect: null;
     }
 
-    // the value indicator of a discrete slider, 48 x 44 dp in inverse colours
+    // the value indicator of a discrete slider, 48 x 44 dp in inverse colors
     > .value-indicator {
       visibility: hidden;
       -fx-min-width: $value-indicator-width;
@@ -877,7 +875,7 @@ $badge-offset-y: 9px !default;
   }
 
   // MaterialTextFieldSkin's field with a label keeps the label's upper half inside it, the outline below that
-  .text-field:labelled, .password-field:labelled {
+  .text-field:labeled, .password-field:labeled {
     -mobile-label-overhang: $label-overhang;
     -fx-min-height: $outlined-field-height + $label-overhang;
     -fx-padding: (cfg.$padding-y + $label-overhang) cfg.$padding-x cfg.$padding-y cfg.$padding-x;
@@ -1008,7 +1006,7 @@ $badge-offset-y: 9px !default;
   -fx-stroke: -color-accent;
 }
 
-// the selected text keeps its colour over the translucent tint, with the handles of SelectionHandles in the tint
+// the selected text keeps its color over the translucent tint, with the handles of SelectionHandles in the tint
 // instead of the caret: UIKit's lollipops, Material's teardrops
 .text-input {
   -color-text-selection: -color-accent;
@@ -1438,7 +1436,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   @if not $ios {
-    // Material's container colour while the page is scrolled under the bar, surfaceContainer
+    // Material's container color while the page is scrolled under the bar, surfaceContainer
     &:scrolled {
       -fx-background-color: -color-bg-overlay;
     }
@@ -1890,7 +1888,7 @@ $ios-safe-area-bottom: 34px !default;
 
       // the box keeps the label's overhang, the field's top is the outline, and the label floats to the outline's
       // start past an icon or a prefix
-      &:slots > .text-field:labelled {
+      &:slots > .text-field:labeled {
         -mobile-label-overhang: 0;
         -mobile-label-float-x: $slot-outline-gap;
         -fx-min-height: $outlined-field-height;
@@ -1986,10 +1984,10 @@ $ios-safe-area-bottom: 34px !default;
     -fx-max-width: $switch-thumb-held-width;
   }
 } @else {
-  // MaterialSwitch: an outlined track with a 16 dp thumb in the outline colour, filled with the primary
-  // and a 24 dp thumb when on, both scaled from the 28 px thumb around the same centre. Every state has the
+  // MaterialSwitch: an outlined track with a 16 dp thumb in the outline color, filled with the primary
+  // and a 24 dp thumb when on, both scaled from the 28 px thumb around the same center. Every state has the
   // track's outline and fill and the thumb's state layer and handle: a transition fades fill by fill, and a
-  // track with one fill when on started the way there in its outline's colour all over
+  // track with one fill when on started the way there in its outline's color all over
   .toggle-button.switch {
     > .track {
       -fx-background-color: -color-border-default, -color-switch-track;
@@ -2107,7 +2105,7 @@ $ios-safe-area-bottom: 34px !default;
       }
     }
 
-    // greyed out, the hint stays readable as it says why
+    // grayed out, the hint stays readable as it says why
     &:disabled {
       .icon, .label {
         -fx-opacity: 0.4;
@@ -2223,7 +2221,7 @@ $ios-safe-area-bottom: 34px !default;
     transition: -fx-scale-x $switch-handle-grow linear, -fx-scale-y $switch-handle-grow linear;
   }
 
-  // CheckBox's fill, and its mark, which is hidden in the fill's colour. A press shows at once.
+  // CheckBox's fill, and its mark, which is hidden in the fill's color. A press shows at once.
   .check-box > .box, .check-box > .box > .mark {
     transition: -fx-background-color $check-box-fill linear;
   }
@@ -2261,7 +2259,7 @@ $ios-safe-area-bottom: 34px !default;
   // as specific as each other.
   @each $scheme, $spatial-fast in (standard: $spatial-fast-standard, expressive: $spatial-fast-expressive) {
     .root:motion-#{$scheme} {
-      // NavigationBar's indicator and TopAppBar's container colour
+      // NavigationBar's indicator and TopAppBar's container color
       .rail .tab .pill, .top-app-bar {
         transition: -fx-background-color $effects-default;
       }
@@ -2281,7 +2279,7 @@ $ios-safe-area-bottom: 34px !default;
         transition: all 0ms;
       }
 
-      // Compose's Switch changes its colours at once and its handle's size on FastSpatial, snapped while pressed
+      // Compose's Switch changes its colors at once and its handle's size on FastSpatial, snapped while pressed
       .toggle-button.switch > .track {
         transition: all 0ms;
       }
@@ -2309,13 +2307,13 @@ $ios-safe-area-bottom: 34px !default;
         transition: all 0ms;
       }
 
-      // RadioButton's colour on DefaultEffects and its dot's size on FastSpatial, after the fill as above
+      // RadioButton's color on DefaultEffects and its dot's size on FastSpatial, after the fill as above
       .radio-button:selected > .radio > .dot {
         transition: -fx-opacity $effects-default, -fx-scale-x $spatial-fast $radio-gap-delay,
             -fx-scale-y $spatial-fast $radio-gap-delay;
       }
 
-      // OutlinedTextField's colours on FastEffects and its outline's width on FastSpatial
+      // OutlinedTextField's colors on FastEffects and its outline's width on FastSpatial
       .text-field > .floating-label, .password-field > .floating-label {
         transition: -fx-text-fill $effects-fast;
       }

@@ -381,7 +381,7 @@ public class RootOverlaysTest {
                         alert.show(content, results::add);
                         layOut(root);
                         press(scene, alert.getChildren().getFirst(), 10);
-                        assertNull(alert.getParent(), "cancelled from the scrim");
+                        assertNull(alert.getParent(), "canceled from the scrim");
                         alert.show(content, results::add);
                         assertTrue(root.back());
                         assertEquals(List.of(ButtonType.OK, ButtonType.CANCEL, ButtonType.CANCEL), results);

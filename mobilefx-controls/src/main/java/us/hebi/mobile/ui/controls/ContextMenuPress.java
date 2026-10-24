@@ -1,10 +1,8 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.animation.PauseTransition;
-import javafx.event.Event;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
-import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Control;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -84,13 +82,7 @@ final class ContextMenuPress {
         if (control == null || control.getScene() == null || control.getContextMenu() == null) {
             return;
         }
-        // a stock button stays armed until the release, as in Scrolling.cancelPress
-        for (Node node = pressed; node != null && node != root; node = node.getParent()) {
-            if (node instanceof ButtonBase button) {
-                button.disarm();
-            }
-        }
-        Event.fireEvent(pressed, new Event(Gestures.CANCELED));
+        Gestures.cancelPress(this, pressed, root);
         shown = true;
         MobileTheme.haptic(MobileTheme.Haptic.LONG_PRESS);
         SceneMenu.show(control.getContextMenu(), control, start.getX(), start.getY());

@@ -61,7 +61,8 @@ public class Motion {
     /**
      * The phone's system, whose back gesture the shell follows whatever the theme: Android, otherwise
      * iOS, on the desktop the one {@link MobileOs#family} plays. Scrolling past an edge,
-     * swipe rows and the motion of the controls' look come from -mobile-motion ({@link Style}).
+     * swipe rows and the motion of the controls' look come from -mobile-motion ({@link Style}). Also the default of
+     * the themes' per-platform CSS properties in a scene without a theme.
      */
     static final boolean ANDROID = MobileOs.family() == MobileOs.ANDROID;
 
@@ -293,7 +294,7 @@ public class Motion {
     static final Interpolator IOS_MENU_CLOSING = Interpolator.SPLINE(0.4, 0, 1, 1);
     // UIKit's edit menu over a text fades in, 130 to 140 ms at 30 fps on iOS 27
     static final Duration IOS_TEXT_MENU_FADE = Duration.millis(130);
-    // MaterialSwitch's thumb, with which the themes fade the track and the handle's colour
+    // MaterialSwitch's thumb, with which the themes fade the track and the handle's color
     static final Duration SWITCH_SLIDE = Duration.millis(250);
     // its handle to the pressed size before it leaves, in the themes, measured on the S20 as about 70 ms
     static final Duration SWITCH_HANDLE_GROW = Duration.millis(70);
@@ -345,7 +346,7 @@ public class Motion {
     static final Duration SHIMMER_CYCLE = Duration.millis(1900);
     // the ends of the arc and of the segments, Android's FastOutSlowInInterpolator
     static final Interpolator FAST_OUT_SLOW_IN = Interpolator.SPLINE(0.4, 0, 0.2, 1);
-    // Compose's FastOutLinearInEasing, with which the medium and large top app bars take their scrolled colour
+    // Compose's FastOutLinearInEasing, with which the medium and large top app bars take their scrolled color
     static final Interpolator FAST_OUT_LINEAR_IN = Interpolator.SPLINE(0.4, 0, 1, 1);
     // EdgeEffect's stretch recedes with NATURAL_FREQUENCY 24.657 rad/s and DAMPING_RATIO 0.98 (AOSP, Android 12)
     static final Spring STRETCH = new Spring(2 * Math.PI / 24.657, 0.98);
@@ -377,7 +378,7 @@ public class Motion {
     /**
      * The springs of Compose Material3's MotionScheme, by which a component moves under
      * {@link MobileTheme.AndroidMotion#STANDARD} and {@link MobileTheme.AndroidMotion#EXPRESSIVE}: spatial for what
-     * moves or changes its bounds, effects for colour and opacity, which never overshoot. Damping ratio and
+     * moves or changes its bounds, effects for color and opacity, which never overshoot. Damping ratio and
      * stiffness of MotionScheme.standard() and expressive() (Compose Material3 androidx-main, MotionSchemeKeyTokens
      * and the spring tokens of StandardMotionTokens and ExpressiveMotionTokens, fetched 2026-10-15), here with a
      * response of 2 pi / sqrt(stiffness).
@@ -563,6 +564,26 @@ public class Motion {
         return Duration.millis(Math.min(millis, MAX_SETTLE_MILLIS));
     }
 
+    /**
+     * Where a paged release comes to rest, unclamped: on iOS the page before or after the finger wherever a paged
+     * scroll view's deceleration would stop, on Android on in the direction of a fling, otherwise the nearer page
+     *
+     * @param at       [items] the position at the release
+     * @param velocity [items/s] positive toward the end
+     * @param stride   [px] of an item
+     * @param minFling [px/s] from which an Android release snaps on in its direction
+     */
+    static double pageTarget(Style style, double at, double velocity, double stride, double minFling) {
+        if (style == Style.IOS) {
+            double projected = at + velocity * PAGING_DECELERATION_SECONDS;
+            return Math.max(Math.floor(at), Math.min(Math.ceil(at), Math.round(projected)));
+        } else if (Math.abs(velocity * stride) > minFling) {
+            return velocity > 0 ? Math.ceil(at) : Math.floor(at);
+        } else {
+            return Math.round(at);
+        }
+    }
+
     // y at x on the cubic from (x0, y0) to (x3, y3), whose x increases monotonically
     private static double cubic(double x, double x0, double y0, double x1, double y1, double x2, double y2, double x3, double y3) {
         double lo = 0, hi = 1, s = 0.5;
@@ -588,5 +609,7 @@ public class Motion {
     private static final double MAX_SETTLE_MILLIS = 600;
     private static final double MIN_FLING_VELOCITY = 50;
     private static final double MAX_FLING_VELOCITY = 8000;
+    // UIScrollView.DecelerationRate.fast, 0.99 per ms, which paging uses: a fling travels v * 0.99 / (1 - 0.99) ms
+    private static final double PAGING_DECELERATION_SECONDS = 0.099;
 
 }

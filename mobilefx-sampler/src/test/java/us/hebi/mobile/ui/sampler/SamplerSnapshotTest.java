@@ -93,85 +93,101 @@ public class SamplerSnapshotTest {
     }
 
     @TestFx
-    public void snapshotEveryPageInEveryTheme() throws Exception {
+    public void snapshotEveryPageInIosLight() throws Exception {
+        snapshotEveryPage(MobileOs.IOS, ColorScheme.LIGHT);
+    }
+
+    @TestFx
+    public void snapshotEveryPageInIosDark() throws Exception {
+        snapshotEveryPage(MobileOs.IOS, ColorScheme.DARK);
+    }
+
+    @TestFx
+    public void snapshotEveryPageInAndroidLight() throws Exception {
+        snapshotEveryPage(MobileOs.ANDROID, ColorScheme.LIGHT);
+    }
+
+    @TestFx
+    public void snapshotEveryPageInAndroidDark() throws Exception {
+        snapshotEveryPage(MobileOs.ANDROID, ColorScheme.DARK);
+    }
+
+    private static void snapshotEveryPage(MobileOs platform, ColorScheme scheme) throws Exception {
         var problems = new ArrayList<String>();
-        for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            for (var scheme : List.of(ColorScheme.LIGHT, ColorScheme.DARK)) {
-                String theme = platform.name().toLowerCase() + "-" + scheme.name().toLowerCase();
+        warnings.messages.clear();
+        String theme = platform.name().toLowerCase() + "-" + scheme.name().toLowerCase();
+        FxPlatform.runAndWait(() -> {
+            CssParser.errorsProperty().clear();
+            MobileTheme.setPlatform(platform);
+            MobileTheme.appearanceProperty().set(scheme == ColorScheme.DARK ? Appearance.DARK : Appearance.LIGHT);
+        });
+        var images = new LinkedHashMap<String, BufferedImage>();
+        snapshotCatalog(theme, images, problems);
+        for (var page : SamplerPages.all()) {
+            var content = FxPlatform.runAndWait(page::create);
+            // whole, as in the sampler's scroll pane: a page taller than the stage would squeeze its lists
+            FxPlatform.runAndWait(() -> content.setMinHeight(Region.USE_PREF_SIZE));
+            // in a frame as the sampler's, as tall as the stage like a phone's, so a menu has its room
+            // below a short page
+            var frame = new MobileRoot(new VBox(content));
+            VBox.setVgrow(frame, Priority.ALWAYS);
+            var root = new VBox(frame);
+            root.setPrefWidth(page.getWidth());
+            FxPlatform.showScene(() -> {
+                var scene = new Scene(root);
+                SamplerFonts.install(scene);
+                return scene;
+            }, page.getWidth(), STAGE_HEIGHT);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertEquals(scheme, root.getScene().getPreferences().getColorScheme(), theme);
+                unskinned(root).forEach(control -> problems.add(theme + "/" + page.getName() + ": no skin on " + control));
+            });
+            FxPlatform.runAndWait(() -> open(content.lookup("#" + SamplerPages.OPEN)));
+            FxPlatform.waitForEvents();
+            var image = FxPlatform.runAndWait(() -> withPopups(root, content));
+            images.put(page.getName(), image);
+            write(image, DIRECTORY.resolve(theme).resolve(fileName(page.getName()) + ".png"));
+            if (!page.isDemo()) {
+                continue;
+            }
+            // the demo over its page, then its other tabs
+            var demo = FxPlatform.runAndWait(() -> page.openDemo(content));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> unskinned(demo).forEach(control -> problems.add(theme + "/" + page.getName() + " demo: no skin on " + control)));
+            var demoImage = FxPlatform.runAndWait(() -> withPopups(root, demo));
+            images.put(page.getName() + " - demo", demoImage);
+            write(demoImage, DIRECTORY.resolve(theme).resolve(fileName(page.getName() + " - demo") + ".png"));
+            // its intro in the sheet of its info button
+            FxPlatform.runAndWait(() -> {
+                demo.lookup(".info-button").executeAccessibleAction(AccessibleAction.FIRE);
+                FxPlatform.finishTransitions();
+            });
+            FxPlatform.waitForEvents();
+            var introImage = FxPlatform.runAndWait(() -> withPopups(root, demo));
+            images.put(page.getName() + " - intro", introImage);
+            write(introImage, DIRECTORY.resolve(theme).resolve(fileName(page.getName() + " - intro") + ".png"));
+            FxPlatform.runAndWait(() -> {
+                root.lookupAll(".bottom-sheet").stream().filter(sheet -> sheet instanceof BottomSheet bottom && bottom.isShowing())
+                        .forEach(sheet -> ((BottomSheet) sheet).hide());
+                FxPlatform.finishTransitions();
+            });
+            FxPlatform.waitForEvents();
+            for (Node tab : FxPlatform.runAndWait(() -> furtherTabs(demo))) {
+                String name = page.getName() + " - " + FxPlatform.runAndWait(() -> ((Label) tab.lookup(".label")).getText());
                 FxPlatform.runAndWait(() -> {
-                    CssParser.errorsProperty().clear();
-                    MobileTheme.setPlatform(platform);
-                    MobileTheme.appearanceProperty().set(scheme == ColorScheme.DARK ? Appearance.DARK : Appearance.LIGHT);
+                    tab.executeAccessibleAction(AccessibleAction.FIRE);
+                    FxPlatform.finishTransitions();
                 });
-                var images = new LinkedHashMap<String, BufferedImage>();
-                snapshotCatalog(theme, images, problems);
-                for (var page : SamplerPages.all()) {
-                    var content = FxPlatform.runAndWait(page::create);
-                    // whole, as in the sampler's scroll pane: a page taller than the stage would squeeze its lists
-                    FxPlatform.runAndWait(() -> content.setMinHeight(Region.USE_PREF_SIZE));
-                    // in a frame as the sampler's, as tall as the stage like a phone's, so a menu has its room
-                    // below a short page
-                    var frame = new MobileRoot(new VBox(content));
-                    VBox.setVgrow(frame, Priority.ALWAYS);
-                    var root = new VBox(frame);
-                    root.setPrefWidth(page.getWidth());
-                    FxPlatform.showScene(() -> {
-                        var scene = new Scene(root);
-                        SamplerFonts.install(scene);
-                        return scene;
-                    }, page.getWidth(), STAGE_HEIGHT);
-                    FxPlatform.waitForEvents();
-                    FxPlatform.runAndWait(() -> {
-                        assertEquals(scheme, root.getScene().getPreferences().getColorScheme(), theme);
-                        unskinned(root).forEach(control -> problems.add(theme + "/" + page.getName() + ": no skin on " + control));
-                    });
-                    FxPlatform.runAndWait(() -> open(content.lookup("#" + SamplerPages.OPEN)));
-                    FxPlatform.waitForEvents();
-                    var image = FxPlatform.runAndWait(() -> withPopups(root, content));
-                    images.put(page.getName(), image);
-                    write(image, DIRECTORY.resolve(theme).resolve(fileName(page.getName()) + ".png"));
-                    if (!page.isDemo()) {
-                        continue;
-                    }
-                    // the demo over its page, then its other tabs
-                    var demo = FxPlatform.runAndWait(() -> page.openDemo(content));
-                    FxPlatform.waitForEvents();
-                    FxPlatform.runAndWait(() -> unskinned(demo).forEach(control -> problems.add(theme + "/" + page.getName() + " demo: no skin on " + control)));
-                    var demoImage = FxPlatform.runAndWait(() -> withPopups(root, demo));
-                    images.put(page.getName() + " - demo", demoImage);
-                    write(demoImage, DIRECTORY.resolve(theme).resolve(fileName(page.getName() + " - demo") + ".png"));
-                    // its intro in the sheet of its info button
-                    FxPlatform.runAndWait(() -> {
-                        demo.lookup(".info-button").executeAccessibleAction(AccessibleAction.FIRE);
-                        FxPlatform.finishTransitions();
-                    });
-                    FxPlatform.waitForEvents();
-                    var introImage = FxPlatform.runAndWait(() -> withPopups(root, demo));
-                    images.put(page.getName() + " - intro", introImage);
-                    write(introImage, DIRECTORY.resolve(theme).resolve(fileName(page.getName() + " - intro") + ".png"));
-                    FxPlatform.runAndWait(() -> {
-                        root.lookupAll(".bottom-sheet").stream().filter(sheet -> sheet instanceof BottomSheet bottom && bottom.isShowing())
-                                .forEach(sheet -> ((BottomSheet) sheet).hide());
-                        FxPlatform.finishTransitions();
-                    });
-                    FxPlatform.waitForEvents();
-                    for (Node tab : FxPlatform.runAndWait(() -> furtherTabs(demo))) {
-                        String name = page.getName() + " - " + FxPlatform.runAndWait(() -> ((Label) tab.lookup(".label")).getText());
-                        FxPlatform.runAndWait(() -> {
-                            tab.executeAccessibleAction(AccessibleAction.FIRE);
-                            FxPlatform.finishTransitions();
-                        });
-                        FxPlatform.waitForEvents();
-                        var tabImage = FxPlatform.runAndWait(() -> withPopups(root, demo));
-                        images.put(name, tabImage);
-                        write(tabImage, DIRECTORY.resolve(theme).resolve(fileName(name) + ".png"));
-                    }
-                }
-                write(contactSheet(theme, images), DIRECTORY.resolve(theme + ".png"));
-                FxPlatform.runAndWait(() -> CssParser.errorsProperty()
-                        .forEach(error -> problems.add(theme + ": " + error)));
+                FxPlatform.waitForEvents();
+                var tabImage = FxPlatform.runAndWait(() -> withPopups(root, demo));
+                images.put(name, tabImage);
+                write(tabImage, DIRECTORY.resolve(theme).resolve(fileName(name) + ".png"));
             }
         }
+        write(contactSheet(theme, images), DIRECTORY.resolve(theme + ".png"));
+        FxPlatform.runAndWait(() -> CssParser.errorsProperty()
+                .forEach(error -> problems.add(theme + ": " + error)));
         System.out.println("Snapshots: " + DIRECTORY.toAbsolutePath());
         warnings.messages.forEach(message -> problems.add("javafx.css: " + message));
         assertEquals(List.of(), problems);

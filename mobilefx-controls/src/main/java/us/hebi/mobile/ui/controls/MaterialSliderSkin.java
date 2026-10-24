@@ -173,7 +173,7 @@ public class MaterialSliderSkin extends SliderSkin {
         }
     }
 
-    // a part from "from" to "to" along the slider, centred across it on "middle"
+    // a part from "from" to "to" along the slider, centered across it on "middle"
     private void place(Region part, boolean horizontal, double trackStart, double from, double to, double middle, double size) {
         part.setVisible(to > from);
         if (horizontal) {

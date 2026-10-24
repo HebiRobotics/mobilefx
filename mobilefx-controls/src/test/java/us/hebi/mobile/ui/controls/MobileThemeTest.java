@@ -35,7 +35,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The appearance as the scene's colour scheme, the animations as its reduced motion and the root's level of
+ * The appearance as the scene's color scheme, the animations as its reduced motion and the root's level of
  * motion, Android's motion scheme as the root's pseudo-class and -mobile-motion-scheme, and the platform as the application's stylesheet and the controls' skins, all switched live on a showing scene, the
  * system's text size by the text roles, and the Android theme's own Roboto
  *
@@ -121,7 +121,7 @@ public class MobileThemeTest {
         FxPlatform.runAndWait(() -> MobileTheme.setSystemDark(null));
     }
 
-    // what the theme draws, for an app's own colours: the property and :dark on the root, also for SYSTEM
+    // what the theme draws, for an app's own colors: the property and :dark on the root, also for SYSTEM
     @TestFx
     public void darkFollowsTheAppearance() throws Exception {
         var scene = FxPlatform.showScene(() -> new Scene(new StackPane(new Label("plain"))), 300, 200);
@@ -422,7 +422,7 @@ public class MobileThemeTest {
         }
     }
 
-    // a seed restyles Android's accent and tinted neutrals, iOS's accent alone, and null brings the stock colours back
+    // a seed restyles Android's accent and tinted neutrals, iOS's accent alone, and null brings the stock colors back
     @TestFx
     public void accentRestylesLive() throws Exception {
         var accentProbe = new Region();

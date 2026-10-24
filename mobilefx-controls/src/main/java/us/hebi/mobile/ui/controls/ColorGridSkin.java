@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * The swatches ("swatch") of a {@link ColorGrid} in square cells as wide as the control allows, the
  * picked one :selected, over a part as large as all of them ("outline") for the theme's line around
- * the grid. A tap picks a swatch. The swatch's fill is its colour, everything else of
+ * the grid. A tap picks a swatch. The swatch's fill is its color, everything else of
  * it, e.g. the ring of the selection, comes from the theme as a border. A screen reader sees the
  * swatches as radio buttons with their {@link ColorGrid#SWATCH_NAMES}.
  *
@@ -103,7 +103,7 @@ public class ColorGridSkin extends SkinBase<ColorGrid> {
         }
     }
 
-    // at 8 bit per channel, so a colour stored as #rrggbb finds its swatch again
+    // at 8 bit per channel, so a color stored as #rrggbb finds its swatch again
     private static int rgb(Color color) {
         return (int) Math.round(color.getRed() * 255) << 16 | (int) Math.round(color.getGreen() * 255) << 8
                 | (int) Math.round(color.getBlue() * 255);

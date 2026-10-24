@@ -4,9 +4,9 @@
 // -color-progress-indicator-spoke.
 @use "shape";
 
-$platform: ios !default;
+@use "platform";
 
-$ios: $platform == ios;
+$ios: platform.$ios;
 $bar-thickness: 4px !default;
 $stop-size: 4px !default;
 // of the control, the circle fills its content

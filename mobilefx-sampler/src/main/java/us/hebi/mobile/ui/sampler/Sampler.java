@@ -42,7 +42,7 @@ import java.util.Locale;
  * shows, a demo with a shell of its own full screen over it, and whose Settings tab is the {@link SettingsPage}, in a
  * phone-sized window on the desktop. On a phone with the system's dark mode, reduced motion and touches from the
  * platform library, and the host's frame counter in the settings. At the start it logs the locale and time zone it
- * started with, then every change of the scene's colour scheme and reduced motion. A stylesheet pushed into the theme
+ * started with, then every change of the scene's color scheme and reduced motion. A stylesheet pushed into the theme
  * directory of its files replaces the theme's ({@link CssReload}).
  *
  * @author Florian Enner
@@ -160,7 +160,7 @@ public class Sampler implements MobileApplication {
     }
 
     private static void log(Scene scene) {
-        System.out.println("sampler: colour scheme " + scene.getPreferences().getColorScheme()
+        System.out.println("sampler: color scheme " + scene.getPreferences().getColorScheme()
                 + ", reduced motion " + scene.getPreferences().isReducedMotion()
                 + ", motion on " + Motion.isOn(scene.getRoot()));
     }

@@ -1,5 +1,5 @@
-// The parts of the colour tokens that are the same on both platforms. The accent is one token,
-// -color-accent, and every other accent colour derives from it, so an app restyles all of them with
+// The parts of the color tokens that are the same on both platforms. The accent is one token,
+// -color-accent, and every other accent color derives from it, so an app restyles all of them with
 // .root { -color-accent: ...; } in its own stylesheet. The label on an accent fill is -color-fg-on-accent,
 // AtlantaFX's fg-onEmphasis until an app with a light accent sets it.
 @use "sass:color";

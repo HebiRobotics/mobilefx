@@ -1,5 +1,5 @@
 // TabPane through IndicatorTabPaneSkin, whose indicator slides to the selected tab. Material 3's primary
-// tabs on Android: 48 dp tall with the label centred, a 3 dp indicator in the accent under the selected
+// tabs on Android: 48 dp tall with the label centered, a 3 dp indicator in the accent under the selected
 // label, rounded on top and at least 24 dp wide, a divider under the row and a ripple on press, the secondary
 // tabs with the style class secondary, a scrollable row with Compose's padding at its ends. iOS has no
 // tab strip inside a page, the tabs look like its segmented control (the -color-segment-* values and the
@@ -8,9 +8,9 @@
 @use "type" as *;
 @use "components/segmented-control" as segment;
 
-$platform: ios !default;
+@use "platform";
 
-$ios: $platform == ios;
+$ios: platform.$ios;
 $height: 48px !default;
 $padding-x: 16px !default;
 // label for under the label's text, tab for over the whole tab
@@ -113,7 +113,7 @@ $color-indicator: segment.$color-bg-selected !default;
     }
   }
 } @else {
-  // the selected label in the text's colour, the indicator square under the whole tab
+  // the selected label in the text's color, the indicator square under the whole tab
   .tab-pane.secondary {
     -mobile-tab-indicator: underline;
     -color-tab-fg-selected: -color-fg-default;
@@ -125,7 +125,7 @@ $color-indicator: segment.$color-bg-selected !default;
     }
   }
 
-  // Material 3's pressed state layer of 10 % in the label's colour
+  // Material 3's pressed state layer of 10 % in the label's color
   .tab-pane > .tab-header-area > .ripple {
     -fx-opacity: 0;
 

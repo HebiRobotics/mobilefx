@@ -11,7 +11,7 @@ import javafx.stage.WindowEvent;
 
 /**
  * A long-press tooltip on the tooltip layer of a {@link MobileRoot} instead of in its window: the stock
- * Tooltip's text and graphic in a label with its style classes, centred above its node, else below it,
+ * Tooltip's text and graphic in a label with its style classes, centered above its node, else below it,
  * inside the root, where {@link TooltipPress} puts the window. The Tooltip hears showing, shown, hiding and
  * hidden as from its window, its isShowing() stays false.
  *

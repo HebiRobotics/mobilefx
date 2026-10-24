@@ -3,7 +3,7 @@ nav push, both pages	0.240	1.12	0.004	per-frame fit	2026-10-09
 nav pop, both pages	0.240	1.12	0.004	per-frame fit	2026-10-09
 sheet present, dismiss, detent change	0.344	1.00	0.000	per-frame fit	2026-10-09
 UISwitch knob	0.300	1.00	0.001	per-frame fit	2026-10-09
-UISwitch off-track colour fade	0.23	0.88		per-frame fit	2026-10-09
+UISwitch off-track color fade	0.23	0.88		per-frame fit	2026-10-09
 edge-swipe back after release	0.300	0.85		per-frame fit with initial velocity	2026-10-09
 UIScrollView fling into the edge	0.57	1.0		per-frame fit with initial velocity	2026-10-11
 trailing swipe actions open and close	0.49	1.02	0.002	per-frame fit	2026-10-11

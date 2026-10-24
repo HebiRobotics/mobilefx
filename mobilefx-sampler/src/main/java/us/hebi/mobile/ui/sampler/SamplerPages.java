@@ -294,12 +294,12 @@ public class SamplerPages {
     }
 
     /**
-     * Group by group, the checks last: fixtures for one behaviour each, which the tests and the device scripts open
+     * Group by group, the checks last: fixtures for one behavior each, which the tests and the device scripts open
      */
     public static List<SamplerPage> all() {
         var pages = new ArrayList<>(List.of(
                 new SamplerPage(FOUNDATIONS, "Typography", "The platform's type scale", TypographyPage::create),
-                new SamplerPage(FOUNDATIONS, "Colour", "The colour tokens of the theme", ColourPage::create),
+                new SamplerPage(FOUNDATIONS, "Color", "The color tokens of the theme", ColorPage::create),
                 new SamplerPage(FOUNDATIONS, "Icons", "Every glyph of Icons with its name", IconsPage::create),
                 new SamplerPage(CONTROLS, "Buttons", "Button, toggle, icon and floating buttons", SamplerPages::buttons),
                 new SamplerPage(CONTROLS, "Text input", "Text fields, form fields, masks, steps and empty state",
@@ -307,7 +307,7 @@ public class SamplerPages {
                 new SamplerPage(CONTROLS, "Selection", "Check box, radio, switch, segments and chips", SamplerPages::selection),
                 new SamplerPage(CONTROLS, "Values", "Sliders, progress bars, indicators and skeletons",
                         () -> joined(new ListSection("Values"), values(), new ListSection("Placeholders"), placeholders())),
-                new SamplerPage(CONTROLS, "Pickers", "Combo box, spinners, wheels and colours", SamplerPages::pickers),
+                new SamplerPage(CONTROLS, "Pickers", "Combo box, spinners, wheels and colors", SamplerPages::pickers),
                 new SamplerPage(CONTROLS, "Date and time", "Time pickers, wheel dates, a time dialog and calendar",
                         () -> joined(new ListSection("Date and time"), dateAndTime(), new ListSection("Calendar"), calendar())),
                 new SamplerPage(CONTROLS, "Menus", "Menu button, choice box, combo box and context menu",
@@ -470,8 +470,8 @@ public class SamplerPages {
         var prompt = new TextField();
         prompt.setPromptText("Prompt text");
         // with text, so Android's floating label sits on the outline
-        var labelled = new TextField("Ada Lovelace");
-        labelled.setPromptText("Name");
+        var labeled = new TextField("Ada Lovelace");
+        labeled.setPromptText("Name");
         var disabled = new TextField("Disabled");
         disabled.setDisable(true);
         var password = new PasswordField();
@@ -515,7 +515,7 @@ public class SamplerPages {
         var phone = new FormField("Phone", "+41 79 123 45 67");
         InputMasks.install(phone.getField(), InputMasks.phone());
         return column(
-                section("TextField"), new TextField("Text"), prompt, labelled, disabled,
+                section("TextField"), new TextField("Text"), prompt, labeled, disabled,
                 section("PasswordField"), password,
                 section("TextArea"), area,
                 section("SearchBar"), new SearchBar(), query,
@@ -736,7 +736,7 @@ public class SamplerPages {
     private static Region cards() {
         return column(
                 section("Card"), card("Filled", "The platform's card surface with the medium radius."),
-                section("Card outlined"), card("Outlined", "On the page colour with a border.", "outlined"),
+                section("Card outlined"), card("Outlined", "On the page color with a border.", "outlined"),
                 section("Card elevated"), card("Elevated", "Raised from the page by a shadow.", "elevated"));
     }
 
@@ -745,7 +745,7 @@ public class SamplerPages {
         end.setIndex(end.getItems().size() - 1);
         // last, so the carousels above stay where the phone scripts find them
         var paged = carousel(Carousel.Layout.HERO, 200);
-        var pager = new Pager(colouredCards(200));
+        var pager = new Pager(coloredCards(200));
         return column(
                 section("Carousel, multi-browse"), carousel(Carousel.Layout.MULTI_BROWSE, 160),
                 section("Carousel, multi-browse at the end"), end,
@@ -1710,13 +1710,13 @@ public class SamplerPages {
     }
 
     private static Carousel carousel(Carousel.Layout layout, double height) {
-        var carousel = new Carousel(colouredCards(height));
+        var carousel = new Carousel(coloredCards(height));
         carousel.setLayout(layout);
         return carousel;
     }
 
     // in place of images
-    private static List<Node> colouredCards(double height) {
+    private static List<Node> coloredCards(double height) {
         var cards = new ArrayList<Node>();
         for (int i = 0; i < 8; i++) {
             var number = new Label(String.valueOf(i + 1));

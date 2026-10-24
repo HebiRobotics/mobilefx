@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit;
  * tint), blinking by -mobile-motion: UIKit's 1 s cycle of 500 ms on, four steps down over 150 ms, 200 ms
  * off and four steps up (motion-reference.md, round 2b), or Android's 500 ms on and off, back to on
  * with every change. Hidden while a range is selected, which {@link SelectionHandles} mark.
- * TextFieldSkin and TextAreaSkin keep the caret private and bind its colour to the text fill, it is
+ * TextFieldSkin and TextAreaSkin keep the caret private and bind its color to the text fill, it is
  * the only path whose stroke they bind.
  *
  * @author Florian Enner

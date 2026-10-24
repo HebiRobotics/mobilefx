@@ -5,9 +5,10 @@
 @use "type" as *;
 @use "shape";
 @use "menu";
+@use "platform";
 
 // a day's touch target, the rows are this tall and the columns at least this wide
-$target: 44px !default;
+$target: platform.$min-target;
 // the circle of a day inside its target
 $day-size: 40px !default;
 $header-height: 44px !default;
@@ -20,7 +21,7 @@ $weekday-role: section !default;
 $weekday-style: short-standalone !default;
 $day-role: body !default;
 $selected-font-weight: bold !default;
-// the ring of today, 0 marks it by the colour of its number alone
+// the ring of today, 0 marks it by the color of its number alone
 $today-border-width: 0 !default;
 $padding: 0 !default;
 $popup-padding: 8px !default;

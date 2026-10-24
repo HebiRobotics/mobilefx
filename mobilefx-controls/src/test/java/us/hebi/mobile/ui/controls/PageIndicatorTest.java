@@ -173,7 +173,7 @@ public class PageIndicatorTest {
         return dots(indicator).stream().map(Node::getScaleX).toList();
     }
 
-    // the scene x of the node's centre
+    // the scene x of the node's center
     private static double center(Node node) {
         var bounds = node.getLayoutBounds();
         return node.localToScene(bounds.getCenterX(), bounds.getCenterY()).getX();

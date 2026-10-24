@@ -325,7 +325,7 @@ public class TimePickerDialogTest {
             assertEquals(am.getMaxX() + 4, pm.getMinX(), 0.5);
             assertEquals(106, am.getWidth(), 0.5, "half of the 216 dp toggle");
             assertEquals(38, am.getHeight(), 0.5);
-            assertEquals(dial.getCenterY(), (hour.getMinY() + am.getMaxY()) / 2, 0.5, "the column centred on the dial");
+            assertEquals(dial.getCenterY(), (hour.getMinY() + am.getMaxY()) / 2, 0.5, "the column centered on the dial");
             assertEquals(hour.getMinX(), title.getMinX(), 0.5, "the title over the column");
             assertTrue(title.getMaxY() <= hour.getMinY(), "above the selectors");
             assertTrue(bounds(dialog.mode).getMinY() >= dial.getMaxY(), "the buttons under the dial");

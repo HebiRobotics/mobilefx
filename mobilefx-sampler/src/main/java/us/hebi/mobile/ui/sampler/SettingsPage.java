@@ -115,7 +115,7 @@ final class SettingsPage extends Page {
 
     private final ScrollPane scroll;
 
-    // HEBI's brand colour
+    // HEBI's brand color
     static final Color FIELD_ORANGE = Color.web("#E96E38");
 
 }

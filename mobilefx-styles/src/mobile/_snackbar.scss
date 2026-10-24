@@ -1,12 +1,12 @@
-// Snackbar: Material's snackbar on Android, a dark bar of inverse colours above the bottom edge; a
-// banner on iOS, a light rounded card under the status bar like a notification. The bar's colours
+// Snackbar: Material's snackbar on Android, a dark bar of inverse colors above the bottom edge; a
+// banner on iOS, a light rounded card under the status bar like a notification. The bar's colors
 // are -color-snackbar-bg, -color-snackbar-fg and -color-snackbar-action.
 @use "type" as *;
 @use "shape";
 
-$platform: ios !default;
+@use "platform";
 
-$ios: $platform == ios;
+$ios: platform.$ios;
 // around the bar
 $padding: 8px !default;
 $height: 56px !default;

@@ -441,7 +441,7 @@ public class MobileRootTest {
     }
 
     // A page set as the content drew what its fields' skins add a pulse late: Android's stock prompt under the label, the
-    // stock text fills and the box without :labelled, which then grew and moved its outline down in a transition (Android 16)
+    // stock text fills and the box without :labeled, which then grew and moved its outline down in a transition (Android 16)
     @TestFx
     public void newContentIsSettledInItsFirstFrame() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
@@ -463,11 +463,11 @@ public class MobileRootTest {
                 scene.addPostLayoutPulseListener(pulsed);
                 var prompt = new TextField();
                 prompt.setPromptText("Prompt text");
-                var labelled = new TextField("Ada Lovelace");
-                labelled.setPromptText("Name");
+                var labeled = new TextField("Ada Lovelace");
+                labeled.setPromptText("Name");
                 var password = new PasswordField();
                 password.setText("secret");
-                page.getChildren().addAll(prompt, labelled, password, new TextArea("Several lines\nof text"));
+                page.getChildren().addAll(prompt, labeled, password, new TextArea("Several lines\nof text"));
                 root.setContent(page);
             });
             FxPlatform.waitOut(Duration.millis(500));
@@ -477,7 +477,7 @@ public class MobileRootTest {
         }
     }
 
-    // The same for a page that a shell pushes: the S20's labelled field 56 px high in its first frame, then 64, with the
+    // The same for a page that a shell pushes: the S20's labeled field 56 px high in its first frame, then 64, with the
     // stock black text
     @TestFx
     public void pushedPageIsSettledInItsFirstFrame() throws Exception {
@@ -497,11 +497,11 @@ public class MobileRootTest {
             FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, MobileTheme.Animations.OFF));
             FxPlatform.waitForEvents();
             var content = FxPlatform.runAndWait(() -> {
-                var labelled = new TextField("Ada Lovelace");
-                labelled.setPromptText("Name");
+                var labeled = new TextField("Ada Lovelace");
+                labeled.setPromptText("Name");
                 var password = new PasswordField();
                 password.setText("secret");
-                return new VBox(labelled, password, new TextArea("Several lines\nof text"));
+                return new VBox(labeled, password, new TextArea("Several lines\nof text"));
             });
             var frames = new CopyOnWriteArrayList<List<String>>();
             Runnable pulsed = () -> frames.add(drawn(content));

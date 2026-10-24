@@ -59,7 +59,7 @@ public class AccentSheetTest {
         assertEquals("#e6e0e9", dark.get("fg-default"));
     }
 
-    // the seed fills, the text darkens to 4.5:1 on the grey page, and on the dark cell the seed reaches it
+    // the seed fills, the text darkens to 4.5:1 on the gray page, and on the dark cell the seed reaches it
     @Test
     public void iosTintsTheAccentOnly() {
         var light = AccentSheet.tokens(MobileOs.IOS, false, 0xffe96e38);

@@ -36,8 +36,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The compiled themes as JavaFX reads them: no parse errors, the dark tokens under a top level
- * prefers-color-scheme that a live change of the scene's colour scheme applies from the
- * user-agent stylesheet, every looked-up colour resolves, and both name a skin for the same selectors
+ * prefers-color-scheme that a live change of the scene's color scheme applies from the
+ * user-agent stylesheet, every looked-up color resolves, and both name a skin for the same selectors
  *
  * @author Florian Enner
  * @since 11 Oct 2026

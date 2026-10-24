@@ -295,13 +295,13 @@ public class ListItemTest {
         });
     }
 
-    // a row whose press a scroll took fades a later deselect like its neighbours, not at once
+    // a row whose press a scroll took fades a later deselect like its neighbors, not at once
     @TestFx
     public void iosDeselectFadesAfterCancel() throws Exception {
         var row = row("Row", null);
-        var neighbour = row("Neighbour", null);
+        var neighbor = row("Neighbor", null);
         FxPlatform.showScene(() -> {
-            var scene = new Scene(new MobileRoot(new VBox(row, neighbour)), 393, 600);
+            var scene = new Scene(new MobileRoot(new VBox(row, neighbor)), 393, 600);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             scene.getPreferences().setReducedMotion(false);
             return scene;
@@ -315,15 +315,15 @@ public class ListItemTest {
             row.applyCss();
             assertEquals(rest, fill(row.getBackground()), "gone with the cancel");
             row.setSelected(true);
-            neighbour.setSelected(true);
+            neighbor.setSelected(true);
         });
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() ->
-                !rest.equals(fill(row.getBackground())) && fill(row.getBackground()).equals(fill(neighbour.getBackground()))));
+                !rest.equals(fill(row.getBackground())) && fill(row.getBackground()).equals(fill(neighbor.getBackground()))));
         FxPlatform.runAndWait(() -> {
             row.setSelected(false);
-            neighbour.setSelected(false);
+            neighbor.setSelected(false);
             row.getParent().applyCss();
-            assertEquals(fill(neighbour.getBackground()), fill(row.getBackground()), "as the neighbour");
+            assertEquals(fill(neighbor.getBackground()), fill(row.getBackground()), "as the neighbor");
             assertNotEquals(rest, fill(row.getBackground()), "fades the deselect");
         });
     }

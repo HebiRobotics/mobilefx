@@ -1,6 +1,6 @@
 // Skeleton: SwiftUI's redacted(reason: .placeholder) on iOS, rounded fills in place of the lines of text and the
 // images of its content without motion; Compose has none, on Android the same fills with accompanist's shimmer. The
-// colours are -color-skeleton-bg and -color-skeleton-shimmer, the highlight that sweeps over the fills.
+// colors are -color-skeleton-bg and -color-skeleton-shimmer, the highlight that sweeps over the fills.
 @use "shape";
 
 $shimmer: false !default;
@@ -18,7 +18,7 @@ $color-shimmer: -color-bg-default !default;
   -color-skeleton-bg: $color-bg;
   -color-skeleton-shimmer: $color-shimmer;
   -mobile-shimmer: $shimmer;
-  // drawn on the skeleton's canvas, the shimmer as a gradient from transparent to the colour and back
+  // drawn on the skeleton's canvas, the shimmer as a gradient from transparent to the color and back
   -mobile-placeholder-fill: -color-skeleton-bg;
   -mobile-line-inset: $line-inset;
   -mobile-line-radius: $line-radius;

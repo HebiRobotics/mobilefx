@@ -87,7 +87,7 @@ public class RangeSliderTest {
             assertTrue(part(slider, "stop", "low").isVisible());
             assertTrue(part(slider, "stop", "high").isVisible());
             // the handle's middle reaches from its half width inside either end
-            assertEquals(2 + 0.2 * (slider.getWidth() - 4), centre(low), 1);
+            assertEquals(2 + 0.2 * (slider.getWidth() - 4), center(low), 1);
 
             slider.setLow(0);
             assertFalse(lowTrack.isVisible());
@@ -107,9 +107,9 @@ public class RangeSliderTest {
             assertEquals(26, low.getHeight());
             // one track, the tint between the thumbs' middles
             var active = part(slider, "active-track", null);
-            assertEquals(centre(low), active.getLayoutX(), 1);
-            assertEquals(centre(high), active.getLayoutX() + active.getWidth(), 1);
-            assertEquals(centre(low), part(slider, "inactive-track", "low").getLayoutX() + part(slider, "inactive-track", "low").getWidth(), 1);
+            assertEquals(center(low), active.getLayoutX(), 1);
+            assertEquals(center(high), active.getLayoutX() + active.getWidth(), 1);
+            assertEquals(center(low), part(slider, "inactive-track", "low").getLayoutX() + part(slider, "inactive-track", "low").getWidth(), 1);
             assertFalse(part(slider, "stop", "low").isVisible() && part(slider, "stop", "low").getWidth() > 0, "no stop dots");
         });
     }
@@ -180,7 +180,7 @@ public class RangeSliderTest {
             assertEquals(20, slider.getLow(), "no tap to value");
             assertEquals(70, slider.getHigh());
             // grabbed 10 px right of the middle, the thumb follows from there
-            double grab = centre(part(slider, "thumb", "high")) + 10;
+            double grab = center(part(slider, "thumb", "high")) + 10;
             slider.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, grab));
             assertEquals(70, slider.getHigh(), "no jump");
             slider.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, grab + xOf(slider, 80) - xOf(slider, 70)));
@@ -205,7 +205,7 @@ public class RangeSliderTest {
             assertFalse(part(slider, "value-indicator", "high").isVisible(), "only over the pressed thumb");
             assertEquals("25", ((Label) bubble.getChildrenUnmodifiable().getFirst()).getText(), "where the release will snap to");
             var thumb = part(slider, "thumb", "low");
-            assertEquals(centre(thumb), bubble.getLayoutX() + bubble.getWidth() / 2, 1);
+            assertEquals(center(thumb), bubble.getLayoutX() + bubble.getWidth() / 2, 1);
             assertEquals(thumb.getLayoutY() - 4, bubble.getLayoutY() + bubble.getHeight(), 1);
             slider.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 36)));
             slider.applyCss();
@@ -220,10 +220,10 @@ public class RangeSliderTest {
             var slider = new RangeSlider(0, 100, 20, 70);
             slider.setSnapToTicks(true);
             layOut(slider, MobileOs.IOS, true);
-            slider.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, centre(part(slider, "thumb", "low"))));
+            slider.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, center(part(slider, "thumb", "low"))));
             slider.applyCss();
             assertFalse(part(slider, "value-indicator", "low").isVisible());
-            slider.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, centre(part(slider, "thumb", "low"))));
+            slider.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, center(part(slider, "thumb", "low"))));
         });
     }
 
@@ -342,7 +342,7 @@ public class RangeSliderTest {
                     assertEquals(high ? 85 : 35, value(slider, high), 1, thumb + " after the release");
 
                     // a drag up from a thumb is still the page's
-                    double grab = centre(part(slider, "thumb", high ? "high" : "low"));
+                    double grab = center(part(slider, "thumb", high ? "high" : "low"));
                     slider.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, grab));
                     for (double dy = -10; dy >= -60; dy -= 10) {
                         slider.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, grab, dy));
@@ -363,13 +363,13 @@ public class RangeSliderTest {
             return created;
         });
         var high = FxPlatform.runAndWait(() -> part(slider, "thumb", "high"));
-        double start = FxPlatform.runAndWait(() -> centre(high));
+        double start = FxPlatform.runAndWait(() -> center(high));
         double target = FxPlatform.runAndWait(() -> {
             slider.setHigh(90);
-            assertEquals(start, centre(high), 0.5, "still where it was");
+            assertEquals(start, center(high), 0.5, "still where it was");
             return xOf(slider, 90);
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> Math.abs(centre(high) - target) < 0.5));
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> Math.abs(center(high) - target) < 0.5));
     }
 
     @TestFx
@@ -378,7 +378,7 @@ public class RangeSliderTest {
             var slider = new RangeSlider(0, 100, 20, 70);
             layOut(slider, MobileOs.IOS, true);
             slider.setHigh(90);
-            assertEquals(xOf(slider, 90), centre(part(slider, "thumb", "high")), 0.5);
+            assertEquals(xOf(slider, 90), center(part(slider, "thumb", "high")), 0.5);
         });
     }
 
@@ -421,7 +421,7 @@ public class RangeSliderTest {
                 .findFirst().orElseThrow();
     }
 
-    private static double centre(Region thumb) {
+    private static double center(Region thumb) {
         return thumb.getLayoutX() + thumb.getWidth() / 2;
     }
 

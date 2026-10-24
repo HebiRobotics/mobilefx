@@ -9,12 +9,10 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.value.ChangeListener;
 import javafx.event.Event;
 import javafx.event.EventHandler;
-import javafx.event.EventTarget;
 import javafx.geometry.Orientation;
 import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.Parent;
-import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Control;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
@@ -261,9 +259,6 @@ public class Scrolling {
         this.target = target;
         finger = new DragVelocity(horizontal ? Orientation.HORIZONTAL : Orientation.VERTICAL);
         settle = new SpringTransition(BOUNCE_PRECISION, offset -> target.move(offset - target.offset()));
-        fling.statusProperty().addListener(motionChanged);
-        bounce.statusProperty().addListener(motionChanged);
-        settle.statusProperty().addListener(motionChanged);
         scroll.getProperties().put(Scrolling.class, this);
         if (scroll instanceof Control control) {
             control.skinProperty().addListener(hideBarNow);
@@ -297,8 +292,6 @@ public class Scrolling {
             overscrolled = null;
         }
         cache(null);
-        fractional = false;
-        target.fractional(false);
         var bar = bar();
         if (bar != null) {
             bar.setOpacity(1);
@@ -330,7 +323,6 @@ public class Scrolling {
         if (overscroll != 0) {
             showOverscroll(0);
         }
-        moved();
     }
 
     /**
@@ -389,7 +381,7 @@ public class Scrolling {
 
     // ScrollPaneBehavior focuses the pane at the press, which took the focus and the keyboard from a text beside a drag.
     // Android's stay under one that scrolls the page (the S20, Android 13), UIKit's and SwiftUI's too (the iPhone,
-    // iOS 27): the press ends below the pane, as the behaviour would end it, and the pane takes the focus at the lift
+    // iOS 27): the press ends below the pane, as the behavior would end it, and the pane takes the focus at the lift
     // of a tap, which hides the keyboard.
     private void keepTextFocus(MouseEvent event) {
         stopKeepingTextFocus();
@@ -447,8 +439,9 @@ public class Scrolling {
             focusAtLift = false;
             lastY = y;
             showBar();
-            cancelPress(event.getTarget());
-            moved();
+            // the row or button under the finger lets go of the press, like a cell once UIScrollView or an Android
+            // scroller takes the touch
+            Gestures.cancelPress(this, event.getTarget(), scroll);
             startResampling();
         }
         if (!resampling) {
@@ -745,17 +738,6 @@ public class Scrolling {
                 || settle.getStatus() == Animation.Status.RUNNING || overscroll != 0;
     }
 
-    // While it moves the content goes by fractions of a pixel, as Flutter's and Compose's offsets do: rounded to whole
-    // ones a slow fling's tail stepped 0 or 1 device pixel a frame unevenly (iPhone 14 Pro). At rest it snaps again.
-    private void moved() {
-        boolean moving = dragging || fling.getStatus() == Animation.Status.RUNNING
-                || bounce.getStatus() == Animation.Status.RUNNING || settle.getStatus() == Animation.Status.RUNNING;
-        if (moving != fractional) {
-            fractional = moving;
-            target.fractional(moving);
-        }
-    }
-
     // a nested one that cannot move passes the drag up, like a UIScrollView in a scrolling one
     private boolean leavesDragToOuter() {
         if (target.overflows()) {
@@ -769,23 +751,6 @@ public class Scrolling {
         return false;
     }
 
-    // The row or button under the finger lets go of the press, like a cell once UIScrollView or an Android
-    // scroller takes the touch. A stock button knows no CANCELED and moves along under the finger, so it would
-    // stay armed and fire at the release.
-    private void cancelPress(EventTarget target) {
-        for (var node = target instanceof Node n ? n : null; node != null && node != scroll; node = node.getParent()) {
-            if (node instanceof ButtonBase button) {
-                button.disarm();
-            }
-        }
-        canceling = true;
-        try {
-            Event.fireEvent(target, new Event(Gestures.CANCELED));
-        } finally {
-            canceling = false;
-        }
-    }
-
     // A stock button stays pressed until the release and arms again when the finger comes back over it, at the lift
     // after a step that outran the content or on the way back from past an edge
     private void entered(MouseEvent event) {
@@ -795,7 +760,7 @@ public class Scrolling {
     }
 
     private void canceled() {
-        if (canceling) {
+        if (Gestures.isCanceling(this)) {
             return;
         }
         focusAtLift = false;
@@ -810,7 +775,7 @@ public class Scrolling {
         }
     }
 
-    // as UIRefreshControl and SwipeRefreshLayout after a cancelled touch, the pull goes back without a refresh
+    // as UIRefreshControl and SwipeRefreshLayout after a canceled touch, the pull goes back without a refresh
     private void cancelPull() {
         if (pulled != 0) {
             double pixels = pulled;
@@ -1302,9 +1267,6 @@ public class Scrolling {
         // -mobile-motion from the theme's skin, null without one
         Motion.Style motion();
 
-        // placed by fractions of a pixel while it moves and on whole ones again at rest, see moved
-        void fractional(boolean on);
-
         void dispose();
 
     }
@@ -1377,13 +1339,6 @@ public class Scrolling {
         @Override
         public Motion.Style motion() {
             return scroll.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getMotion() : null;
-        }
-
-        @Override
-        public void fractional(boolean on) {
-            if (scroll.getSkin() instanceof ScrollingScrollPaneSkin skin) {
-                skin.setFractional(on);
-            }
         }
 
         @Override
@@ -1478,11 +1433,6 @@ public class Scrolling {
         }
 
         @Override
-        public void fractional(boolean on) {
-            flow.setFractional(on);
-        }
-
-        @Override
         public void dispose() {
         }
 
@@ -1542,11 +1492,6 @@ public class Scrolling {
             return null;
         }
 
-        // MenuRows places its rows itself
-        @Override
-        public void fractional(boolean on) {
-        }
-
         @Override
         public void dispose() {
         }
@@ -1558,20 +1503,11 @@ public class Scrolling {
     private final Region scroll;
     private final boolean horizontal;
     private final Target target;
-    private final EventHandler<MouseEvent> onPressed = event -> {
-        pressed(event);
-        moved();
-    };
+    private final EventHandler<MouseEvent> onPressed = this::pressed;
     private final EventHandler<MouseEvent> onDragged = this::dragged;
-    private final EventHandler<MouseEvent> onReleased = event -> {
-        released(event);
-        moved();
-    };
+    private final EventHandler<MouseEvent> onReleased = this::released;
     private final EventHandler<MouseEvent> onEntered = this::entered;
-    private final EventHandler<Event> onCanceled = event -> {
-        canceled();
-        moved();
-    };
+    private final EventHandler<Event> onCanceled = event -> canceled();
     private final EventHandler<MouseEvent> keepFocus = event -> {
         stopKeepingTextFocus();
         event.consume();
@@ -1585,7 +1521,6 @@ public class Scrolling {
         }
     };
     private final InvalidationListener hideBarNow = obs -> hideBars();
-    private final InvalidationListener motionChanged = obs -> moved();
     // package-private for the tests, which play them by hand
     final Coast fling = new Coast();
     final SpringTransition bounce = new SpringTransition(BOUNCE_PRECISION, this::bounced);
@@ -1646,10 +1581,7 @@ public class Scrolling {
     // see asTextField
     private boolean textField;
     private boolean dragging;
-    // the content's place goes by fractions of a pixel, see moved
-    private boolean fractional;
     private boolean scrolled;
-    private boolean canceling;
     // the pane's child that ends a press beside a focused text, see keepTextFocus
     private Node keptOn;
     private boolean focusAtLift;

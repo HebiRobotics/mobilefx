@@ -24,7 +24,7 @@ import java.util.List;
 
 /**
  * The row ("search-row") holds the field ("field") and beside it UISearchBar's cancel button of iOS 27
- * ("cancel"), a round close button labelled Close that clears the text and ends the search. The field holds
+ * ("cancel"), a round close button labeled Close that clears the text and ends the search. The field holds
  * the leading icon ("leading": the magnifying glass "search-icon", on Android while expanded Compose's back
  * arrow "back"), the editor, the clear button ("clear"), which shows while there is text, and the app's
  * trailing nodes ("trailing"). The cancel button is as wide as its max width allows, which the themes open

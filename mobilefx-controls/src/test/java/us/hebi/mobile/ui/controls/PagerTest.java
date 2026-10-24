@@ -70,6 +70,27 @@ public class PagerTest {
         }
     }
 
+    // as Compose, from the finger's travel since the press with the slop, not from the position
+    @TestFx
+    public void slowAndroidReleaseGoesByTheTravel() throws Exception {
+        var pager = pager();
+        show(MobileOs.ANDROID, pager, MobileTheme.Animations.FULL);
+        drag(pager, 0.51 * WIDTH, 30, REST_NANOS);
+        assertEquals(1, pager.getCurrentPage(), "on past half a page of travel, short of half a page of position");
+        FxPlatform.finishTransitions();
+
+        pager.setCurrentPage(0);
+        FxPlatform.finishTransitions();
+        drag(pager, 0.6 * WIDTH, 30, REST_NANOS);
+        drag(pager, 0.15 * WIDTH, 10, REST_NANOS);
+        assertEquals(0, pager.getCurrentPage(), "caught on its way, back to the page behind from 56 dp");
+        FxPlatform.finishTransitions();
+
+        drag(pager, 0.6 * WIDTH, 30, REST_NANOS);
+        drag(pager, 0.1 * WIDTH, 10, REST_NANOS);
+        assertEquals(1, pager.getCurrentPage(), "caught on its way, the nearer page below 56 dp");
+    }
+
     @TestFx
     public void setPageSlidesThereAndSettles() throws Exception {
         for (MobileOs platform : PLATFORMS) {

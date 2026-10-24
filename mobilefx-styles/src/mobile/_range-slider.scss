@@ -1,14 +1,14 @@
 // RangeSlider: Material 3's range slider on Android, 4 x 44 dp handles that narrow while pressed with a
 // gap to the tracks, stop dots at both ends and the value over a pressed handle of a snapping slider; two
-// UISlider thumbs over one track on iOS, as the stock slider. The colours are -color-range-slider-track,
+// UISlider thumbs over one track on iOS, as the stock slider. The colors are -color-range-slider-track,
 // -active, -thumb, -thumb-border and -stop.
 @use "type" as *;
 @use "shape";
 
-$platform: ios !default;
+@use "platform";
 
-$ios: $platform == ios;
-$target: 44px !default;
+$ios: platform.$ios;
+$target: platform.$min-target;
 $track-size: 8px !default;
 // the outer ends of the inactive tracks, and the ends at the thumbs
 $track-radius: shape.$radius-full !default;
@@ -25,7 +25,7 @@ $stop-size: 0 !default;
 $value-indicator-width: 48px !default;
 $value-indicator-height: 44px !default;
 $value-indicator-padding-x: 16px !default;
-// UISlider's white thumb with a border by default, Material's handle is in the primary colour
+// UISlider's white thumb with a border by default, Material's handle is in the primary color
 $color-track: -color-border-muted !default;
 $color-thumb: -color-light !default;
 $color-thumb-border: -color-border-muted !default;
@@ -82,7 +82,7 @@ $color-thumb-border: -color-border-muted !default;
     }
   }
 
-  // the value indicator of a discrete slider, in inverse colours
+  // the value indicator of a discrete slider, in inverse colors
   > .value-indicator {
     visibility: hidden;
     -fx-min-width: $value-indicator-width;

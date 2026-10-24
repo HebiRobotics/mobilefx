@@ -65,8 +65,8 @@ public class CssReferenceTest {
         var tokens = new TreeMap<String, Token>();
         collectTokens(MobileOs.IOS, tokens);
         collectTokens(MobileOs.ANDROID, tokens);
-        md.append("\n## Colour tokens\n\n");
-        md.append("The looked-up colours the themes declare, where each theme declares one first, on the root or on the control that uses it.\n\n");
+        md.append("\n## Color tokens\n\n");
+        md.append("The looked-up colors the themes declare, where each theme declares one first, on the root or on the control that uses it.\n\n");
         md.append("| Token | Declared on | Themes |\n");
         md.append("|---|---|---|\n");
         for (var token : tokens.values()) {

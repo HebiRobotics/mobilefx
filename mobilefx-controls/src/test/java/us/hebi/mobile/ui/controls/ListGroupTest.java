@@ -81,7 +81,7 @@ public class ListGroupTest {
         assertTrue(new ListGroup("Motion").lookup(".list-header").isVisible());
     }
 
-    // iOS's 26 pt outer corners without a gap, Compose's 16 dp outer and 4 dp inner corners 2 dp apart
+    // iOS's rows without a gap on one card with 26 pt corners, Compose's 16 dp outer and 4 dp inner corners 2 dp apart
     @TestFx
     public void corners() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -91,11 +91,16 @@ public class ListGroupTest {
             var last = row("Last");
             var group = new ListGroup("Group", first, middle, last);
             layOut(platform, group);
-            double outer = ios ? 26 : 16;
-            double inner = ios ? 0 : 4;
-            assertCorners(first, outer, inner, platform);
-            assertCorners(middle, inner, inner, platform);
-            assertCorners(last, inner, outer, platform);
+            if (ios) {
+                assertCorners((Region) group.lookup(".rows"), 26, 26, platform);
+                for (var row : List.of(first, middle, last)) {
+                    assertNull(row.getBackground(), "only a press or a selection fills a row on " + platform);
+                }
+            } else {
+                assertCorners(first, 16, 4, platform);
+                assertCorners(middle, 4, 4, platform);
+                assertCorners(last, 4, 16, platform);
+            }
             assertEquals(16, first.localToScene(0, 0).getX(), 0.5, platform.name());
             assertEquals(393 - 16, first.localToScene(first.getWidth(), 0).getX(), 0.5, platform.name());
             assertEquals(ios ? 0 : 2, middle.getBoundsInParent().getMinY() - first.getBoundsInParent().getMaxY(), 0.5, platform.name());

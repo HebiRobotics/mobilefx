@@ -7,10 +7,8 @@ import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.event.Event;
 import javafx.event.EventHandler;
-import javafx.event.EventTarget;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
-import javafx.scene.control.ButtonBase;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -163,6 +161,7 @@ public class PagerSkin extends MotionSkin<Pager> {
             spring.stop();
             finishFade();
             pressX = event.getSceneX();
+            downX = pressX;
             pressY = event.getSceneY();
             pressPosition = position;
             pressNanos = nanoTime.getAsLong();
@@ -176,9 +175,13 @@ public class PagerSkin extends MotionSkin<Pager> {
             tracking = false;
             if (wasTracking) {
                 event.consume();
-                disarm(event.getTarget());
+                Gestures.disarm(event.getTarget(), getSkinnable());
             }
-            settle(wasTracking && width > 0 ? -finger.lift(nanoTime.getAsLong(), getMotion()) / width : 0);
+            if (wasTracking && width > 0) {
+                settle(-finger.lift(nanoTime.getAsLong(), getMotion()) / width, -(event.getSceneX() - downX) / width);
+            } else {
+                settle(0, 0);
+            }
         }
     }
 
@@ -198,12 +201,12 @@ public class PagerSkin extends MotionSkin<Pager> {
             if (dx <= dy || kept) {
                 // the page's own, which scrolls, or that of a control on the page
                 pressX = Double.NaN;
-                settle(0);
+                settle(0, 0);
                 return;
             }
             // as in CarouselSkin: the pressed node and a vertical scroller around it forget the press
-            Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
-            disarm(event.getTarget());
+            Gestures.cancel(this, event.getTarget());
+            Gestures.disarm(event.getTarget(), getSkinnable());
             tracking = true;
             pressX = sceneX;
             pressPosition = position;
@@ -213,15 +216,6 @@ public class PagerSkin extends MotionSkin<Pager> {
         finger.add(nanoTime.getAsLong(), sceneX);
         double next = pressPosition - (sceneX - pressX) / width;
         show(getMotion() == Motion.Style.IOS && isAnimated() ? next : clamp(next));
-    }
-
-    // a stock button on a page knows no CANCELED and moves along under the finger, so it would stay armed
-    private void disarm(EventTarget target) {
-        for (var node = target instanceof Node n ? n : null; node != null && node != getSkinnable(); node = node.getParent()) {
-            if (node instanceof ButtonBase button) {
-                button.disarm();
-            }
-        }
     }
 
     private void handle(KeyEvent event) {
@@ -252,10 +246,13 @@ public class PagerSkin extends MotionSkin<Pager> {
     }
 
     private void canceled() {
+        if (Gestures.isCanceling(this)) {
+            return;
+        }
         pressX = Double.NaN;
         if (tracking) {
             tracking = false;
-            settle(0);
+            settle(0, 0);
         }
     }
 
@@ -263,20 +260,33 @@ public class PagerSkin extends MotionSkin<Pager> {
      * Comes to rest on the page before or after the finger after a release
      *
      * @param velocity [pages/s] positive toward the last page
+     * @param travel   [pages] of the finger since the press, positive toward the last page
      */
-    private void settle(double velocity) {
-        double at = position;
-        double target;
-        if (getMotion() == Motion.Style.IOS) {
-            // where the deceleration of a paged scroll view would stop, at most a page on
-            double projected = at + velocity * CarouselSkin.PAGING_DECELERATION_SECONDS;
-            target = Math.max(Math.floor(at), Math.min(Math.ceil(at), Math.round(projected)));
-        } else if (Math.abs(velocity * width) > MIN_FLING) {
-            target = velocity > 0 ? Math.ceil(at) : Math.floor(at);
+    private void settle(double velocity, double travel) {
+        if (getMotion() == Motion.Style.ANDROID && Math.abs(velocity * width) <= MIN_FLING) {
+            moveTo(slowTarget(position, travel, width), velocity);
         } else {
-            target = Math.round(at);
+            moveTo(Motion.pageTarget(getMotion(), position, velocity, width, MIN_FLING), velocity);
         }
-        moveTo(target, velocity);
+    }
+
+    /**
+     * Where a release below a fling comes to rest on Android, as Compose's calculateFinalSnappingBound: on in the
+     * finger's direction past half a page of travel, from 56 dp back to the page behind the finger, else the nearer page
+     *
+     * @param at     [pages] the position at the release
+     * @param travel [pages] of the finger since the press, positive toward the last page
+     * @param width  [px] of a page
+     */
+    static double slowTarget(double at, double travel, double width) {
+        double pages = Math.abs(travel);
+        if (pages - Math.floor(pages) > 0.5) {
+            return travel > 0 ? Math.ceil(at) : Math.floor(at);
+        } else if (pages * width >= Math.min(POSITION_THRESHOLD, width / 2)) {
+            return travel > 0 ? Math.floor(at) : Math.ceil(at);
+        } else {
+            return Math.round(at);
+        }
     }
 
     /**
@@ -377,6 +387,8 @@ public class PagerSkin extends MotionSkin<Pager> {
     private boolean settling;
     private boolean tracking;
     private double pressX = Double.NaN;
+    // [scene px] of the press, where pressX moves on past the slop
+    private double downX;
     private double pressY;
     private double pressPosition;
     private long pressNanos;
@@ -391,9 +403,12 @@ public class PagerSkin extends MotionSkin<Pager> {
     private double width;
     private double height;
 
-    // [px/s] Compose's MinFlingVelocityDp of 400 dp/s, from which a release snaps on in its direction (SnapFlingBehavior,
-    // from memory of the source, not measured)
+    // [px/s] Compose's MinFlingVelocityDp of 400 dp/s, from which a release snaps on in its direction
+    // (SnapFlingBehavior.kt, used by calculateFinalSnappingItem in LazyListSnapLayoutInfoProvider.kt, androidx-main 53bc2d6e)
     static final double MIN_FLING = 400;
+    // [px] Compose's DefaultPositionThreshold of 56 dp, from which a slower release goes back to the page behind the
+    // finger (PagerState.kt, used by calculateFinalSnappingBound in PagerSnapLayoutInfoProvider.kt, androidx-main 53bc2d6e)
+    static final double POSITION_THRESHOLD = 56;
     // of the position in pages
     private static final double PRECISION = 0.001;
 

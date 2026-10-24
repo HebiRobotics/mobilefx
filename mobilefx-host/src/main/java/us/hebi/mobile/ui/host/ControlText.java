@@ -20,7 +20,7 @@ import java.util.List;
 /**
  * A text control as what the keyboard edits. Text goes to it as the events of a desktop input
  * method, which its skin shows with the composed text underlined. The mobile skins draw iOS's inline
- * prediction in the placeholder's colour from the range in the control's properties.
+ * prediction in the placeholder's color from the range in the control's properties.
  *
  * @author Florian Enner
  * @since 11 Oct 2026

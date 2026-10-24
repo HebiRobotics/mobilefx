@@ -11,13 +11,13 @@ import us.hebi.mobile.ui.controls.ListItem;
 import java.util.Locale;
 
 /**
- * The themes' colour tokens as swatches, each looked up by its name, so they follow the platform and the appearance
- * as they change, with the colour they resolved to
+ * The themes' color tokens as swatches, each looked up by its name, so they follow the platform and the appearance
+ * as they change, with the color they resolved to
  *
  * @author Florian Enner
  * @since 23 Oct 2026
  */
-final class ColourPage {
+final class ColorPage {
 
     static Region create() {
         var page = new VBox(
@@ -68,7 +68,7 @@ final class ColourPage {
         return (int) Math.round(255 * value);
     }
 
-    private ColourPage() {
+    private ColorPage() {
     }
 
 }

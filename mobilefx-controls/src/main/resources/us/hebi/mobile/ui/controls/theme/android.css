@@ -5902,13 +5902,13 @@ Text {
   -fx-background-insets: 0, 2px;
 }
 
-.text-field:labelled, .password-field:labelled {
+.text-field:labeled, .password-field:labeled {
   -mobile-label-overhang: 8px;
   -fx-min-height: 64px;
   -fx-padding: 18px 16px 10px 16px;
   -fx-background-insets: 8px 0 0 0, 9px 1px 1px;
 }
-.text-field:labelled:focused, .password-field:labelled:focused {
+.text-field:labeled:focused, .password-field:labeled:focused {
   -fx-background-insets: 8px 0 0 0, 10px 2px 2px;
 }
 
@@ -6542,7 +6542,7 @@ Text {
   -fx-background-color: -color-accent-emphasis, -color-bg-default;
   -fx-background-insets: 0, 2px;
 }
-.form-field > .box:slots > .text-field:labelled {
+.form-field > .box:slots > .text-field:labeled {
   -mobile-label-overhang: 0;
   -mobile-label-float-x: 16px;
   -fx-min-height: 56px;

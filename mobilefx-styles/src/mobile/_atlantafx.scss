@@ -1,9 +1,9 @@
 // AtlantaFX's components, configured for a platform. Their $darkMode choices become the mode tokens
 // of _palette.scss, so a single stylesheet serves light and dark.
-$platform: ios !default;
+@use "platform";
 
-$ios: $platform == ios;
-// the colours and sizes that differ by platform, iOS's by default
+$ios: platform.$ios;
+// the colors and sizes that differ by platform, iOS's by default
 $button-fg: -color-accent-fg !default;
 $combo-box-arrow-fg: -color-accent !default;
 $segment-bg: -color-neutral-muted !default;
@@ -70,7 +70,7 @@ $tab-fg-selected: -color-fg-default !default;
   $color-button-bg-selected: -color-bg-hover
 );
 
-// a link has no visited colour and stays in the accent while pressed
+// a link has no visited color and stays in the accent while pressed
 @forward "components/hyperlink" as hyperlink-* with (
   $color-fg-visited: -color-accent-fg,
   $color-fg-armed: -color-accent-fg
@@ -104,7 +104,7 @@ $tab-fg-selected: -color-fg-default !default;
   $color-sidebar-bg-selected-within: -color-bg-hover-raised
 );
 
-// UISlider's white knob with a shadow over a thin track, Material's knob in the primary colour
+// UISlider's white knob with a shadow over a thin track, Material's knob in the primary color
 @forward "components/slider" as slider-* with (
   $color-thumb: $slider-thumb,
   $color-thumb-border: $slider-thumb-outline,

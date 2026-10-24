@@ -28,7 +28,7 @@ public class ListDetailPageTest {
         FxPlatform.startOrAttach();
     }
 
-    // Android's search field and actions, and the contextual colour, end at the list's pane
+    // Android's search field and actions, and the contextual color, end at the list's pane
     @TestFx
     public void androidListBarStaysInItsPane() {
         FxPlatform.runAndWait(() -> {
@@ -60,7 +60,7 @@ public class ListDetailPageTest {
 
             bar.setContextual(true);
             layOut(shell, 1000);
-            assertTrue(inScene(bar).getMaxX() <= pane.getMaxX(), "contextual colour");
+            assertTrue(inScene(bar).getMaxX() <= pane.getMaxX(), "contextual color");
             assertFalse(detail.getTopAppBar().getPseudoClassStates().contains(PseudoClass.getPseudoClass("contextual")));
             assertTrue(inScene(detail.getTopAppBar()).getMinX() > pane.getMaxX());
         });
@@ -83,7 +83,7 @@ public class ListDetailPageTest {
             assertTrue(large.getMinX() >= listPane.getMinX() && large.getMaxX() <= listPane.getMaxX(), "large title " + large);
             var title = inScene(detail.getTopAppBar().lookup(".title"));
             assertTrue(title.getMinX() >= detailPane.getMinX(), "detail title " + title);
-            assertEquals(detailPane.getCenterX(), title.getCenterX(), 1, "centred in its pane");
+            assertEquals(detailPane.getCenterX(), title.getCenterX(), 1, "centered in its pane");
             assertEquals(inScene(list.getTopAppBar()).getHeight(), inScene(detail.getTopAppBar()).getHeight(), "one row each");
             assertTrue(large.getMinY() >= inScene(list.getTopAppBar()).getMaxY(), "below the list's bar");
 

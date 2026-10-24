@@ -513,16 +513,7 @@ public class PhotoViewer extends Region implements Overlay {
         double stride = getWidth() + spacing.get();
         // [photos/s] toward the next
         double velocity = -vx / stride;
-        double rest;
-        if (motion.get() == Motion.Style.IOS) {
-            double projected = at + velocity * CarouselSkin.PAGING_DECELERATION_SECONDS;
-            rest = Math.max(Math.floor(at), Math.min(Math.ceil(at), Math.round(projected)));
-        } else if (Math.abs(vx) > CarouselSkin.MIN_FLING) {
-            rest = velocity > 0 ? Math.ceil(at) : Math.floor(at);
-        } else {
-            rest = Math.round(at);
-        }
-        rest = clamp(rest, 0, Math.max(0, images.size() - 1));
+        double rest = clamp(Motion.pageTarget(motion.get(), at, velocity, stride, PagerSkin.MIN_FLING), 0, Math.max(0, images.size() - 1));
         target(POSITION, rest);
         to[X] = x;
         to[Y] = y;
@@ -571,7 +562,7 @@ public class PhotoViewer extends Region implements Overlay {
 
     // A second tap within Android's double-tap timeout and slop zooms, a single one waits as long for it
     private void tapped(double x, double y, long now) {
-        if (singleTap.isPending() && now - tapNanos <= DOUBLE_TAP_NANOS
+        if (singleTap.isPending() && now - tapNanos <= Gestures.DOUBLE_TAP_NANOS
                 && Math.hypot(x - tapX, y - tapY) <= DOUBLE_TAP_SLOP) {
             singleTap.stop();
             doubleTapped(x, y);
@@ -580,7 +571,7 @@ public class PhotoViewer extends Region implements Overlay {
         tapNanos = now;
         tapX = x;
         tapY = y;
-        singleTap.start(Duration.millis(DOUBLE_TAP_NANOS / 1E6));
+        singleTap.start(Duration.millis(Gestures.DOUBLE_TAP_NANOS / 1E6));
     }
 
     // Into the tapped point to fill the viewer or 2.5 times, whichever is more, as far as the maximum, or back to the fit
@@ -1007,8 +998,7 @@ public class PhotoViewer extends Region implements Overlay {
     private static final double DOUBLE_TAP_ZOOM = 2.5;
     // [ln of the scale] the rubber band of a pinch past a limit, not measured
     private static final double ZOOM_BAND = Math.log(2);
-    // Android's ViewConfiguration: DOUBLE_TAP_TIMEOUT, and DOUBLE_TAP_SLOP in dp, which iOS was not measured against
-    private static final long DOUBLE_TAP_NANOS = 300_000_000;
+    // Android's ViewConfiguration: DOUBLE_TAP_SLOP in dp, which iOS was not measured against
     private static final double DOUBLE_TAP_SLOP = 100;
     // The drag down, not measured: it closes past an eighth of the height that the finger's projected way reaches, the
     // backdrop is gone at half the height where the photo has shrunk by a fifth, and a close goes on a further third

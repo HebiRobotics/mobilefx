@@ -394,7 +394,7 @@ public class TextSkinsTest {
         }
     }
 
-    // Compose's OutlinedTextField fades the label's colour and the outline's on FastEffects and widens the outline on
+    // Compose's OutlinedTextField fades the label's color and the outline's on FastEffects and widens the outline on
     // FastSpatial, the Views scheme fades both in 150 ms. A JavaFX transition runs on a showing node only.
     @TestFx
     public void labelAndOutlineFadeOnFocus() throws Exception {
@@ -415,7 +415,7 @@ public class TextSkinsTest {
                 var label = (Label) field.lookup(".floating-label");
                 assertEquals(accentFg(field), label.getTextFill(), scheme + " in the primary");
                 assertTrue(fills.stream().anyMatch(fill -> !fill.equals(unfocused) && !fill.equals(label.getTextFill())),
-                        scheme + " through a colour between " + fills);
+                        scheme + " through a color between " + fills);
                 assertEquals(outlineTop(field) + 2, field.getBackground().getFills().get(1).getInsets().getTop(), scheme + " the 2 dp outline");
             });
         }
@@ -438,24 +438,24 @@ public class TextSkinsTest {
     @TestFx
     public void androidLabelOverhangInsideTheField() throws Exception {
         FxPlatform.runAndWait(() -> {
-            var labelled = new TextField("Ada");
-            labelled.setPromptText("Name");
+            var labeled = new TextField("Ada");
+            labeled.setPromptText("Name");
             var password = new PasswordField();
             password.setPromptText("Password");
             var bare = new TextField("Ada");
-            layOut(MobileOs.ANDROID, labelled, password, bare);
-            var label = (Label) labelled.lookup(".floating-label");
-            assertEquals(64, labelled.getHeight());
+            layOut(MobileOs.ANDROID, labeled, password, bare);
+            var label = (Label) labeled.lookup(".floating-label");
+            assertEquals(64, labeled.getHeight());
             assertEquals(64, password.getHeight());
-            assertEquals(8, outlineTop(labelled), "the outline under the overhang");
+            assertEquals(8, outlineTop(labeled), "the outline under the overhang");
             assertEquals(8, label.getBoundsInParent().getCenterY(), 0.5, "the floated label on the outline");
             assertTrue(label.getBoundsInParent().getMinY() >= -0.5, "inside the field: " + label.getBoundsInParent());
             assertEquals(56, bare.getHeight(), "no label, no overhang");
             assertEquals(0, outlineTop(bare));
-            labelled.setPromptText(null);
-            labelled.getParent().applyCss();
-            labelled.getParent().layout();
-            assertEquals(56, labelled.getHeight(), "its prompt gone");
+            labeled.setPromptText(null);
+            labeled.getParent().applyCss();
+            labeled.getParent().layout();
+            assertEquals(56, labeled.getHeight(), "its prompt gone");
         });
     }
 

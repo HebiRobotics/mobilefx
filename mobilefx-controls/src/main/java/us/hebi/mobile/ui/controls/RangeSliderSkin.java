@@ -123,33 +123,33 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
 
     private void placeParts() {
         double size = Skins.height(activeTrack);
-        double lowCentre = centre(lowThumb);
-        double highCentre = centre(highThumb);
+        double lowCenter = center(lowThumb);
+        double highCenter = center(highThumb);
         // from a thumb's middle to the tracks beside it
         double lowSpace = Skins.width(lowThumb) / 2 + trackGap.get();
         double highSpace = Skins.width(highThumb) / 2 + trackGap.get();
-        double lowEnd = lowCentre - lowSpace;
-        double highStart = highCentre + highSpace;
+        double lowEnd = lowCenter - lowSpace;
+        double highStart = highCenter + highSpace;
         place(lowThumb.track, x, lowEnd, size);
-        place(activeTrack, lowCentre + lowSpace, highCentre - highSpace, size);
+        place(activeTrack, lowCenter + lowSpace, highCenter - highSpace, size);
         place(highThumb.track, highStart, x + width, size);
         double dot = Skins.width(lowThumb.stop);
         place(lowThumb.stop, x + size / 2 - dot / 2, x + size / 2 + dot / 2, dot);
         place(highThumb.stop, x + width - size / 2 - dot / 2, x + width - size / 2 + dot / 2, dot);
         lowThumb.stop.setVisible(dot > 0 && lowEnd - x >= size);
         highThumb.stop.setVisible(dot > 0 && x + width - highStart >= size);
-        lowThumb.place(lowCentre);
-        highThumb.place(highCentre);
+        lowThumb.place(lowCenter);
+        highThumb.place(highCenter);
     }
 
-    // a part from "from" to "to" along the track, centred on the middle across it
+    // a part from "from" to "to" along the track, centered on the middle across it
     private void place(Region part, double from, double to, double size) {
         part.setVisible(to > from);
         part.resizeRelocate(snapPositionX(from), snapPositionY(middle - size / 2), snapSizeX(Math.max(0, to - from)), snapSizeY(size));
     }
 
     // a thumb's middle reaches from half a thumb inside either end, a pressed thumb that narrows stays where it was
-    private double centre(Thumb thumb) {
+    private double center(Thumb thumb) {
         return x + reach() + thumb.position.get() * Math.max(0, width - 2 * reach());
     }
 
@@ -190,18 +190,18 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
 
     // the nearer thumb, on two thumbs on top of each other the first drag decides
     private void press(double position) {
-        double lowCentre = centre(lowThumb);
-        double highCentre = centre(highThumb);
-        double toLow = Math.abs(position - lowCentre);
-        double toHigh = Math.abs(position - highCentre);
+        double lowCenter = center(lowThumb);
+        double highCenter = center(highThumb);
+        double toLow = Math.abs(position - lowCenter);
+        double toHigh = Math.abs(position - highCenter);
         if (!tapToValue.get() && Math.min(toLow, toHigh) > GRAB_DISTANCE) {
             return;
         }
         getSkinnable().requestFocus();
         pressPosition = position;
-        if (lowCentre == highCentre && toLow <= Skins.width(lowThumb) / 2) {
+        if (lowCenter == highCenter && toLow <= Skins.width(lowThumb) / 2) {
             tied = true;
-        } else if (toLow < toHigh || toLow == toHigh && position < lowCentre) {
+        } else if (toLow < toHigh || toLow == toHigh && position < lowCenter) {
             grab(lowThumb, position);
         } else {
             grab(highThumb, position);
@@ -224,7 +224,7 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
 
     private void grab(Thumb thumb, double position) {
         grabbed = thumb;
-        grabOffset = tapToValue.get() ? 0 : position - centre(thumb);
+        grabOffset = tapToValue.get() ? 0 : position - center(thumb);
         thumb.markFocused();
         thumb.pseudoClassStateChanged(PRESSED, true);
         (thumb == lowThumb ? highThumb : lowThumb).setViewOrder(0);
@@ -340,10 +340,10 @@ public class RangeSliderSkin extends MotionSkin<RangeSlider> {
             updateBubble();
         }
 
-        void place(double centre) {
+        void place(double center) {
             double thumbWidth = snapSizeX(Skins.width(this));
             double thumbHeight = snapSizeY(Skins.height(this));
-            resizeRelocate(snapPositionX(centre - thumbWidth / 2), snapPositionY(middle - thumbHeight / 2), thumbWidth, thumbHeight);
+            resizeRelocate(snapPositionX(center - thumbWidth / 2), snapPositionY(middle - thumbHeight / 2), thumbWidth, thumbHeight);
             placeBubble();
         }
 

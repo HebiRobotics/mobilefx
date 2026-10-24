@@ -418,13 +418,13 @@ public class CarouselTest {
         });
     }
 
-    // An uncontained UICollectionView is a UIScrollView, whose table was measured to stop with the finger at
-    // 250 pt/s, a RecyclerView flings from ViewConfiguration's 50 dp/s
+    // An uncontained UICollectionView is a UIScrollView, which flings from Flutter's 100 pt/s (Motion.SCROLL_DECAY_MIN),
+    // a RecyclerView from ViewConfiguration's 50 dp/s
     @TestFx
     public void uncontainedGlidesFromThePagesSpeed() throws Exception {
         FxPlatform.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
-                double[] speeds = platform == MobileOs.IOS ? new double[]{250, 350} : new double[]{45, 60};
+                double[] speeds = platform == MobileOs.IOS ? new double[]{80, 350} : new double[]{45, 60};
                 for (double speed : speeds) {
                     var carousel = carousel(Carousel.Layout.UNCONTAINED);
                     layOut(platform, carousel, true);
